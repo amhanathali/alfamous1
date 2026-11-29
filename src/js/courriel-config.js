@@ -1,9 +1,10 @@
 // Envoi de courriels par l'application (Cloud Functions, secret CONFIG_COURRIEL : docs/COURRIEL.md).
-// false (solution provisoire décidée par l'auteur le 28 nov. 2026) : les messages de Contact sont enregistrés et lus
-// dans l'application, la réponse s'écrit dans Gmail (bouton « Répondre dans Gmail ») ; l'infolettre est cachée
-// (case du formulaire, de la création de compte, « Mon compte », page admin).
-// true : réponses envoyées par l'application, infolettre visible — après avoir rempli le secret CONFIG_COURRIEL.
-export const ENVOI_COURRIEL = false;
+// true (chantier courriel/envoi, 28 nov. 2026) : l'application envoie elle-même par Brevo, expéditeur
+// contact@alfamous.ca (avis de Contact, réponses, infolettre automatique). Exige le secret CONFIG_COURRIEL rempli dans
+// le projet déployé ; sinon les réponses échouent (« Envoi de courriels pas encore configuré »).
+// false (solution provisoire) : messages lus dans l'application, réponse écrite dans Gmail (« Répondre dans Gmail »),
+// infolettre envoyée à la main depuis Gmail.
+export const ENVOI_COURRIEL = true;
 // Infolettre pour les membres (décision de l'auteur, 28 nov. 2026) : case « Recevoir l'infolettre » (jamais cochée
 // d'avance) dans « Mon compte », à la création de compte et dans Contact ; le courriel du compte vérifié vaut
 // confirmation. Tant que ENVOI_COURRIEL est false, l'admin l'envoie à la main depuis Gmail (page Infolettre : adresses

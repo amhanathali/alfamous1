@@ -264,7 +264,7 @@ async function vueInfolettre(contenu, info = '') {
   contenu.innerHTML = `<a class="retour" href="#/contact/messages">← Messages reçus</a>
     <div class="titre"><h1>Infolettre</h1><span class="resume">admin · nouveaux articles, envoi automatique</span></div>
     ${e.simulation ? '<p class="bib-attente">Essai local : aucun courriel ne part ; ils sont écrits dans la collection <code>courrielsEssai</code> (console des émulateurs, http://localhost:4000).</p>' : ''}
-    ${!e.configure ? '<p class="bib-attente">Envoi pas encore configuré : secret <code>CONFIG_COURRIEL</code> (compte Gmail et mot de passe d\'application).</p>' : ''}
+    ${!e.configure ? '<p class="bib-attente">Envoi pas encore configuré : secret <code>CONFIG_COURRIEL</code> (serveur Brevo, identifiant et clé SMTP, adresse postale : voir docs/COURRIEL.md). Les réponses ne partent pas.</p>' : ''}
     ${e.adresseManquante ? '<p class="bib-attente">Adresse postale manquante (exigée par la loi anti-pourriel) : l\'envoi automatique est suspendu.</p>' : ''}
     <div class="chiffres"><div><b>${e.actifs}</b>abonnés actifs</div><div><b>${e.attente}</b>en attente de confirmation</div><div><b>${e.desabonnes}</b>désabonnés</div></div>
     <section class="panneau"><h2>Envoi automatique</h2>
@@ -273,7 +273,7 @@ async function vueInfolettre(contenu, info = '') {
       <p><label class="case-anonyme"><input type="checkbox" data-auto ${e.auto ? 'checked' : ''}> Envoi automatique actif</label></p>
       <p>${e.apercu.length ? `Prochain envoi : <b>${pluriel(e.apercu.length, 'nouvel article')}</b> — ${e.apercu.map((a) => echapper(a.titre)).join(' · ')}` : 'Aucun nouvel article depuis le dernier envoi.'}</p>
       <p><button type="button" class="btn" data-essai>M'envoyer un essai</button> <span class="aide">à ${echapper(session.utilisateur.email)}</span></p>
-      <p class="aide">Limite de Gmail : environ 500 courriels par jour ; au-delà, l'envoi reprend le lendemain à 9 h.</p>
+      <p class="aide">${e.parJour || 280} courriels d'infolettre par jour au plus (limite du serveur d'envoi) ; au-delà, l'envoi reprend le lendemain à 9 h.</p>
       <p class="form-msg" role="alert">${echapper(info)}</p></section>
     <section class="panneau"><h2>Envois passés</h2>
       ${e.envois.length ? e.envois.map((x) => `<p>${date(x.le)} · ${pluriel(x.nbArticles, 'article')} · ${x.nbEnvoyes} envoyé${x.nbEnvoyes > 1 ? 's' : ''}, ${pluriel(x.nbErreurs, 'erreur')}${x.statut === 'en_cours' ? ' · <span class="etat brouillon">en cours</span>' : ''}</p>`).join('') : '<p class="aide">Aucun envoi pour l\'instant.</p>'}</section>

@@ -5,9 +5,11 @@
 //   infolettreAdmin   admin : totaux, aperçu, envoi d'essai, envoi automatique actif ou non
 //   infolettre        pages /infolettre/confirmer et /infolettre/desabonner (lien de chaque courriel, sans connexion)
 //   infolettreAuto    chaque jour à 9 h (Montréal) : le lundi, nouvel envoi s'il y a de nouveaux articles ;
-//                     les autres jours, suite d'un envoi interrompu par la limite de Gmail (~500 courriels par jour)
-// Envoi par Gmail (SMTP). Secret CONFIG_COURRIEL (Secret Manager, jamais dans Git) :
-//   { "utilisateur": "compte Gmail", "motDePasse": "mot de passe d'application", "adressePostale": "…" }
+//                     les autres jours, suite d'un envoi interrompu par la limite quotidienne du serveur d'envoi
+// Envoi par SMTP : Brevo (smtp-relay.brevo.com:587, décision de l'auteur, 28 nov. 2026) ou Gmail par défaut.
+// Secret CONFIG_COURRIEL (Secret Manager, jamais dans Git ; docs/COURRIEL.md) :
+//   { "hote": "smtp-relay.brevo.com", "port": 587, "utilisateur": "identifiant SMTP", "motDePasse": "clé SMTP",
+//     "adressePostale": "…", "parJour": 280 (facultatif) }
 // Émulateurs : rien n'est envoyé ; chaque courriel est écrit dans la collection courrielsEssai (console :4000).
 // Collections contact (lue par les niveaux 2–3), abonnes, infolettre, envoisInfolettre, limitesContact,
 // courrielsEssai : écrites seulement ici (firestore.rules).
@@ -30,7 +32,9 @@ const CONTACT = 'contact@alfamous.ca';
 const EXPEDITEUR = `"Alfamous" <${CONTACT}>`;
 const EMULATEUR = process.env.FUNCTIONS_EMULATOR === 'true';
 const PROJET = process.env.GCLOUD_PROJECT || '';
-const PAR_JOUR = 450; // sous la limite de Gmail (~500 par jour), avis et réponses compris
+// Courriels d'infolettre par jour, sous la limite du serveur (avis et réponses compris) : « parJour » du secret, sinon
+// 280 pour un autre serveur que Gmail (Brevo gratuit : 300 par jour), 450 pour Gmail (~500 par jour).
+const parJour = (c) => Number(c.parJour) || (c.hote ? 280 : 450);
 const SITES = {
   'alfamous-atelier': { app: 'https://atelier.alfamous.ca', blog: 'https://blog.alfamous.ca' },
   'alfamous-essai': { app: 'https://alfamous-essai.web.app', blog: 'https://alfamous-essai.web.app' },
@@ -65,9 +69,12 @@ async function envoyer({ a, sujet, texte, html, repondreA, entetes }) {
     return;
   }
   if (!c.utilisateur || !c.motDePasse) throw new ErreurContact('failed-precondition', 'Envoi de courriels pas encore configuré (secret CONFIG_COURRIEL).');
-  // Serveur d'envoi : Gmail par défaut ; « hote » et « port » facultatifs (ex. le serveur de la boîte contact@alfamous.ca).
+  // Serveur d'envoi : « hote » et « port » du secret (Brevo : smtp-relay.brevo.com, 587), Gmail par défaut (465).
+  // Port 465 : TLS dès la connexion ; autre port (587) : STARTTLS exigé, jamais d'envoi en clair.
   const port = Number(c.port) || 465;
-  transport ||= nodemailer.createTransport({ host: c.hote || 'smtp.gmail.com', port, secure: port === 465, auth: { user: c.utilisateur, pass: c.motDePasse } });
+  transport ||= nodemailer.createTransport({
+    host: c.hote || 'smtp.gmail.com', port, secure: port === 465, requireTLS: port !== 465, auth: { user: c.utilisateur, pass: c.motDePasse },
+  });
   await transport.sendMail({ from: EXPEDITEUR, to: a, subject: sujet, text: texte, html, replyTo: repondreA || CONTACT, headers: entetes });
 }
 
@@ -187,13 +194,13 @@ function courrielPour(abonne, articles, adressePostale) {
   return { ...courrielInfolettre({ articles, pied }), entetes: entetesDesabonnement(lien, CONTACT) };
 }
 
-// Suite d'un envoi : abonnés actifs qui ne l'ont pas encore reçu, PAR_JOUR au plus.
-async function poursuivreEnvoi(idEnvoi, adressePostale) {
+// Suite d'un envoi : abonnés actifs qui ne l'ont pas encore reçu, « limite » au plus.
+async function poursuivreEnvoi(idEnvoi, adressePostale, limite) {
   const refEnvoi = db().doc(`envoisInfolettre/${idEnvoi}`);
   const envoi = (await refEnvoi.get()).data();
   const actifs = (await db().collection('abonnes').where('statut', '==', 'actif').get()).docs.filter((d) => d.data().derniereInfolettre !== idEnvoi);
   let envoyes = 0; let erreurs = 0;
-  for (const d of actifs.slice(0, PAR_JOUR)) {
+  for (const d of actifs.slice(0, limite)) {
     const c = courrielPour(d.data(), envoi.articles, adressePostale);
     try {
       await envoyer({ a: d.data().courriel, sujet: c.sujet, texte: c.texte, html: c.html, entetes: c.entetes });
@@ -201,10 +208,10 @@ async function poursuivreEnvoi(idEnvoi, adressePostale) {
     } catch (e) { erreurs += 1; logger.warn(`Infolettre non remise à ${masquerCourriel(d.data().courriel)} : ${e.message}`); }
     await d.ref.update({ derniereInfolettre: idEnvoi });
   }
-  const termine = actifs.length <= PAR_JOUR;
+  const termine = actifs.length <= limite;
   await refEnvoi.update({ nbEnvoyes: FieldValue.increment(envoyes), nbErreurs: FieldValue.increment(erreurs), statut: termine ? 'termine' : 'en_cours', majLe: FieldValue.serverTimestamp() });
   if (termine) await db().doc('infolettre/etat').set({ enCours: null }, { merge: true });
-  return { envoyes, erreurs, restants: Math.max(0, actifs.length - PAR_JOUR) };
+  return { envoyes, erreurs, restants: Math.max(0, actifs.length - limite) };
 }
 
 // Tâche du jour. lundi : vrai le lundi (heure de Montréal).
@@ -212,10 +219,10 @@ export async function tacheInfolettre({ lundi }) {
   const c = config();
   const refEtat = db().doc('infolettre/etat');
   const etat = (await refEtat.get()).data() || {};
-  // Envoi pas configuré (solution provisoire : infolettre envoyée à la main depuis Gmail) : rien à faire.
+  // Envoi pas configuré (infolettre envoyée à la main depuis Gmail) : rien à faire.
   if (!c.simulation && !(c.utilisateur && c.motDePasse)) return { raison: 'manuel' };
   if (!c.adressePostale) { logger.error('Infolettre non envoyée : adresse postale manquante (secret CONFIG_COURRIEL, LCAP).'); return { raison: 'adresse' }; }
-  if (etat.enCours) return poursuivreEnvoi(etat.enCours, c.adressePostale);
+  if (etat.enCours) return poursuivreEnvoi(etat.enCours, c.adressePostale, parJour(c));
   if (!lundi || etat.auto === false) return { raison: lundi ? 'arret' : 'jour' };
   // Premier passage : point de départ, sans renvoyer tous les anciens articles.
   if (!etat.dernierEnvoiLe) { await refEtat.set({ dernierEnvoiLe: FieldValue.serverTimestamp(), auto: etat.auto !== false }, { merge: true }); return { raison: 'depart' }; }
@@ -224,7 +231,7 @@ export async function tacheInfolettre({ lundi }) {
   const ref = db().collection('envoisInfolettre').doc();
   await ref.set({ creeLe: FieldValue.serverTimestamp(), articles, nbEnvoyes: 0, nbErreurs: 0, statut: 'en_cours' });
   await refEtat.set({ enCours: ref.id, dernierEnvoiLe: FieldValue.serverTimestamp() }, { merge: true });
-  return poursuivreEnvoi(ref.id, c.adressePostale);
+  return poursuivreEnvoi(ref.id, c.adressePostale, parJour(c));
 }
 
 export const infolettreAuto = onSchedule({ ...OPTS, schedule: 'every day 09:00', timeZone: 'America/Toronto' }, async () => {
@@ -274,7 +281,7 @@ export const infolettreAdmin = onCall(OPTS, enveloppe(async (req) => {
   });
   return {
     actifs, attente, desabonnes, auto: etat.auto !== false, dernierEnvoiLe: etat.dernierEnvoiLe?.toMillis?.() || null,
-    apercu, envois, adresseManquante: !c.adressePostale, simulation: !!c.simulation, configure: !!(c.simulation || (c.utilisateur && c.motDePasse)),
+    apercu, envois, adresseManquante: !c.adressePostale, simulation: !!c.simulation, configure: !!(c.simulation || (c.utilisateur && c.motDePasse)), parJour: parJour(c),
     lienDesabonnement: `${baseInfolettre()}/desabonner`,
   };
 }));

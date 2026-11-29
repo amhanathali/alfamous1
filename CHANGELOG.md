@@ -1,6 +1,21 @@
 # Journal des changements
 
 ## [Non publié]
+### Modifié — l'application envoie elle-même les courriels, par Brevo (branche `courriel/envoi`)
+- Décision de l'auteur (28 nov. 2026) : envoi par le relais SMTP de **Brevo** (`smtp-relay.brevo.com:587`, plan
+  gratuit, 300 courriels par jour), expéditeur contact@alfamous.ca (redirection Squarespace vers la boîte Gmail de
+  l'auteur, active).
+- `ENVOI_COURRIEL = true` : avis de chaque message de Contact, réponses envoyées depuis « Messages reçus », infolettre
+  automatique du lundi (page Infolettre de l'admin). Le secret `CONFIG_COURRIEL` doit être rempli avant le déploiement.
+- `functions/contact.js` : STARTTLS exigé sur le port 587 (`requireTLS`, jamais d'envoi en clair) ; limite quotidienne
+  de l'infolettre réglable (`parJour` du secret ; par défaut 280 hors Gmail, 450 avec Gmail), affichée sur la page
+  Infolettre ; messages de l'admin sans mention de Gmail.
+- `docs/COURRIEL.md` : mise en place pas à pas (compte Brevo, domaine, DNS Squarespace en gardant le SPF
+  `include:mailgun.org` et le DMARC existant, expéditeur, clé SMTP, secret, essai sur `alfamous-essai` puis production).
+- Note : Contact et infolettre (PR n° 36) ont été déployés sur `alfamous-essai` puis `alfamous-atelier` le
+  28 nov. 2026, avec l'accord de l'auteur (fonctions `envoyerMessage`, `repondreMessage`, `monAbonnement`,
+  `infolettreAdmin`, `infolettre`, `infolettreAuto` ; secret `CONFIG_COURRIEL` à `{}`, solution provisoire sans envoi).
+
 ### Ajouté — Contact et infolettre (branche `contact/infolettre`)
 - Maquette validée le 28 nov. 2026 (`docs/maquettes/contact.html`) ; décisions de l'auteur : envoi par Gmail (SMTP),
   expéditeur contact@alfamous.ca ; messages lus par les modérateurs et l'admin, réponse depuis l'application ;
