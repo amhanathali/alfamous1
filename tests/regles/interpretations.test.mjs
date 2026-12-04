@@ -224,3 +224,44 @@ test('import : 5 remplacements dans un lot (version précédente + nouveau texte
   await semer('interpretations/1-6_autre', existant({ cle: '1:6', auteurUid: 'autre', auteurNom: 'Autre Membre' }));
   await assertFails(lotModifier(d, '1-6_autre', existant(), 'Texte importé'));
 });
+
+// ---------- Signataire « Claude IA » (chantier Tafsir 5) : importé et géré par l'admin seulement ----------
+const CLAUDE = 'import-claude-ia';
+const claude = (extra = {}) => nouvelle({ auteurUid: CLAUDE, auteurNom: 'Claude IA', ...extra });
+const lotClaude = (d, cles, annuaire = { nom: 'Claude IA', dernier: `${cles.at(-1).replace(':', '-')}_${CLAUDE}`, majLe: serverTimestamp() }) => {
+  const b = writeBatch(d);
+  for (const cle of cles) b.set(doc(d, `interpretations/${cle.replace(':', '-')}_${CLAUDE}`), claude({ cle }));
+  if (annuaire) b.set(doc(d, `interpretes/${CLAUDE}`), annuaire);
+  return b.commit();
+};
+
+test('Claude IA : l\'admin importe 20 interprétations et l\'annuaire dans un lot', async () => {
+  const cles = Array.from({ length: 20 }, (_, i) => `2:${i + 1}`);
+  await assertSucceeds(lotClaude(db('admin'), cles));
+  // Sous un autre nom que « Claude IA », ou sous un autre identifiant sans compte : refusé.
+  const d = db('admin');
+  await assertFails(setDoc(doc(d, `interpretations/3-1_${CLAUDE}`), claude({ cle: '3:1', auteurNom: 'Claude' })));
+  await assertFails(setDoc(doc(d, 'interpretations/3-1_import-autre'), claude({ cle: '3:1', auteurUid: 'import-autre' })));
+  // L'annuaire de Claude IA doit pointer sur une interprétation de Claude IA.
+  await assertFails(lotClaude(d, ['3:2'], { nom: 'Claude IA', dernier: ID, majLe: serverTimestamp() }));
+});
+
+test('Claude IA : un membre ou un modérateur ne publie pas en son nom', async () => {
+  for (const p of ['membre', 'modo']) {
+    const d = db(p);
+    await assertFails(lotAvecLimite(d, PROFILS[p].uid, (b) => b.set(doc(d, `interpretations/1-1_${CLAUDE}`), claude({ cle: '1:1' }))));
+    await assertFails(lotClaude(d, ['1:2']));
+  }
+});
+
+test('Claude IA : l\'admin la modifie (historique), un membre non ; signalable ; masquable par un modérateur', async () => {
+  const id = `112-1_${CLAUDE}`;
+  const avant = existant({ auteurUid: CLAUDE, auteurNom: 'Claude IA' });
+  await semer(`interpretations/${id}`, avant);
+  await assertFails(lotModifier(db('membre'), id, avant, 'Autre texte'));
+  await assertFails(lotModifier(db('modo'), id, avant, 'Autre texte'));
+  await assertSucceeds(lotModifier(db('admin'), id, avant, 'Nouveau texte de Claude'));
+  const d = db('membre');
+  await assertSucceeds(lotAvecLimite(d, 'membre', (b) => b.set(doc(d, `interpretations/${id}/signalements/membre`), { motif: '', le: serverTimestamp() })));
+  await assertSucceeds(lotMasquer(db('modo'), id, 'Nouveau texte de Claude'));
+});

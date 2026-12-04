@@ -1157,6 +1157,8 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .interp-cat { margin: 8px 0 4px; }
 .interp-cat h4 { margin: 6px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--discret); }
 .interp-cat h4 .discret { text-transform: none; letter-spacing: 0; font-weight: 400; }
+/* Claude IA (chantier Tafsir 5) : filet à gauche, pour distinguer le texte d'une IA de ceux des membres. */
+.interp-claude { border-left: 3px solid var(--discret); padding-left: 8px; }
 .interp-item:not(.com) { padding: 4px 0; border-bottom: 1px dashed var(--bordure); }
 .interp-item.tanzil.ouvert { padding-bottom: 8px; }
 .interp-item .com-texte .placeholder { color: var(--discret); font-style: italic; }

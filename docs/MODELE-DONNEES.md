@@ -79,6 +79,13 @@ interprétation, qui doit exister après le lot et être la sienne ; `nom` = nom
   avec `article: { id, slug, titre, url }` (lien « Tiré de l'article … » ; `id` null si l'article n'est pas dans
   l'application, lien vers le blog) et `import: { source: 'Blog-rendus', url, le }`.
 
+### Catégorie Claude IA (chantier Tafsir 5)
+Interprétations préparées hors ligne sur claude.ai et importées par l'admin depuis la page Tafsir (« Signer comme
+Claude IA ») : documents ordinaires `interpretations/{s-v}_import-claude-ia`, `auteurUid` = `import-claude-ia`,
+`auteurNom` = `Claude IA` ; entrée d'annuaire `interpretes/import-claude-ia`. Les règles réservent leur création, leur
+modification (avec version) et l'annuaire à l'admin (niveau 3). Affichées dans une catégorie à part (en-tête, sous le
+verset, filtre Auteur de la liste Tafsir).
+
 ### Catégorie Tanzil
 Les textes de tanzil.net (fichiers `donnees/traductions/`, jamais commités) sont présentés comme des interprétations de
 niveau 1, non vérifiées (catégorie **Tanzil**). Ce ne sont pas des documents Firestore.
