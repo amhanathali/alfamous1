@@ -1,6 +1,18 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — interprétations « Claude IA » (branche `tafsir/claude-ia`, chantier Tafsir 5, 4 déc. 2026)
+- **Troisième catégorie « Claude IA »** sous chaque verset, entre Tanzil et Alfamous, avec la mention « texte produit
+  par une IA, non vérifié » et un filet à gauche. Textes **préparés hors ligne** sur claude.ai et **importés par
+  l'admin** (décisions de l'auteur) ; signataire sans compte `import-claude-ia`, signature sans lien de profil.
+- **Page Tafsir**, bloc Importer : pour l'admin seulement, menu **Signer comme** (vous / Claude IA) ; l'aperçu indique la
+  signature. Même format tanzil, mêmes aperçu, remplacement et historique que l'import d'un membre.
+- L'admin **modifie** une interprétation de Claude IA (historique) ; un modérateur la masque ; un membre la signale.
+- **Menu de l'en-tête** et filtre **Auteur** de la liste Tafsir : groupe **Claude IA** à part des membres (Alfamous).
+- **Règles Firestore** : l'admin (niveau 3) peut créer, modifier et inscrire à l'annuaire les interprétations de
+  `import-claude-ia`, signées « Claude IA » ; personne d'autre (3 tests de règles ajoutés).
+- Aide (« Interpréter un verset », menu de l'en-tête) complétée. Tests : `interpretations.test.mjs` (2 tests), essai de
+  bout en bout `tafsir-claude`. Aucune migration.
 ### Ajouté — liste Tafsir et fiche du verset (branche `tafsir/liste-fiche`, chantier Tafsir 4, 4 déc. 2026)
 - **Page Tafsir** : liste **Versets interprétés** en tête de page. Membre connecté : **Mes versets** par défaut
   (décision de l'auteur) ; visiteur : tous les auteurs. Menu **Auteur** (mes versets, tous, chaque membre interprète),

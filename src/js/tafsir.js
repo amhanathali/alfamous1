@@ -10,6 +10,8 @@
 // - Importer (membre au courriel vérifié) : vos interprétations depuis un tel fichier. Import partiel accepté ; un
 //   aperçu montre d'abord les nouvelles, les remplacées (nouvelle version, l'ancienne reste dans l'historique), les
 //   identiques et les lignes en erreur ; rien n'est écrit avant « Importer ».
+// - Chantier Tafsir 5 : l'admin peut importer au nom de « Claude IA » (textes préparés hors ligne sur claude.ai,
+//   décision de l'auteur) ; menu « Signer comme » dans le bloc Importer. Claude IA a son groupe dans le menu Auteur.
 // Règles : firestore.rules (interpretations, interpretes, limites) ; fonctions pures : interpretations-outils.js.
 import { firebase, avecDelai } from './firebase.js';
 import { session, surChangement } from './compte.js';
@@ -23,7 +25,7 @@ import { compteFiltre } from './aides.js';
 import { plier, extrait, surlignerDans } from './surligner.js';
 import {
   idInterpretation, lireFichierTanzil, planImport, fichierTanzil, nomFichierTanzil, enLots, uneLigne,
-  cleFiche, lienFiche, versetsInterpretes, filtrerVersetsTafsir,
+  cleFiche, lienFiche, versetsInterpretes, filtrerVersetsTafsir, CLAUDE_IA, CATEGORIES, separerClaude,
 } from './interpretations-outils.js';
 
 // Taille des lots : chaque modification fait lire 3 documents aux règles (interprétation avant/après, version) ;
@@ -33,7 +35,8 @@ const LOT_MODIFICATIONS = 5;
 
 const PAR_PAGE = 100; // lignes de la liste affichées d'un coup (« Afficher plus »)
 
-let plan = null; // aperçu en cours : { nom, lu, plan }
+let plan = null; // aperçu en cours : { nom, lu, plan, signataire: { uid, nom } }
+let signerClaude = false; // admin : importer au nom de Claude IA (menu « Signer comme »)
 let ecouteInstallee = false;
 // Liste : auteur choisi ('moi', 'tous' ou uid ; null = par défaut), filtre texte, ordre ('coran' ou 'recent').
 let choixAuteur = null;
@@ -103,10 +106,15 @@ async function dessiner(contenu) {
       : `<p>Choisissez un fichier texte (.txt) : une ligne par verset, <code>sourate|verset|texte</code>, par exemple
           <code>112|1|Dis : « Il est Allah, unique. »</code>. Les lignes vides et celles qui commencent par <code>#</code> sont
           ignorées. Le fichier peut ne couvrir que quelques versets.</p>
+        ${session.niveau >= 3 ? `<div class="tafsir-ligne"><label>Signer comme <select id="tafsir-signataire">
+          <option value="moi"${signerClaude ? '' : ' selected'}>${echapper(session.nom)} (vous)</option>
+          <option value="claude"${signerClaude ? ' selected' : ''}>${CLAUDE_IA.nom} (admin)</option></select></label></div>
+          <p class="aide">« ${CLAUDE_IA.nom} » : interprétations préparées avec Claude sur claude.ai, montrées à part sous
+          chaque verset avec la mention « texte produit par une IA, non vérifié ». Réservé à l'admin.</p>` : ''}
         <div class="tafsir-ligne"><input type="file" id="tafsir-fichier" accept=".txt,text/plain"></div>
         <p class="aide">Vous verrez d'abord un aperçu : rien n'est publié avant que vous cliquiez sur « Importer ». Une
           interprétation que vous avez déjà publiée est remplacée par une nouvelle version ; l'ancienne reste dans son historique.
-          Les interprétations importées sont signées « ${echapper(session.nom)} ».</p>
+          Les interprétations importées sont signées « ${echapper(signerClaude && session.niveau >= 3 ? CLAUDE_IA.nom : session.nom)} ».</p>
         <p class="form-msg" id="tafsir-import-msg" role="alert"></p>`;
 
   contenu.innerHTML = `${LIEN_RETOUR}<div class="titre"><h1>Tafsir</h1><span class="resume">interprétations de versets</span></div>
@@ -129,11 +137,12 @@ function auteurEffectif(uid) {
 
 function blocListe(membres, uid) {
   const choix = auteurEffectif(uid);
-  const autres = membres.filter((m) => m.uid !== uid);
+  const { claude, membres: autres } = separerClaude(membres.filter((m) => m.uid !== uid));
   const opt = (v, l) => `<option value="${echapper(v)}"${choix === v ? ' selected' : ''}>${echapper(l)}</option>`;
   return `<div class="bloc tafsir-bloc tafsir-liste-bloc"><h2>Versets interprétés <small id="tafsir-resume"></small></h2>
     <div class="tafsir-ligne">
       <label>Auteur <select id="tafsir-filtre-auteur">${uid ? opt('moi', 'Mes versets') : ''}${opt('tous', 'Tous les auteurs')}
+        ${claude.length ? `<optgroup label="${CATEGORIES.claude}">${claude.map((m) => opt(m.uid, m.nom)).join('')}</optgroup>` : ''}
         ${autres.length ? `<optgroup label="Alfamous">${autres.map((m) => opt(m.uid, m.nom)).join('')}</optgroup>` : ''}</select></label>
       <span class="filtres tafsir-ordre">${[['coran', 'Ordre du Coran'], ['recent', 'Plus récentes']]
         .map(([k, l]) => `<button type="button" data-tafsir-ordre="${k}" class="${ordre === k ? 'actif' : ''}">${l}</button>`).join('')}</span>
@@ -271,9 +280,10 @@ async function surChangementFichier(e) {
       msg.textContent = `Aucune ligne utilisable dans ${fichier.name}${lu.erreurs.length ? ` (${lu.erreurs.length} en erreur, par exemple ligne ${lu.erreurs[0].ligne} : ${lu.erreurs[0].raison})` : ''}.`;
       return;
     }
-    msg.textContent = 'Comparaison avec vos interprétations…';
-    const existantes = await interpretationsDe(session.utilisateur.uid);
-    plan = { nom: fichier.name, lu, plan: planImport(lu.entrees, existantes) };
+    const signataire = signerClaude && session.niveau >= 3 ? { ...CLAUDE_IA } : { uid: session.utilisateur.uid, nom: session.nom };
+    msg.textContent = `Comparaison avec les interprétations de ${signataire.nom}…`;
+    const existantes = await interpretationsDe(signataire.uid);
+    plan = { nom: fichier.name, lu, plan: planImport(lu.entrees, existantes), signataire };
     dessinerApercu(document.querySelector('#contenu'));
   } catch (err) { msg.textContent = messageErreur(err); }
 }
@@ -281,13 +291,14 @@ async function surChangementFichier(e) {
 const lienVerset = (cle) => `<a href="#/q/${encodeURIComponent(cle)}" target="_blank" rel="noopener">${cle}</a>`;
 
 function dessinerApercu(contenu) {
-  const { nom, lu, plan: p } = plan;
+  const { nom, lu, plan: p, signataire } = plan;
   const aEcrire = p.nouvelles.length + p.remplacees.length;
   const liste = (titre, items, rendu, ouvert = false) => (items.length
     ? `<details class="tafsir-details"${ouvert ? ' open' : ''}><summary>${titre} (${items.length})</summary><ul>${items.map(rendu).join('')}</ul></details>` : '');
   contenu.innerHTML = `${LIEN_RETOUR}<div class="titre"><h1>Tafsir</h1><span class="resume">aperçu de l'import</span></div>
     <div class="bloc tafsir-bloc">
       <h2>Aperçu : ${echapper(nom)} <small>rien n'est encore publié</small></h2>
+      <p>Signature : <b>${echapper(signataire.nom)}</b></p>
       <div class="chiffres">
         <span><b>${p.nouvelles.length}</b> nouvelle${p.nouvelles.length > 1 ? 's' : ''}</span>
         <span><b>${p.remplacees.length}</b> remplacée${p.remplacees.length > 1 ? 's' : ''}</span>
@@ -317,11 +328,11 @@ function dessinerApercu(contenu) {
 // Créations : interprétations + annuaire des interprètes + limite de fréquence (une publication par lot), comme
 // une publication depuis le verset. Remplacements : version précédente + nouveau texte, comme « Modifier ».
 async function importer(bouton) {
-  const { plan: p } = plan;
+  const { plan: p, signataire } = plan;
   const msg = document.querySelector('#tafsir-import-msg');
   const annuler = document.querySelector('[data-tafsir="annuler"]');
   bouton.disabled = true; if (annuler) annuler.disabled = true;
-  const uid = session.utilisateur.uid;
+  const { uid, nom: signe } = signataire;
   const total = p.nouvelles.length + p.remplacees.length;
   let faites = 0; let creees = 0; let remplacees = 0;
   const avancer = () => { msg.textContent = `Import en cours : ${faites} / ${total}…`; };
@@ -332,11 +343,11 @@ async function importer(bouton) {
       const b = F.writeBatch(db);
       for (const e of lot) {
         b.set(F.doc(db, `interpretations/${idInterpretation(e.cle, uid)}`), {
-          cle: e.cle, auteurUid: uid, auteurNom: session.nom, texte: e.texte,
+          cle: e.cle, auteurUid: uid, auteurNom: signe, texte: e.texte,
           creeLe: F.serverTimestamp(), modifieLe: null, nbVersions: 1, masque: null,
         });
       }
-      b.set(F.doc(db, `interpretes/${uid}`), { nom: session.nom, dernier: idInterpretation(lot.at(-1).cle, uid), majLe: F.serverTimestamp() });
+      b.set(F.doc(db, `interpretes/${uid}`), { nom: signe, dernier: idInterpretation(lot.at(-1).cle, uid), majLe: F.serverTimestamp() });
       await ajouterLimite(b, db, F, session);
       await avecDelai(b.commit());
       faites += lot.length; creees += lot.length; avancer();
@@ -363,13 +374,13 @@ async function importer(bouton) {
 
 function resultat(creees, remplacees) {
   const contenu = document.querySelector('#contenu');
-  const { nom } = plan;
+  const { nom, signataire } = plan;
   plan = null;
   contenu.innerHTML = `${LIEN_RETOUR}<div class="titre"><h1>Tafsir</h1><span class="resume">import terminé</span></div>
     <div class="bloc tafsir-bloc"><h2>Import terminé : ${echapper(nom)}</h2>
       <p>${creees} nouvelle${creees > 1 ? 's' : ''} interprétation${creees > 1 ? 's' : ''} publiée${creees > 1 ? 's' : ''},
         ${remplacees} remplacée${remplacees > 1 ? 's' : ''} (ancienne version dans l'historique).</p>
-      <p class="aide">Elles apparaissent sous chaque verset (bouton <b>Interprétations</b>) et dans le menu de l'en-tête, à votre nom.</p>
+      <p class="aide">Elles apparaissent sous chaque verset (bouton <b>Interprétations</b>) et dans le menu de l'en-tête, au nom de ${echapper(signataire.nom)}.</p>
       <div class="fenetre-bas"><button type="button" class="btn principal" data-tafsir="annuler">Retour à Tafsir</button></div></div>`;
   window.scrollTo(0, 0);
 }
@@ -386,6 +397,11 @@ function surClic(e) {
 
 // Liste : changement d'auteur ou d'ordre → liste rechargée (le reste de la page ne bouge pas).
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'tafsir-signataire' && estListe()) {
+    signerClaude = e.target.value === 'claude';
+    dessiner(document.querySelector('#contenu'));
+    return;
+  }
   if (e.target.id !== 'tafsir-filtre-auteur' || !estListe()) return;
   choixAuteur = e.target.value;
   installerListe(document.querySelector('#contenu'));

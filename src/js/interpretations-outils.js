@@ -1,10 +1,21 @@
 // Interprétations de versets (tafsīr) : fonctions pures (testées par npm test, tests/interpretations.test.mjs).
 // Décisions de l'auteur (4 déc. 2026) : pas de séparation « traduction / interprétation ». Une seule liste, en deux
 // catégories : Tanzil (textes de tanzil.net, niveau 1, non vérifiés) et Alfamous (interprétations des membres).
+// Chantier Tafsir 5 : troisième catégorie « Claude IA », textes préparés hors ligne sur claude.ai et importés par
+// l'admin (décision de l'auteur) ; signataire sans compte, identifiant « import-claude-ia ».
 import { echapper } from './commentaires-format.js';
 
-export const CATEGORIES = { tanzil: 'Tanzil', alfamous: 'Alfamous' };
+export const CATEGORIES = { tanzil: 'Tanzil', alfamous: 'Alfamous', claude: 'Claude IA' };
 export const MENTION_TANZIL = 'niveau 1 (non vérifié)';
+export const CLAUDE_IA = { uid: 'import-claude-ia', nom: 'Claude IA' };
+export const MENTION_CLAUDE = 'texte produit par une IA, non vérifié';
+export const estClaude = (uid) => uid === CLAUDE_IA.uid;
+// Interprétations (ou membres de l'annuaire) → { claude, membres } : Claude IA à part, les membres ensemble.
+export function separerClaude(liste, uid = (x) => x.auteurUid ?? x.uid) {
+  const claude = []; const membres = [];
+  for (const x of liste) (estClaude(uid(x)) ? claude : membres).push(x);
+  return { claude, membres };
+}
 const PREFIXE_MEMBRE = 'm:';
 
 // Identifiant Firestore : une interprétation par membre et par verset (« 2:255 », uid → « 2-255_uid »).
@@ -21,13 +32,15 @@ export function sourceDe(valeur) {
   return { categorie: 'tanzil', id: valeur };
 }
 
-// Options du menu : « No Comment », puis les groupes Tanzil et Alfamous (membres triés par nom ; vous d'abord).
-// tanzil : [{ id, nom, langue }] ; membres : [{ uid, nom }].
-export function optionsMenu(tanzil, membres, uidMoi = null) {
+// Options du menu : « No Comment », puis les groupes Tanzil, Claude IA et Alfamous (membres triés par nom ; vous
+// d'abord). tanzil : [{ id, nom, langue }] ; membres : [{ uid, nom }] (annuaire, Claude IA compris s'il y figure).
+export function optionsMenu(tanzil, interpretes, uidMoi = null) {
+  const { claude, membres } = separerClaude(interpretes);
   const tries = [...membres].sort((a, b) => (b.uid === uidMoi) - (a.uid === uidMoi) || a.nom.localeCompare(b.nom, 'fr'));
   return [
     '<option value="">No Comment</option>',
     tanzil.length ? `<optgroup label="${CATEGORIES.tanzil}">${tanzil.map((t) => `<option value="${echapper(t.id)}">${echapper(t.nom)} (${echapper(t.langue)})</option>`).join('')}</optgroup>` : '',
+    claude.length ? `<optgroup label="${CATEGORIES.claude}">${claude.map((m) => `<option value="${echapper(valeurMembre(m.uid))}">${echapper(m.nom)}</option>`).join('')}</optgroup>` : '',
     tries.length ? `<optgroup label="${CATEGORIES.alfamous}">${tries.map((m) => `<option value="${echapper(valeurMembre(m.uid))}">${echapper(m.nom)}${m.uid === uidMoi ? ' (vous)' : ''}</option>`).join('')}</optgroup>` : '',
   ].join('');
 }

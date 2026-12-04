@@ -509,12 +509,13 @@ function rubriquesAide() {
         <li><b>ME</b> (mot entier) : le mot doit être exactement le terme, et pas seulement le contenir.</li>
         <li><b>MC</b> (mots contigus) : les termes doivent se suivre (dans n'importe quel ordre).</li>
         <li><b>Interprétation</b> (menu déroulant, « No Comment » par défaut) : une interprétation à montrer sous chaque
-          verset (bouton <b>Interprétations</b>) et à chercher avec le latin. Deux catégories : <b>Tanzil</b> (textes de
-          tanzil.net, niveau 1, non vérifiés) et <b>Alfamous</b> (les membres qui ont interprété au moins un verset).</li>
+          verset (bouton <b>Interprétations</b>) et à chercher avec le latin. Trois catégories : <b>Tanzil</b> (textes de
+          tanzil.net, niveau 1, non vérifiés), <b>Claude IA</b> (textes produits par une IA, non vérifiés) et <b>Alfamous</b>
+          (les membres qui ont interprété au moins un verset).</li>
       </ul>`],
       ['Interpréter un verset', `<ul>
         <li>Le bouton <b>Interprétations</b> (crayon), à gauche de <b>Commentaires</b> sous chaque verset, ouvre ses interprétations :
-          Tanzil puis Alfamous. La vôtre et celle choisie dans l'en-tête sont ouvertes ; cliquez sur un nom pour lire les autres.</li>
+          Tanzil, Claude IA puis Alfamous. La vôtre et celle choisie dans l'en-tête sont ouvertes ; cliquez sur un nom pour lire les autres.</li>
         <li><b>Interprétation ou commentaire ?</b> L'interprétation couvre <b>tout le verset</b>, une seule par membre et par verset ;
           un commentaire peut ne porter que sur une partie du verset, et on peut en écrire plusieurs.</li>
         <li>Connecté avec un courriel vérifié : écrivez la vôtre, puis modifiez-la quand vous voulez (les versions précédentes restent
@@ -526,6 +527,9 @@ function rubriquesAide() {
           les <b>racines du verset</b> avec leurs interprétations du lexique ; ajoutez la vôtre pour une racine, ou modifiez-la.
           Laissée vide, elle marque la racine <b>À étudier</b> (filtre « À étudier » du Lexique). On y exporte et importe aussi des
           interprétations au format tanzil.</li>
+        <li><b>Claude IA</b> : interprétations préparées avec Claude, l'IA d'Anthropic, sur claude.ai, puis importées par
+          l'admin (page Tafsir, « Signer comme Claude IA »). Elles sont montrées à part, avec la mention « texte produit par une
+          IA, non vérifié » : à lire avec esprit critique. Vous pouvez les signaler ; seul l'admin les modifie.</li>
       </ul>`],
       ['Écouter le Coran', `<ul>
         <li>Le bouton rond <b>écouter</b>, à droite de la référence de chaque verset, lance la récitation à partir de ce verset ;
@@ -1082,8 +1086,8 @@ $('#theme').addEventListener('click', () => {
   preferences.ecrire('theme', nouveau);
 });
 
-// Menu « Interprétation » de l'en-tête (décisions du 4 déc. 2026) : une seule liste en deux catégories, Tanzil (textes de
-// tanzil.net dont le fichier a été déployé) et Alfamous (membres de l'annuaire « interpretes »). Le choix est montré
+// Menu « Interprétation » de l'en-tête (décisions du 4 déc. 2026) : une seule liste en catégories, Tanzil (textes de
+// tanzil.net dont le fichier a été déployé), Claude IA (chantier Tafsir 5) et Alfamous (membres de l'annuaire « interpretes »). Le choix est montré
 // sous chaque verset (bouton Interprétations) et cherché avec le latin.
 let tanzilDispo = [];
 async function chargerInterpretes() {

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   idInterpretation, sourceDe, valeurMembre, optionsMenu, trierInterpretations, carteInterpretations, libelleBouton,
+  CLAUDE_IA, estClaude, separerClaude, CATEGORIES,
 } from '../src/js/interpretations-outils.js';
 
 test('identifiant : une interprétation par membre et par verset', () => {
@@ -50,4 +51,29 @@ test('libellé du bouton sous le verset', () => {
   assert.deepEqual(libelleBouton(1), { long: '1 interprétation', court: '1' });
   assert.deepEqual(libelleBouton(3), { long: '3 interprétations', court: '3' });
   assert.equal(libelleBouton(3, true).long, 'Fermer');
+});
+
+// ---------- Claude IA (chantier Tafsir 5) ----------
+test('Claude IA : signataire sans compte, à part des membres', () => {
+  assert.deepEqual(CLAUDE_IA, { uid: 'import-claude-ia', nom: 'Claude IA' });
+  assert.equal(CATEGORIES.claude, 'Claude IA');
+  assert.ok(estClaude('import-claude-ia'));
+  assert.ok(!estClaude('import-afrukh-ifereles') && !estClaude('abc'));
+  assert.equal(idInterpretation('2:255', CLAUDE_IA.uid), '2-255_import-claude-ia');
+  const { claude, membres } = separerClaude([{ auteurUid: 'a' }, { auteurUid: 'import-claude-ia' }, { auteurUid: 'b' }]);
+  assert.deepEqual(claude.map((x) => x.auteurUid), ['import-claude-ia']);
+  assert.deepEqual(membres.map((x) => x.auteurUid), ['a', 'b']);
+  // Annuaire des interprètes (champ uid) aussi.
+  assert.equal(separerClaude([{ uid: 'import-claude-ia', nom: 'Claude IA' }]).claude.length, 1);
+});
+
+test('menu de l\'en-tête : groupe Claude IA entre Tanzil et Alfamous', () => {
+  const html = optionsMenu(
+    [{ id: 'fr.hamidullah', nom: 'Muhammad Hamidullah', langue: 'fr' }],
+    [{ uid: 'a', nom: 'Amha' }, { uid: 'import-claude-ia', nom: 'Claude IA' }],
+  );
+  assert.match(html, /<optgroup label="Claude IA"><option value="m:import-claude-ia">Claude IA<\/option><\/optgroup>/);
+  assert.ok(html.indexOf('label="Tanzil"') < html.indexOf('label="Claude IA"') && html.indexOf('label="Claude IA"') < html.indexOf('label="Alfamous"'));
+  assert.doesNotMatch(html.slice(html.indexOf('label="Alfamous"')), /Claude IA/);
+  assert.deepEqual(sourceDe(valeurMembre('import-claude-ia')), { categorie: 'alfamous', uid: 'import-claude-ia' });
 });

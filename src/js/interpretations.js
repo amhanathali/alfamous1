@@ -5,13 +5,18 @@
 //   Tanzil (textes de tanzil.net, niveau 1, non vérifiés) et Alfamous (membres). La vôtre et celle choisie dans le menu
 //   de l'en-tête sont ouvertes ; les autres sont listées par nom et s'ouvrent d'un clic.
 // - Publier ajoute le membre à l'annuaire « interpretes » (catégorie Alfamous du menu de l'en-tête).
+// - Chantier Tafsir 5 : catégorie « Claude IA » entre Tanzil et Alfamous (textes importés par l'admin, mention « texte
+//   produit par une IA, non vérifié ») ; l'admin la modifie, un modérateur la masque, un membre la signale.
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
 import { firebase, avecDelai } from './firebase.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, enrichir, dateCourte, initiale, messageErreur, TEXTE_MAX } from './commentaires-format.js';
 import { ajouterLimite } from './limite.js';
 import { signatureHtml } from './profil-outils.js';
-import { idInterpretation, trierInterpretations, libelleBouton, lienFiche, MENTION_TANZIL } from './interpretations-outils.js';
+import {
+  idInterpretation, trierInterpretations, libelleBouton, lienFiche, MENTION_TANZIL, MENTION_CLAUDE, CATEGORIES,
+  estClaude, separerClaude,
+} from './interpretations-outils.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>';
@@ -134,11 +139,12 @@ function itemAlfamous(c, cle, tout = false) {
   const n = session.niveau;
   const uid = session.utilisateur?.uid;
   const moi = uid && c.auteurUid === uid;
+  const gere = moi || (n >= 3 && estClaude(c.auteurUid)); // Claude IA : modifiée par l'admin
   const active = sources.active();
   const ouvert = tout || moi || (active?.categorie === 'alfamous' && active.uid === c.auteurUid) || ouvertes.has(`${cle}|${c.auteurUid}`);
   const acts = [];
   if (c.nbVersions > 1 && (!c.masque || n >= 2)) acts.push(`<button data-int-act="historique" data-id="${c.id}">Historique (${c.nbVersions} versions)</button>`);
-  if (moi && !c.masque && n >= 1) acts.push(`<button data-int-act="modifier" data-id="${c.id}">Modifier</button>`);
+  if (gere && !c.masque && n >= 1) acts.push(`<button data-int-act="modifier" data-id="${c.id}">Modifier</button>`);
   if (n === 1 && !moi && !c.masque) acts.push(`<button data-int-act="signaler" data-id="${c.id}">Signaler</button>`);
   if (n >= 2) acts.push(c.masque ? `<button data-int-act="demasquer" data-id="${c.id}">Démasquer</button>` : `<button data-int-act="masquer" data-id="${c.id}">Masquer</button>`);
   if (n >= 3) acts.push(`<button class="danger" data-int-act="supprimer" data-id="${c.id}">Supprimer définitivement</button>`);
@@ -171,7 +177,8 @@ async function dessiner(zone, liste, erreur = null) {
   const active = sources.active();
   const tout = dansFiche(zone);
   const tanzil = await blocTanzil(cle);
-  const triee = liste ? trierInterpretations(liste, uid, active?.categorie === 'alfamous' ? active.uid : null) : [];
+  const { claude, membres } = separerClaude(liste ?? []);
+  const triee = trierInterpretations(membres, uid, active?.categorie === 'alfamous' ? active.uid : null);
   const aLaSienne = !!(uid && triee.some((c) => c.auteurUid === uid));
 
   const ecrire = aLaSienne || erreur ? ''
@@ -192,11 +199,14 @@ async function dessiner(zone, liste, erreur = null) {
   const alfamous = erreur
     ? `<p class="aide erreur">Interprétations Alfamous indisponibles : ${echapper(erreur)}</p>`
     : triee.length ? triee.map((c) => itemAlfamous(c, cle, tout)).join('') : '<p class="aide">Aucune interprétation de membre pour l\'instant.</p>';
+  const blocClaude = claude.length
+    ? `<div class="interp-cat interp-claude"><h4>${CATEGORIES.claude} <span class="discret" title="Interprétation préparée avec Claude, l'IA d'Anthropic, et importée par l'admin : à lire avec esprit critique">· ${MENTION_CLAUDE}</span></h4>${claude.map((c) => itemAlfamous(c, cle, tout)).join('')}</div>`
+    : '';
 
   zone.innerHTML = `<div class="com-entete"><h3>Interprétations</h3>
       <span class="discret">chacune couvre tout le verset${tout ? '' : ` · cliquez sur un nom pour la lire · <a href="${lienFiche(cle)}" class="interp-fiche" title="Page Tafsir : toutes les interprétations et les commentaires du verset">Fiche du verset</a>`}</span></div>
-    ${tanzil}
-    <div class="interp-cat"><h4>Alfamous <span class="discret">· membres${liste ? ` · ${liste.length}` : ''}</span></h4>${alfamous}${ecrire}</div>`;
+    ${tanzil}${blocClaude}
+    <div class="interp-cat"><h4>Alfamous <span class="discret">· membres${liste ? ` · ${triee.length}` : ''}</span></h4>${alfamous}${ecrire}</div>`;
 }
 
 // ---------- Actions ----------
