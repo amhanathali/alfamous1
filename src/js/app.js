@@ -9,8 +9,8 @@ import { NOMS_SOURATES, filtrerSourates } from './sourates.js';
 import { initCompte, surChangement, session } from './compte.js';
 import { analyserTerme } from './banque-voix-outils.js';
 import { initNotes, routeNotes, menuNotes } from './notes.js';
-import { initCommentaires, boutonCommentaires, textesCommentairesVersets } from './commentaires.js';
-import { initInterpretations, boutonInterpretations, definirSourcesInterpretations, redessinerInterpretations } from './interpretations.js';
+import { initCommentaires } from './commentaires.js';
+import { initInterpretations, boutonInterpretations, definirSourcesInterpretations, redessinerInterpretations, majChoixInterpretations, textesInterpretations } from './interpretations.js';
 import { optionsMenu, sourceDe, carteInterpretations, CATEGORIES } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDocs, reglageConnexion, CLE_REGLAGE, REGLAGE_DEFAUT } from './firebase.js';
 import { avis } from './avis.js';
@@ -84,7 +84,7 @@ const options = () => ({
 const ICONE_TR = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 18 8.5 6 13 18M5.7 14h5.6M15 18v-6.5a2.5 2.5 0 0 1 5 0V18M15 14.5h5"/></svg>';
 
 // ---------- Liste de versets ----------
-// items : [{ s, v, positions?, positionsTrad?, nbCommentaires?, latin? }]
+// items : [{ s, v, positions?, positionsTrad?, nbInterpretations?, latin? }]
 async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.' }) {
   const zone = cible || contenu;
   if (!cible) zone.innerHTML = `<div class="titre">${titre}<span class="resume">${resume || ''}</span></div>${avant}`;
@@ -129,7 +129,7 @@ function boutonsVoisins(s, v) {
 }
 
 // resultat (recherche) : { positions } en arabe ou en lettres latines (les mots de la translittération sont
-// alignés sur ceux du texte arabe) ; recherche latine : aussi { positionsTrad, nbCommentaires, latin: true }.
+// alignés sur ceux du texte arabe) ; recherche latine : aussi { positionsTrad, nbInterpretations, latin: true }.
 // La translittération est masquée par défaut (bouton « Aa » par verset), sauf quand elle contient le mot cherché.
 // L'interprétation choisie dans l'en-tête est affichée sous le bouton « Interprétations » ;
 // elle n'apparaît dans la carte que si elle contient le mot cherché.
@@ -144,7 +144,7 @@ function carteVerset(s, x, motsVerset, resultat, contexte = false) {
   const sources = resultat?.latin ? [
     pos ? 'translittération' : null,
     tradTrouvee ? `interprétation ${CATEGORIES[traductionActive.categorie]} (${echapper(traductionActive.nom)})` : null,
-    resultat.nbCommentaires ? pluriel(resultat.nbCommentaires, 'commentaire') + ' Alfamous' : null,
+    resultat.nbInterpretations ? `${pluriel(resultat.nbInterpretations, 'interprétation')} de membres` : null,
   ].filter(Boolean) : [];
   return `<article class="verset${contexte ? ' contexte' : ''}${trVisible ? ' tr-visible' : ''}" data-cle="${s}:${x.v}">
     <div class="verset-entete"><span class="ref-groupe"><a class="ref" href="${lienRequete(`${s}:${x.v}`)}">${s}:${x.v}</a>${boutonEcouter(s, x.v)}<button type="button" class="bouton-tr" data-tr aria-pressed="${trVisible}" aria-label="${trVisible ? 'Masquer' : 'Afficher'} la translittération du verset ${s}:${x.v}" title="Translittération">${ICONE_TR}</button><a class="bouton-tr bouton-mam" href="#/apprendre/4?v=${s}:${x.v}&lire=mots" title="Lire mot à mot (Apprendre)" aria-label="Lire le verset ${s}:${x.v} mot à mot"><span class="emoji-sombre" aria-hidden="true">🎓</span></a></span><span class="verset-infos">${compteurHtml(`verset:${s}:${x.v}`)}<span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${caseChoisir(`${s}:${x.v}`)}</span></div>
@@ -152,7 +152,7 @@ function carteVerset(s, x, motsVerset, resultat, contexte = false) {
     <p class="tr">${resultat?.latin && pos ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p>
     ${tradTrouvee ? `<p class="trad"><span class="trad-source" title="Interprétation choisie dans l'en-tête">${echapper(traductionActive.nom)} (${CATEGORIES[traductionActive.categorie]})</span> ${surlignerMots(trad, resultat.positionsTrad)}</p>` : ''}
     ${sources.length ? `<p class="trouve-dans">Trouvé dans : ${sources.join(' · ')}</p>` : ''}
-    <div class="verset-pied">${nbVersets.length ? boutonsVoisins(s, x.v) : '<span></span>'}<span class="pied-boutons">${boutonInterpretations(`${s}:${x.v}`)}${boutonCommentaires(`${s}:${x.v}`)}</span></div>
+    <div class="verset-pied">${nbVersets.length ? boutonsVoisins(s, x.v) : '<span></span>'}<span class="pied-boutons">${boutonInterpretations(`${s}:${x.v}`)}</span></div>
   </article>`;
 }
 
@@ -344,14 +344,17 @@ async function vueMots(termes, langue) {
     if (o.contigus && !resultats.length) sans = chercherMots(texte, termes, langue, { motEntier: o.motEntier }).length;
     ou = 'texte arabe';
   } else {
-    // Le latin : translittération, interprétation choisie dans l'en-tête et commentaires Alfamous des versets.
-    let commentaires = null;
-    try { commentaires = await textesCommentairesVersets(); } catch { /* hors ligne : sans les commentaires */ }
-    const sources = { traduction: traductionActive?.carte || null, commentaires };
+    // Le latin : translittération, interprétation choisie dans l'en-tête et interprétations des autres membres.
+    let interpretations = null;
+    try {
+      const uidChoisi = traductionActive?.uid; // déjà cherchée comme interprétation choisie
+      interpretations = new Map([...await textesInterpretations()].map(([k, l]) => [k, l.filter((x) => !uidChoisi || x.uid !== uidChoisi).map((x) => x.texte)]));
+    } catch { /* hors ligne : sans les interprétations */ }
+    const sources = { traduction: traductionActive?.carte || null, interpretations };
     resultats = chercherLatin(texte, termes, { motEntier: o.motEntier, contigus: o.contigus, ...sources }).map((r) => ({ ...r, latin: true }));
     if (o.contigus && !resultats.length) sans = chercherLatin(texte, termes, { motEntier: o.motEntier, ...sources }).length;
     ou = ['translittération', traductionActive ? `interprétation ${echapper(traductionActive.nom)}` : null,
-      commentaires ? 'commentaires Alfamous' : 'commentaires Alfamous indisponibles'].filter(Boolean).join(', ');
+      interpretations ? 'interprétations des membres' : 'interprétations des membres indisponibles'].filter(Boolean).join(', ');
   }
   const occ = resultats.reduce((t, r) => t + r.positions.length + (r.positionsTrad?.length || 0), 0);
   const cleR = resultats.length ? cleRecherche({ type: 'mots', termes, langue }) : null;
@@ -509,7 +512,7 @@ function rubriquesAide() {
           Exemples : ${ex('رحم غفر', true)} (deux racines), ${ex('رحمن رحيم', true)} (deux mots).</li>
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
           Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
-        <li><span aria-hidden="true">ℹ️</span> Le latin est cherché dans la translittération, les commentaires Alfamous et l'interprétation choisie dans l'en-tête.</li>
+        <li><span aria-hidden="true">ℹ️</span> Le latin est cherché dans la translittération, l'interprétation choisie dans l'en-tête et celles des membres.</li>
         <li>Cliquez sur un mot arabe pour voir sa lecture, sa racine et son sens.</li>
         <li><b>Accueil</b> : le champ au-dessus des sourates les filtre par numéro (« 18 »), par nom en lettres
           latines (« kahf », « kawthar » ou « kawtar ») ou en arabe (« الكهف », « كهف ») ; Entrée ouvre la première sourate affichée.</li>
@@ -525,19 +528,20 @@ function rubriquesAide() {
           tanzil.net, niveau 1, non vérifiés) et <b>Alfamous</b> (les membres qui ont interprété au moins un verset).</li>
       </ul>`],
       ['Interpréter un verset', `<ul>
-        <li>Le bouton <b>Interprétations</b> (crayon), à gauche de <b>Commentaires</b> sous chaque verset, ouvre ses interprétations :
-          Tanzil puis Alfamous. La vôtre et celle choisie dans l'en-tête sont ouvertes ; cliquez sur un nom pour lire les autres.</li>
-        <li><b>Interprétation ou commentaire ?</b> L'interprétation couvre <b>tout le verset</b>, une seule par membre et par verset ;
-          un commentaire peut ne porter que sur une partie du verset, et on peut en écrire plusieurs.</li>
+        <li>Le bouton <b>Interprétations</b> (crayon) sous chaque verset ouvre, de haut en bas : le <b>menu des interprétations</b>
+          (le même que dans l'en-tête ; ● = ce membre a interprété ce verset), celle que vous choisissez, <b>la vôtre</b>, puis les
+          <b>racines du verset</b>. Une interprétation couvre <b>tout le verset</b> : une seule par membre et par verset.</li>
+        <li>Les anciens <b>commentaires de versets</b> ont été réunis à l'interprétation de leur auteur (10 déc. 2026).</li>
         <li>Connecté avec un courriel vérifié : écrivez la vôtre, puis modifiez-la quand vous voulez (les versions précédentes restent
           dans l'historique). Dès votre première interprétation, votre nom s'ajoute au menu de l'en-tête (groupe Alfamous).</li>
         <li>Page <a href="#/tafsir/versets">Versets</a> (onglet Tafsir) : la liste des versets interprétés, <b>vos versets</b> d'abord
           (menu <b>Auteur</b> pour voir ceux d'un autre membre ou de tous), à filtrer par sourate (<code>2</code>), verset
           (<code>2:255</code>), nom ou mot. Un clic ouvre la <b>fiche du verset</b> (aussi par le lien « Fiche du verset » sous
-          chaque verset) : ses interprétations (celles des membres dépliées, celles de Tanzil d'un clic), ses commentaires et
-          les <b>racines du verset</b> avec leurs interprétations du lexique ; ajoutez la vôtre pour une racine, ou modifiez-la.
+          chaque verset) : ses interprétations, les <b>racines du verset</b> avec leurs interprétations du lexique (ajoutez la vôtre
+          pour une racine, ou modifiez-la), l'export et l'import.
           Laissée vide, elle marque la racine <b>À étudier</b> (filtre « À étudier » du Lexique). On y exporte et importe aussi des
-          interprétations au format tanzil.</li>
+          interprétations au format tanzil. Le fichier exporté porte le <b>nom de son auteur</b> (« Amha Nathali - Versets.txt ») ; un
+          fichier ne s'importe que s'il porte <b>votre nom exact</b>.</li>
       </ul>`],
       ['Écouter le Coran', `<ul>
         <li>Le bouton rond <b>écouter</b>, à droite de la référence de chaque verset, lance la récitation à partir de ce verset ;
@@ -553,7 +557,7 @@ function rubriquesAide() {
       ['Statistiques et compteurs', `<ul>
         <li><b>Icône des statistiques</b> : <a href="#/stats">statistiques des racines</a> (occurrences de chaque racine) et « Les plus consultés ».</li>
         <li><b>Œil et nombre</b> (ex. <i>1,2 k</i>) : combien de fois chaque objet a été consulté. Un verset compte quand on le demande par sa
-          référence (2:255, ou une plage de 10 versets au plus), qu'on clique sa référence dans une liste, qu'on ouvre ses commentaires ou
+          référence (2:255, ou une plage de 10 versets au plus), qu'on clique sa référence dans une liste, qu'on ouvre ses interprétations ou
           qu'on clique un de ses mots ; aussi les recherches, les entrées du lexique, les articles, les fils du forum, les témoignages,
           les ressources de la Biblio, les profils et chaque commentaire ou interprétation affiché. Une personne compte une fois par visite
           du site (visiteurs et auteurs compris) ; chaque modification enregistrée compte en plus. Le nombre exact s'affiche au survol.</li>
@@ -568,7 +572,8 @@ function rubriquesAide() {
           « Racines du Coran », « Expressions et autres » et « À étudier » trient la liste.</li>
         <li><b>Exporter</b> : les interprétations d'un membre dans un fichier texte, une ligne par entrée : <code>clé|texte</code>
           (texte vide = « à étudier »). <b>Importer</b> (courriel vérifié) : vos interprétations depuis un tel fichier, après un aperçu ;
-          une interprétation déjà publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique).</li>
+          une interprétation déjà publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier
+          porte le nom de son auteur (« Amha Nathali - Lexique.txt ») ; il ne s'importe que s'il porte <b>votre nom exact</b>.</li>
         <li>La fiche d'une racine donne ses occurrences, versets et sourates, et ses <b>racines proches</b> (au moins deux lettres
           qui se suivent, en sens direct ou inverse) : rapprochement par les lettres, pas par le sens.</li>
       </ul>`],
@@ -1308,6 +1313,7 @@ function remplirMenu() {
   select.value = valeur;
   if (select.value !== valeur) select.value = '';
   select.closest('label').hidden = !tanzilDispo.length && !membres.length;
+  majChoixInterpretations(); // menus jumeaux des sections Interprétations ouvertes
 }
 async function appliquerSource() {
   const select = $('#traduction');
@@ -1352,7 +1358,14 @@ document.addEventListener('interpretation-publiee', async (e) => {
 
 window.addEventListener('hashchange', router);
 // Interprétations : textes Tanzil (catégorie Tanzil) et interprétation choisie dans l'en-tête.
-definirSourcesInterpretations({ tanzil: () => tanzilDispo, texteTanzil: (id) => D.traduction(id), active: () => traductionActive });
+definirSourcesInterpretations({ tanzil: () => tanzilDispo, texteTanzil: (id) => D.traduction(id), 
+  // Menu jumeau sous chaque verset : mêmes options, même choix ; la page n'est pas redessinée (la section se fermerait).
+  menu: () => ({ html: $('#traduction').innerHTML, valeur: $('#traduction').value }),
+  choisir: async (valeur) => {
+    $('#traduction').value = valeur;
+    preferences.ecrire('traduction', valeur);
+    await appliquerSource(); redessinerInterpretations();
+  } });
 // Fiche du verset (page Tafsir) : la même carte que dans Lecture.
 definirRenduVerset(async (s, v) => {
   const [t, m] = await Promise.all([D.texte(s), D.motsSiPossible(s)]);
@@ -1363,7 +1376,7 @@ initNavigation();
 initHorsLigne();
 initGardeCommunaute(); // articles et témoignages gardés : mis à jour au retour du réseau (robustesse, 7 déc. 2026)
 initFileAttente(); // Notes et commentaires écrits sans réseau : compteur ⏳, envoi au retour, refus gardés
-initCommentaires(contenu);
+initCommentaires();
 initInterpretations(contenu);
 initChamps();
 initClics(contenu);

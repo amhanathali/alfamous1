@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  grouperEntrees, filtrerEntrees, auteursLexique, sienne, lireFichierLexique, planImportLexique, fichierLexique, nomFichierLexique,
+  grouperEntrees, filtrerEntrees, auteursLexique, sienne, lireFichierLexique, planImportLexique, fichierLexique,
 } from '../src/js/lexique-outils.js';
 
 const d = (id, cle, uid, nom, texte, cree, extra = {}) => ({ id, cle, auteurUid: uid, auteurNom: nom, texte, creeLe: new Date(cree), modifieLe: null, nbVersions: 1, masque: null, ...extra });
@@ -85,8 +85,3 @@ test('fichierLexique → lireFichierLexique : aller-retour identique, à étudie
   assert.equal(fichierLexique([DEFS[4]], { nom: 'Modo', date: 'x' }).split('\n').filter((l) => l && !l.startsWith('#')).length, 0);
 });
 
-test('nomFichierLexique : sans accents ni caractères interdits', () => {
-  assert.equal(nomFichierLexique('Amha NathAli'), 'Lexique-Amha-NathAli.txt');
-  assert.equal(nomFichierLexique('Éloïse / Ü'), 'Lexique-Eloise-U.txt');
-  assert.equal(nomFichierLexique(''), 'Lexique-membre.txt');
-});

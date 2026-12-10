@@ -137,9 +137,10 @@ async function chargerContributions(contenu, uid) {
   const col = (c) => F.collection(db, c);
   const compter = (q) => avecDelai(F.getCountFromServer(q)).then((s) => s.data().count).catch(() => null);
   const lire = (q) => avecDelai(F.getDocsFromServer(q)).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).catch(() => null);
-  const [commentaires, interpretations, fils, articles, derniers, derniersFils, derniersArticles] = await Promise.all([
-    compter(F.query(col('commentaires'), F.where('auteurUid', '==', uid), F.where('type', 'in', ['verset', 'article']))),
+  const [commentaires, lexique, versets, fils, articles, derniers, derniersFils, derniersArticles] = await Promise.all([
+    compter(F.query(col('commentaires'), F.where('auteurUid', '==', uid), F.where('type', '==', 'article'))),
     compter(F.query(col('commentaires'), F.where('auteurUid', '==', uid), F.where('type', '==', 'lexique'))),
+    compter(F.query(col('interpretations'), F.where('auteurUid', '==', uid))),
     compter(F.query(col('notes'), F.where('auteurUid', '==', uid), F.where('publie', '==', true))),
     compter(F.query(col('articles'), F.where('auteurUid', '==', uid), F.where('statut', '==', 'publie'))),
     lire(F.query(col('commentaires'), F.where('auteurUid', '==', uid), F.orderBy('creeLe', 'desc'), F.limit(DERNIERS))),
@@ -148,11 +149,11 @@ async function chargerContributions(contenu, uid) {
   ]);
   if (!zone.isConnected) return; // page quittée entre-temps
   // Lecture en échec (null) : le dire, plutôt qu'afficher « aucune contribution » (robustesse, 7 déc. 2026).
-  if ([commentaires, interpretations, fils, articles].includes(null)) {
+  if ([commentaires, lexique, versets, fils, articles].includes(null)) {
     zone.innerHTML = '<p class="aide erreur">Contributions indisponibles pour l’instant : vérifiez la connexion, puis rechargez la page.</p>';
     return;
   }
-  const resume = resumeContributions({ commentaires, interpretations, fils, articles });
+  const resume = resumeContributions({ commentaires, interpretations: lexique + versets, fils, articles });
 
   const blocs = [];
   const coms = (derniers || []).filter((c) => !c.masque);

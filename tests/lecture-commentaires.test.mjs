@@ -19,22 +19,22 @@ test('latin : la translittération seule donne les mêmes versets que l\'ancienn
 
 test('latin : un mot absent de la translittération est trouvé dans la traduction et les commentaires', () => {
   const traduction = new Map([['2:255', 'Allah ! Point de divinité à part Lui, le Vivant, Celui qui subsiste'], ['3:14', 'On a enjolivé aux gens']]);
-  const commentaires = new Map([['2:255', ['Le Vivant : lire aussi 3:2', 'autre remarque']], ['112:1', ['vivant et unique']]]);
-  const r = chercherLatin(texte, ['vivant'], { traduction, commentaires });
+  const interpretations = new Map([['2:255', ['Le Vivant : lire aussi 3:2', 'autre remarque']], ['112:1', ['vivant et unique']]]);
+  const r = chercherLatin(texte, ['vivant'], { traduction, interpretations });
   assert.deepEqual(r.map((x) => `${x.s}:${x.v}`), ['2:255', '112:1'], 'dans l\'ordre du texte');
   const a = r[0];
   assert.deepEqual(a.positions, []);
   assert.ok(a.positionsTrad.length === 1);
-  assert.equal(a.nbCommentaires, 1);
-  assert.equal(r[1].nbCommentaires, 1);
+  assert.equal(a.nbInterpretations, 1);
+  assert.equal(r[1].nbInterpretations, 1);
   assert.deepEqual(r[1].positionsTrad, []);
 });
 
 test('latin : mot entier, accents ignorés, plusieurs termes', () => {
-  const commentaires = new Map([['1:1', ['Clémence et miséricorde']], ['1:2', ['clemente']]]);
-  assert.deepEqual(chercherLatin(texte, ['clemence'], { commentaires }).filter((x) => x.nbCommentaires).map((x) => `${x.s}:${x.v}`), ['1:1']);
-  assert.deepEqual(chercherLatin(texte, ['clem'], { commentaires, motEntier: true }).filter((x) => x.nbCommentaires).length, 0);
-  assert.deepEqual(chercherLatin(texte, ['clemence', 'misericorde'], { commentaires }).filter((x) => x.nbCommentaires).map((x) => `${x.s}:${x.v}`), ['1:1']);
+  const interpretations = new Map([['1:1', ['Clémence et miséricorde']], ['1:2', ['clemente']]]);
+  assert.deepEqual(chercherLatin(texte, ['clemence'], { interpretations }).filter((x) => x.nbInterpretations).map((x) => `${x.s}:${x.v}`), ['1:1']);
+  assert.deepEqual(chercherLatin(texte, ['clem'], { interpretations, motEntier: true }).filter((x) => x.nbInterpretations).length, 0);
+  assert.deepEqual(chercherLatin(texte, ['clemence', 'misericorde'], { interpretations }).filter((x) => x.nbInterpretations).map((x) => `${x.s}:${x.v}`), ['1:1']);
   assert.deepEqual(chercherLatin(texte, ['']), []);
 });
 

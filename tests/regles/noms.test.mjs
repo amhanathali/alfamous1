@@ -37,7 +37,7 @@ const db = (p) => {
 };
 const semer = (chemin, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), chemin), data));
 const commentaire = (uid, auteurNom) => ({
-  type: 'verset', cle: '112:1', auteurUid: uid, auteurNom, texte: 'Essai',
+  type: 'lexique', cle: 'أحد', auteurUid: uid, auteurNom, texte: 'Essai',
   creeLe: serverTimestamp(), modifieLe: null, nbVersions: 1, masque: null,
 });
 const publier = (p, auteurNom) => {

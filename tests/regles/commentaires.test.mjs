@@ -37,14 +37,14 @@ const db = (p) => {
 // ---------- Données ----------
 const T0 = Timestamp.fromDate(new Date('2026-11-01T12:00:00Z'));
 const existant = (extra = {}) => ({
-  type: 'verset', cle: '112:1', auteurUid: 'membre', auteurNom: 'Membre Essai', texte: 'Texte d\'essai',
+  type: 'son', cle: 'b', auteurUid: 'membre', auteurNom: 'Membre Essai', texte: 'Texte d\'essai',
   creeLe: T0, modifieLe: null, nbVersions: 1, masque: null, ...extra,
 });
 // Création « comme le client » : avec le compteur de la limite de fréquence.
 const creer = (p, chemin, data) => { const d = db(p); return lotAvecLimite(d, p ? PROFILS[p].uid : null, (b) => b.set(doc(d, chemin), data)); };
 const semer = (chemin, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), chemin), data));
 const nouveau = (extra = {}) => ({
-  type: 'verset', cle: '112:1', auteurUid: 'membre', auteurNom: 'Membre Essai', texte: 'Nouveau commentaire',
+  type: 'son', cle: 'b', auteurUid: 'membre', auteurNom: 'Membre Essai', texte: 'Nouveau commentaire',
   creeLe: serverTimestamp(), modifieLe: null, nbVersions: 1, masque: null, ...extra,
 });
 
@@ -83,11 +83,11 @@ test('niveau 1 écrit un commentaire valide (verset et lexique)', async () => {
   await assertSucceeds(creer('membre', 'commentaires/n2', nouveau({ type: 'lexique', cle: 'صمد' })));
 });
 
-test('interprétation du lexique vide (racine « à étudier ») : permise ; commentaire de verset vide : refusé', async () => {
+test('interprétation du lexique vide (racine « à étudier ») : permise ; commentaire de son vide : refusé', async () => {
   await assertSucceeds(creer('membre', 'commentaires/v1', nouveau({ type: 'lexique', cle: 'صبر', texte: '' })));
   await assertFails(creer('membre', 'commentaires/v2', nouveau({ texte: '' })));
   await assertFails(creer('membre', 'commentaires/v3', nouveau({ type: 'son', cle: 'b', texte: '' })));
-  // Modifier : la remplir, puis en vider une autre (lexique) ; vider un commentaire de verset : refusé.
+  // Modifier : la remplir, puis en vider une autre (lexique) ; vider un commentaire de son : refusé.
   const lex = existant({ type: 'lexique', cle: 'صبر', texte: '' });
   await semer('commentaires/v4', lex);
   await assertSucceeds(lotModifier(db('membre'), 'v4', lex, 'Endurer'));
@@ -119,7 +119,8 @@ test('commentaire refusé s\'il est mal formé', async () => {
     'au nom d\'un autre compte': nouveau({ auteurUid: 'autre' }),
     'texte vide': nouveau({ texte: '' }),
     'texte de 4 001 caractères': nouveau({ texte: 'x'.repeat(4001) }),
-    'référence de verset invalide': nouveau({ cle: '2-255' }),
+    'son inconnu': nouveau({ cle: '2-255' }),
+    'verset (plus de commentaires de versets)': nouveau({ type: 'verset', cle: '112:1' }),
     'type inconnu': nouveau({ type: 'forum' }),
     'date fournie par le client': nouveau({ creeLe: T0 }),
     'déjà masqué': nouveau({ masque: { par: 'membre' } }),

@@ -15,11 +15,11 @@ d'un autre nom. Le `displayName` du profil (champ `name` du jeton), modifiable d
 par les règles. Un compte sans revendication `nom` ne publie rien. Les contenus déjà publiés gardent le nom de leur
 publication (rien n'est réécrit quand on change de nom).
 
-## `commentaires/{id}` — commentaires Alfamous (versets, lexique, articles, sons)
+## `commentaires/{id}` — commentaires Alfamous (lexique, articles, sons)
 | Champ | Type | Contenu |
 | --- | --- | --- |
-| `type` | `'verset'` \| `'lexique'` \| `'article'` \| `'son'` | Ce qui est commenté |
-| `cle` | texte | Verset `s:v` (ex. `112:1`), expression du lexique (≤ 200 caractères), identifiant de l'article, ou son (`ḥ`, `ʿ`… : un des 35 identifiants de `src/js/sons-donnees.js`) |
+| `type` | `'lexique'` \| `'article'` \| `'son'` | Ce qui est commenté |
+| `cle` | texte | Expression du lexique (≤ 200 caractères), identifiant de l'article, ou son (`ḥ`, `ʿ`… : un des 35 identifiants de `src/js/sons-donnees.js`) |
 | `auteurUid` | texte \| null | Compte de l'auteur (null pour les commentaires importés de l'ancienne application) |
 | `auteurNom` | texte | Nom affiché (signature) |
 | `texte` | texte | 1 à 4 000 caractères, texte simple ; vide si le commentaire est masqué ; `lexique` : vide permis (0 à 4 000) = racine « à étudier » (4 déc. 2026) |
@@ -27,6 +27,9 @@ publication (rien n'est réécrit quand on change de nom).
 | `modifieLe` | horodatage serveur \| null | Dernière modification |
 | `nbVersions` | entier | 1 à la création, +1 à chaque modification |
 | `masque` | `{ par, parNom, le }` \| null | Masquage par un modérateur |
+
+Plus de commentaires de versets (`type: 'verset'`) depuis le 10 déc. 2026 : les règles les refusent ; ceux qui existaient
+ont rejoint l'interprétation de leur auteur (`npm run reunir:commentaires`).
 
 Lecture publique. Affichage : les plus récents en premier (`where type/cle`, `orderBy creeLe desc`).
 
@@ -46,8 +49,7 @@ Lecture publique. Affichage : les plus récents en premier (`where type/cle`, `o
 - **Supprimer définitivement** (niveau 3) : supprimer les sous-collections puis le document.
 
 ## `interpretations/{s-v}_{uid}` — interprétations de versets (tafsīr, 4 déc. 2026)
-Une interprétation par membre et par verset ; elle couvre **tout** le verset (un commentaire peut n'en couvrir qu'une
-partie). Identifiant imposé par les règles : `{sourate}-{verset}_{uid}` (ex. `2-255_abc`) ; un deuxième texte du même
+Une interprétation par membre et par verset ; elle couvre **tout** le verset. Identifiant imposé par les règles : `{sourate}-{verset}_{uid}` (ex. `2-255_abc`) ; un deuxième texte du même
 membre sur le même verset est une modification (historique), jamais un second document.
 | Champ | Type | Contenu |
 | --- | --- | --- |
@@ -146,7 +148,7 @@ compteurs du fil (`nbReponses`, `nbReponsesAutrui`, `activiteLe`) se font dans l
 Pas de collection à part : une **entrée** du lexique est l'ensemble des commentaires `type: 'lexique'` de même `cle`
 (mot, racine ou expression). La clé est enregistrée **sans voyelles** (harakat, signes coraniques et tatwīl retirés par
 `normaliserCle`, `src/js/lexique-outils.js`), espaces simples, 200 caractères au plus. Créer une entrée = publier sa
-première définition. Mêmes règles, mêmes opérations que les commentaires de versets (ci-dessus).
+première définition. Mêmes règles, mêmes opérations que les commentaires (ci-dessus).
 
 Lecture : la liste (`#/lexique`) lit une fois par visite toutes les définitions (`where type == 'lexique'`, environ 360
 documents après l'import) ; la fiche (`#/lexique/<clé>`) lit les définitions de la clé ; l'encadré des résultats et la

@@ -1,28 +1,30 @@
-// Interprétations de versets (tafsīr) : chantier Tafsir 2 (cadrage du 4 déc. 2026, docs/DECISIONS.md).
-// - Une interprétation par membre et par verset ; elle couvre tout le verset (un commentaire peut n'en couvrir
-//   qu'une partie). Le membre la modifie (historique) ; il ne la supprime pas (admin seulement).
-// - Bouton « Interprétations » sous chaque verset, à gauche de « Commentaires ». La section montre deux catégories :
-//   Tanzil (textes de tanzil.net, niveau 1, non vérifiés) et Alfamous (membres). La vôtre et celle choisie dans le menu
-//   de l'en-tête sont ouvertes ; les autres sont listées par nom et s'ouvrent d'un clic.
-// - Publier ajoute le membre à l'annuaire « interpretes » (catégorie Alfamous du menu de l'en-tête).
+// Interprétations de versets (tafsīr) : chantier Tafsir 2 (4 déc. 2026), section refaite le 10 déc. 2026.
+// - Une interprétation par membre et par verset ; elle couvre tout le verset. Le membre la modifie (historique) ; il ne
+//   la supprime pas (admin seulement). Plus de commentaires de versets : ils ont été réunis aux interprétations.
+// - Bouton « Interprétations » sous chaque verset. La section, de haut en bas : le menu des interprétations (jumeau de
+//   celui de l'en-tête, il suit et commande le même choix), l'interprétation choisie, la vôtre (champ : Modifier, ou
+//   Publier si vous n'en avez pas), les racines du verset (fenêtre qui défile), puis export et import.
+// - Publier ajoute le membre à l'annuaire « interpretes » (catégorie Alfamous du menu).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
 import { firebase, avecDelai } from './firebase.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, enrichir, dateCourte, initiale, messageErreur, TEXTE_MAX } from './commentaires-format.js';
 import { ajouterLimite } from './limite.js';
+import { compter as compterClic } from './clics.js';
+import { ligneForum } from './notes.js';
 import { signatureHtml } from './profil-outils.js';
-import { idInterpretation, trierInterpretations, libelleBouton, lienFiche, MENTION_TANZIL } from './interpretations-outils.js';
+import { idInterpretation, libelleBouton, lienFiche, LISTE_VERSETS, sourceDe, valeurMembre, MENTION_TANZIL } from './interpretations-outils.js';
 import { blocRacinesReplie, afficherRacinesVerset } from './racines-verset.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>';
 const nombres = new Map(); // cle → nombre d'interprétations Alfamous
 const listes = new Map(); // cle → interprétations chargées (pour les actions)
-const ouvertes = new Set(); // « cle|source » des interprétations dépliées par un clic (source = uid ou id Tanzil)
-const brouillons = new Map();
+const brouillons = new Map(); // cle → texte en cours (interprétation nouvelle ou modifiée)
 
 // Sources fournies par app.js : textes de tanzil.net et source choisie dans l'en-tête.
-let sources = { tanzil: () => [], texteTanzil: async () => new Map(), active: () => null };
+// menu : { html, valeur } (options de l'en-tête) ; choisir(valeur) : même effet que le menu de l'en-tête.
+let sources = { tanzil: () => [], texteTanzil: async () => new Map(), menu: () => ({ html: '', valeur: '' }), choisir: async () => {} };
 export function definirSourcesInterpretations(s) { sources = { ...sources, ...s }; }
 
 // ---------- Bouton sous le verset ----------
@@ -75,11 +77,10 @@ async function basculer(b) {
     zoneDe(b)?.remove();
     b.setAttribute('aria-expanded', 'false');
   } else {
-    // Avant les commentaires s'ils sont ouverts : l'interprétation couvre le verset, les commentaires viennent après.
     const html = `<section class="interp" data-int-cle="${echapper(b.dataset.intCle)}"><p class="aide">Chargement…</p></section>`;
-    const com = carte.querySelector(':scope > .commentaires');
-    if (com) com.insertAdjacentHTML('beforebegin', html); else carte.insertAdjacentHTML('beforeend', html);
+    carte.insertAdjacentHTML('beforeend', html);
     b.setAttribute('aria-expanded', 'true');
+    compterClic(`verset:${b.dataset.intCle}`); // journal des clics : ouvrir les interprétations, c'est consulter le verset
     await charger(zoneDe(b));
   }
   majBouton(b);
@@ -111,98 +112,117 @@ async function charger(zone) {
   majBoutons(cle);
 }
 
-// Fiche du verset (page Tafsir, #/tafsir/2:255) : toutes les interprétations Alfamous sont dépliées ; celles de
-// Tanzil restent repliées (décision de l'auteur), comme sous le verset.
+// Fiche du verset (#/tafsir/2:255) : les racines, l'export et l'import ont leurs propres blocs sous la carte (tafsir.js).
 const dansFiche = (zone) => !!zone.closest('.fiche-tafsir');
 
-// Catégorie Tanzil : chaque texte de tanzil.net, ouvert s'il est choisi dans l'en-tête ou déplié par un clic.
-async function blocTanzil(cle) {
-  const active = sources.active();
-  const liste = sources.tanzil();
-  if (!liste.length) return '';
-  const items = await Promise.all(liste.map(async (t) => {
-    const ouvert = (active?.categorie === 'tanzil' && active.id === t.id) || ouvertes.has(`${cle}|${t.id}`);
+// Interprétation choisie dans le menu : texte de tanzil.net, ou celle d'un membre.
+async function blocChoisie(cle, liste, erreur) {
+  const src = sourceDe(sources.menu().valeur);
+  if (!src) return '';
+  const uid = session.utilisateur?.uid;
+  if (src.categorie === 'tanzil') {
+    const t = sources.tanzil().find((x) => x.id === src.id);
+    if (!t) return '';
     let texte = '';
-    if (ouvert) { try { texte = (await sources.texteTanzil(t.id)).get(cle) || ''; } catch { texte = ''; } }
-    return `<div class="interp-item tanzil${ouvert ? ' ouvert' : ''}">
-      <button type="button" class="interp-nom" data-int-ouvrir="${echapper(t.id)}" aria-expanded="${ouvert}">${echapper(t.nom)} <span class="discret">(${echapper(t.langue)})</span></button>
-      ${ouvert ? `<p class="com-texte">${texte ? echapper(texte) : '<span class="placeholder">Texte indisponible.</span>'}</p>` : ''}</div>`;
-  }));
-  return `<div class="interp-cat"><h4>Tanzil <span class="discret" title="Textes de tanzil.net, cités comme des interprétations de membres non vérifiés">· ${MENTION_TANZIL}</span></h4>${items.join('')}</div>`;
+    try { texte = (await sources.texteTanzil(t.id)).get(cle) || ''; } catch { /* indisponible */ }
+    return `<div class="interp-item tanzil"><div class="com-meta"><b>${echapper(t.nom)}</b> <span class="discret">(${echapper(t.langue)}) · ${MENTION_TANZIL}</span></div>
+      <p class="com-texte">${texte ? echapper(texte) : '<span class="placeholder">Texte indisponible.</span>'}</p></div>`;
+  }
+  if (erreur) return '';
+  if (src.uid === uid) return liste.some((c) => c.auteurUid === uid) ? '<p class="aide">La vôtre : ci-dessous.</p>' : '';
+  const c = liste.find((x) => x.auteurUid === src.uid);
+  return c ? itemAlfamous(c) : '<p class="aide">Ce membre n\'a pas interprété ce verset.</p>';
 }
 
-function itemAlfamous(c, cle, tout = false) {
+// Boutons d'une interprétation de membre, selon les droits (« Modifier » est le bouton du champ).
+function boutonsActions(c) {
   const n = session.niveau;
-  const uid = session.utilisateur?.uid;
-  const moi = uid && c.auteurUid === uid;
-  const active = sources.active();
-  const ouvert = tout || moi || (active?.categorie === 'alfamous' && active.uid === c.auteurUid) || ouvertes.has(`${cle}|${c.auteurUid}`);
+  const moi = c.auteurUid === session.utilisateur?.uid;
   const acts = [];
-  if (c.nbVersions > 1 && (!c.masque || n >= 2)) acts.push(`<button data-int-act="historique" data-id="${c.id}">Historique (${c.nbVersions} versions)</button>`);
-  if (moi && !c.masque && n >= 1) acts.push(`<button data-int-act="modifier" data-id="${c.id}">Modifier</button>`);
-  if (n === 1 && !moi && !c.masque) acts.push(`<button data-int-act="signaler" data-id="${c.id}">Signaler</button>`);
-  if (n >= 2) acts.push(c.masque ? `<button data-int-act="demasquer" data-id="${c.id}">Démasquer</button>` : `<button data-int-act="masquer" data-id="${c.id}">Masquer</button>`);
-  if (n >= 3) acts.push(`<button class="danger" data-int-act="supprimer" data-id="${c.id}">Supprimer définitivement</button>`);
+  if (c.nbVersions > 1 && (!c.masque || n >= 2)) acts.push(`<button type="button" data-int-act="historique" data-id="${c.id}">Historique (${c.nbVersions} versions)</button>`);
+  if (n === 1 && !moi && !c.masque) acts.push(`<button type="button" data-int-act="signaler" data-id="${c.id}">Signaler</button>`);
+  if (n >= 2) acts.push(c.masque ? `<button type="button" data-int-act="demasquer" data-id="${c.id}">Démasquer</button>` : `<button type="button" data-int-act="masquer" data-id="${c.id}">Masquer</button>`);
+  if (n >= 3) acts.push(`<button type="button" class="danger" data-int-act="supprimer" data-id="${c.id}">Supprimer définitivement</button>`);
   if (n >= 2 && c.signalements) acts.push(`<span class="signal">⚑ ${c.signalements} signalement${c.signalements > 1 ? 's' : ''}</span>`);
+  return acts.length ? `<div class="com-actions">${acts.join('')}</div>` : '';
+}
+const metaHtml = (c) => `<div class="com-meta">${signatureHtml(c.auteurNom, c.auteurUid, 'auteur')}${c.auteurUid === session.utilisateur?.uid ? '<span class="toi">vous</span>' : ''}
+        <span>${dateCourte(c.creeLe)}</span>${c.nbVersions > 1 ? `<span title="Modifiée le ${dateCourte(c.modifieLe)}">· modifiée</span>` : ''}</div>`;
 
+function itemAlfamous(c) {
   let corps;
-  if (c.masque && n < 2) corps = '<p class="com-texte placeholder">Interprétation masquée par un modérateur.</p>';
+  if (c.masque && session.niveau < 2) corps = '<p class="com-texte placeholder">Interprétation masquée par un modérateur.</p>';
   else if (c.masque) corps = `<p class="com-texte barre">${enrichir(c.textePrive ?? '', lienRequete)}</p>
       <span class="bandeau-masque">Masquée par ${echapper(c.masque.parNom)} le ${dateCourte(c.masque.le)} — les autres ne voient que la mention « Interprétation masquée »</span>`;
   else corps = `<p class="com-texte">${enrichir(c.texte, lienRequete)}</p>`;
-
-  if (!ouvert) {
-    return `<div class="interp-item"><button type="button" class="interp-nom" data-int-ouvrir="${echapper(c.auteurUid)}" aria-expanded="false">${echapper(c.auteurNom)}</button></div>`;
-  }
-  return `<div class="com interp-item ouvert${c.masque ? ' masque' : ''}" data-id="${c.id}">
+  return `<div class="com interp-item${c.masque ? ' masque' : ''}" data-id="${c.id}">
     <div class="avatar" aria-hidden="true">${echapper(initiale(c.auteurNom))}</div>
-    <div class="com-corps">
-      <div class="com-meta">${signatureHtml(c.auteurNom, c.auteurUid, 'auteur')}${moi ? '<span class="toi">vous</span>' : ''}
-        <span>${dateCourte(c.creeLe)}</span>${c.nbVersions > 1 ? `<span title="Modifiée le ${dateCourte(c.modifieLe)}">· modifiée</span>` : ''}
-        ${moi || tout ? '' : `<button type="button" class="lien-bouton interp-replier" data-int-replier="${echapper(c.auteurUid)}">replier</button>`}</div>
-      ${corps}
-      ${acts.length ? `<div class="com-actions">${acts.join('')}</div>` : ''}
-    </div></div>`;
+    <div class="com-corps">${metaHtml(c)}${corps}${boutonsActions(c)}</div></div>`;
 }
 
+// La vôtre : le champ, avec votre texte (Modifier) ou vide (Publier).
+function blocMienne(cle, mienne) {
+  if (!session.utilisateur) {
+    return `<div class="ecrire connexion">Pour interpréter ce verset, connectez-vous avec un compte au courriel vérifié.<br>
+      <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
+      <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`;
+  }
+  if (session.niveau < 1) return '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir écrire. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>';
+  if (mienne?.masque) return itemAlfamous(mienne);
+  const texte = brouillons.get(cle) ?? mienne?.texte ?? '';
+  const inchange = !!mienne && texte.trim() === mienne.texte;
+  return `<form class="ecrire" data-int-form${mienne ? ` data-id="${mienne.id}"` : ''}>
+      ${mienne ? metaHtml(mienne) : ''}
+      <textarea name="texte" maxlength="${TEXTE_MAX}" required rows="${Math.min(14, Math.max(4, Math.ceil(texte.length / 60)))}" data-aide="interpretation" aria-label="Votre interprétation du verset ${echapper(cle)}" placeholder="Interprétez le verset ${echapper(cle)}…">${echapper(texte)}</textarea>
+      <div class="ecrire-bas"><span>${mienne ? 'L\'ancienne version reste dans l\'historique.' : `Signée « ${echapper(session.nom)} »`}</span>
+      <span><span data-compteur>${texte.length}</span> / ${TEXTE_MAX.toLocaleString('fr-CA')}
+      <button class="btn principal"${inchange ? ' disabled title="Changez d\'abord le texte"' : ''}>${mienne ? 'Modifier' : 'Publier'}</button></span></div>
+      <p class="form-msg" role="alert"></p>
+    </form>${mienne ? boutonsActions(mienne) : ''}`;
+}
+
+// Options du menu dans une section : les mêmes que dans l'en-tête, « ● » marquant les membres qui ont interprété ce verset.
+function remplirChoix(select, liste) {
+  const { html, valeur } = sources.menu();
+  select.innerHTML = html;
+  for (const c of liste || []) {
+    const o = [...select.options].find((x) => x.value === valeurMembre(c.auteurUid));
+    if (o && (!c.masque || session.niveau >= 2)) o.textContent += ' ●';
+  }
+  select.value = valeur;
+  select.closest('label').hidden = select.options.length < 2;
+}
+
+const tours = new WeakMap(); // dernier dessin demandé par section (un dessin plus ancien qui finit après est ignoré)
 async function dessiner(zone, liste, erreur = null) {
   const cle = zone.dataset.intCle;
-  const n = session.niveau;
+  const tour = (tours.get(zone) || 0) + 1;
+  tours.set(zone, tour);
   const uid = session.utilisateur?.uid;
-  const active = sources.active();
-  const tout = dansFiche(zone);
-  const tanzil = await blocTanzil(cle);
-  const triee = liste ? trierInterpretations(liste, uid, active?.categorie === 'alfamous' ? active.uid : null) : [];
-  const aLaSienne = !!(uid && triee.some((c) => c.auteurUid === uid));
+  const fiche = dansFiche(zone);
+  const choisie = await blocChoisie(cle, liste || [], erreur);
+  if (tours.get(zone) !== tour) return;
+  const mienne = uid ? (liste || []).find((c) => c.auteurUid === uid) : null;
+  const visibles = (liste || []).filter((c) => !c.masque || session.niveau >= 2);
+  const noms = visibles.map((c) => [String(c.auteurNom), c.auteurUid]).sort((a, b) => a[0].localeCompare(b[0], 'fr'))
+    .map(([nom, u]) => (u === uid ? `${echapper(nom)} (vous)` : `<button type="button" class="lien-bouton" data-int-prendre="${echapper(valeurMembre(u))}" title="Lire son interprétation">${echapper(nom)}</button>`));
+  // Racines : ouvertes d'office ; refermées à la main, elles le restent au dessin suivant.
+  const avant = zone.querySelector(':scope > details.racines-verset');
+  const racinesOuvert = !avant || avant.open;
 
-  const ecrire = aLaSienne || erreur ? ''
-    : !session.utilisateur
-      ? `<div class="ecrire connexion">Pour interpréter ce verset, connectez-vous avec un compte au courriel vérifié.<br>
-          <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
-          <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`
-      : n < 1
-        ? '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir écrire. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
-        : `<form class="ecrire" data-int-form>
-            <textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="interpretation" placeholder="Votre interprétation de tout le verset ${echapper(cle)}…">${echapper(brouillons.get(cle) || '')}</textarea>
-            <div class="ecrire-bas"><span>Une seule par verset, modifiable ensuite · signée « ${echapper(session.nom)} »</span>
-            <span><span data-compteur>${(brouillons.get(cle) || '').length}</span> / ${TEXTE_MAX.toLocaleString('fr-CA')}
-            <button class="btn principal">Publier</button></span></div>
-            <p class="form-msg" role="alert"></p>
-          </form>`;
-
-  const alfamous = erreur
-    ? `<p class="aide erreur">Interprétations Alfamous indisponibles : ${echapper(erreur)}</p>`
-    : triee.length ? triee.map((c) => itemAlfamous(c, cle, tout)).join('') : '<p class="aide">Aucune interprétation de membre pour l\'instant.</p>';
-
-  // Racines du verset (6 déc. 2026) : bloc replié sous les interprétations, sauf dans la fiche Tafsir (qui a le sien).
-  // Ouvert avant ce nouveau dessin : il le reste (et se recharge).
-  const racinesOuvert = !!zone.querySelector(':scope > details.racines-verset[open]');
-  zone.innerHTML = `<div class="com-entete"><h3>Interprétations</h3>
-      <span class="discret">chacune couvre tout le verset${tout ? '' : ` · cliquez sur un nom pour la lire · <a href="${lienFiche(cle)}" class="interp-fiche" title="Onglet Tafsir : toutes les interprétations et les commentaires du verset">Fiche du verset</a>`}</span></div>
-    ${tanzil}
-    <div class="interp-cat"><h4>Alfamous <span class="discret">· membres${liste ? ` · ${liste.length}` : ''}</span></h4>${alfamous}${ecrire}</div>
-    ${tout ? '' : blocRacinesReplie(cle, racinesOuvert)}`;
+  zone.innerHTML = `<div class="com-entete"><h3>Interprétations</h3>${fiche ? '' : `<a href="${lienFiche(cle)}" class="interp-fiche" title="Onglet Tafsir : fiche du verset">Fiche du verset</a>`}</div>
+    <label class="interp-choix">Interprétation <select data-int-choix aria-label="Interprétation à lire"></select></label>
+    ${erreur ? `<p class="aide erreur">Interprétations des membres indisponibles : ${echapper(erreur)}</p>`
+      : `<p class="aide interp-noms">${noms.length ? `● ${noms.length > 1 ? 'Ont interprété' : 'A interprété'} ce verset : ${noms.join(', ')}` : 'Aucun membre n\'a encore interprété ce verset.'}</p>`}
+    <div class="interp-choisie">${choisie}</div>
+    <div class="interp-mienne"><h4>Votre interprétation</h4>${erreur ? '' : blocMienne(cle, mienne)}</div>
+    ${fiche ? '' : `${blocRacinesReplie(cle, racinesOuvert)}
+    <div class="forum-verset"></div>
+    <p class="aide interp-fichiers"><a href="${LISTE_VERSETS}">Exporter ou importer des interprétations</a></p>`}`;
+  remplirChoix(zone.querySelector('[data-int-choix]'), liste);
+  if (fiche) return;
   if (racinesOuvert) afficherRacinesVerset(zone.querySelector(':scope > details.racines-verset'));
+  ligneForum(zone.querySelector('.forum-verset'), cle);
 }
 
 // ---------- Actions ----------
@@ -228,44 +248,52 @@ export async function publierInterpretation(cle, texte) {
 
 async function publier(form) {
   const zone = form.closest('.interp');
+  const cle = zone.dataset.intCle;
   const texte = form.texte.value.trim();
   const msg = form.querySelector('.form-msg');
-  if (!texte) return;
+  const c = form.dataset.id ? trouver(zone, form.dataset.id) : null;
+  if (!texte || texte === c?.texte) return;
   const bouton = form.querySelector('.principal');
   bouton.disabled = true; msg.textContent = '';
   try {
-    await publierInterpretation(zone.dataset.intCle, texte);
-    brouillons.delete(zone.dataset.intCle);
+    if (c) await enregistrer(c, texte); else await publierInterpretation(cle, texte);
+    brouillons.delete(cle);
     await charger(zone);
+    const m = zone.querySelector('[data-int-form] .form-msg');
+    if (m) { m.style.color = 'var(--discret)'; m.textContent = c ? 'Modification enregistrée.' : 'Interprétation publiée.'; }
   } catch (e) { msg.textContent = messageErreur(e); bouton.disabled = false; }
 }
 
-function formulaireModification(zone, c) {
-  const el = zone.querySelector(`.com[data-id="${c.id}"] .com-corps`);
-  el.querySelector('.com-texte').outerHTML = `<form class="ecrire" data-int-edition="${c.id}">
-      <textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="interpretation">${echapper(c.texte)}</textarea>
-      <div class="ecrire-bas"><span>L'ancienne version reste dans l'historique.</span>
-      <span><button type="button" class="btn" data-int-act="annuler">Annuler</button> <button class="btn principal">Enregistrer</button></span></div>
-      <p class="form-msg" role="alert"></p></form>`;
-  el.querySelector('.com-actions')?.remove();
-  el.querySelector('textarea').focus();
+// Modifier la sienne : l'ancienne version va dans l'historique, dans le même lot.
+async function enregistrer(c, texte) {
+  const { db, F } = await firebase();
+  const lot = F.writeBatch(db);
+  lot.set(F.doc(db, `interpretations/${c.id}/versions/${c.nbVersions}`), { texte: c.texte, le: c.modifieLe ?? c.creeLe });
+  lot.update(F.doc(db, `interpretations/${c.id}`), { texte, modifieLe: F.serverTimestamp(), nbVersions: c.nbVersions + 1 });
+  await avecDelai(lot.commit());
+  avertir(c.cle);
 }
 
-async function enregistrer(form) {
-  const zone = form.closest('.interp');
-  const c = trouver(zone, form.dataset.intEdition);
-  const texte = form.texte.value.trim();
-  const msg = form.querySelector('.form-msg');
-  if (!texte || texte === c.texte) { await charger(zone); return; }
-  try {
-    const { db, F } = await firebase();
-    const lot = F.writeBatch(db);
-    lot.set(F.doc(db, `interpretations/${c.id}/versions/${c.nbVersions}`), { texte: c.texte, le: c.modifieLe ?? c.creeLe });
-    lot.update(F.doc(db, `interpretations/${c.id}`), { texte, modifieLe: F.serverTimestamp(), nbVersions: c.nbVersions + 1 });
-    await avecDelai(lot.commit());
-    avertir(c.cle);
-    await charger(zone);
-  } catch (e) { msg.textContent = messageErreur(e); }
+// ---------- Textes de toutes les interprétations (recherche en lettres latines) ----------
+// Map « s:v » → [{ uid, texte }] ; masquées exclues. Chargée une fois par session, relue après une publication.
+let textesTous = null;
+document.addEventListener('interpretation-publiee', () => { textesTous = null; });
+export function textesInterpretations() {
+  if (!textesTous) {
+    textesTous = (async () => {
+      const { db, F } = await firebase();
+      const snap = await avecDelai(F.getDocsFromServer(F.collection(db, 'interpretations')));
+      const carte = new Map();
+      for (const d of snap.docs) {
+        const c = d.data();
+        if (c.masque || !c.texte) continue;
+        if (!carte.has(c.cle)) carte.set(c.cle, []);
+        carte.get(c.cle).push({ uid: c.auteurUid, texte: c.texte });
+      }
+      return carte;
+    })().catch((e) => { textesTous = null; throw e; });
+  }
+  return textesTous;
 }
 
 async function historique(c) {
@@ -344,6 +372,11 @@ async function signaler(form) {
 
 let zoneActive = null;
 
+// Menus des sections remis à jour (options de l'en-tête chargées ou changées).
+export function majChoixInterpretations() {
+  document.querySelectorAll('[data-int-choix]').forEach((x) => remplirChoix(x, listes.get(x.closest('.interp').dataset.intCle)));
+}
+
 // Sections ouvertes redessinées (changement de source dans l'en-tête, connexion…).
 export function redessinerInterpretations() {
   document.querySelectorAll('.interp[data-int-cle]').forEach((z) => {
@@ -359,15 +392,8 @@ export function initInterpretations(contenu) {
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('.bouton-int');
     if (b) { basculer(b); return; }
-    const ouvrir = e.target.closest('[data-int-ouvrir], [data-int-replier]');
-    if (ouvrir) {
-      const zone = ouvrir.closest('.interp');
-      const k = `${zone.dataset.intCle}|${ouvrir.dataset.intOuvrir ?? ouvrir.dataset.intReplier}`;
-      if (ouvrir.dataset.intReplier !== undefined || ouvrir.getAttribute('aria-expanded') === 'true') ouvertes.delete(k); else ouvertes.add(k);
-      const liste = listes.get(zone.dataset.intCle);
-      await dessiner(zone, liste ?? null, liste ? null : 'chargement impossible');
-      return;
-    }
+    const nom = e.target.closest('[data-int-prendre]');
+    if (nom) { sources.choisir(nom.dataset.intPrendre); return; }
     const conf = e.target.closest('[data-int-confirmer]');
     if (conf) {
       conf.disabled = true;
@@ -378,13 +404,11 @@ export function initInterpretations(contenu) {
     const a = e.target.closest('[data-int-act]');
     if (!a) return;
     const zone = a.closest('.interp');
-    if (a.dataset.intAct === 'annuler') { await charger(zone); return; }
     const c = trouver(zone, a.dataset.id);
     if (!c) return;
     zoneActive = zone;
     try {
       switch (a.dataset.intAct) {
-        case 'modifier': return formulaireModification(zone, c);
         case 'historique': return await historique(c);
         case 'signaler': return formulaireSignalement(c);
         case 'supprimer': return confirmerSuppression(c);
@@ -397,15 +421,25 @@ export function initInterpretations(contenu) {
   document.addEventListener('submit', (e) => {
     const f = e.target;
     if (f.matches('[data-int-form]')) { e.preventDefault(); publier(f); }
-    else if (f.matches('[data-int-edition]')) { e.preventDefault(); enregistrer(f); }
     else if (f.matches('[data-int-signal]')) { e.preventDefault(); signaler(f); }
   });
 
+  // Menu d'une section : même choix que celui de l'en-tête (toutes les sections ouvertes suivent).
+  document.addEventListener('change', (e) => { if (e.target.matches('[data-int-choix]')) sources.choisir(e.target.value); });
+
   document.addEventListener('input', (e) => {
     const form = e.target.closest('[data-int-form]');
-    if (!form) return;
-    brouillons.set(form.closest('.interp').dataset.intCle, e.target.value);
-    form.querySelector('[data-compteur]').textContent = e.target.value.length;
+    if (!form || e.target.name !== 'texte') return;
+    const zone = form.closest('.interp');
+    const c = form.dataset.id ? trouver(zone, form.dataset.id) : null;
+    const texte = e.target.value;
+    if (c && texte === c.texte) brouillons.delete(zone.dataset.intCle); else brouillons.set(zone.dataset.intCle, texte);
+    form.querySelector('[data-compteur]').textContent = texte.length;
+    if (c) {
+      const b = form.querySelector('.principal');
+      b.disabled = !texte.trim() || texte.trim() === c.texte;
+      b.title = b.disabled ? 'Changez d\'abord le texte' : '';
+    }
   });
 
   surChangement(() => document.querySelectorAll('.interp[data-int-cle]').forEach(charger));

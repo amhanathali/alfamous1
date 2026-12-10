@@ -4,7 +4,7 @@
 export const titre = 'Éditeur commun (Simple) : annuler, rétablir, verset, tout effacer, raccourcis';
 export const options = { largeur: 420 };
 
-const CHAMP = 'form[data-com-form] textarea[name=texte]';
+const CHAMP = 'form[data-int-form] textarea[name=texte]';
 
 export default async function (n) {
   const { aller, attendre, evaluer, verifier, capture, connecter, pause, cmd: cdp } = n;
@@ -15,8 +15,8 @@ export default async function (n) {
   await aller('#/');
   await connecter('membre@essai.local');
   await aller('#/q/' + encodeURIComponent('112:1'));
-  await attendre(`document.querySelector('.bouton-com[data-com-cle="112:1"]')`, 15000);
-  await evaluer(`document.querySelector('.bouton-com[data-com-cle="112:1"]').click(); return 1;`);
+  await attendre(`document.querySelector('.bouton-int[data-int-cle="112:1"]')`, 15000);
+  await evaluer(`document.querySelector('.bouton-int[data-int-cle="112:1"]').click(); return 1;`);
   await attendre(`document.querySelector('${CHAMP}')`, 15000);
   await pause(300);
 

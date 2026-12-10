@@ -164,13 +164,6 @@ export function fichierLexique(docs, { nom, date }) {
   ].join('\n');
 }
 
-// Nom du fichier exporté : « Lexique-Amha-Nathali.txt » (sans accents ni caractères interdits).
-export function nomFichierLexique(nom) {
-  const base = String(nom ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return `Lexique-${base || 'membre'}.txt`;
-}
-
 // Racines d'un verset, dans l'ordre du verset, sans doublon (fiche du verset, page Tafsir, chantier Tafsir 4) :
 // racines = racine de chaque mot ('' si aucune) ; mots = [[translittération, racine, arabe, sens]] (peut manquer).
 // → [{ racine, mots: [{ ar, sens }] }].

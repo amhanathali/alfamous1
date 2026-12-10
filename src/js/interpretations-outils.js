@@ -32,12 +32,6 @@ export function optionsMenu(tanzil, membres, uidMoi = null) {
   ].join('');
 }
 
-// Ordre des interprétations Alfamous d'un verset : la vôtre, puis celle choisie dans l'en-tête, puis par nom.
-export function trierInterpretations(liste, uidMoi = null, uidChoisi = null) {
-  const rang = (x) => (x.auteurUid === uidMoi ? 0 : x.auteurUid === uidChoisi ? 1 : 2);
-  return [...liste].sort((a, b) => rang(a) - rang(b) || String(a.auteurNom).localeCompare(String(b.auteurNom), 'fr'));
-}
-
 // Interprétations d'un membre → carte « s:v » → texte (masquées et vides exclues), pour l'en-tête et la recherche.
 export function carteInterpretations(docs) {
   const carte = new Map();
@@ -116,13 +110,6 @@ export function fichierTanzil(docs, { nom, date }) {
     `# Exporté le ${date} : ${lignes.length} verset${lignes.length > 1 ? 's' : ''}. Réimportable dans la page Versets (onglet Tafsir) d'Alfamous.`,
     ...lignes, '',
   ].join('\n');
-}
-
-// Nom du fichier exporté : « Interpretations-Amha-Nathali.txt » (sans accents ni caractères interdits).
-export function nomFichierTanzil(nom) {
-  const base = String(nom ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return `Interpretations-${base || 'membre'}.txt`;
 }
 
 // Découpe en lots (écritures groupées : les règles limitent les lectures de documents par requête).

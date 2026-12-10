@@ -1,6 +1,6 @@
-// Essai de bout en bout (6 déc. 2026) : section « Interprétations » d'un verset → bloc « Racines du verset », replié par
-// défaut, racines sans répétition, chacune repliable avec les noms de ses interprètes ; Ajouter depuis le bloc.
-export const titre = 'Interprétations d\'un verset : racines du verset repliées, avec leurs interprétations du lexique';
+// Essai de bout en bout (6 déc. 2026) : section « Interprétations » d'un verset → bloc « Racines du verset », ouvert
+// d'office dans une fenêtre qui défile, racines sans répétition, chacune repliable avec les noms de ses interprètes ; Ajouter depuis le bloc.
+export const titre = 'Interprétations d\'un verset : racines du verset, avec leurs interprétations du lexique';
 
 export default async function (n) {
   const { aller, attendre, evaluer, verifier, capture, clic, pause, connecter } = n;
@@ -16,15 +16,13 @@ export default async function (n) {
   // 1:1 : رحم deux fois dans le verset → une seule ligne.
   await ouvrirSection('1:1');
   const b11 = '.verset[data-cle="1:1"] .interp details.racines-verset';
-  verifier('bloc « Racines du verset » replié par défaut, rien de chargé', await evaluer(`const d = document.querySelector('${b11}'); return !d.open && !d.dataset.charge;`));
-  await clic(`${b11} > summary`);
   await attendre(`document.querySelector('${b11} .rv-ligne')`, 15000);
+  verifier('bloc « Racines du verset » ouvert d\'office, dans une fenêtre qui défile', await evaluer(`return document.querySelector('${b11}').open && getComputedStyle(document.querySelector('${b11} .rv-corps')).overflowY === 'auto';`));
   const r11 = await evaluer(`return [...document.querySelectorAll('${b11} .rv-ligne')].map((x) => x.dataset.racine).join(' ');`);
   verifier('1:1 : racines sans répétition (رحم une fois)', r11.split(' ').filter((x) => x === 'رحم').length === 1 && r11.split(' ').length === 3, r11);
 
   // 2:155 : بشر a deux interprétations au lexique (Amha Nathali, Membre Essai).
   await ouvrirSection('2:155');
-  await clic(`${BLOC} > summary`);
   await attendre(`document.querySelector('${ligne('بشر')}')`, 20000);
   verifier('racines repliées une à une par défaut', await evaluer(`return [...document.querySelectorAll('${BLOC} details.rv-ligne')].every((d) => !d.open);`));
   const qui = await evaluer(`return document.querySelector('${ligne('بشر')} .rv-qui').textContent;`);
