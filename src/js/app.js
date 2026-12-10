@@ -41,6 +41,8 @@ import { initRecitation } from './recitation-source.js';
 import { initRecitationCompte } from './recitation.js';
 import { versetVoisin } from './lecteur-outils.js';
 import { initChamps } from './champs.js';
+import { initTailleEditeurs } from './taille-editeur.js';
+import { initListes } from './listes.js';
 import { initHorsLigne, estInstallee, peutInstaller, installer, coranGarde, garderLeCoran, surChangementHorsLigne } from './hors-ligne.js';
 import { etatGarde, garderTextes, garderImages, initGardeCommunaute } from './garder-communaute.js';
 import { initFileAttente } from './file-attente.js';
@@ -1381,6 +1383,8 @@ initFileAttente(); // Notes et commentaires écrits sans réseau : compteur ⏳,
 initCommentaires();
 initInterpretations(contenu);
 initChamps();
+initTailleEditeurs();
+initListes();
 initClics(contenu);
 initNotes(contenu);
 initLexique();

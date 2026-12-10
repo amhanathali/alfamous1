@@ -423,7 +423,7 @@ async function vueMessage(contenu, id) {
       <p><button type="button" class="btn" data-act="examines">Signalements examinés (retirer de « Signalés »)</button></p></section>` : ''}
     ${peutRepondre ? `<form class="editeur form-reponse" novalidate>
       <label>Votre réponse <span class="aide">(lue par : ${lecteurs}${estMien ? '' : ', et l’auteur'})</span>
-        <textarea name="texte" maxlength="${LIMITES_MESSAGE.texte}" dir="auto" data-aide="message-reponse" style="min-height:110px"></textarea></label>
+        <textarea name="texte" maxlength="${LIMITES_MESSAGE.texte}" dir="auto" data-aide="message-reponse"></textarea></label>
       <div class="editeur-bas"><div class="gauche"><span class="aide">${m.anonyme && estMien ? 'Vous répondez sous « Anonyme (auteur du message) ».' : `Signée ${echapper(session.nom)}.`}</span></div>
         <div class="droite"><button class="btn principal" type="submit">Répondre</button></div></div>
       <p class="form-msg" role="alert"></p></form>`

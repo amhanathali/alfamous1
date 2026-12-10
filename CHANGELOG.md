@@ -1,6 +1,14 @@
 # Journal des changements
 
 ## [Non publié]
+### Modifié — listes longues et champs de rédaction : une seule hauteur (branche `affichage/listes-editeurs`, 10 déc. 2026)
+- Listes (sourates, articles, témoignages, forum, notes, messages, Biblio, Lexique, Versets, notifications, membres,
+  commentaires…) : 62 % de l'écran et 600 px au plus, puis défilement ; dans un bloc ou une fenêtre : 50 % et 420 px.
+  Versets, articles et fils de discussion se lisent toujours en pleine page. En revenant par ←, une liste reprend sa
+  position (`src/js/listes.js`).
+- Champs de rédaction : la hauteur suit le texte, de 500 à 1 000 caractères visibles ; Notes, Articles, témoignages et
+  messages : de 1 000 caractères à 70 % de l'écran ; calcul selon la largeur et la police (`src/js/taille-editeur.js`).
+
 ### Ajouté — supprimer son compte (branche `compte/supprimer`, 10 déc. 2026)
 - Mon compte › Supprimer mon compte : mot de passe et case à cocher. La Cloud Function `supprimerCompte` efface le compte et
   tout ce qui est privé (notes privées et leurs fichiers, brouillons, historique, notifications, profil…) ; les contenus

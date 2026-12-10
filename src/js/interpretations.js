@@ -173,7 +173,7 @@ function blocMienne(cle, mienne) {
   const inchange = !!mienne && texte.trim() === mienne.texte;
   return `<form class="ecrire" data-int-form${mienne ? ` data-id="${mienne.id}"` : ''}>
       ${mienne ? metaHtml(mienne) : ''}
-      <textarea name="texte" maxlength="${TEXTE_MAX}" required rows="${Math.min(14, Math.max(4, Math.ceil(texte.length / 60)))}" data-aide="interpretation" aria-label="Votre interprétation du verset ${echapper(cle)}" placeholder="Interprétez le verset ${echapper(cle)}…">${echapper(texte)}</textarea>
+      <textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="interpretation" aria-label="Votre interprétation du verset ${echapper(cle)}" placeholder="Interprétez le verset ${echapper(cle)}…">${echapper(texte)}</textarea>
       <div class="ecrire-bas"><span>${mienne ? 'L\'ancienne version reste dans l\'historique.' : `Signée « ${echapper(session.nom)} »`}</span>
       <span><span data-compteur>${texte.length}</span> / ${TEXTE_MAX.toLocaleString('fr-CA')}
       <button class="btn principal"${inchange ? ' disabled title="Changez d\'abord le texte"' : ''}>${mienne ? 'Modifier' : 'Publier'}</button></span></div>

@@ -51,7 +51,7 @@ function dessiner(contenu, uid, p, edition = false, msg = '') {
   let qui;
   if (edition) {
     qui = `<form class="ecrire" data-profil-form>
-        <textarea name="texte" maxlength="${PRESENTATION_MAX}" rows="8" data-aide="presentation" placeholder="Qui êtes-vous ? Votre parcours, ce qui vous amène au Coran, vos sujets de recherche…">${echapper(presentation)}</textarea>
+        <textarea name="texte" maxlength="${PRESENTATION_MAX}" data-aide="presentation" placeholder="Qui êtes-vous ? Votre parcours, ce qui vous amène au Coran, vos sujets de recherche…">${echapper(presentation)}</textarea>
         <div class="ecrire-bas"><span>Visible par tous, visiteurs compris.</span>
           <span><span data-compteur>${presentation.length}</span> / ${PRESENTATION_MAX.toLocaleString('fr-CA')}
           <button type="button" class="btn" data-profil="annuler">Annuler</button>
