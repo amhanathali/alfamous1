@@ -15,9 +15,9 @@ export const NOMS_NIVEAUX = ['visiteur', 'membre', 'modérateur', 'admin'];
 const DELAI_NOM_JOURS = 30; // même délai que functions/noms-outils.js (vérifié par le serveur)
 const dateCourte = (ms) => new Date(ms).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' });
 
-async function appeler(nom, data) {
+async function appeler(nom, data, timeout = 30000) {
   const { fonctions, Fn } = await firebase();
-  return (await Fn.httpsCallable(fonctions, nom, { timeout: 30000 })(data)).data;
+  return (await Fn.httpsCallable(fonctions, nom, { timeout })(data)).data;
 }
 
 export function surChangement(f) { abonnes.add(f); }
@@ -166,12 +166,42 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
         ${m('mdp')}
         <div class="fenetre-bas"><button class="btn principal">Changer le mot de passe</button></div></form>`)}
     ${sec('recitation', 'Ma récitation', echapper(resumeRecitation()), corpsRecitation())}
-    ${sec('notifications', '🔔 Notifications', '', '<div class="notif-reglages"><p class="aide">Chargement…</p></div>')}`);
+    ${sec('notifications', '🔔 Notifications', '', '<div class="notif-reglages"><p class="aide">Chargement…</p></div>')}
+    ${sec('supprimer', 'Supprimer mon compte', '', session.niveau >= 3
+      ? '<p class="mc-limite">Un compte admin ne se supprime pas lui-même : un autre admin doit d\'abord changer son niveau.</p>'
+      : `<form class="form-moncompte" data-mc="supprimer">
+        <p><b>C'est définitif.</b></p>
+        <ul class="mc-supprimer">
+          <li><b>Effacé</b> : nom, courriel, profil, notes privées, brouillons, historique, notifications, réglages.</li>
+          <li><b>Gardé</b> : ce que vous avez publié, signé « Ancien membre ». Vous ne pourrez plus le modifier ni le retirer.</li>
+        </ul>
+        <label>Mot de passe actuel<input name="mdp" type="password" required autocomplete="current-password"></label>
+        <label class="mc-confirme"><input name="confirme" type="checkbox" required> Je veux supprimer mon compte définitivement</label>
+        ${m('supprimer')}
+        <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal danger-plein">Supprimer mon compte</button></div></form>`)}`);
   remplirRecitation(fenetre()).catch(() => {});
   import('./notifications.js').then((m) => m.remplirReglages(fenetre())).catch(() => {});
   // Focus dans la section ouverte seulement (pas dans un champ désactivé ou replié).
   const champ = fenetre().querySelector('details[open] input:not([disabled])');
   if (champ) champ.focus(); else document.activeElement?.blur?.();
+}
+
+// Compte supprimé : ses traces sur cet appareil partent aussi (copies de notes, historique, étoiles, récitation, copie
+// locale de Firestore), puis la page repart de zéro.
+async function oublierAppareil(uid) {
+  const { auth, A, db, F } = await firebase();
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (k.includes(uid) || k.startsWith('alfamous-article-') || k === 'alfamousRecitationPerso') localStorage.removeItem(k);
+    }
+    sessionStorage.setItem('alfamous-compte-supprime', '1');
+    indexedDB.deleteDatabase('alfamous-recitation');
+  } catch { /* stockage indisponible */ }
+  const borne = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 4000))]);
+  await borne(A.signOut(auth)).catch(() => {});
+  try { await borne(F.terminate(db)); await borne(F.clearIndexedDbPersistence(db)); } catch { /* autre onglet ouvert */ }
+  location.hash = '#/';
+  location.reload();
 }
 
 async function soumettreMonCompte(form) {
@@ -198,6 +228,13 @@ async function soumettreMonCompte(form) {
       await A.verifyBeforeUpdateEmail(u, email);
       return await fenetreMonCompte({ section, ok: true, texte: `Lien envoyé à <b>${echapper(email)}</b>. Cliquez-le pour confirmer : l'adresse actuelle reste valable d'ici là. L'ancienne adresse reçoit aussi un avis, avec un lien pour annuler.` }, section);
     }
+    if (section === 'supprimer') {
+      await reconfirmer();
+      await u.getIdToken(true); // jeton neuf : le serveur y lit la date de la confirmation du mot de passe
+      msg.textContent = 'Suppression en cours : gardez cette fenêtre ouverte…';
+      await appeler('supprimerCompte', {}, 300000);
+      return await oublierAppareil(u.uid);
+    }
     if (section === 'mdp') {
       if (d.nouveau !== d.nouveau2) throw new Error('Les deux nouveaux mots de passe ne sont pas identiques.');
       if (d.nouveau === d.mdp) throw new Error('Le nouveau mot de passe est identique à l\'actuel.');
@@ -218,6 +255,7 @@ async function action(nom) {
   if (nom === 'moncompte') return fenetreMonCompte();
   if (nom === 'recitation') return fenetreMonCompte(null, 'recitation');
   if (nom === 'notifications') return fenetreMonCompte(null, 'notifications');
+  if (nom === 'supprimer') return fenetreMonCompte(null, 'supprimer');
   if (nom === 'deconnexion') return A.signOut(auth);
   if (nom === 'verifier') return fenetreVerification();
   if (nom === 'renvoyer') {
@@ -241,6 +279,12 @@ async function action(nom) {
 export const demanderConnexion = (mode = 'connexion') => action(mode);
 
 export async function initCompte() {
+  try {
+    if (sessionStorage.getItem('alfamous-compte-supprime')) {
+      sessionStorage.removeItem('alfamous-compte-supprime');
+      avis('Votre compte est supprimé.', { duree: 15000 });
+    }
+  } catch { /* stockage indisponible */ }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-compte]');
     // Un échec se dit à l'écran (jamais seulement dans la console).

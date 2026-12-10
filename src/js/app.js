@@ -745,6 +745,8 @@ function rubriquesAide() {
         <li><b>Nom affiché</b> : unique parmi les membres, un changement tous les 30 jours. Vos contenus déjà publiés gardent l'ancien nom.</li>
         <li><b>Courriel</b> : un lien est envoyé à la nouvelle adresse ; le changement n'a lieu qu'après le clic, puis vous vous
           reconnectez. <b>Mot de passe</b> : l'actuel est demandé.</li>
+        <li><b>Supprimer mon compte</b> : définitif. Ce qui est privé est effacé ; ce que vous avez publié reste, signé
+          « Ancien membre ».</li>
       </ul>`],
       ['Mentions', `<ul>
         <li>Dans un commentaire, une note, une réponse, un message ou un témoignage, tapez <b>@</b> puis le début d'un nom ; choisissez

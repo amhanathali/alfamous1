@@ -48,6 +48,7 @@ async function niveauDe(uid) {
 // n = { type, deUid, deNom, ou, extrait, lien, source, prive, groupe } ; groupe : réponses regroupées (fil, message).
 async function notifier(dest, n) {
   if (!dest || dest === n.deUid) return false;
+  if (!(await db().doc(`profils/${dest}`).get()).exists) return false; // compte supprimé
   const reglages = (await db().doc(`reglagesNotifs/${dest}`).get()).data();
   if (!voulu(reglages, n.type)) return false;
   const items = db().collection(`notifications/${dest}/recues`);

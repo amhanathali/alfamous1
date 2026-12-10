@@ -1,6 +1,12 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — supprimer son compte (branche `compte/supprimer`, 10 déc. 2026)
+- Mon compte › Supprimer mon compte : mot de passe et case à cocher. La Cloud Function `supprimerCompte` efface le compte et
+  tout ce qui est privé (notes privées et leurs fichiers, brouillons, historique, notifications, profil…) ; les contenus
+  publiés restent, signés « Ancien membre », sans lien de profil. Un admin ne peut pas supprimer son propre compte.
+- « Ancien membre » : nom réservé.
+
 ### Modifié — plus de commentaires de versets, seulement des interprétations (branche `tafsir/interpretations-seules`, 10 déc. 2026)
 - Lexique et Versets : la liste s'affiche dans une fenêtre à hauteur limitée, qui défile.
 - Les commentaires de versets cessent d'exister (interface et règles). `npm run reunir:commentaires` ajoute ceux qui
