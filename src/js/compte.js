@@ -104,7 +104,8 @@ async function soumettre(form) {
   try {
     if (form.dataset.mode === 'inscription') {
       // Nom vérifié libre par le serveur AVANT de créer le compte ; puis posé par le serveur (changerNom).
-      const { nom, libre } = await appeler('nomLibre', { nom: d.nom });
+      const { nom, libre, reserve } = await appeler('nomLibre', { nom: d.nom });
+      if (reserve) throw new Error('Ce nom est celui d\'un compte supprimé. S\'il était le vôtre : inscrivez-vous avec le même courriel sous un autre nom, vérifiez le courriel, puis reprenez votre nom dans Mon compte ; vos contenus vous reviendront.');
       if (!libre) throw new Error('Ce nom est déjà utilisé par un autre membre : choisissez-en un autre.');
       const { user } = await A.createUserWithEmailAndPassword(auth, d.email.trim(), d.mdp);
       let avis = '';
@@ -171,10 +172,16 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
       ? '<p class="mc-limite">Un compte admin ne se supprime pas lui-même : un autre admin doit d\'abord changer son niveau.</p>'
       : `<form class="form-moncompte" data-mc="supprimer">
         <p><b>C'est définitif.</b></p>
-        <ul class="mc-supprimer">
-          <li><b>Effacé</b> : nom, courriel, profil, notes privées, brouillons, historique, notifications, réglages.</li>
-          <li><b>Gardé</b> : ce que vous avez publié, signé « Ancien membre ». Vous ne pourrez plus le modifier ni le retirer.</li>
-        </ul>
+        <p class="mc-limite">Effacés dans tous les cas : courriel, profil, notes privées, brouillons, historique, notifications, réglages.</p>
+        <fieldset class="mc-choix"><legend>Ce que vous avez publié</legend>
+          <label class="mc-confirme"><input type="radio" name="contenus" value="garder" checked> <span><b>Le laisser</b>, signé « ${echapper(session.nom)} ». Pour le modifier de nouveau, il faudra recréer un compte avec le même courriel.</span></label>
+          <label class="mc-confirme"><input type="radio" name="contenus" value="effacer"> <span><b>L'effacer aussi</b> : interprétations, commentaires, articles, témoignages, enregistrements. Vos échanges du Forum et de Contact restent, signés de votre nom.</span></label>
+        </fieldset>
+        <fieldset class="mc-choix"><legend>Garder une copie chez vous</legend>
+          <div class="tafsir-ligne">${[['versets', 'Versets'], ['lexique', 'Lexique'], ['autres', 'Notes et articles']].map(([g, l]) => `<button type="button" class="btn" data-mc-export="${g}">⤓ ${l}</button>`).join('')}</div>
+          <p class="aide" data-mc-export-msg role="status"></p>
+        </fieldset>
+        <label class="mc-confirme"><input name="exporte" type="checkbox" required> J'ai exporté ce que je veux garder</label>
         <label>Mot de passe actuel<input name="mdp" type="password" required autocomplete="current-password"></label>
         <label class="mc-confirme"><input name="confirme" type="checkbox" required> Je veux supprimer mon compte définitivement</label>
         ${m('supprimer')}
@@ -204,6 +211,19 @@ async function oublierAppareil(uid) {
   location.reload();
 }
 
+// Supprimer mon compte : télécharger ses données d'abord (mes-donnees.js).
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-mc-export]');
+  if (!b) return;
+  const msg = b.closest('fieldset').querySelector('[data-mc-export-msg]');
+  b.disabled = true; msg.textContent = 'Préparation…';
+  try {
+    const n = await (await import('./mes-donnees.js')).exporterMien(b.dataset.mcExport);
+    msg.textContent = n ? `${b.textContent.slice(2)} : fichier téléchargé.` : `${b.textContent.slice(2)} : rien à exporter.`;
+    if (n) b.classList.add('fait');
+  } catch (err) { msg.textContent = messageErreur(err); } finally { b.disabled = false; }
+});
+
 async function soumettreMonCompte(form) {
   const { auth, A } = await firebase();
   const d = Object.fromEntries(new FormData(form));
@@ -216,10 +236,10 @@ async function soumettreMonCompte(form) {
   const reconfirmer = () => A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, d.mdp));
   try {
     if (section === 'nom') {
-      const r = await appeler('changerNom', { nom: d.nom });
+      const r = await appeler('changerNom', { nom: d.nom }, 300000);
       await u.getIdToken(true); // nouveau jeton : la nouvelle signature est lue par les règles
       await lireJeton(u); dessinerEntete(); prevenir();
-      return await fenetreMonCompte({ section, ok: true, texte: `Nom changé : vos prochains contenus seront signés « ${echapper(r.nom)} ».` }, section);
+      return await fenetreMonCompte({ section, ok: true, texte: r.retrouves ? `Bon retour, ${echapper(r.nom)} : votre nom et vos contenus vous sont rendus.` : `Nom changé : vos prochains contenus seront signés « ${echapper(r.nom)} ».` }, section);
     }
     if (section === 'courriel') {
       const email = d.email.trim();
@@ -232,7 +252,7 @@ async function soumettreMonCompte(form) {
       await reconfirmer();
       await u.getIdToken(true); // jeton neuf : le serveur y lit la date de la confirmation du mot de passe
       msg.textContent = 'Suppression en cours : gardez cette fenêtre ouverte…';
-      await appeler('supprimerCompte', {}, 300000);
+      await appeler('supprimerCompte', { contenus: d.contenus }, 300000);
       return await oublierAppareil(u.uid);
     }
     if (section === 'mdp') {

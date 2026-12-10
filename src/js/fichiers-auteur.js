@@ -24,7 +24,7 @@ export function refusFichier({ fichier, texte = '', auteur, genre }) {
   const bon = candidats.find((c) => c.nom === nom);
   const autreGenre = (bon?.genre && bon.genre !== GENRES[genre]) || (tete && (tete[1] === 'Lexique') !== (genre === 'lexique'));
   if (!bon) return `Fichier refusé : « ${fichier} » ne porte pas votre nom. Il doit s'appeler exactement « ${nomFichierAuteur(auteur, genre)} » (ou « ${nom}.txt »).`;
-  if (autreGenre) return `Fichier refusé : c'est un fichier ${genre === 'lexique' ? 'de versets (page Versets)' : 'du lexique (page Lexique)'}.`;
+  if (autreGenre) return `Fichier refusé : c'est un fichier ${genre === 'lexique' ? 'de versets (bloc Versets)' : 'du lexique (bloc Lexique)'}.`;
   if (tete && propre(tete[2]) !== nom) return `Fichier refusé : il contient les interprétations de « ${tete[2]} », pas les vôtres.`;
   return null;
 }

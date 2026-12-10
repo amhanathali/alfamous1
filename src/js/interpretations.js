@@ -13,7 +13,7 @@ import { ajouterLimite } from './limite.js';
 import { compter as compterClic } from './clics.js';
 import { ligneForum } from './notes.js';
 import { signatureHtml } from './profil-outils.js';
-import { idInterpretation, libelleBouton, lienFiche, LISTE_VERSETS, sourceDe, valeurMembre, MENTION_TANZIL } from './interpretations-outils.js';
+import { idInterpretation, libelleBouton, lienFiche, MES_DONNEES, sourceDe, valeurMembre, MENTION_TANZIL } from './interpretations-outils.js';
 import { blocRacinesReplie, afficherRacinesVerset } from './racines-verset.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
@@ -173,7 +173,7 @@ function blocMienne(cle, mienne) {
   const inchange = !!mienne && texte.trim() === mienne.texte;
   return `<form class="ecrire" data-int-form${mienne ? ` data-id="${mienne.id}"` : ''}>
       ${mienne ? metaHtml(mienne) : ''}
-      <textarea name="texte" maxlength="${TEXTE_MAX}" required rows="${Math.min(14, Math.max(4, Math.ceil(texte.length / 60)))}" data-aide="interpretation" aria-label="Votre interprétation du verset ${echapper(cle)}" placeholder="Interprétez le verset ${echapper(cle)}…">${echapper(texte)}</textarea>
+      <textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="interpretation" aria-label="Votre interprétation du verset ${echapper(cle)}" placeholder="Interprétez le verset ${echapper(cle)}…">${echapper(texte)}</textarea>
       <div class="ecrire-bas"><span>${mienne ? 'L\'ancienne version reste dans l\'historique.' : `Signée « ${echapper(session.nom)} »`}</span>
       <span><span data-compteur>${texte.length}</span> / ${TEXTE_MAX.toLocaleString('fr-CA')}
       <button class="btn principal"${inchange ? ' disabled title="Changez d\'abord le texte"' : ''}>${mienne ? 'Modifier' : 'Publier'}</button></span></div>
@@ -218,7 +218,7 @@ async function dessiner(zone, liste, erreur = null) {
     <div class="interp-mienne"><h4>Votre interprétation</h4>${erreur ? '' : blocMienne(cle, mienne)}</div>
     ${fiche ? '' : `${blocRacinesReplie(cle, racinesOuvert)}
     <div class="forum-verset"></div>
-    <p class="aide interp-fichiers"><a href="${LISTE_VERSETS}">Exporter ou importer des interprétations</a></p>`}`;
+    <p class="aide interp-fichiers"><a href="${MES_DONNEES}">Exporter ou importer mes données</a></p>`}`;
   remplirChoix(zone.querySelector('[data-int-choix]'), liste);
   if (fiche) return;
   if (racinesOuvert) afficherRacinesVerset(zone.querySelector(':scope > details.racines-verset'));

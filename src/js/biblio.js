@@ -368,7 +368,7 @@ async function vueEditeur(contenu, id) {
         <label>Année <small>(facultatif)</small><input type="text" name="annee" maxlength="${L.annee}" value="${echapper(r.annee)}"></label>
       </div>
       <label>Résumé
-        <textarea name="resume" data-aide="biblio-resume" maxlength="${L.resumeMax}" required dir="auto" rows="7">${echapper(r.resume)}</textarea></label>
+        <textarea name="resume" data-aide="biblio-resume" maxlength="${L.resumeMax}" required dir="auto">${echapper(r.resume)}</textarea></label>
       <div class="compteur" data-compteur></div>
       <label>Pourquoi c'est utile à la recherche coranique <small>(facultatif)</small>
         <textarea name="utilite" maxlength="${L.utilite}" dir="auto" rows="2">${echapper(r.utilite)}</textarea></label>

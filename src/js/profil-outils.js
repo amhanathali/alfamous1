@@ -20,7 +20,7 @@ export function uidDuLien(hash) {
 export function signatureHtml(nom, uid, classe = '') {
   const c = classe ? ` class="${classe}"` : '';
   // Auteur sans compte (interprétations importées : identifiant « import-… ») : pas de lien de profil.
-  // Compte supprimé (« Ancien membre », functions/suppression.js) : pas de lien non plus.
+  // « Ancien membre » (comptes supprimés avant que leur nom ne reste, 10 déc. 2026) : pas de lien non plus.
   if (!uid || String(uid).startsWith('import-') || nom === 'Ancien membre') return `<span${c}>${echapper(nom)}</span>`;
   return `<a${c ? ` class="${classe} lien-profil"` : ' class="lien-profil"'} href="${lienProfil(uid)}" title="Profil de ${echapper(nom)}">${echapper(nom)}</a>`;
 }

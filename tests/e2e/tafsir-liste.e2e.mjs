@@ -41,8 +41,8 @@ export default async function (n) {
   verifier('fiche : racines du verset (الله, صمد)', (await evaluer("return [...document.querySelectorAll('.racines-verset .rv-ligne')].map((x) => x.dataset.racine).join(' ');")) === 'الله صمد');
   verifier('visiteur : pas de bouton Ajouter, invitation à se connecter', !(await evaluer(`return ${existe('.rv-ajouter')} ? 1 : 0;`)) && /Connectez-vous/.test(await texteDe('.racines-verset')));
   verifier('fiche : pas de lien vers elle-même', !(await evaluer("return document.querySelector('.fiche-tafsir .interp-fiche') ? 1 : 0;")));
-  await attendre("document.querySelector('[data-tafsir-fichiers] #tafsir-auteur')", 15000);
-  verifier('fiche : export et import au bas, plus de commentaires', !(await evaluer("return document.querySelector('.fiche-tafsir .commentaires, .fiche-tafsir .bouton-com') ? 1 : 0;")));
+  await attendre("document.querySelector('.lien-donnees a')", 15000);
+  verifier('fiche : lien vers Mes données au bas, plus de commentaires', !(await evaluer("return document.querySelector('.fiche-tafsir .commentaires, .fiche-tafsir .bouton-com') ? 1 : 0;")));
   verifier('racines : fenêtre qui défile, pas de débordement de la page', await evaluer("return getComputedStyle(document.querySelector('.racines-verset .rv-corps')).overflowY === 'auto' && document.documentElement.scrollWidth <= document.documentElement.clientWidth;"));
   await capture('tafsir-liste2-fiche');
 

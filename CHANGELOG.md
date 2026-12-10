@@ -1,6 +1,23 @@
 # Journal des changements
 
 ## [Non publié]
+### Modifié — listes longues et champs de rédaction : une seule hauteur (branche `affichage/listes-editeurs`, 10 déc. 2026)
+- Listes (sourates, articles, témoignages, forum, notes, messages, Biblio, Lexique, Versets, notifications, membres,
+  commentaires…) : 62 % de l'écran et 600 px au plus, puis défilement ; dans un bloc ou une fenêtre : 50 % et 420 px.
+  Versets, articles et fils de discussion se lisent toujours en pleine page. En revenant par ←, une liste reprend sa
+  position (`src/js/listes.js`).
+- Champs de rédaction : la hauteur suit le texte, de 500 à 1 000 caractères visibles ; Notes, Articles, témoignages et
+  messages : de 1 000 caractères à 70 % de l'écran ; calcul selon la largeur et la police (`src/js/taille-editeur.js`).
+- Clavier à l'écran : nouvelle rangée, flèches ← ↑ ↓ → et longue barre d'espace ; glisser dessus déplace le curseur.
+- Supprimer son compte : les contenus publiés gardent le **nom** du membre (plus de « Ancien membre ») ; ou bien il choisit
+  de les effacer aussi. La fenêtre propose d'abord de télécharger Versets, Lexique, Notes et articles. Le nom reste
+  réservé (`nomsReserves`, serveur seulement), à reprendre avec le même courriel vérifié ; ses contenus lui reviennent alors (`functions/rattachement.js`).
+- Écouter un verset : un membre sans récitation ni EveryAyah entend la **voix de l'appareil** (même bouton,
+  `src/js/voix-systeme.js`), en attendant ; le mot en cours est encadré ; visiteurs : inchangé.
+- Communauté : Forum avant Biblio ; l'onglet s'ouvre sur le Forum.
+- Tafsir : onglet **Mes données** (`#/tafsir/donnees`, `src/js/mes-donnees.js`), après Lexique et Versets : export et import
+  des deux genres ; les pages Lexique et Versets, la fiche et la section d'un verset n'en gardent qu'un lien.
+
 ### Ajouté — supprimer son compte (branche `compte/supprimer`, 10 déc. 2026)
 - Mon compte › Supprimer mon compte : mot de passe et case à cocher. La Cloud Function `supprimerCompte` efface le compte et
   tout ce qui est privé (notes privées et leurs fichiers, brouillons, historique, notifications, profil…) ; les contenus

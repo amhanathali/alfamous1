@@ -1,0 +1,78 @@
+// Onglet Mes données du groupe Tafsir (#/tafsir/donnees, 10 déc. 2026, demande de l'auteur) : export et import des
+// interprétations, au même endroit pour les versets et le lexique ; les pages Versets et Lexique n'en gardent qu'un lien.
+// Le code de chaque genre reste dans son module (tafsir.js, lexique.js) : contenu des blocs, aperçu, écriture.
+// « Annuler » d'un aperçu et « Retour » d'un import terminé émettent « mes-donnees » : la page est redessinée.
+import { session, surChangement } from './compte.js';
+import { ampouleTitre } from './aides-outils.js';
+import { estMesDonnees } from './interpretations-outils.js';
+import { donneesVersets, telecharger, telechargerVersets } from './tafsir.js';
+import { donneesLexique, telechargerLexique } from './lexique.js';
+import { firebase, avecRelance } from './firebase.js';
+import { echapper } from './commentaires-format.js';
+
+const ici = () => estMesDonnees(location.hash);
+let jeton = 0;
+let ecoute = false;
+
+const COMMUN = `Le fichier doit porter votre nom exact. Un aperçu s'affiche d'abord : rien n'est publié avant « Importer ». Une
+  interprétation déjà publiée est remplacée par une nouvelle version ; l'ancienne reste dans son historique. Les lignes vides et
+  celles qui commencent par <code>#</code> sont ignorées.`;
+const GENRES = [
+  { id: 'versets', titre: 'Versets', charger: donneesVersets,
+    aide: `Fichier texte (.txt), une ligne par verset, format tanzil : <code>sourate|verset|texte</code>, par exemple
+      <code>112|1|Dis : « Il est Allah, unique. »</code>. Il peut ne couvrir que quelques versets. ${COMMUN}` },
+  { id: 'lexique', titre: 'Lexique', charger: donneesLexique,
+    aide: `Fichier texte (.txt), une ligne par entrée : <code>clé|texte</code>, par exemple
+      <code>شكر|Rendre visible le bien reçu</code>. Une ligne sans texte (<code>كفر|</code>) marque l'entrée « à étudier ». Les
+      voyelles de la clé sont retirées. ${COMMUN}` },
+];
+
+const invitation = () => (!session.utilisateur
+  ? `<div class="ecrire connexion">Pour importer vos interprétations, connectez-vous avec un compte au courriel vérifié.<br>
+      <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
+      <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`
+  : session.niveau < 1
+    ? '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir importer. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
+    : '');
+
+export async function vueDonnees(contenu) {
+  if (!ecoute) {
+    ecoute = true;
+    // Connexion ou déconnexion : page redessinée, sauf pendant un aperçu (elle n'est alors plus affichée).
+    surChangement(() => { if (ici() && document.querySelector('#mes-donnees')) vueDonnees(document.querySelector('#contenu')); });
+    document.addEventListener('mes-donnees', () => { if (ici()) vueDonnees(document.querySelector('#contenu')); });
+  }
+  const mien = ++jeton;
+  document.title = 'Mes données — Tafsir — Alfamous';
+  const peutImporter = !!session.utilisateur && session.niveau >= 1;
+  contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>Mes données</h1>${ampouleTitre('Mes données', `Exporter vos
+      interprétations (ou celles d'un autre membre : elles sont publiques) dans un fichier texte, et importer les vôtres depuis un tel
+      fichier. Les interprétations importées sont signées de votre nom.`)}<span class="resume">export et import</span></div>
+    ${invitation()}
+    ${GENRES.map((g) => `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-${g.id}"><h2>${g.titre}${ampouleTitre(`${g.titre} : format du fichier`, g.aide)}</h2>
+      <div data-genre="${g.id}"><p class="aide">Chargement…</p></div></div>`).join('')}</div>`;
+  await Promise.all(GENRES.map(async (g) => {
+    const { exporter, importer } = await g.charger();
+    const zone = contenu.querySelector(`[data-genre="${g.id}"]`);
+    if (mien !== jeton || !zone) return; // page quittée ou redessinée entre-temps
+    zone.innerHTML = `<h3>Exporter</h3>${exporter}${peutImporter ? `<h3>Importer</h3>${importer}` : ''}`;
+  }));
+}
+
+// ---------- Autres contenus (avant de supprimer son compte : compte.js) ----------
+// Un fichier HTML lisible hors d'Alfamous : notes (privées ou publiées), articles, témoignages signés. Renvoie leur nombre.
+export async function telechargerAutres(uid, nom) {
+  const { db, F } = await firebase();
+  const lire = async (c, ...conditions) => (await avecRelance(() => F.getDocsFromServer(F.query(F.collection(db, c), F.where('auteurUid', '==', uid), ...conditions)))).docs.map((d) => d.data());
+  const [notes, articles, temoignages] = await Promise.all([lire('notes'),
+    lire('articles', ...(session.niveau >= 2 ? [] : [F.where('statut', '==', 'publie')])), lire('temoignages')]);
+  const n = notes.length + articles.length + temoignages.length;
+  if (!n) return 0;
+  const bloc = (titre, liste, corps) => (liste.length ? `<h1>${titre}</h1>${liste.map((d) => `<article><h2>${echapper(d.titre || 'Sans titre')}</h2>${corps(d) || `<p style="white-space:pre-wrap" dir="auto">${echapper(d.texte || '')}</p>`}</article><hr>`).join('')}` : '');
+  telecharger(`${nom} - Notes et articles.html`, `<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>${echapper(nom)} - Alfamous</title><body>
+${bloc('Notes', notes, (d) => d.html)}${bloc('Articles', articles, (d) => d.corps)}${bloc('Témoignages', temoignages, () => '')}</body></html>`, 'text/html');
+  return n;
+}
+
+// Boutons « Versets », « Lexique », « Notes et articles » de la fenêtre Mon compte › Supprimer mon compte.
+export const exporterMien = (genre) => ({ versets: telechargerVersets, lexique: telechargerLexique, autres: telechargerAutres })[genre](session.utilisateur.uid, session.nom);

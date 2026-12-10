@@ -63,6 +63,7 @@ export const MESSAGES_LECTURE = {
   horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Réessayez une fois connecté.',
   refus: "L'appareil a refusé de lancer le son. Appuyez sur Réessayer.",
   indisponible: (ref) => `Récitation indisponible pour ${ref} : vérifiez le réseau, puis réessayez.`,
+  voix: "La voix de l'appareil n'a pas pu lire. Vérifiez le volume et qu'une voix arabe est installée (réglages de l'appareil, synthèse vocale).",
   silence: "Aucun son après 10 secondes. Vérifiez le réseau et le volume (sur iPhone, le bouton silencieux) ; si rien n'y fait, redémarrez l'appareil.",
 };
 
@@ -105,7 +106,7 @@ export function creerLecteur({
     finGarde();
     garde = minuterie.poser(() => { garde = null; if (etat.enLecture) echouer(MESSAGES_LECTURE.silence); }, DELAI_SILENCE);
   };
-  const indisponible = () => MESSAGES_LECTURE.indisponible(`${etat.s}:${etat.v}`);
+  const indisponible = () => (etat.source === 'systeme' ? MESSAGES_LECTURE.voix : MESSAGES_LECTURE.indisponible(`${etat.s}:${etat.v}`));
 
   function jouer() {
     let p;
@@ -160,7 +161,7 @@ export function creerLecteur({
     const apres = versetVoisin(nbVersets, s, v, 1);
     if (precharge && apres) {
       const a = sourceDe(...apres).adresse;
-      if (typeof a === 'string') precharge.src = a;
+      if (typeof a === 'string') { if (!a.startsWith('systeme:')) precharge.src = a; }
       else Promise.resolve(a).then((r) => { if (etat.s === s && etat.v === v && !r?.sourate) precharge.src = typeof r === 'string' ? r : r.src; }, () => {});
     }
   }
@@ -194,7 +195,7 @@ export function creerLecteur({
   audio.addEventListener('error', () => {
     if (etat.s == null || attente || String(audio.src).startsWith('data:')) return;
     if (essayerSecours()) return;
-    echouer(enLigne() ? indisponible() : MESSAGES_LECTURE.horsLigne);
+    echouer(enLigne() || !reseauRequis(etat.source) ? indisponible() : MESSAGES_LECTURE.horsLigne);
   });
 
   return {

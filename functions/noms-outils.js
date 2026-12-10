@@ -3,9 +3,10 @@
 // - Le nom signe les contenus : il est posé par le serveur dans le jeton (revendication « nom »), jamais par la page.
 // - Unique : comparé sans majuscules, accents ni espaces superflues (cleNom).
 // - Un changement tous les 30 jours (le premier nom, à l'inscription ou à la migration, ne compte pas).
+import { createHash } from 'node:crypto';
 import { ErreurMembres } from './membres-outils.js';
 
-// Signature des contenus d'un compte supprimé (suppression.js) : personne ne peut prendre ce nom.
+// Signature des comptes supprimés avant la décision du 10 déc. 2026 (le nom reste, désormais) : nom réservé.
 export const NOM_ANCIEN = 'Ancien membre';
 export const NOM_MAX = 60;
 export const DELAI_NOM_JOURS = 30;
@@ -28,6 +29,10 @@ export function cleNom(nom) {
   return String(nom || '').normalize('NFD').replace(/[̀-ًͯ-ٰٟ]/g, '')
     .toLowerCase().replace(/\s+/g, ' ').trim();
 }
+
+// Nom d'un compte supprimé (nomsReserves/{clé}) : repris seulement par le même courriel vérifié, gardé en empreinte.
+export const empreinteCourriel = (courriel) => createHash('sha256').update(String(courriel || '').trim().toLowerCase()).digest('hex');
+export const peutReprendre = (reserve, { courriel, verifie }) => !!courriel && verifie === true && reserve?.empreinte === empreinteCourriel(courriel);
 
 // Date (ms) à partir de laquelle un nouveau changement est permis ; null = tout de suite.
 export function prochainChangement(depuisMs, maintenantMs = Date.now()) {

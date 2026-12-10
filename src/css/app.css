@@ -298,7 +298,9 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .profil-extrait { color: var(--discret); font-size: 15px; }
 .profil .discret { color: var(--discret); }
 .profil .petit { font-size: 13px; }
-.mc-supprimer { margin: 6px 0 10px; padding-left: 20px; font-size: 15px; }
+.mc-choix { border: 1px solid var(--bordure); border-radius: 8px; margin: 10px 0; padding: 6px 12px 10px; min-width: 0; }
+.mc-choix legend { font-weight: 600; padding: 0 4px; }
+.mc-choix .aide { margin: 6px 0 0; }
 .form-moncompte label.mc-confirme { display: flex; align-items: flex-start; gap: 8px; }
 .form-moncompte label.mc-confirme input { width: auto; flex: none; margin-top: 4px; }
 .moi-supprimer { margin: 16px 0 0; }
@@ -362,7 +364,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .com-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .com-entete h3 { margin: 0; font-size: 15px; }
 .com-entete .discret { font-size: 13px; color: var(--discret); }
-.com-liste { max-height: 460px; overflow-y: auto; padding-right: 4px; overscroll-behavior: contain; }
+.com-liste { padding-right: 4px; }
 .com { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--bordure); }
 .com:last-child { border-bottom: 0; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-doux); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 15px; }
@@ -381,7 +383,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .com-actions .danger:hover { color: #b42318; }
 .signal { color: #b42318; font-size: 12px; }
 .ecrire { margin-top: 10px; background: var(--fond); border: 1px solid var(--bordure); border-radius: 10px; padding: 10px; }
-.ecrire textarea { width: 100%; min-height: 84px; resize: vertical; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 8px 10px; }
+.ecrire textarea { width: 100%; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 8px 10px; }
 .ecrire textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ecrire-bas { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: var(--discret); }
 .ecrire.connexion { text-align: center; font-size: 14px; color: var(--discret); }
@@ -461,7 +463,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .editeur { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 14px 16px; box-shadow: var(--ombre); }
 .editeur label { display: block; font-size: 14px; color: var(--discret); margin: 10px 0 4px; }
 .editeur input[type=text], .editeur textarea, .editeur select { display: block; width: 100%; margin-top: 4px; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); }
-.editeur textarea { min-height: 180px; resize: vertical; font: inherit; font-size: 16px; }
+.editeur textarea { resize: vertical; font: inherit; font-size: 16px; }
 .editeur input:disabled { opacity: .5; }
 .ligne-lien { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px; }
 .ligne-lien select, .ligne-lien input { margin-top: 0 !important; }
@@ -849,9 +851,9 @@ main:has(.atelier) { max-width: 1180px; }
 .barre-ed .sep { width: 1px; height: 20px; background: var(--bordure); margin: 0 4px; }
 .barre-ed .modes { margin-left: auto; display: flex; gap: 2px; }
 .barre-ed .modes button.actif { background: var(--accent); color: #fff; }
-.zone-ed { border: 1px solid var(--bordure); border-radius: 0 0 8px 8px; background: var(--surface); padding: 12px 16px; min-height: 380px; max-height: 70vh; overflow: auto; }
+.zone-ed { border: 1px solid var(--bordure); border-radius: 0 0 8px 8px; background: var(--surface); padding: 12px 16px; }
 .zone-ed:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-.editeur textarea.zone-html { display: block; width: 100%; margin: 0; font: 16px/1.5 ui-monospace, Consolas, monospace; resize: vertical; min-height: 380px; }
+.editeur textarea.zone-html { display: block; width: 100%; margin: 0; font: 16px/1.5 ui-monospace, Consolas, monospace; }
 .ed-etat { font-size: 13px; color: var(--discret); margin-top: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 .actions-ed { position: sticky; bottom: 0; z-index: 15; margin: 14px -16px -14px; padding: 10px 16px; background: var(--surface); border-top: 2px solid var(--accent); border-radius: 0 0 12px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .actions-ed .gauche, .actions-ed .droite { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -890,7 +892,7 @@ main:has(.atelier) { max-width: 1180px; }
 /* Articles sous les versets, choix d'un article */
 .ligne-articles { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--discret); }
 .ligne-articles a { font-weight: 600; }
-.liste-choix { max-height: 50vh; overflow: auto; border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 10px; }
+.liste-choix { border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 10px; }
 .liste-choix .choix { padding: 4px 0; border-bottom: 1px dashed var(--bordure); margin: 0; }
 .liste-choix .choix:last-child { border-bottom: 0; }
 /* Panneau Contexte complet, Dossier pour Claude */
@@ -939,6 +941,9 @@ body.lecteur-ouvert.lecteur-reduit { padding-bottom: 80px; }
 .lecteur-icone:hover, .lecteur-icone:focus-visible { color: var(--accent); background: var(--accent-doux); outline: none; }
 .lecteur-icone:disabled { opacity: .35; cursor: default; background: transparent; }
 .lecteur-icone svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mot-dit { background: var(--accent); color: #fff !important; border-radius: 6px; box-shadow: 0 0 0 3px var(--accent); }
+:root[data-theme='sombre'] .mot-dit { color: #1d2024 !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .mot-dit { color: #1d2024 !important; } }
 .lecteur-texte { padding: 0 14px; max-height: 150px; overflow-y: auto; }
 .lecteur-texte .ar { font-size: 22px; line-height: 1.9; margin: 0; text-align: right; }
 .lecteur-texte .tr { font-size: 14px; margin: 2px 0 4px; }
@@ -1164,11 +1169,15 @@ body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 .clavier-page.latin button small { position: absolute; top: 2px; right: 3px; font: 11px/1 var(--arabe); color: var(--discret); }
 .clavier-legende { margin: 0; text-align: center; font: 12px/1.4 var(--latin); color: var(--discret); direction: ltr; }
 .clavier-legende span { font-family: var(--arabe); font-size: 14px; color: var(--texte); }
-.clavier-bas { grid-template-columns: 1.1fr 1.1fr 1.1fr 1.3fr 1fr 1fr 1fr 2.2fr 1.2fr 1.2fr; direction: ltr; }
+.clavier-bas { grid-template-columns: 1.1fr 1.1fr 1.1fr 1.3fr 1fr 1fr 1fr 1.3fr 1.3fr; direction: ltr; }
+/* Dernière rangée : flèches et longue barre d'espace (glisser dessus déplace le curseur). */
+.clavier-espace { grid-template-columns: 1fr 1fr 4fr 1fr 1fr; }
 .clavier-ar .clavier-bas button { font: 600 15px/1 var(--latin); }
 .clavier-ar .clavier-bas .clavier-page-bouton { font: 600 15px/1 var(--latin); color: var(--accent); }
 .clavier-ar .clavier-bas .clavier-convertir { font: 600 14px/1 var(--latin); color: var(--accent); background: var(--accent-doux); white-space: nowrap; }
-.clavier-ar .clavier-bas [data-touche=' '] { font-weight: 400; color: var(--discret); }
+.clavier-ar .clavier-bas [data-touche=' '] { font-weight: 400; color: var(--discret); touch-action: none; }
+.clavier-ar .clavier-espace .glisse { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
+.clavier-ar .clavier-espace [data-fleche] { -webkit-touch-callout: none; }
 @media (max-width: 400px) { .clavier-ar .clavier-rangee button { height: 34px; font-size: 18px; } .clavier-rangee { gap: 2px; } }
 @media print { .clavier-ar, .bouton-clavier { display: none !important; } }
 
@@ -1269,7 +1278,7 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .tafsir-ligne select { max-width: 100%; }
 .tafsir-details { margin: 8px 0; }
 .tafsir-details summary { cursor: pointer; font-weight: 600; }
-.tafsir-details ul { margin: 6px 0; padding-left: 20px; max-height: 360px; overflow: auto; font-size: 14px; }
+.tafsir-details ul { margin: 6px 0; padding-left: 20px; font-size: 14px; }
 .tafsir-details li { margin: 4px 0; }
 .tafsir-avant { color: var(--discret); text-decoration: line-through; text-decoration-color: rgba(127,127,127,.5); }
 .chiffres .erreur b { color: inherit; }
@@ -1387,7 +1396,7 @@ body:where(:has(.bandeau-app.hors-ligne)) .avis { bottom: calc(70px + env(safe-a
 .reg-etat.attention { border-left-color: #b26a00; }
 
 /* Notes riches : coller tout le presse-papiers (8 déc. 2026, docs/maquettes/notes-coller.html) */
-.zone-note { display: block; width: 100%; min-height: 220px; max-height: 70vh; overflow-y: auto; border: 1px solid var(--bordure); border-radius: 0 0 8px 8px; padding: 10px 12px; background: var(--surface); color: var(--texte); font-size: 16px; line-height: 1.6; outline: none; }
+.zone-note { display: block; width: 100%; border: 1px solid var(--bordure); border-radius: 0 0 8px 8px; padding: 10px 12px; background: var(--surface); color: var(--texte); font-size: 16px; line-height: 1.6; outline: none; }
 .zone-note:focus { border-color: var(--accent); }
 .zone-note:empty::before { content: attr(data-placeholder); color: var(--discret); }
 .zone-note img, .note-riche img { max-width: 100%; height: auto; border-radius: 6px; }
@@ -1472,8 +1481,7 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 
 /* ---------- Listes du Lexique et des Versets, racines d'un verset : fenêtres à hauteur limitée qui défilent
    (demande de l'auteur, 10 déc. 2026) ---------- */
-.liste-lex.tafsir-liste { max-height: min(60vh, 560px); overflow-y: auto; scrollbar-width: thin; }
-.racines-verset .rv-corps { max-height: min(50vh, 420px); overflow-y: auto; scrollbar-width: thin; border: 1px solid var(--bordure); border-radius: 10px; padding: 0 10px; margin-top: 6px; }
+.racines-verset .rv-corps { border: 1px solid var(--bordure); border-radius: 10px; padding: 0 10px; margin-top: 6px; }
 .racines-verset .rv-corps > .rv-ligne:first-child { border-top: 0; }
 /* Section Interprétations d'un verset : menu, interprétation choisie, la vôtre */
 .interp .com-entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
@@ -1481,8 +1489,29 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 .interp-choix[hidden] { display: none; }
 .interp-choix select { flex: 1 1 200px; min-width: 0; max-width: 100%; }
 .interp-noms { margin: 4px 0; }
-.interp-choisie:not(:empty) { max-height: min(50vh, 420px); overflow-y: auto; margin: 6px 0; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--fond); border-radius: 0 8px 8px 0; }
+.interp-choisie:not(:empty) { margin: 6px 0; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--fond); border-radius: 0 8px 8px 0; }
 .interp-choisie .com-texte { margin: 4px 0 0; }
 .interp-mienne { margin-top: 12px; }
 .interp-mienne h4 { margin: 0 0 4px; font-size: 14px; }
 .interp-fichiers { margin: 10px 0 0; }
+.lien-donnees { margin: 14px 2px; }
+.donnees-bloc h2 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
+.donnees-bloc h3 { margin: 14px 0 6px; font-size: 15px; }
+
+/* ---------- Listes longues : une seule hauteur, puis défilement (10 déc. 2026) ----------
+   --liste-max : liste principale d'une page ; --liste-max-2 : liste dans un bloc ou une fenêtre. Les textes qu'on lit
+   (versets, articles, fils de discussion) ne sont pas concernés. */
+:root { --liste-max: min(62vh, 600px); --liste-max-2: min(50vh, 420px); }
+@supports (height: 1svh) { :root { --liste-max: min(62svh, 600px); --liste-max-2: min(50svh, 420px); } }
+.liste-lex, .liste-fils, .grille-sourates, .notif-liste, .com-liste, .membres-cadre,
+.rv-corps, .interp-choisie:not(:empty), .liste-choix, .tafsir-details ul, .profil-liste, .voix-liste, .v-liste, .journal-niveaux {
+  overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--champ-bord) transparent;
+}
+.liste-lex, .liste-fils, .grille-sourates, .notif-liste, .com-liste, .membres-cadre { max-height: var(--liste-max); }
+.rv-corps, .interp-choisie:not(:empty), .liste-choix, .tafsir-details ul, .profil-liste, .voix-liste, .v-liste, .journal-niveaux { max-height: var(--liste-max-2); }
+.membres-cadre { overflow-x: auto; }
+.grille-sourates { padding: 2px 6px 2px 2px; }
+@media print { .liste-lex, .liste-fils, .grille-sourates, .notif-liste, .com-liste, .membres-cadre, .rv-corps, .interp-choisie:not(:empty), .profil-liste, .voix-liste { max-height: none; } }
+
+/* ---------- Champs de rédaction : une seule hauteur, de --ed-min à --ed-max (src/js/taille-editeur.js) ---------- */
+.ed-taille:not(#_) { min-height: var(--ed-min, 10em); max-height: var(--ed-max, 70vh); overflow-y: auto; resize: none; }

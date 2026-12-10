@@ -53,17 +53,18 @@ export function pastilleContact(n) {
 }
 
 // Onglets regroupés (3 déc. 2026 ; ordre et groupes revus le 7 déc. 2026, décision de l'auteur) :
-// Lecture (loupe) · Tafsir (Lexique, Versets) · Notes · Articles · 🎓 iqraʾ (iqraʾ, Sons, Clavier parlant, Enregistrer ma
-// voix) · Communauté (Biblio, Forum, Témoignages, Contact ; deux bulles de dialogue dans le menu) · ? (Aide, À propos).
+// Lecture (loupe) · Tafsir (Lexique, Versets, Mes données) · Notes · Articles · 🎓 iqraʾ (iqraʾ, Sons, Clavier parlant, Enregistrer ma
+// voix) · Communauté (Forum, Biblio, Témoignages, Contact ; deux bulles de dialogue dans le menu) · ? (Aide, À propos).
 // L'onglet d'un groupe mène à la dernière page ouverte du groupe (sa première page au départ) ; dans le groupe, un second
 // bandeau (#sous-menu) en montre les pages. Un groupe « seul » (Articles) n'a qu'une page : pas de second bandeau.
 const ICONE_COMMUNAUTE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h8A2.5 2.5 0 0 1 16 5.5v5a2.5 2.5 0 0 1-2.5 2.5H8l-3.5 3v-3.2A2.5 2.5 0 0 1 3 10.5z"/><path d="M19 8.5a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2v2.8L16 17.3h-4.5a2 2 0 0 1-2-1.8"/></svg>';
 const GROUPES = {
   tafsir: {
-    titre: 'Tafsir', aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets)',
+    titre: 'Tafsir', aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets) ; export et import (Mes données)',
     pages: [
       { href: '#/lexique', nom: 'Lexique', re: /^#\/lexique(\/|$)/ },
-      { href: '#/tafsir/versets', nom: 'Versets', re: /^#\/tafsir(\/|$)/ },
+      { href: '#/tafsir/versets', nom: 'Versets', re: /^#\/tafsir(?!\/donnees)(\/|$)/ },
+      { href: '#/tafsir/donnees', nom: 'Mes données', re: /^#\/tafsir\/donnees\/?$/ },
     ],
   },
   notes: null, // place de l'onglet Notes (seul) entre Tafsir et Articles
@@ -81,10 +82,10 @@ const GROUPES = {
     ],
   },
   communaute: {
-    titre: 'Communauté', aide: 'Communauté : biblio, forum, témoignages et messages', icone: ICONE_COMMUNAUTE,
+    titre: 'Communauté', aide: 'Communauté : forum, biblio, témoignages et messages', icone: ICONE_COMMUNAUTE,
     pages: [
-      { href: '#/biblio', nom: 'Biblio', re: /^#\/biblio(\/|$|\?)/ },
       { href: '#/forum', nom: 'Forum', re: /^#\/(forum|fil)(\/|$|\?)/ },
+      { href: '#/biblio', nom: 'Biblio', re: /^#\/biblio(\/|$|\?)/ },
       { href: '#/temoignages', nom: 'Témoignages', re: /^#\/temoignages?(\/|$|\?)/ },
       { href: '#/contact', nom: 'Contact', re: /^#\/contact(\/|$|\?)/ },
     ],

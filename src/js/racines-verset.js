@@ -108,7 +108,7 @@ function fenetre({ titre, racine, id = '', texte = '' }) {
   ouvrirFenetre(`<h2>${titre}</h2>
     <p class="aide">Racine <a class="ar" lang="ar" href="${lienEntree(racine)}">${echapper(racine)}</a> · interprétation au lexique, signée « ${echapper(session.nom)} »${id ? ' · l\'ancienne version reste dans l\'historique' : ''}</p>
     <form data-rv-form data-racine="${echapper(racine)}" data-id="${echapper(id)}">
-      <textarea name="texte" maxlength="${TEXTE_MAX}" rows="6" data-aide="interpretation" placeholder="Votre interprétation de la racine… (vide = racine à étudier)">${echapper(texte)}</textarea>
+      <textarea name="texte" maxlength="${TEXTE_MAX}" data-aide="interpretation" placeholder="Votre interprétation de la racine… (vide = racine à étudier)">${echapper(texte)}</textarea>
       <p class="aide">Laissée vide, l'interprétation marque la racine « À étudier » ; vous la compléterez plus tard avec « Modifier ».</p>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">${id ? 'Enregistrer' : 'Publier'}</button></div>

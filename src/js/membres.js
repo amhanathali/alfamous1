@@ -75,10 +75,10 @@ function dessiner(contenu) {
     </div>
     <div class="barre-outils"><div class="filtres">${[['tous', 'Tous'], ['admins', 'Admins'], ['modos', 'Modérateurs'], ['bloques', 'Bloqués'], ['nonverifies', 'Courriel non vérifié'], ['everyayah', 'EveryAyah']]
       .map(([k, l]) => `<button type="button" data-filtre-membres="${k}" class="${filtre === k ? 'actif' : ''}">${l}</button>`).join('')}</div></div>
-    <table class="membres">
+    <div class="membres-cadre"><table class="membres">
       <thead><tr><th>Membre</th><th>Courriel vérifié</th><th>Inscrit le</th><th>Dernière connexion</th>
         <th title="Interprétations de versets et du lexique">Interprétations</th><th title="Fils publiés + réponses">Forum</th><th title="Lire la récitation depuis EveryAyah">EveryAyah</th><th>Niveau</th></tr></thead>
-      <tbody></tbody></table>
+      <tbody></tbody></table></div>
     <section class="panneau journal-niveaux"><h2>Journal des changements de niveau et de permission</h2>
       ${journal.length ? journal.map((j) => `<p>${dateHeure(j.le)} · <b>${echapper(j.parNom)}</b> : ${echapper(j.cibleNom)} ${j.permission === 'everyayah'
         ? `· EveryAyah <b>${j.apres ? 'autorisé' : 'retiré'}</b>` : `${NIVEAUX[j.avant] ?? j.avant} → <b>${NIVEAUX[j.apres] ?? j.apres}</b>`}</p>`).join('')
