@@ -11,7 +11,7 @@
 - Clavier à l'écran : nouvelle rangée, flèches ← ↑ ↓ → et longue barre d'espace ; glisser dessus déplace le curseur.
 - Supprimer son compte : les contenus publiés gardent le **nom** du membre (plus de « Ancien membre ») ; ou bien il choisit
   de les effacer aussi. La fenêtre propose d'abord de télécharger Versets, Lexique, Notes et articles. Le nom reste
-  réservé (`nomsReserves`, serveur seulement), à reprendre avec le même courriel vérifié.
+  réservé (`nomsReserves`, serveur seulement), à reprendre avec le même courriel vérifié ; ses contenus lui reviennent alors (`functions/rattachement.js`).
 - Tafsir : onglet **Mes données** (`#/tafsir/donnees`, `src/js/mes-donnees.js`), après Lexique et Versets : export et import
   des deux genres ; les pages Lexique et Versets, la fiche et la section d'un verset n'en gardent qu'un lien.
 

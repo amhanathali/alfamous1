@@ -111,7 +111,7 @@ export default async function (n) {
   await connecter(courriel2);
   await pause(1500);
   const refus = await evaluer(`const { firebase } = await import('./js/firebase.js'); const { fonctions, Fn } = await firebase(); try { await Fn.httpsCallable(fonctions, 'changerNom')({ nom: ${JSON.stringify(nom)} }); return 'accepté'; } catch (e) { return e.message; }`);
-  verifier('nom d’un compte supprimé : refusé à un autre courriel', /déjà utilisé/.test(refus), refus);
+  verifier('nom d’un compte supprimé : refusé à un autre courriel', /compte supprimé/.test(refus), refus);
   await aller('#/'); await aller('#/moi');
   await attendre("document.querySelector('.moi-supprimer button')", 15000);
   await clic('.moi-supprimer button');
@@ -122,6 +122,20 @@ export default async function (n) {
   await pause(3000);
   for (const c of [`interpretations/113-5_${uid2}`, `interpretes/${uid2}`, `articles/sup-${k}`, `slugs/sup-${k}`]) verifier(`« L’effacer aussi » : ${c.split('/')[0]} effacé`, !(await lire(c)));
   verifier('« L’effacer aussi » : le fil du forum reste, à son nom', (await lire(`notes/sup-g-${k}`))?.auteurNom === `Second ${k}`);
+  // Retour du premier membre : même courriel vérifié, nom repris, contenus retrouvés.
+  const { uid: uid3 } = await getAuth(app).createUser({ email: courriel, password: 'essai123', displayName: 'Provisoire', emailVerified: true });
+  await db.doc(`interpretations/113-4_${uid}`).set({ cle: '113:4', ...signe, texte: 'Ancien texte.', creeLe: le, modifieLe: null, nbVersions: 1, masque: null });
+  await db.doc(`interpretations/113-4_${uid3}`).set({ cle: '113:4', auteurUid: uid3, auteurNom: 'Provisoire', texte: 'Nouveau texte.', creeLe: le, modifieLe: null, nbVersions: 1, masque: null });
+  await connecter(courriel);
+  await pause(1500);
+  const retour = await evaluer(`const { firebase } = await import('./js/firebase.js'); const { fonctions, Fn } = await firebase(); try { return (await Fn.httpsCallable(fonctions, 'changerNom')({ nom: ${JSON.stringify(nom)} })).data.retrouves; } catch (e) { return e.message; }`);
+  verifier('retour avec le même courriel : nom repris', retour === true, String(retour));
+  const revenue = await lire(`interpretations/113-5_${uid3}`);
+  verifier('ses interprétations lui reviennent, une seule fois', revenue?.auteurUid === uid3 && revenue?.auteurNom === nom && !(await lire(`interpretations/113-5_${uid}`)));
+  verifier('verset réécrit entre-temps : nouveau texte gardé, ancien dans l’historique', (await lire(`interpretations/113-4_${uid3}`))?.texte === 'Nouveau texte.' && (await lire(`interpretations/113-4_${uid3}/versions/1`))?.texte === 'Ancien texte.' && !(await lire(`interpretations/113-4_${uid}`)));
+  verifier('fil et réponse du forum, menu des interprètes, réservation levée', (await lire(`notes/sup-f-${k}`))?.auteurUid === uid3 && (await lire(`notes/sup-f-${k}/reponses/1`))?.auteurUid === uid3 && (await lire(`interpretes/${uid3}`))?.nom === nom && !(await lire(`interpretes/${uid}`)) && !(await lire(reserve)));
+  for (const c of [`interpretations/113-5_${uid3}`, `interpretations/113-4_${uid3}`, `interpretes/${uid3}`, `profils/${uid3}`, `nomsMembres/${uid3}`, `nomsHistorique/${uid3}`]) await db.recursiveDelete(db.doc(c));
+  await getAuth(app).deleteUser(uid3);
   for (const c of [reserve, `nomsReserves/${encodeURIComponent(`second ${k}`)}`, `notes/sup-g-${k}`]) await db.recursiveDelete(db.doc(c));
   // Ne rien laisser aux autres scénarios.
   for (const c of [`interpretations/113-5_${uid}`, `interpretes/${uid}`, `notes/sup-f-${k}`, `temoignages/sup-${k}`]) await db.recursiveDelete(db.doc(c));

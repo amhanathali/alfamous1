@@ -753,7 +753,7 @@ function rubriquesAide() {
           reconnectez. <b>Mot de passe</b> : l'actuel est demandé.</li>
         <li><b>Supprimer mon compte</b> : définitif. Ce qui est privé est effacé ; ce que vous avez publié reste, signé de votre
           nom, ou s'efface aussi si vous le choisissez. Téléchargez d'abord ce que vous voulez garder. Votre nom vous reste réservé :
-          recréez un compte avec le même courriel, vérifiez-le, puis reprenez-le dans Mon compte.</li>
+          recréez un compte avec le même courriel, vérifiez-le, puis reprenez-le dans Mon compte ; vos contenus vous reviennent.</li>
       </ul>`],
       ['Mentions', `<ul>
         <li>Dans un commentaire, une note, une réponse, un message ou un témoignage, tapez <b>@</b> puis le début d'un nom ; choisissez

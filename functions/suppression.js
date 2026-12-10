@@ -2,7 +2,8 @@
 // Décision de l'auteur (revue le 10 déc. 2026) : tout ce qui est privé est effacé ; les contenus publiés restent, signés du
 // nom du membre (docs/DROITS.md), sauf s'il choisit d'effacer aussi ses interprétations, articles, témoignages et
 // enregistrements (la fenêtre lui fait d'abord exporter ses données). Forum et Contact restent dans les deux cas : d'autres
-// y ont répondu. Son nom reste réservé (nomsReserves) : lui seul, avec le même courriel vérifié, peut le reprendre.
+// y ont répondu. Son nom reste réservé (nomsReserves) : lui seul, avec le même courriel vérifié, peut le reprendre, et retrouve alors ses contenus
+// (rattachement.js).
 // Aucun index : les collections concernées sont petites, celles sans index utile sont lues en entier.
 // Relançable : le compte lui-même n'est effacé qu'à la fin ; une panne en chemin se reprend en recommençant.
 import { getAuth } from 'firebase-admin/auth';
@@ -44,7 +45,7 @@ export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer =
   // Le nom (et les anciens) reste réservé. En premier : après une panne en chemin, il l'est déjà.
   const noms = (await db.doc(`nomsMembres/${uid}`).get()).data();
   const cles = new Set([noms?.cle || cleNom(nom), ...(noms?.anciennes || [])].filter(Boolean));
-  for (const cle of cles) ajouter(ecrits.set(db.doc(`nomsReserves/${encodeURIComponent(cle)}`), { empreinte: empreinteCourriel(courriel) }));
+  for (const cle of cles) ajouter(ecrits.set(db.doc(`nomsReserves/${encodeURIComponent(cle)}`), { empreinte: empreinteCourriel(courriel), uid }));
 
   for (const collection of ['commentaires', 'interpretations', 'notes', 'articles', 'temoignages', 'messages', 'audios', 'biblio', 'profils']) {
     for (const doc of (await db.collection(collection).get()).docs) {

@@ -188,6 +188,8 @@ export const notifInterpretation = onDocumentWritten(options('interpretations/{i
   const source = `interpretations/${e.params.id}`;
   const { avant, apres } = donnees(e);
   if (!estVisible(apres)) { if (avant) await retirer(source); return; }
+  // Document créé longtemps après son texte : contenu déplacé (rattachement.js), pas une publication.
+  if (!avant && Date.now() - (apres.creeLe?.toMillis?.() ?? Date.now()) > 3600000) return;
   const { auteurUid, cle } = apres;
   if (!auteurUid) return;
   const base = { deUid: auteurUid, deNom: apres.auteurNom, ou: `dans son interprétation de ${cle}`, lien: `#/tafsir/${cle}`, source };

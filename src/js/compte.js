@@ -104,7 +104,8 @@ async function soumettre(form) {
   try {
     if (form.dataset.mode === 'inscription') {
       // Nom vérifié libre par le serveur AVANT de créer le compte ; puis posé par le serveur (changerNom).
-      const { nom, libre } = await appeler('nomLibre', { nom: d.nom });
+      const { nom, libre, reserve } = await appeler('nomLibre', { nom: d.nom });
+      if (reserve) throw new Error('Ce nom est celui d\'un compte supprimé. S\'il était le vôtre : inscrivez-vous avec le même courriel sous un autre nom, vérifiez le courriel, puis reprenez votre nom dans Mon compte ; vos contenus vous reviendront.');
       if (!libre) throw new Error('Ce nom est déjà utilisé par un autre membre : choisissez-en un autre.');
       const { user } = await A.createUserWithEmailAndPassword(auth, d.email.trim(), d.mdp);
       let avis = '';
@@ -173,7 +174,7 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
         <p><b>C'est définitif.</b></p>
         <p class="mc-limite">Effacés dans tous les cas : courriel, profil, notes privées, brouillons, historique, notifications, réglages.</p>
         <fieldset class="mc-choix"><legend>Ce que vous avez publié</legend>
-          <label class="mc-confirme"><input type="radio" name="contenus" value="garder" checked> <span><b>Le laisser</b>, signé « ${echapper(session.nom)} ». Vous ne pourrez plus le modifier ni le retirer.</span></label>
+          <label class="mc-confirme"><input type="radio" name="contenus" value="garder" checked> <span><b>Le laisser</b>, signé « ${echapper(session.nom)} ». Pour le modifier de nouveau, il faudra recréer un compte avec le même courriel.</span></label>
           <label class="mc-confirme"><input type="radio" name="contenus" value="effacer"> <span><b>L'effacer aussi</b> : interprétations, commentaires, articles, témoignages, enregistrements. Vos échanges du Forum et de Contact restent, signés de votre nom.</span></label>
         </fieldset>
         <fieldset class="mc-choix"><legend>Garder une copie chez vous</legend>
@@ -235,10 +236,10 @@ async function soumettreMonCompte(form) {
   const reconfirmer = () => A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, d.mdp));
   try {
     if (section === 'nom') {
-      const r = await appeler('changerNom', { nom: d.nom });
+      const r = await appeler('changerNom', { nom: d.nom }, 300000);
       await u.getIdToken(true); // nouveau jeton : la nouvelle signature est lue par les règles
       await lireJeton(u); dessinerEntete(); prevenir();
-      return await fenetreMonCompte({ section, ok: true, texte: `Nom changé : vos prochains contenus seront signés « ${echapper(r.nom)} ».` }, section);
+      return await fenetreMonCompte({ section, ok: true, texte: r.retrouves ? `Bon retour, ${echapper(r.nom)} : votre nom et vos contenus vous sont rendus.` : `Nom changé : vos prochains contenus seront signés « ${echapper(r.nom)} ».` }, section);
     }
     if (section === 'courriel') {
       const email = d.email.trim();

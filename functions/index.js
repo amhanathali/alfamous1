@@ -18,6 +18,7 @@ import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { ErreurMembres, verifierAdmin, validerChangement, niveauDe, revendications, resumeMembre, validerPermission, revendicationsEveryayah } from './membres-outils.js';
 import { validerNom, cleNom, peutReprendre, verifierChangement, revendicationsNom, journalDesNoms, profilInitial } from './noms-outils.js';
+import { rattacher } from './rattachement.js';
 import { supprimerCompteDe } from './suppression.js';
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
 
@@ -124,7 +125,7 @@ async function nomPris(lecteur, cle, uid, compte = null) {
     lecteur.get(noms.where('anciennes', 'array-contains', cle).limit(5)),
     lecteur.get(refReserve(cle)),
   ]);
-  if (reserve.exists && !peutReprendre(reserve.data(), { courriel: compte?.email, verifie: compte?.emailVerified })) return true;
+  if (reserve.exists && !peutReprendre(reserve.data(), { courriel: compte?.email, verifie: compte?.emailVerified })) return 'reserve';
   return [...actuels.docs, ...anciens.docs].some((d) => d.id !== uid);
 }
 
@@ -132,10 +133,19 @@ export const nomLibre = onCall(enveloppe(async (req) => {
   const nom = validerNom(req.data?.nom);
   const compte = { email: req.auth?.token?.email, emailVerified: req.auth?.token?.email_verified };
   const pris = await nomPris({ get: (q) => q.get() }, cleNom(nom), req.auth?.uid || '', compte);
-  return { nom, libre: !pris };
+  return { nom, libre: !pris, reserve: pris === 'reserve' };
 }));
 
-export const changerNom = onCall(enveloppe(async (req) => {
+// Nom d'un compte supprimé, repris par son titulaire : ses contenus passent au nouveau compte, puis la réservation est levée.
+async function retrouver(cle, uid, nom) {
+  const reserve = (await refReserve(cle).get()).data();
+  if (!reserve) return false;
+  await rattacher(reserve.uid, uid, nom);
+  await refReserve(cle).delete();
+  return true;
+}
+
+export const changerNom = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enveloppe(async (req) => {
   if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
   const uid = req.auth.uid;
   const nom = validerNom(req.data?.nom);
@@ -144,17 +154,20 @@ export const changerNom = onCall(enveloppe(async (req) => {
   const compte = await auth.getUser(uid);
   if (compte.emailVerified && compte.customClaims?.niveau === 0) throw new ErreurMembres('permission-denied', 'Compte bloqué.');
   const actuel = compte.customClaims?.nom || '';
+  // Reprise interrompue en chemin : redemander le même nom la termine.
+  if (nom === actuel && !(await nomPris({ get: (q) => q.get() }, cle, uid, compte)) && await retrouver(cle, uid, nom)) return { nom, avant: actuel, retrouves: true };
   const db = getFirestore();
   const refHisto = db.doc(`nomsHistorique/${uid}`);
   const refProfil = db.doc(`profils/${uid}`);
   await db.runTransaction(async (tx) => {
-    if (await nomPris(tx, cle, uid, compte)) throw new ErreurMembres('already-exists', 'Ce nom est déjà utilisé par un autre membre : choisissez-en un autre.');
+    const pris = await nomPris(tx, cle, uid, compte);
+    if (pris === 'reserve') throw new ErreurMembres('already-exists', 'Ce nom est celui d\'un compte supprimé. S\'il était le vôtre : avec le même courriel, vérifié, vous pourrez le reprendre.');
+    if (pris) throw new ErreurMembres('already-exists', 'Ce nom est déjà utilisé par un autre membre : choisissez-en un autre.');
     const h = (await tx.get(refHisto)).data() || {};
     const profilExiste = (await tx.get(refProfil)).exists;
     verifierChangement({ actuel, nouveau: nom, depuisMs: h.depuis?.toMillis?.() ?? null });
     const maintenant = Timestamp.now();
     const anciennes = [...new Set([...(h.anciens || []).map((x) => cleNom(x.nom)), ...(actuel ? [cleNom(actuel)] : [])])].filter((k) => k !== cle);
-    tx.delete(refReserve(cle)); // nom d'un compte supprimé, repris par son titulaire
     tx.set(db.doc(`nomsMembres/${uid}`), { nom, cle, anciennes });
     tx.set(refHisto, actuel
       ? { nom, depuis: maintenant, anciens: [...(h.anciens || []), { nom: actuel, jusqua: maintenant }] }
@@ -164,7 +177,7 @@ export const changerNom = onCall(enveloppe(async (req) => {
   });
   await auth.setCustomUserClaims(uid, revendicationsNom(compte.customClaims, nom));
   await auth.updateUser(uid, { displayName: nom });
-  return { nom, avant: actuel };
+  return { nom, avant: actuel, retrouves: await retrouver(cle, uid, nom) };
 }));
 
 // ---------- Suppression de son compte (suppression.js, 10 déc. 2026) ----------
