@@ -31,5 +31,6 @@ export function routeMoi(contenu) {
         ${n >= 3 ? '<a class="btn" href="#/membres">Membres</a>' : ''}
         <button type="button" class="btn" data-compte="deconnexion">Se déconnecter</button>
       </div>
+      <p class="moi-supprimer"><button type="button" class="lien-bouton danger" data-compte="supprimer">Supprimer mon compte</button></p>
     </section>`;
 }

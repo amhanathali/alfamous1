@@ -5,6 +5,8 @@
 // - Un changement tous les 30 jours (le premier nom, à l'inscription ou à la migration, ne compte pas).
 import { ErreurMembres } from './membres-outils.js';
 
+// Signature des contenus d'un compte supprimé (suppression.js) : personne ne peut prendre ce nom.
+export const NOM_ANCIEN = 'Ancien membre';
 export const NOM_MAX = 60;
 export const DELAI_NOM_JOURS = 30;
 const JOUR = 24 * 3600 * 1000;
@@ -17,6 +19,7 @@ export function validerNom(brut) {
   if (!nom) throw new ErreurMembres('invalid-argument', 'Indiquez un nom.');
   if (nom.length > NOM_MAX) throw new ErreurMembres('invalid-argument', `Le nom ne doit pas dépasser ${NOM_MAX} caractères.`);
   if (/[@<>\p{Cc}]/u.test(nom)) throw new ErreurMembres('invalid-argument', 'Le nom ne peut pas contenir @, < ou >.');
+  if (cleNom(nom) === cleNom(NOM_ANCIEN)) throw new ErreurMembres('invalid-argument', 'Ce nom est réservé.');
   return nom;
 }
 

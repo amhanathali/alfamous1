@@ -298,6 +298,10 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .profil-extrait { color: var(--discret); font-size: 15px; }
 .profil .discret { color: var(--discret); }
 .profil .petit { font-size: 13px; }
+.mc-supprimer { margin: 6px 0 10px; padding-left: 20px; font-size: 15px; }
+.form-moncompte label.mc-confirme { display: flex; align-items: flex-start; gap: 8px; }
+.form-moncompte label.mc-confirme input { width: auto; flex: none; margin-top: 4px; }
+.moi-supprimer { margin: 16px 0 0; }
 .mc-profil { margin: 0 0 10px; font-size: 15px; }
 .mention-liste { position: fixed; z-index: 1000; list-style: none; margin: 0; padding: 4px; min-width: 180px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; box-shadow: var(--ombre); }
 .mention-liste li { padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; }
@@ -332,7 +336,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .btn.principal { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 :root[data-theme='sombre'] .btn.principal { color: #1d2024; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .btn.principal { color: #1d2024; } }
-.btn.danger-plein { background: #b42318; border-color: #b42318; color: #fff; font-weight: 600; }
+.btn.danger-plein, .btn.principal.danger-plein { background: #b42318; border-color: #b42318; color: #fff; font-weight: 600; }
 .btn:disabled { opacity: .5; cursor: wait; }
 .version { border-left: 3px solid var(--bordure); padding: 4px 10px; margin: 8px 0; white-space: pre-wrap; }
 .version.actuelle { border-color: var(--accent); }
