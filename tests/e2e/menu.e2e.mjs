@@ -1,5 +1,5 @@
 // Essai de bout en bout : menu (7 déc. 2026, décision de l'auteur) : Loupe · Tafsir (Lexique, Versets) · Notes · Articles
-// · 🎓 iqraʾ (iqraʾ, Sons…) · Communauté (Biblio, Forum, Témoignages, Contact) · « ? » (Aide, À propos) ; second bandeau du
+// · 🎓 iqraʾ (iqraʾ, Sons…) · Communauté (Forum, Biblio, Témoignages, Contact) · « ? » (Aide, À propos) ; second bandeau du
 // groupe ouvert (pas pour Articles, seul) ; ancienne adresse #/tafsir → #/tafsir/versets ; sur téléphone, rien de caché.
 export const titre = 'Menu à 7 onglets, second bandeau, une seule ligne sur téléphone';
 
@@ -15,7 +15,7 @@ export default async function (n) {
   await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
   await pause(300);
   const onglets = await evaluer("return [...document.querySelectorAll('#menu a')].map((a) => a.textContent.trim() || a.getAttribute('aria-label')).join(' | ');");
-  verifier('menu : 7 onglets, Loupe · Tafsir · Notes · Articles · 🎓 iqraʾ · Communauté (icône) · ?', onglets === 'Lecture et recherche | Tafsir | Notes | Articles | 🎓 iqraʾ | Communauté : biblio, forum, témoignages et messages | ?'
+  verifier('menu : 7 onglets, Loupe · Tafsir · Notes · Articles · 🎓 iqraʾ · Communauté (icône) · ?', onglets === 'Lecture et recherche | Tafsir | Notes | Articles | 🎓 iqraʾ | Communauté : forum, biblio, témoignages et messages | ?'
     && await evaluer("return !!document.querySelector('#menu a[data-groupe=\"communaute\"] svg');"), onglets);
   verifier('menu : plus de Sons, Tafsir, Biblio, Forum, Témoignages, Contact, Aide, À propos à part', !(await evaluer("return ['#/sons', '#/tafsir', '#/biblio', '#/forum', '#/temoignages', '#/contact', '#/apropos'].some((h) => document.querySelector(`#menu a:not([data-groupe])[href=\"${h}\"]`));")));
   verifier('accueil : pas de second bandeau', (await sous()) === '');
@@ -71,15 +71,15 @@ export default async function (n) {
   await attendre("location.hash === '#/articles' && document.querySelector('#menu a.actif[data-groupe=\"articles\"]')", 10000);
   verifier('Articles : onglet actif, pas de second bandeau', (await sous()) === '', await sous());
 
-  // Communauté : Biblio, Forum, Témoignages, Contact (Membres : admin seulement)
+  // Communauté : Forum, Biblio, Témoignages, Contact (Membres : admin seulement)
   await clic('#menu a[data-groupe="communaute"]');
-  await attendre("location.hash === '#/biblio' && !document.querySelector('#sous-menu').hidden", 10000);
-  verifier('Communauté → Biblio, second bandeau Biblio · Forum · Témoignages · Contact', (await sous()) === '*Biblio | Forum | Témoignages | Contact', await sous());
+  await attendre("location.hash === '#/forum' && !document.querySelector('#sous-menu').hidden", 10000);
+  verifier('Communauté → Forum, second bandeau Forum · Biblio · Témoignages · Contact', (await sous()) === '*Forum | Biblio | Témoignages | Contact', await sous());
   verifier('Communauté actif et visible', await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'communaute';") && await actifVisible());
   await capture('menu3-communaute');
   await clic('#sous-menu a[href="#/contact"]');
   await attendre("location.hash === '#/contact' && document.querySelector('#sous-menu a.actif[href=\"#/contact\"]')", 10000);
-  verifier('Contact : actif dans le second bandeau', (await sous()) === 'Biblio | Forum | Témoignages | *Contact', await sous());
+  verifier('Contact : actif dans le second bandeau', (await sous()) === 'Forum | Biblio | Témoignages | *Contact', await sous());
   await aller('#/');
   await attendre("document.querySelector('#sous-menu').hidden", 10000);
   verifier("retour à l'accueil : Communauté mène à Contact, 🎓 iqraʾ à Sons, Tafsir à Versets (dernières pages ouvertes)",

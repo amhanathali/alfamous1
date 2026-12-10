@@ -507,7 +507,7 @@ function rubriquesAide() {
     { id: 'lecture', icone: '🔍', titre: 'Lecture et recherche', sous: [
       ['Rechercher', `<p>Le champ de recherche est dans l'onglet <b>Lecture</b> (la loupe du menu) ; les autres onglets ont leur propre filtre.
         Le menu a sept onglets : Lecture (la loupe), <b>Tafsir</b> (Lexique et Versets), Notes, Articles, <b>🎓 iqraʾ</b>
-        (iqraʾ, Sons, Clavier parlant, Enregistrer ma voix), <b>Communauté</b> (l'icône aux deux bulles : Biblio, Forum,
+        (iqraʾ, Sons, Clavier parlant, Enregistrer ma voix), <b>Communauté</b> (l'icône aux deux bulles : Forum, Biblio,
         Témoignages et Contact) et <b>?</b> (Aide et À propos) ; dans un groupe, un second bandeau montre ses pages.
         Cherchez un verset (${ex('2:255')}), une sourate (${ex('19')}), une page (${ex('p 50')}),
         un ou plusieurs mots en arabe ou en lettres latines, ou une ou plusieurs racines.</p>
