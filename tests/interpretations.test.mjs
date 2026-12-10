@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  idInterpretation, sourceDe, valeurMembre, optionsMenu, trierInterpretations, carteInterpretations, libelleBouton,
+  idInterpretation, sourceDe, valeurMembre, optionsMenu, carteInterpretations, libelleBouton,
 } from '../src/js/interpretations-outils.js';
 
 test('identifiant : une interprétation par membre et par verset', () => {
@@ -29,12 +29,6 @@ test('menu de l\'en-tête : No Comment, groupes Tanzil et Alfamous, vous en prem
   assert.ok(alfamous.indexOf('Moi (vous)') < alfamous.indexOf('Amha') && alfamous.indexOf('Amha') < alfamous.indexOf('Zoé'));
   assert.match(html, /Amha &lt;x&gt;/);
   assert.doesNotMatch(optionsMenu([], []), /optgroup/);
-});
-
-test('ordre des interprétations : la vôtre, celle de l\'en-tête, puis par nom', () => {
-  const l = [{ auteurUid: 'c', auteurNom: 'Élie' }, { auteurUid: 'b', auteurNom: 'Bruno' }, { auteurUid: 'moi', auteurNom: 'Zed' }, { auteurUid: 'x', auteurNom: 'Ali' }];
-  assert.deepEqual(trierInterpretations(l, 'moi', 'c').map((x) => x.auteurUid), ['moi', 'c', 'x', 'b']);
-  assert.deepEqual(trierInterpretations(l).map((x) => x.auteurNom), ['Ali', 'Bruno', 'Élie', 'Zed']);
 });
 
 test('carte d\'un membre : masquées et vides exclues', () => {

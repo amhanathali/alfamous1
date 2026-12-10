@@ -74,7 +74,7 @@ export default async function (n) {
   await capture('4-articles-filtre');
   await taper('.art-recherche', '');
 
-  // 5. Connecté (membre) : ampoule dans l'écriture d'un commentaire et d'une interprétation.
+  // 5. Connecté (membre) : ampoule dans l'écriture d'une interprétation de verset et d'une interprétation.
   await evaluer(`const m = await import('/js/firebase.js'); const { auth, A } = await m.firebase(); await A.signInWithEmailAndPassword(auth, 'membre@essai.local', 'essai123'); return true;`);
   await pause(1500);
   // أرض : le membre n'y a pas d'interprétation (une par membre et par entrée, 8 déc. 2026), le formulaire est donc là.
@@ -92,18 +92,18 @@ export default async function (n) {
   await capture('5-lexique-interpretation');
   await evaluer(`document.body.click(); return true;`);
 
-  await aller('#/q/' + encodeURIComponent('112:1'), '.bouton-com[data-com-cle="112:1"]');
-  await evaluer(`document.querySelector('.bouton-com[data-com-cle="112:1"]').click(); return true;`);
-  await attendre('form[data-com-form] textarea');
+  await aller('#/q/' + encodeURIComponent('112:1'), '.bouton-int[data-int-cle="112:1"]');
+  await evaluer(`document.querySelector('.bouton-int[data-int-cle="112:1"]').click(); return true;`);
+  await attendre('form[data-int-form] textarea');
   await pause(500);
-  verifier('verset : « Votre commentaire sur 112:1… »', /^Votre commentaire sur 112:1…$/.test(await evaluer(`return document.querySelector('form[data-com-form] textarea').placeholder;`)), await evaluer(`return document.querySelector('form[data-com-form] textarea').placeholder;`));
-  verifier('verset : ampoule', await evaluer(`return !!document.querySelector('form[data-com-form] .bouton-aide.ampoule');`));
+  verifier('verset : « Interprétez le verset 112:1… »', /^Interprétez le verset 112:1…$/.test(await evaluer(`return document.querySelector('form[data-int-form] textarea').placeholder;`)), await evaluer(`return document.querySelector('form[data-int-form] textarea').placeholder;`));
+  verifier('verset : ampoule', await evaluer(`return !!document.querySelector('form[data-int-form] .bouton-aide.ampoule');`));
   // Mentions : « @ » + lettre propose toujours les noms (l'ampoule ne gêne pas).
-  await taper('form[data-com-form] textarea', 'Voir @Adm');
+  await taper('form[data-int-form] textarea', 'Voir @Adm');
   await pause(800);
   verifier('verset : suggestions @ toujours proposées', await evaluer(`return [...document.querySelectorAll('.mention-liste li')].some((li) => /Admin Essai/.test(li.textContent));`));
-  await capture('6-verset-commentaire');
-  await taper('form[data-com-form] textarea', '');
+  await capture('6-verset-interpretation');
+  await taper('form[data-int-form] textarea', '');
 
   // Nouvelle note : ampoule.
   // Note riche (8 déc. 2026) : zone mise en forme, avec ampoule et clavier arabe.

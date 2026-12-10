@@ -18,8 +18,9 @@ import { afficherCommentaires } from './commentaires.js';
 import { blocArticlesLexique } from './articles-liens.js';
 import {
   normaliserCle, estRacine, racinesProches, grouperEntrees, filtrerEntrees, auteursLexique, suggestionsCles, CLE_MAX,
-  lireFichierLexique, planImportLexique, fichierLexique, nomFichierLexique,
+  lireFichierLexique, planImportLexique, fichierLexique,
 } from './lexique-outils.js';
+import { nomFichierAuteur, refusFichier, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
 import { estArabe } from './arabe.js';
 import { surlignerDans, allerAuPassage, extrait as extraitAutour, avecTerme, plier } from './surligner.js';
 
@@ -123,7 +124,8 @@ async function vueListe(contenu) {
         <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`
     : session.niveau < 1
       ? '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir importer. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
-      : `<p>Choisissez un fichier texte (.txt) : une ligne par entrée, <code>clé|texte</code>, par exemple
+      : `<p>Le fichier doit porter votre nom : <b>${echapper(nomFichierAuteur(session.nom, 'lexique'))}</b>.</p>
+        <p>Choisissez un fichier texte (.txt) : une ligne par entrée, <code>clé|texte</code>, par exemple
           <code>شكر|Rendre visible le bien reçu</code>. Une ligne sans texte (<code>كفر|</code>) marque l'entrée « à étudier ».
           Les lignes vides et celles qui commencent par <code>#</code> sont ignorées ; les voyelles de la clé sont retirées.</p>
         <div class="tafsir-ligne"><input type="file" id="lex-fichier" accept=".txt,text/plain"></div>
@@ -232,8 +234,8 @@ async function exporterLexique(bouton) {
     const texte = fichierLexique(docs, { nom, date: new Date().toLocaleDateString('fr-CA') });
     const n = new Set(docs.filter((d) => !d.masque).map((d) => d.cle)).size;
     if (!n) { msg.textContent = `${nom} n'a aucune interprétation visible à exporter.`; return; }
-    telecharger(nomFichierLexique(nom), texte);
-    msg.textContent = `Fichier ${nomFichierLexique(nom)} : ${pluriel(n, 'entrée')}.`;
+    telecharger(nomFichierAuteur(nom, 'lexique'), texte);
+    msg.textContent = `Fichier ${nomFichierAuteur(nom, 'lexique')} : ${pluriel(n, 'entrée')}.`;
   } catch (e) { msg.textContent = messageErreur(e); } finally { bouton.disabled = false; }
 }
 
@@ -246,14 +248,21 @@ async function surFichier(e) {
   msg.textContent = '';
   if (fichier.size > 5e6) { msg.textContent = 'Fichier trop gros (5 Mo au plus).'; return; }
   try {
-    const lu = lireFichierLexique(await fichier.text());
+    const contenu = await fichier.text();
+    const refus = refusFichier({ fichier: fichier.name, texte: contenu, auteur: session.nom, genre: 'lexique' });
+    if (refus) { msg.textContent = refus; return; }
+    const lu = lireFichierLexique(contenu);
+    if (lu.entrees.length && lu.entrees.every((x) => /^\d+$/.test(x.cle))) { msg.textContent = 'Fichier refusé : ce sont des versets (sourate|verset|texte). Importez-le dans la page Versets.'; return; }
     if (!lu.entrees.length) {
       msg.textContent = `Aucune ligne utilisable dans ${fichier.name}${lu.erreurs.length ? ` (${lu.erreurs.length} en erreur, par exemple ligne ${lu.erreurs[0].ligne} : ${lu.erreurs[0].raison})` : ''}.`;
       return;
     }
     msg.textContent = 'Comparaison avec vos interprétations…';
     definitions = null;
-    const miennes = (await toutesLesDefinitions()).filter((d) => d.auteurUid === session.utilisateur.uid);
+    const toutes = await toutesLesDefinitions();
+    const ailleurs = signeesAilleurs(toutes, session.nom, session.utilisateur.uid);
+    if (ailleurs.length) { msg.textContent = messageAilleurs(ailleurs.length, session.nom); return; }
+    const miennes = toutes.filter((d) => d.auteurUid === session.utilisateur.uid);
     plan = { nom: fichier.name, lu, plan: planImportLexique(lu.entrees, miennes) };
     dessinerApercu(document.querySelector('#contenu'));
   } catch (err) { msg.textContent = messageErreur(err); }

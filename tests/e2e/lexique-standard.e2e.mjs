@@ -41,7 +41,7 @@ export default async function (n) {
   verifier('ordre « Plus récentes » : بشر (23 j) avant أرض (15 j)', recent.indexOf('بشر') < recent.indexOf('أرض') && alpha !== recent, recent);
   await evaluer("const s = document.querySelector('#lex-export-auteur'); s.value = [...s.options].find((o) => o.textContent.startsWith('Membre Essai')).value; return 1;");
   await clic('[data-lex="exporter"]');
-  await attendre("/Lexique-Membre-Essai\\.txt : \\d+ entrées/.test(document.querySelector('#lex-export-msg')?.textContent)", 15000);
+  await attendre("/Membre Essai - Lexique\\.txt : \\d+ entrées/.test(document.querySelector('#lex-export-msg')?.textContent)", 15000);
   verifier('export : fichier du membre', true);
   verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('.tafsir-bloc:last-of-type')));
   await capture('lexique1-visiteur');
@@ -55,15 +55,19 @@ export default async function (n) {
   verifier('membre : ses entrées seulement (pas أرض)', /بشر/.test(mes) && !/أرض/.test(mes), mes);
 
   // Import : aperçu.
+  await choisir('lexique.txt', `${K1}|x`);
+  await attendre("/ne porte pas votre nom/.test(document.querySelector('#contenu').textContent)", 10000);
+  verifier('fichier sans le nom du membre : refusé', !(await evaluer("return !!document.querySelector('[data-lex=\"importer\"]');")));
+  verifier('liste dans une fenêtre qui défile', await evaluer("const l = document.querySelector('.liste-lex'); const c = getComputedStyle(l); return c.overflowY === 'auto' && l.clientHeight <= 562;"));
   const FICHIER = ['# essai', `${K1}|[Essai] Astre qui guide.`, `${K2}|`, 'sans barre', 'بشر|[Texte d\'essai] Interprétation du membre, la plus récente.', ''].join('\n');
-  await choisir('lexique.txt', FICHIER);
+  await choisir('Membre Essai - Lexique.txt', FICHIER);
   await attendre("document.querySelector('[data-lex=\"importer\"]')", 15000);
   const chiffres = await texteDe('.chiffres');
   verifier('aperçu : 2 nouvelles, 1 identique, 1 ligne en erreur', /2\s*nouvelles/.test(chiffres) && /1\s*identique/.test(chiffres) && /1\s*ligne en erreur/.test(chiffres), chiffres);
   await capture('lexique2-apercu');
   await clic('[data-lex="annuler"]');
   await attendre("document.querySelector('#lex-fichier')", 10000);
-  await choisir('lexique.txt', FICHIER);
+  await choisir('Membre Essai - Lexique.txt', FICHIER);
   await attendre("document.querySelector('[data-lex=\"importer\"]')", 15000);
   await clic('[data-lex="importer"]');
   await attendre("/Import terminé|interrompu/.test(document.querySelector('#contenu').textContent)", 20000);
@@ -76,7 +80,7 @@ export default async function (n) {
   await clic('[data-filtre-lex="toutes"]');
 
   // Second import : K1 modifiée → remplacée.
-  await choisir('v2.txt', FICHIER.replace('Astre qui guide', 'Astre qui indique le chemin'));
+  await choisir('Membre Essai.txt', FICHIER.replace('Astre qui guide', 'Astre qui indique le chemin'));
   await attendre("document.querySelector('[data-lex=\"importer\"]')", 15000);
   verifier('second aperçu : 1 remplacée, avant / après', /1\s*remplacée/.test(await texteDe('.chiffres')) && /Avant :.*guide.*Après :.*chemin/s.test(await texteDe('.tafsir-details:has(.tafsir-avant)')));
   await clic('[data-lex="importer"]');

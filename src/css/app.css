@@ -343,13 +343,13 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .verset-pied .voisins { margin: 0; padding: 0; border: 0; grid-column: 2; }
 .verset-pied .pied-boutons { grid-column: 3; justify-self: end; display: flex; gap: 6px; }
 @media (max-width: 520px) { .verset-pied { grid-template-columns: 1fr auto; } .verset-pied .voisins { grid-column: 1; justify-content: flex-start; } .verset-pied .pied-boutons { grid-column: 2; } }
-.bouton-com, .bouton-int {
+.bouton-int {
   display: inline-flex; align-items: center; gap: 6px; background: none; cursor: pointer; font-size: 13px; white-space: nowrap;
   border: 1px solid var(--bordure); border-radius: 999px; padding: 2px 12px; color: var(--discret);
 }
-.bouton-com.a-des, .bouton-int.a-des { color: var(--accent); border-color: var(--accent); background: var(--accent-doux); font-weight: 600; }
-.bouton-com:hover, .bouton-com:focus-visible, .bouton-int:hover, .bouton-int:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
-.bouton-com svg, .bouton-int svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.bouton-int.a-des { color: var(--accent); border-color: var(--accent); background: var(--accent-doux); font-weight: 600; }
+.bouton-int:hover, .bouton-int:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+.bouton-int svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 /* Interprétations (tafsīr) : sur téléphone, l'icône et le nombre seulement (la place est prise par ⌃ / ⌄ et Commentaires). */
 .bouton-int .court { display: none; }
 @media (max-width: 520px) { .bouton-int .long { display: none; } .bouton-int .court:not(:empty) { display: inline; } .bouton-int { padding: 2px 9px; } }
@@ -1256,17 +1256,7 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 
 /* ---------- Interprétations de versets (tafsīr) : catégories Tanzil et Alfamous ---------- */
 .interp { margin-top: 12px; border-top: 1px solid var(--bordure); padding-top: 10px; }
-.interp-cat { margin: 8px 0 4px; }
-.interp-cat h4 { margin: 6px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--discret); }
-.interp-cat h4 .discret { text-transform: none; letter-spacing: 0; font-weight: 400; }
-.interp-item:not(.com) { padding: 4px 0; border-bottom: 1px dashed var(--bordure); }
-.interp-item.tanzil.ouvert { padding-bottom: 8px; }
 .interp-item .com-texte .placeholder { color: var(--discret); font-style: italic; }
-.interp-nom { background: none; border: 0; padding: 2px 0; cursor: pointer; font: inherit; font-weight: 600; color: var(--texte); text-align: start; }
-.interp-nom::before { content: '▸ '; color: var(--discret); }
-.interp-nom[aria-expanded="true"]::before { content: '▾ '; }
-.interp-nom:hover, .interp-nom:focus-visible { color: var(--accent); outline: none; }
-.interp-replier { font-size: 12px; color: var(--discret); }
 
 /* Page Tafsir : import et export au format tanzil (chantier Tafsir 3) */
 .tafsir-bloc { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
@@ -1475,3 +1465,20 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
   .barre-ed .long { display: none; }
   .barre-ed button { min-width: 36px; min-height: 36px; }
 }
+
+/* ---------- Listes du Lexique et des Versets, racines d'un verset : fenêtres à hauteur limitée qui défilent
+   (demande de l'auteur, 10 déc. 2026) ---------- */
+.liste-lex.tafsir-liste { max-height: min(60vh, 560px); overflow-y: auto; scrollbar-width: thin; }
+.racines-verset .rv-corps { max-height: min(50vh, 420px); overflow-y: auto; scrollbar-width: thin; border: 1px solid var(--bordure); border-radius: 10px; padding: 0 10px; margin-top: 6px; }
+.racines-verset .rv-corps > .rv-ligne:first-child { border-top: 0; }
+/* Section Interprétations d'un verset : menu, interprétation choisie, la vôtre */
+.interp .com-entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.interp-choix { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 4px; }
+.interp-choix[hidden] { display: none; }
+.interp-choix select { flex: 1 1 200px; min-width: 0; max-width: 100%; }
+.interp-noms { margin: 4px 0; }
+.interp-choisie:not(:empty) { max-height: min(50vh, 420px); overflow-y: auto; margin: 6px 0; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--fond); border-radius: 0 8px 8px 0; }
+.interp-choisie .com-texte { margin: 4px 0 0; }
+.interp-mienne { margin-top: 12px; }
+.interp-mienne h4 { margin: 0 0 4px; font-size: 14px; }
+.interp-fichiers { margin: 10px 0 0; }

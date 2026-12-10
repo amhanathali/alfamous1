@@ -23,7 +23,7 @@ const PROFILS = {
 };
 const db = (p) => { const { uid, ...jeton } = PROFILS[p]; return env.authenticatedContext(uid, jeton).firestore(); };
 const commentaire = (p, i) => ({
-  type: 'verset', cle: '1:1', auteurUid: PROFILS[p].uid, auteurNom: PROFILS[p].name, texte: `Essai ${i}`,
+  type: 'lexique', cle: 'أحد', auteurUid: PROFILS[p].uid, auteurNom: PROFILS[p].name, texte: `Essai ${i}`,
   creeLe: serverTimestamp(), modifieLe: null, nbVersions: 1, masque: null,
 });
 const publier = (p, i) => { const d = db(p); return lotAvecLimite(d, PROFILS[p].uid, (b) => b.set(doc(d, `commentaires/c${i}`), commentaire(p, i))); };

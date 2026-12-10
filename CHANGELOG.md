@@ -1,6 +1,19 @@
 # Journal des changements
 
 ## [Non publié]
+### Modifié — plus de commentaires de versets, seulement des interprétations (branche `tafsir/interpretations-seules`, 10 déc. 2026)
+- Lexique et Versets : la liste s'affiche dans une fenêtre à hauteur limitée, qui défile.
+- Les commentaires de versets cessent d'exister (interface et règles). `npm run reunir:commentaires` ajoute ceux qui
+  existent à l'interprétation de leur auteur (historique gardé, sauvegarde hors Git avant d'écrire) et réunit les
+  interprétations du lexique en double ; option `--compte "<nom>"` : tout ce qui est signé de ce nom rejoint son compte.
+- Section Interprétations d'un verset : menu jumeau de celui de l'en-tête (● = ce membre a interprété ce verset),
+  interprétation choisie, la vôtre (Publier, ou Modifier si elle existe), racines dans une fenêtre qui défile, export
+  et import.
+- Fichiers : l'export porte le nom de l'auteur (« Amha Nathali - Versets.txt », « … - Lexique.txt ») ; l'import refuse un
+  fichier qui ne porte pas le nom exact du compte, un fichier de l'autre genre, ou un nom dont les interprétations
+  appartiennent à un autre compte (cause des doublons du 10 déc. 2026).
+- Recherche en lettres latines : dans les interprétations des membres, au lieu des commentaires.
+
 ### Ajouté — éditeur unique, étapes 3 et 4 (branche `editeur/notes-articles`, 9 déc. 2026)
 - Notes et Articles sur un même module, `src/js/editeur-riche.js` : même barre, même collage (images réduites, fichiers
   joints ; dans un article, un fichier va au contexte), même assainissement.

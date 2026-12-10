@@ -24,6 +24,7 @@
     "importer:articles": "node scripts/importer-articles.mjs",
     "importer:temoignages": "node scripts/importer-temoignages.mjs",
     "importer:interpretations": "node scripts/importer-interpretations.mjs",
+    "reunir:commentaires": "node scripts/reunir-commentaires.mjs",
     "racines:corriger": "node scripts/corriger-racines.mjs"
   },
   "devDependencies": {

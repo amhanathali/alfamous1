@@ -50,24 +50,11 @@ for (const c of COMPTES) {
 }
 console.log('Comptes d\'essai prêts (mot de passe : essai123).');
 
-// Commentaires d'essai (textes fictifs, identifiants fixes : relancer le script les remet à zéro).
+// Définitions d'essai (textes fictifs, identifiants fixes : relancer le script les remet à zéro).
 const jour = (j) => Timestamp.fromDate(new Date(Date.UTC(2026, 10, j, 15)));
 const com = (cle, auteurUid, auteurNom, texte, j, extra = {}) => ({
-  type: 'verset', cle, auteurUid, auteurNom, texte, creeLe: jour(j), modifieLe: null, nbVersions: 1, masque: null, ...extra,
+  type: 'lexique', cle, auteurUid, auteurNom, texte, creeLe: jour(j), modifieLe: null, nbVersions: 1, masque: null, ...extra,
 });
-const ESSAIS = {
-  'essai-1': com('112:1', null, 'Amha Nathali', "[Texte d'essai] Commentaire importé (sans compte). Renvois : 2:255, r:أحد.", 2),
-  'essai-2': com('112:1', uids[1], 'Membre Essai', "[Texte d'essai] Commentaire du membre, déjà modifié une fois.", 19,
-    { modifieLe: jour(20), nbVersions: 2 }),
-  'essai-3': com('112:1', uids[2], 'Modo Essai', '', 21,
-    { masque: { par: uids[2], parNom: 'Modo Essai', le: jour(22) } }),
-  'essai-4': com('112:1', uids[3], 'Admin Essai', "[Texte d'essai] Le plus récent s'affiche en haut. Voir aussi @Membre Essai.", 23),
-};
-for (const [id, data] of Object.entries(ESSAIS)) await db.doc(`commentaires/${id}`).set(data);
-await db.doc('commentaires/essai-2/versions/1').set({ texte: "[Texte d'essai] Première version.", le: jour(19) });
-await db.doc('commentaires/essai-3/prive/texte').set({ texte: "[Texte d'essai] Commentaire masqué par un modérateur." });
-await db.doc(`commentaires/essai-4/signalements/${uids[1]}`).set({ motif: 'Essai de signalement', le: jour(23) });
-console.log('Commentaires d\'essai prêts sur 112:1 (ouvrir http://localhost:5050/#/q/112).');
 
 // Interprétations de versets d'essai (tafsīr, textes fictifs) : une par membre et par verset, id « s-v_uid ».
 const interp = (cle, uid, nom, texte, j, extra = {}) => [`${cle.replace(':', '-')}_${uid}`,

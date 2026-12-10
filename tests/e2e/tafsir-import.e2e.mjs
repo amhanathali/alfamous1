@@ -23,7 +23,7 @@ export default async function (n) {
   verifier('page ouverte en premier : flèches de l’en-tête présentes, plus de « ← Retour »', await evaluer("return !!document.querySelector('.nav-hist [data-nav=\"precedent\"]') && !document.querySelector('#contenu a.retour');"));
   await evaluer("const s = document.querySelector('#tafsir-auteur'); s.value = [...s.options].find((o) => o.textContent.startsWith('Admin Essai')).value; return 1;");
   await clic('[data-tafsir="exporter"]');
-  await attendre("/Fichier Interpretations-Admin-Essai\.txt : 2 versets/.test(document.querySelector('#tafsir-export-msg')?.textContent)", 15000);
+  await attendre("/Fichier Admin Essai - Versets\.txt : 2 versets/.test(document.querySelector('#tafsir-export-msg')?.textContent)", 15000);
   verifier('export : fichier de 2 versets (112:1 et 112:2)', true);
   verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('.tafsir-bloc:last-of-type')));
   await capture('tafsir1-visiteur');
@@ -36,6 +36,13 @@ export default async function (n) {
     `${S}|2|[Essai] Contre le mal de ce qu'Il a créé.`, `${S}|9|verset inexistant`, `${S}|3|[Essai] Premier jet.`,
     `${S}|3|[Essai] Contre le mal de l'obscurité quand elle s'étend.`, 'n\'importe quoi', ''].join('\n');
   await choisir('mes-interpretations.txt', FICHIER);
+  await attendre("/ne porte pas votre nom/.test(document.querySelector('#contenu').textContent)", 10000);
+  verifier('fichier sans le nom du membre : refusé', await evaluer("return !document.querySelector('[data-tafsir=\"importer\"]');"));
+  await choisir('Membre Essai - Lexique.txt', FICHIER);
+  await attendre("/fichier du lexique/.test(document.querySelector('#contenu').textContent)", 10000);
+  verifier('fichier du lexique : refusé dans Versets', true);
+  await capture('tafsir1b-refus');
+  await choisir('Membre Essai - Versets.txt', FICHIER);
   await attendre("document.querySelector('[data-tafsir=\"importer\"]')", 15000);
   const chiffres = await texteDe('.chiffres');
   verifier('aperçu : 3 nouvelles, 2 lignes en erreur', /3\s*nouvelles/.test(chiffres) && /2\s*lignes en erreur/.test(chiffres));
@@ -46,7 +53,7 @@ export default async function (n) {
   await attendre("document.querySelector('#tafsir-fichier')", 10000);
   verifier('Annuler : retour à la page, rien d\'importé', true);
 
-  await choisir('mes-interpretations.txt', FICHIER);
+  await choisir('Membre Essai - Versets (1).txt', FICHIER);
   await attendre("document.querySelector('[data-tafsir=\"importer\"]')", 15000);
   await clic('[data-tafsir="importer"]');
   await attendre("/Import terminé/.test(document.querySelector('#contenu').textContent)", 20000);
@@ -58,12 +65,12 @@ export default async function (n) {
   await attendre(`document.querySelector('.verset[data-cle="${S}:3"] .bouton-int')`, 15000);
   await clic(`.verset[data-cle="${S}:3"] .bouton-int`);
   await attendre(`document.querySelector('.verset[data-cle="${S}:3"] .interp .toi')`, 15000);
-  verifier('sous le verset : interprétation importée, à son nom', /obscurité quand elle s'étend/.test(await texteDe(`.verset[data-cle="${S}:3"] .interp-item.ouvert`)));
+  verifier('sous le verset : interprétation importée, à son nom', /obscurité quand elle s'étend/.test(await evaluer(`return document.querySelector('.verset[data-cle="${S}:3"] .interp form[data-int-form] textarea').value;`)));
 
   // Second import : verset 1 modifié → remplacé (nouvelle version), les autres identiques.
   await aller('#/tafsir/versets');
   await attendre("document.querySelector('#tafsir-fichier')", 15000);
-  await choisir('v2.txt', FICHIER.replace('auprès du Seigneur de l\'aube', 'auprès du Seigneur du point du jour'));
+  await choisir('Membre Essai.txt', FICHIER.replace('auprès du Seigneur de l\'aube', 'auprès du Seigneur du point du jour'));
   await attendre("document.querySelector('[data-tafsir=\"importer\"]')", 15000);
   const c2 = await texteDe('.chiffres');
   verifier('second aperçu : 0 nouvelle, 1 remplacée, 2 identiques', /0\s*nouvelle/.test(c2) && /1\s*remplacée/.test(c2) && /2\s*identiques/.test(c2));
@@ -75,6 +82,6 @@ export default async function (n) {
   await attendre(`document.querySelector('.verset[data-cle="${S}:1"] .bouton-int')`, 15000);
   await clic(`.verset[data-cle="${S}:1"] .bouton-int`);
   await attendre(`document.querySelector('.verset[data-cle="${S}:1"] .interp .toi')`, 15000);
-  verifier('ancienne version dans l\'historique (2 versions)', /Historique \(2 versions\)/.test(await texteDe(`.verset[data-cle="${S}:1"] .interp-item.ouvert`)));
+  verifier('ancienne version dans l\'historique (2 versions)', /Historique \(2 versions\)/.test(await texteDe(`.verset[data-cle="${S}:1"] .interp-mienne`)));
   await capture('tafsir4-remplacee');
 }

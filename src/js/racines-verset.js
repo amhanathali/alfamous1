@@ -4,8 +4,8 @@
 // pour cette racine ; sur la sienne : « Modifier » (l'ancienne version reste dans l'historique). « Supprimer » : admin
 // seulement, comme partout (firestore.rules : l'auteur ne supprime pas ce qu'il a publié).
 // Une interprétation peut être vide : la racine est alors marquée « À étudier » (demande de l'auteur, 4 déc. 2026).
-// Aussi dans la section « Interprétations » de chaque verset (6 déc. 2026), en version repliée (option plie) : un
-// <details> « Racines du verset » fermé par défaut, chargé à la première ouverture ; chaque racine est repliable et
+// Aussi dans la section « Interprétations » de chaque verset (6 déc. 2026), en version repliable (option plie) : un
+// <details> « Racines du verset », ouvert d'office depuis le 10 déc. 2026 ; chaque racine est repliable et
 // montre, repliée, les noms des membres qui l'ont interprétée.
 import * as D from './donnees.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -98,7 +98,7 @@ function dessiner(zone, racines, defs) {
     return;
   }
   zone.innerHTML = `<h2>Racines du verset <small>${resume}</small></h2>
-    ${entete}${lignes || '<p class="aide">Aucune racine pour ce verset.</p>'}`;
+    ${entete}<div class="rv-corps">${lignes || '<p class="aide">Aucune racine pour ce verset.</p>'}</div>`;
 }
 
 const recharger = (zone) => (zone?.isConnected ? afficherRacinesVerset(zone) : null);

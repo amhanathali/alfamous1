@@ -46,7 +46,7 @@ export const membres = onCall(enveloppe(async (req) => {
 
   const liste = await Promise.all(comptes.map(async (u) => {
     const [commentaires, definitions, fils, reponses] = await Promise.all([
-      compter(db.collection('commentaires').where('auteurUid', '==', u.uid).where('type', '==', 'verset')),
+      compter(db.collection('interpretations').where('auteurUid', '==', u.uid)), // interprétations de versets
       compter(db.collection('commentaires').where('auteurUid', '==', u.uid).where('type', '==', 'lexique')),
       compter(db.collection('notes').where('auteurUid', '==', u.uid).where('publie', '==', true)),
       compter(db.collectionGroup('reponses').where('auteurUid', '==', u.uid)),

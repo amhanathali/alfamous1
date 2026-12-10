@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  lireFichierTanzil, planImport, fichierTanzil, nomFichierTanzil, enLots, uneLigne, comparerCles,
+  lireFichierTanzil, planImport, fichierTanzil, enLots, uneLigne, comparerCles,
 } from '../src/js/interpretations-outils.js';
 
 const nbVersets = (s) => ({ 1: 7, 2: 286, 112: 4 }[s] || 0);
@@ -64,10 +64,7 @@ test('export : format tanzil, masquées exclues, une ligne par verset, réimport
   assert.deepEqual(relu.erreurs, []);
 });
 
-test('nom du fichier exporté, lots, utilitaires', () => {
-  assert.equal(nomFichierTanzil('Amha Nathali'), 'Interpretations-Amha-Nathali.txt');
-  assert.equal(nomFichierTanzil('Zoé  d\'Été / x'), 'Interpretations-Zoe-d-Ete-x.txt');
-  assert.equal(nomFichierTanzil(''), 'Interpretations-membre.txt');
+test('lots, utilitaires', () => {
   assert.deepEqual(enLots([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.deepEqual(enLots([], 3), []);
   assert.equal(uneLigne(' a\r\n\n b  c '), 'a b c');

@@ -47,7 +47,7 @@ const ligneMembre = (m) => `<tr class="${m.bloque ? 'bloque' : ''}">
         <td data-l="Vérifié">${m.verifie ? '<span class="pastille ok">vérifié</span>' : '<span class="pastille non">non vérifié</span>'}</td>
         <td data-l="Inscrit le" class="date">${date(m.creeLe)}</td>
         <td data-l="Connexion" class="date">${date(m.vuLe)}</td>
-        <td data-l="Commentaires" class="nombre" title="${nb(m.commentaires)} commentaire(s) de versets + ${nb(m.definitions)} interprétation(s) du lexique">${m.commentaires === null || m.definitions === null ? '?' : m.commentaires + m.definitions}</td>
+        <td data-l="Interprétations" class="nombre" title="${nb(m.commentaires)} interprétation(s) de versets + ${nb(m.definitions)} interprétation(s) du lexique">${m.commentaires === null || m.definitions === null ? '?' : m.commentaires + m.definitions}</td>
         <td data-l="Forum" class="nombre" title="${nb(m.fils)} fil(s) publié(s) + ${nb(m.reponses)} réponse(s)">${m.fils === null || m.reponses === null ? '?' : m.fils + m.reponses}</td>
         <td data-l="EveryAyah" class="col-ea">${m.verifie
           ? `<input type="checkbox" data-everyayah="${echapper(m.uid)}"${m.everyayah ? ' checked' : ''} aria-label="${echapper(m.nom || m.courriel)} : lire la récitation depuis EveryAyah" title="Lire la récitation depuis EveryAyah">`
@@ -77,7 +77,7 @@ function dessiner(contenu) {
       .map(([k, l]) => `<button type="button" data-filtre-membres="${k}" class="${filtre === k ? 'actif' : ''}">${l}</button>`).join('')}</div></div>
     <table class="membres">
       <thead><tr><th>Membre</th><th>Courriel vérifié</th><th>Inscrit le</th><th>Dernière connexion</th>
-        <th title="Commentaires de versets + interprétations du lexique">Commentaires</th><th title="Fils publiés + réponses">Forum</th><th title="Lire la récitation depuis EveryAyah">EveryAyah</th><th>Niveau</th></tr></thead>
+        <th title="Interprétations de versets et du lexique">Interprétations</th><th title="Fils publiés + réponses">Forum</th><th title="Lire la récitation depuis EveryAyah">EveryAyah</th><th>Niveau</th></tr></thead>
       <tbody></tbody></table>
     <section class="panneau journal-niveaux"><h2>Journal des changements de niveau et de permission</h2>
       ${journal.length ? journal.map((j) => `<p>${dateHeure(j.le)} · <b>${echapper(j.parNom)}</b> : ${echapper(j.cibleNom)} ${j.permission === 'everyayah'

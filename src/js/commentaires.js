@@ -1,6 +1,6 @@
-// Commentaires Alfamous sous les versets (maquette validée le 23 nov. 2026, docs/maquettes/commentaires.html),
-// et interprétations du lexique (même modèle : type « lexique », clé = entrée ; docs/maquettes/lexique.html).
-// - Bouton à droite de ⌃ / ⌄ : fermé par défaut, ouvre et ferme les commentaires de CE verset.
+// Commentaires des articles et des sons, et interprétations du lexique (même modèle : type « lexique », clé = entrée ;
+// docs/maquettes/lexique.html). Plus de commentaires de versets depuis le 10 déc. 2026 : réunis aux interprétations
+// (interpretations.js, scripts/reunir-commentaires.mjs).
 // - Les plus récents en premier ; la liste défile si elle est longue.
 // - Écrire dès le niveau 1 ; modifier le sien (historique) ; signaler ; masquer (2+) ; supprimer (3).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
@@ -14,75 +14,10 @@ import { ajouterLimite } from './limite.js';
 import { signatureHtml } from './profil-outils.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
-const ICONE_BULLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
-const nombres = new Map(); // « type|cle » → nombre de commentaires
 const listes = new Map(); // « type|cle » → commentaires chargés (pour les actions)
 const brouillons = new Map();
-// Le texte de tanzil.net choisi dans l'en-tête n'est plus montré ici : c'est une interprétation (catégorie Tanzil),
-// affichée avec celles des membres sous le bouton « Interprétations » (interpretations.js, 4 déc. 2026).
-
-// ---------- Bouton sous le verset ----------
-export function boutonCommentaires(cle, type = 'verset') {
-  return `<button type="button" class="bouton-com" data-com-type="${type}" data-com-cle="${echapper(cle)}" aria-expanded="false">${ICONE_BULLE}<span>Commentaires</span></button>`;
-}
-
-function libelleBouton(b) {
-  const k = `${b.dataset.comType}|${b.dataset.comCle}`;
-  const n = nombres.get(k);
-  const ouvert = b.getAttribute('aria-expanded') === 'true';
-  b.classList.toggle('a-des', n > 0);
-  b.querySelector('span').textContent = ouvert ? 'Fermer'
-    : n === undefined ? 'Commentaires' : n ? `${n} commentaire${n > 1 ? 's' : ''}` : 'Commenter';
-}
-
-// Nombre de commentaires, demandé seulement pour les boutons visibles à l'écran.
-const observateur = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entrees) => {
-  for (const e of entrees) {
-    if (!e.isIntersecting) continue;
-    observateur.unobserve(e.target);
-    compter(e.target);
-  }
-}, { rootMargin: '200px' }) : null;
-
-async function compter(b) {
-  const { comType: type, comCle: cle } = b.dataset;
-  const k = `${type}|${cle}`;
-  if (!nombres.has(k)) {
-    try {
-      const { db, F } = await firebase();
-      const q = F.query(F.collection(db, 'commentaires'), F.where('type', '==', type), F.where('cle', '==', cle));
-      nombres.set(k, (await avecDelai(F.getCountFromServer(q))).data().count);
-    } catch { return; } // pas de nombre : le bouton reste « Commentaires »
-  }
-  document.querySelectorAll(`.bouton-com[data-com-type="${type}"][data-com-cle="${CSS.escape(cle)}"]`).forEach(libelleBouton);
-}
-
-function surveiller(racine) {
-  racine.querySelectorAll('.bouton-com:not([data-vu])').forEach((b) => {
-    b.dataset.vu = '1';
-    if (observateur) observateur.observe(b); else compter(b);
-  });
-}
 
 // ---------- Section des commentaires ----------
-const zoneDe = (b) => b.closest('.verset, .lexique')?.querySelector(':scope > .commentaires');
-
-async function basculer(b) {
-  const carte = b.closest('.verset, .lexique');
-  const ouvert = b.getAttribute('aria-expanded') === 'true';
-  if (ouvert) {
-    zoneDe(b)?.remove();
-    b.setAttribute('aria-expanded', 'false');
-  } else {
-    carte.insertAdjacentHTML('beforeend', `<section class="commentaires" data-com-type="${b.dataset.comType}" data-com-cle="${echapper(b.dataset.comCle)}"><p class="aide">Chargement…</p></section>`);
-    b.setAttribute('aria-expanded', 'true');
-    // Journal des clics : ouvrir les commentaires d'un verset, c'est le consulter.
-    if (b.dataset.comType === 'verset') compterClic(`verset:${b.dataset.comCle}`);
-    await charger(zoneDe(b));
-  }
-  libelleBouton(b);
-}
-
 async function charger(zone) {
   if (!zone) return;
   const { comType: type, comCle: cle } = zone.dataset;
@@ -106,13 +41,11 @@ async function charger(zone) {
       }));
     }
     listes.set(k, liste);
-    nombres.set(k, liste.length);
     dessiner(zone, liste);
     if (snap.horsLigne) zone.querySelector('.com-entete')?.insertAdjacentHTML('afterend', `<p class="aide hors-ligne-copie">Hors connexion : ${type === 'lexique' ? 'interprétations gardées' : 'commentaires gardés'} sur cet appareil.</p>`);
   } catch (e) {
     zone.innerHTML = `<p class="aide erreur">Commentaires Alfamous indisponibles : ${echapper(messageErreur(e))}</p>`;
   }
-  document.querySelectorAll(`.bouton-com[data-com-type="${type}"][data-com-cle="${CSS.escape(cle)}"]`).forEach(libelleBouton);
 }
 
 function dessiner(zone, liste) {
@@ -186,32 +119,11 @@ function dessiner(zone, liste) {
   liste.filter((c) => !c.masque).forEach((c) => compterClic(`commentaire:${c.id}`));
 }
 
-// ---------- Textes de tous les commentaires de versets (recherche en lettres latines) ----------
-// Map « s:v » → [textes] ; commentaires masqués exclus (leur texte public est vide). Chargé une fois par session.
-let textesVersets = null;
-export function textesCommentairesVersets() {
-  if (!textesVersets) {
-    textesVersets = (async () => {
-      const { db, F } = await firebase();
-      const snap = await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'verset'))));
-      const carte = new Map();
-      for (const d of snap.docs) {
-        const c = d.data();
-        if (c.masque || !c.texte) continue;
-        if (!carte.has(c.cle)) carte.set(c.cle, []);
-        carte.get(c.cle).push(c.texte);
-      }
-      return carte;
-    })().catch((e) => { textesVersets = null; throw e; });
-  }
-  return textesVersets;
-}
-
 // ---------- Actions ----------
 const trouver = (zone, id) => listes.get(`${zone.dataset.comType}|${zone.dataset.comCle}`)?.find((c) => c.id === id);
 const signature = () => ({ par: session.utilisateur.uid, parNom: session.nom });
 
-// Publier un commentaire (verset) ou une interprétation (lexique), avec le compteur de la limite de fréquence.
+// Publier un commentaire (article, son) ou une interprétation (lexique), avec le compteur de la limite de fréquence.
 // L'événement « commentaire-publie » prévient le lexique (liste à recharger).
 export async function publierCommentaire(type, cle, texte) {
   const { db, F } = await firebase();
@@ -223,8 +135,6 @@ export async function publierCommentaire(type, cle, texte) {
   });
   await ajouterLimite(lot, db, F, session);
   const r = await envoyer(lot, { genre: 'commentaire', libelle: `Commentaire sur ${type === 'verset' ? cle : `« ${cle} »`}`, lien: location.hash, chemin: `commentaires/${ref.id}`, texte });
-  textesVersets = null; // la recherche latine relira les commentaires
-  nombres.delete(`${type}|${cle}`);
   document.dispatchEvent(new CustomEvent('commentaire-publie', { detail: { type, cle } }));
   return r;
 }
@@ -281,7 +191,6 @@ export async function modifierCommentaire(c, texte) {
   lot.set(F.doc(db, `commentaires/${c.id}/versions/${c.nbVersions}`), { texte: c.texte, le: c.modifieLe ?? c.creeLe });
   lot.update(F.doc(db, `commentaires/${c.id}`), { texte, modifieLe: F.serverTimestamp(), nbVersions: c.nbVersions + 1 });
   const r = await envoyer(lot, { genre: 'commentaire', libelle: `Modification d’un commentaire sur ${c.type === 'verset' ? c.cle : `« ${c.cle} »`}`, lien: location.hash, chemin: `commentaires/${c.id}`, texte });
-  textesVersets = null; // la recherche latine relira les commentaires
   if (!r.enAttente) compterClic(`commentaire:${c.id}`, { force: true }); // modification enregistrée : +1 (décision de l'auteur)
   return r;
 }
@@ -309,7 +218,6 @@ async function masquer(zone, c) {
   lot.set(F.doc(db, `commentaires/${c.id}/prive/texte`), { texte: c.texte });
   lot.update(F.doc(db, `commentaires/${c.id}`), { texte: '', masque: { ...signature(), le: F.serverTimestamp() } });
   await avecDelai(lot.commit());
-  textesVersets = null; // la recherche latine relira les commentaires
 }
 
 async function demasquer(zone, c) {
@@ -318,7 +226,6 @@ async function demasquer(zone, c) {
   lot.delete(F.doc(db, `commentaires/${c.id}/prive/texte`));
   lot.update(F.doc(db, `commentaires/${c.id}`), { texte: c.textePrive, masque: null });
   await avecDelai(lot.commit());
-  textesVersets = null; // la recherche latine relira les commentaires
 }
 
 function confirmerSuppression(c) {
@@ -340,7 +247,6 @@ async function supprimer(id) {
   }
   lot.delete(F.doc(db, `commentaires/${id}`));
   await avecDelai(lot.commit());
-  textesVersets = null; // la recherche latine relira les commentaires
 }
 
 export const supprimerCommentaire = (id) => supprimer(id);
@@ -364,7 +270,6 @@ async function signaler(form) {
       { motif: form.motif.value.trim(), le: F.serverTimestamp() });
     await ajouterLimite(lot, db, F, session);
     await avecDelai(lot.commit());
-    textesVersets = null; // la recherche latine relira les commentaires
     ouvrirFenetre('<h2>Merci</h2><p>Le signalement a été transmis aux modérateurs.</p><div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>');
   } catch (e) {
     // Un deuxième signalement du même membre est refusé par les règles.
@@ -377,13 +282,8 @@ const changement = (zone) => document.dispatchEvent(new CustomEvent('commentaire
 // Zone d'un commentaire dont la fenêtre est ouverte (pour recharger après l'action).
 let zoneActive = null;
 
-export function initCommentaires(contenu) {
-  surveiller(contenu);
-  new MutationObserver(() => surveiller(contenu)).observe(contenu, { childList: true, subtree: true });
-
+export function initCommentaires() {
   document.addEventListener('click', async (e) => {
-    const b = e.target.closest('.bouton-com');
-    if (b) { basculer(b); return; }
     const conf = e.target.closest('[data-com-confirmer]');
     if (conf) {
       conf.disabled = true;

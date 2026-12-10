@@ -1,6 +1,6 @@
 // Essai de bout en bout : liste Tafsir et fiche du verset (chantier Tafsir 4, 4 déc. 2026).
-// Visiteur : liste de tous les auteurs, filtre « 112:2 », clic → fiche (Alfamous dépliées, Tanzil repliées, commentaires
-// ouverts, racines du verset), verset suivant, verset introuvable, racines de 2:155. Membre Essai : modifier son
+// Visiteur : liste de tous les auteurs, filtre « 112:2 », clic → fiche (interprétations, racines du verset, export et
+// import), verset suivant, verset introuvable, racines de 2:155. Membre Essai : modifier son
 // interprétation d'une racine, en ajouter une sur une autre. Admin Essai (interprétations d'essai sur 112:1 et 112:2) : « Mes versets » par
 // défaut, menu Auteur, « Modifier » et historique dans la fiche ; lien « Fiche du verset » depuis Lecture.
 export const titre = 'Tafsir : liste des versets interprétés (Mes versets, auteur, filtre) et fiche du verset';
@@ -31,22 +31,24 @@ export default async function (n) {
 
   // Fiche du verset.
   await clic('#tafsir-liste .lex-ligne[data-cle="112:2"]');
-  await attendre("location.hash === '#/tafsir/112:2' && document.querySelector('.fiche-tafsir .interp .interp-cat')", 15000);
+  await attendre("location.hash === '#/tafsir/112:2' && document.querySelector('.fiche-tafsir .interp .interp-mienne')", 15000);
   verifier('fiche : titre « Tafsir 112:2 »', /Tafsir 112:2/.test(await texteDe('#contenu h1')));
   verifier('fiche : une sortie (flèche ← de l’en-tête)', await evaluer("return !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour');"));
-  verifier('fiche : interprétation d\'Admin Essai dépliée', /verset suivant/.test(await texteDe('.fiche-tafsir .com.interp-item.ouvert')));
-  verifier('fiche : Alfamous dépliées, Tanzil repliées', (await evaluer("return document.querySelectorAll('.fiche-tafsir .interp-item:not(.tanzil):not(.ouvert), .fiche-tafsir .interp-item.tanzil.ouvert').length;")) === 0);
+  await clic('.fiche-tafsir [data-int-prendre]');
+  await attendre("/verset suivant/.test(document.querySelector('.fiche-tafsir .interp-choisie')?.textContent)", 15000);
+  verifier('fiche : un clic sur « Admin Essai » affiche son interprétation', true);
   await attendre(existe(ligneRacine('صمد')), 15000);
   verifier('fiche : racines du verset (الله, صمد)', (await evaluer("return [...document.querySelectorAll('.racines-verset .rv-ligne')].map((x) => x.dataset.racine).join(' ');")) === 'الله صمد');
   verifier('visiteur : pas de bouton Ajouter, invitation à se connecter', !(await evaluer(`return ${existe('.rv-ajouter')} ? 1 : 0;`)) && /Connectez-vous/.test(await texteDe('.racines-verset')));
   verifier('fiche : pas de lien vers elle-même', !(await evaluer("return document.querySelector('.fiche-tafsir .interp-fiche') ? 1 : 0;")));
-  await attendre("document.querySelector('.fiche-tafsir .commentaires .com-entete, .fiche-tafsir .commentaires h3')", 15000);
-  verifier('fiche : commentaires ouverts', true);
+  await attendre("document.querySelector('[data-tafsir-fichiers] #tafsir-auteur')", 15000);
+  verifier('fiche : export et import au bas, plus de commentaires', !(await evaluer("return document.querySelector('.fiche-tafsir .commentaires, .fiche-tafsir .bouton-com') ? 1 : 0;")));
+  verifier('racines : fenêtre qui défile, pas de débordement de la page', await evaluer("return getComputedStyle(document.querySelector('.racines-verset .rv-corps')).overflowY === 'auto' && document.documentElement.scrollWidth <= document.documentElement.clientWidth;"));
   await capture('tafsir-liste2-fiche');
 
   await clic('.tafsir-nav a[href="#/tafsir/112:3"]');
-  await attendre("location.hash === '#/tafsir/112:3' && document.querySelector('.fiche-tafsir .interp .interp-cat')", 15000);
-  verifier('verset suivant : aucune interprétation de membre', /Aucune interprétation de membre/.test(await texteDe('.fiche-tafsir .interp')));
+  await attendre("location.hash === '#/tafsir/112:3' && document.querySelector('.fiche-tafsir .interp .interp-mienne')", 15000);
+  verifier('verset suivant : aucune interprétation de membre', /Aucun membre n'a encore interprété/.test(await texteDe('.fiche-tafsir .interp')));
   await aller('#/tafsir/112:9');
   await attendre("/introuvable/.test(document.querySelector('#contenu').textContent)", 15000);
   verifier('verset inexistant : message et lien vers la liste', !!(await evaluer("return document.querySelector('#contenu a[href=\"#/tafsir/versets\"]') ? 1 : 0;")));
@@ -113,7 +115,7 @@ export default async function (n) {
 
   await aller('#/tafsir/112:1');
   await attendre("document.querySelector('.fiche-tafsir .interp .toi')", 15000);
-  const actions = await texteDe('.fiche-tafsir .com.interp-item.ouvert .com-actions');
+  const actions = await texteDe('.fiche-tafsir .interp-mienne');
   verifier('fiche : Modifier et Historique (2 versions) pour l\'auteur', /Modifier/.test(actions) && /Historique \(2 versions\)/.test(actions), actions);
   await aller('#/tafsir/2:155');
   await attendre(existe('.racines-verset [data-rv-act="supprimer"]'), 20000);
