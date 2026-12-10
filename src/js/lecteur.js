@@ -6,7 +6,8 @@ import { analyserRequete } from './recherche.js';
 import { NOMS_SOURATES } from './sourates.js';
 import { creerLecteur, departDepuisSaisie, versetVoisin } from './lecteur-outils.js';
 import { planEcoute, adresseSource, adresseSecours, libelleSource, debloquer } from './recitation-source.js';
-import { messageBlocage } from './recitation-outils.js';
+import { messageBlocage, avecVoixSysteme, MESSAGES_RECITATION } from './recitation-outils.js';
+import { avecVoix, adresseVoix, voixDisponible } from './voix-systeme.js';
 
 const ICONE_LIRE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg>';
 const ICONE_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
@@ -19,6 +20,9 @@ const reduitMouvement = () => matchMedia('(prefers-reduced-motion: reduce)').mat
 export function boutonEcouter(s, v) {
   return `<button type="button" class="ecouter" data-ecouter="${s}:${v}" aria-label="Écouter à partir du verset ${s}:${v}" title="Écouter à partir de ce verset">${ICONE_LIRE}</button>`;
 }
+
+// Source au moment du clic : EveryAyah, récitation personnelle, sinon (membre) la voix de l'appareil.
+const planLecture = () => avecVoixSysteme(planEcoute(), voixDisponible());
 
 let lecteur = null;
 let fenetre = null;
@@ -117,11 +121,12 @@ function bloquer(quoi, s, v) {
   el('ref').textContent = el('ref2').textContent = `${s}:${v}`;
   const [ar, lat] = NOMS_SOURATES[s - 1] || ['', ''];
   el('sourate').textContent = `${lat} · ${ar}`;
-  el('bloque-texte').textContent = messageBlocage(quoi);
+  el('bloque-texte').textContent = messageBlocage(quoi) + (quoi === 'membre' ? ` ${MESSAGES_RECITATION.sansVoix}` : '');
   el('bloque-boutons').innerHTML = (quoi === 'visiteur'
     ? '<button type="button" class="btn principal" data-compte="inscription">Créer un compte</button><button type="button" class="btn" data-compte="connexion">Se connecter</button>'
     : '<button type="button" class="btn principal" data-compte="recitation">Ouvrir Ma récitation</button>')
     + '<button type="button" class="btn" data-l="bloque-fermer">Fermer</button>';
+  el('source').textContent = '';
   el('bloque').hidden = false;
   fenetre.classList.add('bloque');
   fenetre.classList.remove('reduit');
@@ -140,7 +145,9 @@ async function majFenetre(etat) {
     b.setAttribute('aria-label', etat.enLecture ? 'Pause' : 'Lecture');
     b.title = etat.enLecture ? 'Pause' : 'Lecture';
   }
-  el('source').textContent = etat.source && etat.source !== 'bloque' ? `Récitation : ${libelleSource(etat.source)}` : '';
+  if (etat.source === 'systeme') {
+    if (!el('source').querySelector('button')) el('source').innerHTML = 'Voix de l\'appareil (pas une récitation) · <button type="button" class="lien-bouton" data-compte="recitation">Régler ma récitation</button>';
+  } else el('source').textContent = etat.source && etat.source !== 'bloque' ? `Récitation : ${libelleSource(etat.source)}` : '';
   el('vitesse').textContent = `${nombre(etat.vitesse)}×`;
   el('vitesse').setAttribute('aria-label', `Vitesse de lecture : ${nombre(etat.vitesse)} fois`);
   el('prec').disabled = cle === '1:1';
@@ -223,8 +230,12 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
   construireFenetre();
   const sourates = await D.sourates();
   nbVersets = [0, ...sourates.map((x) => x.versets)];
-  const audio = new Audio();
-  audio.preload = 'auto';
+  const element = new Audio();
+  element.preload = 'auto';
+  const audio = avecVoix(element, {
+    texteDe: async (s, v) => (await D.texte(s)).versets.find((x) => x.v === v).ar,
+    surInterruption: () => lecteur.pause(),
+  });
   const precharge = new Audio();
   precharge.preload = 'auto';
   precharge.muted = true;
@@ -233,12 +244,13 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
   lecteur = creerLecteur({
     audio, precharge, nbVersets, surChangement: majFenetre, enLigne: () => navigator.onLine !== false,
     source: (s, v) => {
-      const p = planEcoute();
+      const p = planLecture();
       if (p.bloque) return { type: 'bloque', adresse: Promise.reject(Object.assign(new Error(messageBlocage(p.bloque)), { lisible: true })) };
+      if (p.type === 'systeme') return { type: 'systeme', adresse: adresseVoix(s, v) };
       return { type: p.type, adresse: adresseSource(p.type, s, v) };
     },
     secours: (s, v, essayes) => adresseSecours(s, v, essayes),
-    reseauRequis: (type) => type !== 'appareil' && type !== 'bloque',
+    reseauRequis: (type) => !['appareil', 'bloque', 'systeme'].includes(type),
     debloquer,
   });
   // iPhone, application installée : session audio « lecture » (iOS 17+, si l'API existe), pour que le son ne soit pas
@@ -254,8 +266,8 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
     const [s, v] = b.dataset.ecouter.split(':').map(Number);
     origine = vueCourante() || 'recherche';
     dernierVerset = '';
-    // Visiteur, ou membre sans permission ni récitation : message de l'auteur, aucune requête vers EveryAyah.
-    const plan = planEcoute();
+    // Membre sans récitation : voix de l'appareil. Visiteur, ou appareil sans voix arabe : message de l'auteur, aucune requête vers EveryAyah.
+    const plan = planLecture();
     if (plan.bloque === 'visiteur' || plan.bloque === 'membre') { bloquer(plan.bloque, s, v); return; }
     fenetre.classList.remove('bloque');
     el('bloque').hidden = true;
@@ -273,6 +285,7 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
   el('fermer').addEventListener('click', fermer);
   // Boutons du message « écoute pas encore ouverte » : Fermer, ou Mon compte / connexion (compte.js) qui ferment la fenêtre.
   el('bloque-boutons').addEventListener('click', (e) => { if (e.target.closest('button')) fermer(); });
+  el('source').addEventListener('click', (e) => { if (e.target.closest('button')) fermer(); }); // Régler ma récitation
   el('fermer2').addEventListener('click', fermer);
   el('aller').addEventListener('click', () => {
     const { s, v } = lecteur.etat;

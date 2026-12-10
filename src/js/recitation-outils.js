@@ -10,6 +10,7 @@ export const MESSAGES_RECITATION = {
   visiteur: `${DEBUT} Créez un compte pour indiquer votre propre récitation.`,
   horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Pour écouter sans connexion, réglez une récitation sur cet appareil dans Mon compte.',
   secours: 'EveryAyah ne répond pas : lecture depuis votre récitation.',
+  sansVoix: "Cet appareil n'a pas non plus de voix arabe pour lire à sa place : ajoutez-en une dans ses réglages (langue, synthèse vocale).",
   sourate: (s) => `Votre récitation n'a qu'un fichier pour la sourate ${s} : lecture depuis son début, sans suivi verset par verset.`,
   absent: (ref) => `Le verset ${ref} manque dans votre récitation (Mon compte › Ma récitation).`,
 };
@@ -27,6 +28,11 @@ export function choisirSource({ connecte = false, everyayah = false, enLigne = t
   if (everyayah && enLigne) return { type: 'everyayah', secours: perso };
   if (perso.length) return { type: perso[0], secours: perso.slice(1) };
   return { bloque: everyayah || lien ? 'horsLigne' : 'membre' };
+}
+// Membre sans récitation (10 déc. 2026, demande de l'auteur) : le même bouton lit avec la voix de l'appareil, s'il a une
+// voix arabe. Le visiteur n'écoute toujours pas.
+export function avecVoixSysteme(plan, voix) {
+  return plan.bloque === 'membre' && voix ? { type: 'systeme', secours: [] } : plan;
 }
 export const messageBlocage = (bloque) => MESSAGES_RECITATION[bloque] || MESSAGES_RECITATION.membre;
 

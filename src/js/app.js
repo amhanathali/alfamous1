@@ -555,6 +555,9 @@ function rubriquesAide() {
           récitation</b> dans <b>Mon compte › Ma récitation</b> : fichiers de son appareil (un fichier par verset, nommé comme
           <code>003014.mp3</code>, ou le zip de ces fichiers ; marche aussi sans connexion) ou lien personnel
           (<code>https://…/{SSS}{VVV}.mp3</code>). Elle reste privée et n'est jamais envoyée à Alfamous. Un visiteur ne peut pas écouter.</li>
+        <li><b>Pas encore de récitation ?</b> Le même bouton fait lire les versets par la <b>voix de l'appareil</b> (synthèse vocale
+          arabe du téléphone ou de l'ordinateur) : ce n'est pas une récitation, elle ignore les règles du tajwid. Dès que votre récitation est réglée,
+          elle la remplace. Sans voix arabe, ajoutez-en une dans les réglages de l'appareil (langue, synthèse vocale).</li>
       </ul>`],
       ['Statistiques et compteurs', `<ul>
         <li><b>Icône des statistiques</b> : <a href="#/stats">statistiques des racines</a> (occurrences de chaque racine) et « Les plus consultés ».</li>

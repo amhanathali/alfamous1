@@ -55,6 +55,26 @@ export default async function (n) {
   // 2. Membre sans permission ni source : texte de base, « Ouvrir Ma récitation ».
   await connecter('membre@essai.local');
   await attendre("document.querySelector('.compte-moi')", 15000);
+  // Synthèse vocale simulée : d'abord avec une voix arabe (le même bouton lit), puis sans (message).
+  await evaluer(`window.__dits = []; window.__voix = [{ lang: 'ar-SA', name: 'Essai', voiceURI: 'essai' }]; let cours = null;
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speaking: false, getVoices: () => window.__voix,
+      speak(u) { if (u.text) window.__dits.push(u.text); cours = u; setTimeout(() => { if (cours !== u) return; u.onstart?.(); setTimeout(() => { if (cours === u) u.onend?.(); }, 700); }, 30); },
+      cancel() { const u = cours; cours = null; u?.onerror?.({ error: 'canceled' }); } } }); return 1;`);
+  await ecouter('1:1');
+  await attendre("window.__dits.length >= 2 && document.querySelector('#lecteur [data-l=\"ref\"]').textContent !== '1:1'", 10000);
+  const dits = await evaluer('return window.__dits;');
+  verifier('membre sans récitation : voix de l’appareil, verset après verset', /^بسم الله/.test(dits[0].replace(/[\u064b-\u0652]/g, '')) && /^الحمد/.test(dits[1].replace(/[\u064b-\u0652]/g, '')), dits.join(' | '));
+  verifier('voix de l’appareil : annoncée, avec « Régler ma récitation »', /Voix de l'appareil/.test(await texte('#lecteur [data-l="source"]')) && await evaluer("return !!document.querySelector('#lecteur [data-l=\"source\"] [data-compte=\"recitation\"]');"));
+  await capture('r1b-voix');
+  await evaluer("document.querySelector('#lecteur [data-l=\"jouer\"]').click(); return 1;");
+  const nbDits = await evaluer('return window.__dits.length;');
+  await pause(1500);
+  verifier('pause : la voix se tait', (await evaluer('return window.__dits.length;')) === nbDits && (await evaluer("return document.querySelector('#lecteur [data-l=\"jouer\"]').title;")) === 'Lecture');
+  await evaluer("document.querySelector('#lecteur [data-l=\"jouer\"]').click(); return 1;");
+  await pause(900);
+  verifier('reprise', (await evaluer('return window.__dits.length;')) > nbDits);
+  await evaluer("document.querySelector('#lecteur [data-l=\"fermer\"]').click(); window.__voix = [{ lang: 'fr-FR', name: 'fr', voiceURI: 'fr' }]; return 1;");
   await ecouter('1:1');
   const m2 = await bloque();
   verifier('membre sans source : texte de base (Mon compte)', /si vous êtes membre, vous pouvez indiquer votre propre récitation/.test(m2), m2);
