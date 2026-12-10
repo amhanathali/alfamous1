@@ -941,6 +941,9 @@ body.lecteur-ouvert.lecteur-reduit { padding-bottom: 80px; }
 .lecteur-icone:hover, .lecteur-icone:focus-visible { color: var(--accent); background: var(--accent-doux); outline: none; }
 .lecteur-icone:disabled { opacity: .35; cursor: default; background: transparent; }
 .lecteur-icone svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mot-dit { background: var(--accent); color: #fff !important; border-radius: 6px; box-shadow: 0 0 0 3px var(--accent); }
+:root[data-theme='sombre'] .mot-dit { color: #1d2024 !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .mot-dit { color: #1d2024 !important; } }
 .lecteur-texte { padding: 0 14px; max-height: 150px; overflow-y: auto; }
 .lecteur-texte .ar { font-size: 22px; line-height: 1.9; margin: 0; text-align: right; }
 .lecteur-texte .tr { font-size: 14px; margin: 2px 0 4px; }

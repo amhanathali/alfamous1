@@ -556,7 +556,7 @@ function rubriquesAide() {
           <code>003014.mp3</code>, ou le zip de ces fichiers ; marche aussi sans connexion) ou lien personnel
           (<code>https://…/{SSS}{VVV}.mp3</code>). Elle reste privée et n'est jamais envoyée à Alfamous. Un visiteur ne peut pas écouter.</li>
         <li><b>Pas encore de récitation ?</b> Le même bouton fait lire les versets par la <b>voix de l'appareil</b> (synthèse vocale
-          arabe du téléphone ou de l'ordinateur) : ce n'est pas une récitation, elle ignore les règles du tajwid. Dès que votre récitation est réglée,
+          arabe du téléphone ou de l'ordinateur) : ce n'est pas une récitation, elle ignore les règles du tajwid. Le <b>mot en cours</b> est encadré, et la pause reprend à ce mot. Dès que votre récitation est réglée,
           elle la remplace. Sans voix arabe, ajoutez-en une dans les réglages de l'appareil (langue, synthèse vocale).</li>
       </ul>`],
       ['Statistiques et compteurs', `<ul>

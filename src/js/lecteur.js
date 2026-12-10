@@ -112,6 +112,7 @@ function fermer() {
   fenetre.classList.remove('reduit', 'bloque');
   document.body.classList.remove('lecteur-ouvert', 'lecteur-reduit');
   marquer(null);
+  oublierMot();
 }
 
 // ---------- Écoute non ouverte (visiteur, membre sans permission ni récitation) ----------
@@ -159,6 +160,7 @@ async function majFenetre(etat) {
   if (etat.echec && fenetre.classList.contains('reduit')) reduire(false);
   if (cle === dernierVerset) return;
   dernierVerset = cle;
+  if (motEnCours?.cle !== cle) oublierMot();
   el('ref').textContent = el('ref2').textContent = cle;
   const [ar, lat] = NOMS_SOURATES[etat.s - 1] || ['', ''];
   el('sourate').textContent = `${lat} · ${ar}`;
@@ -168,9 +170,30 @@ async function majFenetre(etat) {
     const t = await D.texte(etat.s);
     if (dernierVerset !== cle) return; // un autre verset a été demandé entre-temps
     const x = t.versets.find((y) => y.v === etat.v);
-    el('ar').textContent = x?.ar || '';
+    el('ar').innerHTML = (x?.ar || '').split(/\s+/).map((m) => `<span>${echapper(m)}</span>`).join(' ');
+    if (motEnCours?.cle === cle) montrerMot(etat.s, etat.v, motEnCours.k);
     el('tr').textContent = x?.tr || '';
   } catch { el('ar').textContent = ''; el('tr').textContent = ''; }
+}
+
+// ---------- Mot en cours (voix de l'appareil) ----------
+// Encadré dans la carte du verset et dans la fenêtre de lecture ; la page ne défile pas à chaque mot.
+let motEnCours = null; // { cle, k }
+function montrerMot(s, v, k) {
+  oublierMot();
+  motEnCours = { cle: `${s}:${v}`, k };
+  carteDe(s, v)?.querySelectorAll(':scope > p.ar > .mot')[k]?.classList.add('mot-dit');
+  if (dernierVerset !== motEnCours.cle) return; // texte de la fenêtre pas encore à jour : majFenetre le reprendra
+  const m = el('ar').children[k];
+  if (!m) return;
+  m.classList.add('mot-dit');
+  const cadre = el('ar').parentElement;
+  const [a, b] = [m.getBoundingClientRect(), cadre.getBoundingClientRect()];
+  if (a.top < b.top || a.bottom > b.bottom) cadre.scrollTop += a.top - b.top - 8;
+}
+function oublierMot() {
+  motEnCours = null;
+  document.querySelectorAll('.mot-dit').forEach((x) => x.classList.remove('mot-dit'));
 }
 
 // ---------- Suivi dans la page ----------
@@ -234,6 +257,7 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
   element.preload = 'auto';
   const audio = avecVoix(element, {
     texteDe: async (s, v) => (await D.texte(s)).versets.find((x) => x.v === v).ar,
+    surMot: montrerMot,
     surInterruption: () => lecteur.pause(),
   });
   const precharge = new Audio();

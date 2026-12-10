@@ -13,7 +13,7 @@
   de les effacer aussi. La fenêtre propose d'abord de télécharger Versets, Lexique, Notes et articles. Le nom reste
   réservé (`nomsReserves`, serveur seulement), à reprendre avec le même courriel vérifié ; ses contenus lui reviennent alors (`functions/rattachement.js`).
 - Écouter un verset : un membre sans récitation ni EveryAyah entend la **voix de l'appareil** (même bouton,
-  `src/js/voix-systeme.js`), en attendant ; visiteurs : inchangé.
+  `src/js/voix-systeme.js`), en attendant ; le mot en cours est encadré ; visiteurs : inchangé.
 - Communauté : Forum avant Biblio ; l'onglet s'ouvre sur le Forum.
 - Tafsir : onglet **Mes données** (`#/tafsir/donnees`, `src/js/mes-donnees.js`), après Lexique et Versets : export et import
   des deux genres ; les pages Lexique et Versets, la fiche et la section d'un verset n'en gardent qu'un lien.
