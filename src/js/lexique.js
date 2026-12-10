@@ -218,6 +218,15 @@ function telecharger(nomFichier, texte) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Télécharge le lexique d'un membre ; renvoie son nombre d'entrées (0 : rien à télécharger).
+export async function telechargerLexique(uid, nom) {
+  definitions = null; // relu depuis le serveur : l'export reflète l'état publié
+  const docs = (await toutesLesDefinitions()).filter((d) => d.auteurUid === uid);
+  const n = new Set(docs.filter((d) => !d.masque).map((d) => d.cle)).size;
+  if (n) telecharger(nomFichierAuteur(nom, 'lexique'), fichierLexique(docs, { nom, date: new Date().toLocaleDateString('fr-CA') }));
+  return n;
+}
+
 async function exporterLexique(bouton) {
   const select = document.querySelector('#lex-export-auteur');
   const msg = document.querySelector('#lex-export-msg');
@@ -225,12 +234,8 @@ async function exporterLexique(bouton) {
   const nom = select.selectedOptions[0].textContent.replace(/ \(vous\)$/, '');
   bouton.disabled = true; msg.textContent = 'Préparation…';
   try {
-    definitions = null; // relu depuis le serveur : l'export reflète l'état publié
-    const docs = (await toutesLesDefinitions()).filter((d) => d.auteurUid === uid);
-    const texte = fichierLexique(docs, { nom, date: new Date().toLocaleDateString('fr-CA') });
-    const n = new Set(docs.filter((d) => !d.masque).map((d) => d.cle)).size;
+    const n = await telechargerLexique(uid, nom);
     if (!n) { msg.textContent = `${nom} n'a aucune interprétation visible à exporter.`; return; }
-    telecharger(nomFichierAuteur(nom, 'lexique'), texte);
     msg.textContent = `Fichier ${nomFichierAuteur(nom, 'lexique')} : ${pluriel(n, 'entrée')}.`;
   } catch (e) { msg.textContent = messageErreur(e); } finally { bouton.disabled = false; }
 }

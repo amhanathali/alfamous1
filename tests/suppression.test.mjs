@@ -20,10 +20,10 @@ test('demande : connecté, mot de passe récent, pas un admin', async () => {
   assert.throws(() => verifierSuppression(auth({ auth_time: t - 3600 }), t * 1000), /mot de passe/);
 });
 
-test('signatures : réécrites pour ce compte seulement ; ce qui est privé', async () => {
-  const { sansNom, estPrive } = await import('../functions/suppression.js');
-  assert.deepEqual(sansNom({ auteurUid: 'u', auteurNom: 'X', masque: { par: 'u', parNom: 'X' } }, 'u'), { auteurNom: 'Ancien membre', 'masque.parNom': 'Ancien membre' });
-  assert.equal(sansNom({ auteurUid: 'v', auteurNom: 'X', masque: null }, 'u'), null);
-  assert.equal(sansNom({ auteurUid: 'u', auteurNom: 'Ancien membre' }, 'u'), null);
+test('ce qui est privé ; le nom reste réservé au même courriel vérifié', async () => {
+  const { estPrive } = await import('../functions/suppression.js');
+  const { empreinteCourriel, peutReprendre } = await import('../functions/noms-outils.js');
   assert.deepEqual([estPrive('notes', { publie: false }), estPrive('notes', { publie: true }), estPrive('articles', { statut: 'retire' }), estPrive('commentaires', {})], [true, false, false, false]);
+  const r = { empreinte: empreinteCourriel('A@x.ca') };
+  assert.deepEqual([peutReprendre(r, { courriel: 'a@x.ca', verifie: true }), peutReprendre(r, { courriel: 'a@x.ca', verifie: false }), peutReprendre(r, { courriel: 'b@x.ca', verifie: true }), peutReprendre(r, {})], [true, false, false, false]);
 });

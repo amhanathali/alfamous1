@@ -298,7 +298,9 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .profil-extrait { color: var(--discret); font-size: 15px; }
 .profil .discret { color: var(--discret); }
 .profil .petit { font-size: 13px; }
-.mc-supprimer { margin: 6px 0 10px; padding-left: 20px; font-size: 15px; }
+.mc-choix { border: 1px solid var(--bordure); border-radius: 8px; margin: 10px 0; padding: 6px 12px 10px; min-width: 0; }
+.mc-choix legend { font-weight: 600; padding: 0 4px; }
+.mc-choix .aide { margin: 6px 0 0; }
 .form-moncompte label.mc-confirme { display: flex; align-items: flex-start; gap: 8px; }
 .form-moncompte label.mc-confirme input { width: auto; flex: none; margin-top: 4px; }
 .moi-supprimer { margin: 16px 0 0; }

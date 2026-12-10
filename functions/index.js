@@ -17,7 +17,7 @@ import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { ErreurMembres, verifierAdmin, validerChangement, niveauDe, revendications, resumeMembre, validerPermission, revendicationsEveryayah } from './membres-outils.js';
-import { validerNom, cleNom, verifierChangement, revendicationsNom, journalDesNoms, profilInitial } from './noms-outils.js';
+import { validerNom, cleNom, peutReprendre, verifierChangement, revendicationsNom, journalDesNoms, profilInitial } from './noms-outils.js';
 import { supprimerCompteDe } from './suppression.js';
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
 
@@ -114,19 +114,24 @@ export const changerEveryayah = onCall(enveloppe(async (req) => {
 
 // ---------- Noms affichés ----------
 // Un autre compte porte-t-il déjà ce nom, ou l'a-t-il porté (même clé) ? Les anciens noms restent réservés à leur
-// titulaire : personne ne peut se faire passer pour l'auteur des contenus signés de l'ancien nom.
-async function nomPris(lecteur, cle, uid) {
+// titulaire : personne ne peut se faire passer pour l'auteur des contenus signés de l'ancien nom. De même pour le nom
+// d'un compte supprimé (suppression.js), sauf pour son titulaire (même courriel, vérifié).
+const refReserve = (cle) => getFirestore().doc(`nomsReserves/${encodeURIComponent(cle)}`);
+async function nomPris(lecteur, cle, uid, compte = null) {
   const noms = getFirestore().collection('nomsMembres');
-  const [actuels, anciens] = await Promise.all([
+  const [actuels, anciens, reserve] = await Promise.all([
     lecteur.get(noms.where('cle', '==', cle).limit(5)),
     lecteur.get(noms.where('anciennes', 'array-contains', cle).limit(5)),
+    lecteur.get(refReserve(cle)),
   ]);
+  if (reserve.exists && !peutReprendre(reserve.data(), { courriel: compte?.email, verifie: compte?.emailVerified })) return true;
   return [...actuels.docs, ...anciens.docs].some((d) => d.id !== uid);
 }
 
 export const nomLibre = onCall(enveloppe(async (req) => {
   const nom = validerNom(req.data?.nom);
-  const pris = await nomPris({ get: (q) => q.get() }, cleNom(nom), req.auth?.uid || '');
+  const compte = { email: req.auth?.token?.email, emailVerified: req.auth?.token?.email_verified };
+  const pris = await nomPris({ get: (q) => q.get() }, cleNom(nom), req.auth?.uid || '', compte);
   return { nom, libre: !pris };
 }));
 
@@ -143,12 +148,13 @@ export const changerNom = onCall(enveloppe(async (req) => {
   const refHisto = db.doc(`nomsHistorique/${uid}`);
   const refProfil = db.doc(`profils/${uid}`);
   await db.runTransaction(async (tx) => {
-    if (await nomPris(tx, cle, uid)) throw new ErreurMembres('already-exists', 'Ce nom est déjà utilisé par un autre membre : choisissez-en un autre.');
+    if (await nomPris(tx, cle, uid, compte)) throw new ErreurMembres('already-exists', 'Ce nom est déjà utilisé par un autre membre : choisissez-en un autre.');
     const h = (await tx.get(refHisto)).data() || {};
     const profilExiste = (await tx.get(refProfil)).exists;
     verifierChangement({ actuel, nouveau: nom, depuisMs: h.depuis?.toMillis?.() ?? null });
     const maintenant = Timestamp.now();
     const anciennes = [...new Set([...(h.anciens || []).map((x) => cleNom(x.nom)), ...(actuel ? [cleNom(actuel)] : [])])].filter((k) => k !== cle);
+    tx.delete(refReserve(cle)); // nom d'un compte supprimé, repris par son titulaire
     tx.set(db.doc(`nomsMembres/${uid}`), { nom, cle, anciennes });
     tx.set(refHisto, actuel
       ? { nom, depuis: maintenant, anciens: [...(h.anciens || []), { nom: actuel, jusqua: maintenant }] }
@@ -162,7 +168,7 @@ export const changerNom = onCall(enveloppe(async (req) => {
 }));
 
 // ---------- Suppression de son compte (suppression.js, 10 déc. 2026) ----------
-export const supprimerCompte = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enveloppe((req) => supprimerCompteDe(req.auth)));
+export const supprimerCompte = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enveloppe((req) => supprimerCompteDe(req.auth, req.data)));
 
 // ---------- Journal des clics (chantier 3, functions/clics-outils.js) ----------
 // Ouvert à tous, visiteurs anonymes compris (décision de l'auteur). Compte les clés demandées (contenus publics

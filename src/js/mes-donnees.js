@@ -5,8 +5,10 @@
 import { session, surChangement } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { estMesDonnees } from './interpretations-outils.js';
-import { donneesVersets } from './tafsir.js';
-import { donneesLexique } from './lexique.js';
+import { donneesVersets, telecharger, telechargerVersets } from './tafsir.js';
+import { donneesLexique, telechargerLexique } from './lexique.js';
+import { firebase, avecRelance } from './firebase.js';
+import { echapper } from './commentaires-format.js';
 
 const ici = () => estMesDonnees(location.hash);
 let jeton = 0;
@@ -56,3 +58,21 @@ export async function vueDonnees(contenu) {
     zone.innerHTML = `<h3>Exporter</h3>${exporter}${peutImporter ? `<h3>Importer</h3>${importer}` : ''}`;
   }));
 }
+
+// ---------- Autres contenus (avant de supprimer son compte : compte.js) ----------
+// Un fichier HTML lisible hors d'Alfamous : notes (privées ou publiées), articles, témoignages signés. Renvoie leur nombre.
+export async function telechargerAutres(uid, nom) {
+  const { db, F } = await firebase();
+  const lire = async (c, ...conditions) => (await avecRelance(() => F.getDocsFromServer(F.query(F.collection(db, c), F.where('auteurUid', '==', uid), ...conditions)))).docs.map((d) => d.data());
+  const [notes, articles, temoignages] = await Promise.all([lire('notes'),
+    lire('articles', ...(session.niveau >= 2 ? [] : [F.where('statut', '==', 'publie')])), lire('temoignages')]);
+  const n = notes.length + articles.length + temoignages.length;
+  if (!n) return 0;
+  const bloc = (titre, liste, corps) => (liste.length ? `<h1>${titre}</h1>${liste.map((d) => `<article><h2>${echapper(d.titre || 'Sans titre')}</h2>${corps(d) || `<p style="white-space:pre-wrap" dir="auto">${echapper(d.texte || '')}</p>`}</article><hr>`).join('')}` : '');
+  telecharger(`${nom} - Notes et articles.html`, `<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>${echapper(nom)} - Alfamous</title><body>
+${bloc('Notes', notes, (d) => d.html)}${bloc('Articles', articles, (d) => d.corps)}${bloc('Témoignages', temoignages, () => '')}</body></html>`, 'text/html');
+  return n;
+}
+
+// Boutons « Versets », « Lexique », « Notes et articles » de la fenêtre Mon compte › Supprimer mon compte.
+export const exporterMien = (genre) => ({ versets: telechargerVersets, lexique: telechargerLexique, autres: telechargerAutres })[genre](session.utilisateur.uid, session.nom);

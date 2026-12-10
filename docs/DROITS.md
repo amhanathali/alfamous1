@@ -46,7 +46,7 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Profil public « Qui suis-je » d'un membre (nom, inscription, présentation, contributions publiques ; jamais le courriel) : lire | ✓ | ✓ | ✓ | ✓ |
 | Profil : écrire et modifier **sa** présentation (courriel et mot de passe restent dans « Mon compte ») | — | ✓ | ✓ | ✓ |
 | Profil : effacer la présentation d'un membre (trace visible du membre et des modérateurs) | — | — | ✓ | ✓ |
-| Supprimer **son** compte (Mon compte ; mot de passe demandé) : le privé est effacé, les contenus publiés restent, signés « Ancien membre » | ✓ (compte) | ✓ | ✓ | un autre admin change d'abord son niveau |
+| Supprimer **son** compte (Mon compte ; mot de passe demandé) : le privé est effacé, les contenus publiés restent, signés de son nom (réservé), ou sont effacés s'il le choisit, après export | ✓ (compte) | ✓ | ✓ | un autre admin change d'abord son niveau |
 | Supprimer définitivement ; changer le niveau d'un membre (onglet « Membres », pas le sien) | — | — | — | ✓ |
 
 ## Règles complémentaires

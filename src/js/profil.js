@@ -30,7 +30,7 @@ export async function routeProfil(contenu) {
   } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
   if (!profil) {
     document.title = 'Profil introuvable — Alfamous';
-    contenu.innerHTML = `<p class="message">Ce profil n'existe pas (ou plus).</p>`;
+    contenu.innerHTML = `<p class="message">Ce profil n'existe pas, ou ce membre a supprimé son compte : ses contenus restent signés de son nom.</p>`;
     return;
   }
   dessiner(contenu, uid, profil);

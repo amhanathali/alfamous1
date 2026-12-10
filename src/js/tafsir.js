@@ -246,11 +246,19 @@ async function vueFiche(contenu, cle) {
 }
 
 // ---------- Exporter ----------
-function telecharger(nomFichier, texte) {
-  const url = URL.createObjectURL(new Blob([texte], { type: 'text/plain;charset=utf-8' }));
+export function telecharger(nomFichier, texte, type = 'text/plain') {
+  const url = URL.createObjectURL(new Blob([texte], { type: `${type};charset=utf-8` }));
   const a = Object.assign(document.createElement('a'), { href: url, download: nomFichier });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Télécharge les versets d'un membre ; renvoie leur nombre (0 : rien à télécharger).
+export async function telechargerVersets(uid, nom) {
+  const texte = fichierTanzil(await interpretationsDe(uid), { nom, date: new Date().toLocaleDateString('fr-CA') });
+  const n = texte.split('\n').filter((l) => /^\d/.test(l)).length;
+  if (n) telecharger(nomFichierAuteur(nom, 'versets'), texte);
+  return n;
 }
 
 async function exporter(bouton) {
@@ -260,11 +268,8 @@ async function exporter(bouton) {
   const nom = select.selectedOptions[0].textContent.replace(/ \(vous\)$/, '');
   bouton.disabled = true; msg.textContent = 'Préparation…';
   try {
-    const docs = await interpretationsDe(uid);
-    const texte = fichierTanzil(docs, { nom, date: new Date().toLocaleDateString('fr-CA') });
-    const n = texte.split('\n').filter((l) => /^\d/.test(l)).length;
+    const n = await telechargerVersets(uid, nom);
     if (!n) { msg.textContent = `${nom} n'a aucune interprétation visible à exporter.`; return; }
-    telecharger(nomFichierAuteur(nom, 'versets'), texte);
     msg.textContent = `Fichier ${nomFichierAuteur(nom, 'versets')} : ${n} verset${n > 1 ? 's' : ''}.`;
   } catch (e) { msg.textContent = messageErreur(e); } finally { bouton.disabled = false; }
 }

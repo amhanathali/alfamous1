@@ -1,12 +1,15 @@
 // Suppression de son compte par un membre (Cloud Function supprimerCompte, 10 déc. 2026).
-// Décision de l'auteur : les contenus publiés restent, signés « Ancien membre » ; tout ce qui est privé est effacé
-// (docs/DROITS.md). Aucun index : les collections concernées sont petites, celles sans index utile sont lues en entier.
+// Décision de l'auteur (revue le 10 déc. 2026) : tout ce qui est privé est effacé ; les contenus publiés restent, signés du
+// nom du membre (docs/DROITS.md), sauf s'il choisit d'effacer aussi ses interprétations, articles, témoignages et
+// enregistrements (la fenêtre lui fait d'abord exporter ses données). Forum et Contact restent dans les deux cas : d'autres
+// y ont répondu. Son nom reste réservé (nomsReserves) : lui seul, avec le même courriel vérifié, peut le reprendre.
+// Aucun index : les collections concernées sont petites, celles sans index utile sont lues en entier.
 // Relançable : le compte lui-même n'est effacé qu'à la fin ; une panne en chemin se reprend en recommençant.
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { ErreurMembres } from './membres-outils.js';
-import { NOM_ANCIEN } from './noms-outils.js';
+import { cleNom, empreinteCourriel } from './noms-outils.js';
 
 export const DELAI_CONNEXION_MIN = 10;
 
@@ -20,19 +23,6 @@ export function verifierSuppression(auth, maintenantMs = Date.now()) {
   return auth.uid;
 }
 
-// Champs à réécrire pour qu'un document ne porte plus le nom du compte (null = rien à changer).
-// Couples [uid, nom] : auteur, personne qui a masqué, effacé, proposé ou enregistré une version.
-export function sansNom(d, uid) {
-  const maj = {};
-  for (const [u, n] of [['auteurUid', 'auteurNom'], ['parUid', 'parNom'], ['proposeParUid', 'proposeParNom']]) {
-    if (d[u] === uid && d[n] !== NOM_ANCIEN && n in d) maj[n] = NOM_ANCIEN;
-  }
-  for (const champ of ['masque', 'efface']) {
-    if (d[champ]?.par === uid && d[champ].parNom !== NOM_ANCIEN) maj[`${champ}.parNom`] = NOM_ANCIEN;
-  }
-  return Object.keys(maj).length ? maj : null;
-}
-
 // Contenu jamais publié : il part avec le compte. type : nom de la collection.
 export function estPrive(collection, d) {
   if (collection === 'notes') return d.publie !== true;
@@ -41,48 +31,49 @@ export function estPrive(collection, d) {
   return false;
 }
 
-export async function supprimerDonnees(uid, nom) {
+// Contenus publiés effacés avec le compte, si le membre l'a choisi.
+export const EFFACABLES = ['interpretations', 'commentaires', 'articles', 'temoignages', 'audios'];
+
+export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer = false } = {}) {
   const db = getFirestore();
   const compartiment = () => getStorage().bucket();
   const ecrits = db.bulkWriter();
   const taches = [];
   const ajouter = (p) => { p.catch(() => {}); taches.push(p); }; // l'échec est relu plus bas (Promise.all)
-  const renommer = (doc) => { const maj = sansNom(doc.data(), uid); if (maj) ajouter(ecrits.update(doc.ref, maj)); };
 
-  // Contenus : effacés s'ils n'ont jamais été publiés, sinon signés « Ancien membre ».
+  // Le nom (et les anciens) reste réservé. En premier : après une panne en chemin, il l'est déjà.
+  const noms = (await db.doc(`nomsMembres/${uid}`).get()).data();
+  const cles = new Set([noms?.cle || cleNom(nom), ...(noms?.anciennes || [])].filter(Boolean));
+  for (const cle of cles) ajouter(ecrits.set(db.doc(`nomsReserves/${encodeURIComponent(cle)}`), { empreinte: empreinteCourriel(courriel) }));
+
   for (const collection of ['commentaires', 'interpretations', 'notes', 'articles', 'temoignages', 'messages', 'audios', 'biblio', 'profils']) {
     for (const doc of (await db.collection(collection).get()).docs) {
       const d = doc.data();
-      const sien = (d.auteurUid ?? d.proposeParUid) === uid;
-      if (sien && estPrive(collection, d)) {
+      let sien = (d.auteurUid ?? d.proposeParUid) === uid;
+      const prive = doc.ref.collection('prive').doc('auteur'); // auteur réel d'un témoignage anonyme
+      const anonyme = collection === 'temoignages' && (await prive.get()).data()?.auteurUid === uid;
+      if (anonyme) sien = true;
+      if (sien && (estPrive(collection, d) || (effacer && EFFACABLES.includes(collection)))) {
         if (collection === 'notes') await compartiment().deleteFiles({ prefix: `notes/${uid}/${doc.id}/` });
-        if (collection === 'articles') await compartiment().deleteFiles({ prefix: `articles/${doc.id}/` });
+        if (collection === 'articles') {
+          await compartiment().deleteFiles({ prefix: `articles/${doc.id}/` });
+          if (d.slug) ajouter(ecrits.delete(db.doc(`slugs/${d.slug}`)));
+        }
+        if (collection === 'audios') await compartiment().deleteFiles({ prefix: `sons/${doc.id}.` });
         await db.recursiveDelete(doc.ref);
         continue;
       }
-      renommer(doc);
       if (sien && (collection === 'notes' || collection === 'articles')) await db.recursiveDelete(doc.ref.collection('atelier'));
-      if (collection === 'biblio' && nom && d.valideParNom === nom) ajouter(ecrits.update(doc.ref, { valideParNom: NOM_ANCIEN }));
-      // Auteur réel d'un témoignage ou d'un message anonyme : plus aucun lien avec le compte.
-      if (collection === 'temoignages') {
-        const prive = doc.ref.collection('prive').doc('auteur');
-        if ((await prive.get()).data()?.auteurUid === uid) ajouter(ecrits.set(prive, { auteurUid: null, auteurNom: NOM_ANCIEN }));
-      }
+      // Témoignage ou message anonyme : plus aucun lien avec le compte.
+      if (anonyme) ajouter(ecrits.set(prive, { auteurUid: null, auteurNom: 'Compte supprimé' }));
       if (collection === 'messages') ajouter(ecrits.delete(doc.ref.collection('auteurMessage').doc(uid)));
-      if (collection === 'articles') for (const v of (await doc.ref.collection('versions').where('parUid', '==', uid).get()).docs) renommer(v);
     }
   }
-  for (const groupe of ['reponses', 'reponsesMessage']) (await db.collectionGroup(groupe).get()).docs.forEach(renommer);
-  // Notifications reçues par d'autres : elles nomment la personne.
+  // Notifications reçues par d'autres : elles mènent à un profil disparu.
   for (const doc of (await db.collectionGroup('recues').get()).docs) if (doc.data().deUid === uid) ajouter(ecrits.delete(doc.ref));
-  // Journal des niveaux (admins) : ni nom ni courriel.
-  for (const doc of (await db.collection('journalNiveaux').get()).docs) {
-    const d = doc.data();
-    const maj = { ...(d.parUid === uid ? { parNom: NOM_ANCIEN } : {}), ...(d.cibleUid === uid ? { cibleNom: NOM_ANCIEN, cibleCourriel: '' } : {}) };
-    if (Object.keys(maj).length) ajouter(ecrits.update(doc.ref, maj));
-  }
-  const interprete = db.doc(`interpretes/${uid}`);
-  if ((await interprete.get()).exists) ajouter(ecrits.update(interprete, { nom: NOM_ANCIEN }));
+  // Journal des niveaux (admins) : plus de courriel.
+  for (const doc of (await db.collection('journalNiveaux').where('cibleUid', '==', uid).get()).docs) ajouter(ecrits.update(doc.ref, { cibleCourriel: '' }));
+  if (effacer) ajouter(ecrits.delete(db.doc(`interpretes/${uid}`)));
   for (const doc of (await db.collection('brouillonsMessages').where('auteurUid', '==', uid).get()).docs) ajouter(ecrits.delete(doc.ref));
   ajouter(ecrits.delete(db.doc(`compteurs/profil-${uid}`)));
 
@@ -95,9 +86,9 @@ export async function supprimerDonnees(uid, nom) {
   }
 }
 
-export async function supprimerCompteDe(auth) {
+export async function supprimerCompteDe(auth, data) {
   const uid = verifierSuppression(auth);
-  await supprimerDonnees(uid, auth.token.nom || '');
+  await supprimerDonnees(uid, { nom: auth.token.nom || '', courriel: auth.token.email || '', effacer: data?.contenus === 'effacer' });
   await getAuth().deleteUser(uid);
   return { ok: true };
 }
