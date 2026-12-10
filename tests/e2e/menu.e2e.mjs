@@ -47,18 +47,24 @@ export default async function (n) {
   // Tafsir : Lexique et Versets
   await clic('#menu a[data-groupe="tafsir"]');
   await attendre("location.hash === '#/lexique' && !document.querySelector('#sous-menu').hidden", 10000);
-  verifier('Tafsir → Lexique, second bandeau Lexique · Versets', (await sous()) === '*Lexique | Versets', await sous());
+  verifier('Tafsir → Lexique, second bandeau Lexique · Versets · Mes données', (await sous()) === '*Lexique | Versets | Mes données', await sous());
   await clic('#sous-menu a[href="#/tafsir/versets"]');
   await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
-  verifier('Versets : onglet Tafsir actif, flèche ←, champ de recherche caché', (await sous()) === 'Lexique | *Versets'
+  verifier('Versets : onglet Tafsir actif, flèche ←, champ de recherche caché', (await sous()) === 'Lexique | *Versets | Mes données'
     && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'tafsir' && !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour') && document.documentElement.dataset.vue === 'autre';"), await sous());
   await capture('menu2-tafsir');
+  await clic('#sous-menu a[href="#/tafsir/donnees"]');
+  await attendre("document.querySelector('#contenu h1')?.textContent === 'Mes données' && document.querySelector('#tafsir-auteur, #donnees-versets .erreur')", 15000);
+  verifier('Mes données : troisième page du bandeau', (await sous()) === 'Lexique | Versets | *Mes données' && await evaluer('return document.documentElement.scrollWidth <= innerWidth;'), await sous());
+  await capture('menu2b-donnees');
+  await clic('#sous-menu a[href="#/tafsir/versets"]');
+  await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
   await aller('#/tafsir');
   await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
   verifier('ancienne adresse #/tafsir → #/tafsir/versets', true);
   await aller('#/tafsir/112:1');
   await attendre("document.querySelector('#contenu h1')?.textContent === 'Tafsir 112:1'", 15000);
-  verifier('fiche du verset : Versets actif dans le bandeau', (await sous()) === 'Lexique | *Versets', await sous());
+  verifier('fiche du verset : Versets actif dans le bandeau', (await sous()) === 'Lexique | *Versets | Mes données', await sous());
 
   // Articles : onglet seul, sans second bandeau
   await clic('#menu a[data-groupe="articles"]');

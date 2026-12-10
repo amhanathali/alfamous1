@@ -16,6 +16,8 @@ import { firebase, avecDelai, lireDocs, reglageConnexion, CLE_REGLAGE, REGLAGE_D
 import { avis } from './avis.js';
 import { routeLexique, initLexique, encadreLexique, clesLexique } from './lexique.js';
 import { routeTafsir, definirRenduVerset } from './tafsir.js';
+import { vueDonnees } from './mes-donnees.js';
+import { estMesDonnees } from './interpretations-outils.js';
 import { routeSons, initSons } from './sons.js';
 import { vueClavierParlant } from './clavier-parlant.js';
 import { fenetreSerie } from './serie-voix.js';
@@ -540,10 +542,8 @@ function rubriquesAide() {
           (menu <b>Auteur</b> pour voir ceux d'un autre membre ou de tous), à filtrer par sourate (<code>2</code>), verset
           (<code>2:255</code>), nom ou mot. Un clic ouvre la <b>fiche du verset</b> (aussi par le lien « Fiche du verset » sous
           chaque verset) : ses interprétations, les <b>racines du verset</b> avec leurs interprétations du lexique (ajoutez la vôtre
-          pour une racine, ou modifiez-la), l'export et l'import.
-          Laissée vide, elle marque la racine <b>À étudier</b> (filtre « À étudier » du Lexique). On y exporte et importe aussi des
-          interprétations au format tanzil. Le fichier exporté porte le <b>nom de son auteur</b> (« Amha Nathali - Versets.txt ») ; un
-          fichier ne s'importe que s'il porte <b>votre nom exact</b>.</li>
+          pour une racine, ou modifiez-la).
+          Laissée vide, elle marque la racine <b>À étudier</b> (filtre « À étudier » du Lexique).</li>
       </ul>`],
       ['Écouter le Coran', `<ul>
         <li>Le bouton rond <b>écouter</b>, à droite de la référence de chaque verset, lance la récitation à partir de ce verset ;
@@ -565,23 +565,27 @@ function rubriquesAide() {
           du site (visiteurs et auteurs compris) ; chaque modification enregistrée compte en plus. Le nombre exact s'affiche au survol.</li>
       </ul>`],
     ] },
-    { id: 'lexique', icone: '📚', titre: 'Tafsir (Lexique et Versets)', sous: [
+    { id: 'lexique', icone: '📚', titre: 'Tafsir (Lexique, Versets et Mes données)', sous: [
       ['Les entrées du Lexique', `<ul>
         <li>La page <a href="#/lexique">Lexique</a> (onglet Tafsir) réunit les <b>interprétations</b> des membres pour un mot, une racine ou une expression.
           Le sens d'un mot se déduit de ses occurrences dans le Coran : les interprétations restent celles de leurs auteurs.</li>
         <li>Même présentation que la page Versets : menu <b>Auteur</b> (« Mes entrées » d'abord quand vous êtes connecté, ou tous les
           auteurs, ou un membre), ordre alphabétique ou <b>plus récentes</b>, filtre (clé, auteur, texte) avec son compteur. Les boutons
           « Racines du Coran », « Expressions et autres » et « À étudier » trient la liste.</li>
-        <li><b>Exporter</b> : les interprétations d'un membre dans un fichier texte, une ligne par entrée : <code>clé|texte</code>
-          (texte vide = « à étudier »). <b>Importer</b> (courriel vérifié) : vos interprétations depuis un tel fichier, après un aperçu ;
-          une interprétation déjà publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier
-          porte le nom de son auteur (« Amha Nathali - Lexique.txt ») ; il ne s'importe que s'il porte <b>votre nom exact</b>.</li>
         <li>La fiche d'une racine donne ses occurrences, versets et sourates, et ses <b>racines proches</b> (au moins deux lettres
           qui se suivent, en sens direct ou inverse) : rapprochement par les lettres, pas par le sens.</li>
       </ul>`],
       ['Versets', `<ul>
         <li>La page <a href="#/tafsir/versets">Versets</a> (onglet Tafsir) réunit les <b>interprétations des versets</b> : la liste
           des versets interprétés et la fiche de chaque verset (voir « Interpréter un verset » dans Lecture et recherche).</li>
+      </ul>`],
+      ['Mes données (exporter, importer)', `<ul>
+        <li>La page <a href="#/tafsir/donnees">Mes données</a> (onglet Tafsir) réunit l'export et l'import, pour les versets et pour le lexique.</li>
+        <li><b>Exporter</b> : les interprétations d'un membre dans un fichier texte qui porte son nom (« Amha Nathali - Versets.txt »,
+          « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
+          <code>clé|texte</code> par entrée du lexique (texte vide = « à étudier »).</li>
+        <li><b>Importer</b> (courriel vérifié) : vos interprétations depuis un tel fichier, après un aperçu ; une interprétation déjà
+          publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier doit porter <b>votre nom exact</b>.</li>
       </ul>`],
       ['Écrire une interprétation', `<ul>
         <li>Connecté (courriel vérifié) : la fiche d'une entrée et la nouvelle entrée sont <b>une seule page</b> : la clé y est un champ
@@ -776,6 +780,8 @@ function rubriquesAide() {
           (le même bouton, devenu <b>أبج</b>, revient aux lettres) ; <b>:</b> et <b>@</b> sont
           toujours là (verset, mention d'un membre) ; <b>+</b> sépare des termes de recherche ;
           <b>⌫</b> efface ; <b>↵</b> lance la recherche (ou passe à la ligne dans un texte).</li>
+        <li><b>Déplacer le curseur</b> : glissez le doigt sur la <b>barre d'espace</b> (gauche, droite, haut, bas), ou touchez les
+          flèches <b>← ↑ ↓ →</b> (maintenir pour répéter).</li>
         <li>Les <b>chiffres arabes</b> (٠١٢…) tapés ou collés deviennent 0-9 : les renvois et la recherche les reconnaissent.</li>
         <li><b>abc</b> passe au <b>clavier latin</b> (translittération ; <b>أبج</b> revient à l'arabe). Chaque touche
           rappelle en petit la lettre arabe qu'elle donne ; sous les touches : th ث, dh ذ, kh خ, ch ش, gh غ, hh ه, ss ص,
@@ -1217,7 +1223,13 @@ async function router() {
     try { await routeLexique(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
-  // Tafsir (#/tafsir) : liste des versets interprétés, import et export au format tanzil ; fiche du verset (#/tafsir/2:255).
+  // Mes données (#/tafsir/donnees) : export et import des interprétations (versets et lexique).
+  if (estMesDonnees(location.hash)) {
+    $('#requete').value = ''; $('#effacer').hidden = true;
+    vueDonnees(nouvellePage()).catch((e) => { if (actuelle()) erreur(e); }); window.scrollTo(0, 0);
+    return;
+  }
+  // Tafsir (#/tafsir) : liste des versets interprétés ; fiche du verset (#/tafsir/2:255).
   if (/^#\/tafsir(\/|$)/.test(location.hash)) {
     $('#requete').value = ''; $('#effacer').hidden = true;
     try { await routeTafsir(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }

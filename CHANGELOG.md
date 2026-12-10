@@ -8,6 +8,9 @@
   position (`src/js/listes.js`).
 - Champs de rédaction : la hauteur suit le texte, de 500 à 1 000 caractères visibles ; Notes, Articles, témoignages et
   messages : de 1 000 caractères à 70 % de l'écran ; calcul selon la largeur et la police (`src/js/taille-editeur.js`).
+- Clavier à l'écran : nouvelle rangée, flèches ← ↑ ↓ → et longue barre d'espace ; glisser dessus déplace le curseur.
+- Tafsir : onglet **Mes données** (`#/tafsir/donnees`, `src/js/mes-donnees.js`), après Lexique et Versets : export et import
+  des deux genres ; les pages Lexique et Versets, la fiche et la section d'un verset n'en gardent qu'un lien.
 
 ### Ajouté — supprimer son compte (branche `compte/supprimer`, 10 déc. 2026)
 - Mon compte › Supprimer mon compte : mot de passe et case à cocher. La Cloud Function `supprimerCompte` efface le compte et

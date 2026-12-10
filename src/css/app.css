@@ -1164,11 +1164,15 @@ body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 .clavier-page.latin button small { position: absolute; top: 2px; right: 3px; font: 11px/1 var(--arabe); color: var(--discret); }
 .clavier-legende { margin: 0; text-align: center; font: 12px/1.4 var(--latin); color: var(--discret); direction: ltr; }
 .clavier-legende span { font-family: var(--arabe); font-size: 14px; color: var(--texte); }
-.clavier-bas { grid-template-columns: 1.1fr 1.1fr 1.1fr 1.3fr 1fr 1fr 1fr 2.2fr 1.2fr 1.2fr; direction: ltr; }
+.clavier-bas { grid-template-columns: 1.1fr 1.1fr 1.1fr 1.3fr 1fr 1fr 1fr 1.3fr 1.3fr; direction: ltr; }
+/* Dernière rangée : flèches et longue barre d'espace (glisser dessus déplace le curseur). */
+.clavier-espace { grid-template-columns: 1fr 1fr 4fr 1fr 1fr; }
 .clavier-ar .clavier-bas button { font: 600 15px/1 var(--latin); }
 .clavier-ar .clavier-bas .clavier-page-bouton { font: 600 15px/1 var(--latin); color: var(--accent); }
 .clavier-ar .clavier-bas .clavier-convertir { font: 600 14px/1 var(--latin); color: var(--accent); background: var(--accent-doux); white-space: nowrap; }
-.clavier-ar .clavier-bas [data-touche=' '] { font-weight: 400; color: var(--discret); }
+.clavier-ar .clavier-bas [data-touche=' '] { font-weight: 400; color: var(--discret); touch-action: none; }
+.clavier-ar .clavier-espace .glisse { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
+.clavier-ar .clavier-espace [data-fleche] { -webkit-touch-callout: none; }
 @media (max-width: 400px) { .clavier-ar .clavier-rangee button { height: 34px; font-size: 18px; } .clavier-rangee { gap: 2px; } }
 @media print { .clavier-ar, .bouton-clavier { display: none !important; } }
 
@@ -1485,6 +1489,9 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 .interp-mienne { margin-top: 12px; }
 .interp-mienne h4 { margin: 0 0 4px; font-size: 14px; }
 .interp-fichiers { margin: 10px 0 0; }
+.lien-donnees { margin: 14px 2px; }
+.donnees-bloc h2 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
+.donnees-bloc h3 { margin: 14px 0 6px; font-size: 15px; }
 
 /* ---------- Listes longues : une seule hauteur, puis défilement (10 déc. 2026) ----------
    --liste-max : liste principale d'une page ; --liste-max-2 : liste dans un bloc ou une fenêtre. Les textes qu'on lit

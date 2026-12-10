@@ -1,4 +1,4 @@
-// Essai de bout en bout : page Tafsir, import et export au format tanzil (chantier Tafsir 3, 4 déc. 2026).
+// Essai de bout en bout : onglet Mes données, import et export au format tanzil (chantier Tafsir 3, 4 déc. 2026).
 // Visiteur : export des interprétations d'Admin Essai, invitation à se connecter pour importer. Membre : fichier choisi
 // → aperçu (nouvelles, erreurs, doublon), Annuler, puis Importer ; les interprétations apparaissent sous le verset ;
 // second import du fichier modifié → une remplacée (historique), les autres identiques.
@@ -17,7 +17,7 @@ export default async function (n) {
   const texteDe = (sel) => evaluer(`return document.querySelector(${JSON.stringify(sel)})?.textContent || '';`);
 
   // Visiteur : export ouvert à tous, import réservé aux membres.
-  await aller('#/tafsir/versets');
+  await aller('#/tafsir/donnees');
   await attendre("document.querySelector('#tafsir-auteur option')", 15000);
   verifier('export : Admin Essai dans la liste des interprètes', /Admin Essai/.test(await texteDe('#tafsir-auteur')));
   verifier('page ouverte en premier : flèches de l’en-tête présentes, plus de « ← Retour »', await evaluer("return !!document.querySelector('.nav-hist [data-nav=\"precedent\"]') && !document.querySelector('#contenu a.retour');"));
@@ -25,12 +25,13 @@ export default async function (n) {
   await clic('[data-tafsir="exporter"]');
   await attendre("/Fichier Admin Essai - Versets\.txt : 2 versets/.test(document.querySelector('#tafsir-export-msg')?.textContent)", 15000);
   verifier('export : fichier de 2 versets (112:1 et 112:2)', true);
-  verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('.tafsir-bloc:last-of-type')));
+  verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('#mes-donnees .ecrire.connexion')));
+  verifier('visiteur : pas de champ de fichier', await evaluer("return !document.querySelector('#contenu input[type=file]');"));
   await capture('tafsir1-visiteur');
 
   // Membre : aperçu, Annuler, puis import.
   await connecter('membre@essai.local');
-  await aller('#/tafsir/versets');
+  await aller('#/tafsir/donnees');
   await attendre("document.querySelector('#tafsir-fichier')", 15000);
   const FICHIER = [`# essai`, `${S}|1|[Essai] Dis : je cherche refuge auprès du Seigneur de l'aube.`,
     `${S}|2|[Essai] Contre le mal de ce qu'Il a créé.`, `${S}|9|verset inexistant`, `${S}|3|[Essai] Premier jet.`,
@@ -68,7 +69,7 @@ export default async function (n) {
   verifier('sous le verset : interprétation importée, à son nom', /obscurité quand elle s'étend/.test(await evaluer(`return document.querySelector('.verset[data-cle="${S}:3"] .interp form[data-int-form] textarea').value;`)));
 
   // Second import : verset 1 modifié → remplacé (nouvelle version), les autres identiques.
-  await aller('#/tafsir/versets');
+  await aller('#/tafsir/donnees');
   await attendre("document.querySelector('#tafsir-fichier')", 15000);
   await choisir('Membre Essai.txt', FICHIER.replace('auprès du Seigneur de l\'aube', 'auprès du Seigneur du point du jour'));
   await attendre("document.querySelector('[data-tafsir=\"importer\"]')", 15000);

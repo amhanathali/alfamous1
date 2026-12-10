@@ -126,6 +126,10 @@ export function cleFiche(hash) {
 export const lienFiche = (cle) => `#/tafsir/${cle}`;
 // Liste des versets interprétés (page Versets du groupe Tafsir, 7 déc. 2026) ; l'ancienne adresse #/tafsir y renvoie.
 export const LISTE_VERSETS = '#/tafsir/versets';
+// Onglet Mes données du groupe Tafsir (10 déc. 2026) : export et import des versets et du lexique (mes-donnees.js).
+export const MES_DONNEES = '#/tafsir/donnees';
+export const estMesDonnees = (hash) => /^#\/tafsir\/donnees\/?$/.test(String(hash ?? ''));
+export const lienDonnees = () => `<p class="aide lien-donnees"><a href="${MES_DONNEES}">Exporter ou importer mes données</a></p>`;
 
 const ms = (d) => (d?.toMillis ? d.toMillis() : d instanceof Date ? d.getTime() : typeof d === 'number' ? d : 0);
 

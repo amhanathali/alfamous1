@@ -13,7 +13,7 @@ import { ajouterLimite } from './limite.js';
 import { compter as compterClic } from './clics.js';
 import { ligneForum } from './notes.js';
 import { signatureHtml } from './profil-outils.js';
-import { idInterpretation, libelleBouton, lienFiche, LISTE_VERSETS, sourceDe, valeurMembre, MENTION_TANZIL } from './interpretations-outils.js';
+import { idInterpretation, libelleBouton, lienFiche, MES_DONNEES, sourceDe, valeurMembre, MENTION_TANZIL } from './interpretations-outils.js';
 import { blocRacinesReplie, afficherRacinesVerset } from './racines-verset.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
@@ -218,7 +218,7 @@ async function dessiner(zone, liste, erreur = null) {
     <div class="interp-mienne"><h4>Votre interprétation</h4>${erreur ? '' : blocMienne(cle, mienne)}</div>
     ${fiche ? '' : `${blocRacinesReplie(cle, racinesOuvert)}
     <div class="forum-verset"></div>
-    <p class="aide interp-fichiers"><a href="${LISTE_VERSETS}">Exporter ou importer des interprétations</a></p>`}`;
+    <p class="aide interp-fichiers"><a href="${MES_DONNEES}">Exporter ou importer mes données</a></p>`}`;
   remplirChoix(zone.querySelector('[data-int-choix]'), liste);
   if (fiche) return;
   if (racinesOuvert) afficherRacinesVerset(zone.querySelector(':scope > details.racines-verset'));

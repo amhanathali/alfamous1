@@ -82,6 +82,46 @@ export default async function (n) {
   verifier('↶ du clavier', (await val(champ)) === '');
   await action('fermer');
 
+  // Curseur : flèches et barre d'espace (glisser), texte latin puis arabe ; un simple appui écrit une espace.
+  await evaluer(`const c = document.querySelector('${champ}'); c.value = 'abcdefghij'; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;`);
+  await clic(`.avec-clavier:has(> textarea[name=texte]) .bouton-clavier`);
+  await pause(300);
+  const fleche = (f) => clic(`.clavier-ar [data-fleche="${f}"]`);
+  const curseur = (p) => evaluer(`const c = document.querySelector('${champ}'); c.focus(); ${p == null ? '' : `c.setSelectionRange(${p}, ${p});`} return c.selectionStart;`);
+  const ecrire = async (t) => { await evaluer(`const c = document.querySelector('${champ}'); c.value = ${JSON.stringify(t)}; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;`); };
+  const glisser = async (dx, dy) => {
+    const r = JSON.parse(await evaluer("const r = document.querySelector('.clavier-ar [data-touche=\" \"]').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 });"));
+    const ev = (type, x, y, b) => cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: b, clickCount: 1 });
+    await ev('mousePressed', r.x, r.y, 1);
+    for (let i = 1; i <= 6; i++) await ev('mouseMoved', r.x + (dx * i) / 6, r.y + (dy * i) / 6, 1);
+    await ev('mouseReleased', r.x + dx, r.y + dy, 0);
+    await pause(400);
+  };
+  await curseur(5);
+  await fleche('gauche'); await fleche('gauche');
+  verifier('← ← : deux caractères en arrière', (await curseur()) === 3, await curseur());
+  await fleche('droite');
+  verifier('→ : un caractère en avant', (await curseur()) === 4, await curseur());
+  await glisser(60, 0);
+  const apresG = await curseur();
+  verifier('glisser sur la barre d’espace vers la droite : le curseur avance, aucune espace écrite', apresG > 5 && (await val(champ)) === 'abcdefghij', `${apresG} ${await val(champ)}`);
+  await glisser(-80, 0);
+  verifier('glisser vers la gauche : il recule', (await curseur()) < apresG, await curseur());
+  await curseur(5);
+  await touche(' ');
+  verifier('simple appui : une espace', (await val(champ)) === 'abcde fghij', await val(champ));
+  await ecrire('رحمن رحيم'); await curseur(2);
+  await fleche('gauche');
+  verifier('arabe : ← va vers la gauche (plus loin dans le mot)', (await curseur()) === 3, await curseur());
+  await ecrire('un\ndeux\ntrois'); await curseur(1);
+  await fleche('bas');
+  verifier('↓ : ligne suivante', (await curseur()) === 4, await curseur());
+  await fleche('haut');
+  verifier('↑ : ligne précédente', (await curseur()) === 1, await curseur());
+  await capture('clavier-curseur');
+  await ecrire('');
+  await action('fermer');
+
   // Note (éditeur mis en forme).
   const zone = () => evaluer("return document.querySelector('.zone-note').innerText.trim();");
   await evaluer("location.hash = '#/note/nouvelle'; return 1;");

@@ -12,7 +12,7 @@ import { session } from './compte.js';
 import { echapper, messageErreur, dateCourte, TEXTE_MAX } from './commentaires-format.js';
 import { ajouterLimite } from './limite.js';
 import { ampouleTitre } from './aides-outils.js';
-import { enLots } from './interpretations-outils.js';
+import { enLots, MES_DONNEES, estMesDonnees, lienDonnees } from './interpretations-outils.js';
 import { compteFiltre } from './aides.js';
 import { afficherCommentaires } from './commentaires.js';
 import { blocArticlesLexique } from './articles-liens.js';
@@ -73,7 +73,7 @@ document.addEventListener('commentaire-publie', (e) => {
 
 // ---------- Liste (page standardisée sur Versets, 8 déc. 2026 : docs/maquettes/tafsir-standard.html) ----------
 // Menu Auteur (« Mes entrées » par défaut pour un membre connecté), ordre alphabétique ou plus récentes, filtres par
-// type, filtre texte avec compteur, « Afficher plus », puis Exporter et Importer au format « clé|texte ».
+// type, filtre texte avec compteur, « Afficher plus ». Exporter et Importer (« clé|texte ») : onglet Mes données (mes-donnees.js).
 let filtre = 'toutes';
 let saisie = '';
 let ordre = 'alpha';
@@ -98,11 +98,10 @@ const AMPOULE = `Pour interpréter un mot, une racine ou une expression : <b>+ N
   fiche : ses interprétations, ses occurrences, les articles liés et les racines proches.`;
 
 async function vueListe(contenu) {
-  plan = null;
   contenu.innerHTML = '<p class="message">Chargement du lexique…</p>';
   const [defs, racines] = await Promise.all([toutesLesDefinitions(), D.racines()]);
   // Page quittée pendant le chargement (ex. Tafsir, voisin dans le second bandeau) : ne pas l'écraser.
-  if (!estListe() || plan) return;
+  if (!estListe()) return;
   const uid = session.utilisateur?.uid;
   const toutes = grouperEntrees(defs);
   const nbDefs = defs.filter((d) => !d.masque).length;
@@ -112,27 +111,6 @@ async function vueListe(contenu) {
   const opt = (v, l) => `<option value="${echapper(v)}"${choix === v ? ' selected' : ''}>${echapper(l)}</option>`;
   const nouvelle = session.niveau >= 1 ? '<button type="button" class="btn principal" data-lex="nouvelle">+ Nouvelle entrée</button>'
     : session.utilisateur ? '' : '<button type="button" class="lien-bouton" data-compte="connexion">Se connecter pour ajouter une entrée</button>';
-
-  const exporter = membres.length
-    ? `<div class="tafsir-ligne"><label>Interprétations de <select id="lex-export-auteur">${membres.map((m) => `<option value="${echapper(m.uid)}">${echapper(m.nom)}${m.uid === uid ? ' (vous)' : ''}</option>`).join('')}</select></label>
-        <button type="button" class="btn principal" data-lex="exporter">Télécharger le fichier</button></div>
-      <p class="form-msg" id="lex-export-msg" role="status"></p>`
-    : '<p class="aide">Le lexique est vide pour l\'instant.</p>';
-  const importer = !session.utilisateur
-    ? `<div class="ecrire connexion">Pour importer vos interprétations, connectez-vous avec un compte au courriel vérifié.<br>
-        <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
-        <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`
-    : session.niveau < 1
-      ? '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir importer. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
-      : `<p>Le fichier doit porter votre nom : <b>${echapper(nomFichierAuteur(session.nom, 'lexique'))}</b>.</p>
-        <p>Choisissez un fichier texte (.txt) : une ligne par entrée, <code>clé|texte</code>, par exemple
-          <code>شكر|Rendre visible le bien reçu</code>. Une ligne sans texte (<code>كفر|</code>) marque l'entrée « à étudier ».
-          Les lignes vides et celles qui commencent par <code>#</code> sont ignorées ; les voyelles de la clé sont retirées.</p>
-        <div class="tafsir-ligne"><input type="file" id="lex-fichier" accept=".txt,text/plain"></div>
-        <p class="aide">Vous verrez d'abord un aperçu : rien n'est publié avant que vous cliquiez sur « Importer ». Une
-          interprétation que vous avez déjà publiée sur la même entrée est remplacée par une nouvelle version ; l'ancienne reste
-          dans son historique. Les interprétations importées sont signées « ${echapper(session.nom)} ».</p>
-        <p class="form-msg" id="lex-import-msg" role="alert"></p>`;
 
   contenu.innerHTML = `<div class="titre"><h1>Lexique</h1>${ampouleTitre('Lexique', AMPOULE)}<span class="resume">${pluriel(toutes.length, 'entrée')} · ${pluriel(nbDefs, 'interprétation')} · racines et expressions</span></div>
     <div class="bloc tafsir-bloc tafsir-liste-bloc"><h2>Entrées interprétées <small id="lex-resume"></small></h2>
@@ -149,8 +127,7 @@ async function vueListe(contenu) {
         placeholder="Filtrer : racine, mot, auteur, texte…" value="${echapper(saisie)}" aria-label="Filtrer le lexique"></div>
       <div class="liste-lex tafsir-liste" id="liste-lex"></div>
     </div>
-    <div class="bloc tafsir-bloc"><h2>Exporter <small>format : clé|texte</small></h2>${exporter}</div>
-    <div class="bloc tafsir-bloc"><h2>Importer vos interprétations <small>même format</small></h2>${importer}</div>`;
+    ${lienDonnees()}`;
 
   const champ = contenu.querySelector('#filtre-lexique');
   const zone = contenu.querySelector('#liste-lex');
@@ -209,12 +186,31 @@ function vide(nbEntrees, choix) {
   if (nbEntrees) return '<p class="vide">Aucune entrée ne correspond.</p>';
   if (choix === 'moi') {
     return `<p class="vide">Vous n'avez encore interprété aucune entrée. <b>+ Nouvelle entrée</b>, ou importez un fichier
-      ci-dessous. <button type="button" class="lien-bouton" data-lex="tous">Voir tous les auteurs</button></p>`;
+      (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-lex="tous">Voir tous les auteurs</button></p>`;
   }
   return '<p class="vide">Le lexique est vide pour l\'instant.</p>';
 }
 
 // ---------- Exporter ----------
+// Contenu du bloc Lexique de l'onglet Mes données (mes-donnees.js).
+export async function donneesLexique() {
+  plan = null;
+  const uid = session.utilisateur?.uid;
+  let membres = []; let erreur = '';
+  try { membres = auteursLexique(await toutesLesDefinitions(), uid); } catch (e) { erreur = messageErreur(e); }
+  return {
+    exporter: erreur
+      ? `<p class="aide erreur">Lexique indisponible : ${echapper(erreur)}</p>`
+      : membres.length
+        ? `<div class="tafsir-ligne"><label>Interprétations de <select id="lex-export-auteur">${membres.map((m) => `<option value="${echapper(m.uid)}">${echapper(m.nom)}${m.uid === uid ? ' (vous)' : ''}</option>`).join('')}</select></label>
+            <button type="button" class="btn principal" data-lex="exporter">Télécharger le fichier</button></div>
+          <p class="form-msg" id="lex-export-msg" role="status"></p>`
+        : '<p class="aide">Le lexique est vide pour l\'instant.</p>',
+    importer: `<p>Nom du fichier : <b>${echapper(nomFichierAuteur(session.nom, 'lexique'))}</b></p>
+      <div class="tafsir-ligne"><input type="file" id="lex-fichier" accept=".txt,text/plain" aria-label="Fichier du lexique à importer"></div>
+      <p class="form-msg" id="lex-import-msg" role="alert"></p>`,
+  };
+}
 function telecharger(nomFichier, texte) {
   const url = URL.createObjectURL(new Blob([texte], { type: 'text/plain;charset=utf-8' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: nomFichier });
@@ -252,7 +248,7 @@ async function surFichier(e) {
     const refus = refusFichier({ fichier: fichier.name, texte: contenu, auteur: session.nom, genre: 'lexique' });
     if (refus) { msg.textContent = refus; return; }
     const lu = lireFichierLexique(contenu);
-    if (lu.entrees.length && lu.entrees.every((x) => /^\d+$/.test(x.cle))) { msg.textContent = 'Fichier refusé : ce sont des versets (sourate|verset|texte). Importez-le dans la page Versets.'; return; }
+    if (lu.entrees.length && lu.entrees.every((x) => /^\d+$/.test(x.cle))) { msg.textContent = 'Fichier refusé : ce sont des versets (sourate|verset|texte). Importez-le dans le bloc Versets.'; return; }
     if (!lu.entrees.length) {
       msg.textContent = `Aucune ligne utilisable dans ${fichier.name}${lu.erreurs.length ? ` (${lu.erreurs.length} en erreur, par exemple ligne ${lu.erreurs[0].ligne} : ${lu.erreurs[0].raison})` : ''}.`;
       return;
@@ -263,6 +259,7 @@ async function surFichier(e) {
     const ailleurs = signeesAilleurs(toutes, session.nom, session.utilisateur.uid);
     if (ailleurs.length) { msg.textContent = messageAilleurs(ailleurs.length, session.nom); return; }
     const miennes = toutes.filter((d) => d.auteurUid === session.utilisateur.uid);
+    if (!estMesDonnees(location.hash)) return; // page quittée pendant la lecture
     plan = { nom: fichier.name, lu, plan: planImportLexique(lu.entrees, miennes) };
     dessinerApercu(document.querySelector('#contenu'));
   } catch (err) { msg.textContent = messageErreur(err); }
@@ -278,7 +275,7 @@ function dessinerApercu(contenu) {
   const s = (n) => (n > 1 ? 's' : '');
   const liste = (titre, items, rendu, ouvert = false) => (items.length
     ? `<details class="tafsir-details"${ouvert ? ' open' : ''}><summary>${titre} (${items.length})</summary><ul>${items.map(rendu).join('')}</ul></details>` : '');
-  contenu.innerHTML = `<div class="titre"><h1>Lexique</h1><span class="resume">aperçu de l'import</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>Mes données</h1><span class="resume">aperçu de l'import</span></div>
     <div class="bloc tafsir-bloc">
       <h2>Aperçu : ${echapper(nom)} <small>rien n'est encore publié</small></h2>
       <div class="chiffres">
@@ -359,11 +356,13 @@ async function importerLexique(bouton) {
 function resultat(creees, remplacees) {
   const contenu = document.querySelector('#contenu');
   const { nom } = plan;
-  contenu.innerHTML = `<div class="titre"><h1>Lexique</h1><span class="resume">import terminé</span></div>
+  plan = null;
+  if (!estMesDonnees(location.hash)) return; // page quittée pendant l'import
+  contenu.innerHTML = `<div class="titre"><h1>Mes données</h1><span class="resume">import terminé</span></div>
     <div class="bloc tafsir-bloc"><h2>Import terminé : ${echapper(nom)}</h2>
       <p>${creees} nouvelle${creees > 1 ? 's' : ''} interprétation${creees > 1 ? 's' : ''} publiée${creees > 1 ? 's' : ''},
         ${remplacees} remplacée${remplacees > 1 ? 's' : ''} (ancienne version dans l'historique).</p>
-      <div class="fenetre-bas"><button type="button" class="btn principal" data-lex="annuler">Retour au lexique</button></div></div>`;
+      <div class="fenetre-bas"><button type="button" class="btn principal" data-lex="annuler">Retour</button></div></div>`;
   window.scrollTo(0, 0);
 }
 
@@ -588,12 +587,11 @@ export function initLexique() {
     const b = e.target.closest('[data-lex]');
     if (!b || b.dataset.lex === 'inverse') return;
     if (b.dataset.lex === 'nouvelle') location.hash = lienNouvelle(saisie && !/[a-zà-ÿ]/i.test(saisie) ? normaliserCle(saisie) : '');
-    if (estListe()) {
-      const contenu = document.querySelector('#contenu');
+    if (estListe() && b.dataset.lex === 'tous') { choixAuteur = 'tous'; vueListe(document.querySelector('#contenu')); }
+    if (estMesDonnees(location.hash)) {
       if (b.dataset.lex === 'exporter') exporterLexique(b);
       else if (b.dataset.lex === 'importer' && plan) importerLexique(b);
-      else if (b.dataset.lex === 'annuler') { plan = null; vueListe(contenu); }
-      else if (b.dataset.lex === 'tous') { choixAuteur = 'tous'; vueListe(contenu); }
+      else if (b.dataset.lex === 'annuler') { plan = null; document.dispatchEvent(new Event('mes-donnees')); }
     }
     if (b.dataset.lex === 'copier-lien') {
       try { await navigator.clipboard.writeText(location.href); b.textContent = 'Lien copié'; } catch { b.textContent = 'Copie impossible'; }

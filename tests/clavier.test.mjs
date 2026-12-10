@@ -335,3 +335,16 @@ test('chiffres arabes et persans convertis en 0-9 (pas dans un mot de passe)', a
   mdp.remove();
   c.value = '';
 });
+
+test('flèches : le curseur avance et recule, dans le sens visuel du texte (sans Selection.modify)', () => {
+  const c = $('#com'); c.focus();
+  c.value = 'abcd'; c.setSelectionRange(2, 2);
+  mod.deplacerCurseur(c, 'droite'); assert.equal(c.selectionStart, 3);
+  mod.deplacerCurseur(c, 'gauche'); mod.deplacerCurseur(c, 'gauche'); assert.equal(c.selectionStart, 1);
+  c.value = 'رَحم'; c.setSelectionRange(0, 0);
+  mod.deplacerCurseur(c, 'gauche'); assert.equal(c.selectionStart, 2, 'lettre et sa voyelle ensemble');
+  mod.deplacerCurseur(c, 'droite'); assert.equal(c.selectionStart, 0);
+  mod.deplacerCurseur(c, 'droite'); assert.equal(c.selectionStart, 0, 'début : ne bouge plus');
+  c.value = 'abcd'; c.setSelectionRange(1, 3);
+  mod.deplacerCurseur(c, 'droite'); assert.equal(c.selectionStart, 3, 'sélection : va à son bord');
+});

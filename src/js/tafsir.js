@@ -1,10 +1,10 @@
 // Page Versets du groupe Tafsir (#/tafsir/versets ; l'ancienne #/tafsir y renvoie, 7 déc. 2026) : liste des versets
-// interprétés (chantier Tafsir 4), import et export des interprétations au
-// format tanzil (chantier Tafsir 3, 4 déc. 2026) ; fiche d'un verset (#/tafsir/2:255, chantier Tafsir 4).
+// interprétés (chantier Tafsir 4) ; import et export au format tanzil (chantier Tafsir 3, 4 déc. 2026), affichés
+// dans l'onglet Mes données depuis le 10 déc. 2026 (mes-donnees.js) ; fiche d'un verset (#/tafsir/2:255, chantier Tafsir 4).
 // - Liste : « Mes versets » par défaut pour un membre connecté (décision de l'auteur), sinon tous les auteurs ; filtre
 //   par auteur, filtre texte (sourate, verset, nom, mot), ordre du Coran ou plus récentes. Chaque ligne ouvre la fiche.
 // - Fiche du verset : le verset (même carte que dans Lecture) et ses interprétations (interpretations.js), les racines du
-//   verset avec leurs interprétations du lexique (racines-verset.js), puis export et import ; verset précédent et
+//   verset avec leurs interprétations du lexique (racines-verset.js) ; verset précédent et
 //   suivant, retour à la liste, lien vers la lecture de la sourate.
 // - Exporter : les interprétations d'un membre (vous par défaut) dans un fichier « sourate|verset|texte », le format
 //   des fichiers de tanzil.net. Ouvert à tous : les interprétations sont publiques.
@@ -24,6 +24,7 @@ import { plier, extrait, surlignerDans } from './surligner.js';
 import {
   idInterpretation, lireFichierTanzil, planImport, fichierTanzil, enLots, uneLigne,
   cleFiche, lienFiche, LISTE_VERSETS, versetsInterpretes, filtrerVersetsTafsir, versetAInterpreter,
+  MES_DONNEES, estMesDonnees, lienDonnees,
 } from './interpretations-outils.js';
 import { nomFichierAuteur, refusFichier, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -45,7 +46,6 @@ let saisie = '';
 let ordre = 'coran';
 
 const estListe = () => /^#\/tafsir\/versets\/?$/.test(location.hash);
-const estPage = () => estListe() || !!cleFiche(location.hash); // liste ou fiche : export et import
 const abrege = (t, n = 160) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 const nomSourate = (s) => NOMS_SOURATES[s - 1]?.[1] || '';
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -54,20 +54,17 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 let renduVerset = async () => '';
 export function definirRenduVerset(f) { renduVerset = f; }
 
+function ecouter() {
+  if (ecouteInstallee) return;
+  ecouteInstallee = true;
+  // Connexion ou déconnexion : la liste est redessinée (« Mes versets »). La fiche suit d'elle-même.
+  surChangement(() => { if (estListe()) dessiner(document.querySelector('#contenu')); });
+  document.addEventListener('click', surClic);
+  document.addEventListener('change', surChangementFichier);
+}
+
 export async function routeTafsir(contenu) {
-  plan = null;
-  if (!ecouteInstallee) {
-    ecouteInstallee = true;
-    // Connexion ou déconnexion : la liste est redessinée (« Mes versets », bloc Importer, choix « vous » de l'export).
-    // Fiche : ses interprétations et ses racines suivent la connexion d'elles-mêmes ; restent l'export et l'import.
-    surChangement(() => {
-      if (plan) return;
-      if (estListe()) dessiner(document.querySelector('#contenu'));
-      else remplirFichiers(document.querySelector('[data-tafsir-fichiers]'));
-    });
-    document.addEventListener('click', surClic);
-    document.addEventListener('change', surChangementFichier);
-  }
+  ecouter();
   // Ancienne adresse de la liste (avant le 7 déc. 2026) : renvoi, sans entrée de plus dans l'historique.
   if (/^#\/tafsir\/?$/.test(location.hash)) { location.replace(LISTE_VERSETS); return; }
   if (!estListe()) { await vueFiche(contenu, cleFiche(location.hash)); return; }
@@ -89,56 +86,39 @@ async function lireInterpretations(champ, valeur) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-// Export et import (bas de la page Versets et de la fiche d'un verset). membres : triés, vous d'abord.
-function blocsFichiers(membres, uid, erreurMembres) {
-  const options = membres.map((m) => `<option value="${echapper(m.uid)}">${echapper(m.nom)}${m.uid === uid ? ' (vous)' : ''}</option>`).join('');
-
-  const exporter = erreurMembres
-    ? `<p class="aide erreur">Liste des interprètes indisponible : ${echapper(erreurMembres)}</p>`
-    : membres.length
-      ? `<div class="tafsir-ligne"><label>Interprétations de <select id="tafsir-auteur">${options}</select></label>
-          <button type="button" class="btn principal" data-tafsir="exporter">Télécharger le fichier</button></div>
-        <p class="form-msg" id="tafsir-export-msg" role="status"></p>`
-      : '<p class="aide">Aucun membre n\'a encore interprété de verset.</p>';
-
-  const importer = !session.utilisateur
-    ? `<div class="ecrire connexion">Pour importer vos interprétations, connectez-vous avec un compte au courriel vérifié.<br>
-        <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
-        <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`
-    : session.niveau < 1
-      ? '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir importer. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
-      : `<p>Le fichier doit porter votre nom : <b>${echapper(nomFichierAuteur(session.nom, 'versets'))}</b>.</p>
-        <p>Choisissez un fichier texte (.txt) : une ligne par verset, <code>sourate|verset|texte</code>, par exemple
-          <code>112|1|Dis : « Il est Allah, unique. »</code>. Les lignes vides et celles qui commencent par <code>#</code> sont
-          ignorées. Le fichier peut ne couvrir que quelques versets.</p>
-        <div class="tafsir-ligne"><input type="file" id="tafsir-fichier" accept=".txt,text/plain"></div>
-        <p class="aide">Vous verrez d'abord un aperçu : rien n'est publié avant que vous cliquiez sur « Importer ». Une
-          interprétation que vous avez déjà publiée est remplacée par une nouvelle version ; l'ancienne reste dans son historique.
-          Les interprétations importées sont signées « ${echapper(session.nom)} ».</p>
-        <p class="form-msg" id="tafsir-import-msg" role="alert"></p>`;
-  return `<div class="bloc tafsir-bloc"><h2>Exporter <small>format tanzil : sourate|verset|texte</small></h2>${exporter}</div>
-    <div class="bloc tafsir-bloc"><h2>Importer vos interprétations <small>même format</small></h2>${importer}</div>`;
-}
-const trierMembres = (membres, uid) => membres.sort((a, b) => (b.uid === uid) - (a.uid === uid) || a.nom.localeCompare(b.nom, 'fr'));
-async function remplirFichiers(zone) {
-  if (!zone) return;
+// Export et import : contenu du bloc Versets de l'onglet Mes données (mes-donnees.js). Membres triés, vous d'abord.
+export async function donneesVersets() {
+  plan = null;
+  ecouter();
   const uid = session.utilisateur?.uid;
   let membres = []; let erreur = '';
-  try { membres = await interpretes(); } catch (e) { erreur = messageErreur(e); }
-  if (zone.isConnected && uid === session.utilisateur?.uid) zone.innerHTML = blocsFichiers(trierMembres(membres, uid), uid, erreur);
+  try { membres = trierMembres(await interpretes(), uid); } catch (e) { erreur = messageErreur(e); }
+  const options = membres.map((m) => `<option value="${echapper(m.uid)}">${echapper(m.nom)}${m.uid === uid ? ' (vous)' : ''}</option>`).join('');
+  return {
+    exporter: erreur
+      ? `<p class="aide erreur">Liste des interprètes indisponible : ${echapper(erreur)}</p>`
+      : membres.length
+        ? `<div class="tafsir-ligne"><label>Interprétations de <select id="tafsir-auteur">${options}</select></label>
+            <button type="button" class="btn principal" data-tafsir="exporter">Télécharger le fichier</button></div>
+          <p class="form-msg" id="tafsir-export-msg" role="status"></p>`
+        : '<p class="aide">Aucun membre n\'a encore interprété de verset.</p>',
+    importer: `<p>Nom du fichier : <b>${echapper(nomFichierAuteur(session.nom, 'versets'))}</b></p>
+      <div class="tafsir-ligne"><input type="file" id="tafsir-fichier" accept=".txt,text/plain" aria-label="Fichier de versets à importer"></div>
+      <p class="form-msg" id="tafsir-import-msg" role="alert"></p>`,
+  };
 }
+const trierMembres = (membres, uid) => membres.sort((a, b) => (b.uid === uid) - (a.uid === uid) || a.nom.localeCompare(b.nom, 'fr'));
 
 async function dessiner(contenu) {
   if (!contenu) return;
   const uid = session.utilisateur?.uid;
   let membres = [];
-  let erreurMembres = '';
-  try { membres = await interpretes(); } catch (e) { erreurMembres = messageErreur(e); }
-  if (!estListe() || plan) return; // l'utilisateur a changé de page (ou ouvert un aperçu) entre-temps
+  try { membres = await interpretes(); } catch { /* filtre par auteur indisponible ; la liste dira l'erreur */ }
+  if (!estListe()) return; // l'utilisateur a changé de page entre-temps
   trierMembres(membres, uid);
   contenu.innerHTML = `<div class="titre"><h1>Versets</h1>${ampouleTitre('Versets', `Pour interpréter un verset : bouton <b>Interprétations</b> sous chaque verset. Une interprétation par membre et par verset, elle couvre tout le verset : si vous en avez déjà une, vous la modifiez (l'ancienne version reste dans l'historique). Cliquez sur un verset de la liste pour ouvrir sa fiche : ses interprétations et ses racines avec leurs interprétations du lexique.`)}<span class="resume">interprétations de versets</span></div>
     ${blocListe(membres, uid)}
-    ${blocsFichiers(membres, uid, erreurMembres)}`;
+    ${lienDonnees()}`;
   installerListe(contenu);
 }
 
@@ -188,7 +168,7 @@ async function installerListe(contenu) {
   try {
     lignes = versetsInterpretes(await chargerListe(choix, uid), { voirMasquees: session.niveau >= 2, ordre });
   } catch (e) { zone.innerHTML = `<p class="aide erreur">Liste indisponible : ${echapper(messageErreur(e))}</p>`; return; }
-  if (mien !== jeton || !estListe() || plan || !zone.isConnected) return;
+  if (mien !== jeton || !estListe() || !zone.isConnected) return;
   const champ = contenu.querySelector('#filtre-tafsir');
   const nbInterp = lignes.reduce((n, l) => n + l.auteurs.length, 0);
   contenu.querySelector('#tafsir-resume').textContent = `${pluriel(lignes.length, 'verset')} · ${pluriel(nbInterp, 'interprétation')}`;
@@ -208,7 +188,7 @@ async function installerListe(contenu) {
     if (lignes.length) return '<p class="vide">Aucun verset ne correspond.</p>';
     if (choix === 'moi') {
       return `<p class="vide">Vous n'avez encore interprété aucun verset. Bouton <b>Interprétations</b> sous un verset, ou
-        importez un fichier ci-dessous. <button type="button" class="lien-bouton" data-tafsir="tous">Voir tous les auteurs</button></p>`;
+        importez un fichier (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-tafsir="tous">Voir tous les auteurs</button></p>`;
     }
     return '<p class="vide">Aucun verset interprété pour l\'instant.</p>';
   };
@@ -259,10 +239,9 @@ async function vueFiche(contenu, cle) {
   contenu.innerHTML = `<div class="titre"><h1>Tafsir ${cle}</h1><span class="resume">${echapper(nomSourate(s))} · verset ${v} sur ${nb.get(s)}</span></div>
     ${nav}<div class="fiche-tafsir">${carte}</div>
     <section class="bloc racines-verset" data-cle="${cle}"><h2>Racines du verset</h2><p class="aide">Chargement…</p></section>
-    <div data-tafsir-fichiers></div>${nav}`;
-  // Fiche complète : interprétations ouvertes d'office, racines du verset, export et import.
+    ${lienDonnees()}${nav}`;
+  // Fiche complète : interprétations ouvertes d'office, racines du verset.
   contenu.querySelector('.fiche-tafsir .bouton-int')?.click();
-  remplirFichiers(contenu.querySelector('[data-tafsir-fichiers]'));
   afficherRacinesVerset(contenu.querySelector('.racines-verset'));
 }
 
@@ -313,6 +292,7 @@ async function surChangementFichier(e) {
     const ailleurs = signeesAilleurs(memeNom, session.nom, session.utilisateur.uid);
     if (ailleurs.length) { msg.textContent = messageAilleurs(ailleurs.length, session.nom); return; }
     const existantes = await interpretationsDe(session.utilisateur.uid);
+    if (!estMesDonnees(location.hash)) return; // page quittée pendant la lecture
     plan = { nom: fichier.name, lu, plan: planImport(lu.entrees, existantes) };
     dessinerApercu(document.querySelector('#contenu'));
   } catch (err) { msg.textContent = messageErreur(err); }
@@ -325,7 +305,7 @@ function dessinerApercu(contenu) {
   const aEcrire = p.nouvelles.length + p.remplacees.length;
   const liste = (titre, items, rendu, ouvert = false) => (items.length
     ? `<details class="tafsir-details"${ouvert ? ' open' : ''}><summary>${titre} (${items.length})</summary><ul>${items.map(rendu).join('')}</ul></details>` : '');
-  contenu.innerHTML = `<div class="titre"><h1>Tafsir</h1><span class="resume">aperçu de l'import</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>Mes données</h1><span class="resume">aperçu de l'import</span></div>
     <div class="bloc tafsir-bloc">
       <h2>Aperçu : ${echapper(nom)} <small>rien n'est encore publié</small></h2>
       <div class="chiffres">
@@ -405,7 +385,8 @@ function resultat(creees, remplacees) {
   const contenu = document.querySelector('#contenu');
   const { nom } = plan;
   plan = null;
-  contenu.innerHTML = `<div class="titre"><h1>Tafsir</h1><span class="resume">import terminé</span></div>
+  if (!estMesDonnees(location.hash)) return; // page quittée pendant l'import
+  contenu.innerHTML = `<div class="titre"><h1>Mes données</h1><span class="resume">import terminé</span></div>
     <div class="bloc tafsir-bloc"><h2>Import terminé : ${echapper(nom)}</h2>
       <p>${creees} nouvelle${creees > 1 ? 's' : ''} interprétation${creees > 1 ? 's' : ''} publiée${creees > 1 ? 's' : ''},
         ${remplacees} remplacée${remplacees > 1 ? 's' : ''} (ancienne version dans l'historique).</p>
@@ -416,11 +397,11 @@ function resultat(creees, remplacees) {
 
 function surClic(e) {
   const b = e.target.closest('[data-tafsir]');
-  if (!b || !estPage()) return;
+  if (!b || !(estListe() || estMesDonnees(location.hash))) return;
   const action = b.dataset.tafsir;
   if (action === 'exporter') exporter(b);
   else if (action === 'importer' && plan) importer(b);
-  else if (action === 'annuler') { plan = null; if (estListe()) dessiner(document.querySelector('#contenu')); else vueFiche(document.querySelector('#contenu'), cleFiche(location.hash)); }
+  else if (action === 'annuler') { plan = null; document.dispatchEvent(new Event('mes-donnees')); }
   else if (action === 'tous') { choixAuteur = 'tous'; dessiner(document.querySelector('#contenu')); }
 }
 

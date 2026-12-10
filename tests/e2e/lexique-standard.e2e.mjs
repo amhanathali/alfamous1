@@ -39,11 +39,14 @@ export default async function (n) {
   await clic('[data-lex-ordre="recent"]');
   const recent = await cles();
   verifier('ordre « Plus récentes » : بشر (23 j) avant أرض (15 j)', recent.indexOf('بشر') < recent.indexOf('أرض') && alpha !== recent, recent);
+  verifier('page Lexique : un lien vers Mes données, plus d’export ni d’import', await evaluer("return !!document.querySelector('.lien-donnees a[href=\"#/tafsir/donnees\"]') && !document.querySelector('#lex-export-auteur, #lex-fichier');"));
+  await aller('#/tafsir/donnees');
+  await attendre("document.querySelector('#lex-export-auteur option')", 15000);
   await evaluer("const s = document.querySelector('#lex-export-auteur'); s.value = [...s.options].find((o) => o.textContent.startsWith('Membre Essai')).value; return 1;");
   await clic('[data-lex="exporter"]');
   await attendre("/Membre Essai - Lexique\\.txt : \\d+ entrées/.test(document.querySelector('#lex-export-msg')?.textContent)", 15000);
   verifier('export : fichier du membre', true);
-  verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('.tafsir-bloc:last-of-type')));
+  verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('#mes-donnees .ecrire.connexion')));
   await capture('lexique1-visiteur');
 
   // Membre : « Mes entrées » par défaut.
@@ -54,11 +57,15 @@ export default async function (n) {
   const mes = await cles();
   verifier('membre : ses entrées seulement (pas أرض)', /بشر/.test(mes) && !/أرض/.test(mes), mes);
 
+  verifier('liste dans une fenêtre qui défile', await evaluer("const l = document.querySelector('.liste-lex'); const c = getComputedStyle(l); return c.overflowY === 'auto' && l.clientHeight <= 562;"));
+
   // Import : aperçu.
+  await clic('.lien-donnees a');
+  await attendre("location.hash === '#/tafsir/donnees' && document.querySelector('#lex-fichier') && document.querySelector('#tafsir-fichier')", 15000);
+  await capture('lexique2-donnees');
   await choisir('lexique.txt', `${K1}|x`);
   await attendre("/ne porte pas votre nom/.test(document.querySelector('#contenu').textContent)", 10000);
   verifier('fichier sans le nom du membre : refusé', !(await evaluer("return !!document.querySelector('[data-lex=\"importer\"]');")));
-  verifier('liste dans une fenêtre qui défile', await evaluer("const l = document.querySelector('.liste-lex'); const c = getComputedStyle(l); return c.overflowY === 'auto' && l.clientHeight <= 562;"));
   const FICHIER = ['# essai', `${K1}|[Essai] Astre qui guide.`, `${K2}|`, 'sans barre', 'بشر|[Texte d\'essai] Interprétation du membre, la plus récente.', ''].join('\n');
   await choisir('Membre Essai - Lexique.txt', FICHIER);
   await attendre("document.querySelector('[data-lex=\"importer\"]')", 15000);
@@ -74,12 +81,16 @@ export default async function (n) {
   verifier('import sans erreur', !/interrompu/.test(await texteDe('#contenu')), await texteDe('#lex-import-msg'));
   verifier('import : 2 nouvelles, 0 remplacée', /2 nouvelles interprétations publiées,\s*0 remplacée/.test(await texteDe('#contenu')));
   await clic('[data-lex="annuler"]');
+  await attendre("document.querySelector('#lex-fichier')", 15000);
+  await aller('#/lexique');
   await attendre("document.querySelector('#liste-lex .lex-ligne')", 15000);
   await clic('[data-filtre-lex="etudier"]');
   verifier(`liste : ${K2} « à étudier »`, new RegExp(K2).test(await cles()));
   await clic('[data-filtre-lex="toutes"]');
 
   // Second import : K1 modifiée → remplacée.
+  await aller('#/tafsir/donnees');
+  await attendre("document.querySelector('#lex-fichier')", 15000);
   await choisir('Membre Essai.txt', FICHIER.replace('Astre qui guide', 'Astre qui indique le chemin'));
   await attendre("document.querySelector('[data-lex=\"importer\"]')", 15000);
   verifier('second aperçu : 1 remplacée, avant / après', /1\s*remplacée/.test(await texteDe('.chiffres')) && /Avant :.*guide.*Après :.*chemin/s.test(await texteDe('.tafsir-details:has(.tafsir-avant)')));

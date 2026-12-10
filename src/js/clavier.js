@@ -83,6 +83,35 @@ export function effacerArriere(champ) {
   return true;
 }
 
+// Déplace le curseur d'un cran (10 déc. 2026 : flèches du clavier, glissement sur la barre d'espace). sens : 'gauche',
+// 'droite' (sens visuel, texte arabe compris), 'haut' ou 'bas'. Le navigateur sait le faire (Selection.modify) ; là où il
+// ne le fait pas dans un champ (Firefox), on calcule gauche et droite d'après la lettre voisine.
+const PAS = { gauche: ['left', 'character'], droite: ['right', 'character'], haut: ['backward', 'line'], bas: ['forward', 'line'] };
+const DIACRITIQUE = /[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed\udc00-\udfff]/; // pas d'arrêt devant : signe ou 2e moitié
+let navigateurSait = false;
+export function deplacerCurseur(champ, sens) {
+  const sel = champ.ownerDocument.getSelection();
+  const riche = editable(champ);
+  if (sel?.modify) {
+    const avant = riche ? null : champ.selectionStart;
+    sel.modify('move', ...PAS[sens]);
+    if (riche) return;
+    if (champ.selectionStart !== avant) navigateurSait = true;
+    if (navigateurSait) return;
+  }
+  if (riche || sens === 'haut' || sens === 'bas') return;
+  const t = champ.value;
+  const [d, f] = [champ.selectionStart ?? t.length, champ.selectionEnd ?? t.length];
+  const avancer = (langueTexte(t.slice(Math.max(0, d - 1), f + 1)) ?? langueTexte(t)) === 'arabe' ? 'gauche' : 'droite';
+  let p = sens === avancer ? f : d;
+  if (d === f) {
+    const pas = sens === avancer ? 1 : -1;
+    do p += pas; while (p > 0 && p < t.length && DIACRITIQUE.test(t[p]));
+    p = Math.max(0, Math.min(p, t.length));
+  }
+  champ.setSelectionRange(p, p);
+}
+
 // Annuler, rétablir, effacer tout le champ (barre du haut du clavier, 9 déc. 2026). Trois cas :
 //  - champ de l'éditeur commun (editeur.js) : son historique (champ._historique), le même que sa barre ;
 //  - éditeur mis en forme (Notes, Articles ; editeur-riche.js) : le sien aussi (zone._historique) ;
@@ -273,15 +302,22 @@ function creerPanneau() {
         <button type="button" tabindex="-1" data-touche=":" title="Deux-points (verset 2:255)">:</button>
         <button type="button" tabindex="-1" data-touche="@" title="Arobase (mentionner un membre)">@</button>
         <button type="button" tabindex="-1" data-touche="+" title="Terme suivant (recherche)">+</button>
-        <button type="button" tabindex="-1" data-touche=" " aria-label="Espace">espace</button>
         <button type="button" tabindex="-1" data-action="arriere" title="Effacer" aria-label="Effacer">⌫</button>
         <button type="button" tabindex="-1" data-action="entree" title="Entrée" aria-label="Entrée">↵</button>
+      </div>
+      <div class="clavier-rangee clavier-bas clavier-espace">
+        <button type="button" tabindex="-1" data-fleche="gauche" title="Curseur à gauche" aria-label="Curseur à gauche">←</button>
+        <button type="button" tabindex="-1" data-fleche="haut" title="Ligne au-dessus" aria-label="Curseur à la ligne au-dessus">↑</button>
+        <button type="button" tabindex="-1" data-touche=" " title="Espace ; glisser pour déplacer le curseur" aria-label="Espace (glisser pour déplacer le curseur)">‹ espace ›</button>
+        <button type="button" tabindex="-1" data-fleche="bas" title="Ligne au-dessous" aria-label="Curseur à la ligne au-dessous">↓</button>
+        <button type="button" tabindex="-1" data-fleche="droite" title="Curseur à droite" aria-label="Curseur à droite">→</button>
       </div></div>`;
   // Garder le focus dans le champ pendant la frappe.
   panneau.addEventListener('mousedown', (e) => e.preventDefault());
   panneau.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !cible) return;
+    if (avalerClic) { avalerClic = false; return; } // fin d'un glissement ou d'un appui long : pas une frappe
     if (!cible.isConnected) {
       // Champ redessiné sans que le focus ait été vu passer : on reprend le champ actif qui l'a remplacé.
       const actif = document.activeElement;
@@ -293,6 +329,7 @@ function creerPanneau() {
     if (b.dataset.action === 'page') { changerPage(page === b.dataset.vers ? alphabet : b.dataset.vers); return; }
     if (b.dataset.action === 'alphabet') { changerAlphabet(autre(alphabet), true, true); return; }
     if (document.activeElement !== cible) cible.focus({ preventScroll: true });
+    if (b.dataset.fleche) { deplacerCurseur(cible, b.dataset.fleche); return; }
     if (HISTORIQUE[b.dataset.action]) { if (b.getAttribute('aria-disabled') !== 'true') HISTORIQUE[b.dataset.action](cible); majOutils(); return; }
     // Après conversion, le clavier passe à la langue du mot converti.
     if (b.dataset.action === 'convertir') { const l = convertir(cible); if (l) changerAlphabet(l, false); return; }
@@ -305,6 +342,7 @@ function creerPanneau() {
     else if (b.dataset.action === 'entree') entree(cible);
   });
   brancherDeplacement(panneau.querySelector('[data-poignee]'));
+  brancherCurseur();
   window.addEventListener('resize', () => { if (!panneau.hidden && !ancre) placer(positionActuelle()); majMarge(); });
   // Le clavier suit la langue du mot visé par le curseur (déplacement, clic, frappe).
   for (const type of ['selectionchange', 'input', 'keyup', 'pointerup']) document.addEventListener(type, planifierSuivi, true);
@@ -324,7 +362,7 @@ function planifierSuivi() {
   setTimeout(() => { suiviPrevu = false; suivreLangue(); majOutils(); }, 0);
 }
 export function suivreLangue() {
-  if (!panneau || panneau.hidden || !cible || document.activeElement !== cible) return;
+  if (!panneau || panneau.hidden || !cible || glisse || document.activeElement !== cible) return;
   const vise = texteVise(cible);
   const langue = vise && langueTexte(vise.texte);
   if (langue && langue !== alphabet) changerAlphabet(langue, false);
@@ -391,7 +429,13 @@ function placer(pos) {
 // Ne pas cacher le champ : si le clavier flottant le recouvre, il se place juste dessous (ou dessus).
 function eviter(champ) {
   const c = champ.getBoundingClientRect(); const p = panneau.getBoundingClientRect();
-  if (c.bottom <= p.top || c.top >= p.bottom || c.right <= p.left || c.left >= p.right) return;
+  const cache = (r) => !(r.bottom <= p.top || r.top >= p.bottom || r.right <= p.left || r.left >= p.right);
+  if (!cache(c)) {
+    // Fenêtre : ne pas cacher non plus ses boutons du bas (Annuler, Envoyer) s'il y a la place au-dessus du champ.
+    const bas = champ.closest('dialog')?.querySelector('.fenetre-bas')?.getBoundingClientRect();
+    if (bas && cache(bas) && c.top - 12 >= p.height) placer({ x: p.left, y: c.top - 8 - p.height });
+    return;
+  }
   const H = window.innerHeight;
   placer({ x: p.left, y: c.bottom + 8 + p.height <= H ? c.bottom + 8 : c.top - 8 - p.height });
 }
@@ -418,6 +462,67 @@ function brancherDeplacement(poignee) {
   };
   poignee.addEventListener('pointerup', finir);
   poignee.addEventListener('pointercancel', finir);
+}
+
+// Barre d'espace : glisser le doigt (ou la souris) déplace le curseur, comme sur iPhone ; un simple appui écrit une espace.
+// Flèches : maintenir l'appui répète. Pendant le glissement, le clavier ne change pas d'alphabet (suivreLangue).
+const SEUIL = 10; const PAS_X = 9; const PAS_Y = 22; // pixels
+let avalerClic = false;
+let glisse = false;
+function brancherCurseur() {
+  const espace = panneau.querySelector('[data-touche=" "]');
+  let g = null; // { id, x, y } : dernier point pris en compte
+  let minuterie = null;
+  const bouger = (sens) => {
+    if (!cible?.isConnected) return;
+    if (document.activeElement !== cible) cible.focus({ preventScroll: true });
+    deplacerCurseur(cible, sens);
+  };
+  espace.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    g = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    espace.setPointerCapture?.(e.pointerId);
+  });
+  espace.addEventListener('pointermove', (e) => {
+    if (g?.id !== e.pointerId) return;
+    if (!glisse) {
+      if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < SEUIL) return;
+      glisse = true;
+      espace.classList.add('glisse');
+      g.x = e.clientX; g.y = e.clientY;
+      return;
+    }
+    for (; e.clientX - g.x >= PAS_X; g.x += PAS_X) bouger('droite');
+    for (; g.x - e.clientX >= PAS_X; g.x -= PAS_X) bouger('gauche');
+    for (; e.clientY - g.y >= PAS_Y; g.y += PAS_Y) bouger('bas');
+    for (; g.y - e.clientY >= PAS_Y; g.y -= PAS_Y) bouger('haut');
+  });
+  const finir = (e) => {
+    if (g?.id !== e.pointerId) return;
+    g = null;
+    if (!glisse) return;
+    glisse = false;
+    espace.classList.remove('glisse');
+    avalerClic = e.type === 'pointerup';
+    setTimeout(() => { avalerClic = false; }, 300); // après un glissement au doigt, il n'y a pas toujours de clic
+    planifierSuivi();
+  };
+  espace.addEventListener('pointerup', finir);
+  espace.addEventListener('pointercancel', finir);
+
+  panneau.addEventListener('pointerdown', (e) => {
+    avalerClic = false;
+    const sens = e.target.closest('[data-fleche]')?.dataset.fleche;
+    if (!sens || e.button > 0) return;
+    const repeter = () => { avalerClic = true; bouger(sens); minuterie = setTimeout(repeter, 70); };
+    minuterie = setTimeout(repeter, 400);
+  }, true);
+  const arreter = (e) => {
+    if (minuterie == null) return;
+    clearTimeout(minuterie); minuterie = null;
+    if (e.type !== 'pointerup') avalerClic = false;
+  };
+  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, arreter, true);
 }
 
 function entree(champ) {
