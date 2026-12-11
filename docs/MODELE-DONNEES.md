@@ -459,4 +459,4 @@ Opérations :
   avec motif (proposée), masquer (publiée).
 - **Retirer sa proposition** (proposée ou refusée) ou **supprimer** (admin) : la fiche et son historique, en un lot.
 - **Articles** : « + Depuis Biblio » (panneau Contexte) ajoute une source `{ titre, url, note, publique, biblio, resume }` ;
-  le résumé passe dans le Dossier pour Claude, jamais dans le document public de l'article.
+  le résumé passe dans le Dossier pour IA, jamais dans le document public de l'article.

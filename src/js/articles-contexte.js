@@ -1,4 +1,4 @@
-// Panneau « Contexte » de l'éditeur d'articles (privé, sert à écrire) et « Dossier pour Claude » (docs/ARTICLES.md § 2 et 7).
+// Panneau « Contexte » de l'éditeur d'articles (privé, sert à écrire) et « Dossier pour IA » (docs/ARTICLES.md § 2 et 7).
 // Éléments : versets, racines, lexique, sources, fichiers, discussions du forum, Mes Notes liées, vérification
 // (fait / déduction / hypothèse), interprétations proposées « à valider », recherches Alfamous, articles liés.
 import { avis } from './avis.js';
@@ -93,7 +93,7 @@ export function creerPanneau(o) {
           ${s.note ? `<div class="petit">${echapper(s.note)}</div>` : ''}${o.note ? '' : `<label class="cite"><input type="checkbox" data-pub-s="${i}" ${s.publique ? 'checked' : ''}> publiée en bas de l'article</label>`}</div>
           <div class="actions">${retirer('sources', i)}</div></div>`).join('') || vide('Aucune source.')}
         <div class="ctx-ajout ctx-source"><input type="text" data-s-titre placeholder="Titre"><input type="text" data-s-url placeholder="https://… (facultatif)"><input type="text" data-s-note placeholder="Note (facultative)"><button type="button" class="btn" data-ajout-ok="sources">Ajouter</button></div>
-        <p><button type="button" class="btn" data-choisir="biblio">+ Depuis Biblio…</button> <span class="petit">ressources publiées ; leur résumé passe dans le Dossier pour Claude</span></p>`)}
+        <p><button type="button" class="btn" data-choisir="biblio">+ Depuis Biblio…</button> <span class="petit">ressources publiées ; leur résumé passe dans le Dossier pour IA</span></p>`)}
       ${section('fichiers', 'Fichiers', x.fichiers.length, x.fichiers.map((f, i) => `<div class="ctx-item"><div>📄 <a href="#" data-ouvrir-f="${i}">${echapper(f.nom)}</a> <span class="petit">${Math.ceil((f.taille || 0) / 1024)} Ko · privé</span></div></div>`).join('') || vide('Les fichiers importés (Word…) sont rangés ici.'))}
       ${section('fils', 'Discussions du forum', fils.length, `
         ${fils.map((f) => `<div class="ctx-item"><div><a href="#/fil/${encodeURIComponent(f.id)}" target="_blank">${echapper(f.titre)}</a> ${f.auto ? '<span class="petit">lié à l\'article</span>' : ''}</div><div class="actions">${f.auto ? '' : retirer('fils', x.fils.findIndex((g) => g.id === f.id))}</div></div>`).join('') || vide('Aucun fil. Depuis un fil, copiez son adresse ici.')}
@@ -264,7 +264,7 @@ export function creerPanneau(o) {
   };
 }
 
-// ---------- Dossier pour Claude ----------
+// ---------- Dossier pour IA (ex-« Dossier pour Claude », renommé le 11 déc. 2026) ----------
 const CONSIGNES = {
   commun: [
     'Ne cite aucun verset de mémoire : utilise uniquement les versets copiés ci-dessous (texte arabe et translittération d\'Alfamous1).',
@@ -295,7 +295,7 @@ export async function construireDossier(d, article) {
   const x = normaliserContexte(d.contexte);
   const L = [];
   const coran = d.famille === 'racines' || x.versets.length || x.racines.length || x.lexique.length;
-  L.push(`# Dossier pour Claude — « ${d.titre || 'Sans titre'} »`);
+  L.push(`# Dossier pour IA — « ${d.titre || 'Sans titre'} »`);
   L.push(d.note ? `Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (onglet Notes).` : `Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (onglet Articles)${article?.id ? `, article ${article.id}${article.slug ? ` (adresse ${article.slug})` : ''}` : ''}.`);
   if (!d.note) L.push(`Famille : ${FAMILLES[d.famille] || d.famille} · Libellés : ${d.libelles.join(', ') || '—'} · Conversation à ouvrir : « [Blog] … » dans le projet Gestion des projets Amha.`);
   if (d.resume) L.push(`Résumé actuel : ${d.resume}`);
@@ -376,12 +376,12 @@ export async function construireDossier(d, article) {
 }
 
 export async function fenetreDossier(d, article) {
-  ouvrirFenetre('<h2>Dossier pour Claude</h2><p class="aide">Préparation (versets copiés des données, interprétations du lexique)…</p>');
+  ouvrirFenetre('<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="aide">Préparation (versets copiés des données, interprétations du lexique)…</p>');
   let texte;
-  try { texte = await construireDossier(d, article); } catch (e) { ouvrirFenetre(`<h2>Dossier pour Claude</h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }
-  ouvrirFenetre(`<h2>Dossier pour Claude</h2>
-    <p class="aide">Texte à coller dans une conversation « [Blog] … ». Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.note ? 'Recollez ensuite le texte obtenu dans la note.' : 'Recollez ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
-    <textarea class="dossier" spellcheck="false" aria-label="Dossier pour Claude">${echapper(texte)}</textarea>
+  try { texte = await construireDossier(d, article); } catch (e) { ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }
+  ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2>
+    <p class="aide">Texte à coller dans une conversation avec une IA (Claude, GPT, Gemini, etc.). Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.note ? 'Recollez ensuite le texte obtenu dans la note.' : 'Recollez ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
+    <textarea class="dossier" spellcheck="false" aria-label="Dossier pour IA">${echapper(texte)}</textarea>
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn" data-dossier="telecharger">Télécharger (.md)</button><button type="button" class="btn principal" data-dossier="copier">Copier</button></div>`);
   const f = document.querySelector('#fenetre');

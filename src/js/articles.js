@@ -322,7 +322,7 @@ async function vueEditeur(contenu, id) {
             <button type="button" class="btn" data-act="enregistrer">Enregistrer le brouillon</button>
             ${a ? '<button type="button" class="btn" data-act="version">Enregistrer une version</button><button type="button" class="btn" data-act="historique">Historique</button>' : ''}
             <button type="button" class="btn" data-act="apercu">Aperçu</button>
-            <button type="button" class="btn" data-act="dossier" title="Brouillon et contexte en texte structuré, versets copiés des données">Dossier pour Claude</button>
+            <button type="button" class="btn" data-act="dossier" title="Claude, GPT, Gemini, etc. : brouillon et contexte en texte structuré, versets copiés des données">Dossier pour IA</button>
           </div>
           <div class="droite">
             ${publie ? '<button type="button" class="btn" data-act="retirer">Rendre privé</button>' : ''}

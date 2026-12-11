@@ -366,7 +366,7 @@ async function vueEditeur(contenu, id, params) {
           ${n.publie ? `<button type="button" class="btn" data-note="depublier" ${peutDepublier ? '' : 'disabled data-desactive title="Impossible : le fil a des réponses d\'autres membres"'}>Dépublier</button>` : ''}
         </div>
         <div class="gauche">
-          <button type="button" class="btn" data-note="dossier" title="Note et contexte en texte structuré, versets copiés des données">Dossier pour Claude</button>
+          <button type="button" class="btn" data-note="dossier" title="Claude, GPT, Gemini, etc. : note et contexte en texte structuré, versets copiés des données">Dossier pour IA</button>
           ${session.niveau >= 2 ? '<button type="button" class="btn" data-note="article" title="Crée un brouillon d\'article avec le texte et le contexte ; la note reste">Transformer en article</button>' : ''}
         </div>
         <div class="droite">

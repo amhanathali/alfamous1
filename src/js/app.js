@@ -55,6 +55,7 @@ import { compteFiltre } from './aides.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
+import { rubriquesAide, methodeHtml, carteMenuHtml } from './aide-textes.js';
 import { initSite } from './site.js';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
@@ -537,338 +538,20 @@ async function afficherPalmares(zone) {
 }
 
 // ---------- Aide (#/aide) ----------
-// Une rubrique par onglet, dans l'ordre du menu, chacune avec ses sous-rubriques ; sommaire en tête (demande de
-// l'auteur, 2 déc. 2026). Le sommaire fait défiler sans changer d'adresse (#/aide reste l'adresse de la page).
-function rubriquesAide() {
-  const ex = (q, ar = false) => `<a href="${lienRequete(q)}"${ar ? ' lang="ar"' : ''}>${echapper(q)}</a>`;
-  return [
-    { id: 'lecture', icone: '🔍', titre: 'Lecture et recherche', sous: [
-      ['Rechercher', `<p>Le champ de recherche est sous la loupe du menu ; les autres onglets ont leur propre filtre.
-        Le menu a cinq onglets : la <b>loupe</b> (Recherche principale, Recherche par sourate), <b>Tafsir</b> (Lexique, Versets, Mes
-        données, Méthode), <b>Notes</b>, <b>Biblio</b> (Forum, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) et <b>?</b>
-        (À propos, Aide, Contact) ; un second bandeau montre les pages de l'onglet ouvert.
-        Cherchez un verset (${ex('2:255')}), une sourate (${ex('19')}), une page (${ex('p 50')}),
-        un ou plusieurs mots en arabe ou en lettres latines, ou une ou plusieurs racines.</p>
-      <ul>
-        <li><b>Plusieurs termes</b> : séparez-les par un espace ou « + ». Les versets affichés contiennent <b>tous</b> les termes.
-          Exemples : ${ex('رحم غفر', true)} (deux racines), ${ex('رحمن رحيم', true)} (deux mots).</li>
-        <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
-          Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
-        <li><span aria-hidden="true">ℹ️</span> Le latin est cherché dans la translittération, l'interprétation choisie dans l'en-tête et celles des membres.</li>
-        <li>Cliquez sur un mot arabe pour voir sa lecture, sa racine et son sens.</li>
-        <li><a href="#/sourates">Recherche par sourate</a> : le champ au-dessus des sourates les filtre par numéro (« 18 »), par nom en lettres
-          latines (« kahf », « kawthar » ou « kawtar ») ou en arabe (« الكهف », « كهف ») ; Entrée ouvre la première sourate affichée.</li>
-        <li><b>Recherches récentes</b> : la liste qui s'ouvre sous le champ (50 au plus ; membre : sur toutes vos machines).
-          <b>×</b> au bout d'une ligne la retire (au clavier : ↓ puis Suppr) ; « Effacer » les retire toutes.</li>
-      </ul>
-      <p class="exemples-aide">Exemples de saisie : ${ex('2:255')} ${ex('2:255-257')} ${ex('p 50')} ${ex('رحم', true)} ${ex('رحم غفر', true)} ${ex('رحمن رحيم', true)} ${ex('r:كتب')} ${ex('sabr')}</p>`],
-      ['Réglages sous le champ', `<ul>
-        <li><b>ME</b> (mot entier) : le mot doit être exactement le terme, et pas seulement le contenir.</li>
-        <li><b>MC</b> (mots contigus) : les termes doivent se suivre (dans n'importe quel ordre).</li>
-        <li><b>Interprétation</b> (menu déroulant, « No Comment » par défaut) : une interprétation à montrer sous chaque
-          verset (bouton <b>Interprétations</b>) et à chercher avec le latin. Deux catégories : <b>Tanzil</b> (textes de
-          tanzil.net, niveau 1, non vérifiés) et <b>Alfamous</b> (les membres qui ont interprété au moins un verset).</li>
-      </ul>`],
-      ['Interpréter un verset', `<ul>
-        <li>Le bouton <b>Interprétations</b> (crayon) sous chaque verset ouvre, de haut en bas : le <b>menu des interprétations</b>
-          (le même que dans l'en-tête ; ● = ce membre a interprété ce verset), celle que vous choisissez, <b>la vôtre</b>, puis les
-          <b>racines du verset</b>. Une interprétation couvre <b>tout le verset</b> : une seule par membre et par verset.</li>
-        <li>Les anciens <b>commentaires de versets</b> ont été réunis à l'interprétation de leur auteur (10 déc. 2026).</li>
-        <li>Connecté avec un courriel vérifié : écrivez la vôtre, puis modifiez-la quand vous voulez (les versions précédentes restent
-          dans l'historique). Dès votre première interprétation, votre nom s'ajoute au menu de l'en-tête (groupe Alfamous).</li>
-        <li>Page <a href="#/tafsir/versets">Versets</a> (onglet Tafsir) : la liste des versets interprétés, <b>vos versets</b> d'abord
-          (menu <b>Auteur</b> pour voir ceux d'un autre membre ou de tous), à filtrer par sourate (<code>2</code>), verset
-          (<code>2:255</code>), nom ou mot. Un clic ouvre la <b>fiche du verset</b> (aussi par le lien « Fiche du verset » sous
-          chaque verset) : ses interprétations, les <b>racines du verset</b> avec leurs interprétations du lexique (ajoutez la vôtre
-          pour une racine, ou modifiez-la).
-          Laissée vide, elle marque la racine <b>À étudier</b> (filtre « À étudier » du Lexique).</li>
-      </ul>`],
-      ['Écouter le Coran', `<ul>
-        <li>Le bouton rond <b>écouter</b>, à droite de la référence de chaque verset, lance la récitation à partir de ce verset ;
-          la lecture continue de verset en verset (et de sourate en sourate), le verset en cours est encadré et la page le suit.</li>
-        <li>La fenêtre de lecture (en bas) : lecture/pause, précédent/suivant, vitesse (0,75 à 1,5), « Reprendre à » (2:255, 3, p 50),
-          réduire en pastille, fermer. Elle reste ouverte quand on change d'onglet. La lecture se met en pause quand une fenêtre
-          s'ouvre par-dessus, et quand vous quittez ou fermez l'application ; pendant la lecture, l'écran reste allumé.</li>
-        <li><b>Qui peut écouter</b> : la récitation
-          d'EveryAyah est réservée aux membres qu'un admin a autorisés (onglet Membres). Tout membre peut indiquer <b>sa propre
-          récitation</b> dans <a href="#/tafsir/donnees/recitation">Tafsir › Mes données › Ma récitation</a> : fichiers de son appareil (un fichier par verset, nommé comme
-          <code>003014.mp3</code>, ou le zip de ces fichiers ; marche aussi sans connexion) ou lien personnel
-          (<code>https://…/{SSS}{VVV}.mp3</code>). Elle reste privée et n'est jamais envoyée à Alfamous.</li>
-        <li><b>Pas encore de récitation, ou pas de compte ?</b> Le même bouton fait lire les versets par la <b>voix de l'appareil</b> (synthèse vocale
-          arabe du téléphone ou de l'ordinateur) : ce n'est pas une récitation, elle ignore les règles du tajwid. Le <b>mot en cours</b> est encadré, et la pause reprend à ce mot. Dès que votre récitation est réglée,
-          elle la remplace. Sans voix arabe, ajoutez-en une dans les réglages de l'appareil (langue, synthèse vocale).</li>
-      </ul>`],
-      ['Statistiques et compteurs', `<ul>
-        <li>La <a href="#/">recherche principale</a> montre « Les plus consultés » et les statistiques des racines (occurrences de chaque racine).</li>
-        <li><b>Œil et nombre</b> (ex. <i>1,2 k</i>) : combien de fois chaque objet a été consulté. Un verset compte quand on le demande par sa
-          référence (2:255, ou une plage de 10 versets au plus), qu'on clique sa référence dans une liste, qu'on ouvre ses interprétations ou
-          qu'on clique un de ses mots ; aussi les recherches, les entrées du lexique, les articles, les fils du forum, les témoignages,
-          les ressources de la Biblio, les profils et chaque commentaire ou interprétation affiché. Une personne compte une fois par visite
-          du site (visiteurs et auteurs compris) ; chaque modification enregistrée compte en plus. Le nombre exact s'affiche au survol.</li>
-      </ul>`],
-    ] },
-    { id: 'lexique', icone: '📚', titre: 'Tafsir (Lexique, Versets, Mes données, Méthode)', sous: [
-      ['Les entrées du Lexique', `<ul>
-        <li>La page <a href="#/lexique">Lexique</a> (onglet Tafsir) réunit les <b>interprétations</b> des membres pour un mot, une racine ou une expression.
-          Le sens d'un mot se déduit de ses occurrences dans le Coran : les interprétations restent celles de leurs auteurs.</li>
-        <li>Même présentation que la page Versets : menu <b>Auteur</b> (« Mes entrées » d'abord quand vous êtes connecté, ou tous les
-          auteurs, ou un membre), ordre alphabétique ou <b>plus récentes</b>, filtre (clé, auteur, texte) avec son compteur. Les boutons
-          « Racines du Coran », « Expressions et autres » et « À étudier » trient la liste.</li>
-        <li>La fiche d'une racine donne ses occurrences, versets et sourates, et ses <b>racines proches</b> (au moins deux lettres
-          qui se suivent, en sens direct ou inverse) : rapprochement par les lettres, pas par le sens.</li>
-      </ul>`],
-      ['Versets', `<ul>
-        <li>La page <a href="#/tafsir/versets">Versets</a> (onglet Tafsir) réunit les <b>interprétations des versets</b> : la liste
-          des versets interprétés et la fiche de chaque verset (voir « Interpréter un verset » dans Lecture et recherche).</li>
-      </ul>`],
-      ['Mes données (exporter, importer)', `<ul>
-        <li>La page <a href="#/tafsir/donnees">Mes données</a> (onglet Tafsir) réunit l'export et l'import, pour les versets et pour le lexique.</li>
-        <li><b>Exporter</b> (connecté) : vos interprétations dans un fichier texte qui porte son nom (« Amha Nathali - Versets.txt »,
-          « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
-          <code>clé|texte</code> par entrée du lexique (texte vide = « à étudier »). Aucune encore ? Le fichier est vide : un modèle à remplir. Celles d'un autre membre se demandent à l'auteur.</li>
-        <li><b>Importer</b> (courriel vérifié) : vos interprétations depuis un tel fichier, après un aperçu ; une interprétation déjà
-          publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier doit porter <b>votre nom exact</b>.</li>
-      </ul>`],
-      ['Écrire une interprétation', `<ul>
-        <li>Connecté (courriel vérifié) : la fiche d'une entrée et la nouvelle entrée sont <b>une seule page</b> : la clé y est un champ
-          (« + Nouvelle entrée » l'ouvre vide). À chaque changement de clé, avec des <b>suggestions</b> (entrées de tous les auteurs),
-          la fiche de cette entrée s'affiche dessous : interprétations de tous les auteurs, pour comparer, et le champ pour écrire
-          la vôtre ; sans clé, rien ne s'écrit. Le filtre de la liste propose aussi « + Nouvelle entrée » pour une clé absente.
-          Publié tout de suite, signé de votre nom ; modifiable (historique conservé). Les modérateurs peuvent masquer.</li>
-        <li><b>Une interprétation par membre et par entrée</b>, comme pour les versets : si vous en avez déjà une, « Modifier la vôtre ».
-          Dans la fiche, vos interprétations viennent en premier.</li>
-      </ul>`],
-    ] },
-    { id: 'notes', icone: '🗒️', titre: 'Notes et Forum', sous: [
-      ['Mes Notes', `<ul>
-        <li>L'onglet <a href="#/notes">Notes</a> (connecté) garde vos notes <b>privées</b>, liées si vous voulez à un verset, une racine,
-          une entrée du lexique ou un article.</li>
-        <li><b>Collez tout</b> dans une note : texte mis en forme (gras, listes, titres, liens), tableaux, images (réduites à 1600 px,
-          rangées avec la note), et fichiers (PDF, Word, audio…) qui deviennent des <b>pièces jointes</b> (10 Mo, 10 par note).
-          Barre d'outils : G, I, listes, citation, lien, 🖼 Image, 📎 Joindre ; chaque ligne prend le sens de sa première lettre. Images et pièces restent privées comme la
-          note, et deviennent lisibles par tous quand vous la publiez au forum.</li>
-        <li>Barre : <b>↶ ↷</b> annuler et rétablir, <b>@</b> mentionner un membre, <b>⌫</b> effacer la mise en forme, <b>🗑</b> tout effacer
-          (↶ remet le texte), <b>📋</b> copier. Une copie de secours est gardée sur l'appareil pendant l'écriture.</li>
-        <li><b>Contexte</b> (privé, même si la note est publiée) : versets, racines, entrées du lexique, sources (Biblio comprise), points
-          à vérifier, recherches. « Enregistrer » le garde avec la note. <b>Dossier pour Claude</b> réunit la note et son contexte
-          en un texte à copier ; <b>Transformer en article</b> (modérateurs) en fait un brouillon d'article, la note reste intacte.</li>
-        <li>Ne passent pas : couleurs et polices (illisibles en thème sombre) ; les images d'un document copié depuis Word sur
-          ordinateur (Word ne les donne pas au navigateur : copiez chaque image, ou joignez le fichier) ; un fichier copié dans
-          l'app Fichiers de l'iPhone (utilisez 📎 Joindre) ; images et fichiers hors connexion (le texte, oui).</li>
-      </ul>`],
-      ['Forum', `<ul>
-        <li>« Publier au forum » fait d'une note un <b>fil</b> lisible par tous, auquel les membres répondent. Vous pouvez dépublier
-          votre fil tant qu'il n'a pas de réponse d'un autre membre.</li>
-      </ul>`],
-    ] },
-    { id: 'articles', icone: '📰', titre: 'Articles', sous: [
-      ['Lire et commenter', `<ul>
-        <li>La page <a href="#/articles">Articles</a> (onglet du menu) présente les articles publiés : filtre par texte, famille et libellé ;
-          « Articles plus anciens » complète la liste. Les membres connectés commentent un article comme un verset.</li>
-        <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de vous et de l'administrateur, tant que vous ne le rendez pas public.</li>
-        <li>« Proposer un lien » (membres) : un article d'un autre site, privé lui aussi jusqu'à sa publication par un modérateur.</li>
-      </ul>`],
-    ] },
-    { id: 'apprendre', icone: '🎓', titre: 'iqraʾ (Apprendre)', sous: [
-      ['Le parcours', `<ul>
-        <li>L'onglet <a href="#/apprendre">iqraʾ</a> (« lis », en arabe) s'adresse à tous, enfants compris : quatre étapes pour lire l'arabe du Coran,
-          dans l'ordre ou non. <b>1. L'alphabet</b> (chaque lettre, son nom dit à voix haute, ses formes dans le mot) ;
-          <b>2. Les voyelles</b> (longues, shadda et tanwin compris) ; <b>3. Écouter et choisir</b> (reconnaître une syllabe entendue
-          parmi quatre) ; <b>4. Lire un verset</b> : <b>▶ Lire</b> encadre chaque mot au fil de la voix, d'un trait (<b>Normale</b>) ou <b>Mot à mot</b>
-          (pause réglable de 0 à 1,5 s, ou le temps de répéter ; suite au verset suivant au choix) ; ⏸ met en pause, ▶ Reprendre
-          repart du même mot ; toucher un mot fait partir (ou repartir) la lecture de ce mot ou syllabe par syllabe, avec la lecture et le sens sous chaque mot, puis le récitateur.</li>
-        <li>Le bouton <b>🎓</b> de chaque verset (et « Lire ce verset mot à mot » dans la fiche d'un mot) ouvre cette étape sur le
-          verset et lance la lecture mot à mot.</li>
-        <li><b>Étoiles</b> : une par étape ouverte, jusqu'à trois pour « Écouter et choisir » selon le meilleur score (7 sur 10 : deux,
-          10 sur 10 : trois). L'avancement est gardé dans le navigateur, sans compte.</li>
-        <li>Pour aller plus loin : les fiches des <a href="#/sons">🎵 Sons</a> et le <a href="#/clavier">clavier parlant</a> (bandeau de 🎓 Iqraʾ, dans Biblio).</li>
-      </ul>`],
-    ] },
-    { id: 'sons', icone: '🎵', titre: 'Sons', sous: [
-      ['De la lettre au texte', `<p>Réflexion de l'auteur. Avec la définition retenue (une lettre suivie de fatha, kasra, damma ou soukoun),
-        <b>un son est une syllabe</b>, et la syllabe à soukoun est la lettre elle-même : l'<b>atome premier</b> d'une langue.</p>
-        <ul>
-          <li>Par analogie avec les éléments chimiques, la lettre seule (soukoun) est un <b>proton</b>, un noyau.</li>
-          <li>Ajoutez une fatha, une kasra ou une damma : on obtient une syllabe, comme un <b>atome d'hydrogène</b> (ionisé, sans
-            électron, ou avec un ou deux électrons).</li>
-          <li>Plusieurs syllabes assemblées donnent des <b>mots</b> (des atomes différents) ; des mots assemblés, des <b>phrases</b>
-            (des molécules) ; puis des <b>paragraphes</b> (des cellules) et un <b>texte</b>, construit comme un organe, un corps.</li>
-        </ul>
-        <p>C'est pour cette raison que le Coran se dit <span lang="ar">عَرَبِيّ</span> (ʿarabī) : une construction logique et sophistiquée.</p>`],
-      ['Les fiches des sons', `<ul>
-        <li>La page <a href="#/sons">Sons</a> (dans 🎓 iqraʾ) a une fiche pour chacun des 28 sons de l'arabe et des 7 sons qui n'y
-          existent pas (p, v, g, j, tch, gn, ng). Elle donne ses écritures (arabe, translittération, français, anglais, kabyle,
-          tifinagh, phonétique), les langues qui ont ce son, des mots-exemples et les sons voisins.</li>
-        <li><b>Syllabe</b> = une lettre suivie de fatha (a), kasra (i), damma (ou) ou soukoun. La shadda double la lettre
-          (رَبِّ = ra·b·bi) ; le tanwin ajoute un n (كِتَابٌ = ki·tā·bu·n). La fiche montre chaque syllabe du son, son nombre
-          dans le Coran et, sous elle, un mot du Coran qui la contient (surlignée) : ◀ ▶ passent d'un mot à l'autre (« 6 / 3 270 »),
-          🔊 le fait entendre, 🎙 l'enregistre. Toucher le mot le cherche dans tout le Coran et ouvre la liste sur son verset.</li>
-        <li>Le filtre trouve un son par n'importe quelle écriture (ح, ḥ, ħ, ⵃ, kh), une syllabe (ba, bou, ḥi) ou un
-          mot-exemple (clavier). Les membres peuvent commenter chaque son.</li>
-      </ul>`],
-      ['Clavier parlant', `<ul>
-        <li>Page <a href="#/clavier">⌨️ Clavier parlant</a> du bandeau de 🎓 Iqraʾ : un tableau au-dessus du clavier à l'écran. En mode <b>muet</b>, on écrit librement (conversion arabe ⇄ latin comprise).
-          En mode <b>parlant</b>, une lettre arabe, française, kabyle ou tifinagh insère sa fiche sur une nouvelle ligne et dit son nom ;
-          « Toutes les fiches » insère tout un alphabet.</li>
-        <li><b>▶ Lire</b> part du curseur et surligne chaque syllabe dite (chaque mot pour le latin). La voix est celle de l'appareil
-          (réglable dans « Voix et vitesse »), ou celle des membres quand il y en a ; le texte reste dans votre navigateur.</li>
-      </ul>`],
-      ['Voix des membres', `<ul>
-        <li>Sur la fiche d'un son, 🔊 fait entendre une syllabe (la voix d'un membre s'il y en a une, sinon celle de l'appareil).
-          Chaque enregistrement est public, signé, et nommé par sa langue et un numéro (fr_1, ar_12…) ; vous pouvez supprimer les vôtres.</li>
-        <li><b>Une seule fenêtre « Enregistrer ma voix »</b>, préremplie selon l'endroit d'où on l'ouvre (page
-          <a href="#/voix">🎙 Ma voix</a> du bandeau de 🎓 Iqraʾ, 🎙 d'une syllabe, d'une fiche, d'un verset, pastille
-          d'un terme sélectionné). Trois modes :
-          <b>Syllabes</b> (◀ ▶ parcourent les 196 syllabes, avec deux mots du Coran proposés ; lisez la syllabe puis les mots, avec une
-          courte pause entre chacun : la prise est découpée et chaque morceau devient un enregistrement) ;
-          <b>Mots du Coran</b> (les mots défilent verset après verset ; la prise est le mot seul et ses syllabes l'accompagnent) ;
-          <b>Libre</b> (tapez ce que vous lisez : syllabe, lettre, mot ou expression ; la langue et la nature sont reconnues, et le champ
-          suivant se remplit seul : les mots d'une syllabe, les syllabes d'un mot).</li>
-        <li><b>N'importe quel terme</b> : sélectionnez-le dans la page (double-clic sur un mot), puis « 🎙 Enregistrer » dans le menu
-          qui s'ouvre ; la fiche d'un mot a aussi 🔊 🎙 sur le mot et sur chacune de ses syllabes.</li>
-      </ul>`],
-      ['Menu des termes', `<ul>
-        <li><b>Un clic</b> sur un mot d'un verset ouvre sa fiche (racine, lecture, sens, syllabes, 🔊 🎙, « Chercher ce mot »).</li>
-        <li><b>Un double-clic</b> (ou un appui long sur téléphone) sélectionne le mot et ouvre un menu selon le terme : 🔊 Écouter,
-          🔍 Rechercher (la liste s'ouvre sur le verset d'origine), 📄 Fiche du mot, 🌱 Racine, 🎙 Enregistrer (membres), 📋 Copier.
-          Une syllabe arabe propose aussi 🎵 Fiche du son ; un mot en lettres latines, 🔍 En arabe (kitab → كتب).</li>
-        <li><b>Plusieurs mots</b> sélectionnés : 🔊 Écouter, 🔍 Rechercher ces mots (versets qui les contiennent tous), 🎙 Enregistrer,
-          📋 Copier.</li>
-        <li><b>Un long passage</b> (plus de 40 caractères, jusqu'à 500, un verset entier par exemple) : 🔊 Écouter, 🔍 Rechercher ces
-          mots, 📋 Copier (l'enregistrement est limité à 40 caractères). Au-delà de 500 caractères, pas de menu.</li>
-      </ul>`],
-    ] },
-    { id: 'biblio', icone: '📖', titre: 'Biblio', sous: [
-      ['Les ressources', `<ul>
-        <li>La page <a href="#/biblio">Biblio</a> (second bandeau de l'onglet Biblio : Livres, Audio, Vidéo, Sites) réunit des ressources <b>gratuites et légales</b> utiles à la recherche
-          coranique (articles, livres, audio, vidéos, sites), chacune avec un résumé ; filtre par texte, type et langue.</li>
-      </ul>`],
-      ['Proposer une ressource', `<ul>
-        <li>Connectez-vous (courriel vérifié), puis « Proposer un lien ». Pour la publication, le résumé fait
-          300 caractères au moins (de quoi ça traite, ce que ça apporte, ses limites) ; vous attestez que l'accès est gratuit
-          et légal. Liens possibles vers des versets (2:153), des racines (صبر) ou le lexique (« lexique: » puis l'entrée).</li>
-        <li>« Garder privé » : visible de vous seul. « Proposer la publication » : visible aussi des modérateurs, jusqu'à sa <b>publication par l'un d'eux</b> ;
-          en cas de refus, le motif s'affiche et vous pouvez la corriger. « Signaler un lien mort » prévient les modérateurs.</li>
-      </ul>`],
-    ] },
-    { id: 'temoignages', icone: '💬', titre: 'Témoignages', sous: [
-      ['Lire et témoigner', `<ul>
-        <li>La page <a href="#/temoignages">Témoignages</a> (onglet <b>Biblio</b>) réunit des parcours personnels, lisibles par tous, les plus récents d'abord.</li>
-        <li><b>Témoigner</b> : connectez-vous (courriel vérifié), puis « + Témoigner ». Le témoignage est publié tout de suite ;
-          une ligne vide sépare les paragraphes.</li>
-      </ul>`],
-      ['Anonymat et retrait', `<ul>
-        <li><b>Masquer mon nom (publier en Anonyme)</b> : la page affiche « Anonyme » ; ni votre nom ni votre compte n'y
-          figurent. Vous restez l'auteur : vous pouvez le modifier, et cocher ou décocher la case plus tard
-          (chaque modification est gardée dans l'historique).</li>
-        <li><b>Retirer mon témoignage</b> : il disparaît du site avec son historique ; c'est définitif. Un témoignage masqué par un
-          modérateur ne peut plus être retiré par son auteur. Les modérateurs peuvent masquer ; l'administrateur peut supprimer.</li>
-      </ul>`],
-    ] },
-    { id: 'contact', icone: '✉️', titre: 'Contact', sous: [
-      ['La messagerie d\'Alfamous', `<ul>
-        <li>La page <a href="#/contact">Contact</a> (onglet <b>?</b>) est une boîte de messages propre au projet : on y écrit, on y répond, et
-          les réponses vous attendent ici. <b>Aucun courriel n'est envoyé</b> (ni notification, ni infolettre).</li>
-        <li><b>« + Ajouter un message »</b> (connecté, courriel vérifié) : « De » (votre nom, ou Anonyme), « À » (tous les
-          visiteurs, membres connectés, modérateurs, administrateurs), objet et texte ; « Enregistrer le brouillon » ou
-          « Envoyer ». Un message anonyme s'adresse à tous les visiteurs ; seul l'administrateur voit son auteur.</li>
-      </ul>`],
-      ['Lire, répondre, signaler', `<ul>
-        <li>Onglets : <b>Non lus</b> (un message redevient non lu à chaque nouvelle réponse, jusqu'à ce que vous l'ouvriez),
-          Réception, Envois (vos messages et brouillons), Répondus, Tous. Le nombre de non lus s'affiche sur l'onglet <b>?</b> du menu, et sur Contact.</li>
-        <li>Modifier ou supprimer son message tant que personne n'a répondu ; sa réponse, tant qu'elle est la dernière du fil.
-          « Signaler » prévient les modérateurs (onglet Signalés), qui peuvent masquer ; l'administrateur peut supprimer.</li>
-        <li>Pour écrire par courriel, hors de l'application : <a href="mailto:${COURRIEL_CONTACT}">${COURRIEL_CONTACT}</a>.</li>
-      </ul>`],
-    ] },
-    { id: 'compte', icone: '👤', titre: 'Mon compte, profil et mentions', sous: [
-      ['Profil public « Qui suis-je »', `<ul>
-        <li>Chaque membre a une page lisible par tous, visiteurs compris : son nom, sa date d'inscription, la présentation écrite par
-          le membre et ses contributions publiques. On l'ouvre en cliquant une mention <b>@Nom</b> ou la signature d'un contenu.
-          Le courriel et le mot de passe n'y figurent jamais.</li>
-      </ul>`],
-      ['Mon compte', `<ul>
-        <li>Bouton <b>👤</b> en haut à droite (à la place de « Se connecter » une fois connecté) : votre nom et votre statut ; <b>Mon compte</b> pour changer votre nom
-          affiché, votre courriel ou votre mot de passe (visibles de vous seul) ; <b>Qui suis-je</b>, votre profil public, pour écrire
-          votre présentation ; <b>Se déconnecter</b>. Un « ! » sur le bouton : nom à choisir ou courriel à vérifier.</li>
-        <li><b>Nom affiché</b> : unique parmi les membres, un changement tous les 30 jours. Vos contenus déjà publiés gardent l'ancien nom.</li>
-        <li><b>Courriel</b> : un lien est envoyé à la nouvelle adresse ; le changement n'a lieu qu'après le clic, puis vous vous
-          reconnectez. <b>Mot de passe</b> : l'actuel est demandé.</li>
-        <li><b>Supprimer mon compte</b> : définitif. Ce qui est privé est effacé ; ce que vous avez publié reste, signé de votre
-          nom, ou s'efface aussi si vous le choisissez. Téléchargez d'abord ce que vous voulez garder. Votre nom vous reste réservé :
-          recréez un compte avec le même courriel, vérifiez-le, puis reprenez-le dans Mon compte ; vos contenus vous reviennent.</li>
-      </ul>`],
-      ['Mentions', `<ul>
-        <li>Dans un commentaire, une note, une réponse, un message ou un témoignage, tapez <b>@</b> puis le début d'un nom ; choisissez
-          dans la liste (↑ ↓, Entrée ou Tab ; Échap pour fermer). La mention devient un lien vers le profil, et la personne est
-          prévenue (cloche 🔔). Dix mentions au plus par texte.</li>
-      </ul>`],
-      ['Notifications', `<ul>
-        <li>La <b>cloche 🔔</b>, en haut à droite, montre le nombre de notifications non lues ; elle ouvre la page Notifications
-          (aussi dans Moi). On y est prévenu d'une mention, d'une réponse à son fil ou à son message, d'un commentaire sur son
-          article ou sa racine, et, si on le veut, d'une nouvelle interprétation. Un clic ouvre le contenu et marque la
-          notification comme lue ; « Tout marquer comme lu » vide la cloche. Les notifications de plus de 30 jours s'effacent.</li>
-        <li><b>Réglages</b> (Mon compte › Notifications) : choisir les types voulus ou tout couper, et activer les notifications
-          <b>sur cet appareil</b>, même application fermée. Sur iPhone et iPad (iOS 16.4 ou plus récent), il faut d'abord
-          installer l'application sur l'écran d'accueil (Partager › Sur l'écran d'accueil) et l'ouvrir de là.</li>
-        <li>Un message privé ne montre jamais son texte dans la notification de l'appareil.</li>
-      </ul>`],
-    ] },
-    { id: 'outils', icone: '⌨️', titre: 'Outils communs : clavier, aides, filtres', sous: [
-      ['Clavier arabe', `<ul>
-        <li>L'icône de clavier, collée à chaque champ de saisie, ouvre un <b>clavier arabe</b> compact ; le clavier du téléphone est
-          alors masqué. Dans une fenêtre, le clavier se place devant elle.</li>
-        <li>Barre du haut : faites-la <b>glisser</b> pour déplacer le clavier (sa place est gardée) ; <b>↶</b> annule,
-          <b>↷</b> rétablit, <b>🗑</b> efface tout le champ (↶ le remet) ; l'icône suivante l'<b>ancre</b> en bas de l'écran ou le rend flottant ; <b>×</b> ferme le clavier arabe et rend le clavier habituel.</li>
-        <li>Rangée du bas : <b>123</b> chiffres et symboles ; <b>◌َ</b> voyelles et ponctuation arabe
-          (le même bouton, devenu <b>أبج</b>, revient aux lettres) ; <b>:</b> et <b>@</b> sont
-          toujours là (verset, mention d'un membre) ; <b>+</b> sépare des termes de recherche ;
-          <b>⌫</b> efface ; <b>↵</b> lance la recherche (ou passe à la ligne dans un texte).</li>
-        <li><b>Déplacer le curseur</b> : glissez le doigt sur la <b>barre d'espace</b> (gauche, droite, haut, bas), ou touchez les
-          flèches <b>← ↑ ↓ →</b> (maintenir pour répéter).</li>
-        <li>Les <b>chiffres arabes</b> (٠١٢…) tapés ou collés deviennent 0-9 : les renvois et la recherche les reconnaissent.</li>
-        <li><b>abc</b> passe au <b>clavier latin</b> (translittération ; <b>أبج</b> revient à l'arabe). <b>⇧</b> : majuscule pour la
-          lettre suivante ; deux appuis rapprochés (<b>⇪</b>) : majuscules verrouillées. Chaque touche
-          rappelle en petit la lettre arabe qu'elle donne ; sous les touches : th ث, dh ذ, kh خ, ch ش, gh غ, hh ه, ss ص,
-          ddh ض, tt ط, zz ظ. Autres formes : e ع, ç ص, à أ, â آ, ã ٱ, i إ, ô ؤ, î ئ, ā ى, ẗ ة, ʾ ء, # shadda.</li>
-        <li>Le clavier <b>suit la langue du mot où se trouve le curseur</b>. <b>Conversion</b> (<b>ع→a</b> ou <b>a→ع</b>) : sur la
-          sélection, sinon sur le seul mot où se trouve le curseur, jamais sur tout le champ.</li>
-      </ul>`],
-      ['Écrire (barre des textes)', `<ul>
-        <li>Partout où vous écrivez une contribution (commentaire, réponse, interprétation du Lexique ou des Versets, témoignage,
-          Biblio, message, présentation), la même barre se place au-dessus du texte : <b>↶</b> annuler et <b>↷</b> rétablir
-          (Ctrl+Z et Ctrl+Y ; ⌘Z et ⇧⌘Z sur Mac et iPhone avec clavier), <b>@</b> mentionner un membre (il est prévenu),
-          <b>+ Verset</b> insérer une référence (2:255 ou 2:255-257), <b>🗑</b> tout effacer (↶ remet le texte), <b>📋</b> copier.</li>
-        <li><b>Chaque ligne prend le sens de sa première lettre</b> : arabe à droite, français à gauche, même dans un seul texte ;
-          une ligne qui mêle les deux suit sa première lettre. Même règle dans les Notes et les Articles.</li>
-        <li>Les renvois 3:14, r:3.14, r:رحم, p50, m:… deviennent des liens à l'affichage. ⌨ ouvre le clavier arabe, 💡 l'aide du champ.</li>
-      </ul>`],
-      ['Aides des champs et filtres', `<ul>
-        <li>L'<b>ampoule</b> d'un champ et le <b>?</b> du champ de recherche ouvrent une courte aide (exemples, renvois, règles) ; elle
-          s'affiche devant tout, fenêtres comprises. Au bout de chaque filtre, <b>12 / 357</b> : éléments affichés / total.</li>
-        <li><b>Filtres des listes</b> : le terme tapé est <mark class="surligne-filtre">surligné</mark> (sans tenir compte des majuscules,
-          des accents ni des voyelles arabes) ; l'élément ouvert depuis une liste filtrée le surligne aussi, et le filtre est gardé au retour.</li>
-      </ul>`],
-    ] },
-  ];
+// Aide (#/aide) : textes dans aide-textes.js (une rubrique par entrée du menu, dans son ordre ; tutoiement, 11 déc. 2026).
+// Méthode de Tafsir (#/tafsir/methode) : méthode, « Je veux… » et FAQ, textes validés par l'auteur le 11 déc. 2026.
+// Les liens de sommaire (data-aide-vers) font défiler sans changer d'adresse.
+function lierSommaire() {
+  contenu.querySelectorAll('[data-aide-vers]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const cible = a.dataset.aideVers === 'haut' ? contenu.querySelector('.aide-sommaire') : contenu.querySelector(`#aide-${a.dataset.aideVers}`);
+    cible?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }));
 }
-
-// Méthode de Tafsir (#/tafsir/methode, 11 déc. 2026) : texte provisoire, composé de phrases déjà écrites dans À propos et l'Aide ;
-// le texte définitif vient de claude.ai (boîte de dépôt).
 function vueMethode() {
   document.title = 'Méthode — Tafsir — Alfamous';
-  contenu.innerHTML = `<div class="titre"><h1>Méthode de Tafsir</h1></div>
-    <div class="bloc corps-art">
-      <p><b>Le sens d'un mot se cherche dans ses occurrences, pas dans ce qu'on en a dit.</b></p>
-      <ol>
-        <li><b>Chercher</b> : lancez une <a href="#/">recherche</a> par racine et suivez le mot dans toutes ses occurrences.</li>
-        <li><b>Comprendre</b> : lisez chaque verset mot à mot ; comparez, doutez, vérifiez avant de conclure.</li>
-        <li><b>Rapprocher</b> : la fiche d'une racine du <a href="#/lexique">Lexique</a> montre ses racines proches. Elles sont rapprochées par les
-          lettres, pas par le sens : à vérifier dans les versets.</li>
-        <li><b>Écrire</b> : proposez votre interprétation d'un mot (<a href="#/lexique">Lexique</a>) ou d'un verset
-          (<a href="#/tafsir/versets">Versets</a>), en la signant. Pas encore d'avis ? Laissez l'entrée « à étudier ».</li>
-        <li><b>Corriger</b> : modifiez-la quand vous voulez ; les versions précédentes restent dans l'historique.</li>
-      </ol></div>`;
+  contenu.innerHTML = `<div class="titre"><h1>Méthode de Tafsir</h1></div>${methodeHtml()}`;
+  lierSommaire();
 }
 
 // « Enregistrer ma voix » (#/voix), page du bandeau d'iqraʾ : la fenêtre d'enregistrement s'ouvre d'elle-même pour un
@@ -888,19 +571,17 @@ function vueVoix() {
 }
 
 function vueAide() {
-  const rubriques = rubriquesAide();
-  contenu.innerHTML = `<div class="titre"><h1>Aide</h1><span class="resume">une rubrique par onglet · <a href="#/apropos">À propos d'Alfamous</a></span></div>
+  const rubriques = rubriquesAide({ courriel: COURRIEL_CONTACT });
+  const profil = session.utilisateur ? `#/profil/${encodeURIComponent(session.utilisateur.uid)}` : '#/moi';
+  contenu.innerHTML = `<div class="titre"><h1>Aide</h1><span class="resume">une rubrique par entrée du menu · <a href="#/tafsir/methode">Méthode et questions fréquentes</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
+    <section class="carte-cadre" aria-labelledby="carte-titre"><h2 id="carte-titre" class="carte-titre">Carte du menu</h2>${carteMenuHtml(profil)}</section>
     <nav class="aide-sommaire" aria-label="Sommaire de l'aide">${rubriques.map((r) => `<div><a href="#/aide" data-aide-vers="${r.id}"><span aria-hidden="true">${r.icone}</span> ${r.titre}</a>
       <span class="aide-sous">${r.sous.map(([t], k) => `<a href="#/aide" data-aide-vers="${r.id}-${k}">${t}</a>`).join(' · ')}</span></div>`).join('')}</nav>
     <div class="aide-page">${rubriques.map((r) => `<section class="aide-rubrique" id="aide-${r.id}">
       <h2><span aria-hidden="true">${r.icone}</span> ${r.titre}</h2>
       ${r.sous.map(([t, html], k) => `<h3 id="aide-${r.id}-${k}">${t}</h3>${html}`).join('')}
       <p class="aide-haut"><a href="#/aide" data-aide-vers="haut">↑ Sommaire</a></p></section>`).join('')}</div>`;
-  contenu.querySelectorAll('[data-aide-vers]').forEach((a) => a.addEventListener('click', (e) => {
-    e.preventDefault();
-    const cible = a.dataset.aideVers === 'haut' ? contenu.querySelector('.aide-sommaire') : contenu.querySelector(`#aide-${a.dataset.aideVers}`);
-    cible?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }));
+  lierSommaire();
 }
 
 // ---------- À propos (#/apropos) ----------

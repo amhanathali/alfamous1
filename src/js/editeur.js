@@ -8,7 +8,7 @@ import { inserer } from './clavier.js';
 import { sourates } from './donnees.js';
 import { creerHistorique, raccourci, lireReference, avecEspaces } from './historique-saisie.js';
 
-// Champs qui reçoivent l'éditeur commun (les motifs de modération, le dossier pour Claude, le tableau du clavier
+// Champs qui reçoivent l'éditeur commun (les motifs de modération, le Dossier pour IA, le tableau du clavier
 // parlant gardent leur barre Copier / Effacer : champs.js).
 export const CHAMPS_SIMPLES = 'textarea[name="texte"], textarea[name="resume"], textarea[name="utilite"]';
 
