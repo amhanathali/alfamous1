@@ -4,7 +4,7 @@ export const titre = 'Les plus consultés : une rubrique à la fois';
 export default async function (n) {
   const { evaluer, attendre, capture, pause, verifier, aller, clic, cmd, texte } = n;
   // Consultations : un verset, une ressource vidéo, un article.
-  for (const [h, sel] of [['#/q/2%3A255', '.verset, [data-ref]'], ['#/biblio/essai-bib-2', '.bib-fiche'], ['#/article/essai-le-mot-ahad', '.art-page']]) {
+  for (const [h, sel] of [['#/q/2%3A255', '.verset, [data-ref]'], ['#/biblio/essai-bib-2', '.bib-fiche'], ['#/article/essai-le-mot-ahad', '.art-page'], ['#/sons', '#contenu h1']]) {
     await aller(h);
     await attendre(`document.querySelector('${sel}')`, 15000);
     await pause(1500);
@@ -19,6 +19,8 @@ export default async function (n) {
   await clic('[data-palmares="video"]');
   verifier('Vidéo', /Lire le Coran par le Coran/.test(await texte('#palmares ol')) && !/2:255/.test(await texte('#palmares')), await texte('#palmares'));
   await capture('p2-video');
+  await clic('[data-palmares="iqra"]');
+  verifier('Iqraʾ : page Sons comptée, avec son lien', await evaluer("return !!document.querySelector('#palmares ol a[href=\"#/sons\"]');"), await texte('#palmares'));
   await clic('[data-palmares="articles"]');
   verifier('Articles', /aḥad/.test(await texte('#palmares ol')));
   await clic('[data-palmares="audio"]');

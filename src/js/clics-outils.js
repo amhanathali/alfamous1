@@ -27,11 +27,21 @@ const MESURE = {
   temoignage: ['lecture', 'lectures'],
   biblio: ['consultation', 'consultations'],
   commentaire: ['lecture', 'lectures'],
+  iqra: ['visite', 'visites'],
 };
 export function libelleCompteur(cle, n) {
   const [un, plusieurs] = MESURE[typeDeCle(cle)] || ['clic', 'clics'];
   return `${nombreComplet(n)} ${n > 1 ? plusieurs : un}`;
 }
+// Pages d'Iqraʾ : clé de compteur d'une adresse (null ailleurs), et page d'une clé (palmarès).
+export const PAGES_IQRA = {
+  lire: { href: '#/apprendre', nom: 'Lire', re: /^#\/apprendre(\/|$|\?)/ },
+  sons: { href: '#/sons', nom: 'Sons', re: /^#\/sons(\/(?!clavier$|voix$)|$)/ }, // anciennes adresses du clavier et de la voix : renvois
+  clavier: { href: '#/clavier', nom: 'Clavier parlant', re: /^#\/clavier$/ },
+  voix: { href: '#/voix', nom: 'Enregistrer ma voix', re: /^#\/voix$/ },
+};
+export const cleIqra = (hash) => { const k = Object.keys(PAGES_IQRA).find((x) => PAGES_IQRA[x].re.test(hash)); return k ? `iqra:${k}` : null; };
+
 export const typeDeCle = (cle) => String(cle).split(':')[0];
 
 // Clé d'une recherche de mots ou de racines (résultat de analyserRequete) : la requête canonique, qui redonne

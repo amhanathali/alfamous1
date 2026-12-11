@@ -51,7 +51,7 @@ import { initFileAttente } from './file-attente.js';
 import { messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
-import { cleRecherche, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
+import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 import { initSite } from './site.js';
 
@@ -514,7 +514,7 @@ async function afficherPalmares(zone) {
     ['temoignages', 'Témoignages', titrees(p?.temoignages, 'temoignage')],
     ['articles', 'Articles', [...titrees(p?.articles, 'article'), ...biblio('article')].sort((a, b) => b.n - a.n).slice(0, 10)],
     ['livres', 'Livres', biblio('livre')], ['audio', 'Audio', biblio('audio')], ['video', 'Vidéo', biblio('video')], ['sites', 'Sites', biblio('site')],
-    ['iqra', 'Iqraʾ', []],
+    ['iqra', 'Iqraʾ', lignes((p?.iqra || []).filter((x) => PAGES_IQRA[x.cle.slice(5)]), (x) => { const g = PAGES_IQRA[x.cle.slice(5)]; return { href: g.href, texte: g.nom }; })],
   ];
   const dessiner = () => {
     const r = rubriques.find(([k]) => k === rubriquePalmares);
@@ -1259,6 +1259,7 @@ async function router() {
     try { await routeProfil(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
+  compter(cleIqra(location.hash)); // pages d'Iqraʾ : une visite par session et par page
   // Apprendre (#/apprendre, #/apprendre/<n>) : onglet pour un large public, enfants compris
   if (/^#\/apprendre(\/|$|\?)/.test(location.hash)) {
     $('#requete').value = ''; $('#effacer').hidden = true;

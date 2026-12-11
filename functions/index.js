@@ -223,7 +223,7 @@ export const palmares = onCall(enveloppe(async () => {
   const db = getFirestore();
   const haut = (type, n) => db.collection('compteurs').where('type', '==', type).orderBy('n', 'desc').limit(n).get()
     .then((s) => s.docs.map((d) => d.data()));
-  const [versets, recherches, articles, fils, lexique, temoignages, biblio] = await Promise.all([haut('verset', 10), haut('recherche', 30), haut('article', 20), haut('fil', 20), haut('lexique', 15), haut('temoignage', 20), haut('biblio', 100)]);
+  const [versets, recherches, articles, fils, lexique, temoignages, biblio, iqra] = await Promise.all([haut('verset', 10), haut('recherche', 30), haut('article', 20), haut('fil', 20), haut('lexique', 15), haut('temoignage', 20), haut('biblio', 100), haut('iqra', 4)]);
   const titres = async (liste, collection, garder, titre, max = 10) => {
     if (!liste.length) return [];
     const snaps = await db.getAll(...liste.map((x) => db.doc(`${collection}/${x.cle.split(':')[1]}`)));
@@ -233,6 +233,7 @@ export const palmares = onCall(enveloppe(async () => {
   };
   return {
     versets: versets.map((x) => ({ cle: x.cle, n: x.n })),
+    iqra: iqra.map((x) => ({ cle: x.cle, n: x.n })),
     recherches: recherches.filter((x) => x.n >= SEUIL_RECHERCHE_PALMARES && recherchePubliable(x.cle.slice(10)))
       .slice(0, 10).map((x) => ({ cle: x.cle, n: x.n })),
     articles: await titres(articles, 'articles', (d) => d.statut === 'publie', (d) => d.titre || 'Sans titre'),
