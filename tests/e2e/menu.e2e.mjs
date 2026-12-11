@@ -13,8 +13,8 @@ export default async function (n) {
   await aller('#/');
   await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
   await pause(300);
-  const onglets = await evaluer("return [...document.querySelectorAll('#menu a')].map((a) => a.textContent.trim() || a.getAttribute('aria-label')).join(' | ');");
-  verifier('menu : Loupe · Tafsir · Notes · Biblio · ?', onglets === 'Recherche | Tafsir | Notes | Biblio | ?', onglets);
+  const onglets = await evaluer("return [...document.querySelectorAll('#menu a')].map((a) => a.querySelector('.onglet-txt').textContent.trim()).join(' | ');");
+  verifier('menu : Recherche · Tafsir · Notes · Biblio · Aide, chacun avec son icône', onglets === 'Recherche | Tafsir | Notes | Biblio | Aide' && await evaluer("return [...document.querySelectorAll('#menu a')].every((a) => a.querySelector('.onglet-ic svg'));"), onglets);
   verifier('loupe : Recherche principale et Recherche par sourate', (await sous()) === '*Recherche principale | Recherche par sourate', await sous());
   let e = JSON.parse(await etat());
   verifier('420 px : tout le menu visible, sans flèches', !e.d && !e.g && e.w <= e.cw + 2
@@ -114,9 +114,10 @@ export default async function (n) {
   await pause(300);
   verifier('375 px : bandeau de Tafsir sur une ligne (Méthode en icône)', await evaluer("const t = [...document.querySelectorAll('#sous-menu a')].map((a) => a.getBoundingClientRect().top + a.getBoundingClientRect().height / 2); return Math.max(...t) - Math.min(...t) < 6 && getComputedStyle(document.querySelector('#sous-menu .sm-texte')).display === 'none';"));
   await capture('menu4b-tafsir-375');
-  // Marge pour la pastille des non lus (« 99 ») : somme des largeurs naturelles + espaces < largeur.
-  const marge = await evaluer("const m = document.querySelector('#menu'); const as = [...m.querySelectorAll('a')]; return Math.round(m.clientWidth - as.reduce((t, a) => t + a.scrollWidth, 0) - 3 * (as.length - 1));");
-  verifier("375 px : marge d'au moins 30 px (pastille des non lus)", marge >= 30, `${marge} px`);
+  // Aucun nom d'onglet coupé ; l'onglet ouvert se détache (fond de la page, trait d'accent en haut).
+  const coupes = await evaluer("return [...document.querySelectorAll('#menu .onglet-txt')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent).join(', ');");
+  verifier('375 px : aucun nom d\'onglet coupé', !coupes, coupes);
+  verifier('onglet ouvert : trait d\'accent en haut', await evaluer("return /inset/.test(getComputedStyle(document.querySelector('#menu a.actif')).boxShadow);"));
 
   await cmd('Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, deviceScaleFactor: 1, mobile: false });
   await aller('#/');

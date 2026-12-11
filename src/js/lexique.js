@@ -8,6 +8,7 @@
 import * as D from './donnees.js';
 import { firebase, avecDelai, avecRelance } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
+import { boutonPartager } from './partage.js';
 import { session } from './compte.js';
 import { echapper, messageErreur, dateCourte, TEXTE_MAX } from './commentaires-format.js';
 import { ajouterLimite } from './limite.js';
@@ -428,7 +429,7 @@ async function vueEntree(contenu, cleBrute, q = '') {
     <section class="entree-tete">
       <div class="entree-haut">
         <div class="lex-titre">${titre}<p class="aide lex-cle-etat" data-cle-etat role="status"></p></div>
-        <button type="button" class="btn" data-lex="copier-lien"${cle ? '' : ' hidden'}>Copier le lien</button>
+        <span class="entree-actions"><button type="button" class="btn" data-lex="copier-lien"${cle ? '' : ' hidden'}>Copier le lien</button>${!saisir && cle ? boutonPartager({ titre: `${cle} — Lexique Alfamous`, cible: lienEntree(cle) }) : ''}</span>
       </div>
       <div class="lex-tete"></div>
       <p class="rappel">Le sens d'un mot se déduit de ses occurrences dans le Coran ; les interprétations ci-dessous sont celles des membres.</p>

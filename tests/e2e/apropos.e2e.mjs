@@ -7,7 +7,7 @@ export default async function (n) {
 
   await aller('#/');
   await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
-  verifier('menu : onglet « ? » (Aide, À propos) en dernier', await evaluer("return [...document.querySelectorAll('#menu a')].at(-1).dataset.groupe === 'aide';"));
+  verifier('menu : onglet Aide (À propos, Aide, Contact) en dernier', await evaluer("return [...document.querySelectorAll('#menu a')].at(-1).dataset.groupe === 'aide';"));
   verifier('pied de page sans tanzil.net', !(await evaluer("return document.querySelector('footer.pied').innerText.includes('tanzil');")), (await texte('footer.pied')).replace(/\s+/g, ' ').trim());
   await clic('#menu a[data-groupe="aide"]');
   await attendre("document.querySelector('#sous-menu a[href=\"#/apropos\"]')", 10000);

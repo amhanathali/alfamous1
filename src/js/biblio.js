@@ -11,6 +11,7 @@
 import { avis } from './avis.js';
 import { firebase, avecDelai, stockage } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
+import { boutonPartager } from './partage.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
@@ -209,7 +210,7 @@ async function vueFiche(contenu, id, q = '') {
   }[r.statut];
   contenu.innerHTML = `
     <article class="art-page bib-fiche">
-      <div class="art-meta">${puceType(r.type)}${puceStatut(r)}${r.statut === 'publiee' ? compteurHtml(`biblio:${r.id}`) : ''}</div>
+      <div class="art-meta">${puceType(r.type)}${puceStatut(r)}${r.statut === 'publiee' ? `${compteurHtml(`biblio:${r.id}`)}${boutonPartager({ titre: r.titre, cible: `#/biblio/${r.id}`, classe: 'lien-bouton' })}` : ''}</div>
       <h1 dir="auto">${echapper(r.titre)}</h1>
       <div class="art-meta">${metaRessource(r)}</div>
       ${etat ? `<p class="bib-attente">${etat}</p>` : ''}

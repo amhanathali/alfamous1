@@ -55,6 +55,7 @@ import { compteFiltre } from './aides.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
+import { initPartage, boutonPartagerApp } from './partage.js';
 import { rubriquesAide, methodeHtml, carteMenuHtml } from './aide-textes.js';
 import { initSite } from './site.js';
 
@@ -625,6 +626,7 @@ function vueAPropos() {
         <li>enregistrer votre voix dans la banque des <a href="#/sons">sons</a> ;</li>
         <li>témoigner de ce que cette lecture a changé pour vous (<a href="#/temoignages">Témoignages</a>).</li></ul>
       <p><b>Chaque recherche partagée est un acte de chokr : la vérité reçue, rendue visible.</b></p>
+      <p class="apropos-partager">${boutonPartagerApp({ classe: 'btn principal' })}</p>
       <h2>Installer et lire sans réseau</h2>
       <p>Alfamous s'installe comme une application, avec son icône sur l'écran d'accueil d'un téléphone, d'une tablette ou
         d'un ordinateur. Le <b>Coran</b> (texte, mot à mot, racines, recherche) et <b>iqraʾ</b> marchent alors <b>sans connexion</b> :
@@ -1153,6 +1155,7 @@ definirRenduVerset(async (s, v) => {
 initNavigation();
 initHorsLigne();
 initInstallation();
+initPartage();
 initGardeCommunaute(); // articles et témoignages gardés : mis à jour au retour du réseau (robustesse, 7 déc. 2026)
 initFileAttente(); // Notes et commentaires écrits sans réseau : compteur ⏳, envoi au retour, refus gardés
 initCommentaires();
