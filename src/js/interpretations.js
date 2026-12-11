@@ -126,7 +126,7 @@ async function blocChoisie(cle, liste, erreur) {
     let texte = '';
     try { texte = (await sources.texteTanzil(t.id)).get(cle) || ''; } catch { /* indisponible */ }
     return `<div class="interp-item tanzil"><div class="com-meta"><b>${echapper(t.nom)}</b> <span class="discret">(${echapper(t.langue)}) · ${MENTION_TANZIL}</span></div>
-      <p class="com-texte">${texte ? echapper(texte) : '<span class="placeholder">Texte indisponible.</span>'}</p></div>`;
+      <p class="com-texte" dir="auto">${texte ? echapper(texte) : '<span class="placeholder">Texte indisponible.</span>'}</p></div>`;
   }
   if (erreur) return '';
   if (src.uid === uid) return liste.some((c) => c.auteurUid === uid) ? '<p class="aide">La vôtre : ci-dessous.</p>' : '';

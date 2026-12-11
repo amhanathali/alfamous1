@@ -5,6 +5,11 @@
 - Accueil : une rubrique à la fois (Versets, Recherches, Lexique et toutes les pages de la Biblio, même vides) ; la toucher de
   nouveau la replie. Les quatre pages d'Iqraʾ ont un compteur de visites. La fonction `palmares` donne aussi les témoignages et les ressources de la Biblio.
 
+### Ajouté — Mes traductions ; menu Biblio (même branche, 11 déc. 2026)
+- Tafsir › Mes données › **Mes traductions** : trois traductions de Tanzil au plus, parmi seize, remplissent le menu de l'en-tête
+  (choix gardé sur l'appareil, visiteurs compris). Biblio › Sites : fiche Tanzil (`npm run donnees:biblio`).
+- Biblio : le type (Livres, Audio…) reste marqué dans le menu en proposant, créant, lisant ou modifiant une ressource.
+
 ### Modifié — menu réorganisé autour de la recherche (branche `interface/menu-recherche`, 11 déc. 2026)
 - Menu : loupe (Recherche principale, Recherche par sourate), Tafsir (Lexique, Versets, Mes données, Méthode), Notes, Biblio
   (Forum, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) et ? (À propos, Aide, Contact). Les adresses existantes

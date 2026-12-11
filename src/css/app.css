@@ -1539,3 +1539,9 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 
 /* ---------- Champs de rédaction : une seule hauteur, de --ed-min à --ed-max (src/js/taille-editeur.js) ---------- */
 .ed-taille:not(#_) { min-height: var(--ed-min, 10em); max-height: var(--ed-max, 70vh); overflow-y: auto; resize: none; }
+
+/* Mes données › Mes traductions (11 déc. 2026) */
+.trad-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 16px; }
+.trad-choix label { display: flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }
+.trad-choix label:has(:disabled) { opacity: .55; cursor: default; }
+.trad-choix small { opacity: .8; }

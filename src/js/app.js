@@ -18,6 +18,7 @@ import { routeLexique, initLexique, encadreLexique, clesLexique } from './lexiqu
 import { routeTafsir, definirRenduVerset } from './tafsir.js';
 import { vueDonnees } from './mes-donnees.js';
 import { estMesDonnees } from './interpretations-outils.js';
+import { reglerTraductions, mesTraductions } from './traductions.js';
 import { routeSons, initSons } from './sons.js';
 import { vueClavierParlant } from './clavier-parlant.js';
 import { fenetreSerie } from './serie-voix.js';
@@ -1396,10 +1397,10 @@ let membres = [];
 function remplirMenu() {
   const select = $('#traduction');
   const valeur = preferences.lire('traduction', '');
-  select.innerHTML = optionsMenu(tanzilDispo, membres, session.utilisateur?.uid);
+  select.innerHTML = optionsMenu(mesTraductions(), membres, session.utilisateur?.uid);
   select.value = valeur;
   if (select.value !== valeur) select.value = '';
-  select.closest('label').hidden = !tanzilDispo.length && !membres.length;
+  select.closest('label').hidden = !mesTraductions().length && !membres.length;
   majChoixInterpretations(); // menus jumeaux des sections Interprétations ouvertes
 }
 async function appliquerSource() {
@@ -1415,10 +1416,13 @@ async function appliquerSource() {
   }
 }
 async function initTraductions() {
+  let parDefaut = [];
   try {
-    const [{ traductions }, deployees] = await Promise.all([D.langues(), D.traductionsDisponibles()]);
+    const [{ traductions, parDefaut: defaut }, deployees] = await Promise.all([D.langues(), D.traductionsDisponibles()]);
     tanzilDispo = traductions.filter((x) => x.actif && deployees.includes(x.id));
+    parDefaut = defaut;
   } catch { tanzilDispo = []; }
+  reglerTraductions(tanzilDispo, parDefaut, preferences.lire('traduction', ''));
   const select = $('#traduction');
   remplirMenu();
   await appliquerSource();
@@ -1434,6 +1438,12 @@ async function initTraductions() {
     if (sourceDe(pref)?.categorie === 'alfamous' && select.value === pref) { await appliquerSource(); redessinerInterpretations(); router(); }
   });
 }
+// Mes traductions (Mes données) : menu de l'en-tête refait ; si la traduction ouverte n'y est plus, retour à « No Comment ».
+document.addEventListener('traductions-choisies', async () => {
+  remplirMenu();
+  if (sourceDe(preferences.lire('traduction', ''))?.categorie === 'tanzil') preferences.ecrire('traduction', $('#traduction').value);
+  await appliquerSource();
+});
 // Une interprétation publiée, modifiée ou masquée : annuaire et texte du membre choisi rechargés.
 document.addEventListener('interpretation-publiee', async (e) => {
   const nouveauMembre = !membres.some((m) => m.uid === e.detail.uid);

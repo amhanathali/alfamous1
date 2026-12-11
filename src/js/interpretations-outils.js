@@ -22,6 +22,14 @@ export function sourceDe(valeur) {
   return { categorie: 'tanzil', id: valeur };
 }
 
+// Traductions Tanzil proposées dans l'en-tête : trois au plus, parmi celles déployées. garde = choix gardé (null : aucun
+// choix fait → celle déjà ouverte dans l'en-tête, puis celles par défaut) ; un choix vide est respecté.
+export const TRADUCTIONS_MAX = 3;
+export function choixTanzil(garde, dispo, parDefaut = [], active = '') {
+  const voulues = Array.isArray(garde) ? garde : [active, ...parDefaut];
+  return [...new Set(voulues)].filter((id) => dispo.includes(id)).slice(0, TRADUCTIONS_MAX);
+}
+
 // Options du menu : « No Comment », puis les groupes Tanzil et Alfamous (membres triés par nom ; vous d'abord).
 // tanzil : [{ id, nom, langue }] ; membres : [{ uid, nom }].
 export function optionsMenu(tanzil, membres, uidMoi = null) {
@@ -130,7 +138,8 @@ export const LISTE_VERSETS = '#/tafsir/versets';
 // Onglet Mes données du groupe Tafsir (10 déc. 2026) : export et import des versets et du lexique (mes-donnees.js).
 export const MES_DONNEES = '#/tafsir/donnees';
 export const MA_RECITATION = '#/tafsir/donnees/recitation'; // la même page, au bloc Ma récitation
-export const estMesDonnees = (hash) => /^#\/tafsir\/donnees(\/recitation)?\/?$/.test(String(hash ?? ''));
+export const MES_TRADUCTIONS = '#/tafsir/donnees/traductions'; // … et au bloc Mes traductions
+export const estMesDonnees = (hash) => /^#\/tafsir\/donnees(\/(recitation|traductions))?\/?$/.test(String(hash ?? ''));
 export const lienDonnees = () => `<p class="aide lien-donnees"><a href="${MES_DONNEES}">Exporter ou importer mes données</a></p>`;
 
 const ms = (d) => (d?.toMillis ? d.toMillis() : d instanceof Date ? d.getTime() : typeof d === 'number' ? d : 0);

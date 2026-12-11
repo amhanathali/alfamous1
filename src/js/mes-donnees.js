@@ -4,14 +4,16 @@
 // « Annuler » d'un aperçu et « Retour » d'un import terminé émettent « mes-donnees » : la page est redessinée.
 import { session, surChangement } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
-import { estMesDonnees, MA_RECITATION } from './interpretations-outils.js';
+import { estMesDonnees, MA_RECITATION, MES_TRADUCTIONS } from './interpretations-outils.js';
 import { donneesVersets, telecharger, telechargerVersets } from './tafsir.js';
 import { donneesLexique, telechargerLexique } from './lexique.js';
 import { firebase, avecRelance } from './firebase.js';
 import { echapper } from './commentaires-format.js';
 import { AIDE_RECITATION, corpsRecitation, remplirRecitation } from './recitation.js';
+import { AIDE_TRADUCTIONS, corpsTraductions } from './traductions.js';
 
 // Casque : la récitation que l'on écoute.
+const ANCRES = { [MA_RECITATION]: '#donnees-recitation', [MES_TRADUCTIONS]: '#donnees-traductions' };
 const ICONE_LECTEUR = '<svg class="icone-lecteur" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>';
 const ici = () => estMesDonnees(location.hash);
 let jeton = 0;
@@ -50,20 +52,22 @@ export async function vueDonnees(contenu) {
   const peutImporter = !!session.utilisateur && session.niveau >= 1;
   contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>Mes données</h1>${ampouleTitre('Mes données', `Exporter vos
       interprétations dans un fichier texte, et les importer depuis un tel fichier ; elles sont signées de votre nom. Si vous n'en avez
-      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demandez-les à l'auteur. Plus bas, <b>Ma récitation</b> : celle que vous voulez écouter.`)}<span class="resume">export, import et récitation</span></div>
+      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demandez-les à l'auteur. Plus bas, <b>Mes traductions</b> : celles du menu de l'en-tête ; <b>Ma récitation</b> : celle que vous voulez écouter.`)}<span class="resume">export, import, traductions et récitation</span></div>
     ${invitation()}
     ${!session.utilisateur ? '' : GENRES.map((g) => `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-${g.id}"><h2>${g.titre}${ampouleTitre(`${g.titre} : format du fichier`, g.aide)}</h2>
-      <div data-genre="${g.id}"><p class="aide">Chargement…</p></div></div>`).join('') + `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-recitation"><h2><span>${ICONE_LECTEUR}Ma récitation</span>${ampouleTitre('Ma récitation', AIDE_RECITATION)}</h2>${corpsRecitation()}</div>`}</div>`;
-  if (!session.utilisateur) return;
-  const allerRecitation = () => { if (mien === jeton && location.hash === MA_RECITATION) contenu.querySelector('#donnees-recitation')?.scrollIntoView({ block: 'start' }); };
-  remplirRecitation(contenu).then(allerRecitation).catch(() => {});
+      <div data-genre="${g.id}"><p class="aide">Chargement…</p></div></div>`).join('')}
+    <div class="bloc tafsir-bloc donnees-bloc" id="donnees-traductions"><h2><span>Mes traductions</span>${ampouleTitre('Mes traductions', AIDE_TRADUCTIONS)}</h2><div data-traductions>${corpsTraductions()}</div></div>
+    ${!session.utilisateur ? '' : `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-recitation"><h2><span>${ICONE_LECTEUR}Ma récitation</span>${ampouleTitre('Ma récitation', AIDE_RECITATION)}</h2>${corpsRecitation()}</div>`}</div>`;
+  const allerAuBloc = () => { if (mien === jeton && ANCRES[location.hash]) contenu.querySelector(ANCRES[location.hash])?.scrollIntoView({ block: 'start' }); };
+  if (!session.utilisateur) { allerAuBloc(); return; }
+  remplirRecitation(contenu).then(allerAuBloc).catch(() => {});
   await Promise.all(GENRES.map(async (g) => {
     const { exporter, importer } = await g.charger();
     const zone = contenu.querySelector(`[data-genre="${g.id}"]`);
     if (mien !== jeton || !zone) return; // page quittée ou redessinée entre-temps
     zone.innerHTML = `<h3>Exporter</h3>${exporter}${peutImporter ? `<h3>Importer</h3>${importer}` : ''}`;
   }));
-  allerRecitation(); // les blocs du dessus ont pris leur hauteur
+  allerAuBloc(); // les blocs du dessus ont pris leur hauteur
 }
 
 // ---------- Autres contenus (avant de supprimer son compte : compte.js) ----------

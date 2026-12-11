@@ -50,6 +50,18 @@ export default async function (n) {
   await aller('#/biblio/proposer?type=audio');
   verifier('Biblio › proposer : Biblio actif', await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'biblio';"));
 
+  // La page du type reste marquée (11 déc. 2026) : proposer, lire une fiche.
+  verifier('Biblio › proposer un audio : Audio reste marqué', (await sous()).includes('*Audio'), await sous());
+  await aller('#/biblio/nouveau?type=livre');
+  verifier('Biblio › nouveau livre : Livres marqué', (await sous()).includes('*Livres'), await sous());
+  await aller('#/biblio/proposer?type=article');
+  verifier('Biblio › proposer un article : Articles marqué', (await sous()).includes('*Articles'), await sous());
+  await aller('#/biblio/essai-bib-2');
+  await attendre("document.querySelector('.bib-fiche')", 15000);
+  verifier('fiche d\'une vidéo : Vidéo marqué', (await sous()).includes('*Vidéo'), await sous());
+  await aller('#/biblio');
+  verifier('toutes les ressources : aucune page marquée', !(await sous()).includes('*'), await sous());
+
   // Tafsir : Lexique et Versets
   await clic('#menu a[data-groupe="tafsir"]');
   await attendre("location.hash === '#/lexique' && !document.querySelector('#sous-menu').hidden", 10000);

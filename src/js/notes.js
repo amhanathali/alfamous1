@@ -59,7 +59,17 @@ export function pastilleContact(n) {
 // à la recherche principale ; un second bandeau (#sous-menu) montre les pages du groupe, un troisième (#sous-menu-2) celles d'Iqraʾ.
 const ICONE_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
 const ICONE_METHODE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg>';
-const typeBiblio = (type, nom) => ({ href: `#/biblio?type=${type}`, nom, re: new RegExp(`^#/biblio\\?type=${type}$`) });
+// Biblio : la page du type reste marquée en proposant, en créant, en lisant ou en modifiant une ressource de ce type
+// (11 déc. 2026). Le type d'une fiche n'est connu qu'une fois lue : biblio.js l'annonce (« biblio-type »).
+let typeFiche = { chemin: '', type: '' };
+document.addEventListener('biblio-type', (e) => { typeFiche = { chemin: location.hash.split('?')[0], type: e.detail }; menuNotes(); });
+function typeBiblioDe(h) {
+  const [chemin, qs] = h.split('?');
+  if (!/^#\/biblio(\/|$)/.test(chemin)) return '';
+  if (chemin === typeFiche.chemin) return typeFiche.type;
+  return /^#\/biblio(\/(proposer|nouveau))?$/.test(chemin) ? new URLSearchParams(qs || '').get('type') : '';
+}
+const typeBiblio = (type, nom) => ({ href: `#/biblio?type=${type}`, nom, re: { test: (h) => typeBiblioDe(h) === type } });
 const GROUPES = {
   lecture: {
     titre: 'Recherche', aide: 'Recherche', icone: ICONE_LOUPE, fixe: true,
@@ -81,11 +91,11 @@ const GROUPES = {
   notes: null, // place de l'onglet Notes (seul) entre Tafsir et Biblio
   biblio: {
     titre: 'Biblio', aide: "Biblio : forum, témoignages, articles, livres, audio, vidéo, sites et Iqraʾ",
-    re: /^#\/biblio(\/|$|\?)/, // toutes les ressources, une fiche : groupe ouvert, sans page marquée
+    re: /^#\/biblio(\/|$|\?)/, // toutes les ressources, file de validation : groupe ouvert, sans page marquée
     pages: [
       { href: '#/forum', nom: 'Forum', re: /^#\/(forum|fil)(\/|$|\?)/ },
       { href: '#/temoignages', nom: 'Témoignages', re: /^#\/temoignages?(\/|$|\?)/ },
-      { href: '#/articles', nom: 'Articles', re: /^#\/articles?(\/|$|\?)/ },
+      { href: '#/articles', nom: 'Articles', re: { test: (h) => /^#\/articles?(\/|$|\?)/.test(h) || typeBiblioDe(h) === 'article' } },
       typeBiblio('livre', 'Livres'), typeBiblio('audio', 'Audio'), typeBiblio('video', 'Vidéo'), typeBiblio('site', 'Sites'),
       { href: '#/apprendre', nom: '<span class="emoji-sombre" aria-hidden="true">🎓</span> Iqraʾ', re: /^#\/(apprendre(\/|$|\?)|sons(\/|$)|clavier$|voix$)/,
         sous: [
