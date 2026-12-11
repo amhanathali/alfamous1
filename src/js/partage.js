@@ -1,5 +1,5 @@
 // Bouton « Partager » (11 déc. 2026) : articles, témoignages, fils du forum, fiches de la Biblio, entrées du lexique,
-// versets, et l'application elle-même (pied de page, À propos). Seulement pour ce qui est public.
+// versets, la page ouverte (pied de page) et l'application elle-même (À propos). Seulement pour ce qui est public.
 // Sur téléphone (et partout où le navigateur l'offre) : la feuille de partage de l'appareil (navigator.share).
 // Sinon : une fenêtre avec le lien à copier et les services courants (WhatsApp, Facebook, X, Telegram, courriel).
 import { ouvrirFenetre } from './compte.js';
@@ -17,10 +17,14 @@ export function boutonPartager({ titre = '', texte = '', cible = '', libelle = '
 
 export const boutonPartagerApp = (opts = {}) => boutonPartager({ ...PARTAGE_APP, libelle: 'Partager Alfamous', ...opts });
 
+// « @page » (pied de page) : la page ouverte, avec le titre de l'onglet ; l'accueil (#/) : l'application.
 async function partager(b) {
-  const url = adresseComplete(location.origin, b.dataset.partager);
-  const titre = b.dataset.partagerTitre || PARTAGE_APP.titre;
-  const texte = b.dataset.partagerTexte || '';
+  const page = b.dataset.partager === '@page';
+  const accueil = page && /^(#\/?)?$/.test(location.hash);
+  const cible = page ? (accueil ? '' : location.hash) : b.dataset.partager;
+  const url = adresseComplete(location.origin, cible);
+  const titre = page && !accueil ? document.title : (b.dataset.partagerTitre || PARTAGE_APP.titre);
+  const texte = page ? (accueil ? PARTAGE_APP.texte : '') : (b.dataset.partagerTexte || '');
   if (navigator.share) {
     try { await navigator.share({ title: titre, text: texte, url }); return; } catch (e) {
       if (e?.name === 'AbortError') return; // l'utilisateur a refermé la feuille de partage

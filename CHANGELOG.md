@@ -3,7 +3,7 @@
 ## [Non publié]
 ### Ajouté — Partager ; vrais onglets dans l'en-tête (branche `interface/partage-onglets`, 11 déc. 2026)
 - **Partager** : articles publiés (lien vers leur page publique), témoignages, fils du forum, fiches publiques de la Biblio, entrées
-  du lexique, fiches des versets, et l'application elle-même (pied de page et À propos). Feuille de partage de l'appareil quand
+  du lexique, fiches des versets, la page ouverte (« Partager cette page », en bas de chaque page) et l'application elle-même (À propos). Feuille de partage de l'appareil quand
   elle existe (téléphone) ; sinon fenêtre avec le lien à copier, WhatsApp, Facebook, X, Telegram et courriel.
 - **Onglets de l'en-tête** : de vrais onglets à largeur égale, chacun avec une icône et son nom (Recherche, Tafsir, Notes, Biblio,
   Aide ; « ? » devient « Aide ») ; l'onglet ouvert se détache avec un trait d'accent. Sur téléphone, l'icône est au-dessus du nom.

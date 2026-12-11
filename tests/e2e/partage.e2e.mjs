@@ -22,8 +22,14 @@ export default async function (n) {
   await clic('#fenetre [data-fermer]');
   await pause(300);
 
-  // L'application elle-même : pied de page et À propos.
-  verifier('pied de page : Partager Alfamous', await evaluer("return document.querySelector('footer.pied [data-partager]')?.dataset.partager === '';"));
+  // Pied de page : la page ouverte, avec son titre.
+  await clic('footer.pied [data-partager]');
+  await attendre("document.querySelector('#fenetre[open] .partage-lien input')", 5000);
+  const pied = await evaluer("const f = document.querySelector('#fenetre'); return [f.querySelector('.partage-lien input').value, f.querySelector('.aide').textContent];");
+  verifier('pied de page : partage la page ouverte et son titre', pied[0] === `${await evaluer('return location.origin;')}/#/temoignage/essai-tem-1` && /Témoignage signé/.test(pied[1]), pied.join(' · '));
+  await clic('#fenetre [data-fermer]');
+  await pause(300);
+  // L'application elle-même : À propos.
   await aller('#/apropos');
   await attendre("document.querySelector('.apropos [data-partager]')", 15000);
   await evaluer(sansFeuille);
