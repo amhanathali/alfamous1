@@ -7,6 +7,10 @@
   elle existe (téléphone) ; sinon fenêtre avec le lien à copier, WhatsApp, Facebook, X, Telegram et courriel.
 - **Onglets de l'en-tête** : de vrais onglets à largeur égale, chacun avec une icône et son nom (Recherche, Tafsir, Notes, Biblio,
   Aide ; « ? » devient « Aide ») ; l'onglet ouvert se détache avec un trait d'accent. Sur téléphone, l'icône est au-dessus du nom.
+### Modifié — DigneDeFoi devient Blog (branche `donnees/dignedefoi-blog`, 11 déc. 2026)
+- Dans Firestore (articles et leurs versions, brouillons, interprétations, témoignages) : « DigneDeFoi.info » → « blog.alfamous.ca »,
+  puis « DigneDeFoi » → « Blog » (hashtags, mots-clés). Adresses gardées : slug `dignedefoi`, adresse d'origine Blogger, classes CSS.
+- Script `scripts/remplacer-texte.mjs` (relevé en lecture seule ; `--ecrire` sauvegarde chaque document dans `sauvegardes/`, hors Git).
 ### Ajouté — Méthode, FAQ, Aide selon le menu, carte du menu (branche `interface/methode-faq-aide`, 11 déc. 2026)
 - Tafsir › Méthode : texte validé par l'auteur (six étapes), tableau « Je veux… » (marche à suivre pour chaque besoin) et
   questions fréquentes repliables. Textes rédigés sur claude.ai (boîte de dépôt Notion), au tutoiement.
