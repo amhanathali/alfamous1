@@ -103,7 +103,7 @@ const comparable = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ًͯ-ٟ�
 
 // Le chapeau (résumé) est-il utile en tête de l'article ? Non quand le texte commence déjà par lui : résumés importés de
 // Blogger faits des premiers mots du texte (« … » final ignoré). Le résumé reste pour la liste, la description et
-// Open Graph des pages publiques et le Dossier pour Claude.
+// Open Graph des pages publiques et le Dossier pour IA.
 export function chapeauUtile(resume, corpsHtml) {
   const r = comparable(String(resume ?? '').replace(/(…|\.\.\.)\s*$/, ''));
   if (!r) return false;

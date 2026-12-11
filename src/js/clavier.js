@@ -52,7 +52,7 @@ const TYPES_TEXTE = ['text', 'search'];
 const editable = (el) => el.isContentEditable || el.getAttribute?.('contenteditable') === 'true';
 
 // Champs qui reçoivent l'icône : tous les champs texte (pas courriel, mot de passe, nombre…), les zones de texte
-// éditables et l'éditeur d'article. Exclus : lecteur audio (références seulement), code HTML et dossier pour Claude
+// éditables et l'éditeur d'article. Exclus : lecteur audio (références seulement), code HTML et Dossier pour IA
 // (spellcheck="false" sur une zone de texte), data-sans-clavier.
 export function accepteClavier(el) {
   if (!el?.closest || el.closest('.lecteur, .clavier-ar') || el.hasAttribute('data-sans-clavier')) return false;

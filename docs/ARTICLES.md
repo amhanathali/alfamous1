@@ -21,7 +21,7 @@ Constats de départ (vérifiés le 24 nov.) :
 | --- | --- | --- |
 | Liste des articles (comme Lecture liste les sourates) : filtres par famille et par libellé, recherche dans les titres et résumés, tri par date | `#/articles` | tous |
 | Lecture d'un article : titre, famille, libellés, date, auteur, texte, versets cités, sources, commentaires, discussions du forum liées | `#/article/<slug>` | tous (publié) |
-| Éditeur : texte + panneau « Contexte » ; brouillon, aperçu, publication, historique, « Dossier pour Claude » | `#/article/<id>/modifier`, `#/articles/nouveau` | rédacteurs (niveau ≥ 2) |
+| Éditeur : texte + panneau « Contexte » ; brouillon, aperçu, publication, historique, « Dossier pour IA » | `#/article/<id>/modifier`, `#/articles/nouveau` | rédacteurs (niveau ≥ 2) |
 | Encadré « Articles » sous un verset cité et dans la fiche du lexique | (lecture, résultats, `#/lexique/<clé>`) | tous |
 | Page publique indexable, une par article, générée au déploiement | `/articles/<slug>/` | tous, moteurs de recherche |
 
@@ -74,7 +74,7 @@ le document public (et crée une version) dans un seul lot. Lisible et modifiabl
 | Discussions du forum | identifiants de fils (`notes` publiées) | Fil → « Ajouter au contexte » ; un fil peut être lié à l'article (`lien.type = 'article'`) |
 
 Éléments ajoutés (choisis par Claude le 24 nov., à la demande de l'auteur : ceux qui servent à écrire juste et à
-préparer le « Dossier pour Claude ») :
+préparer le « Dossier pour IA ») :
 - **Vérification** : points classés *fait / déduction / hypothèse*, « vérifié » coché ou non (méthode de l'auteur) ;
   les points non vérifiés sont rappelés à la publication, sans bloquer ; ils passent dans le dossier ;
 - **Définition proposée pour le lexique** : clé + texte, statut « à valider » ; publiée au lexique (définition
@@ -142,7 +142,7 @@ La règle d'or du Blog s'applique à tout contenu coranique, quel que soit l'aut
 - `.html`, `.md` et `.txt` aussi acceptés.
 - Choix au moment de l'import : **remplacer** le brouillon ou **insérer** à l'endroit du curseur ; le fichier
   d'origine est rangé dans les Fichiers du contexte (privé), ce qui permet de le relire ou de le rejoindre à une
-  conversation avec Claude ; le « Dossier pour Claude » reprend le texte converti.
+  conversation avec Claude ; le « Dossier pour IA » reprend le texte converti.
 - Pas d'aller-retour automatique : après l'import, la référence est le brouillon de l'atelier (le fichier Word n'est
   pas resynchronisé). Un export `.docx` du brouillon pourra s'ajouter plus tard si besoin.
 
@@ -228,7 +228,7 @@ d'articles publiés : 207 le 24 nov.).
 - listés dans la fiche de contrôle (une ligne par commentaire) avant l'écriture.
 
 ## 7. Production assistée par IA
-**Étape 1 — bouton « Dossier pour Claude »** (aucun coût, aucune clé) : texte structuré copié dans le presse-papiers
+**Étape 1 — bouton « Dossier pour IA »** (aucun coût, aucune clé) : texte structuré copié dans le presse-papiers
 et téléchargeable (`dossier-<slug>.md`) :
 1. en-tête : titre, famille, libellés, consignes de la famille (règle d'or si contenu coranique) ;
 2. brouillon actuel (HTML) ;
@@ -281,8 +281,8 @@ déposée dans le brouillon (jamais publiée directement). Coût à chiffrer ava
    tests à l'émulateur.
 3. Onglet Articles (liste, lecture, commentaires) + éditeur, brouillon, publication, historique — **3a** (24 nov.) :
    tout cela avec un panneau Contexte réduit (versets, sources, fichiers) ; **3b** (24 nov.) : panneau complet,
-   « Ajouter au contexte… », articles sous les versets et dans le lexique, « Dossier pour Claude » (l'étape 4 est faite avec).
-4. Panneau Contexte, « Ajouter au contexte », encadrés sous les versets et dans le lexique, « Dossier pour Claude ».
+   « Ajouter au contexte… », articles sous les versets et dans le lexique, « Dossier pour IA » (l'étape 4 est faite avec).
+4. Panneau Contexte, « Ajouter au contexte », encadrés sous les versets et dans le lexique, « Dossier pour IA ».
 5. Import depuis Blogger (à blanc, relecture, émulateurs, essai) — script `npm run importer:articles` (24 nov.) :
    à blanc sur la sauvegarde : 210 articles (207 publiés), 205 images, 51 commentaires + 14 dans le fil de la page,
    2 écartés, 3 cadres non YouTube retirés ; rapport et fiche dans `import/articles/`.

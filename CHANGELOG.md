@@ -1,6 +1,14 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Méthode, FAQ, Aide selon le menu, carte du menu (branche `interface/methode-faq-aide`, 11 déc. 2026)
+- Tafsir › Méthode : texte validé par l'auteur (six étapes), tableau « Je veux… » (marche à suivre pour chaque besoin) et
+  questions fréquentes repliables. Textes rédigés sur claude.ai (boîte de dépôt Notion), au tutoiement.
+- Aide : une rubrique par entrée du menu (Recherche, Tafsir, Notes, Biblio, ?, Moi, Outils communs), une sous-rubrique par
+  page, au tutoiement ; nouvelles sous-rubriques Méthode, Mes traductions, À propos, Aide, Qui suis-je, Membres, Hors connexion,
+  Installer l'application. Carte du menu en tête (arbre cliquable, défile dans son cadre sur téléphone).
+- « Dossier pour Claude » devient « Dossier pour IA » (infobulle : Claude, GPT, Gemini, etc.), dans Notes, Articles, l'Aide et la documentation.
+- Textes regroupés dans `src/js/aide-textes.js` (testé par `tests/aide-textes.test.mjs`).
 ### Ajouté — bouton Installer (branche `interface/bouton-installer`, 11 déc. 2026)
 - Accueil : bandeau « Installer Alfamous » dans un navigateur qui le permet (Chrome, Edge, Android : invitation du navigateur ;
   iPhone, iPad : mode d'emploi illustré). « Plus tard » : caché un mois sur l'appareil. Jamais dans l'application installée.

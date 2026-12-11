@@ -6,7 +6,7 @@ const AUTRES_CHIFFRES = /[٠-٩۰-۹]/g;
 export const chiffresLatins = (texte) => String(texte ?? '').replace(AUTRES_CHIFFRES, (c) => String(c.charCodeAt(0) & 15));
 export const aDesChiffresArabes = (texte) => /[٠-٩۰-۹]/.test(texte || '');
 
-// Champs convertis : texte seulement (jamais mot de passe, courriel, adresse), ni code HTML ni dossier pour Claude
+// Champs convertis : texte seulement (jamais mot de passe, courriel, adresse), ni code HTML ni Dossier pour IA
 // (zones de texte sans correcteur).
 function convertible(el) {
   if (el?.tagName === 'TEXTAREA') return el.getAttribute('spellcheck') !== 'false';

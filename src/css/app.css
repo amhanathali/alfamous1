@@ -705,6 +705,39 @@ a.btn { text-decoration: none; display: inline-block; }
 .aide-rubrique { scroll-margin-top: 120px; border-top: 1px solid var(--bordure); padding-top: 6px; }
 .aide-rubrique h3 { font-size: 16px; margin: 14px 0 4px; scroll-margin-top: 120px; }
 .aide-haut { font-size: 13px; text-align: end; margin: 6px 0 0; }
+/* Carte du menu (en tête de l'Aide, 11 déc. 2026) : arbre horizontal façon FreeMind ; défile dans son cadre sur téléphone. */
+.carte-cadre { margin: 0 0 16px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; min-width: 0; }
+.carte-titre { font-size: 16px; margin: 0 0 6px; }
+.carte-menu { overflow-x: auto; padding: 2px 0 6px; }
+.carte-menu ul { list-style: none; margin: 0; padding: 0 0 0 16px; display: flex; flex-direction: column; justify-content: center; position: relative; }
+.carte-menu > ul { padding-left: 0; }
+.carte-menu ul ul::before { content: ''; position: absolute; left: 0; top: 50%; width: 16px; border-top: 1px solid var(--discret); }
+.carte-menu li { display: flex; align-items: center; position: relative; padding: 2px 0 2px 14px; }
+.carte-menu > ul > li { padding-left: 0; }
+.carte-menu li::before { content: ''; position: absolute; left: 0; top: 50%; width: 14px; border-top: 1px solid var(--discret); }
+.carte-menu li::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--discret); }
+.carte-menu li:first-child::after { top: 50%; }
+.carte-menu li:last-child::after { bottom: 50%; }
+.carte-menu li:only-child::after, .carte-menu > ul > li::before, .carte-menu > ul > li::after { display: none; }
+.carte-menu a, .carte-racine { display: inline-block; padding: 3px 9px; border: 1px solid var(--bordure); border-radius: 12px; background: var(--fond); white-space: nowrap; text-decoration: none; font-size: 14px; }
+.carte-menu a:hover, .carte-menu a:focus-visible { border-color: var(--accent); }
+.carte-racine { font-weight: 700; border-color: var(--accent); }
+.carte-menu small { color: var(--discret); margin-inline-start: 4px; white-space: nowrap; }
+/* Méthode de Tafsir : « Je veux… » (lignes empilées sur téléphone) et questions fréquentes repliables. */
+.methode-sommaire { font-size: 14px; margin: 0 0 10px; }
+#aide-methode, #aide-jeveux, #aide-faq { scroll-margin-top: 120px; }
+.je-veux { width: 100%; border-collapse: collapse; font-size: 15px; }
+.je-veux th, .je-veux td { text-align: start; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--bordure); }
+.je-veux td:first-child { font-weight: 600; width: 30%; }
+@media (max-width: 600px) {
+  .je-veux thead { display: none; }
+  .je-veux tr, .je-veux td { display: block; width: auto; }
+  .je-veux td { border: 0; padding: 2px 0; }
+  .je-veux tr { padding: 8px 0; border-bottom: 1px solid var(--bordure); }
+}
+.faq { border-bottom: 1px solid var(--bordure); padding: 8px 0; }
+.faq summary { cursor: pointer; font-weight: 600; }
+.faq p { margin: 6px 0 2px; }
 .apropos-sources > li, .aide-sommaire { scroll-margin-top: 120px; }
 .apropos-mot { font-size: 22px; text-align: center; margin: 6px 0 14px; }
 .apropos-mot [lang="ar"] { font-family: var(--arabe); font-size: 40px; }
@@ -898,7 +931,7 @@ main:has(.atelier) { max-width: 1180px; }
 .liste-choix { border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 10px; }
 .liste-choix .choix { padding: 4px 0; border-bottom: 1px dashed var(--bordure); margin: 0; }
 .liste-choix .choix:last-child { border-bottom: 0; }
-/* Panneau Contexte complet, Dossier pour Claude */
+/* Panneau Contexte complet, Dossier pour IA */
 .verif { font-size: 11px; border-radius: 4px; padding: 0 5px; font-weight: 600; }
 .verif.fait { background: #e3f1e6; color: #1f6b35; }
 .verif.deduction { background: #e6e3f3; color: #4a3d8f; }

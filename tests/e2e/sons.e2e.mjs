@@ -59,5 +59,5 @@ export default async function (n) {
 
   // Aide
   await aller('#/aide');
-  verifier('Aide : section Sons', await evaluer("return [...document.querySelectorAll('h2')].some((h) => /Sons/.test(h.textContent));"));
+  verifier('Aide : section Sons (Biblio › Iqraʾ)', await evaluer("return [...document.querySelectorAll('.aide-rubrique h3')].some((h) => /Sons/.test(h.textContent));"));
 }
