@@ -1545,3 +1545,4 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 .trad-choix label { display: flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }
 .trad-choix label:has(:disabled) { opacity: .55; cursor: default; }
 .trad-choix small { opacity: .8; }
+.donnees-bloc { scroll-margin-top: 150px; }
