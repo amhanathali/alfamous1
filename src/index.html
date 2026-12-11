@@ -17,6 +17,8 @@
   <script>
     // Thème choisi avant l'affichage (évite un éclair blanc).
     try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    // Invitation à installer : elle peut arriver avant le chargement de hors-ligne.js.
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.invitationInstaller = e; });
     // Champ de recherche seulement dans Lecture : vue connue avant l'affichage (même calcul que vueDuLien, app.js).
     document.documentElement.dataset.vue = /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|membres|moi$|notifications$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(location.hash) ? 'autre' : 'lecture';
     // blog.alfamous.ca (après la bascule depuis Blogger) : l'accueil mène aux articles, l'atelier reste sur atelier.alfamous.ca.
@@ -69,6 +71,9 @@
       </label>
     </div>
   </header>
+
+  <!-- « Installer Alfamous », sur l'accueil (src/js/installation.js). -->
+  <aside id="installation" class="bandeau-installer" aria-label="Installer l'application" hidden></aside>
 
   <main id="contenu" aria-live="polite"></main>
 

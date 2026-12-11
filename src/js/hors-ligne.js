@@ -1,6 +1,6 @@
 // Application installable et lisible sans réseau (chantier 3.2, 4 déc. 2026) : côté page.
 //  - enregistre le service worker (sw.js) ; une nouvelle version installée → bandeau « Recharger » ;
-//  - garde l'invitation à installer du navigateur (Chrome, Edge, Android) pour le bouton « Installer » d'À propos ;
+//  - garde l'invitation à installer du navigateur (Chrome, Edge, Android) pour le bouton « Installer » (installation.js) ;
 //  - « Garder le Coran sur cet appareil » : texte, mot à mot et racines des 114 sourates passent par le service worker,
 //    qui les garde ; fait d'office, en arrière-plan, dans l'application installée ;
 //  - bandeau « Hors ligne » quand le réseau manque.
@@ -111,6 +111,7 @@ function majHorsLigne() {
 }
 
 export function initHorsLigne() {
+  invitation = window.invitationInstaller ?? null; // arrivée avant ce module (index.html)
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e; avertir(); });
   window.addEventListener('appinstalled', () => { invitation = null; avertir(); });
   window.addEventListener('online', majHorsLigne);

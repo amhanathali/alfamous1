@@ -1546,3 +1546,10 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 .trad-choix label:has(:disabled) { opacity: .55; cursor: default; }
 .trad-choix small { opacity: .8; }
 .donnees-bloc { scroll-margin-top: 150px; }
+
+/* Accueil : « Installer Alfamous » (installation.js, 11 déc. 2026) */
+.bandeau-installer:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; max-width: 920px; box-sizing: border-box; width: calc(100% - 32px); margin: 12px auto 0; padding: 8px 12px; background: var(--accent-doux); border: 1px solid var(--accent); border-radius: 10px; font-size: 14px; }
+.installer-boutons { display: flex; gap: 8px; }
+.etapes-installer { padding-left: 22px; }
+.etapes-installer li { margin: 10px 0; }
+.icone-ios { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -5px; }

@@ -1,6 +1,11 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — bouton Installer (branche `interface/bouton-installer`, 11 déc. 2026)
+- Accueil : bandeau « Installer Alfamous » dans un navigateur qui le permet (Chrome, Edge, Android : invitation du navigateur ;
+  iPhone, iPad : mode d'emploi illustré). « Plus tard » : caché un mois sur l'appareil. Jamais dans l'application installée.
+  Même bouton dans À propos et dans les réglages des notifications sur iPhone.
+
 ### Modifié — « Les plus consultés » par rubrique (branche `accueil/plus-consultes`, 11 déc. 2026)
 - Accueil : une rubrique à la fois (Versets, Recherches, Lexique et toutes les pages de la Biblio, même vides) ; la toucher de
   nouveau la replie. Les quatre pages d'Iqraʾ ont un compteur de visites. La fonction `palmares` donne aussi les témoignages et les ressources de la Biblio.

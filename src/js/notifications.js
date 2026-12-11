@@ -205,7 +205,8 @@ function htmlAppareil(etat) {
   if (etat.cas === 'ios-navigateur') {
     return `<div class="reg-etat attention">Sur iPhone et iPad, les notifications ne marchent que dans <b>l'application installée</b>
       (iOS 16.4 ou plus récent). Ici, dans le navigateur, seule la page Notifications (cloche) vous prévient.</div>
-      <p class="aide">Pour installer : bouton Partager, puis « Sur l'écran d'accueil » ; ouvrez Alfamous depuis son icône, puis revenez ici et touchez « Activer les notifications ».</p>`;
+      <p><button type="button" class="btn" data-installer-app><span aria-hidden="true">📲</span> Installer Alfamous</button></p>
+      <p class="aide">Ensuite, ouvrez Alfamous depuis son icône, puis revenez ici et touchez « Activer les notifications ».</p>`;
   }
   if (etat.cas === 'impossible') return '<div class="reg-etat attention">Ce navigateur ne permet pas les notifications : la page Notifications (cloche) vous prévient.</div>';
   if (etat.cas === 'refuse') return '<div class="reg-etat attention">Notifications refusées pour ce site : autorisez-les dans les réglages du navigateur (ou de l\'iPhone), puis revenez ici.</div>';
