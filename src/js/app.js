@@ -46,7 +46,8 @@ import { versetVoisin } from './lecteur-outils.js';
 import { initChamps } from './champs.js';
 import { initTailleEditeurs } from './taille-editeur.js';
 import { initListes } from './listes.js';
-import { initHorsLigne, estInstallee, peutInstaller, installer, coranGarde, garderLeCoran, surChangementHorsLigne } from './hors-ligne.js';
+import { initHorsLigne, estInstallee, coranGarde, garderLeCoran, surChangementHorsLigne } from './hors-ligne.js';
+import { initInstallation, boutonInstaller } from './installation.js';
 import { etatGarde, garderTextes, garderImages, initGardeCommunaute } from './garder-communaute.js';
 import { initFileAttente } from './file-attente.js';
 import { messageErreur } from './commentaires-format.js';
@@ -949,7 +950,7 @@ function vueAPropos() {
         pratique pour les enfants, en voyage ou là où le réseau manque.</p>
       <div id="hors-ligne" class="hors-ligne-zone"></div>
       <div id="mesure-vitesse" class="mesure-vitesse"></div>
-      <ul><li><b>iPhone, iPad</b> (Safari) : bouton Partager, puis « Sur l'écran d'accueil ».</li>
+      <ul><li><b>iPhone, iPad</b> (Safari, Chrome) : bouton Partager, puis « Sur l'écran d'accueil ».</li>
         <li><b>Android, ordinateur</b> (Chrome, Edge) : bouton « Installer » ci-dessus, ou menu du navigateur, « Installer l'application ».</li>
         <li>Sans réseau, les articles, témoignages, notes, fils du forum et commentaires <b>déjà lus</b> (ou gardés ci-dessus) restent
           lisibles. Vos <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en
@@ -1096,7 +1097,7 @@ function sommaireAPropos() {
   }));
 }
 
-// À propos › Installer et lire sans réseau : bouton « Installer » (si le navigateur le propose) et « Garder le Coran ».
+// À propos › Installer et lire sans réseau : bouton « Installer » (selon l'appareil) et « Garder le Coran ».
 let desabonnerHorsLigne = null;
 async function zoneHorsLigne() {
   const zone = contenu.querySelector('#hors-ligne');
@@ -1107,14 +1108,13 @@ async function zoneHorsLigne() {
     if (!zone.isConnected) { desabonnerHorsLigne?.(); return; }
     const garde = await coranGarde();
     const installee = estInstallee();
-    zone.innerHTML = `<p>${installee ? '<span aria-hidden="true">✅</span> Application installée.' : peutInstaller() ? '<button type="button" class="btn" data-installer><span aria-hidden="true">📲</span> Installer Alfamous</button>' : ''}</p>
+    zone.innerHTML = `<p>${installee ? '<span aria-hidden="true">✅</span> Application installée.' : boutonInstaller()}</p>
       <p>${garde ? '<span aria-hidden="true">✅</span> Le Coran est gardé sur cet appareil : il se lit sans réseau.'
         : progres ? `<span aria-hidden="true">⏳</span> Téléchargement du Coran : ${progres}`
           : `<button type="button" class="btn" data-garder><span aria-hidden="true">📥</span> Garder le Coran sur cet appareil</button>
              <span class="discret">environ 9 Mo${installee ? ', fait d’office dans l’application installée' : ''}</span>`}</p>
       <p data-communaute>${zoneCommunaute()}</p>`;
     lierCommunaute(zone.querySelector('[data-communaute]'));
-    zone.querySelector('[data-installer]')?.addEventListener('click', () => installer());
     zone.querySelector('[data-garder]')?.addEventListener('click', async () => {
       progres = '0 %';
       dessiner();
@@ -1471,6 +1471,7 @@ definirRenduVerset(async (s, v) => {
 });
 initNavigation();
 initHorsLigne();
+initInstallation();
 initGardeCommunaute(); // articles et témoignages gardés : mis à jour au retour du réseau (robustesse, 7 déc. 2026)
 initFileAttente(); // Notes et commentaires écrits sans réseau : compteur ⏳, envoi au retour, refus gardés
 initCommentaires();
