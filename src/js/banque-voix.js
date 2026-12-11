@@ -64,6 +64,7 @@ export async function jouer(a) {
   });
 }
 export function arreterVoix() { enCours?.pause(); enCours = null; }
+if (typeof document !== 'undefined') document.addEventListener('arret-son', arreterVoix);
 
 // ---------- Enregistrer ----------
 // Une seule fenêtre pour tout enregistrer (serie-voix.js, demande de l'auteur du 2 déc. 2026) : on l'appelle avec ce qu'il

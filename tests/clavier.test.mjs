@@ -348,3 +348,20 @@ test('flèches : le curseur avance et recule, dans le sens visuel du texte (sans
   c.value = 'abcd'; c.setSelectionRange(1, 3);
   mod.deplacerCurseur(c, 'droite'); assert.equal(c.selectionStart, 3, 'sélection : va à son bord');
 });
+
+test('clavier latin : ⇧ pour une lettre, deux appuis pour verrouiller', () => {
+  const c = $('#fr'); c.value = '';
+  ouvrir(c);
+  const p = $('.clavier-ar');
+  if (p.querySelector('[data-page="latin"]').hidden) p.querySelector('[data-action="alphabet"]').click();
+  const maj = p.querySelector('[data-action="maj"]');
+  const t = (x) => p.querySelector(`[data-page="latin"] [data-touche="${x}"]`).click();
+  maj.click(); t('a'); t('b');
+  assert.equal(c.value, 'Ab');
+  maj.click(); maj.click(); // rapprochés
+  t('ç'); t('d');
+  assert.equal(c.value, 'AbÇD');
+  maj.click(); t('e');
+  assert.equal(c.value, 'AbÇDe');
+  c.value = ''; fermer(false);
+});

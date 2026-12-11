@@ -16,6 +16,7 @@ import { voixParSyllabe, jouer, arreterVoix, cleVoix } from './banque-voix.js';
 import { MESSAGES_LECTURE, DELAI_SILENCE } from './lecteur-outils.js';
 import { planEcoute, adresseSource, adresseSecours, debloquer } from './recitation-source.js';
 import { messageBlocage } from './recitation-outils.js';
+import { voixDisponible } from './voix-systeme.js';
 import { avis } from './avis.js';
 import { lireMot } from './sons-outils.js';
 import { session, surChangement } from './compte.js';
@@ -396,9 +397,14 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     type = null;
     majBoutons();
     // Source (7 déc. 2026, docs/maquettes/recitation.html) : EveryAyah si permis et en ligne, sinon la récitation
-    // personnelle ; visiteur ou membre sans source : message de l'auteur. Robustesse : hors connexion, refus, erreur ou
+    // personnelle ; sans source, visiteur compris : voix de l'appareil (▶ Lire), sinon message. Robustesse : hors connexion, refus, erreur ou
     // rien après 10 s → dit (avis), jamais muet.
     const plan = planEcoute();
+    if (['visiteur', 'membre'].includes(plan.bloque) && voixDisponible()) {
+      avis("Pas de récitation réglée : lecture par la voix de l'appareil.", { duree: 6000 });
+      contenu.querySelector('[data-app="mots"]').click();
+      return;
+    }
     if (plan.bloque) {
       avis(messageBlocage(plan.bloque), {
         duree: 20000,
@@ -494,4 +500,5 @@ export function initApprendre() {
     if (e.key === 'Enter' && e.target.matches?.('.app-unite, .app-lecture')) entendre(e.target);
   });
   window.addEventListener('hashchange', toutArreter);
+  document.addEventListener('arret-son', toutArreter); // application quittée (lecteur.js)
 }

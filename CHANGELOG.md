@@ -1,6 +1,15 @@
 # Journal des changements
 
 ## [Non publié]
+### Corrigé — clavier, export, lecture (branche `correctifs/clavier-export-voix`, 10 déc. 2026)
+- Clavier latin à l'écran : touche ⇧ (majuscule pour la lettre suivante ; deux appuis : verrouillée).
+- Mes données : un membre n'exporte que ses propres interprétations (un admin choisit le membre) ; sans interprétation, il
+  reçoit un fichier modèle, vide, prêt à remplir et à importer. Visiteur : plus d'export.
+- Lecture : elle s'arrête quand on ferme, quitte ou recharge l'application (dans un simple onglet d'ordinateur, changer
+  d'onglet n'arrête que la voix de l'appareil) et se met en pause sous une fenêtre ; le clavier à l'écran ne la cache plus ;
+  écran gardé allumé pendant la lecture.
+- Visiteur : il écoute les versets avec la voix de l'appareil ; Iqraʾ › Récitateur aussi, sans récitation réglée.
+
 ### Modifié — listes longues et champs de rédaction : une seule hauteur (branche `affichage/listes-editeurs`, 10 déc. 2026)
 - Listes (sourates, articles, témoignages, forum, notes, messages, Biblio, Lexique, Versets, notifications, membres,
   commentaires…) : 62 % de l'écran et 600 px au plus, puis défilement ; dans un bloc ou une fenêtre : 50 % et 420 px.

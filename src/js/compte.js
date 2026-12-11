@@ -63,7 +63,7 @@ export function ouvrirFenetre(html) {
   const f = fenetre();
   f.classList.remove('large'); // fenêtres larges des articles (aperçu, historique)
   f.innerHTML = `<button type="button" class="fermer" data-fermer aria-label="Fermer">×</button>${html}`;
-  if (!f.open) f.showModal();
+  if (!f.open) { f.showModal(); document.dispatchEvent(new Event('fenetre-ouverte')); } // la lecture se met en pause (lecteur.js)
   f.querySelector('input, textarea')?.focus();
 }
 export const fermerFenetre = () => fenetre().close();

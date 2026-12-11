@@ -20,7 +20,7 @@ import {
   normaliserCle, estRacine, racinesProches, grouperEntrees, filtrerEntrees, auteursLexique, suggestionsCles, CLE_MAX,
   lireFichierLexique, planImportLexique, fichierLexique,
 } from './lexique-outils.js';
-import { nomFichierAuteur, refusFichier, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
+import { nomFichierAuteur, refusFichier, blocExporter, messageExport, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
 import { estArabe } from './arabe.js';
 import { surlignerDans, allerAuPassage, extrait as extraitAutour, avecTerme, plier } from './surligner.js';
 
@@ -196,16 +196,12 @@ function vide(nbEntrees, choix) {
 export async function donneesLexique() {
   plan = null;
   const uid = session.utilisateur?.uid;
-  let membres = []; let erreur = '';
-  try { membres = auteursLexique(await toutesLesDefinitions(), uid); } catch (e) { erreur = messageErreur(e); }
+  let membres = null; let erreur = '';
+  if (session.niveau >= 3) { try { membres = auteursLexique(await toutesLesDefinitions(), uid); } catch (e) { erreur = messageErreur(e); } }
   return {
     exporter: erreur
       ? `<p class="aide erreur">Lexique indisponible : ${echapper(erreur)}</p>`
-      : membres.length
-        ? `<div class="tafsir-ligne"><label>Interprétations de <select id="lex-export-auteur">${membres.map((m) => `<option value="${echapper(m.uid)}">${echapper(m.nom)}${m.uid === uid ? ' (vous)' : ''}</option>`).join('')}</select></label>
-            <button type="button" class="btn principal" data-lex="exporter">Télécharger le fichier</button></div>
-          <p class="form-msg" id="lex-export-msg" role="status"></p>`
-        : '<p class="aide">Le lexique est vide pour l\'instant.</p>',
+      : blocExporter({ membres, uid, nom: session.nom, champ: 'lex-export-auteur', attribut: 'data-lex', msg: 'lex-export-msg', echapper }),
     importer: `<p>Nom du fichier : <b>${echapper(nomFichierAuteur(session.nom, 'lexique'))}</b></p>
       <div class="tafsir-ligne"><input type="file" id="lex-fichier" accept=".txt,text/plain" aria-label="Fichier du lexique à importer"></div>
       <p class="form-msg" id="lex-import-msg" role="alert"></p>`,
@@ -218,25 +214,24 @@ function telecharger(nomFichier, texte) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Télécharge le lexique d'un membre ; renvoie son nombre d'entrées (0 : rien à télécharger).
-export async function telechargerLexique(uid, nom) {
+// Télécharge le lexique d'un membre ; renvoie son nombre d'entrées. Aucune : rien, ou (modele) un fichier vide prêt à remplir.
+export async function telechargerLexique(uid, nom, { modele = false } = {}) {
   definitions = null; // relu depuis le serveur : l'export reflète l'état publié
   const docs = (await toutesLesDefinitions()).filter((d) => d.auteurUid === uid);
   const n = new Set(docs.filter((d) => !d.masque).map((d) => d.cle)).size;
-  if (n) telecharger(nomFichierAuteur(nom, 'lexique'), fichierLexique(docs, { nom, date: new Date().toLocaleDateString('fr-CA') }));
+  if (n || modele) telecharger(nomFichierAuteur(nom, 'lexique'), fichierLexique(docs, { nom, date: new Date().toLocaleDateString('fr-CA') }));
   return n;
 }
 
 async function exporterLexique(bouton) {
   const select = document.querySelector('#lex-export-auteur');
   const msg = document.querySelector('#lex-export-msg');
-  const uid = select.value;
-  const nom = select.selectedOptions[0].textContent.replace(/ \(vous\)$/, '');
+  const uid = select?.value ?? session.utilisateur.uid;
+  const nom = select?.selectedOptions[0].dataset.nom ?? session.nom;
   bouton.disabled = true; msg.textContent = 'Préparation…';
   try {
-    const n = await telechargerLexique(uid, nom);
-    if (!n) { msg.textContent = `${nom} n'a aucune interprétation visible à exporter.`; return; }
-    msg.textContent = `Fichier ${nomFichierAuteur(nom, 'lexique')} : ${pluriel(n, 'entrée')}.`;
+    const n = await telechargerLexique(uid, nom, { modele: true });
+    msg.textContent = messageExport(nomFichierAuteur(nom, 'lexique'), pluriel(n, 'entrée'), n);
   } catch (e) { msg.textContent = messageErreur(e); } finally { bouton.disabled = false; }
 }
 

@@ -29,3 +29,16 @@ test('interprétations de même signature sous un autre compte', () => {
   const docs = [{ auteurNom: 'A', auteurUid: 'x' }, { auteurNom: 'A', auteurUid: null }, { auteurNom: 'A', auteurUid: 'moi' }, { auteurNom: 'B', auteurUid: 'y' }];
   assert.equal(signeesAilleurs(docs, 'A', 'moi').length, 2);
 });
+
+test('export sans interprétation : modèle vide, réimportable une fois rempli', async () => {
+  const { fichierTanzil, lireFichierTanzil } = await import('../src/js/interpretations-outils.js');
+  const { fichierLexique, lireFichierLexique } = await import('../src/js/lexique-outils.js');
+  const v = fichierTanzil([], { nom: 'Amha Nathali', date: '2026-12-10' });
+  assert.deepEqual(lireFichierTanzil(v, () => 286), { entrees: [], erreurs: [], doublons: [] });
+  assert.equal(lireFichierTanzil(`${v}2|255|Essai\n`, () => 286).entrees[0].texte, 'Essai');
+  assert.equal(refusFichier({ fichier: 'Amha Nathali - Versets.txt', texte: v, auteur: 'Amha Nathali', genre: 'versets' }), null);
+  const l = fichierLexique([], { nom: 'Amha Nathali', date: '2026-12-10' });
+  assert.deepEqual(lireFichierLexique(l), { entrees: [], erreurs: [], doublons: [] });
+  assert.equal(refusFichier({ fichier: 'Amha Nathali - Lexique.txt', texte: l, auteur: 'Amha Nathali', genre: 'lexique' }), null);
+  assert.doesNotMatch(fichierTanzil([{ cle: '1:1', texte: 'x' }], { nom: 'A', date: '' }), /Modèle/);
+});

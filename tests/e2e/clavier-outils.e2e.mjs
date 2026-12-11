@@ -45,7 +45,18 @@ export default async function (n) {
   await clic('.avec-clavier:has(.art-recherche) .bouton-clavier');
   await pause(400);
   for (const p of ['arabe', 'latin', 'symboles', 'signes']) {
-    if (p === 'latin') await action('alphabet');
+    if (p === 'latin') {
+      await action('alphabet');
+      const lettre = (c) => clic(`.clavier-ar [data-page="latin"] [data-touche="${c}"]`);
+      const ecrit = async (voulu, quoi) => { await pause(150); const v = await val('.art-recherche'); verifier(quoi, v === voulu, v); };
+      await action('maj'); await lettre('a'); await pause(150); await lettre('b');
+      await ecrit('Ab', '⇧ : une majuscule, puis minuscules');
+      await pause(500); await action('maj'); await action('maj'); await lettre('c'); await pause(150); await lettre('d');
+      await ecrit('AbCD', '⇧⇧ : majuscules verrouillées');
+      await capture('clavier-majuscules');
+      await action('maj'); await lettre('e'); await ecrit('AbCDe', '⇧ : déverrouillées');
+      await action('vider'); await pause(150);
+    }
     if (p === 'symboles' || p === 'signes') await clic(`.clavier-ar [data-vers="${p}"]`);
     await pause(150);
     verifier(`clavier, page ${p} : « : » et « @ » visibles, touches de 24 px au moins`, await evaluer(`return !document.querySelector('.clavier-ar [data-page="${p}"]').hidden && [':', '@'].every((c) => { const r = document.querySelector('.clavier-ar .clavier-bas [data-touche="' + c + '"]').getBoundingClientRect(); return r.width >= 24 && r.right <= innerWidth; });`));

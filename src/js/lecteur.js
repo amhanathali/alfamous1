@@ -8,6 +8,8 @@ import { creerLecteur, departDepuisSaisie, versetVoisin } from './lecteur-outils
 import { planEcoute, adresseSource, adresseSecours, libelleSource, debloquer } from './recitation-source.js';
 import { messageBlocage, avecVoixSysteme, MESSAGES_RECITATION } from './recitation-outils.js';
 import { avecVoix, adresseVoix, voixDisponible } from './voix-systeme.js';
+import { session } from './compte.js';
+import { estInstallee } from './hors-ligne.js';
 
 const ICONE_LIRE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg>';
 const ICONE_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
@@ -21,7 +23,7 @@ export function boutonEcouter(s, v) {
   return `<button type="button" class="ecouter" data-ecouter="${s}:${v}" aria-label="Écouter à partir du verset ${s}:${v}" title="Écouter à partir de ce verset">${ICONE_LIRE}</button>`;
 }
 
-// Source au moment du clic : EveryAyah, récitation personnelle, sinon (membre) la voix de l'appareil.
+// Source au moment du clic : EveryAyah, récitation personnelle, sinon la voix de l'appareil.
 const planLecture = () => avecVoixSysteme(planEcoute(), voixDisponible());
 
 let lecteur = null;
@@ -97,9 +99,10 @@ function construireFenetre() {
 }
 const el = (nom) => fenetre.querySelector(`[data-l="${nom}"]`);
 
-function reduire(oui) {
+function reduire(oui, focus = true) {
   fenetre.classList.toggle('reduit', oui);
   document.body.classList.toggle('lecteur-reduit', oui);
+  if (!focus) return;
   (oui ? el('agrandir') : el('reduire')).focus();
 }
 function ouvrir() {
@@ -115,7 +118,7 @@ function fermer() {
   oublierMot();
 }
 
-// ---------- Écoute non ouverte (visiteur, membre sans permission ni récitation) ----------
+// ---------- Ni récitation ni voix arabe sur l'appareil ----------
 function bloquer(quoi, s, v) {
   lecteur.arreter();
   marquer(null);
@@ -136,9 +139,40 @@ function bloquer(quoi, s, v) {
   el('bloque-boutons').querySelector('button')?.focus();
 }
 
+// ---------- Jamais de lecture qu'on ne peut plus arrêter (10 déc. 2026) ----------
+// - Application fermée, rechargée ou quittée (écran d'accueil, autre application) : tout son s'arrête, « arret-son »
+//   compris (Apprendre, clavier parlant, voix des membres). Ordinateur, simple onglet : la récitation continue quand on
+//   passe à un autre onglet, la voix de l'appareil s'arrête.
+// - Fenêtre modale ouverte par-dessus : pause. Clavier à l'écran : la fenêtre de lecture se réduit et reste devant lui.
+// - Pendant la lecture, l'écran reste allumé (sinon l'iPhone se verrouille, ce qui vaut « application quittée »).
+let veille = null;
+function garderEcran(oui) {
+  if (!oui) { veille?.then((v) => v?.release()).catch(() => {}); veille = null; return; }
+  if (!veille && navigator.wakeLock) veille = navigator.wakeLock.request('screen').catch(() => null);
+}
+function toutTaire() {
+  if (lecteur.etat.enLecture) lecteur.pause();
+  document.dispatchEvent(new Event('arret-son'));
+  try { window.speechSynthesis?.cancel(); } catch { /* pas de synthèse */ }
+}
+function surveillerArret() {
+  // Voix restée d'une page rechargée : certains navigateurs la laissent parler.
+  try { window.speechSynthesis?.cancel(); } catch { /* pas de synthèse */ }
+  window.addEventListener('pagehide', toutTaire);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    const { enLecture, source } = lecteur.etat;
+    const enFond = enLecture && source !== 'systeme' && !estInstallee() && !matchMedia('(pointer: coarse)').matches;
+    if (!enFond) toutTaire();
+  });
+  document.addEventListener('fenetre-ouverte', () => { if (lecteur.etat.enLecture) lecteur.pause(); });
+  document.addEventListener('clavier-ouvert', () => { if (!fenetre.hidden && !fenetre.classList.contains('bloque')) reduire(true, false); });
+}
+
 // ---------- Mise à jour de la fenêtre ----------
 let dernierVerset = '';
 async function majFenetre(etat) {
+  garderEcran(etat.enLecture);
   if (etat.s == null) return;
   const cle = `${etat.s}:${etat.v}`;
   for (const b of [el('jouer'), el('jouer2')]) {
@@ -147,7 +181,8 @@ async function majFenetre(etat) {
     b.title = etat.enLecture ? 'Pause' : 'Lecture';
   }
   if (etat.source === 'systeme') {
-    if (!el('source').querySelector('button')) el('source').innerHTML = 'Voix de l\'appareil (pas une récitation) · <button type="button" class="lien-bouton" data-compte="recitation">Régler ma récitation</button>';
+    const [action, libelle] = session.utilisateur ? ['recitation', 'Régler ma récitation'] : ['inscription', 'Créer un compte pour votre récitation'];
+    if (!el('source').querySelector(`[data-compte="${action}"]`)) el('source').innerHTML = `Voix de l'appareil (pas une récitation) · <button type="button" class="lien-bouton" data-compte="${action}">${libelle}</button>`;
   } else el('source').textContent = etat.source && etat.source !== 'bloque' ? `Récitation : ${libelleSource(etat.source)}` : '';
   el('vitesse').textContent = `${nombre(etat.vitesse)}×`;
   el('vitesse').setAttribute('aria-label', `Vitesse de lecture : ${nombre(etat.vitesse)} fois`);
@@ -280,6 +315,7 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
   // iPhone, application installée : session audio « lecture » (iOS 17+, si l'API existe), pour que le son ne soit pas
   // traité comme un son d'ambiance coupé par le bouton silencieux (boîte de dépôt, 7 déc. 2026). Sans effet ailleurs.
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* API absente ou refusée */ }
+  surveillerArret();
   const vitesse = Number(preferences.lire('lecteurVitesse', '1'));
   lecteur.regleVitesse(vitesse);
 
@@ -290,7 +326,7 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
     const [s, v] = b.dataset.ecouter.split(':').map(Number);
     origine = vueCourante() || 'recherche';
     dernierVerset = '';
-    // Membre sans récitation : voix de l'appareil. Visiteur, ou appareil sans voix arabe : message de l'auteur, aucune requête vers EveryAyah.
+    // Sans récitation (visiteur compris) : voix de l'appareil. Appareil sans voix arabe : message, aucune requête vers EveryAyah.
     const plan = planLecture();
     if (plan.bloque === 'visiteur' || plan.bloque === 'membre') { bloquer(plan.bloque, s, v); return; }
     fenetre.classList.remove('bloque');

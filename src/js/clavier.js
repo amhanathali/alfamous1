@@ -186,6 +186,24 @@ let page = 'arabe';
 let alphabet = 'arabe'; // page des lettres : 'arabe' ou 'latin'
 let ancre = false;
 
+// Majuscules du clavier latin (10 déc. 2026) : ⇧ vaut pour la lettre suivante ; deux appuis rapprochés les verrouillent (⇪).
+const TOUCHE_MAJ = '<button type="button" tabindex="-1" data-action="maj" class="clavier-maj"></button>';
+let majuscules = 0; // 0 : minuscules, 1 : lettre suivante, 2 : verrouillées
+let dernierMaj = 0;
+export const enMajuscule = (c) => c.toLocaleUpperCase('fr');
+function reglerMaj(n) {
+  majuscules = n;
+  const b = panneau.querySelector('[data-action="maj"]');
+  etiqueter(b, n === 2 ? '⇪' : '⇧', ['Majuscule (deux appuis : verrouiller)', 'Majuscule pour la lettre suivante', 'Majuscules verrouillées'][n]);
+  b.setAttribute('aria-pressed', String(n > 0));
+  for (const t of panneau.querySelectorAll('[data-page="latin"] [data-touche]')) t.firstChild.data = n ? enMajuscule(t.dataset.touche) : t.dataset.touche;
+}
+function appuyerMaj() {
+  const rapide = Date.now() - dernierMaj < 400;
+  dernierMaj = Date.now();
+  reglerMaj(majuscules === 1 && rapide ? 2 : majuscules ? 0 : 1);
+}
+
 const boutonDe = (champ) => champ?._boutonClavier || null;
 
 function touche(c, latin = false) {
@@ -293,7 +311,7 @@ function creerPanneau() {
       <button type="button" tabindex="-1" data-action="fermer" class="clavier-outil clavier-fermer" title="Fermer le clavier arabe (retour au clavier du système)" aria-label="Fermer le clavier arabe">×</button>
     </div>
     <div class="clavier-rangees">
-      ${Object.entries(PAGES).map(([nom, rangees]) => `<div class="clavier-page ${nom}" data-page="${nom}"${nom === 'arabe' ? ' lang="ar"' : ''}>${rangees.map((r) => `<div class="clavier-rangee">${r.map((c) => touche(c, nom === 'latin')).join('')}</div>`).join('')}${nom === 'latin' ? `<p class="clavier-legende">${DIGRAMMES.map((d) => `<bdi>${d}&nbsp;<span lang="ar">${lettrePour(d)}</span></bdi>`).join(' · ')}</p>` : ''}</div>`).join('')}
+      ${Object.entries(PAGES).map(([nom, rangees]) => `<div class="clavier-page ${nom}" data-page="${nom}"${nom === 'arabe' ? ' lang="ar"' : ''}>${rangees.map((r, i) => `<div class="clavier-rangee">${nom === 'latin' && i === 2 ? TOUCHE_MAJ : ''}${r.map((c) => touche(c, nom === 'latin')).join('')}</div>`).join('')}${nom === 'latin' ? `<p class="clavier-legende">${DIGRAMMES.map((d) => `<bdi>${d}&nbsp;<span lang="ar">${lettrePour(d)}</span></bdi>`).join(' · ')}</p>` : ''}</div>`).join('')}
       <div class="clavier-rangee clavier-bas">
         <button type="button" tabindex="-1" data-action="page" data-vers="symboles" class="clavier-page-bouton"></button>
         <button type="button" tabindex="-1" data-action="page" data-vers="signes" class="clavier-page-bouton"></button>
@@ -327,6 +345,7 @@ function creerPanneau() {
     if (b.dataset.action === 'fermer') { fermer(true); return; }
     if (b.dataset.action === 'ancrer') { ancreForcee = false; ancrer(!ancre); return; } // choix de l'utilisateur : enregistré
     if (b.dataset.action === 'page') { changerPage(page === b.dataset.vers ? alphabet : b.dataset.vers); return; }
+    if (b.dataset.action === 'maj') { appuyerMaj(); return; }
     if (b.dataset.action === 'alphabet') { changerAlphabet(autre(alphabet), true, true); return; }
     if (document.activeElement !== cible) cible.focus({ preventScroll: true });
     if (b.dataset.fleche) { deplacerCurseur(cible, b.dataset.fleche); return; }
@@ -334,10 +353,12 @@ function creerPanneau() {
     // Après conversion, le clavier passe à la langue du mot converti.
     if (b.dataset.action === 'convertir') { const l = convertir(cible); if (l) changerAlphabet(l, false); return; }
     if (b.dataset.touche != null) {
+      const texte = majuscules && b.closest('[data-page="latin"]') ? enMajuscule(b.dataset.touche) : b.dataset.touche;
       // Un écran peut prendre la touche à sa charge en annulant l'événement (clavier parlant : la fiche de la lettre).
       const Ev = cible.ownerDocument.defaultView.CustomEvent; // celui de la page du champ (jsdom compris)
-      const ev = new Ev('clavier-touche', { detail: { texte: b.dataset.touche }, cancelable: true });
-      if (cible.dispatchEvent(ev)) inserer(cible, b.dataset.touche);
+      const ev = new Ev('clavier-touche', { detail: { texte }, cancelable: true });
+      if (cible.dispatchEvent(ev)) inserer(cible, texte);
+      if (majuscules === 1 && texte !== b.dataset.touche) reglerMaj(0);
     } else if (b.dataset.action === 'arriere') effacerArriere(cible);
     else if (b.dataset.action === 'entree') entree(cible);
   });
@@ -372,6 +393,7 @@ const etiqueter = (b, texte, titre) => { b.textContent = texte; b.title = titre;
 // Pages : chacun des deux boutons du bas mène à sa page, ou ramène aux lettres (de l'alphabet choisi) si l'on y est déjà.
 function changerPage(nom) {
   page = nom;
+  reglerMaj(nom === 'latin' ? majuscules : 0);
   for (const p of panneau.querySelectorAll('[data-page]')) p.hidden = p.dataset.page !== nom;
   for (const b of panneau.querySelectorAll('[data-action="page"]')) {
     const vers = page === b.dataset.vers ? alphabet : b.dataset.vers;
@@ -579,11 +601,13 @@ export function ouvrir(champ, options = {}) {
   if (!ancre) { if (etaitFerme) placer(pref.lire('clavierPosition')); eviter(champ); }
   suivreLangue();
   majOutils();
+  if (etaitFerme) document.dispatchEvent(new document.defaultView.Event('clavier-ouvert')); // la fenêtre de lecture se réduit
 }
 
 export function fermer(refocus = true) {
   if (!panneau || panneau.hidden) return;
   panneau.hidden = true;
+  reglerMaj(0);
   if (ancreForcee) { ancreForcee = false; ancrer(pref.lire('clavierAncre') === true, false); }
   majMarge();
   delier(refocus);

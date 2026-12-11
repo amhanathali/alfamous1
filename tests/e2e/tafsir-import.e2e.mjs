@@ -16,23 +16,36 @@ export default async function (n) {
     i.dispatchEvent(new Event('change', { bubbles: true })); return 1;`);
   const texteDe = (sel) => evaluer(`return document.querySelector(${JSON.stringify(sel)})?.textContent || '';`);
 
-  // Visiteur : export ouvert à tous, import réservé aux membres.
+  // Visiteur : ni export ni import.
+  await aller('#/tafsir/donnees');
+  await attendre("document.querySelector('#mes-donnees .ecrire.connexion')", 15000);
+  verifier('page ouverte en premier : flèches de l’en-tête présentes, plus de « ← Retour »', await evaluer("return !!document.querySelector('.nav-hist [data-nav=\"precedent\"]') && !document.querySelector('#contenu a.retour');"));
+  verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('#mes-donnees .ecrire.connexion')));
+  verifier('visiteur : ni fichier ni export', await evaluer("return !document.querySelector('#contenu input[type=file], #contenu [data-tafsir=\"exporter\"]');"));
+  await capture('tafsir1-visiteur');
+
+  // Admin : choisit le membre.
+  await connecter('admin@essai.local');
   await aller('#/tafsir/donnees');
   await attendre("document.querySelector('#tafsir-auteur option')", 15000);
-  verifier('export : Admin Essai dans la liste des interprètes', /Admin Essai/.test(await texteDe('#tafsir-auteur')));
-  verifier('page ouverte en premier : flèches de l’en-tête présentes, plus de « ← Retour »', await evaluer("return !!document.querySelector('.nav-hist [data-nav=\"precedent\"]') && !document.querySelector('#contenu a.retour');"));
   await evaluer("const s = document.querySelector('#tafsir-auteur'); s.value = [...s.options].find((o) => o.textContent.startsWith('Admin Essai')).value; return 1;");
   await clic('[data-tafsir="exporter"]');
   await attendre("/Fichier Admin Essai - Versets\.txt : 2 versets/.test(document.querySelector('#tafsir-export-msg')?.textContent)", 15000);
-  verifier('export : fichier de 2 versets (112:1 et 112:2)', true);
-  verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('#mes-donnees .ecrire.connexion')));
-  verifier('visiteur : pas de champ de fichier', await evaluer("return !document.querySelector('#contenu input[type=file]');"));
-  await capture('tafsir1-visiteur');
+  verifier('admin : export au choix, 2 versets (112:1 et 112:2)', true);
+  await evaluer("const m = await import('./js/firebase.js'); const { auth, A } = await m.firebase(); await A.signOut(auth); return 1;");
 
   // Membre : aperçu, Annuler, puis import.
   await connecter('membre@essai.local');
   await aller('#/tafsir/donnees');
   await attendre("document.querySelector('#tafsir-fichier')", 15000);
+  // Membre : seulement les siennes ; aucune encore → modèle vide.
+  verifier('membre : pas de menu des auteurs', await evaluer("return !document.querySelector('#tafsir-auteur, #lex-export-auteur') && !!document.querySelector('[data-tafsir=\"exporter\"]');"));
+  await evaluer("window.__blob = null; const u = URL.createObjectURL; URL.createObjectURL = (b) => { window.__blob = b; return u.call(URL, b); }; return 1;");
+  await clic('[data-tafsir="exporter"]');
+  await attendre("/Fichier Membre Essai - Versets\.txt/.test(document.querySelector('#tafsir-export-msg')?.textContent)", 15000);
+  const exporte = await evaluer('return window.__blob.text();');
+  verifier('export : en-tête à son nom', /^# Interprétations de Membre Essai/.test(exporte), exporte.slice(0, 200));
+  if (/modèle/.test(await texteDe('#tafsir-export-msg'))) verifier('modèle vide : que des lignes « # »', exporte.trim().split('\n').every((l) => l.startsWith('#')), exporte);
   const FICHIER = [`# essai`, `${S}|1|[Essai] Dis : je cherche refuge auprès du Seigneur de l'aube.`,
     `${S}|2|[Essai] Contre le mal de ce qu'Il a créé.`, `${S}|9|verset inexistant`, `${S}|3|[Essai] Premier jet.`,
     `${S}|3|[Essai] Contre le mal de l'obscurité quand elle s'étend.`, 'n\'importe quoi', ''].join('\n');

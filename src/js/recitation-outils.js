@@ -7,7 +7,7 @@
 const DEBUT = "L'écoute de la récitation n'est pas encore ouverte. Alfamous attend l'autorisation du Complexe du roi Fahd ou d'EveryAyah pour diffuser la récitation.";
 export const MESSAGES_RECITATION = {
   membre: `${DEBUT} En attendant, si vous êtes membre, vous pouvez indiquer votre propre récitation (fichiers de votre appareil ou lien personnel) dans Mon compte.`,
-  visiteur: `${DEBUT} Créez un compte pour indiquer votre propre récitation.`,
+  visiteur: "Cet appareil n'a pas de voix arabe pour lire les versets : ajoutez-en une dans ses réglages (langue, synthèse vocale). Avec un compte, vous pouvez aussi indiquer votre propre récitation.",
   horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Pour écouter sans connexion, réglez une récitation sur cet appareil dans Mon compte.',
   secours: 'EveryAyah ne répond pas : lecture depuis votre récitation.',
   sansVoix: "Cet appareil n'a pas non plus de voix arabe pour lire à sa place : ajoutez-en une dans ses réglages (langue, synthèse vocale).",
@@ -29,10 +29,10 @@ export function choisirSource({ connecte = false, everyayah = false, enLigne = t
   if (perso.length) return { type: perso[0], secours: perso.slice(1) };
   return { bloque: everyayah || lien ? 'horsLigne' : 'membre' };
 }
-// Membre sans récitation (10 déc. 2026, demande de l'auteur) : le même bouton lit avec la voix de l'appareil, s'il a une
-// voix arabe. Le visiteur n'écoute toujours pas.
+// Sans récitation, visiteur compris (10 déc. 2026, demandes de l'auteur) : le même bouton lit avec la voix de l'appareil,
+// s'il a une voix arabe.
 export function avecVoixSysteme(plan, voix) {
-  return plan.bloque === 'membre' && voix ? { type: 'systeme', secours: [] } : plan;
+  return ['membre', 'visiteur'].includes(plan.bloque) && voix ? { type: 'systeme', secours: [] } : plan;
 }
 export const messageBlocage = (bloque) => MESSAGES_RECITATION[bloque] || MESSAGES_RECITATION.membre;
 
