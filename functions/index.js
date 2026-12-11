@@ -216,20 +216,20 @@ export const clics = onCall(enveloppe(async (req) => {
   return { comptes, comptees: retenues.map((k) => k.cle) };
 }));
 
-// Palmarès « Les plus consultés » (page Statistiques) : 10 versets, recherches, entrées du lexique, articles et fils du forum.
-// Les recherches ne sont montrées qu'à partir de SEUIL_RECHERCHE_PALMARES sessions et sans adresse ni numéro ;
+// Palmarès « Les plus consultés » (page Statistiques) : 10 versets, recherches, entrées du lexique, articles, fils du forum,
+// témoignages et ressources de la Biblio (10 par type, 11 déc. 2026). Les recherches ne sont montrées qu'à partir de SEUIL_RECHERCHE_PALMARES sessions et sans adresse ni numéro ;
 // un article retiré ou un fil dépublié ou masqué n'apparaît pas.
 export const palmares = onCall(enveloppe(async () => {
   const db = getFirestore();
   const haut = (type, n) => db.collection('compteurs').where('type', '==', type).orderBy('n', 'desc').limit(n).get()
     .then((s) => s.docs.map((d) => d.data()));
-  const [versets, recherches, articles, fils, lexique] = await Promise.all([haut('verset', 10), haut('recherche', 30), haut('article', 20), haut('fil', 20), haut('lexique', 15)]);
-  const titres = async (liste, collection, garder, titre) => {
+  const [versets, recherches, articles, fils, lexique, temoignages, biblio] = await Promise.all([haut('verset', 10), haut('recherche', 30), haut('article', 20), haut('fil', 20), haut('lexique', 15), haut('temoignage', 20), haut('biblio', 100)]);
+  const titres = async (liste, collection, garder, titre, max = 10) => {
     if (!liste.length) return [];
     const snaps = await db.getAll(...liste.map((x) => db.doc(`${collection}/${x.cle.split(':')[1]}`)));
     return liste.map((x, i) => ({ x, d: snaps[i].exists ? snaps[i].data() : null }))
-      .filter(({ d }) => d && garder(d)).slice(0, 10)
-      .map(({ x, d }) => ({ cle: x.cle, n: x.n, titre: titre(d), adresse: d.slug || x.cle.split(':')[1] }));
+      .filter(({ d }) => d && garder(d)).slice(0, max)
+      .map(({ x, d }) => ({ cle: x.cle, n: x.n, titre: titre(d), adresse: d.slug || x.cle.split(':')[1], ...(collection === 'biblio' ? { type: d.type } : {}) }));
   };
   return {
     versets: versets.map((x) => ({ cle: x.cle, n: x.n })),
@@ -237,6 +237,9 @@ export const palmares = onCall(enveloppe(async () => {
       .slice(0, 10).map((x) => ({ cle: x.cle, n: x.n })),
     articles: await titres(articles, 'articles', (d) => d.statut === 'publie', (d) => d.titre || 'Sans titre'),
     fils: await titres(fils, 'notes', (d) => d.publie === true && !d.masque, (d) => d.titre || 'Sans titre'),
+    temoignages: await titres(temoignages, 'temoignages', (d) => !d.masque, (d) => d.titre || 'Sans titre'),
+    biblio: (await titres(biblio, 'biblio', (d) => d.statut === 'publiee', (d) => d.titre || 'Sans titre', 100))
+      .filter((x, i, l) => l.slice(0, i).filter((y) => y.type === x.type).length < 10),
     // Entrées du lexique : seulement celles qui ont encore au moins une interprétation.
     lexique: (await Promise.all(lexique.map(async (x) => {
       const s = await db.collection('commentaires').where('type', '==', 'lexique').where('cle', '==', x.cle.slice(8)).limit(1).get();

@@ -493,23 +493,45 @@ async function afficherStats(zone) {
   dessiner('');
 }
 
-// Palmarès « Les plus consultés » (journal des clics) : chargé après le tableau ; caché s'il est vide ou indisponible.
+// Palmarès « Les plus consultés » (journal des clics) : une rubrique à la fois, choisie par une pastille (11 déc. 2026) ;
+// toutes les pages de la Biblio y sont, même vides. Caché s'il est indisponible.
+let rubriquePalmares = 'versets'; // gardée pendant la visite ; '' : liste repliée
 async function afficherPalmares(zone) {
   let p;
   try { p = await chargerPalmares(); } catch (e) { console.warn('Palmarès indisponible :', e?.message || e); return; }
   if (!zone.isConnected) return;
-  const nb = (cle, n) => `<span class="clics" title="${libelleCompteur(cle, n)}">${abreger(n)}</span>`;
-  const colonne = (titre, lignes) => (lignes.length ? `<div><h3>${titre}</h3><ol>${lignes.join('')}</ol></div>` : '');
-  const html = [
-    colonne('Versets', (p?.versets || []).map((x) => { const r = x.cle.slice(7); return `<li><a href="${lienRequete(r)}">${r}</a> ${nb(x.cle, x.n)}</li>`; })),
-    colonne('Recherches', (p?.recherches || []).map((x) => { const q = requeteDeCle(x.cle); return `<li><a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a> ${nb(x.cle, x.n)}</li>`; })),
-    colonne('Lexique', (p?.lexique || []).map((x) => { const k = x.cle.slice(8); return `<li><a href="#/lexique/${encodeURIComponent(k)}" dir="auto">${echapper(k)}</a> ${nb(x.cle, x.n)}</li>`; })),
-    colonne('Articles', (p?.articles || []).map((x) => `<li><a href="#/article/${encodeURIComponent(x.adresse)}">${echapper(x.titre)}</a> ${nb(x.cle, x.n)}</li>`)),
-    colonne('Forum', (p?.fils || []).map((x) => `<li><a href="#/fil/${encodeURIComponent(x.adresse)}">${echapper(x.titre)}</a> ${nb(x.cle, x.n)}</li>`)),
-  ].join('');
-  if (!html) return;
-  zone.innerHTML = `<h2>Les plus consultés</h2><p class="aide">Une personne compte une fois par visite du site ; visiteurs compris.</p><div class="palmares-colonnes">${html}</div>`;
-  zone.hidden = false;
+  const lignes = (liste, lien) => (liste || []).map((x) => {
+    const { href, texte } = lien(x);
+    return { n: x.n, html: `<li><a href="${href}" dir="auto">${echapper(texte)}</a> <span class="clics" title="${libelleCompteur(x.cle, x.n)}">${abreger(x.n)}</span></li>` };
+  });
+  const titrees = (liste, route) => lignes(liste, (x) => ({ href: `#/${route}/${encodeURIComponent(x.adresse)}`, texte: x.titre }));
+  const biblio = (type) => titrees((p?.biblio || []).filter((x) => x.type === type), 'biblio');
+  const rubriques = [
+    ['versets', 'Versets', lignes(p?.versets, (x) => ({ href: lienRequete(x.cle.slice(7)), texte: x.cle.slice(7) })), true],
+    ['recherches', 'Recherches', lignes(p?.recherches, (x) => ({ href: lienRequete(requeteDeCle(x.cle)), texte: requeteDeCle(x.cle) })), true],
+    ['lexique', 'Lexique', lignes(p?.lexique, (x) => ({ href: `#/lexique/${encodeURIComponent(x.cle.slice(8))}`, texte: x.cle.slice(8) })), true],
+    ['forum', 'Forum', titrees(p?.fils, 'fil')],
+    ['temoignages', 'Témoignages', titrees(p?.temoignages, 'temoignage')],
+    ['articles', 'Articles', [...titrees(p?.articles, 'article'), ...biblio('article')].sort((a, b) => b.n - a.n).slice(0, 10)],
+    ['livres', 'Livres', biblio('livre')], ['audio', 'Audio', biblio('audio')], ['video', 'Vidéo', biblio('video')], ['sites', 'Sites', biblio('site')],
+    ['iqra', 'Iqraʾ', []],
+  ];
+  const dessiner = () => {
+    const r = rubriques.find(([k]) => k === rubriquePalmares);
+    zone.innerHTML = `<div class="palmares-titre"><h2>Les plus consultés</h2>${ampouleTitre('Les plus consultés', 'Une personne compte une fois par visite du site ; visiteurs compris. Touchez une rubrique pour l\'ouvrir, encore une fois pour la replier.')}</div>
+      <div class="filtres">${rubriques.map(([k, nom]) => `<button type="button" data-palmares="${k}" class="${k === rubriquePalmares ? 'actif' : ''}" aria-expanded="${k === rubriquePalmares}">${nom}</button>`).join('')}</div>
+      ${!r ? '' : r[2].length ? `<ol class="${r[3] ? 'courts' : ''}">${r[2].map((x) => x.html).join('')}</ol>` : '<p class="aide palmares-vide">Rien pour l\'instant.</p>'}`;
+    zone.hidden = false;
+  };
+  zone.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-palmares]');
+    if (!b) return;
+    const k = b.dataset.palmares;
+    rubriquePalmares = k === rubriquePalmares ? '' : k;
+    dessiner();
+    zone.querySelector(`[data-palmares="${k}"]`).focus({ preventScroll: true }); // la rubrique redessinée garde le focus
+  });
+  dessiner();
 }
 
 // ---------- Aide (#/aide) ----------

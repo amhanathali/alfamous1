@@ -1,6 +1,10 @@
 # Journal des changements
 
 ## [Non publié]
+### Modifié — « Les plus consultés » par rubrique (branche `accueil/plus-consultes`, 11 déc. 2026)
+- Accueil : une rubrique à la fois (Versets, Recherches, Lexique et toutes les pages de la Biblio, même vides) ; la toucher de
+  nouveau la replie. La fonction `palmares` donne aussi les témoignages et les ressources de la Biblio.
+
 ### Modifié — menu réorganisé autour de la recherche (branche `interface/menu-recherche`, 11 déc. 2026)
 - Menu : loupe (Recherche principale, Recherche par sourate), Tafsir (Lexique, Versets, Mes données, Méthode), Notes, Biblio
   (Forum, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) et ? (À propos, Aide, Contact). Les adresses existantes
