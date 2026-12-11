@@ -8,6 +8,8 @@ import {
   collection, query, where,
 } from 'firebase/firestore';
 
+import { ref, uploadString, getBytes } from 'firebase/storage';
+
 setLogLevel('silent');
 
 let env;
@@ -15,6 +17,7 @@ before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-alfamous1',
     firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 },
+    storage: { rules: readFileSync('storage.rules', 'utf8'), host: '127.0.0.1', port: 9199 },
   });
 });
 after(async () => { await env?.cleanup(); });
@@ -188,4 +191,68 @@ test('suppression : la personne qui propose retire sa proposition (avec l\'histo
   await assertFails(deleteDoc(doc(db('membre'), 'biblio/b2')));
   await assertFails(deleteDoc(doc(db('modo'), 'biblio/b2')));
   await assertSucceeds(deleteDoc(doc(db('admin'), 'biblio/b2')));
+});
+
+// ---------- Fiches privées (11 déc. 2026) ----------
+const st = (p) => { if (!p) return env.unauthenticatedContext().storage(); const { uid, ...j } = PROFILS[p]; return env.authenticatedContext(uid, j).storage(); };
+const choisir = (p, id, statut) => updateDoc(doc(db(p), `biblio/${id}`), { statut, motifRefus: '' });
+
+test('fiche privée : lue de son seul auteur (ni modérateur ni admin), résumé court permis, pas créée publiée', async () => {
+  await assertSucceeds(proposer('membre', 'p1', nouvelle('membre', { statut: 'privee', resume: '', origine: 'proposee', fichier: null })));
+  await assertSucceeds(getDoc(doc(db('membre'), 'biblio/p1')));
+  for (const p of [null, 'autre', 'modo', 'admin']) await assertFails(getDoc(doc(db(p), 'biblio/p1')), String(p));
+  await assertSucceeds(getDocs(query(collection(db('membre'), 'biblio'), where('proposeParUid', '==', 'membre'))));
+  await assertFails(getDocs(query(collection(db('modo'), 'biblio'), where('statut', '==', 'privee'))));
+  await assertFails(proposer('membre', 'p2', nouvelle('membre', { statut: 'publiee' })));
+});
+
+test('privée : un membre la propose (complète seulement), un modérateur ne publie que la sienne, retour en privé', async () => {
+  await existante('p1', { statut: 'privee' });
+  await existante('court', { statut: 'privee', resume: 'court' });
+  await assertFails(choisir('membre', 'court', 'proposee'));
+  await assertFails(decider('modo', 'p1', 'publiee'), 'fiche privée d\'un autre');
+  await assertFails(decider('membre', 'p1', 'publiee'));
+  await assertFails(choisir('autre', 'p1', 'proposee'));
+  await assertSucceeds(choisir('membre', 'p1', 'proposee'));
+  await assertFails(choisir('modo', 'p1', 'privee'), 'cacher la proposition d\'un autre');
+  await assertSucceeds(choisir('membre', 'p1', 'privee'));
+  await existante('pub', { statut: 'publiee' });
+  await assertFails(choisir('membre', 'pub', 'privee'), 'fiche publiée d\'un membre');
+  await existante('m1', { statut: 'privee', proposeParUid: 'modo', proposeParNom: 'Modo Essai' });
+  await assertSucceeds(decider('modo', 'm1', 'publiee'));
+  await assertSucceeds(choisir('modo', 'm1', 'privee'));
+});
+
+test('privée modifiée par son auteur, en restant privée ; jamais publiée au passage', async () => {
+  const p1 = await existante('p1', { statut: 'privee', resume: 'court' });
+  await assertFails(modifier('modo', 'p1', p1, { titre: 'X' }));
+  await assertFails(modifier('membre', 'p1', p1, { titre: 'X', statut: 'publiee' }));
+  await assertSucceeds(modifier('membre', 'p1', p1, { titre: 'X' }));
+  await assertFails(getDoc(doc(db('modo'), 'biblio/p1/versions/1')));
+});
+
+test('créer (livre, audio, vidéo) : modérateurs, fichier dans son dossier ; pas de site', async () => {
+  const f = (uid, id) => ({ chemin: `biblio/${uid}/${id}/a.pdf`, nom: 'a.pdf', type: 'application/pdf', taille: 10 });
+  const creee = (p, id, extra = {}) => nouvelle(p, { statut: 'privee', origine: 'creee', url: '', resume: '', fichier: f(PROFILS[p].uid, id), ...extra });
+  await assertFails(proposer('membre', 'c1', creee('membre', 'c1')), 'membre');
+  await assertFails(proposer('modo', 'c2', creee('modo', 'c2', { type: 'site' })), 'site');
+  await assertFails(proposer('modo', 'c3', creee('modo', 'c3', { fichier: f('admin', 'c3') })), 'dossier d\'un autre');
+  await assertSucceeds(proposer('modo', 'c4', creee('modo', 'c4')));
+  await assertSucceeds(decider('modo', 'c4', 'publiee'));
+  await assertSucceeds(proposer('modo', 'c5', creee('modo', 'c5', { fichier: null })), 'vide, tant que privé');
+  await assertFails(decider('modo', 'c5', 'publiee'), 'ni fichier ni lien');
+});
+
+test('Storage : fichier d\'une fiche lu de son auteur ; de tous une fois publiée', async () => {
+  const envoyer = (p, chemin, type = 'application/pdf') => uploadString(ref(st(p), chemin), 'AAAA', 'base64', { contentType: type });
+  await assertFails(envoyer('membre', 'biblio/membre/s1/a.pdf'), 'membre');
+  await assertFails(envoyer('modo', 'biblio/admin/s1/a.pdf'), 'dossier d\'un autre');
+  await assertFails(envoyer('modo', 'biblio/modo/s1/a.html', 'text/html'), 'HTML');
+  await assertSucceeds(envoyer('modo', 'biblio/modo/s1/a.pdf'));
+  await existante('s1', { statut: 'privee', proposeParUid: 'modo', proposeParNom: 'Modo Essai' });
+  const lire = (p) => getBytes(ref(st(p), 'biblio/modo/s1/a.pdf'));
+  await assertSucceeds(lire('modo'));
+  for (const p of [null, 'membre', 'admin']) await assertFails(lire(p), String(p));
+  await existante('s1', { statut: 'publiee', proposeParUid: 'modo', proposeParNom: 'Modo Essai' });
+  await assertSucceeds(lire(null));
 });

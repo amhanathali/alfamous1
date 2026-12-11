@@ -34,6 +34,7 @@ export default async function (n) {
   verifier('Mon compte : nom, statut « membre », courriel', /membre/.test(carte) && /membre@essai\.local/.test(carte), carte);
   verifier('Mon compte : Nom/courriel/mot de passe, Qui suis-je, Se déconnecter (pas Membres)', await evaluer(`const c = document.querySelector('.moi-carte');
     return !!c.querySelector('[data-compte="moncompte"]') && !!c.querySelector('a[href^="#/profil/"]') && !!c.querySelector('[data-compte="deconnexion"]') && !c.querySelector('a[href="#/membres"]');`));
+  verifier('Se déconnecter : sur la ligne du nom', await evaluer("const a = document.querySelector('.moi-nom b').getBoundingClientRect(), b = document.querySelector('.moi-nom [data-compte=\"deconnexion\"]').getBoundingClientRect(); return b.left > a.left && b.top < a.bottom && b.bottom > a.top;"));
   verifier('👤 actif en haut, aucun onglet du menu actif', await evaluer(`return document.querySelector('${bouton}').classList.contains('actif') && !document.querySelector('#menu a.actif');`));
   await capture('moi1-membre');
   await clic('.moi-carte [data-compte="moncompte"]');

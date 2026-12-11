@@ -12,7 +12,7 @@ export default async function (n) {
   const taper = (sel, valeur) => evaluer(`const c = document.querySelector(${JSON.stringify(sel)}); c.focus(); c.value = ${JSON.stringify(valeur)}; c.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
   const texte = (sel) => evaluer(`return document.querySelector(${JSON.stringify(sel)})?.textContent ?? null;`);
 
-  await cdp('Page.navigate', { url: 'http://localhost:5050/#/' });
+  await cdp('Page.navigate', { url: 'http://localhost:5050/#/sourates' });
   await pause(1500);
   await attendre('.filtre-sourates');
   await pause(500);
@@ -25,6 +25,7 @@ export default async function (n) {
   await capture('1-accueil-filtre');
   await taper('.filtre-sourates', '');
 
+  await aller('#/', '.accueil-exemples');
   // 2. Recherche principale : « ? », exemples.
   verifier('recherche : texte court', (await evaluer(`return document.querySelector('#requete').placeholder;`)) === 'Verset, page, mot ou racine…');
   await evaluer(`document.querySelector('.recherche .bouton-aide.ampoule').click(); return true;`);

@@ -429,7 +429,9 @@ Ressources gratuites et légales (articles, livres, audio, vidéos, sites) utile
 | `utilite` | texte | « Pourquoi c'est utile à la recherche coranique », facultatif (1 000 au plus) |
 | `liens` | liste | 20 au plus : `2:153` (verset), `r:صبر` (racine), `l:clé` (entrée du lexique) |
 | `gratuit` | booléen | Attestation « accès gratuit et légal » : toujours `true` |
-| `statut` | texte | `proposee`, `publiee`, `refusee`, `masquee` |
+| `statut` | texte | `privee` (lue de son seul auteur), `proposee`, `publiee`, `refusee`, `masquee` |
+| `origine` | texte | `proposee` (lien ; défaut si absent) ou `creee` (modérateurs : livre, audio, vidéo ; résumé libre) |
+| `fichier` | objet | `null` ou `{ chemin, nom, type, taille }` : fichier d'une fiche créée, Storage `biblio/{uid}/{fiche}/` |
 | `motifRefus` | texte | Motif d'un refus (obligatoire) ou d'un masquage (facultatif) ; `''` sinon |
 | `proposeParUid`, `proposeParNom` | texte | Compte et nom (du jeton) de la personne qui propose |
 | `valideParNom`, `valideLe` | texte, horodatage | Dernière décision d'un modérateur (publier, refuser, masquer) |
@@ -447,10 +449,12 @@ l'a proposée et par les modérateurs. Requêtes du site : `statut == 'publiee'`
 modérateurs `statut == 'proposee'` / `'masquee'` (tri dans le navigateur : aucun index composite).
 
 Opérations :
-- **Proposer** : fiche (`statut: 'proposee'`) + `limites/{uid}` en un lot.
+- **Créer, proposer** : fiche (`statut: 'privee'`, ou `'proposee'`) + `limites/{uid}` en un lot.
 - **Modifier** : `versions/{nbVersions}` + nouveau contenu, `modifieLe`, `nbVersions + 1`, en un lot. La personne qui
   propose modifie sa fiche tant qu'elle est proposée ou refusée (une fiche refusée redevient « proposee », motif
   effacé) ; un modérateur modifie toute fiche (contenu seulement).
+- **Rendre public** : la sienne, privée et complète (lien et résumé de 300 caractères ; créée : fichier ou lien) : un
+  modérateur la publie, un membre la propose. **Garder privé** : la sienne, proposée ou refusée (publiée : modérateur).
 - **Décider** (2+) : `statut`, `motifRefus`, `valideParNom`, `valideLe` : publier (proposée ou masquée), refuser
   avec motif (proposée), masquer (publiée).
 - **Retirer sa proposition** (proposée ou refusée) ou **supprimer** (admin) : la fiche et son historique, en un lot.

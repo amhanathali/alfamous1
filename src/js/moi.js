@@ -19,17 +19,15 @@ export function routeMoi(contenu) {
   const statut = NOMS_NIVEAUX[n] || `niveau ${n}`;
   contenu.innerHTML = `<div class="titre"><h1>Mon compte</h1></div>
     <section class="moi-carte">
-      <p class="moi-nom"><b>${echapper(session.nom || '(sans nom)')}</b> <span class="badge-niveau" title="Statut">${echapper(statut)}</span></p>
+      <p class="moi-nom"><b>${echapper(session.nom || '(sans nom)')}</b> <span class="badge-niveau" title="Statut">${echapper(statut)}</span><button type="button" class="btn" data-compte="deconnexion">Se déconnecter</button></p>
       <p class="moi-courriel">${echapper(u.email || '')}</p>
       ${!session.nom ? '<p class="moi-alerte">Choisissez un nom : il signe vos contenus. <button type="button" class="lien-bouton alerte" data-compte="moncompte">choisir un nom</button></p>' : ''}
       ${!session.verifie ? '<p class="moi-alerte">Votre courriel n\'est pas encore vérifié. <button type="button" class="lien-bouton alerte" data-compte="verifier">vérifier le courriel</button></p>' : ''}
       <div class="moi-actions">
         <button type="button" class="btn" data-compte="moncompte">Nom, courriel, mot de passe</button>
-        <button type="button" class="btn" data-compte="recitation">Ma récitation</button>
         <button type="button" class="btn" data-compte="notifications">🔔 Notifications</button>
         <a class="btn" href="#/profil/${encodeURIComponent(u.uid)}">Qui suis-je (profil public)</a>
         ${n >= 3 ? '<a class="btn" href="#/membres">Membres</a>' : ''}
-        <button type="button" class="btn" data-compte="deconnexion">Se déconnecter</button>
       </div>
       <p class="moi-supprimer"><button type="button" class="lien-bouton danger" data-compte="supprimer">Supprimer mon compte</button></p>
     </section>`;

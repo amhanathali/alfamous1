@@ -96,7 +96,7 @@ export default async function (n) {
   // Thème sombre : le 🎓 du menu a son halo.
   await evaluer("document.documentElement.dataset.theme = 'sombre'; return 1;");
   await aller('#/apprendre');
-  await attendre("document.querySelector('#menu .emoji-sombre')", 10000);
-  verifier('thème sombre : halo clair sur 🎓', await evaluer("return getComputedStyle(document.querySelector('#menu .emoji-sombre')).filter.includes('drop-shadow');"));
+  await attendre("document.querySelector('#sous-menu .emoji-sombre')", 10000);
+  verifier('thème sombre : halo clair sur 🎓', await evaluer("return getComputedStyle(document.querySelector('#sous-menu .emoji-sombre')).filter.includes('drop-shadow');"));
   await capture('c5-sombre');
 }

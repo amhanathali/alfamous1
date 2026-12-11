@@ -1,7 +1,6 @@
-// Essai de bout en bout : menu (7 déc. 2026, décision de l'auteur) : Loupe · Tafsir (Lexique, Versets) · Notes · Articles
-// · 🎓 iqraʾ (iqraʾ, Sons…) · Communauté (Forum, Biblio, Témoignages, Contact) · « ? » (Aide, À propos) ; second bandeau du
-// groupe ouvert (pas pour Articles, seul) ; ancienne adresse #/tafsir → #/tafsir/versets ; sur téléphone, rien de caché.
-export const titre = 'Menu à 7 onglets, second bandeau, une seule ligne sur téléphone';
+// Essai de bout en bout : menu (11 déc. 2026, décision de l'auteur) : Loupe · Tafsir · Notes · Biblio · « ? », second bandeau de
+// chaque groupe, troisième bandeau pour Iqraʾ ; sur téléphone, rien de caché.
+export const titre = 'Menu à 5 onglets, second bandeau, une seule ligne sur téléphone';
 
 export default async function (n) {
   const { cmd, evaluer, attendre, capture, pause, verifier, aller, clic } = n;
@@ -15,47 +14,54 @@ export default async function (n) {
   await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
   await pause(300);
   const onglets = await evaluer("return [...document.querySelectorAll('#menu a')].map((a) => a.textContent.trim() || a.getAttribute('aria-label')).join(' | ');");
-  verifier('menu : 7 onglets, Loupe · Tafsir · Notes · Articles · 🎓 iqraʾ · Communauté (icône) · ?', onglets === 'Lecture et recherche | Tafsir | Notes | Articles | 🎓 iqraʾ | Communauté : forum, biblio, témoignages et messages | ?'
-    && await evaluer("return !!document.querySelector('#menu a[data-groupe=\"communaute\"] svg');"), onglets);
-  verifier('menu : plus de Sons, Tafsir, Biblio, Forum, Témoignages, Contact, Aide, À propos à part', !(await evaluer("return ['#/sons', '#/tafsir', '#/biblio', '#/forum', '#/temoignages', '#/contact', '#/apropos'].some((h) => document.querySelector(`#menu a:not([data-groupe])[href=\"${h}\"]`));")));
-  verifier('accueil : pas de second bandeau', (await sous()) === '');
+  verifier('menu : Loupe · Tafsir · Notes · Biblio · ?', onglets === 'Recherche | Tafsir | Notes | Biblio | ?', onglets);
+  verifier('loupe : Recherche principale et Recherche par sourate', (await sous()) === '*Recherche principale | Recherche par sourate', await sous());
   let e = JSON.parse(await etat());
   verifier('420 px : tout le menu visible, sans flèches', !e.d && !e.g && e.w <= e.cw + 2
     && await evaluer("const m = document.querySelector('#menu').getBoundingClientRect(); return [...document.querySelectorAll('#menu a')].every((a) => { const r = a.getBoundingClientRect(); return r.left >= m.left - 1 && r.right <= m.right + 1; });"), JSON.stringify(e));
   await capture('menu1-accueil');
 
-  // 🎓 iqraʾ : iqraʾ et Sons
-  await clic('#menu a[data-groupe="iqra"]');
-  await attendre("location.hash === '#/apprendre' && !document.querySelector('#sous-menu').hidden", 10000);
-  verifier('🎓 iqraʾ → iqraʾ, second bandeau iqraʾ · Sons · Clavier parlant · Enregistrer ma voix', (await sous()) === '*🎓 iqraʾ | 🎵 Sons | ⌨️ Clavier parlant | 🎙 Enregistrer ma voix', await sous());
-  await clic('#sous-menu a[href="#/clavier"]');
+  await clic('#sous-menu a[href="#/sourates"]');
+  await attendre("document.querySelectorAll('.grille-sourates a').length === 114", 10000);
+  verifier('Recherche par sourate : sans le champ principal', (await sous()) === 'Recherche principale | *Recherche par sourate' && await evaluer("return getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
+  verifier('la loupe revient à la recherche principale', (await hrefGroupe('lecture')) === '#/');
+
+  // Biblio et ses pages ; Iqraʾ a son propre bandeau.
+  const sous2 = async () => (await evaluer("const s = document.querySelector('#sous-menu-2'); return s.hidden ? '' : [...s.querySelectorAll('a')].map((a) => (a.classList.contains('actif') ? '*' : '') + a.textContent.trim()).join(' | ');"));
+  await clic('#menu a[data-groupe="biblio"]');
+  await attendre("location.hash === '#/forum'", 10000);
+  verifier('Biblio : huit pages', (await sous()) === '*Forum | Témoignages | Articles | Livres | Audio | Vidéo | Sites | 🎓 Iqraʾ', await sous());
+  await clic('#sous-menu a[href="#/biblio?type=audio"]');
+  await attendre("document.querySelector('#contenu h1')?.textContent === 'Audio' && document.querySelector('.filtre-biblio')", 15000);
+  verifier('Audio : ressources audio seulement', (await sous()).includes('*Audio') && (await sous2()) === '', await sous());
+  await capture('menu1b-biblio');
+  await clic('#sous-menu a[href="#/apprendre"]');
+  await attendre("document.querySelector('.app-cartes')", 10000);
+  verifier('Iqraʾ : sans champ de recherche, avec son bandeau', (await sous2()) === '*Lire | 🎵 Sons | ⌨️ Clavier | 🎙 Ma voix' && await evaluer("return getComputedStyle(document.querySelector('#formulaire')).display === 'none';"), await sous2());
+  await capture('menu1c-iqra');
+  await clic('#sous-menu-2 a[href="#/clavier"]');
   await attendre("document.querySelector('#tableau')", 15000);
-  verifier('Clavier parlant : page du bandeau d\'iqraʾ, avec la flèche ←', (await sous()) === '🎓 iqraʾ | 🎵 Sons | *⌨️ Clavier parlant | 🎙 Enregistrer ma voix'
-    && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'iqra' && !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour');"), await sous());
+  verifier('Clavier parlant : Biblio et Iqraʾ actifs', (await sous2()).includes('*⌨️ Clavier') && (await sous()).includes('*🎓 Iqraʾ'));
   await aller('#/sons/clavier');
   await attendre("location.hash === '#/clavier'", 10000);
-  verifier('ancienne adresse #/sons/clavier → #/clavier', true);
-  await clic('#sous-menu a[href="#/voix"]');
+  await clic('#sous-menu-2 a[href="#/voix"]');
   await attendre("document.querySelector('#contenu h1')?.textContent === 'Enregistrer ma voix'", 10000);
-  verifier('Enregistrer ma voix (visiteur) : invité à se connecter, flèche ←', (await sous()).includes('*🎙 Enregistrer ma voix')
-    && await evaluer("return !!document.querySelector('#contenu [data-compte=\"connexion\"]') && !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour');"), await sous());
-  await clic('#sous-menu a[href="#/sons"]');
-  await attendre("document.querySelectorAll('.son-carte').length > 0", 15000);
-  verifier('Sons : onglet 🎓 iqraʾ actif, Sons actif dans le bandeau', (await sous()) === '🎓 iqraʾ | *🎵 Sons | ⌨️ Clavier parlant | 🎙 Enregistrer ma voix'
-    && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'iqra';"), await sous());
+  verifier('Enregistrer ma voix (visiteur) : invité à se connecter', await evaluer("return !!document.querySelector('#contenu [data-compte=\"connexion\"]');"));
+  await aller('#/biblio/proposer?type=audio');
+  verifier('Biblio › proposer : Biblio actif', await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'biblio';"));
 
   // Tafsir : Lexique et Versets
   await clic('#menu a[data-groupe="tafsir"]');
   await attendre("location.hash === '#/lexique' && !document.querySelector('#sous-menu').hidden", 10000);
-  verifier('Tafsir → Lexique, second bandeau Lexique · Versets · Mes données', (await sous()) === '*Lexique | Versets | Mes données', await sous());
+  verifier('Tafsir → Lexique, second bandeau Lexique · Versets · Mes données', (await sous()) === '*Lexique | Versets | Mes données | Méthode', await sous());
   await clic('#sous-menu a[href="#/tafsir/versets"]');
   await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
-  verifier('Versets : onglet Tafsir actif, flèche ←, champ de recherche caché', (await sous()) === 'Lexique | *Versets | Mes données'
+  verifier('Versets : onglet Tafsir actif, flèche ←, champ de recherche caché', (await sous()) === 'Lexique | *Versets | Mes données | Méthode'
     && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'tafsir' && !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour') && document.documentElement.dataset.vue === 'autre';"), await sous());
   await capture('menu2-tafsir');
   await clic('#sous-menu a[href="#/tafsir/donnees"]');
   await attendre("document.querySelector('#contenu h1')?.textContent === 'Mes données' && document.querySelector('#mes-donnees .ecrire.connexion')", 15000);
-  verifier('Mes données : troisième page du bandeau', (await sous()) === 'Lexique | Versets | *Mes données' && await evaluer('return document.documentElement.scrollWidth <= innerWidth;'), await sous());
+  verifier('Mes données : troisième page du bandeau', (await sous()) === 'Lexique | Versets | *Mes données | Méthode' && await evaluer('return document.documentElement.scrollWidth <= innerWidth;'), await sous());
   await capture('menu2b-donnees');
   await clic('#sous-menu a[href="#/tafsir/versets"]');
   await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
@@ -64,35 +70,20 @@ export default async function (n) {
   verifier('ancienne adresse #/tafsir → #/tafsir/versets', true);
   await aller('#/tafsir/112:1');
   await attendre("document.querySelector('#contenu h1')?.textContent === 'Tafsir 112:1'", 15000);
-  verifier('fiche du verset : Versets actif dans le bandeau', (await sous()) === 'Lexique | *Versets | Mes données', await sous());
+  verifier('fiche du verset : Versets actif dans le bandeau', (await sous()) === 'Lexique | *Versets | Mes données | Méthode', await sous());
 
-  // Articles : onglet seul, sans second bandeau
-  await clic('#menu a[data-groupe="articles"]');
-  await attendre("location.hash === '#/articles' && document.querySelector('#menu a.actif[data-groupe=\"articles\"]')", 10000);
-  verifier('Articles : onglet actif, pas de second bandeau', (await sous()) === '', await sous());
-
-  // Communauté : Forum, Biblio, Témoignages, Contact (Membres : admin seulement)
-  await clic('#menu a[data-groupe="communaute"]');
-  await attendre("location.hash === '#/forum' && !document.querySelector('#sous-menu').hidden", 10000);
-  verifier('Communauté → Forum, second bandeau Forum · Biblio · Témoignages · Contact', (await sous()) === '*Forum | Biblio | Témoignages | Contact', await sous());
-  verifier('Communauté actif et visible', await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'communaute';") && await actifVisible());
-  await capture('menu3-communaute');
-  await clic('#sous-menu a[href="#/contact"]');
-  await attendre("location.hash === '#/contact' && document.querySelector('#sous-menu a.actif[href=\"#/contact\"]')", 10000);
-  verifier('Contact : actif dans le second bandeau', (await sous()) === 'Forum | Biblio | Témoignages | *Contact', await sous());
-  await aller('#/');
-  await attendre("document.querySelector('#sous-menu').hidden", 10000);
-  verifier("retour à l'accueil : Communauté mène à Contact, 🎓 iqraʾ à Sons, Tafsir à Versets (dernières pages ouvertes)",
-    (await hrefGroupe('communaute')) === '#/contact' && (await hrefGroupe('iqra')) === '#/sons' && (await hrefGroupe('tafsir')) === '#/tafsir/versets');
+  await aller('#/tafsir/methode');
+  await attendre("document.querySelector('#contenu h1')?.textContent === 'Méthode de Tafsir'", 10000);
+  verifier('Méthode : quatrième page de Tafsir', (await sous()) === 'Lexique | Versets | Mes données | *Méthode', await sous());
 
   await aller('#/apropos');
   await attendre("document.querySelector('#menu a.actif[data-groupe=\"aide\"]')", 10000);
   await pause(700);
   verifier('#/apropos : « ? » actif et visible', await actifVisible(), await etat());
-  verifier('#/apropos : second bandeau Aide · À propos', (await sous()) === 'Aide | *À propos', await sous());
+  verifier('#/apropos : second bandeau À propos · Aide · Contact', (await sous()) === '*À propos | Aide | Contact', await sous());
   await capture('menu3-apropos');
 
-  // iPhone (390 px) : le menu à 7 onglets tient-il sans défiler ? (sinon flèches ‹ › : acceptable, mais on le note)
+  // iPhone (390 px) : le menu tient-il sans défiler ? (sinon flèches ‹ › : acceptable, mais on le note)
   await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await aller('#/');
   await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
@@ -107,7 +98,11 @@ export default async function (n) {
   e = JSON.parse(await etat());
   verifier('375 px : une seule ligne, sans flèches', !e.d && !e.g && e.w <= e.cw + 2 && await uneLigne(), JSON.stringify(e));
   await capture('menu4-iphone-375');
-  // Marge pour la pastille des non lus (Communauté, « 99 ») : somme des largeurs naturelles + espaces < largeur.
+  await aller('#/tafsir/methode');
+  await pause(300);
+  verifier('375 px : bandeau de Tafsir sur une ligne (Méthode en icône)', await evaluer("const t = [...document.querySelectorAll('#sous-menu a')].map((a) => a.getBoundingClientRect().top + a.getBoundingClientRect().height / 2); return Math.max(...t) - Math.min(...t) < 6 && getComputedStyle(document.querySelector('#sous-menu .sm-texte')).display === 'none';"));
+  await capture('menu4b-tafsir-375');
+  // Marge pour la pastille des non lus (« 99 ») : somme des largeurs naturelles + espaces < largeur.
   const marge = await evaluer("const m = document.querySelector('#menu'); const as = [...m.querySelectorAll('a')]; return Math.round(m.clientWidth - as.reduce((t, a) => t + a.scrollWidth, 0) - 3 * (as.length - 1));");
   verifier("375 px : marge d'au moins 30 px (pastille des non lus)", marge >= 30, `${marge} px`);
 

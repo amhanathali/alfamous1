@@ -19,9 +19,11 @@ import { assainisseur, texteBrut } from './articles-assainir.js';
 import { cheminDepuisUrl, nomStockage } from './notes-riches-outils.js';
 import { versDocx, markdownVersHtml, texteVersHtml } from './articles-import.js';
 import { surlignerDans, allerAuPassage, avecTerme, plages, extrait } from './surligner.js';
+import { articlesProposes, ligne as ligneBiblio, trouve as trouveBiblio } from './biblio.js';
 import { creerPanneau, normaliserContexte, developperRefs, verset, fenetreDossier } from './articles-contexte.js';
 
 const PAR_PAGE = 30;
+let filtreVisible = 'tous'; // tous | publics | prives, gardé pendant la visite
 // Filtre de la liste, gardé pendant la visite et passé à l'article ouvert (?q=) pour y être surligné.
 let filtreArticles = '';
 const LIBELLES_CONNUS = ['Les mots du Coran', 'Développement personnel', 'Société', 'Politique', 'Divers', 'Conférences',
@@ -33,8 +35,8 @@ const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e)
 // Lecture hors connexion (robustesse, 7 déc. 2026) : la page le dit quand elle montre la copie de l'appareil.
 const bandeauHorsLigne = () => '<p class="message hors-ligne-copie"><span aria-hidden="true">📴</span> Hors connexion : copie gardée sur cet appareil (elle se met à jour au retour du réseau).</p>';
 const puceFamille = (f) => `<span class="famille f-${echapper(f)}">${echapper(FAMILLES[f] || f)}</span>`;
-const puceEtat = (a) => (a.statut === 'brouillon' ? '<span class="etat brouillon">brouillon</span>'
-  : a.statut === 'retire' ? '<span class="etat retire">retiré</span>' : '');
+const puceEtat = (a) => (a.statut === 'brouillon' ? '<span class="etat prive">privé</span>'
+  : a.statut === 'retire' ? '<span class="etat prive">privé</span><span class="etat retire">retiré</span>' : '');
 // Image d'un article : https (en ligne) ou /v0/b/… (Storage des émulateurs, relayé par servir.mjs).
 const imageOk = (u) => typeof u === 'string' && /^(https:\/\/|\/v0\/b\/)/.test(u);
 const adresse = (a) => `#/article/${encodeURIComponent(a.statut === 'publie' && a.slug ? a.slug : a.id)}`;
@@ -57,7 +59,7 @@ async function vueListe(contenu, params) {
   const famille = FAMILLES[params.get('famille')] ? params.get('famille') : '';
   const libelle = params.get('libelle') || '';
   contenu.innerHTML = '<p class="message">Chargement…</p>';
-  let publies = []; let suite = null; let travail = []; let horsLigne = false;
+  let publies = []; let suite = null; let travail = []; let horsLigne = false; let proposes = { publics: [], miens: [] };
   const { db, F } = await firebase().catch((e) => { contenu.innerHTML = erreurHtml(e); throw e; });
   const requete = (apres) => {
     const c = [F.where('statut', '==', 'publie')];
@@ -75,11 +77,16 @@ async function vueListe(contenu, params) {
     suite = snap.docs.length === PAR_PAGE ? snap.docs[snap.docs.length - 1] : null;
   }
   try {
+    const propositions = articlesProposes().catch(() => proposes); // hors connexion : sans les liens proposés
     await charger();
+    proposes = await propositions;
     if (redacteur()) {
-      const q = F.query(F.collection(db, 'articles'), F.where('statut', 'in', ['brouillon', 'retire']), F.orderBy('modifieLe', 'desc'));
+      // Articles privés : les siens (règles) ; l'admin les voit tous.
+      const q = F.query(F.collection(db, 'articles'), F.where('statut', 'in', ['brouillon', 'retire']),
+        session.niveau >= 3 ? F.orderBy('modifieLe', 'desc') : F.where('auteurUid', '==', session.utilisateur.uid));
       // Hors connexion sans copie des brouillons : la liste des articles publiés reste lisible.
-      travail = await lireDocs(q).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })), (e) => { if (e.code === 'hors-ligne') return []; throw e; });
+      travail = await lireDocs(q).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((x, y) => (y.modifieLe?.toMillis?.() ?? 0) - (x.modifieLe?.toMillis?.() ?? 0)), (e) => { if (e.code === 'hors-ligne') return []; throw e; });
     }
   } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
 
@@ -120,23 +127,33 @@ async function vueListe(contenu, params) {
     const f = filtre();
     const garde = (a) => !f || plages(`${a.titre || ''} ${a.resume || ''} ${texteDe(a)}`, f).length > 0;
     const vus = publies.filter(garde);
+    // Articles d'autres sites (Biblio) : ni famille ni libellé, donc cachés quand on filtre par l'un d'eux.
+    const ailleurs = famille || libelle ? [] : proposes.publics.filter((r) => trouveBiblio(r, f));
+    const prives = [...travail.filter(garde).map(ligne), ...proposes.miens.filter((r) => trouveBiblio(r, f)).map((r) => ligneBiblio(r, f))];
+    const membre = session.utilisateur && session.niveau >= 1;
+    const vue = membre ? filtreVisible : 'publics';
     const libs = [...new Set([...LIBELLES_CONNUS, ...publies.flatMap((a) => a.libelles || [])])];
     contenu.innerHTML = `
       ${horsLigne ? bandeauHorsLigne() : ''}
       <div class="titre"><h1>Articles</h1><span class="resume">${famille ? echapper(FAMILLES[famille]) : 'toutes les familles'}${libelle ? ` · « ${echapper(libelle)} »` : ''} · les plus récents d'abord</span></div>
       <div class="barre-outils">
         <div class="filtres">${[['', 'Toutes'], ...Object.entries(FAMILLES)].map(([k, t]) => `<a class="filtre${famille === k ? ' actif' : ''}" href="${lienFiltre(k, libelle)}">${echapper(t)}</a>`).join('')}</div>
-        ${redacteur() ? '<a class="btn principal" href="#/articles/nouveau">+ Nouvel article</a>' : ''}
+        <div class="gauche">${redacteur() ? '<a class="btn principal" href="#/articles/nouveau">+ Nouvel article</a>' : ''}
+          ${membre ? '<a class="btn" href="#/biblio/proposer?type=article">Proposer un lien</a>' : ''}</div>
       </div>
+      ${membre ? `<div class="barre-outils"><div class="filtres">${[['tous', 'Tous'], ['publics', 'Publics'], ['prives', 'Privés']].map(([k, t]) => `<button type="button" data-visible="${k}" class="${vue === k ? 'actif' : ''}">${t}</button>`).join('')}</div></div>` : ''}
       <div class="barre-outils"><input class="art-recherche" type="search" data-aide="filtre-articles" placeholder="Filtrer les articles…" value="${echapper(filtreArticles)}" aria-label="Filtrer"></div>
       <div class="libelles-filtre">Libellés : ${libs.map((l) => `<a class="${libelle === l ? 'actif' : ''}" href="${lienFiltre(famille, libelle === l ? '' : l)}">${echapper(l)}</a>`).join('')}</div>
-      ${travail.length ? `<details class="bloc travail" open><summary>Brouillons et articles retirés · ${travail.length} <small>(rédacteurs seulement)</small></summary>
-        <div class="liste-fils">${travail.filter(garde).map(ligne).join('') || '<p class="vide">Aucun.</p>'}</div></details>` : ''}
-      <div class="liste-fils">${vus.map(ligne).join('') || '<p class="vide">Aucun article.</p>'}</div>
-      ${suite ? '<button class="plus" type="button" data-plus>Articles plus anciens</button>' : ''}`;
+      ${vue === 'prives' || (vue === 'tous' && travail.length + proposes.miens.length) ? `<details class="bloc travail" open><summary>Articles privés · ${prives.length} <small>(tant que vous ne les rendez pas publics)</small></summary>
+        <div class="liste-fils">${prives.join('') || '<p class="vide">Aucun.</p>'}</div></details>` : ''}
+      ${vue === 'prives' ? '' : `<div class="liste-fils">${vus.map(ligne).join('') || '<p class="vide">Aucun article.</p>'}</div>`}
+      ${ailleurs.length && vue !== 'prives' ? `<h2 class="art-ailleurs">Sur d'autres sites</h2><div class="liste-fils">${ailleurs.map((r) => ligneBiblio(r, f)).join('')}</div>` : ''}
+      ${suite && vue !== 'prives' ? '<button class="plus" type="button" data-plus>Articles plus anciens</button>' : ''}`;
     contenu.querySelectorAll('.art-ligne .art-titre, .art-ligne .art-resume').forEach((el) => surlignerDans(el, filtre()));
+    contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { filtreVisible = b.dataset.visible; dessiner(); }));
     const champ = contenu.querySelector('.art-recherche');
-    compteFiltre(champ, vus.length, publies.length, { plus: !!suite });
+    if (vue === 'prives') compteFiltre(champ, prives.length, travail.length + proposes.miens.length);
+    else compteFiltre(champ, vus.length, publies.length, { plus: !!suite });
     champ.addEventListener('input', () => { filtreArticles = champ.value; const pos = champ.selectionStart; dessiner(); const c = contenu.querySelector('.art-recherche'); c.focus(); c.setSelectionRange(pos, pos); });
     contenu.querySelector('[data-plus]')?.addEventListener('click', async (e) => {
       e.target.disabled = true;
@@ -176,7 +193,7 @@ async function vueLecture(contenu, cle, q = '') {
       ${redacteur() ? `<p class="actions-art">${proprio(a) ? `<a class="btn principal" href="#/article/${encodeURIComponent(a.id)}/modifier">Modifier</a>` : '<span class="aide">Article d\'un autre rédacteur : lecture seule.</span>'}
         ${a.nbVersions ? `<button class="btn" type="button" data-historique>Historique (${a.nbVersions} version${a.nbVersions > 1 ? 's' : ''})</button>` : ''}</p>` : ''}
       ${imageOk(a.image) && !String(a.corps || '').includes(echapper(a.image)) ? `<img class="couverture" src="${echapper(a.image)}" alt="">` : ''}
-      <div class="corps-art">${a.statut === 'brouillon' ? '<p class="aide">Brouillon jamais publié : le texte de travail est dans l\'éditeur.</p>' : assainir(a.corps)}</div>
+      <div class="corps-art">${a.statut === 'brouillon' ? '<p class="aide">Article privé : le texte de travail est dans l\'éditeur.</p>' : assainir(a.corps)}</div>
       ${(a.versets || []).length ? `<div class="pied-art"><span>Versets cités :</span>${a.versets.map((r) => `<a class="lien-cible" href="${lienRequete(r)}">${echapper(r)}</a>`).join('')}</div>` : ''}
       ${sources.length ? `<div class="pied-art sources-art"><b>Sources</b><ul>${sources.map((s) => `<li>${s.url && /^https?:/.test(s.url) ? `<a href="${echapper(s.url)}" target="_blank" rel="noopener noreferrer">${echapper(s.titre || s.url)}</a>` : echapper(s.titre)}${s.note ? ` — ${echapper(s.note)}` : ''}</li>`).join('')}</ul></div>` : ''}
     </article>
@@ -308,8 +325,8 @@ async function vueEditeur(contenu, id) {
             <button type="button" class="btn" data-act="dossier" title="Brouillon et contexte en texte structuré, versets copiés des données">Dossier pour Claude</button>
           </div>
           <div class="droite">
-            ${publie ? '<button type="button" class="btn" data-act="retirer">Retirer</button>' : ''}
-            <button type="button" class="btn principal" data-act="publier">${publie ? 'Publier les modifications' : a?.statut === 'retire' ? 'Republier' : 'Publier'}</button>
+            ${publie ? '<button type="button" class="btn" data-act="retirer">Rendre privé</button>' : ''}
+            <button type="button" class="btn principal" data-act="publier">${publie ? 'Publier les modifications' : 'Rendre public'}</button>
           </div>
         </div>
       </form>
@@ -597,8 +614,8 @@ async function vueEditeur(contenu, id) {
       return;
     }
     if (act === 'retirer') {
-      ouvrirFenetre(`<h2>Retirer l'article</h2><p>Il ne sera plus lu que par les rédacteurs ; son adresse et ses commentaires sont gardés. Vous pourrez le republier.</p>
-        <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger-plein" data-retirer-ok>Retirer</button></div>`);
+      ouvrirFenetre(`<h2>Rendre l'article privé</h2><p>Il ne sera plus lu que de vous et de l'administrateur ; son adresse et ses commentaires sont gardés. Vous pourrez le republier.</p>
+        <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger-plein" data-retirer-ok>Rendre privé</button></div>`);
       document.querySelector('[data-retirer-ok]').addEventListener('click', async (ev) => {
         ev.target.disabled = true;
         try {

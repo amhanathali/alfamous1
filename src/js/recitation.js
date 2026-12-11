@@ -1,5 +1,5 @@
-// Mon compte › Ma récitation (maquette docs/maquettes/recitation.html, vues 2 à 6, validée le 7 déc. 2026).
-// La section est dessinée dans la fenêtre « Mon compte » (compte.js) : sectionRecitation() donne son cadre,
+// Tafsir › Mes données › Ma récitation, depuis le 11 déc. 2026 (maquette docs/maquettes/recitation.html, vues 2 à 6, validée le 7 déc. 2026).
+// Le bloc est dessiné dans la page Mes données (mes-donnees.js) : corpsRecitation() donne son cadre,
 // remplirRecitation() son contenu, qui change pendant la copie des fichiers.
 import * as D from './donnees.js';
 import { session } from './compte.js';
@@ -98,7 +98,7 @@ function boutonsChoix() {
       ${champFichier('Choisir des fichiers…', 'fichiers', 'multiple accept=".mp3,.m4a,.aac,.ogg,.opus,.wav,.zip,.md5,audio/*,application/zip"')}
       ${dossier}
     </div>
-    <label class="rc-case"><input type="checkbox" data-rc="md5"> Vérifier avec <code>000_checksum.md5</code> s'il est joint (plus lent)</label>`;
+    <label class="rc-case"><input type="checkbox" data-rc="md5"> <span>Vérifier avec <code>000_checksum.md5</code> s'il est joint (plus lent)</span></label>`;
 }
 
 function blocLien() {
@@ -121,16 +121,20 @@ function blocLien() {
     </form>`;
 }
 
-// Cadre de la section dans la fenêtre Mon compte (compte.js).
+// Ampoule du titre « Ma récitation » (mes-donnees.js).
+export const AIDE_RECITATION = `<p>C'est la récitation que vous entendez avec le bouton <b>écouter</b> d'un verset. Alfamous n'héberge ni ne
+  diffuse aucune récitation : vous indiquez ici la vôtre. Elle reste privée (personne d'autre ne la voit ni ne l'écoute) et n'est
+  jamais envoyée à Alfamous.</p>
+  <p><b>Où en trouver une ?</b> Dans les ressources de la <a href="#/biblio?type=audio">Biblio › Audio</a>. Choisissez une récitation
+  « verset par verset », téléchargez son zip (par exemple <code>000_versebyverse.zip</code>), puis revenez ici : « Choisir le zip… ».</p>
+  <p>Format attendu : un fichier par verset, nommé comme <code>003014.mp3</code> (sourate 3, verset 14), ou le zip de ces
+  fichiers. Si les deux sont réglés, l'appareil passe avant le lien.</p>`;
+
+// Cadre du bloc dans la page Mes données (mes-donnees.js).
 export function corpsRecitation() {
   if (session.niveau < 1) return '<p class="mc-limite">Vérifiez votre courriel pour régler votre récitation.</p>';
   return `<div class="rc" data-rc="racine">
-      <p class="rc-ligne">${session.everyayah ? 'Votre récitation de secours, sans connexion ou si EveryAyah ne répond pas.' : 'Où se trouve la récitation que vous voulez écouter ?'}
-        ${ampoule('choix', 'Ma récitation')}</p>
-      ${bulle('choix', `<b>Ma récitation</b><br>Alfamous n'héberge ni ne diffuse aucune récitation. Vous indiquez ici une
-        récitation que vous avez vous-même : elle reste privée (personne d'autre ne la voit ni ne l'écoute) et n'est jamais
-        envoyée à Alfamous. Format attendu : un fichier par verset, nommé comme <code>003014.mp3</code> (sourate 3,
-        verset 14), ou le paquet zip de ces fichiers. Si les deux sont réglés, l'appareil passe avant le lien.`)}
+      <p class="rc-ligne">${session.everyayah ? 'Votre récitation de secours, sans connexion ou si EveryAyah ne répond pas.' : 'Où se trouve la récitation que vous voulez écouter ?'}</p>
       <div data-rc="contenu"></div>
     </div>`;
 }

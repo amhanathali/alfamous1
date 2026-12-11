@@ -5,7 +5,7 @@
 import { firebase, LOCAL, avecDelai } from './firebase.js';
 import { avis } from './avis.js';
 import { echapper, messageErreur } from './commentaires-format.js';
-import { corpsRecitation, remplirRecitation, resumeRecitation } from './recitation.js';
+import { MA_RECITATION } from './interpretations-outils.js';
 
 const $ = (s) => document.querySelector(s);
 const abonnes = new Set();
@@ -166,7 +166,6 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
         <label>Nouveau mot de passe (encore)<input name="nouveau2" type="password" required minlength="6" autocomplete="new-password"></label>
         ${m('mdp')}
         <div class="fenetre-bas"><button class="btn principal">Changer le mot de passe</button></div></form>`)}
-    ${sec('recitation', 'Ma récitation', echapper(resumeRecitation()), corpsRecitation())}
     ${sec('notifications', '🔔 Notifications', '', '<div class="notif-reglages"><p class="aide">Chargement…</p></div>')}
     ${sec('supprimer', 'Supprimer mon compte', '', session.niveau >= 3
       ? '<p class="mc-limite">Un compte admin ne se supprime pas lui-même : un autre admin doit d\'abord changer son niveau.</p>'
@@ -186,7 +185,6 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
         <label class="mc-confirme"><input name="confirme" type="checkbox" required> Je veux supprimer mon compte définitivement</label>
         ${m('supprimer')}
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal danger-plein">Supprimer mon compte</button></div></form>`)}`);
-  remplirRecitation(fenetre()).catch(() => {});
   import('./notifications.js').then((m) => m.remplirReglages(fenetre())).catch(() => {});
   // Focus dans la section ouverte seulement (pas dans un champ désactivé ou replié).
   const champ = fenetre().querySelector('details[open] input:not([disabled])');
@@ -273,7 +271,14 @@ async function action(nom) {
   const { auth, A } = await firebase();
   if (nom === 'connexion' || nom === 'inscription') return formulaireConnexion(nom);
   if (nom === 'moncompte') return fenetreMonCompte();
-  if (nom === 'recitation') return fenetreMonCompte(null, 'recitation');
+  // Ma récitation : bloc de Tafsir › Mes données depuis le 11 déc. 2026 (mes-donnees.js).
+  if (nom === 'recitation') {
+    if (!session.utilisateur) return formulaireConnexion();
+    fermerFenetre();
+    if (location.hash === MA_RECITATION) document.dispatchEvent(new Event('mes-donnees'));
+    else location.hash = MA_RECITATION;
+    return;
+  }
   if (nom === 'notifications') return fenetreMonCompte(null, 'notifications');
   if (nom === 'supprimer') return fenetreMonCompte(null, 'supprimer');
   if (nom === 'deconnexion') return A.signOut(auth);

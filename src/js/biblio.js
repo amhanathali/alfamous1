@@ -2,12 +2,14 @@
 // docs/maquettes/biblio.html). Un membre propose, un modérateur publie ; résumé de 300 caractères au moins.
 //   #/biblio                  liste des fiches publiées (filtre texte, type, langue) ; mes propositions
 //   #/biblio/<id>[?q=…]       fiche ; Modifier, Historique, Signaler un lien mort ; décisions des modérateurs
-//   #/biblio/proposer         proposer une ressource (niveau ≥ 1)
+//   #/biblio/proposer[?type=] proposer un lien (niveau ≥ 1)
+//   #/biblio/nouveau?type=…   créer un livre, un audio, une vidéo (niveau ≥ 2), avec un fichier
+// Tout commence en privé (11 déc. 2026) ; un modérateur rend ses fiches publiques lui-même, un membre en propose la publication.
 //   #/biblio/<id>/modifier    modifier (la personne qui propose tant que non publiée ; modérateurs toujours)
 //   #/biblio/valider          file des modérateurs : propositions, liens signalés morts, fiches masquées
 // Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
 import { avis } from './avis.js';
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, stockage } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
@@ -17,9 +19,10 @@ import { plages, surlignerDans, allerAuPassage, extrait, avecTerme } from './sur
 import { texteEnParagraphes } from './temoignages-outils.js';
 import { signatureHtml } from './profil-outils.js';
 import {
-  TYPES_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
+  TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
 } from './biblio-outils.js';
+import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 
 const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e))}</p>`;
@@ -29,12 +32,22 @@ const parDate = (a, b) => (b.creeLe?.toMillis?.() ?? 0) - (a.creeLe?.toMillis?.(
 let filtreTexte = '';
 let filtreType = '';
 let filtreLangue = '';
+let filtreVisible = 'tous'; // tous | publics | prives
 
 export async function routeBiblio(contenu) {
   const [chemin, qs] = location.hash.split('?');
   const q = new URLSearchParams(qs || '').get('q') || '';
-  if (chemin === '#/biblio') { document.title = 'Biblio — Alfamous'; await vueListe(contenu); return true; }
-  if (chemin === '#/biblio/proposer') { document.title = 'Proposer une ressource — Alfamous'; await vueEditeur(contenu, null); return true; }
+  if (chemin === '#/biblio') {
+    const type = new URLSearchParams(qs || '').get('type') || '';
+    filtreType = TYPES_BIBLIO[type] ? type : ''; // pages Livres, Audio, Vidéo, Sites du menu
+    document.title = 'Biblio — Alfamous'; await vueListe(contenu); return true; }
+  if (chemin === '#/biblio/proposer' || chemin === '#/biblio/nouveau') {
+    const type = new URLSearchParams(qs || '').get('type') || '';
+    const creee = chemin === '#/biblio/nouveau' && !!NOMS_BIBLIO[type]?.nouveau;
+    document.title = `${creee ? NOMS_BIBLIO[type].nouveau : 'Proposer un lien'} — Alfamous`;
+    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', creee });
+    return true;
+  }
   if (chemin === '#/biblio/valider') { document.title = 'Biblio à valider — Alfamous'; await vueValider(contenu); return true; }
   let m = chemin.match(/^#\/biblio\/([\w-]+)\/modifier$/);
   if (m) { document.title = 'Modifier une ressource — Alfamous'; await vueEditeur(contenu, m[1]); return true; }
@@ -63,12 +76,21 @@ async function lire(id) {
 }
 // La personne qui a proposé peut encore modifier ou retirer (règle proposantLibre).
 const proposantLibre = (r) => !!(session.utilisateur && session.niveau >= 1 && r.proposeParUid === session.utilisateur.uid
-  && ['proposee', 'refusee'].includes(r.statut));
+  && ['privee', 'proposee', 'refusee'].includes(r.statut));
 const peutModifier = (r) => session.niveau >= 2 || proposantLibre(r);
+const mienne = (r) => !!session.utilisateur && r.proposeParUid === session.utilisateur.uid;
+const verbePublic = () => (session.niveau >= 2 ? 'Rendre public' : 'Proposer la publication');
+
+// Page Articles (articles.js) : liens vers des articles d'autres sites, publics et à soi.
+export async function articlesProposes() {
+  const [publics, miens] = await Promise.all([publiees(), mesPropositions().catch(() => [])]);
+  const articles = (l) => l.filter((r) => r.type === 'article');
+  return { publics: articles(publics), miens: articles(miens) };
+}
 
 // ---------- Morceaux d'affichage ----------
 const puceType = (t) => `<span class="bib-type">${echapper(TYPES_BIBLIO[t] || t)}</span>`;
-const puceStatut = (r) => (r.statut === 'publiee' ? '' : `<span class="etat ${r.statut === 'refusee' || r.statut === 'masquee' ? 'retire' : 'brouillon'}">${STATUTS_BIBLIO[r.statut] || r.statut}</span>`);
+const puceStatut = (r) => (r.statut === 'publiee' ? '' : `<span class="etat ${r.statut === 'refusee' || r.statut === 'masquee' ? 'retire' : r.statut === 'privee' ? 'prive' : 'brouillon'}">${STATUTS_BIBLIO[r.statut] || r.statut}</span>`);
 function puceLiens(liens = [], cliquable = true) {
   return liens.map((l) => {
     const c = cibleLien(l);
@@ -76,10 +98,10 @@ function puceLiens(liens = [], cliquable = true) {
     return cliquable ? `<a class="lien-cible" href="${c.href}">${c.libelle} ${cle}</a>` : `<span class="lien-cible">${c.libelle} ${cle}</span>`;
   }).join('');
 }
-const metaRessource = (r) => [r.auteurs, r.annee, LANGUES_BIBLIO[r.langue]].filter(Boolean).map((x) => `<span>${echapper(x)}</span>`).join('');
+const metaRessource = (r) => [r.origine === 'creee' ? '' : 'lien proposé', r.auteurs, r.annee, LANGUES_BIBLIO[r.langue]].filter(Boolean).map((x) => `<span>${echapper(x)}</span>`).join('');
 
 // sup : complément affiché sous la ligne (file des modérateurs).
-function ligne(r, t = '', sup = '') {
+export function ligne(r, t = '', sup = '') {
   return `<a class="art-ligne bib-ligne" href="${avecTerme(`#/biblio/${r.id}`, t)}">
       <span class="vignette bib-vignette">${echapper(TYPES_BIBLIO[r.type] || r.type)}</span>
       <span class="art-centre"><span class="art-titre" dir="auto">${echapper(r.titre)}</span>
@@ -88,6 +110,9 @@ function ligne(r, t = '', sup = '') {
       <span class="art-droite">${dateCourte(r.valideLe || r.creeLe)}</span>
     </a>`;
 }
+
+// Filtre texte : titre, auteurs, résumé, utilité, liens (versets, racines, lexique) ; sans majuscules, accents ni voyelles.
+export const trouve = (r, t) => !t || plages(`${r.titre} ${r.auteurs} ${r.resume} ${r.utilite} ${r.liens.map((l) => cibleLien(l).cle).join(' ')}`, t).length > 0;
 
 // ---------- Liste ----------
 async function vueListe(contenu) {
@@ -101,25 +126,31 @@ async function vueListe(contenu) {
     }
   } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
 
-  // Filtre texte : titre, auteurs, résumé, utilité, liens (versets, racines, lexique) ; sans majuscules, accents ni voyelles.
-  const trouve = (r, t) => !t || plages(`${r.titre} ${r.auteurs} ${r.resume} ${r.utilite} ${r.liens.map((l) => cibleLien(l).cle).join(' ')}`, t).length > 0;
+  const membre = !!session.utilisateur && session.niveau >= 1;
+  const noms = NOMS_BIBLIO[filtreType];
+  const duType = (l) => l.filter((r) => !filtreType || r.type === filtreType);
+  liste = duType(liste); miennes = duType(miennes);
   const dessinerListe = () => {
     const t = filtreTexte.trim();
-    const vus = liste.filter((r) => (!filtreType || r.type === filtreType) && (!filtreLangue || r.langue === filtreLangue) && trouve(r, t));
-    contenu.querySelector('.titre .resume').textContent = `${pluriel(liste.length, 'ressource')} gratuite${liste.length > 1 ? 's' : ''} · plus récentes d'abord`;
-    compteFiltre(contenu.querySelector('.filtre-biblio'), vus.length, liste.length);
+    const vue = membre ? filtreVisible : 'publics';
+    const base = [...(vue === 'publics' ? [] : miennes), ...(vue === 'prives' ? [] : liste)];
+    const vus = base.filter((r) => (!filtreLangue || r.langue === filtreLangue) && trouve(r, t));
+    contenu.querySelector('.titre .resume').textContent = `${pluriel(liste.length, 'ressource publique').replace('ressource publiques', 'ressources publiques')} · plus récentes d'abord`;
+    contenu.querySelectorAll('[data-visible]').forEach((b) => b.classList.toggle('actif', b.dataset.visible === vue));
+    compteFiltre(contenu.querySelector('.filtre-biblio'), vus.length, base.length);
     const zone = contenu.querySelector('.liste-fils');
     zone.innerHTML = vus.map((r) => ligne(r, t)).join('')
-      || `<p class="vide">${liste.length ? 'Aucune ressource ne correspond.' : 'Aucune ressource pour l\'instant : proposez la première !'}</p>`;
+      || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien de privé pour l\'instant.' : 'Aucune ressource pour l\'instant : proposez la première !'}</p>`;
     zone.querySelectorAll('.art-titre, .art-resume, .art-meta').forEach((el) => surlignerDans(el, t));
   };
   const types = [['', 'Tout'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])];
-  contenu.innerHTML = `<div class="titre"><h1>Biblio</h1>${ampouleTitre('Biblio', `Ressources gratuites et légales pour la recherche coranique : articles, livres, audio, vidéos, sites. Chacune est résumée et validée par un modérateur.`)}<span class="resume"></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${noms?.page ?? 'Biblio'}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous créez ou proposez reste <b>privé</b> tant que ce n'est pas rendu public ; la proposition d'un membre est d'abord validée par un modérateur.`)}<span class="resume"></span></div>
     ${attente ? `<p class="bib-attente">Modération : <b>${pluriel(attente, 'proposition')}</b> en attente — <a href="#/biblio/valider">voir la file</a></p>`
       : session.niveau >= 2 ? '<p class="aide"><a href="#/biblio/valider">File de validation</a> (aucune proposition en attente).</p>' : ''}
     <div class="barre-outils">
-      <div class="filtres">${types.map(([k, l]) => `<button type="button" data-type="${k}" class="${filtreType === k ? 'actif' : ''}">${l}</button>`).join('')}</div>
-      ${session.niveau >= 1 ? '<a class="btn principal" href="#/biblio/proposer">+ Proposer une ressource</a>'
+      ${noms ? '' : `<div class="filtres">${types.map(([k, l]) => `<button type="button" data-type="${k}" class="${filtreType === k ? 'actif' : ''}">${l}</button>`).join('')}</div>`}
+      ${membre ? `<div class="filtres">${[['tous', 'Tous'], ['publics', 'Publics'], ['prives', 'Privés']].map(([k, l]) => `<button type="button" data-visible="${k}">${l}</button>`).join('')}</div>` : ''}
+      ${membre ? `<div class="gauche">${noms?.nouveau && session.niveau >= 2 ? `<a class="btn principal" href="#/biblio/nouveau?type=${filtreType}">+ ${noms.nouveau}</a>` : ''}<a class="btn${noms?.nouveau && session.niveau >= 2 ? '' : ' principal'}" href="#/biblio/proposer${filtreType ? `?type=${filtreType}` : ''}">Proposer un lien</a></div>`
         : session.utilisateur ? '<span class="aide">Vérifiez votre courriel pour proposer.</span>'
           : '<button class="lien-bouton" type="button" data-compte="connexion">Se connecter pour proposer</button>'}
     </div>
@@ -129,14 +160,11 @@ async function vueListe(contenu) {
       <select class="choix-langue" aria-label="Langue"><option value="">Toutes langues</option>
         ${Object.entries(LANGUES_BIBLIO).map(([k, l]) => `<option value="${k}"${filtreLangue === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
     </div>
-    <div class="liste-fils"></div>
-    ${miennes.length ? `<section class="bib-miennes"><h2>Mes propositions non publiées</h2>
-      <div class="liste-fils">${miennes.map((r) => ligne(r)).join('')}</div></section>` : ''}`;
+    <div class="liste-fils"></div>`;
   contenu.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
-    filtreType = b.dataset.type;
-    contenu.querySelectorAll('[data-type]').forEach((x) => x.classList.toggle('actif', x === b));
-    dessinerListe();
+    location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
   }));
+  contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { filtreVisible = b.dataset.visible; dessinerListe(); }));
   contenu.querySelector('.choix-langue').addEventListener('change', (e) => { filtreLangue = e.target.value; dessinerListe(); });
   contenu.querySelector('.filtre-biblio').addEventListener('input', (e) => { filtreTexte = e.target.value; dessinerListe(); });
   dessinerListe();
@@ -161,15 +189,18 @@ async function vueFiche(contenu, id, q = '') {
   document.title = `${r.titre} — Biblio — Alfamous`;
   const n = session.niveau;
   const actions = [];
-  if (n >= 1 && r.statut === 'publiee') actions.push(monSignal ? '<span class="aide">Lien mort signalé : merci.</span>' : '<button class="btn" type="button" data-bib="signaler">Signaler un lien mort</button>');
+  if (r.statut === 'privee' && mienne(r)) actions.push(`<button class="btn principal" type="button" data-bib="rendre-public">${verbePublic()}</button>`);
+  if (n >= 1 && r.statut === 'publiee' && r.url) actions.push(monSignal ? '<span class="aide">Lien mort signalé : merci.</span>' : '<button class="btn" type="button" data-bib="signaler">Signaler un lien mort</button>');
   if (peutModifier(r)) actions.push(`<a class="btn" href="#/biblio/${r.id}/modifier">Modifier</a>`);
   if (r.nbVersions > 1) actions.push(`<button class="btn" type="button" data-bib="historique">Historique (${r.nbVersions} versions)</button>`);
   if (n >= 2 && ['proposee', 'masquee'].includes(r.statut)) actions.push(`<button class="btn principal" type="button" data-bib="publier">${r.statut === 'masquee' ? 'Republier' : 'Publier'}</button>`);
   if (n >= 2 && r.statut === 'proposee') actions.push('<button class="btn" type="button" data-bib="refuser">Refuser…</button>');
   if (n >= 2 && r.statut === 'publiee') actions.push('<button class="btn" type="button" data-bib="masquer">Masquer…</button>');
+  if (mienne(r) && n >= 1 && (['proposee', 'refusee'].includes(r.statut) || (n >= 2 && r.statut === 'publiee'))) actions.push(`<button class="btn" type="button" data-bib="rendre-prive">${r.statut === 'publiee' ? 'Rendre privé' : 'Garder privé'}</button>`);
   if (n >= 3) actions.push('<button class="btn danger" type="button" data-bib="supprimer">Supprimer définitivement</button>');
-  else if (proposantLibre(r)) actions.push('<button class="btn danger" type="button" data-bib="retirer">Retirer ma proposition</button>');
+  else if (proposantLibre(r)) actions.push('<button class="btn danger" type="button" data-bib="retirer">Supprimer</button>');
   const etat = {
+    privee: 'Privé : visible de vous seul.',
     proposee: 'Proposition en attente de validation par un modérateur : visible seulement par vous et les modérateurs.',
     refusee: `Proposition refusée${r.valideParNom ? ` par ${echapper(r.valideParNom)}` : ''}. Motif : « ${echapper(r.motifRefus)} ». Vous pouvez la corriger : elle redeviendra une proposition.`,
     masquee: `Fiche masquée${r.valideParNom ? ` par ${echapper(r.valideParNom)}` : ''}${r.motifRefus ? ` : « ${echapper(r.motifRefus)} »` : ''}.`,
@@ -180,12 +211,13 @@ async function vueFiche(contenu, id, q = '') {
       <h1 dir="auto">${echapper(r.titre)}</h1>
       <div class="art-meta">${metaRessource(r)}</div>
       ${etat ? `<p class="bib-attente">${etat}</p>` : ''}
-      <p><a class="bib-lien" href="${echapper(r.url)}" target="_blank" rel="noopener noreferrer">Ouvrir la ressource ↗</a>
-        <span class="aide">${echapper(domaine(r.url))} · accès gratuit et légal (attesté par la personne qui l'a proposée)</span></p>
-      <div class="bloc"><h2>Résumé</h2><div class="corps-art bib-resume" dir="auto">${texteEnParagraphes(r.resume)}</div></div>
+      ${r.url ? `<p><a class="bib-lien" href="${echapper(r.url)}" target="_blank" rel="noopener noreferrer">Ouvrir la ressource ↗</a>
+        <span class="aide">${echapper(domaine(r.url))}${r.origine === 'creee' ? '' : ' · accès gratuit et légal (attesté par la personne qui l\'a proposée)'}</span></p>` : ''}
+      ${r.fichier ? '<div data-fichier><p class="aide">Chargement du fichier…</p></div>' : ''}
+      ${r.resume ? `<div class="bloc"><h2>Résumé</h2><div class="corps-art bib-resume" dir="auto">${texteEnParagraphes(r.resume)}</div></div>` : ''}
       ${r.utilite ? `<div class="bloc"><h2>Utile pour la recherche coranique</h2><div class="corps-art bib-utilite" dir="auto">${texteEnParagraphes(r.utilite)}</div></div>` : ''}
       ${r.liens.length ? `<div class="bloc"><h2>Lié à</h2><p class="art-meta">${puceLiens(r.liens)}</p></div>` : ''}
-      <p class="aide">Proposée par ${signatureHtml(r.proposeParNom, r.proposeParUid)} le ${dateCourte(r.creeLe)}${r.statut === 'publiee' && r.valideParNom ? ` · publiée par ${echapper(r.valideParNom)} le ${dateCourte(r.valideLe)}` : ''}${r.modifieLe ? ` · modifiée le ${dateCourte(r.modifieLe)}` : ''}</p>
+      <p class="aide">${r.origine === 'creee' ? 'Par' : 'Proposée par'} ${signatureHtml(r.proposeParNom, r.proposeParUid)} le ${dateCourte(r.creeLe)}${r.statut === 'publiee' && r.valideParNom ? ` · publiée par ${echapper(r.valideParNom)} le ${dateCourte(r.valideLe)}` : ''}${r.modifieLe ? ` · modifiée le ${dateCourte(r.modifieLe)}` : ''}</p>
       ${nbSignaux ? `<p class="bib-attente">Modération : ${pluriel(nbSignaux, 'signalement')} de lien mort. <button type="button" class="lien-bouton" data-bib="signaux">Voir et effacer</button></p>` : ''}
       ${actions.length ? `<p class="actions-art">${actions.join(' ')}</p>` : ''}
       <p class="form-msg" role="alert"></p>
@@ -195,11 +227,33 @@ async function vueFiche(contenu, id, q = '') {
   contenu.querySelectorAll('.bib-resume, .bib-utilite').forEach((el) => { premier = premier || surlignerDans(el, q); });
   if (!premierTitre) allerAuPassage(premier);
   const msg = contenu.querySelector('.form-msg');
+  if (r.fichier) montrerFichier(contenu.querySelector('[data-fichier]'), r.fichier);
   if (r.statut === 'publiee') compter(`biblio:${r.id}`); // journal des clics : une consultation par session
   contenu.querySelectorAll('[data-bib]').forEach((b) => b.addEventListener('click', async () => {
     msg.textContent = '';
     try { await agir(contenu, r, b.dataset.bib); } catch (e) { msg.textContent = messageErreur(e); }
   }));
+}
+
+// Fichier d'une fiche créée : lecteur audio ou vidéo, sinon un lien.
+async function montrerFichier(zone, f) {
+  try {
+    const { st, S } = await stockage();
+    const url = echapper(await S.getDownloadURL(S.ref(st, f.chemin)));
+    const balise = /^audio\//.test(f.type) ? 'audio' : /^video\//.test(f.type) ? 'video' : '';
+    zone.innerHTML = `${balise ? `<${balise} controls playsinline preload="metadata" src="${url}"></${balise}>` : ''}
+      <p><a class="bib-lien" href="${url}" target="_blank" rel="noopener noreferrer">${balise ? 'Ouvrir le fichier' : 'Lire'} ↗</a>
+        <span class="aide">${echapper(f.nom)} · ${(f.taille / 1048576).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} Mo</span></p>`;
+  } catch (e) { zone.innerHTML = erreurHtml(e); }
+}
+
+// Rendre publique une fiche privée : publiée (modérateur) ou proposée aux modérateurs (membre).
+async function rendrePublique(r) {
+  const err = verifierRessource(r);
+  if (err) throw Object.assign(new Error(`${err} Touchez « Modifier ».`), { code: 'fiche-incomplete' });
+  if (session.niveau >= 2) { await decider(r, 'publiee'); return; }
+  const { db, F } = await firebase();
+  await avecDelai(F.updateDoc(F.doc(db, `biblio/${r.id}`), { statut: 'proposee', motifRefus: '' }));
 }
 
 // Décision d'un modérateur : statut, motif, nom et date.
@@ -227,6 +281,8 @@ async function agir(contenu, r, action) {
   const { db, F } = await firebase();
   const recharger = () => vueFiche(contenu, r.id);
   if (action === 'historique') { await fenetreHistorique(r); return; }
+  if (action === 'rendre-public') { await rendrePublique(r); await recharger(); return; }
+  if (action === 'rendre-prive') { await avecDelai(F.updateDoc(F.doc(db, `biblio/${r.id}`), { statut: 'privee', motifRefus: '' })); await recharger(); return; }
   if (action === 'publier') { await decider(r, 'publiee'); await recharger(); return; }
   if (action === 'refuser') {
     fenetreMotif('Refuser la proposition', `Le motif est montré à ${echapper(r.proposeParNom)}, qui pourra corriger et reproposer.`, true,
@@ -266,10 +322,10 @@ async function agir(contenu, r, action) {
   }
   if (action === 'supprimer' || action === 'retirer') {
     const parProposant = action === 'retirer';
-    ouvrirFenetre(`<h2>${parProposant ? 'Retirer votre proposition ?' : 'Supprimer cette fiche ?'}</h2>
+    ouvrirFenetre(`<h2>Supprimer cette fiche ?</h2>
       <p>La fiche et son historique sont effacés définitivement.</p><p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
-      <button type="button" class="btn danger-plein" data-confirmer>${parProposant ? 'Retirer' : 'Supprimer'}</button></div>`);
+      <button type="button" class="btn danger-plein" data-confirmer>Supprimer</button></div>`);
     const f = document.querySelector('#fenetre');
     f.querySelector('[data-confirmer]').addEventListener('click', async () => {
       try {
@@ -278,11 +334,18 @@ async function agir(contenu, r, action) {
         if (!parProposant) (await F.getDocs(F.collection(db, `biblio/${r.id}/signalements`))).docs.forEach((d) => lot.delete(d.ref));
         lot.delete(F.doc(db, `biblio/${r.id}`));
         await avecDelai(lot.commit());
+        if (r.fichier) await effacerFichier(r.fichier);
         fermerFenetre();
-        location.hash = '#/biblio';
+        location.hash = pageDe(r.type);
       } catch (e) { f.querySelector('.form-msg').textContent = messageErreur(e); }
     });
   }
+}
+
+const pageDe = (type) => (type === 'article' ? '#/articles' : type ? `#/biblio?type=${type}` : '#/biblio');
+// Un fichier resté dans Storage n'est plus montré nulle part : son effacement ne bloque rien.
+async function effacerFichier(f) {
+  try { const { st, S } = await stockage(); await S.deleteObject(S.ref(st, f.chemin)); } catch (e) { console.warn('Fichier non effacé :', e?.message || e); }
 }
 
 async function fenetreHistorique(r) {
@@ -334,7 +397,7 @@ async function vueValider(contenu) {
 }
 
 // ---------- Proposer / modifier ----------
-async function vueEditeur(contenu, id) {
+async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   if (!session.utilisateur) {
     contenu.innerHTML = `<p class="message">Connectez-vous pour proposer une ressource.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
@@ -345,7 +408,8 @@ async function vueEditeur(contenu, id) {
     contenu.innerHTML = '<p class="message">Vérifiez votre courriel pour proposer une ressource. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>';
     return;
   }
-  let r = { titre: '', type: '', auteurs: '', langue: 'fr', annee: '', url: '', resume: '', utilite: '', liens: [], nbVersions: 0 };
+  if (creee && session.niveau < 2) { contenu.innerHTML = '<p class="message">Réservé aux modérateurs.</p>'; return; }
+  let r = { titre: '', type, auteurs: creee ? session.nom : '', langue: 'fr', annee: '', url: '', resume: '', utilite: '', liens: [], nbVersions: 0, origine: creee ? 'creee' : 'proposee', fichier: null, statut: 'privee', proposeParUid: session.utilisateur.uid };
   if (id) {
     contenu.innerHTML = '<p class="message">Chargement…</p>';
     try { r = await lire(id); } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
@@ -353,30 +417,35 @@ async function vueEditeur(contenu, id) {
     if (!peutModifier(r)) { contenu.innerHTML = `<p class="message">Une fiche publiée n'est modifiée que par les modérateurs. <a href="#/biblio/${id}">Retour</a></p>`; return; }
   }
   const L = LIMITES_BIBLIO;
-  const retour = id ? `#/biblio/${id}` : '#/biblio';
+  const retour = id ? `#/biblio/${id}` : pageDe(type);
+  const deMoi = r.origine === 'creee';
+  const privee = r.statut === 'privee'; // nouvelle fiche comprise
+  const formats = { livre: '.pdf,.epub,.docx,.doc,.odt,.txt', audio: 'audio/*', video: 'video/*' }[r.type] || '';
   const options = (o, v, vide) => `${vide ? `<option value="">${vide}</option>` : ''}${Object.entries(o).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}`;
   contenu.innerHTML = `
-    <div class="titre"><h1>${id ? 'Modifier la ressource' : 'Proposer une ressource'}</h1>
-      <span class="resume">${id && r.statut === 'publiee' ? 'fiche publiée : modification de modérateur' : 'publiée après validation par un modérateur'}</span></div>
+    <div class="titre"><h1>${id ? 'Modifier la fiche' : deMoi ? NOMS_BIBLIO[r.type].nouveau : `Proposer ${NOMS_BIBLIO[r.type]?.un ?? 'une ressource'}`}</h1>
+      <span class="resume">${privee ? 'privé tant que ce n\'est pas rendu public' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
-      <label>Lien (https)<input type="url" name="url" maxlength="${L.url}" required value="${echapper(r.url)}" placeholder="https://…"></label>
+      ${deMoi && mienne(r) ? `<label>Fichier <small>(${L.fichier / 1048576} Mo au plus)</small><input type="file" name="fichier" accept="${formats}"></label>
+      ${r.fichier ? `<p class="aide">Fichier actuel : ${echapper(r.fichier.nom)}. En choisir un autre le remplace.</p>` : ''}` : ''}
+      <label>Lien (https)${deMoi ? ' <small>(si ce n\'est pas un fichier)</small>' : ''}<input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…"></label>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
       <div class="grille2">
-        <label>Type<select name="type" required>${options(TYPES_BIBLIO, r.type, 'Choisir…')}</select></label>
+        <label>Type<select name="type" required>${options(deMoi ? Object.fromEntries(Object.entries(TYPES_BIBLIO).filter(([k]) => k === r.type)) : TYPES_BIBLIO, r.type, deMoi ? '' : 'Choisir…')}</select></label>
         <label>Langue<select name="langue" required>${options(LANGUES_BIBLIO, r.langue)}</select></label>
         <label>Auteur(s) <small>(facultatif)</small><input type="text" name="auteurs" maxlength="${L.auteurs}" value="${echapper(r.auteurs)}" dir="auto"></label>
         <label>Année <small>(facultatif)</small><input type="text" name="annee" maxlength="${L.annee}" value="${echapper(r.annee)}"></label>
       </div>
       <label>Résumé
         <textarea name="resume" data-aide="biblio-resume" maxlength="${L.resumeMax}" required dir="auto">${echapper(r.resume)}</textarea></label>
-      <div class="compteur" data-compteur></div>
+      <div class="compteur" data-compteur${deMoi ? ' hidden' : ''}></div>
       <label>Pourquoi c'est utile à la recherche coranique <small>(facultatif)</small>
         <textarea name="utilite" maxlength="${L.utilite}" dir="auto" rows="2">${echapper(r.utilite)}</textarea></label>
       <label>Versets, racines ou entrées du lexique liés <small>(facultatif)</small>
         <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience"></label>
-      <label class="case-anonyme"><input type="checkbox" name="gratuit"${id ? ' checked' : ''}> J'atteste que cette ressource est accessible gratuitement et légalement (pas de copie piratée).</label>
+      <label class="case-anonyme"><input type="checkbox" name="gratuit"${id ? ' checked' : ''}> ${deMoi ? 'C\'est mon œuvre, ou j\'ai le droit de la publier.' : 'J\'atteste que cette ressource est accessible gratuitement et légalement (pas de copie piratée).'}</label>
       <div class="editeur-bas">
-        <div class="gauche"><button class="btn principal" type="submit">${id ? 'Enregistrer' : 'Proposer'}</button>
+        <div class="gauche">${privee ? `<button class="btn" type="submit">Garder privé</button> <button class="btn principal" type="submit" data-public>${verbePublic()}</button>` : '<button class="btn principal" type="submit">Enregistrer</button>'}
           <a class="btn" href="${retour}">Annuler</a></div>
         <span class="aide">${id ? (r.statut === 'refusee' ? 'Enregistrer en fait de nouveau une proposition.' : '') : ''}</span>
       </div>
@@ -387,7 +456,7 @@ async function vueEditeur(contenu, id) {
   const compteur = form.querySelector('[data-compteur]');
   const majCompteur = () => {
     const nb = form.resume.value.trim().length;
-    compteur.textContent = `${nb} / ${L.resumeMin} caractères au moins`;
+    compteur.textContent = `${nb} / ${L.resumeMin} caractères au moins${privee ? ' pour rendre public' : ''}`;
     compteur.classList.toggle('court', nb < L.resumeMin);
   };
   form.resume.addEventListener('input', majCompteur);
@@ -400,36 +469,60 @@ async function vueEditeur(contenu, id) {
       auteurs: form.auteurs.value.trim(), annee: form.annee.value.trim(), resume: form.resume.value.trim(),
       utilite: form.utilite.value.trim(), liens: analyserLiens(form.liens.value),
     };
-    const err = verifierRessource(d) || (form.gratuit.checked ? '' : 'Cochez l\'attestation : accès gratuit et légal.');
+    const rendre = !!e.submitter?.hasAttribute('data-public');
+    const choisi = form.fichier?.files[0] || null;
+    if (choisi && (choisi.size > L.fichier || fichierInterdit(choisi.type))) { msg.textContent = choisi.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus (mettez plutôt un lien).` : 'Ce type de fichier n\'est pas accepté.'; return; }
+    const prive = privee && !rendre;
+    const err = verifierRessource({ ...d, origine: r.origine, fichier: choisi || r.fichier }, { prive }) || (form.gratuit.checked ? '' : 'Cochez l\'attestation : accès gratuit et légal.');
     if (err) { msg.textContent = err; return; }
-    const bouton = form.querySelector('[type=submit]');
-    bouton.disabled = true;
+    const boutons = [...form.querySelectorAll('[type=submit]')];
+    const bloquer = (oui) => boutons.forEach((b) => { b.disabled = oui; });
+    bloquer(true);
+    let envoye = null; // fichier parti dans Storage, à reprendre si la fiche n'est pas enregistrée
     try {
       const { db, F } = await firebase();
       const lot = F.writeBatch(db);
+      const ref = id ? F.doc(db, `biblio/${id}`) : F.doc(F.collection(db, 'biblio'));
+      if (choisi) {
+        msg.textContent = 'Envoi du fichier…';
+        const { st, S } = await stockage();
+        const type = choisi.type || 'application/octet-stream';
+        const chemin = `biblio/${session.utilisateur.uid}/${ref.id}/${nomStockage(choisi.name)}`;
+        await S.uploadBytes(S.ref(st, chemin), choisi, { contentType: type });
+        envoye = { chemin, nom: choisi.name.slice(0, 200), type: type.slice(0, 100), taille: choisi.size };
+        msg.textContent = '';
+      }
       if (!id) {
-        const ref = F.doc(F.collection(db, 'biblio'));
         lot.set(ref, {
-          ...d, gratuit: true, statut: 'proposee', motifRefus: '', proposeParUid: session.utilisateur.uid, proposeParNom: session.nom,
+          ...d, origine: r.origine, fichier: envoye, gratuit: true, statut: 'privee', motifRefus: '', proposeParUid: session.utilisateur.uid, proposeParNom: session.nom,
           valideParNom: '', valideLe: null, creeLe: F.serverTimestamp(), modifieLe: null, nbVersions: 1,
         });
         await ajouterLimite(lot, db, F, session);
         await avecDelai(lot.commit());
+        if (rendre) await rendrePublique({ ...d, id: ref.id, origine: r.origine, fichier: envoye }).catch((e2) => avis(`Gardé privé : ${messageErreur(e2)}`));
         location.hash = `#/biblio/${ref.id}`;
         return;
       }
       // Sans changement : refusé, sauf pour reproposer telle quelle une fiche refusée.
       const reproposer = session.niveau < 2 && r.statut === 'refusee';
-      if (memeContenu(d, r) && !reproposer) { msg.textContent = 'Aucun changement.'; bouton.disabled = false; return; }
+      const inchangee = memeContenu(d, r) && !envoye;
+      if (inchangee && rendre) { await rendrePublique(r); location.hash = `#/biblio/${id}`; return; }
+      if (inchangee && !reproposer) { msg.textContent = 'Aucun changement.'; bloquer(false); return; }
       lot.set(F.doc(db, `biblio/${id}/versions/${r.nbVersions}`), { ...contenuDe(r), le: r.modifieLe ?? r.creeLe });
-      const maj = { ...d, modifieLe: F.serverTimestamp(), nbVersions: r.nbVersions + 1 };
+      const maj = { ...d, ...(envoye ? { fichier: envoye } : {}), modifieLe: F.serverTimestamp(), nbVersions: r.nbVersions + 1 };
       // La personne qui propose (non modératrice) : une fiche refusée redevient une proposition.
-      if (session.niveau < 2) Object.assign(maj, { statut: 'proposee', motifRefus: '' });
+      if (session.niveau < 2 && !privee) Object.assign(maj, { statut: 'proposee', motifRefus: '' });
       lot.update(F.doc(db, `biblio/${id}`), maj);
       await avecDelai(lot.commit());
+      const ancien = r.fichier;
+      r = { ...r, ...d, fichier: envoye || r.fichier };
+      const remplace = envoye && ancien;
+      envoye = null;
+      if (remplace) await effacerFichier(ancien);
+      if (rendre) await rendrePublique(r).catch((e2) => avis(`Gardé privé : ${messageErreur(e2)}`));
       compter(`biblio:${id}`, { force: true }); // modification enregistrée : +1 si la ressource est publiée
       location.hash = `#/biblio/${id}`;
-    } catch (err2) { msg.textContent = messageErreur(err2); bouton.disabled = false; }
+    } catch (err2) { if (envoye) effacerFichier(envoye); msg.textContent = messageErreur(err2); bloquer(false); }
   });
 }
 

@@ -82,9 +82,27 @@ service firebase.storage {
       allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
     }
 
-    // Fichiers de travail du panneau Contexte (PDF, Word, captures…) : rédacteurs seulement, 25 Mo au plus.
+    // Biblio : fichier d'une fiche créée (livre, audio, vidéo, 11 déc. 2026) : biblio/{uid}/{fiche}/. Lu par son auteur, par
+    // tous quand la fiche est publiée, par les modérateurs si elle n'est pas privée. 100 Mo au plus, ni HTML, ni SVG, ni JavaScript.
+    function ficheBib(id) {
+      let fiche = firestore.get(/databases/(default)/documents/biblio/$(id));
+      return fiche == null ? { 'statut': 'privee', 'proposeParUid': '' } : fiche.data;
+    }
+    function ficheBibLisible(uid, id) {
+      let fiche = ficheBib(id);
+      return fiche.proposeParUid == uid && (fiche.statut == 'publiee' || (niveau() >= 2 && fiche.statut != 'privee'));
+    }
+    match /biblio/{uid}/{id}/{fichier} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || ficheBibLisible(uid, id);
+      allow create: if niveau() >= 2 && request.auth.uid == uid
+        && request.resource.size < 100 * 1024 * 1024
+        && !request.resource.contentType.matches('(text/html|application/xhtml.*|image/svg.*|.*javascript.*)');
+      allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
+    }
+
+    // Fichiers de travail du panneau Contexte (PDF, Word, captures…) : l'auteur de l'article et l'admin, 25 Mo au plus.
     match /articles/{id}/fichiers/{fichier} {
-      allow read: if niveau() >= 2;
+      allow read: if proprioArticle(id);
       allow create, update: if proprioArticle(id) && request.resource.size < 25 * 1024 * 1024;
       allow delete: if proprioArticle(id);
     }
