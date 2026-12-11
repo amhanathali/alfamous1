@@ -28,7 +28,7 @@ test('source hors connexion : seul l\'appareil sert ; sinon « horsLigne » si u
 });
 test('messages de l\'auteur, repris tels quels', () => {
   const debut = "L'écoute de la récitation n'est pas encore ouverte. Alfamous attend l'autorisation du Complexe du roi Fahd ou d'EveryAyah pour diffuser la récitation.";
-  assert.equal(messageBlocage('membre'), `${debut} En attendant, si vous êtes membre, vous pouvez indiquer votre propre récitation (fichiers de votre appareil ou lien personnel) dans Mon compte.`);
+  assert.equal(messageBlocage('membre'), `${debut} En attendant, si vous êtes membre, vous pouvez indiquer votre propre récitation (fichiers de votre appareil ou lien personnel) dans Tafsir › Mes données.`);
   assert.match(messageBlocage('visiteur'), /pas de voix arabe/);
   assert.deepEqual(avecVoixSysteme({ bloque: 'visiteur' }, true), { type: 'systeme', secours: [] });
   assert.deepEqual(avecVoixSysteme({ bloque: 'visiteur' }, false), { bloque: 'visiteur' });

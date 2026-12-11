@@ -106,8 +106,8 @@ export default async function (n) {
   const m2 = await bloque();
   verifier('membre sans source : texte de base (Mon compte)', /si vous êtes membre, vous pouvez indiquer votre propre récitation/.test(m2), m2);
   await evaluer("document.querySelector('#lecteur [data-compte=\"recitation\"]').click(); return 1;");
-  await attendre("document.querySelector('#fenetre[open] details[open] [data-rc=\"racine\"] [data-rc-choisir=\"fichiers\"]')", 10000);
-  verifier('« Ouvrir Ma récitation » ouvre Mon compte › Ma récitation', true);
+  await attendre("document.querySelector('#donnees-recitation [data-rc=\"racine\"] [data-rc-choisir=\"fichiers\"]')", 10000);
+  verifier('« Ouvrir Ma récitation » ouvre Tafsir › Mes données › Ma récitation', await evaluer("return location.hash === '#/tafsir/donnees/recitation' && !!document.querySelector('#donnees-recitation h2 svg.icone-lecteur') && document.querySelector('#sous-menu a.actif')?.textContent === 'Mes données';"));
   verifier('fenêtre de lecture fermée', await evaluer("return document.querySelector('#lecteur').hidden;"));
   await capture('r2-ma-recitation');
   // Bouton « Choisir des fichiers… » = champ de fichier lui-même (iPhone) : présent (pas display:none) et message dès le toucher.
@@ -129,7 +129,7 @@ export default async function (n) {
   const { result: { nodeId } } = await cmd('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-rc="input-fichiers"]' });
   await cmd('DOM.setFileInputFiles', { nodeId, files: [chemin] });
   await attendre("/Récitation prête/.test(document.querySelector('[data-rc=\"msg\"]')?.textContent || '')", 20000);
-  const etatApp = await texte('#fenetre .rc-etat');
+  const etatApp = await texte('#donnees-recitation .rc-etat');
   verifier('appareil : 7 versets comptés, 6 229 manquants listés', /7 versets sur 6 236/.test(etatApp) && /Manquent 6229 versets : 2:1–2:286/.test(etatApp), etatApp);
   const msg = await texte('[data-rc="msg"]');
   verifier('md5 : un fichier abîmé signalé', /1 fichier\(s\) abîmé\(s\)/.test(msg) && /001002\.mp3/.test(msg), msg);
@@ -143,7 +143,8 @@ export default async function (n) {
   await attendre("/Lien enregistré/.test(document.querySelector('[data-rc=\"msg-lien\"]').textContent)", 25000);
   const relu = await evaluer("const m = await import('./js/firebase.js'); const { db, F, auth } = await m.firebase(); return (await F.getDocFromServer(F.doc(db, `recitationsPerso/${auth.currentUser.uid}`))).data();");
   verifier('compte : lien et appareil enregistrés (jamais les fichiers)', relu?.lien === 'https://moi.exemple.ca/coran/{SSS}{VVV}.mp3' && Object.values(relu?.appareils || {})[0]?.versets === 7, JSON.stringify(relu));
-  await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
+  await aller('#/q/1');
+  await attendre("document.querySelector('[data-ecouter=\"1:1\"]')", 15000);
 
   // 5. Lecture depuis l'appareil : source affichée, passe seule au verset suivant, aucune requête EveryAyah.
   await ecouter('1:1');
@@ -159,19 +160,13 @@ export default async function (n) {
   // Verset absent de la récitation et pas d'EveryAyah : message clair (le lien d'essai n'existe pas).
   verifier('aucune requête vers everyayah.com sans permission', (await versEveryayah()) === 0);
 
-  // 5 bis. Page 👤 : bouton « Ma récitation » ; Firestore muet (essai de l'auteur sur iPhone) : la fenêtre s'ouvre quand même.
-  await aller('#/moi');
-  await attendre("document.querySelector('.moi-actions [data-compte=\"recitation\"]')", 15000);
+  // 5 bis. Bloc Ma récitation ; Firestore muet (essai de l'auteur sur iPhone) : rempli quand même.
   await cmd('Network.setBlockedURLs', { urls: ['*google.firestore*', '*Firestore*'] });
-  const t0 = Date.now();
-  await evaluer("document.querySelector('.moi-actions [data-compte=\"recitation\"]').click(); return 1;");
-  await attendre("document.querySelector('#fenetre[open] details[open] [data-rc=\"racine\"]')", 9000);
-  verifier('page 👤 › Ma récitation : fenêtre ouverte même si Firestore ne répond pas', true, `${Date.now() - t0} ms`);
-  await attendre("document.querySelector('#fenetre [data-rc=\"contenu\"]')?.textContent.trim()", 12000);
-  verifier('section remplie (appareil réglé, lue sur cet appareil)', /7 versets sur 6 236/.test(await texte('#fenetre [data-rc="contenu"]')));
+  await aller('#/tafsir/donnees/recitation');
+  await attendre("/7 versets sur 6 236/.test(document.querySelector('#donnees-recitation [data-rc=\"contenu\"]')?.textContent || '')", 12000);
+  verifier('Ma récitation remplie même si Firestore ne répond pas', true);
   await cmd('Network.setBlockedURLs', { urls: [] });
-  await capture('r4b-moi-recitation');
-  await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
+  await capture('r4b-donnees-recitation');
 
   // 6. Admin : case EveryAyah du membre dans Membres, journal.
   await evaluer("const m = await import('./js/firebase.js'); const { auth, A } = await m.firebase(); await A.signOut(auth); return 1;");

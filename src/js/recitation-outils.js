@@ -6,13 +6,13 @@
 // ---------- Messages (texte de l'auteur rédigé sur claude.ai, repris tel quel) ----------
 const DEBUT = "L'écoute de la récitation n'est pas encore ouverte. Alfamous attend l'autorisation du Complexe du roi Fahd ou d'EveryAyah pour diffuser la récitation.";
 export const MESSAGES_RECITATION = {
-  membre: `${DEBUT} En attendant, si vous êtes membre, vous pouvez indiquer votre propre récitation (fichiers de votre appareil ou lien personnel) dans Mon compte.`,
+  membre: `${DEBUT} En attendant, si vous êtes membre, vous pouvez indiquer votre propre récitation (fichiers de votre appareil ou lien personnel) dans Tafsir › Mes données.`,
   visiteur: "Cet appareil n'a pas de voix arabe pour lire les versets : ajoutez-en une dans ses réglages (langue, synthèse vocale). Avec un compte, vous pouvez aussi indiquer votre propre récitation.",
-  horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Pour écouter sans connexion, réglez une récitation sur cet appareil dans Mon compte.',
+  horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Pour écouter sans connexion, réglez une récitation sur cet appareil dans Tafsir › Mes données.',
   secours: 'EveryAyah ne répond pas : lecture depuis votre récitation.',
   sansVoix: "Cet appareil n'a pas non plus de voix arabe pour lire à sa place : ajoutez-en une dans ses réglages (langue, synthèse vocale).",
   sourate: (s) => `Votre récitation n'a qu'un fichier pour la sourate ${s} : lecture depuis son début, sans suivi verset par verset.`,
-  absent: (ref) => `Le verset ${ref} manque dans votre récitation (Mon compte › Ma récitation).`,
+  absent: (ref) => `Le verset ${ref} manque dans votre récitation (Tafsir › Mes données › Ma récitation).`,
 };
 
 // ---------- Choix de la source ----------

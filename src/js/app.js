@@ -239,9 +239,19 @@ fiche.addEventListener('click', (e) => { if (e.target.closest('a')) fiche.hidden
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fiche.hidden = true; });
 
 // ---------- Vues simples ----------
+// Recherche principale (#/) : le champ de l'en-tête, des exemples et « Les plus consultés ».
 async function vueAccueil() {
+  contenu.innerHTML = `<p class="aide">Exemples de recherche :</p>
+    <div class="accueil-exemples">${['2:255', '19', 'p 50', 'رحم', 'رحمن رحيم', 'r:كتب', 'sabr'].map((q) => `<a class="btn" href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}
+      <a class="btn" href="#/sourates">Les 114 sourates</a></div>
+    <section class="panneau palmares" id="palmares" hidden></section>`;
+  afficherPalmares($('#palmares', contenu));
+}
+
+// Recherche par sourate (#/sourates).
+async function vueSourates() {
   const liste = await D.sourates();
-  // Les explications et exemples de saisie sont dans l'onglet Aide (#/aide) : l'accueil montre les sourates,
+  // Les explications et exemples de saisie sont dans l'onglet Aide (#/aide) : cette page montre les sourates,
   // avec un champ pour les filtrer (numéro, nom en lettres latines ou en arabe).
   contenu.innerHTML = `<div class="filtre-sourates-ligne">
       <input class="filtre-sourates" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-sourates"
@@ -505,10 +515,10 @@ function rubriquesAide() {
   const ex = (q, ar = false) => `<a href="${lienRequete(q)}"${ar ? ' lang="ar"' : ''}>${echapper(q)}</a>`;
   return [
     { id: 'lecture', icone: '🔍', titre: 'Lecture et recherche', sous: [
-      ['Rechercher', `<p>Le champ de recherche est dans l'onglet <b>Lecture</b> (la loupe du menu) ; les autres onglets ont leur propre filtre.
-        Le menu a sept onglets : Lecture (la loupe), <b>Tafsir</b> (Lexique et Versets), Notes, Articles, <b>🎓 iqraʾ</b>
-        (iqraʾ, Sons, Clavier parlant, Enregistrer ma voix), <b>Communauté</b> (l'icône aux deux bulles : Forum, Biblio,
-        Témoignages et Contact) et <b>?</b> (Aide et À propos) ; dans un groupe, un second bandeau montre ses pages.
+      ['Rechercher', `<p>Le champ de recherche est sous la loupe du menu ; les autres onglets ont leur propre filtre.
+        Le menu a cinq onglets : la <b>loupe</b> (Recherche principale, Recherche par sourate), <b>Tafsir</b> (Lexique, Versets, Mes
+        données, Méthode), <b>Notes</b>, <b>Biblio</b> (Forum, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) et <b>?</b>
+        (À propos, Aide, Contact) ; un second bandeau montre les pages de l'onglet ouvert.
         Cherchez un verset (${ex('2:255')}), une sourate (${ex('19')}), une page (${ex('p 50')}),
         un ou plusieurs mots en arabe ou en lettres latines, ou une ou plusieurs racines.</p>
       <ul>
@@ -518,7 +528,7 @@ function rubriquesAide() {
           Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
         <li><span aria-hidden="true">ℹ️</span> Le latin est cherché dans la translittération, l'interprétation choisie dans l'en-tête et celles des membres.</li>
         <li>Cliquez sur un mot arabe pour voir sa lecture, sa racine et son sens.</li>
-        <li><b>Accueil</b> : le champ au-dessus des sourates les filtre par numéro (« 18 »), par nom en lettres
+        <li><a href="#/sourates">Recherche par sourate</a> : le champ au-dessus des sourates les filtre par numéro (« 18 »), par nom en lettres
           latines (« kahf », « kawthar » ou « kawtar ») ou en arabe (« الكهف », « كهف ») ; Entrée ouvre la première sourate affichée.</li>
         <li><b>Recherches récentes</b> : la liste qui s'ouvre sous le champ (50 au plus ; membre : sur toutes vos machines).
           <b>×</b> au bout d'une ligne la retire (au clavier : ↓ puis Suppr) ; « Effacer » les retire toutes.</li>
@@ -553,7 +563,7 @@ function rubriquesAide() {
           s'ouvre par-dessus, et quand vous quittez ou fermez l'application ; pendant la lecture, l'écran reste allumé.</li>
         <li><b>Qui peut écouter</b> : la récitation
           d'EveryAyah est réservée aux membres qu'un admin a autorisés (onglet Membres). Tout membre peut indiquer <b>sa propre
-          récitation</b> dans <b>Mon compte › Ma récitation</b> : fichiers de son appareil (un fichier par verset, nommé comme
+          récitation</b> dans <a href="#/tafsir/donnees/recitation">Tafsir › Mes données › Ma récitation</a> : fichiers de son appareil (un fichier par verset, nommé comme
           <code>003014.mp3</code>, ou le zip de ces fichiers ; marche aussi sans connexion) ou lien personnel
           (<code>https://…/{SSS}{VVV}.mp3</code>). Elle reste privée et n'est jamais envoyée à Alfamous.</li>
         <li><b>Pas encore de récitation, ou pas de compte ?</b> Le même bouton fait lire les versets par la <b>voix de l'appareil</b> (synthèse vocale
@@ -569,7 +579,7 @@ function rubriquesAide() {
           du site (visiteurs et auteurs compris) ; chaque modification enregistrée compte en plus. Le nombre exact s'affiche au survol.</li>
       </ul>`],
     ] },
-    { id: 'lexique', icone: '📚', titre: 'Tafsir (Lexique, Versets et Mes données)', sous: [
+    { id: 'lexique', icone: '📚', titre: 'Tafsir (Lexique, Versets, Mes données, Méthode)', sous: [
       ['Les entrées du Lexique', `<ul>
         <li>La page <a href="#/lexique">Lexique</a> (onglet Tafsir) réunit les <b>interprétations</b> des membres pour un mot, une racine ou une expression.
           Le sens d'un mot se déduit de ses occurrences dans le Coran : les interprétations restent celles de leurs auteurs.</li>
@@ -642,7 +652,7 @@ function rubriquesAide() {
           verset et lance la lecture mot à mot.</li>
         <li><b>Étoiles</b> : une par étape ouverte, jusqu'à trois pour « Écouter et choisir » selon le meilleur score (7 sur 10 : deux,
           10 sur 10 : trois). L'avancement est gardé dans le navigateur, sans compte.</li>
-        <li>Pour aller plus loin : les fiches des <a href="#/sons">🎵 Sons</a> et le <a href="#/clavier">clavier parlant</a> (bandeau de 🎓 iqraʾ).</li>
+        <li>Pour aller plus loin : les fiches des <a href="#/sons">🎵 Sons</a> et le <a href="#/clavier">clavier parlant</a> (bandeau de 🎓 Iqraʾ, dans Biblio).</li>
       </ul>`],
     ] },
     { id: 'sons', icone: '🎵', titre: 'Sons', sous: [
@@ -668,7 +678,7 @@ function rubriquesAide() {
           mot-exemple (clavier). Les membres peuvent commenter chaque son.</li>
       </ul>`],
       ['Clavier parlant', `<ul>
-        <li>Page <a href="#/clavier">⌨️ Clavier parlant</a> du bandeau de 🎓 iqraʾ : un tableau au-dessus du clavier à l'écran. En mode <b>muet</b>, on écrit librement (conversion arabe ⇄ latin comprise).
+        <li>Page <a href="#/clavier">⌨️ Clavier parlant</a> du bandeau de 🎓 Iqraʾ : un tableau au-dessus du clavier à l'écran. En mode <b>muet</b>, on écrit librement (conversion arabe ⇄ latin comprise).
           En mode <b>parlant</b>, une lettre arabe, française, kabyle ou tifinagh insère sa fiche sur une nouvelle ligne et dit son nom ;
           « Toutes les fiches » insère tout un alphabet.</li>
         <li><b>▶ Lire</b> part du curseur et surligne chaque syllabe dite (chaque mot pour le latin). La voix est celle de l'appareil
@@ -678,7 +688,7 @@ function rubriquesAide() {
         <li>Sur la fiche d'un son, 🔊 fait entendre une syllabe (la voix d'un membre s'il y en a une, sinon celle de l'appareil).
           Chaque enregistrement est public, signé, et nommé par sa langue et un numéro (fr_1, ar_12…) ; vous pouvez supprimer les vôtres.</li>
         <li><b>Une seule fenêtre « Enregistrer ma voix »</b>, préremplie selon l'endroit d'où on l'ouvre (page
-          <a href="#/voix">🎙 Enregistrer ma voix</a> du bandeau de 🎓 iqraʾ, 🎙 d'une syllabe, d'une fiche, d'un verset, pastille
+          <a href="#/voix">🎙 Ma voix</a> du bandeau de 🎓 Iqraʾ, 🎙 d'une syllabe, d'une fiche, d'un verset, pastille
           d'un terme sélectionné). Trois modes :
           <b>Syllabes</b> (◀ ▶ parcourent les 196 syllabes, avec deux mots du Coran proposés ; lisez la syllabe puis les mots, avec une
           courte pause entre chacun : la prise est découpée et chaque morceau devient un enregistrement) ;
@@ -701,7 +711,7 @@ function rubriquesAide() {
     ] },
     { id: 'biblio', icone: '📖', titre: 'Biblio', sous: [
       ['Les ressources', `<ul>
-        <li>La page <a href="#/biblio">Biblio</a> (dans <b>Communauté</b>) réunit des ressources <b>gratuites et légales</b> utiles à la recherche
+        <li>La page <a href="#/biblio">Biblio</a> (second bandeau de l'onglet Biblio : Livres, Audio, Vidéo, Sites) réunit des ressources <b>gratuites et légales</b> utiles à la recherche
           coranique (articles, livres, audio, vidéos, sites), chacune avec un résumé ; filtre par texte, type et langue.</li>
       </ul>`],
       ['Proposer une ressource', `<ul>
@@ -714,7 +724,7 @@ function rubriquesAide() {
     ] },
     { id: 'temoignages', icone: '💬', titre: 'Témoignages', sous: [
       ['Lire et témoigner', `<ul>
-        <li>La page <a href="#/temoignages">Témoignages</a> (dans <b>Communauté</b>) réunit des parcours personnels, lisibles par tous, les plus récents d'abord.</li>
+        <li>La page <a href="#/temoignages">Témoignages</a> (onglet <b>Biblio</b>) réunit des parcours personnels, lisibles par tous, les plus récents d'abord.</li>
         <li><b>Témoigner</b> : connectez-vous (courriel vérifié), puis « + Témoigner ». Le témoignage est publié tout de suite ;
           une ligne vide sépare les paragraphes.</li>
       </ul>`],
@@ -728,7 +738,7 @@ function rubriquesAide() {
     ] },
     { id: 'contact', icone: '✉️', titre: 'Contact', sous: [
       ['La messagerie d\'Alfamous', `<ul>
-        <li>La page <a href="#/contact">Contact</a> (dans <b>Communauté</b>) est une boîte de messages propre au projet : on y écrit, on y répond, et
+        <li>La page <a href="#/contact">Contact</a> (onglet <b>?</b>) est une boîte de messages propre au projet : on y écrit, on y répond, et
           les réponses vous attendent ici. <b>Aucun courriel n'est envoyé</b> (ni notification, ni infolettre).</li>
         <li><b>« + Ajouter un message »</b> (connecté, courriel vérifié) : « De » (votre nom, ou Anonyme), « À » (tous les
           visiteurs, membres connectés, modérateurs, administrateurs), objet et texte ; « Enregistrer le brouillon » ou
@@ -736,7 +746,7 @@ function rubriquesAide() {
       </ul>`],
       ['Lire, répondre, signaler', `<ul>
         <li>Onglets : <b>Non lus</b> (un message redevient non lu à chaque nouvelle réponse, jusqu'à ce que vous l'ouvriez),
-          Réception, Envois (vos messages et brouillons), Répondus, Tous. Le nombre de non lus s'affiche sur l'onglet Communauté du menu (les deux bulles), et sur Contact.</li>
+          Réception, Envois (vos messages et brouillons), Répondus, Tous. Le nombre de non lus s'affiche sur l'onglet <b>?</b> du menu, et sur Contact.</li>
         <li>Modifier ou supprimer son message tant que personne n'a répondu ; sa réponse, tant qu'elle est la dernière du fil.
           « Signaler » prévient les modérateurs (onglet Signalés), qui peuvent masquer ; l'administrateur peut supprimer.</li>
         <li>Pour écrire par courriel, hors de l'application : <a href="mailto:${COURRIEL_CONTACT}">${COURRIEL_CONTACT}</a>.</li>
@@ -812,6 +822,24 @@ function rubriquesAide() {
       </ul>`],
     ] },
   ];
+}
+
+// Méthode de Tafsir (#/tafsir/methode, 11 déc. 2026) : texte provisoire, composé de phrases déjà écrites dans À propos et l'Aide ;
+// le texte définitif vient de claude.ai (boîte de dépôt).
+function vueMethode() {
+  document.title = 'Méthode — Tafsir — Alfamous';
+  contenu.innerHTML = `<div class="titre"><h1>Méthode de Tafsir</h1></div>
+    <div class="bloc corps-art">
+      <p><b>Le sens d'un mot se cherche dans ses occurrences, pas dans ce qu'on en a dit.</b></p>
+      <ol>
+        <li><b>Chercher</b> : lancez une <a href="#/">recherche</a> par racine et suivez le mot dans toutes ses occurrences.</li>
+        <li><b>Comprendre</b> : lisez chaque verset mot à mot ; comparez, doutez, vérifiez avant de conclure.</li>
+        <li><b>Rapprocher</b> : la fiche d'une racine du <a href="#/lexique">Lexique</a> montre ses racines proches. Elles sont rapprochées par les
+          lettres, pas par le sens : à vérifier dans les versets.</li>
+        <li><b>Écrire</b> : proposez votre interprétation d'un mot (<a href="#/lexique">Lexique</a>) ou d'un verset
+          (<a href="#/tafsir/versets">Versets</a>), en la signant. Pas encore d'avis ? Laissez l'entrée « à étudier ».</li>
+        <li><b>Corriger</b> : modifiez-la quand vous voulez ; les versions précédentes restent dans l'historique.</li>
+      </ol></div>`;
 }
 
 // « Enregistrer ma voix » (#/voix), page du bandeau d'iqraʾ : la fenêtre d'enregistrement s'ouvre d'elle-même pour un
@@ -898,7 +926,7 @@ function vueAPropos() {
         <li>Sans réseau, les articles, témoignages, notes, fils du forum et commentaires <b>déjà lus</b> (ou gardés ci-dessus) restent
           lisibles. Vos <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en
           haut) ; un témoignage ou un message reste gardé sur l'appareil, à envoyer une fois connecté. La récitation d'EveryAyah, un lien
-          personnel et les voix des membres demandent le réseau ; votre récitation réglée sur l'appareil (Mon compte › Ma récitation)
+          personnel et les voix des membres demandent le réseau ; votre récitation réglée sur l'appareil (Tafsir › Mes données › Ma récitation)
           marche sans réseau ; la voix de synthèse dépend de l'appareil.</li></ul>
       <h2>Sources et remerciements</h2>
       <p>Alfamous rend visible le travail d'autres que lui : le voici, avec gratitude.</p>
@@ -909,7 +937,7 @@ function vueAPropos() {
           <a href="https://tanzil.net/trans/">tanzil.net</a>, chacun sous les conditions de son auteur (usage non commercial).</li>
         <li><b>Récitation</b> : <b>Muhammad Ayyoub</b>, récitation enregistrée pour le Complexe du roi Fahd (Médine), verset par
           verset, diffusée par <a href="https://everyayah.com/">EveryAyah</a>, pour les membres autorisés en attendant l'autorisation
-          du Complexe ou d'EveryAyah. Alfamous n'héberge aucune récitation : chaque membre peut indiquer la sienne (Mon compte).</li>
+          du Complexe ou d'EveryAyah. Alfamous n'héberge aucune récitation : chaque membre peut indiquer la sienne (Tafsir › Mes données).</li>
         <li><b>Mot à mot et racines</b> : classeur Lexique-Coran de l'auteur d'Alfamous ; translittération calculée par Alfamous.</li>
         <li><b>Polices</b> : Amiri (Khaled Hosny), Noto Sans Tifinagh (Google) et Source Sans 3 (Adobe), sous licence SIL Open Font
           License, servies par Google Fonts.</li>
@@ -1128,7 +1156,7 @@ function message(html) { contenu.innerHTML = `<p class="message">${html}</p>`; }
 
 // ---------- Routage (#/q/…, #/stats) ----------
 // « lecture » : accueil, recherches (#/q/…) et statistiques ; « autre » : onglets qui ont leur propre filtre.
-function vueDuLien(h) { return /^#\/(notes|note\/|forum|fil\/|membres|moi$|notifications$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
+function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|membres|moi$|notifications$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
 // Garde de navigation (8 déc. 2026, retour de l'auteur, chantier D) : une page lente (ex. un article) qui finit de
 // charger après un changement d'onglet écrivait encore dans #contenu, par-dessus la page demandée, puis son erreur
 // (« Service injoignable ») et son retour en haut. Chaque onglet reçoit désormais sa propre zone (.vue-page) : quand on
@@ -1229,6 +1257,10 @@ async function router() {
     try { await routeLexique(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
+  if (location.hash === '#/tafsir/methode') {
+    $('#requete').value = ''; $('#effacer').hidden = true; vueMethode(); window.scrollTo(0, 0);
+    return;
+  }
   // Mes données (#/tafsir/donnees) : export et import des interprétations (versets et lexique).
   if (estMesDonnees(location.hash)) {
     $('#requete').value = ''; $('#effacer').hidden = true;
@@ -1239,6 +1271,11 @@ async function router() {
   if (/^#\/tafsir(\/|$)/.test(location.hash)) {
     $('#requete').value = ''; $('#effacer').hidden = true;
     try { await routeTafsir(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    return;
+  }
+  if (location.hash === '#/sourates') {
+    $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'Sourates — Alfamous';
+    try { await vueSourates(); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   if (location.hash === '#/apropos') { $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'À propos — Alfamous'; vueAPropos(); window.scrollTo(0, 0); return; }

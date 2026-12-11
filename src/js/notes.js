@@ -2,6 +2,7 @@
 // Une note est privée (Mes Notes) ; « Publier » en fait un fil du forum, lisible par tous.
 // Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/forum[?cle=112:1], #/fil/<id>
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
+import { estMesDonnees } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDoc, lireDocs } from './firebase.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
 import { avis } from './avis.js';
@@ -52,49 +53,55 @@ export function pastilleContact(n) {
   menuNotes();
 }
 
-// Onglets regroupés (3 déc. 2026 ; ordre et groupes revus le 7 déc. 2026, décision de l'auteur) :
-// Lecture (loupe) · Tafsir (Lexique, Versets, Mes données) · Notes · Articles · 🎓 iqraʾ (iqraʾ, Sons, Clavier parlant, Enregistrer ma
-// voix) · Communauté (Forum, Biblio, Témoignages, Contact ; deux bulles de dialogue dans le menu) · ? (Aide, À propos).
-// L'onglet d'un groupe mène à la dernière page ouverte du groupe (sa première page au départ) ; dans le groupe, un second
-// bandeau (#sous-menu) en montre les pages. Un groupe « seul » (Articles) n'a qu'une page : pas de second bandeau.
-const ICONE_COMMUNAUTE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h8A2.5 2.5 0 0 1 16 5.5v5a2.5 2.5 0 0 1-2.5 2.5H8l-3.5 3v-3.2A2.5 2.5 0 0 1 3 10.5z"/><path d="M19 8.5a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2v2.8L16 17.3h-4.5a2 2 0 0 1-2-1.8"/></svg>';
+// Menu (11 déc. 2026, décision de l'auteur) : Loupe (Recherche principale, Recherche par sourate) · Tafsir (Lexique, Versets,
+// Mes données, Méthode) · Notes · Biblio (Forum, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) · ? (À propos, Aide,
+// Contact). L'onglet d'un groupe mène à la dernière page ouverte du groupe (sa première page au départ), sauf la loupe, toujours
+// à la recherche principale ; un second bandeau (#sous-menu) montre les pages du groupe, un troisième (#sous-menu-2) celles d'Iqraʾ.
+const ICONE_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
+const ICONE_METHODE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg>';
+const typeBiblio = (type, nom) => ({ href: `#/biblio?type=${type}`, nom, re: new RegExp(`^#/biblio\\?type=${type}$`) });
 const GROUPES = {
+  lecture: {
+    titre: 'Recherche', aide: 'Recherche', icone: ICONE_LOUPE, fixe: true,
+    // Recherches, statistiques : sans adresse propre dans le bandeau, la recherche principale reste marquée.
+    pages: [
+      { href: '#/', nom: 'Recherche principale', re: /^(#\/?|#\/q\/.*|#\/stats)?$/ },
+      { href: '#/sourates', nom: 'Recherche par sourate', re: /^#\/sourates$/ },
+    ],
+  },
   tafsir: {
-    titre: 'Tafsir', aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets) ; export et import (Mes données)',
+    titre: 'Tafsir', aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets) ; Mes données ; Méthode',
     pages: [
       { href: '#/lexique', nom: 'Lexique', re: /^#\/lexique(\/|$)/ },
-      { href: '#/tafsir/versets', nom: 'Versets', re: /^#\/tafsir(?!\/donnees)(\/|$)/ },
-      { href: '#/tafsir/donnees', nom: 'Mes données', re: /^#\/tafsir\/donnees\/?$/ },
+      { href: '#/tafsir/versets', nom: 'Versets', re: /^#\/tafsir(?!\/(donnees|methode))(\/|$)/ },
+      { href: '#/tafsir/donnees', nom: 'Mes données', re: { test: estMesDonnees } },
+      { href: '#/tafsir/methode', nom: `<span class="sm-icone">${ICONE_METHODE}</span><span class="sm-texte">Méthode</span>`, aide: 'Méthode de Tafsir', re: /^#\/tafsir\/methode$/ },
     ],
   },
-  notes: null, // place de l'onglet Notes (seul) entre Tafsir et Articles
-  articles: {
-    titre: 'Articles', aide: 'Articles : études et réflexions publiées par les membres', seul: true,
-    pages: [{ href: '#/articles', nom: 'Articles', re: /^#\/articles?(\/|$|\?)/ }],
-  },
-  iqra: {
-    titre: '<span class="emoji-sombre" aria-hidden="true">🎓</span> iqraʾ', aide: "iqraʾ (« lis ») : apprendre à lire l'arabe du Coran, de la lettre au verset ; les sons du Coran et des autres langues",
-    pages: [
-      { href: '#/apprendre', nom: '<span class="emoji-sombre" aria-hidden="true">🎓</span> iqraʾ', re: /^#\/apprendre(\/|$|\?)/ },
-      { href: '#/sons', nom: '🎵 Sons', re: /^#\/sons(\/|$)/ },
-      { href: '#/clavier', nom: '⌨️ Clavier parlant', re: /^#\/clavier$/ },
-      { href: '#/voix', nom: '🎙 Enregistrer ma voix', re: /^#\/voix$/ },
-    ],
-  },
-  communaute: {
-    titre: 'Communauté', aide: 'Communauté : forum, biblio, témoignages et messages', icone: ICONE_COMMUNAUTE,
+  notes: null, // place de l'onglet Notes (seul) entre Tafsir et Biblio
+  biblio: {
+    titre: 'Biblio', aide: "Biblio : forum, témoignages, articles, livres, audio, vidéo, sites et Iqraʾ",
+    re: /^#\/biblio(\/|$|\?)/, // toutes les ressources, une fiche : groupe ouvert, sans page marquée
     pages: [
       { href: '#/forum', nom: 'Forum', re: /^#\/(forum|fil)(\/|$|\?)/ },
-      { href: '#/biblio', nom: 'Biblio', re: /^#\/biblio(\/|$|\?)/ },
       { href: '#/temoignages', nom: 'Témoignages', re: /^#\/temoignages?(\/|$|\?)/ },
-      { href: '#/contact', nom: 'Contact', re: /^#\/contact(\/|$|\?)/ },
+      { href: '#/articles', nom: 'Articles', re: /^#\/articles?(\/|$|\?)/ },
+      typeBiblio('livre', 'Livres'), typeBiblio('audio', 'Audio'), typeBiblio('video', 'Vidéo'), typeBiblio('site', 'Sites'),
+      { href: '#/apprendre', nom: '<span class="emoji-sombre" aria-hidden="true">🎓</span> Iqraʾ', re: /^#\/(apprendre(\/|$|\?)|sons(\/|$)|clavier$|voix$)/,
+        sous: [
+          { href: '#/apprendre', nom: 'Lire', re: /^#\/apprendre(\/|$|\?)/ },
+          { href: '#/sons', nom: '🎵 Sons', re: /^#\/sons(\/|$)/ },
+          { href: '#/clavier', nom: '⌨️ Clavier', aide: 'Clavier parlant', re: /^#\/clavier$/ },
+          { href: '#/voix', nom: '🎙 Ma voix', aide: 'Enregistrer ma voix', re: /^#\/voix$/ },
+        ] },
     ],
   },
   aide: {
-    titre: '?', aide: 'Aide et À propos',
+    titre: '?', aide: 'À propos, Aide et Contact',
     pages: [
-      { href: '#/aide', nom: 'Aide', re: /^#\/aide$/ },
       { href: '#/apropos', nom: 'À propos', re: /^#\/apropos$/ },
+      { href: '#/aide', nom: 'Aide', re: /^#\/aide$/ },
+      { href: '#/contact', nom: 'Contact', re: /^#\/contact(\/|$|\?)/ },
     ],
   },
   // 👤 Moi (6 déc. 2026) : membres connectés seulement. Mon compte (nom, statut, se déconnecter : moi.js), Qui suis-je
@@ -132,38 +139,40 @@ export function menuNotes() {
   let pageOuverte = null;
   for (const [cle, g] of groupesVisibles()) {
     const p = g && pagesDe(g).find((x) => x.re.test(h));
-    if (p) { groupeOuvert = cle; pageOuverte = p; derniere[cle] = p.href; }
+    if (p) { groupeOuvert = cle; pageOuverte = p; derniere[cle] = p.href; } else if (g?.re?.test(h)) groupeOuvert = cle;
   }
   const onglet = (cle) => {
     if (cle === 'notes') {
       return `<a href="#/notes" class="${/^#\/notes?(\/|$)/.test(h) ? 'actif' : ''}"${session.utilisateur && session.niveau >= 1 ? '' : ' title="Connectez-vous pour utiliser Notes"'}>Notes</a>`;
     }
     const g = GROUPES[cle];
-    const nb = cle === 'communaute' ? nbHtml() : '';
-    const titre = cle === 'communaute' && nbContact ? `${g.aide} — ${nbContact} message${nbContact > 1 ? 's' : ''} non lu${nbContact > 1 ? 's' : ''}` : g.aide;
+    const nb = cle === 'aide' ? nbHtml() : '';
+    const titre = cle === 'aide' && nbContact ? `${g.aide} — ${nbContact} message${nbContact > 1 ? 's' : ''} non lu${nbContact > 1 ? 's' : ''}` : g.aide;
     const classes = [groupeOuvert === cle ? 'actif' : '', cle === 'aide' ? 'onglet-aide' : '', g.icone ? 'onglet-icone' : ''].filter(Boolean).join(' ');
     // aria-label seulement pour les onglets sans texte (icône) ou trop courts (« ? ») ; sinon le texte visible suffit.
     const etiquette = g.icone || cle === 'aide' ? ` aria-label="${g.aide}"` : '';
     // Dernière page du groupe si elle y est encore (autre compte, niveau changé), sinon la première.
     const hrefs = pagesVisibles(g).map((p) => p.href);
-    const lien = hrefs.includes(derniere[cle]) ? derniere[cle] : hrefs[0];
+    const lien = !g.fixe && hrefs.includes(derniere[cle]) ? derniere[cle] : hrefs[0];
     return `<a href="${lien}" data-groupe="${cle}" class="${classes}" title="${titre}"${etiquette}>${g.icone ?? g.titre}${nb}</a>`;
   };
-  // Lecture : une loupe au lieu du mot (le champ de recherche n'apparaît que dans cet onglet) ; active hors des groupes,
-  // de Notes et du profil.
-  const lecture = !groupeOuvert && !/^#\/(notes?(\/|$)|profil\/)/.test(h);
-  zone.innerHTML = `<a href="#/" class="onglet-icone${lecture ? ' actif' : ''}" title="Lecture et recherche" aria-label="Lecture et recherche"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg></a>
-    ${groupesVisibles().filter(([, g]) => !g?.horsMenu).map(([cle]) => onglet(cle)).join('')}`;
+  zone.innerHTML = groupesVisibles().filter(([, g]) => !g?.horsMenu).map(([cle]) => onglet(cle)).join('');
   // Bouton 👤 de l'en-tête (compte.js) : actif sur Mon compte, Qui suis-je et Membres.
   // (Notifications : c'est la cloche qui s'allume, notifications.js.)
   document.querySelector('#compte .compte-moi')?.classList.toggle('actif', groupeOuvert === 'moi' && h !== '#/notifications');
   // Second bandeau : les pages du groupe ouvert.
   const sous = document.querySelector('#sous-menu');
   if (sous) {
-    const bandeau = groupeOuvert && !GROUPES[groupeOuvert].seul;
-    sous.hidden = !bandeau;
-    sous.setAttribute('aria-label', bandeau ? GROUPES[groupeOuvert].aide : '');
-    sous.innerHTML = bandeau ? pagesVisibles(GROUPES[groupeOuvert]).map((p) => `<a href="${p.href}"${p.href === pageOuverte?.href ? ' class="actif" aria-current="page"' : ''}${p.href === '#/contact' ? titreNb() : ''}>${p.nom}${p.href === '#/contact' ? nbHtml() : ''}</a>`).join('') : '';
+    const g = GROUPES[groupeOuvert];
+    const marque = (actif) => (actif ? ' class="actif" aria-current="page"' : '');
+    const bandeau = (zoneB, pages, ouverte, aide) => {
+      if (!zoneB) return;
+      zoneB.hidden = !pages;
+      zoneB.setAttribute('aria-label', pages ? aide : '');
+      zoneB.innerHTML = (pages || []).map((p) => `<a href="${p.href}"${marque(p.href === ouverte?.href)}${p.aide ? ` title="${p.aide}" aria-label="${p.aide}"` : ''}${p.href === '#/contact' ? titreNb() : ''}>${p.nom}${p.href === '#/contact' ? nbHtml() : ''}</a>`).join('');
+    };
+    bandeau(sous, g ? pagesVisibles(g) : null, pageOuverte, g?.aide);
+    bandeau(document.querySelector('#sous-menu-2'), pageOuverte?.sous, pageOuverte?.sous?.find((p) => p.re.test(h)), 'Iqraʾ');
   }
   majDefilementMenu(true);
 }

@@ -101,7 +101,7 @@ export default async function (n) {
   // le bouton de la page le rouvre.
   await cmd('Page.navigate', { url: 'http://localhost:5050/#/voix' });
   await ouverte();
-  verifier('page Enregistrer ma voix : enregistreur ouvert d\'office', await evaluer("return document.querySelector('#sous-menu a.actif')?.getAttribute('href') === '#/voix';"));
+  verifier('page Enregistrer ma voix : enregistreur ouvert d\'office', await evaluer("return document.querySelector('#sous-menu-2 a.actif')?.getAttribute('href') === '#/voix';"));
   await fermer();
   await clic('#contenu [data-sons="serie"]');
   await ouverte();

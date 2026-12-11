@@ -9,8 +9,8 @@ export default async function (n) {
 
   await cmd('Page.navigate', { url: `${BASE}#/sons` });
 
-  await attendre("document.querySelector('#sous-menu a[href=\"#/clavier\"]')", 15000);
-  await evaluer("localStorage.removeItem('sonsTableau'); document.querySelector('#sous-menu a[href=\"#/clavier\"]').click(); return 1;");
+  await attendre("document.querySelector('#sous-menu-2 a[href=\"#/clavier\"]')", 15000);
+  await evaluer("localStorage.removeItem('sonsTableau'); document.querySelector('#sous-menu-2 a[href=\"#/clavier\"]').click(); return 1;");
   await attendre("document.querySelector('#tableau') && document.querySelector('.clavier-ar') && !document.querySelector('.clavier-ar').hidden", 10000);
   verifier('bandeau d\'iqraʾ « Clavier parlant » → écran, clavier à l\'écran ouvert', true);
   // Le clavier à l'écran se relie au tableau juste après s'être ouvert : attendre (échec aléatoire sur GitHub, 4 déc. 2026).

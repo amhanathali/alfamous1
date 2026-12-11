@@ -7,7 +7,7 @@ export default async function (n) {
   const debord = () => evaluer('return document.documentElement.scrollWidth <= document.documentElement.clientWidth;');
 
   // Listes.
-  await aller('#/');
+  await aller('#/sourates');
   await attendre("document.querySelectorAll('.grille-sourates a').length === 114", 15000);
   verifier('accueil : sourates dans une fenêtre qui défile', await evaluer("const g = document.querySelector('.grille-sourates'); return g.clientHeight <= 601 && g.scrollHeight > g.clientHeight + 500;"));
   await capture('aff1-sourates');

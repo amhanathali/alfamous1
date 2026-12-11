@@ -6,11 +6,13 @@ export default async function (n) {
   const { evaluer, attendre, capture, verifier, aller, clic, texte } = n;
 
   await aller('#/');
-  await attendre("document.querySelector('#menu a[href=\"#/apprendre\"]')", 15000);
-  verifier('menu : onglet 🎓 Apprendre après Articles', await evaluer("const a = [...document.querySelectorAll('#menu a')]; const i = a.findIndex((x) => x.getAttribute('href') === '#/apprendre'); return i > 0 && a[i - 1].getAttribute('href') === '#/articles' && a[i].textContent.includes('🎓');"));
-  await clic('#menu a[href="#/apprendre"]');
+  await attendre("document.querySelector('#menu a[data-groupe=\"biblio\"]')", 15000);
+  await clic('#menu a[data-groupe="biblio"]');
+  await attendre("document.querySelector('#sous-menu a[href=\"#/apprendre\"]')", 15000);
+  verifier('second bandeau de Biblio : 🎓 Iqraʾ en dernier', await evaluer("const a = [...document.querySelectorAll('#sous-menu a')].at(-1); return a.getAttribute('href') === '#/apprendre' && a.textContent.includes('🎓');"));
+  await clic('#sous-menu a[href="#/apprendre"]');
   await attendre("document.querySelectorAll('.app-accueil .app-carte').length === 4", 10000);
-  verifier('onglet actif, loupe inactive', await evaluer("return document.querySelector('#menu a[href=\"#/apprendre\"]').classList.contains('actif') && !document.querySelector('#menu a[href=\"#/\"]').classList.contains('actif');"));
+  verifier('onglet actif, loupe inactive, pas de champ de recherche', await evaluer("return document.querySelector('#sous-menu a[href=\"#/apprendre\"]').classList.contains('actif') && !document.querySelector('#menu a[href=\"#/\"]').classList.contains('actif') && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
   verifier('accueil : 4 cartes illustrées, étoiles 0 / 6', await evaluer("return document.querySelectorAll('.app-carte .app-image').length === 4 && document.querySelector('.app-total .app-etoiles').getAttribute('aria-label') === '0 étoile sur 6';"));
   verifier('titre de page (Iqraʾ)', (await evaluer('return document.title;')) === 'Iqraʾ — Alfamous', await evaluer('return document.title;'));
   await capture('a1-accueil');

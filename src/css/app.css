@@ -276,6 +276,7 @@ code { background: var(--accent-doux); padding: 0 4px; border-radius: 4px; }
 .rc-case { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--discret); }
 .rc-partie { border-top: 1px dashed var(--bordure); margin-top: 8px; }
 .rc-form input { font-size: 16px; width: 100%; }
+.rc-form label { display: block; font-size: 14px; color: var(--discret); margin: 8px 0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .form-msg.ok { color: #8fd19e; } }
 /* Mentions « @Nom » (mentions.js) */
 .mention { color: var(--accent); font-weight: 600; }
@@ -425,7 +426,12 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .sous-menu a:hover { color: var(--texte); border-color: var(--accent); }
 .sous-menu a.actif { color: var(--surface); background: var(--accent); border-color: var(--accent); font-weight: 600; }
 .sous-menu a.actif .onglet-nb { background: var(--surface); color: var(--accent); }
-/* Téléphone : les sept onglets tiennent sur une seule ligne (demande de l'auteur, 8 déc. 2026) : pastilles serrées,
+/* Bandeau d'Iqraʾ, sous celui de Biblio : pastilles plus discrètes. Méthode (Tafsir) : icône seule si la place manque. */
+.sous-menu-2 a { font-size: 13px; padding: 2px 10px; }
+.sm-icone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; vertical-align: -3px; }
+@media (min-width: 400px) { .sm-icone { display: none; } }
+@media (max-width: 399px) { .sm-texte { display: none; } }
+/* Téléphone : les onglets tiennent sur une seule ligne (demande de l'auteur, 8 déc. 2026) : pastilles serrées,
    réparties sur toute la largeur ; rien de caché, pas de flèches. Écran très étroit (< 360 px) : deux lignes. */
 @media (max-width: 520px) {
   .menu { flex-wrap: nowrap; overflow-x: visible; gap: 3px; justify-content: space-between; }
@@ -1331,7 +1337,10 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 
 /* Onglet 👤 : page Mon compte (#/moi, moi.js, 6 déc. 2026) */
 .moi-carte { border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); padding: 14px 16px; max-width: 560px; }
-.moi-nom { margin: 0 0 4px; font-size: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.moi-nom { margin: 0 0 4px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.moi-nom b { min-width: 0; overflow-wrap: anywhere; }
+.moi-nom .badge-niveau, .moi-nom .btn { flex: none; }
+.moi-nom .btn { margin-left: auto; font-size: 14px; padding: 4px 10px; }
 .moi-courriel { margin: 0 0 10px; color: var(--discret); font-size: 14px; overflow-wrap: anywhere; }
 .moi-alerte { margin: 0 0 10px; font-size: 14px; }
 .moi-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
@@ -1500,6 +1509,8 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 .interp-fichiers { margin: 10px 0 0; }
 .lien-donnees { margin: 14px 2px; }
 .donnees-bloc h2 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
+.donnees-bloc h2 .icone-lecteur { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; margin-right: 6px; }
+.accueil-exemples { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
 .donnees-bloc h3 { margin: 14px 0 6px; font-size: 15px; }
 
 /* ---------- Listes longues : une seule hauteur, puis défilement (10 déc. 2026) ----------

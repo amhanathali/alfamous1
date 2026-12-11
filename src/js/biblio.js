@@ -33,8 +33,11 @@ let filtreLangue = '';
 export async function routeBiblio(contenu) {
   const [chemin, qs] = location.hash.split('?');
   const q = new URLSearchParams(qs || '').get('q') || '';
-  if (chemin === '#/biblio') { document.title = 'Biblio — Alfamous'; await vueListe(contenu); return true; }
-  if (chemin === '#/biblio/proposer') { document.title = 'Proposer une ressource — Alfamous'; await vueEditeur(contenu, null); return true; }
+  if (chemin === '#/biblio') {
+    const type = new URLSearchParams(qs || '').get('type') || '';
+    filtreType = TYPES_BIBLIO[type] ? type : ''; // pages Livres, Audio, Vidéo, Sites du menu
+    document.title = 'Biblio — Alfamous'; await vueListe(contenu); return true; }
+  if (chemin === '#/biblio/proposer') { document.title = 'Proposer une ressource — Alfamous'; await vueEditeur(contenu, null, new URLSearchParams(qs || '').get('modele')); return true; }
   if (chemin === '#/biblio/valider') { document.title = 'Biblio à valider — Alfamous'; await vueValider(contenu); return true; }
   let m = chemin.match(/^#\/biblio\/([\w-]+)\/modifier$/);
   if (m) { document.title = 'Modifier une ressource — Alfamous'; await vueEditeur(contenu, m[1]); return true; }
@@ -133,9 +136,7 @@ async function vueListe(contenu) {
     ${miennes.length ? `<section class="bib-miennes"><h2>Mes propositions non publiées</h2>
       <div class="liste-fils">${miennes.map((r) => ligne(r)).join('')}</div></section>` : ''}`;
   contenu.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
-    filtreType = b.dataset.type;
-    contenu.querySelectorAll('[data-type]').forEach((x) => x.classList.toggle('actif', x === b));
-    dessinerListe();
+    location.hash = b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
   }));
   contenu.querySelector('.choix-langue').addEventListener('change', (e) => { filtreLangue = e.target.value; dessinerListe(); });
   contenu.querySelector('.filtre-biblio').addEventListener('input', (e) => { filtreTexte = e.target.value; dessinerListe(); });
@@ -334,7 +335,13 @@ async function vueValider(contenu) {
 }
 
 // ---------- Proposer / modifier ----------
-async function vueEditeur(contenu, id) {
+// Fiche préremplie (#/biblio/proposer?modele=recitation) : où trouver une récitation à régler dans Mes données.
+const RESSOURCE_RECITATION = {
+  url: 'https://everyayah.com/recitations_ayat.html', titre: 'Récitations du Coran, verset par verset (EveryAyah)', type: 'audio', langue: 'ar', auteurs: 'EveryAyah',
+  resume: `Liste de récitations du Coran enregistrées verset par verset, par de nombreux récitateurs et à plusieurs qualités de son. En face de chaque récitateur, le lien « (ZIP) » télécharge la récitation complète en un seul fichier, 000_versebyverse.zip. Celle de Muhammad Ayyoub, en 128 kbps, pèse environ 1,9 Go : préférez le Wi-Fi ; les versions 64 ou 32 kbps sont plus légères. Chaque verset y est un fichier mp3 nommé par la sourate et le verset : 003014.mp3 est le verset 3:14. Limite : le site n'affiche pas de licence.`,
+  utilite: 'Pour écouter le Coran dans Alfamous avec la récitation de votre choix : téléchargez le zip, puis ouvrez Tafsir › Mes données › Ma récitation et touchez « Choisir le zip… ».',
+};
+async function vueEditeur(contenu, id, modele = '') {
   if (!session.utilisateur) {
     contenu.innerHTML = `<p class="message">Connectez-vous pour proposer une ressource.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
@@ -345,7 +352,7 @@ async function vueEditeur(contenu, id) {
     contenu.innerHTML = '<p class="message">Vérifiez votre courriel pour proposer une ressource. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>';
     return;
   }
-  let r = { titre: '', type: '', auteurs: '', langue: 'fr', annee: '', url: '', resume: '', utilite: '', liens: [], nbVersions: 0 };
+  let r = { titre: '', type: '', auteurs: '', langue: 'fr', annee: '', url: '', resume: '', utilite: '', liens: [], nbVersions: 0, ...(modele === 'recitation' ? RESSOURCE_RECITATION : {}) };
   if (id) {
     contenu.innerHTML = '<p class="message">Chargement…</p>';
     try { r = await lire(id); } catch (e) { contenu.innerHTML = erreurHtml(e); return; }

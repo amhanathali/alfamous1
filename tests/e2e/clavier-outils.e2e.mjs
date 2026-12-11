@@ -15,11 +15,11 @@ export default async function (n) {
     const s = getComputedStyle(e); const a = lum(s.borderTopColor), b = lum(getComputedStyle(p || document.body).backgroundColor);
     return s.borderTopWidth === '2px' ? (Math.max(a, b) + .05) / (Math.min(a, b) + .05) : 0;`);
 
-  await aller('#/');
+  await aller('#/sourates');
   await connecter('membre@essai.local');
   await attendre("document.querySelector('.filtre-sourates')", 15000);
   for (const theme of ['clair', 'sombre']) {
-    for (const [hash, sels, nom] of [['#/', ['#requete', '.filtre-sourates'], 'accueil'], ['#/articles', ['.art-recherche'], 'articles'],
+    for (const [hash, sels, nom] of [['#/', ['#requete'], 'accueil'], ['#/sourates', ['.filtre-sourates'], 'sourates'], ['#/articles', ['.art-recherche'], 'articles'],
       ['#/lexique/' + encodeURIComponent('أرض'), ['#lex-cle', 'form[data-com-form] textarea'], 'lexique'], ['#/note/nouvelle', ['input[name=titre]', '.zone-note'], 'note'],
       ['#/contact/nouveau', ['textarea[name=texte]'], 'contact']]) {
       await evaluer(`document.documentElement.dataset.theme = '${theme}'; document.activeElement?.blur(); location.hash = ${JSON.stringify(hash)}; return 1;`);
