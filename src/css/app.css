@@ -969,6 +969,8 @@ body.lecteur-ouvert.lecteur-reduit { padding-bottom: 80px; }
 .lecteur-etat.echec { color: #c62828; font-weight: 600; }
 :root[data-theme='sombre'] .lecteur-etat.echec { color: #ff8a80; }
 .lecteur-echec { text-align: center; margin: 6px 0 0; }
+/* Clavier à l'écran ouvert : la lecture, réduite en pastille, reste visible au-dessus de lui (10 déc. 2026). */
+body:has(> .clavier-ar:not([hidden])) .lecteur.reduit { z-index: 100000; bottom: calc(var(--hauteur-clavier, 220px) + 18px); }
 .lecteur-reprendre { display: flex; gap: 6px; padding: 4px 14px 6px; align-items: center; }
 .lecteur-reprendre label { font-size: 14px; color: var(--discret); white-space: nowrap; }
 .lecteur-reprendre input {
@@ -1166,6 +1168,8 @@ body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 /* Page latine (translittération) : lettre arabe obtenue rappelée en petit dans le coin de la touche. */
 .clavier-page.latin .clavier-rangee { direction: ltr; }
 .clavier-ar .clavier-page.latin button { position: relative; font: 18px/1 var(--latin); }
+.clavier-page.latin .clavier-rangee:nth-child(3) { grid-template-columns: 1.4fr repeat(12, minmax(0, 1fr)); }
+.clavier-ar .clavier-maj[aria-pressed='true'] { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
 .clavier-page.latin button small { position: absolute; top: 2px; right: 3px; font: 11px/1 var(--arabe); color: var(--discret); }
 .clavier-legende { margin: 0; text-align: center; font: 12px/1.4 var(--latin); color: var(--discret); direction: ltr; }
 .clavier-legende span { font-family: var(--arabe); font-size: 14px; color: var(--texte); }

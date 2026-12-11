@@ -549,13 +549,14 @@ function rubriquesAide() {
         <li>Le bouton rond <b>écouter</b>, à droite de la référence de chaque verset, lance la récitation à partir de ce verset ;
           la lecture continue de verset en verset (et de sourate en sourate), le verset en cours est encadré et la page le suit.</li>
         <li>La fenêtre de lecture (en bas) : lecture/pause, précédent/suivant, vitesse (0,75 à 1,5), « Reprendre à » (2:255, 3, p 50),
-          réduire en pastille, fermer. Elle reste ouverte quand on change d'onglet.</li>
-        <li><b>Qui peut écouter</b> : en attendant l'autorisation du Complexe du roi Fahd ou d'EveryAyah, la récitation
+          réduire en pastille, fermer. Elle reste ouverte quand on change d'onglet. La lecture se met en pause quand une fenêtre
+          s'ouvre par-dessus, et quand vous quittez ou fermez l'application ; pendant la lecture, l'écran reste allumé.</li>
+        <li><b>Qui peut écouter</b> : la récitation
           d'EveryAyah est réservée aux membres qu'un admin a autorisés (onglet Membres). Tout membre peut indiquer <b>sa propre
           récitation</b> dans <b>Mon compte › Ma récitation</b> : fichiers de son appareil (un fichier par verset, nommé comme
           <code>003014.mp3</code>, ou le zip de ces fichiers ; marche aussi sans connexion) ou lien personnel
-          (<code>https://…/{SSS}{VVV}.mp3</code>). Elle reste privée et n'est jamais envoyée à Alfamous. Un visiteur ne peut pas écouter.</li>
-        <li><b>Pas encore de récitation ?</b> Le même bouton fait lire les versets par la <b>voix de l'appareil</b> (synthèse vocale
+          (<code>https://…/{SSS}{VVV}.mp3</code>). Elle reste privée et n'est jamais envoyée à Alfamous.</li>
+        <li><b>Pas encore de récitation, ou pas de compte ?</b> Le même bouton fait lire les versets par la <b>voix de l'appareil</b> (synthèse vocale
           arabe du téléphone ou de l'ordinateur) : ce n'est pas une récitation, elle ignore les règles du tajwid. Le <b>mot en cours</b> est encadré, et la pause reprend à ce mot. Dès que votre récitation est réglée,
           elle la remplace. Sans voix arabe, ajoutez-en une dans les réglages de l'appareil (langue, synthèse vocale).</li>
       </ul>`],
@@ -584,9 +585,9 @@ function rubriquesAide() {
       </ul>`],
       ['Mes données (exporter, importer)', `<ul>
         <li>La page <a href="#/tafsir/donnees">Mes données</a> (onglet Tafsir) réunit l'export et l'import, pour les versets et pour le lexique.</li>
-        <li><b>Exporter</b> : les interprétations d'un membre dans un fichier texte qui porte son nom (« Amha Nathali - Versets.txt »,
+        <li><b>Exporter</b> (connecté) : vos interprétations dans un fichier texte qui porte son nom (« Amha Nathali - Versets.txt »,
           « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
-          <code>clé|texte</code> par entrée du lexique (texte vide = « à étudier »).</li>
+          <code>clé|texte</code> par entrée du lexique (texte vide = « à étudier »). Aucune encore ? Le fichier est vide : un modèle à remplir. Celles d'un autre membre se demandent à l'auteur.</li>
         <li><b>Importer</b> (courriel vérifié) : vos interprétations depuis un tel fichier, après un aperçu ; une interprétation déjà
           publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier doit porter <b>votre nom exact</b>.</li>
       </ul>`],
@@ -787,7 +788,8 @@ function rubriquesAide() {
         <li><b>Déplacer le curseur</b> : glissez le doigt sur la <b>barre d'espace</b> (gauche, droite, haut, bas), ou touchez les
           flèches <b>← ↑ ↓ →</b> (maintenir pour répéter).</li>
         <li>Les <b>chiffres arabes</b> (٠١٢…) tapés ou collés deviennent 0-9 : les renvois et la recherche les reconnaissent.</li>
-        <li><b>abc</b> passe au <b>clavier latin</b> (translittération ; <b>أبج</b> revient à l'arabe). Chaque touche
+        <li><b>abc</b> passe au <b>clavier latin</b> (translittération ; <b>أبج</b> revient à l'arabe). <b>⇧</b> : majuscule pour la
+          lettre suivante ; deux appuis rapprochés (<b>⇪</b>) : majuscules verrouillées. Chaque touche
           rappelle en petit la lettre arabe qu'elle donne ; sous les touches : th ث, dh ذ, kh خ, ch ش, gh غ, hh ه, ss ص,
           ddh ض, tt ط, zz ظ. Autres formes : e ع, ç ص, à أ, â آ, ã ٱ, i إ, ô ؤ, î ئ, ā ى, ẗ ة, ʾ ء, # shadda.</li>
         <li>Le clavier <b>suit la langue du mot où se trouve le curseur</b>. <b>Conversion</b> (<b>ع→a</b> ou <b>a→ع</b>) : sur la

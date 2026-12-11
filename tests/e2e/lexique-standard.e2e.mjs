@@ -41,11 +41,7 @@ export default async function (n) {
   verifier('ordre « Plus récentes » : بشر (23 j) avant أرض (15 j)', recent.indexOf('بشر') < recent.indexOf('أرض') && alpha !== recent, recent);
   verifier('page Lexique : un lien vers Mes données, plus d’export ni d’import', await evaluer("return !!document.querySelector('.lien-donnees a[href=\"#/tafsir/donnees\"]') && !document.querySelector('#lex-export-auteur, #lex-fichier');"));
   await aller('#/tafsir/donnees');
-  await attendre("document.querySelector('#lex-export-auteur option')", 15000);
-  await evaluer("const s = document.querySelector('#lex-export-auteur'); s.value = [...s.options].find((o) => o.textContent.startsWith('Membre Essai')).value; return 1;");
-  await clic('[data-lex="exporter"]');
-  await attendre("/Membre Essai - Lexique\\.txt : \\d+ entrées/.test(document.querySelector('#lex-export-msg')?.textContent)", 15000);
-  verifier('export : fichier du membre', true);
+  await attendre("document.querySelector('#mes-donnees .ecrire.connexion')", 15000);
   verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('#mes-donnees .ecrire.connexion')));
   await capture('lexique1-visiteur');
 
@@ -63,6 +59,9 @@ export default async function (n) {
   await clic('.lien-donnees a');
   await attendre("location.hash === '#/tafsir/donnees' && document.querySelector('#lex-fichier') && document.querySelector('#tafsir-fichier')", 15000);
   await capture('lexique2-donnees');
+  await clic('[data-lex="exporter"]');
+  await attendre("/Membre Essai - Lexique\\.txt : \\d+ entrées/.test(document.querySelector('#lex-export-msg')?.textContent)", 15000);
+  verifier('export : fichier du membre, sans menu des auteurs', await evaluer("return !document.querySelector('#lex-export-auteur');"));
   await choisir('lexique.txt', `${K1}|x`);
   await attendre("/ne porte pas votre nom/.test(document.querySelector('#contenu').textContent)", 10000);
   verifier('fichier sans le nom du membre : refusé', !(await evaluer("return !!document.querySelector('[data-lex=\"importer\"]');")));

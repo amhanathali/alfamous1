@@ -28,7 +28,7 @@ const GENRES = [
 ];
 
 const invitation = () => (!session.utilisateur
-  ? `<div class="ecrire connexion">Pour importer vos interprétations, connectez-vous avec un compte au courriel vérifié.<br>
+  ? `<div class="ecrire connexion">Pour exporter ou importer vos interprétations, connectez-vous avec un compte au courriel vérifié.<br>
       <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
       <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`
   : session.niveau < 1
@@ -46,11 +46,12 @@ export async function vueDonnees(contenu) {
   document.title = 'Mes données — Tafsir — Alfamous';
   const peutImporter = !!session.utilisateur && session.niveau >= 1;
   contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>Mes données</h1>${ampouleTitre('Mes données', `Exporter vos
-      interprétations (ou celles d'un autre membre : elles sont publiques) dans un fichier texte, et importer les vôtres depuis un tel
-      fichier. Les interprétations importées sont signées de votre nom.`)}<span class="resume">export et import</span></div>
+      interprétations dans un fichier texte, et les importer depuis un tel fichier ; elles sont signées de votre nom. Si vous n'en avez
+      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demandez-les à l'auteur.`)}<span class="resume">export et import</span></div>
     ${invitation()}
-    ${GENRES.map((g) => `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-${g.id}"><h2>${g.titre}${ampouleTitre(`${g.titre} : format du fichier`, g.aide)}</h2>
+    ${!session.utilisateur ? '' : GENRES.map((g) => `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-${g.id}"><h2>${g.titre}${ampouleTitre(`${g.titre} : format du fichier`, g.aide)}</h2>
       <div data-genre="${g.id}"><p class="aide">Chargement…</p></div></div>`).join('')}</div>`;
+  if (!session.utilisateur) return;
   await Promise.all(GENRES.map(async (g) => {
     const { exporter, importer } = await g.charger();
     const zone = contenu.querySelector(`[data-genre="${g.id}"]`);

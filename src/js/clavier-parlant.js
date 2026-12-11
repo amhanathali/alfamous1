@@ -302,5 +302,6 @@ export async function vueClavierParlant(contenu) {
 // Quitter l'écran arrête la lecture ; la fenêtre qui change de largeur replace le calque.
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => { if (lecture) arreter(); });
+  document.addEventListener('arret-son', () => { if (lecture) arreter(); });
   window.addEventListener('resize', () => { if (zone?.ta.isConnected) ajuster(); });
 }

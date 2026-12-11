@@ -1,4 +1,5 @@
 // Lexique : fonctions pures (testées par npm test, tests/lexique.test.mjs).
+import { modeleVide } from './fichiers-auteur.js';
 
 // Voyelles, signes coraniques, alif suscrit et tatwīl retirés ; lettres (hamza comprises) conservées.
 const SIGNES = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
@@ -160,7 +161,7 @@ export function fichierLexique(docs, { nom, date }) {
   return [
     `# Lexique de ${uneLigne(nom)} (Alfamous) — format : clé|texte, une ligne par entrée ; texte vide = « à étudier ».`,
     `# Exporté le ${date} : ${n} entrée${n > 1 ? 's' : ''}. Réimportable dans la page Lexique (onglet Tafsir) d'Alfamous.`,
-    ...lignes, '',
+    ...(lignes.length ? lignes : modeleVide('Lexique', ['شكر|Rendre visible le bien reçu', 'كفر|   (sans texte : « à étudier »)'])), '',
   ].join('\n');
 }
 

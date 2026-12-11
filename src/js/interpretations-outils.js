@@ -2,6 +2,7 @@
 // Décisions de l'auteur (4 déc. 2026) : pas de séparation « traduction / interprétation ». Une seule liste, en deux
 // catégories : Tanzil (textes de tanzil.net, niveau 1, non vérifiés) et Alfamous (interprétations des membres).
 import { echapper } from './commentaires-format.js';
+import { modeleVide } from './fichiers-auteur.js';
 
 export const CATEGORIES = { tanzil: 'Tanzil', alfamous: 'Alfamous' };
 export const MENTION_TANZIL = 'niveau 1 (non vérifié)';
@@ -108,7 +109,7 @@ export function fichierTanzil(docs, { nom, date }) {
   return [
     `# Interprétations de ${uneLigne(nom)} (Alfamous) — format tanzil : sourate|verset|texte, une ligne par verset.`,
     `# Exporté le ${date} : ${lignes.length} verset${lignes.length > 1 ? 's' : ''}. Réimportable dans la page Versets (onglet Tafsir) d'Alfamous.`,
-    ...lignes, '',
+    ...(lignes.length ? lignes : modeleVide('Versets', ['112|1|Dis : « Il est Allah, unique. »', '2|255|Votre texte'])), '',
   ].join('\n');
 }
 

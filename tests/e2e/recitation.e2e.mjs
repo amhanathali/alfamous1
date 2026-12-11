@@ -43,24 +43,48 @@ export default async function (n) {
   await cmd('Fetch.enable', { patterns: [{ urlPattern: '*everyayah.com*' }] });
   const versEveryayah = async () => evaluer("return performance.getEntriesByType('resource').filter((e) => e.name.includes('everyayah')).length;");
 
-  // 1. Visiteur : message de l'auteur (variante visiteur), Créer un compte / Se connecter.
+  // 1. Visiteur sur un appareil sans voix arabe : message, Créer un compte / Se connecter.
   await aller('#/q/1');
   await attendre("document.querySelector('[data-ecouter=\"1:1\"]')", 15000);
+  await evaluer("window.__sansVoix = [{ lang: 'fr-FR', name: 'x', voiceURI: 'x' }]; Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speaking: false, getVoices: () => window.__sansVoix, speak() {}, cancel() {} } }); return 1;") ;
   await ecouter('1:1');
   const m1 = await bloque();
-  verifier('visiteur : message « pas encore ouverte » + « Créez un compte »', /pas encore ouverte/.test(m1) && /Créez un compte pour indiquer votre propre récitation\.$/.test(m1), m1);
+  verifier('visiteur sans voix arabe : message', /pas de voix arabe/.test(m1) && !/Fahd/.test(m1), m1);
   verifier('visiteur : boutons Créer un compte et Se connecter', await evaluer("return !!document.querySelector('#lecteur [data-compte=\"inscription\"]') && !!document.querySelector('#lecteur [data-compte=\"connexion\"]');"));
   await capture('r1-visiteur');
 
-  // 2. Membre sans permission ni source : texte de base, « Ouvrir Ma récitation ».
-  await connecter('membre@essai.local');
-  await attendre("document.querySelector('.compte-moi')", 15000);
+  // 2. Voix de l'appareil : visiteur, puis membre sans permission ni source.
   // Synthèse vocale simulée : d'abord avec une voix arabe (le même bouton lit), puis sans (message).
-  await evaluer(`window.__dits = []; window.__voix = [{ lang: 'ar-SA', name: 'Essai', voiceURI: 'essai' }]; let cours = null;
+  const simulerVoix = () => evaluer(`window.__dits = []; window.__voix = [{ lang: 'ar-SA', name: 'Essai', voiceURI: 'essai' }]; let cours = null;
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speaking: false, getVoices: () => window.__voix,
       speak(u) { if (u.text) window.__dits.push(u.text); cours = u; setTimeout(() => { if (cours !== u) return; u.onstart?.(); setTimeout(() => { if (cours === u && u.text) u.onboundary?.({ name: 'word', charIndex: u.text.indexOf(' ') + 1 }); }, 250); setTimeout(() => { if (cours === u) u.onend?.(); }, 700); }, 30); },
       cancel() { const u = cours; cours = null; u?.onerror?.({ error: 'canceled' }); } } }); return 1;`);
+  await simulerVoix();
+  await ecouter('1:1');
+  await attendre("window.__dits.length >= 1 && /Voix de l'appareil/.test(document.querySelector('#lecteur [data-l=\"source\"]').textContent)", 10000);
+  verifier('visiteur : voix de l’appareil, « Créer un compte »', await evaluer("return !!document.querySelector('#lecteur [data-l=\"source\"] [data-compte=\"inscription\"]');"));
+  const enPause = () => evaluer("return document.querySelector('#lecteur [data-l=\"jouer\"]').title === 'Lecture';");
+  // Application quittée : la voix se tait.
+  await evaluer("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; return 1;");
+  verifier('application quittée : lecture arrêtée', await enPause());
+  // Fenêtre ouverte par-dessus : pause aussi.
+  await evaluer("document.querySelector('#lecteur [data-l=\"jouer\"]').click(); return 1;");
+  verifier('reprise', !(await enPause()));
+  await evaluer("document.querySelector('[data-compte=\"connexion\"]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open]')", 10000);
+  verifier('fenêtre ouverte : lecture en pause', await enPause());
+  await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
+  // Clavier à l'écran : la pastille reste devant lui.
+  await evaluer("document.querySelector('#requete').parentElement.querySelector('.bouton-clavier').click(); return 1;");
+  await pause(400);
+  verifier('clavier ouvert : pastille de lecture visible et touchable', await evaluer("const b = document.querySelector('#lecteur [data-l=\"fermer2\"]'); const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));"));
+  await capture('r1a-clavier');
+  await evaluer("document.querySelector('.clavier-ar [data-action=\"fermer\"]').click(); document.querySelector('#lecteur [data-l=\"fermer\"]').click(); window.__dits.length = 0; return 1;");
+  await connecter('membre@essai.local');
+  await attendre("document.querySelector('.compte-moi')", 15000);
+  await attendre("document.querySelector('[data-ecouter=\"1:1\"]')", 15000);
+  await simulerVoix();
   await ecouter('1:1');
   await attendre("window.__dits.length >= 2 && document.querySelector('#lecteur [data-l=\"ref\"]').textContent !== '1:1'", 10000);
   const dits = await evaluer('return window.__dits;');

@@ -26,7 +26,7 @@ import {
   cleFiche, lienFiche, LISTE_VERSETS, versetsInterpretes, filtrerVersetsTafsir, versetAInterpreter,
   MES_DONNEES, estMesDonnees, lienDonnees,
 } from './interpretations-outils.js';
-import { nomFichierAuteur, refusFichier, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
+import { nomFichierAuteur, refusFichier, blocExporter, messageExport, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
 import { ampouleTitre } from './aides-outils.js';
 
 // Taille des lots : chaque modification fait lire 3 documents aux règles (interprétation avant/après, version) ;
@@ -91,17 +91,12 @@ export async function donneesVersets() {
   plan = null;
   ecouter();
   const uid = session.utilisateur?.uid;
-  let membres = []; let erreur = '';
-  try { membres = trierMembres(await interpretes(), uid); } catch (e) { erreur = messageErreur(e); }
-  const options = membres.map((m) => `<option value="${echapper(m.uid)}">${echapper(m.nom)}${m.uid === uid ? ' (vous)' : ''}</option>`).join('');
+  let membres = null; let erreur = '';
+  if (session.niveau >= 3) { try { membres = trierMembres(await interpretes(), uid); } catch (e) { erreur = messageErreur(e); } }
   return {
     exporter: erreur
       ? `<p class="aide erreur">Liste des interprètes indisponible : ${echapper(erreur)}</p>`
-      : membres.length
-        ? `<div class="tafsir-ligne"><label>Interprétations de <select id="tafsir-auteur">${options}</select></label>
-            <button type="button" class="btn principal" data-tafsir="exporter">Télécharger le fichier</button></div>
-          <p class="form-msg" id="tafsir-export-msg" role="status"></p>`
-        : '<p class="aide">Aucun membre n\'a encore interprété de verset.</p>',
+      : blocExporter({ membres, uid, nom: session.nom, champ: 'tafsir-auteur', attribut: 'data-tafsir', msg: 'tafsir-export-msg', echapper }),
     importer: `<p>Nom du fichier : <b>${echapper(nomFichierAuteur(session.nom, 'versets'))}</b></p>
       <div class="tafsir-ligne"><input type="file" id="tafsir-fichier" accept=".txt,text/plain" aria-label="Fichier de versets à importer"></div>
       <p class="form-msg" id="tafsir-import-msg" role="alert"></p>`,
@@ -253,24 +248,23 @@ export function telecharger(nomFichier, texte, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Télécharge les versets d'un membre ; renvoie leur nombre (0 : rien à télécharger).
-export async function telechargerVersets(uid, nom) {
+// Télécharge les versets d'un membre ; renvoie leur nombre. Aucun : rien, ou (modele) un fichier vide prêt à remplir.
+export async function telechargerVersets(uid, nom, { modele = false } = {}) {
   const texte = fichierTanzil(await interpretationsDe(uid), { nom, date: new Date().toLocaleDateString('fr-CA') });
   const n = texte.split('\n').filter((l) => /^\d/.test(l)).length;
-  if (n) telecharger(nomFichierAuteur(nom, 'versets'), texte);
+  if (n || modele) telecharger(nomFichierAuteur(nom, 'versets'), texte);
   return n;
 }
 
 async function exporter(bouton) {
   const select = document.querySelector('#tafsir-auteur');
   const msg = document.querySelector('#tafsir-export-msg');
-  const uid = select.value;
-  const nom = select.selectedOptions[0].textContent.replace(/ \(vous\)$/, '');
+  const uid = select?.value ?? session.utilisateur.uid;
+  const nom = select?.selectedOptions[0].dataset.nom ?? session.nom;
   bouton.disabled = true; msg.textContent = 'Préparation…';
   try {
-    const n = await telechargerVersets(uid, nom);
-    if (!n) { msg.textContent = `${nom} n'a aucune interprétation visible à exporter.`; return; }
-    msg.textContent = `Fichier ${nomFichierAuteur(nom, 'versets')} : ${n} verset${n > 1 ? 's' : ''}.`;
+    const n = await telechargerVersets(uid, nom, { modele: true });
+    msg.textContent = messageExport(nomFichierAuteur(nom, 'versets'), `${n} verset${n > 1 ? 's' : ''}`, n);
   } catch (e) { msg.textContent = messageErreur(e); } finally { bouton.disabled = false; }
 }
 

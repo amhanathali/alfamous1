@@ -54,7 +54,7 @@ export default async function (n) {
     && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'tafsir' && !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour') && document.documentElement.dataset.vue === 'autre';"), await sous());
   await capture('menu2-tafsir');
   await clic('#sous-menu a[href="#/tafsir/donnees"]');
-  await attendre("document.querySelector('#contenu h1')?.textContent === 'Mes données' && document.querySelector('#tafsir-auteur, #donnees-versets .erreur')", 15000);
+  await attendre("document.querySelector('#contenu h1')?.textContent === 'Mes données' && document.querySelector('#mes-donnees .ecrire.connexion')", 15000);
   verifier('Mes données : troisième page du bandeau', (await sous()) === 'Lexique | Versets | *Mes données' && await evaluer('return document.documentElement.scrollWidth <= innerWidth;'), await sous());
   await capture('menu2b-donnees');
   await clic('#sous-menu a[href="#/tafsir/versets"]');
