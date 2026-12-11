@@ -38,3 +38,6 @@ functions/.secret.local
 
 # Captures des essais de bout en bout (npm run test:e2e)
 .e2e-captures/
+
+# Sauvegardes locales des scripts de données (contenu des membres) : jamais dans Git.
+sauvegardes/

@@ -1,6 +1,10 @@
 # Journal des changements
 
 ## [Non publié]
+### Modifié — DigneDeFoi devient Blog (branche `donnees/dignedefoi-blog`, 11 déc. 2026)
+- Dans Firestore (articles et leurs versions, brouillons, interprétations, témoignages) : « DigneDeFoi.info » → « blog.alfamous.ca »,
+  puis « DigneDeFoi » → « Blog » (hashtags, mots-clés). Adresses gardées : slug `dignedefoi`, adresse d'origine Blogger, classes CSS.
+- Script `scripts/remplacer-texte.mjs` (relevé en lecture seule ; `--ecrire` sauvegarde chaque document dans `sauvegardes/`, hors Git).
 ### Ajouté — Méthode, FAQ, Aide selon le menu, carte du menu (branche `interface/methode-faq-aide`, 11 déc. 2026)
 - Tafsir › Méthode : texte validé par l'auteur (six étapes), tableau « Je veux… » (marche à suivre pour chaque besoin) et
   questions fréquentes repliables. Textes rédigés sur claude.ai (boîte de dépôt Notion), au tutoiement.
