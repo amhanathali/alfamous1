@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   analyserCle, validerDemande, comptable, recherchePubliable, normaliserRecherche, NB_VERSETS,
 } from '../functions/clics-outils.js';
-import { abreger, nombreComplet, libelleCompteur, cleRecherche, requeteDeCle, versetsComptes } from '../src/js/clics-outils.js';
+import { abreger, nombreComplet, libelleCompteur, cleIqra, cleRecherche, requeteDeCle, versetsComptes } from '../src/js/clics-outils.js';
 import { analyserRequete } from '../src/js/recherche.js';
 
 const NBSP = ' ';
@@ -92,6 +92,10 @@ test('tous les objets : entrée du lexique (mot, racine, expression), témoignag
   assert.equal(comptable('temoignage', { masque: { par: 'x' } }), false);
   assert.equal(comptable('biblio', { statut: 'publiee' }), true);
   assert.equal(comptable('biblio', { statut: 'proposee' }), false);
+  assert.equal(analyserCle('iqra:sons').id, 'iqra-sons');
+  assert.throws(() => analyserCle('iqra:autre'), { code: 'invalid-argument' });
+  assert.equal(comptable('iqra', undefined), true);
+  assert.deepEqual(['#/apprendre/2', '#/sons', '#/clavier', '#/voix', '#/sons/clavier', '#/articles'].map(cleIqra), ['iqra:lire', 'iqra:sons', 'iqra:clavier', 'iqra:voix', null, null]);
   assert.equal(libelleCompteur('lexique:صوم', 2), '2 consultations');
   assert.equal(libelleCompteur('temoignage:t', 1), '1 lecture');
   assert.equal(libelleCompteur('biblio:b', 3), '3 consultations');

@@ -45,3 +45,14 @@ test('libellé du bouton sous le verset', () => {
   assert.deepEqual(libelleBouton(3), { long: '3 interprétations', court: '3' });
   assert.equal(libelleBouton(3, true).long, 'Fermer');
 });
+
+test('traductions Tanzil : trois au plus, choix gardé, défaut, choix vide respecté', async () => {
+  const { choixTanzil } = await import('../src/js/interpretations-outils.js');
+  const dispo = ['fr.a', 'en.b', 'kab.c', 'es.d'];
+  const defaut = ['fr.a', 'en.b', 'kab.c'];
+  assert.deepEqual(choixTanzil(null, dispo, defaut), defaut);
+  assert.deepEqual(choixTanzil(null, dispo, defaut, 'es.d'), ['es.d', 'fr.a', 'en.b']);
+  assert.deepEqual(choixTanzil(null, dispo, defaut, 'm:uid'), defaut);
+  assert.deepEqual(choixTanzil([], dispo, defaut, 'es.d'), []);
+  assert.deepEqual(choixTanzil(['es.d', 'disparue', 'es.d', 'fr.a', 'en.b', 'kab.c'], dispo), ['es.d', 'fr.a', 'en.b']);
+});

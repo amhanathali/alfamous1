@@ -1248,11 +1248,15 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .clics[hidden] { display: none; }
 .clics svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .art-meta .clics, .fil-meta .clics { margin-left: 4px; }
-.palmares h3 { font-size: 14px; margin: 4px 0 6px; }
-.palmares ol { margin: 0; padding-left: 22px; }
+.palmares-titre { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.panneau .palmares-titre h2 { margin: 0; }
+.palmares-titre > .ampoule-titre { position: static; transform: none; }
+.palmares ol { margin: 8px 0 0; padding-left: 28px; }
+.palmares ol.courts { columns: 2; column-gap: 20px; }
+.palmares ol.courts li { break-inside: avoid; }
+.palmares-vide { margin: 8px 0 0; }
 .palmares li { margin: 2px 0; }
 .palmares li .clics { margin-left: 6px; }
-.palmares-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 20px; }
 
 /* ---------- Mots d'une syllabe (un à la fois) et menu des termes (chantier C) ---------- */
 .son-mots { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "prec mot suiv" "actions actions actions"; align-items: center; gap: 4px 8px; margin-top: 4px; }
@@ -1535,3 +1539,10 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 
 /* ---------- Champs de rédaction : une seule hauteur, de --ed-min à --ed-max (src/js/taille-editeur.js) ---------- */
 .ed-taille:not(#_) { min-height: var(--ed-min, 10em); max-height: var(--ed-max, 70vh); overflow-y: auto; resize: none; }
+
+/* Mes données › Mes traductions (11 déc. 2026) */
+.trad-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 16px; }
+.trad-choix label { display: flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }
+.trad-choix label:has(:disabled) { opacity: .55; cursor: default; }
+.trad-choix small { opacity: .8; }
+.donnees-bloc { scroll-margin-top: 150px; }

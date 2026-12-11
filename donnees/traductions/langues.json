@@ -1,10 +1,23 @@
 {
   "source": "https://tanzil.net/trans/",
   "format": "Tanzil « Text (with aya numbers) » : une ligne par verset, sourate|verset|texte",
+  "parDefaut": ["fr.hamidullah","en.yusufali","ber.mensur"],
   "traductions": [
-    { "id": "fr.hamidullah", "langue": "fr", "nom": "Muhammad Hamidullah", "actif": true },
-    { "id": "en.yusufali", "langue": "en", "nom": "Abdullah Yusuf Ali", "actif": true },
-    { "id": "es.garcia", "langue": "es", "nom": "Isa García", "actif": true },
-    { "id": "ber.mensur", "langue": "kab", "nom": "Ramdane At Mansour", "actif": true }
+    {"id":"fr.hamidullah","langue":"fr","nomLangue":"français","nom":"Muhammad Hamidullah","actif":true},
+    {"id":"ber.mensur","langue":"kab","nomLangue":"kabyle","nom":"Ramdane At Mansour","actif":true},
+    {"id":"en.yusufali","langue":"en","nomLangue":"anglais","nom":"Abdullah Yusuf Ali","actif":true},
+    {"id":"en.sahih","langue":"en","nomLangue":"anglais","nom":"Saheeh International","actif":true},
+    {"id":"en.pickthall","langue":"en","nomLangue":"anglais","nom":"Marmaduke Pickthall","actif":true},
+    {"id":"en.arberry","langue":"en","nomLangue":"anglais","nom":"A. J. Arberry","actif":true},
+    {"id":"es.garcia","langue":"es","nomLangue":"espagnol","nom":"Isa García","actif":true},
+    {"id":"es.cortes","langue":"es","nomLangue":"espagnol","nom":"Julio Cortés","actif":true},
+    {"id":"ar.muyassar","langue":"ar","nomLangue":"arabe (tafsīr)","nom":"التفسير الميسر","actif":true},
+    {"id":"ar.jalalayn","langue":"ar","nomLangue":"arabe (tafsīr)","nom":"تفسير الجلالين","actif":true},
+    {"id":"de.bubenheim","langue":"de","nomLangue":"allemand","nom":"Bubenheim et Elyas","actif":true},
+    {"id":"it.piccardo","langue":"it","nomLangue":"italien","nom":"Hamza Roberto Piccardo","actif":true},
+    {"id":"pt.elhayek","langue":"pt","nomLangue":"portugais","nom":"Samir El-Hayek","actif":true},
+    {"id":"nl.leemhuis","langue":"nl","nomLangue":"néerlandais","nom":"Fred Leemhuis","actif":true},
+    {"id":"tr.diyanet","langue":"tr","nomLangue":"turc","nom":"Diyanet İşleri","actif":true},
+    {"id":"id.indonesian","langue":"id","nomLangue":"indonésien","nom":"Ministère indonésien des Affaires religieuses","actif":true}
   ]
 }

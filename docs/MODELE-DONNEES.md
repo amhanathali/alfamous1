@@ -158,7 +158,7 @@ quelques milliers de définitions.
 ## `compteurs/{id}` — journal des clics (chantier 3)
 Compteurs publics affichés sur chaque contenu (œil + nombre abrégé : 999, 1,2 k, 3,4 M, 1,2 Md).
 `{ type, cle, n, maj }` ; `type` : `verset` · `recherche` · `lexique` · `article` · `fil` · `temoignage` · `biblio` ·
-`profil` ; `cle` : `verset:2:255`, `recherche:r:صوم` (requête canonique, minuscules), `lexique:<clé enregistrée>`,
+`profil` · `iqra` (`iqra:lire`, `sons`, `clavier`, `voix`) ; `cle` : `verset:2:255`, `recherche:r:صوم` (requête canonique, minuscules), `lexique:<clé enregistrée>`,
 `article:<id>`, `fil:<id>`, `temoignage:<id>`, `biblio:<id>`, `profil:<uid>` ; identifiant du document :
 `verset-2-255`, `article-<id>`…, `recherche-` et `lexique-<empreinte SHA-256, 32 car.>`.
 **Fermé au navigateur** (règles : rien d'ouvert) : seules les Cloud Functions `clics` (compter et lire, ouverte à

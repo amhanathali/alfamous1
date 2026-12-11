@@ -186,11 +186,13 @@ async function vueFiche(contenu, id, q = '') {
     return;
   }
   if (!r) { contenu.innerHTML = '<p class="message">Ressource introuvable. <a href="#/biblio">Biblio</a></p>'; return; }
+  annoncerType(r.type);
   document.title = `${r.titre} — Biblio — Alfamous`;
   const n = session.niveau;
   const actions = [];
   if (r.statut === 'privee' && mienne(r)) actions.push(`<button class="btn principal" type="button" data-bib="rendre-public">${verbePublic()}</button>`);
   if (n >= 1 && r.statut === 'publiee' && r.url) actions.push(monSignal ? '<span class="aide">Lien mort signalé : merci.</span>' : '<button class="btn" type="button" data-bib="signaler">Signaler un lien mort</button>');
+  if (r.id === 'traductions-tanzil') actions.push('<a class="btn principal" href="#/tafsir/donnees/traductions">Choisir mes traductions</a>');
   if (peutModifier(r)) actions.push(`<a class="btn" href="#/biblio/${r.id}/modifier">Modifier</a>`);
   if (r.nbVersions > 1) actions.push(`<button class="btn" type="button" data-bib="historique">Historique (${r.nbVersions} versions)</button>`);
   if (n >= 2 && ['proposee', 'masquee'].includes(r.statut)) actions.push(`<button class="btn principal" type="button" data-bib="publier">${r.statut === 'masquee' ? 'Republier' : 'Publier'}</button>`);
@@ -342,6 +344,8 @@ async function agir(contenu, r, action) {
   }
 }
 
+// Menu : page du type marquée (notes.js).
+const annoncerType = (type) => document.dispatchEvent(new CustomEvent('biblio-type', { detail: type }));
 const pageDe = (type) => (type === 'article' ? '#/articles' : type ? `#/biblio?type=${type}` : '#/biblio');
 // Un fichier resté dans Storage n'est plus montré nulle part : son effacement ne bloque rien.
 async function effacerFichier(f) {
@@ -452,6 +456,8 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       <p class="form-msg" role="alert"></p>
     </form>`;
   const form = contenu.querySelector('#editeur-bib');
+  annoncerType(r.type);
+  form.type.addEventListener('change', () => annoncerType(form.type.value));
   const msg = form.querySelector('.form-msg');
   const compteur = form.querySelector('[data-compteur]');
   const majCompteur = () => {

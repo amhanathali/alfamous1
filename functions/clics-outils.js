@@ -12,6 +12,7 @@
 //   lexique:<clé>      ouverture d'une entrée du lexique (mot, racine ou expression ; clé enregistrée, sans voyelles)
 //   temoignage:<id>    lecture d'un témoignage non masqué
 //   biblio:<id>        ouverture d'une ressource publiée de la Biblio
+//   iqra:<page>        page d'Iqraʾ : lire, sons, clavier ou voix
 //   commentaire:<id>   commentaire (verset, lexique, article) affiché quand on ouvre les commentaires
 // Les listes (articles, forum, lexique, témoignages, Biblio) affichent les compteurs sans rien compter.
 // Les compteurs vivent dans compteurs/{id} { type, cle, n, maj } : écrits et lus seulement par le serveur
@@ -19,7 +20,8 @@
 import { createHash } from 'node:crypto';
 import { ErreurMembres } from './membres-outils.js';
 
-export const TYPES = ['article', 'fil', 'profil', 'verset', 'recherche', 'lexique', 'temoignage', 'biblio', 'commentaire'];
+export const TYPES = ['article', 'fil', 'profil', 'verset', 'recherche', 'lexique', 'temoignage', 'biblio', 'commentaire', 'iqra'];
+export const PAGES_IQRA = ['lire', 'sons', 'clavier', 'voix'];
 // Clés comptées par appel : au plus 10 versets, 40 commentaires et 3 autres objets (contenu, recherche, entrée).
 export const QUOTAS = { verset: 10, commentaire: 40, autre: 3 };
 export const MAX_COMPTER = QUOTAS.verset + QUOTAS.commentaire + QUOTAS.autre;
@@ -54,6 +56,10 @@ export function analyserCle(brute) {
   if (type === 'article' || type === 'fil' || type === 'temoignage' || type === 'biblio' || type === 'commentaire') {
     if (!ID.test(reste)) throw refus();
     return { type, cle: `${type}:${reste}`, id: `${type}-${reste}` };
+  }
+  if (type === 'iqra') {
+    if (!PAGES_IQRA.includes(reste)) throw refus();
+    return { type, cle: `iqra:${reste}`, id: `iqra-${reste}` };
   }
   if (type === 'profil') {
     if (!UID.test(reste)) throw refus();
@@ -103,7 +109,7 @@ export function validerDemande(data) {
 // Contenu public ? (on ne compte que ce que tout visiteur peut voir : article publié, fil publié non masqué,
 // commentaire non masqué, profil existant…). doc : données du document Firestore (ou undefined s'il n'existe pas).
 export function comptable(type, doc) {
-  if (type === 'verset' || type === 'recherche') return true;
+  if (type === 'verset' || type === 'recherche' || type === 'iqra') return true;
   if (!doc) return false;
   if (type === 'article') return doc.statut === 'publie';
   if (type === 'fil') return doc.publie === true && !doc.masque;

@@ -18,6 +18,7 @@ import { routeLexique, initLexique, encadreLexique, clesLexique } from './lexiqu
 import { routeTafsir, definirRenduVerset } from './tafsir.js';
 import { vueDonnees } from './mes-donnees.js';
 import { estMesDonnees } from './interpretations-outils.js';
+import { reglerTraductions, mesTraductions } from './traductions.js';
 import { routeSons, initSons } from './sons.js';
 import { vueClavierParlant } from './clavier-parlant.js';
 import { fenetreSerie } from './serie-voix.js';
@@ -51,7 +52,7 @@ import { initFileAttente } from './file-attente.js';
 import { messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
-import { cleRecherche, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
+import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 import { initSite } from './site.js';
 
@@ -493,23 +494,45 @@ async function afficherStats(zone) {
   dessiner('');
 }
 
-// Palmarès « Les plus consultés » (journal des clics) : chargé après le tableau ; caché s'il est vide ou indisponible.
+// Palmarès « Les plus consultés » (journal des clics) : une rubrique à la fois, choisie par une pastille (11 déc. 2026) ;
+// toutes les pages de la Biblio y sont, même vides. Caché s'il est indisponible.
+let rubriquePalmares = 'versets'; // gardée pendant la visite ; '' : liste repliée
 async function afficherPalmares(zone) {
   let p;
   try { p = await chargerPalmares(); } catch (e) { console.warn('Palmarès indisponible :', e?.message || e); return; }
   if (!zone.isConnected) return;
-  const nb = (cle, n) => `<span class="clics" title="${libelleCompteur(cle, n)}">${abreger(n)}</span>`;
-  const colonne = (titre, lignes) => (lignes.length ? `<div><h3>${titre}</h3><ol>${lignes.join('')}</ol></div>` : '');
-  const html = [
-    colonne('Versets', (p?.versets || []).map((x) => { const r = x.cle.slice(7); return `<li><a href="${lienRequete(r)}">${r}</a> ${nb(x.cle, x.n)}</li>`; })),
-    colonne('Recherches', (p?.recherches || []).map((x) => { const q = requeteDeCle(x.cle); return `<li><a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a> ${nb(x.cle, x.n)}</li>`; })),
-    colonne('Lexique', (p?.lexique || []).map((x) => { const k = x.cle.slice(8); return `<li><a href="#/lexique/${encodeURIComponent(k)}" dir="auto">${echapper(k)}</a> ${nb(x.cle, x.n)}</li>`; })),
-    colonne('Articles', (p?.articles || []).map((x) => `<li><a href="#/article/${encodeURIComponent(x.adresse)}">${echapper(x.titre)}</a> ${nb(x.cle, x.n)}</li>`)),
-    colonne('Forum', (p?.fils || []).map((x) => `<li><a href="#/fil/${encodeURIComponent(x.adresse)}">${echapper(x.titre)}</a> ${nb(x.cle, x.n)}</li>`)),
-  ].join('');
-  if (!html) return;
-  zone.innerHTML = `<h2>Les plus consultés</h2><p class="aide">Une personne compte une fois par visite du site ; visiteurs compris.</p><div class="palmares-colonnes">${html}</div>`;
-  zone.hidden = false;
+  const lignes = (liste, lien) => (liste || []).map((x) => {
+    const { href, texte } = lien(x);
+    return { n: x.n, html: `<li><a href="${href}" dir="auto">${echapper(texte)}</a> <span class="clics" title="${libelleCompteur(x.cle, x.n)}">${abreger(x.n)}</span></li>` };
+  });
+  const titrees = (liste, route) => lignes(liste, (x) => ({ href: `#/${route}/${encodeURIComponent(x.adresse)}`, texte: x.titre }));
+  const biblio = (type) => titrees((p?.biblio || []).filter((x) => x.type === type), 'biblio');
+  const rubriques = [
+    ['versets', 'Versets', lignes(p?.versets, (x) => ({ href: lienRequete(x.cle.slice(7)), texte: x.cle.slice(7) })), true],
+    ['recherches', 'Recherches', lignes(p?.recherches, (x) => ({ href: lienRequete(requeteDeCle(x.cle)), texte: requeteDeCle(x.cle) })), true],
+    ['lexique', 'Lexique', lignes(p?.lexique, (x) => ({ href: `#/lexique/${encodeURIComponent(x.cle.slice(8))}`, texte: x.cle.slice(8) })), true],
+    ['forum', 'Forum', titrees(p?.fils, 'fil')],
+    ['temoignages', 'Témoignages', titrees(p?.temoignages, 'temoignage')],
+    ['articles', 'Articles', [...titrees(p?.articles, 'article'), ...biblio('article')].sort((a, b) => b.n - a.n).slice(0, 10)],
+    ['livres', 'Livres', biblio('livre')], ['audio', 'Audio', biblio('audio')], ['video', 'Vidéo', biblio('video')], ['sites', 'Sites', biblio('site')],
+    ['iqra', 'Iqraʾ', lignes((p?.iqra || []).filter((x) => PAGES_IQRA[x.cle.slice(5)]), (x) => { const g = PAGES_IQRA[x.cle.slice(5)]; return { href: g.href, texte: g.nom }; })],
+  ];
+  const dessiner = () => {
+    const r = rubriques.find(([k]) => k === rubriquePalmares);
+    zone.innerHTML = `<div class="palmares-titre"><h2>Les plus consultés</h2>${ampouleTitre('Les plus consultés', 'Une personne compte une fois par visite du site ; visiteurs compris. Touchez une rubrique pour l\'ouvrir, encore une fois pour la replier.')}</div>
+      <div class="filtres">${rubriques.map(([k, nom]) => `<button type="button" data-palmares="${k}" class="${k === rubriquePalmares ? 'actif' : ''}" aria-expanded="${k === rubriquePalmares}">${nom}</button>`).join('')}</div>
+      ${!r ? '' : r[2].length ? `<ol class="${r[3] ? 'courts' : ''}">${r[2].map((x) => x.html).join('')}</ol>` : '<p class="aide palmares-vide">Rien pour l\'instant.</p>'}`;
+    zone.hidden = false;
+  };
+  zone.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-palmares]');
+    if (!b) return;
+    const k = b.dataset.palmares;
+    rubriquePalmares = k === rubriquePalmares ? '' : k;
+    dessiner();
+    zone.querySelector(`[data-palmares="${k}"]`).focus({ preventScroll: true }); // la rubrique redessinée garde le focus
+  });
+  dessiner();
 }
 
 // ---------- Aide (#/aide) ----------
@@ -1237,6 +1260,7 @@ async function router() {
     try { await routeProfil(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
+  compter(cleIqra(location.hash)); // pages d'Iqraʾ : une visite par session et par page
   // Apprendre (#/apprendre, #/apprendre/<n>) : onglet pour un large public, enfants compris
   if (/^#\/apprendre(\/|$|\?)/.test(location.hash)) {
     $('#requete').value = ''; $('#effacer').hidden = true;
@@ -1373,10 +1397,10 @@ let membres = [];
 function remplirMenu() {
   const select = $('#traduction');
   const valeur = preferences.lire('traduction', '');
-  select.innerHTML = optionsMenu(tanzilDispo, membres, session.utilisateur?.uid);
+  select.innerHTML = optionsMenu(mesTraductions(), membres, session.utilisateur?.uid);
   select.value = valeur;
   if (select.value !== valeur) select.value = '';
-  select.closest('label').hidden = !tanzilDispo.length && !membres.length;
+  select.closest('label').hidden = !mesTraductions().length && !membres.length;
   majChoixInterpretations(); // menus jumeaux des sections Interprétations ouvertes
 }
 async function appliquerSource() {
@@ -1392,10 +1416,13 @@ async function appliquerSource() {
   }
 }
 async function initTraductions() {
+  let parDefaut = [];
   try {
-    const [{ traductions }, deployees] = await Promise.all([D.langues(), D.traductionsDisponibles()]);
+    const [{ traductions, parDefaut: defaut }, deployees] = await Promise.all([D.langues(), D.traductionsDisponibles()]);
     tanzilDispo = traductions.filter((x) => x.actif && deployees.includes(x.id));
+    parDefaut = defaut;
   } catch { tanzilDispo = []; }
+  reglerTraductions(tanzilDispo, parDefaut, preferences.lire('traduction', ''));
   const select = $('#traduction');
   remplirMenu();
   await appliquerSource();
@@ -1411,6 +1438,12 @@ async function initTraductions() {
     if (sourceDe(pref)?.categorie === 'alfamous' && select.value === pref) { await appliquerSource(); redessinerInterpretations(); router(); }
   });
 }
+// Mes traductions (Mes données) : menu de l'en-tête refait ; si la traduction ouverte n'y est plus, retour à « No Comment ».
+document.addEventListener('traductions-choisies', async () => {
+  remplirMenu();
+  if (sourceDe(preferences.lire('traduction', ''))?.categorie === 'tanzil') preferences.ecrire('traduction', $('#traduction').value);
+  await appliquerSource();
+});
 // Une interprétation publiée, modifiée ou masquée : annuaire et texte du membre choisi rechargés.
 document.addEventListener('interpretation-publiee', async (e) => {
   const nouveauMembre = !membres.some((m) => m.uid === e.detail.uid);
