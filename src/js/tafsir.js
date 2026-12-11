@@ -28,6 +28,7 @@ import {
 } from './interpretations-outils.js';
 import { nomFichierAuteur, refusFichier, blocExporter, messageExport, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
 import { ampouleTitre } from './aides-outils.js';
+import { boutonPartager } from './partage.js';
 
 // Taille des lots : chaque modification fait lire 3 documents aux règles (interprétation avant/après, version) ;
 // Firestore en accepte 20 par requête. Les créations n'en lisent que 2 en tout (limite, interprète).
@@ -231,7 +232,7 @@ async function vueFiche(contenu, cle) {
     ${apres ? `<a href="${lienFiche(apres)}" title="Fiche du verset suivant">${apres} →</a>` : '<span></span>'}</nav>`;
   const carte = await renduVerset(s, v);
   if (cleFiche(location.hash) !== cle) return; // page quittée pendant le chargement
-  contenu.innerHTML = `<div class="titre"><h1>Tafsir ${cle}</h1><span class="resume">${echapper(nomSourate(s))} · verset ${v} sur ${nb.get(s)}</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>Tafsir ${cle}</h1><span class="resume">${echapper(nomSourate(s))} · verset ${v} sur ${nb.get(s)}</span>${boutonPartager({ titre: `Tafsir ${cle} — Alfamous`, cible: lienFiche(cle), classe: 'lien-bouton' })}</div>
     ${nav}<div class="fiche-tafsir">${carte}</div>
     <section class="bloc racines-verset" data-cle="${cle}"><h2>Racines du verset</h2><p class="aide">Chargement…</p></section>
     ${lienDonnees()}${nav}`;

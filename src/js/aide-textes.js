@@ -37,7 +37,7 @@ export const CARTE_MENU = [
       { nom: 'Ma voix', href: '#/voix' },
     ] },
   ] },
-  { nom: '?', href: '#/apropos', enfants: [
+  { nom: 'Aide', href: '#/apropos', enfants: [
     { nom: 'À propos', href: '#/apropos' },
     { nom: 'Aide', href: '#/aide' },
     { nom: 'Contact', href: '#/contact' },
@@ -110,7 +110,7 @@ export const JE_VEUX = [
     proposées dans le menu des interprétations.`],
   ['garder une copie de mon travail', `<a href="#/tafsir/donnees">Tafsir › Mes données</a> › Exporter (Lexique, Versets).
     L'import reprend le même fichier.`],
-  ['écrire à l\'équipe', `<a href="#/contact">? › Contact</a> › choisis les destinataires (membres, modérateurs, administrateurs).`],
+  ['écrire à l\'équipe', `<a href="#/contact">Aide › Contact</a> › choisis les destinataires (membres, modérateurs, administrateurs).`],
 ];
 
 // FAQ : [question, réponse].
@@ -368,7 +368,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           qui s'ouvre ; la fiche d'un mot a aussi 🔊 🎙 sur le mot et sur chacune de ses syllabes.</li>
       </ul>`],
     ] },
-    { id: 'aide', icone: '❓', titre: '?', sous: [
+    { id: 'aide', icone: '❓', titre: 'Aide (À propos, Aide, Contact)', sous: [
       ['À propos', `<ul>
         <li>La page <a href="#/apropos">À propos</a> : le mot maître (chokr et kofr), la mission d'Alfamous, comment y prendre part,
           installer l'application et lire sans réseau, sources et remerciements.</li>
@@ -385,7 +385,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           connectés, modérateurs, administrateurs), objet et texte ; « Enregistrer le brouillon » ou « Envoyer ». Un message anonyme
           s'adresse à tous les visiteurs ; seul l'administrateur voit son auteur.</li>
         <li>Onglets : <b>Non lus</b> (un message redevient non lu à chaque nouvelle réponse, jusqu'à ce que tu l'ouvres),
-          Réception, Envois (tes messages et brouillons), Répondus, Tous. Le nombre de non lus s'affiche sur le <b>?</b> du menu, et sur Contact.</li>
+          Réception, Envois (tes messages et brouillons), Répondus, Tous. Le nombre de non lus s'affiche sur l'onglet <b>Aide</b> du menu, et sur Contact.</li>
         <li>Modifier ou supprimer ton message tant que personne n'a répondu ; ta réponse, tant qu'elle est la dernière du fil.
           « Signaler » prévient les modérateurs (onglet Signalés), qui peuvent masquer ; l'administrateur peut supprimer.</li>
         <li>Pour écrire par courriel, hors de l'application : <a href="mailto:${courriel}">${courriel}</a>.</li>

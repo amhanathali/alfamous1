@@ -401,21 +401,24 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .menu-fleche.droite { right: -6px; }
 .menu-fleche:hover, .menu-fleche:focus-visible { color: var(--texte); }
 .menu::-webkit-scrollbar { display: none; }
-/* Onglets en pastilles, comme le second bandeau (demande de l'auteur, 6 déc. 2026), un peu plus grandes. */
-.menu a { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 14px; text-decoration: none; color: var(--texte); background: var(--surface);
-  border: 1px solid var(--bordure); border-radius: 999px; font-size: 15px; white-space: nowrap; }
-.menu a:hover { border-color: var(--accent); }
-.menu a.actif { color: var(--surface); background: var(--accent); border-color: var(--accent); font-weight: 600; }
-.menu a.actif .onglet-nb { background: var(--surface); color: var(--accent); }
+/* Vrais onglets (demande de l'auteur, 11 déc. 2026) : icône et nom, largeurs égales sur un trait de base ; l'onglet
+   ouvert se détache (fond de la page, trait d'accent en haut) et s'ouvre sur son second bandeau. */
+.menu { gap: 4px; overflow: visible; border-bottom: 1px solid var(--bordure); padding: 0 2px; }
+.menu a.onglet { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; position: relative;
+  padding: 8px 10px 7px; margin-bottom: -1px; text-decoration: none; color: var(--discret); background: transparent;
+  border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; font-size: 15px; font-weight: 500; white-space: nowrap;
+  transition: color .15s, background-color .15s; }
+.menu a.onglet:hover { color: var(--texte); background: var(--surface); }
+.menu a.onglet:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.menu a.onglet.actif { color: var(--accent); background: var(--fond); border-color: var(--bordure); font-weight: 700;
+  box-shadow: inset 0 3px 0 var(--accent); padding-bottom: 8px; }
+.onglet-ic svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.menu a.onglet.actif .onglet-ic svg { stroke-width: 2.3; }
+.menu a.onglet .onglet-nb { position: absolute; top: 3px; right: 6px; margin: 0; }
+.menu a.actif .onglet-nb { background: var(--accent); color: #fff; }
 /* Thème sombre : les émojis sombres (🎓, coiffe noire) reçoivent un halo clair pour rester visibles. */
 :root[data-theme='sombre'] .emoji-sombre { filter: drop-shadow(0 0 1px #f3e5d6) drop-shadow(0 0 1px #f3e5d6); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .emoji-sombre { filter: drop-shadow(0 0 1px #f3e5d6) drop-shadow(0 0 1px #f3e5d6); } }
-/* Onglet Lecture : une loupe (nom donné par aria-label et title). */
-.menu a.onglet-icone { display: inline-flex; align-items: center; }
-.menu a.onglet-icone svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-.menu a.onglet-icone.actif svg { stroke-width: 2.6; }
-/* Onglet « ? » (Aide, À propos), en gras. */
-.menu a.onglet-aide { font-weight: 700; }
 /* Second bandeau : les pages du groupe ouvert (Communauté, ?), en pastilles sous le menu. */
 .sous-menu { display: flex; flex-wrap: wrap; gap: 6px; max-width: 920px; margin: 8px auto 0; padding: 0 2px; }
 .sous-menu[hidden] { display: none; }
@@ -428,15 +431,13 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .sm-icone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; vertical-align: -3px; }
 @media (min-width: 400px) { .sm-icone { display: none; } }
 @media (max-width: 399px) { .sm-texte { display: none; } }
-/* Téléphone : les onglets tiennent sur une seule ligne (demande de l'auteur, 8 déc. 2026) : pastilles serrées,
-   réparties sur toute la largeur ; rien de caché, pas de flèches. Écran très étroit (< 360 px) : deux lignes. */
+/* Téléphone : icône au-dessus du nom, cinq onglets sur une seule ligne, rien de caché (demande de l'auteur, 8 déc. 2026). */
 @media (max-width: 520px) {
-  .menu { flex-wrap: nowrap; overflow-x: visible; gap: 3px; justify-content: space-between; }
-  .menu a { padding: 3px 7px; font-size: 14px; gap: 2px; }
-  .menu a.onglet-icone svg { width: 17px; height: 17px; }
-}
-@media (max-width: 359px) {
-  .menu { flex-wrap: wrap; justify-content: flex-start; }
+  .menu { gap: 2px; padding: 0; }
+  .menu a.onglet { flex-direction: column; gap: 2px; padding: 6px 2px 5px; font-size: 12.5px; }
+  .menu a.onglet.actif { padding-bottom: 6px; }
+  .onglet-ic svg { width: 21px; height: 21px; }
+  .menu a.onglet .onglet-nb { top: 2px; right: calc(50% - 22px); font-size: 10px; padding: 0 5px; }
 }
 
 /* ---------- Mes Notes et forum ---------- */
@@ -1586,3 +1587,17 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 .etapes-installer { padding-left: 22px; }
 .etapes-installer li { margin: 10px 0; }
 .icone-ios { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -5px; }
+
+/* ---------- Partager (11 déc. 2026) : bouton à icône, fenêtre de secours quand l'appareil n'a pas de feuille de partage ---------- */
+.btn-partager { display: inline-flex; align-items: center; gap: 5px; }
+.btn-partager svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.art-meta .btn-partager, .fil-meta .btn-partager, .titre .btn-partager { margin-inline-start: auto; font-size: 14px; }
+.titre .btn-partager { align-self: center; }
+.entree-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.pied .btn-partager { font-size: inherit; vertical-align: baseline; }
+.pied .btn-partager svg { display: none; }
+.apropos-partager { margin: 10px 0 4px; }
+.partage-lien { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+.partage-lien input { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 16px; padding: 7px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); }
+.fenetre .partage-lien input { display: inline-block; width: auto; }
+.partage-services { display: flex; flex-wrap: wrap; gap: 8px; }

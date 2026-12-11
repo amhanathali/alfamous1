@@ -12,6 +12,7 @@ import { compteFiltre } from './aides.js';
 import { ajouterLimite } from './limite.js';
 import { signatureHtml } from './profil-outils.js';
 import { compter, compteurHtml } from './clics.js';
+import { boutonPartager } from './partage.js';
 import { plages, surlignerDans, allerAuPassage, extrait, avecTerme } from './surligner.js';
 import { assainisseur } from './articles-assainir.js';
 import { barreRiche } from './editeur-riche.js';
@@ -58,6 +59,12 @@ export function pastilleContact(n) {
 // Contact). L'onglet d'un groupe mène à la dernière page ouverte du groupe (sa première page au départ), sauf la loupe, toujours
 // à la recherche principale ; un second bandeau (#sous-menu) montre les pages du groupe, un troisième (#sous-menu-2) celles d'Iqraʾ.
 const ICONE_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
+// Onglets de l'en-tête (11 déc. 2026, demande de l'auteur) : de vrais onglets, chacun avec une icône et son nom.
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
+const ICONE_TAFSIR = svg('<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>');
+const ICONE_NOTES = svg('<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8zM14 3v5h5M8.5 13h7M8.5 16.5h5"/>');
+const ICONE_BIBLIO = svg('<path d="M4 4h3.5v16H4zM9.5 4H13v16H9.5zM14.8 5.2l3.4-.9 3.4 15.4-3.4.9z"/>');
+const ICONE_AIDE = svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8M12 17.2v.1"/>');
 const ICONE_METHODE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg>';
 // Biblio : la page du type reste marquée en proposant, en créant, en lisant ou en modifiant une ressource de ce type
 // (11 déc. 2026). Le type d'une fiche n'est connu qu'une fois lue : biblio.js l'annonce (« biblio-type »).
@@ -80,7 +87,7 @@ const GROUPES = {
     ],
   },
   tafsir: {
-    titre: 'Tafsir', aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets) ; Mes données ; Méthode',
+    titre: 'Tafsir', icone: ICONE_TAFSIR, aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets) ; Mes données ; Méthode',
     pages: [
       { href: '#/lexique', nom: 'Lexique', re: /^#\/lexique(\/|$)/ },
       { href: '#/tafsir/versets', nom: 'Versets', re: /^#\/tafsir(?!\/(donnees|methode))(\/|$)/ },
@@ -90,7 +97,7 @@ const GROUPES = {
   },
   notes: null, // place de l'onglet Notes (seul) entre Tafsir et Biblio
   biblio: {
-    titre: 'Biblio', aide: "Biblio : forum, témoignages, articles, livres, audio, vidéo, sites et Iqraʾ",
+    titre: 'Biblio', icone: ICONE_BIBLIO, aide: "Biblio : forum, témoignages, articles, livres, audio, vidéo, sites et Iqraʾ",
     re: /^#\/biblio(\/|$|\?)/, // toutes les ressources, file de validation : groupe ouvert, sans page marquée
     pages: [
       { href: '#/forum', nom: 'Forum', re: /^#\/(forum|fil)(\/|$|\?)/ },
@@ -107,7 +114,7 @@ const GROUPES = {
     ],
   },
   aide: {
-    titre: '?', aide: 'À propos, Aide et Contact',
+    titre: 'Aide', icone: ICONE_AIDE, aide: 'À propos, Aide et Contact',
     pages: [
       { href: '#/apropos', nom: 'À propos', re: /^#\/apropos$/ },
       { href: '#/aide', nom: 'Aide', re: /^#\/aide$/ },
@@ -151,20 +158,19 @@ export function menuNotes() {
     const p = g && pagesDe(g).find((x) => x.re.test(h));
     if (p) { groupeOuvert = cle; pageOuverte = p; derniere[cle] = p.href; } else if (g?.re?.test(h)) groupeOuvert = cle;
   }
+  const contenuOnglet = (icone, texte, nb = '') => `<span class="onglet-ic">${icone}</span><span class="onglet-txt">${texte}</span>${nb}`;
   const onglet = (cle) => {
     if (cle === 'notes') {
-      return `<a href="#/notes" class="${/^#\/notes?(\/|$)/.test(h) ? 'actif' : ''}"${session.utilisateur && session.niveau >= 1 ? '' : ' title="Connectez-vous pour utiliser Notes"'}>Notes</a>`;
+      return `<a href="#/notes" class="onglet${/^#\/notes?(\/|$)/.test(h) ? ' actif' : ''}"${session.utilisateur && session.niveau >= 1 ? ' title="Mes notes et brouillons"' : ' title="Connectez-vous pour utiliser Notes"'}>${contenuOnglet(ICONE_NOTES, 'Notes')}</a>`;
     }
     const g = GROUPES[cle];
     const nb = cle === 'aide' ? nbHtml() : '';
     const titre = cle === 'aide' && nbContact ? `${g.aide} — ${nbContact} message${nbContact > 1 ? 's' : ''} non lu${nbContact > 1 ? 's' : ''}` : g.aide;
-    const classes = [groupeOuvert === cle ? 'actif' : '', cle === 'aide' ? 'onglet-aide' : '', g.icone ? 'onglet-icone' : ''].filter(Boolean).join(' ');
-    // aria-label seulement pour les onglets sans texte (icône) ou trop courts (« ? ») ; sinon le texte visible suffit.
-    const etiquette = g.icone || cle === 'aide' ? ` aria-label="${g.aide}"` : '';
+    const classes = ['onglet', groupeOuvert === cle ? 'actif' : ''].filter(Boolean).join(' ');
     // Dernière page du groupe si elle y est encore (autre compte, niveau changé), sinon la première.
     const hrefs = pagesVisibles(g).map((p) => p.href);
     const lien = !g.fixe && hrefs.includes(derniere[cle]) ? derniere[cle] : hrefs[0];
-    return `<a href="${lien}" data-groupe="${cle}" class="${classes}" title="${titre}"${etiquette}>${g.icone ?? g.titre}${nb}</a>`;
+    return `<a href="${lien}" data-groupe="${cle}" class="${classes}" title="${titre}"${groupeOuvert === cle ? ' aria-current="true"' : ''}>${contenuOnglet(g.icone, g.titre, nb)}</a>`;
   };
   zone.innerHTML = groupesVisibles().filter(([, g]) => !g?.horsMenu).map(([cle]) => onglet(cle)).join('');
   // Bouton 👤 de l'en-tête (compte.js) : actif sur Mon compte, Qui suis-je et Membres.
@@ -749,7 +755,7 @@ async function vueFil(contenu, id, q = '') {
   contenu.innerHTML = `
     ${note.horsLigne ? '<p class="aide hors-ligne-copie">Hors connexion : fil gardé sur cet appareil.</p>' : ''}
     <div class="fil-tete">
-      <div class="fil-meta">${puceLien(note.lien)}${!note.publie ? '<span class="etat prive">note privée</span>' : ''}${note.publie && !note.masque ? compteurHtml(`fil:${id}`) : ''}</div>
+      <div class="fil-meta">${puceLien(note.lien)}${!note.publie ? '<span class="etat prive">note privée</span>' : ''}${note.publie && !note.masque ? `${compteurHtml(`fil:${id}`)}${boutonPartager({ titre, cible: `#/fil/${id}`, classe: 'lien-bouton' })}` : ''}</div>
       <h1>${echapper(titre)}</h1>${cite}
       ${blocMessage(note, { tete: true, note })}
     </div>

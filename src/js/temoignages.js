@@ -8,6 +8,7 @@
 import { sansReseau, MESSAGE_GARDE, garderTexte, oublierTexte, retrouverTexte } from './texte-garde.js';
 import { firebase, avecDelai, lireDocs, lireDoc } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
+import { boutonPartager } from './partage.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
@@ -127,7 +128,7 @@ async function vueLecture(contenu, id, q = '') {
   contenu.innerHTML = `${t.horsLigne ? bandeauHorsLigne() : ''}
     <article class="art-page">
       <div class="art-meta"><span>${signatureHtml(signature(t), t.anonyme ? null : t.auteurUid)} · ${dateCourte(t.creeLe)}${t.modifieLe ? ` · modifié le ${dateCourte(t.modifieLe)}` : ''}</span>
-        ${t.masque ? puceMasque : compteurHtml(`temoignage:${t.id}`)}</div>
+        ${t.masque ? puceMasque : `${compteurHtml(`temoignage:${t.id}`)}${boutonPartager({ titre, cible: `#/temoignage/${t.id}`, classe: 'lien-bouton' })}`}</div>
       <h1 dir="auto">${echapper(titre || 'Sans titre')}</h1>
       ${t.masque ? `<p class="aide">Masqué par ${echapper(t.masque.parNom)} le ${dateCourte(t.masque.le)}${n >= 2 ? ' — texte visible des modérateurs seulement.' : '.'}</p>` : ''}
       ${t.estAuteur ? `<p class="aide">Votre témoignage${t.anonyme ? ' : publié en Anonyme, votre nom n\'apparaît nulle part sur la page.' : '.'}</p>` : ''}
