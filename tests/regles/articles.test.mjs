@@ -93,25 +93,27 @@ function lotVersion(p, id, avant, n = avant.nbVersions + 1) {
 }
 
 // ---------- Lecture ----------
-test('Lecture : article publié lu par tous ; brouillon et retiré lus par les rédacteurs seulement', async () => {
+test('Lecture : article publié lu par tous ; privé (brouillon, retiré) lu de son auteur et de l\'admin seulement', async () => {
   await semer('articles/pub', publie());
   await semer('articles/br', brouillon());
   await semer('articles/ret', publie({ statut: 'retire', slug: 'retire-1' }));
   for (const p of [null, 'membre', 'modo', 'admin']) await assertSucceeds(getDoc(doc(db(p), 'articles/pub')), String(p));
-  for (const p of [null, 'membre', 'modoNonVerifie']) {
+  for (const p of [null, 'membre', 'modoNonVerifie', 'modo2']) {
     await assertFails(getDoc(doc(db(p), 'articles/br')), `${p} : brouillon`);
     await assertFails(getDoc(doc(db(p), 'articles/ret')), `${p} : retiré`);
   }
-  for (const p of ['modo', 'modo2', 'admin']) await assertSucceeds(getDoc(doc(db(p), 'articles/br')), `${p} : brouillon`);
+  for (const p of ['modo', 'admin']) await assertSucceeds(getDoc(doc(db(p), 'articles/br')), `${p} : brouillon`);
 });
 
-test('Lecture : liste publique filtrée sur statut == publie ; liste complète réservée aux rédacteurs', async () => {
+test('Lecture : liste publique filtrée sur statut == publie ; liste complète réservée à l\'admin ; un modérateur, la sienne', async () => {
   await semer('articles/pub', publie());
   await semer('articles/br', brouillon());
   await assertSucceeds(getDocs(query(collection(db(null), 'articles'), where('statut', '==', 'publie'))));
   await assertFails(getDocs(collection(db(null), 'articles')));
   await assertFails(getDocs(collection(db('membre'), 'articles')));
-  await assertSucceeds(getDocs(collection(db('modo2'), 'articles')));
+  await assertFails(getDocs(collection(db('modo2'), 'articles')));
+  await assertSucceeds(getDocs(collection(db('admin'), 'articles')));
+  await assertSucceeds(getDocs(query(collection(db('modo'), 'articles'), where('statut', 'in', ['brouillon', 'retire']), where('auteurUid', '==', 'modo'))));
 });
 
 // ---------- Création ----------
@@ -139,12 +141,13 @@ test('Créer : niveau ≥ 2 (courriel vérifié), brouillon signé de son nom, p
 });
 
 // ---------- Atelier (version de travail) ----------
-test('Atelier : lu par les rédacteurs ; écrit par l\'auteur de l\'article ou l\'admin', async () => {
+test('Atelier : lu et écrit par l\'auteur de l\'article ou l\'admin', async () => {
   await semer('articles/a1', brouillon());
   await semer('articles/a1/atelier/brouillon', { ...atelier(), majLe: T0 });
   const ecrire = (p, extra = {}) => setDoc(doc(db(p), 'articles/a1/atelier/brouillon'), atelier(p, extra));
   for (const p of [null, 'membre']) await assertFails(getDoc(doc(db(p), 'articles/a1/atelier/brouillon')), `${p} : lecture`);
-  await assertSucceeds(getDoc(doc(db('modo2'), 'articles/a1/atelier/brouillon')), 'autre modo : lecture');
+  await assertFails(getDoc(doc(db('modo2'), 'articles/a1/atelier/brouillon')), 'autre modo : lecture');
+  await assertSucceeds(getDoc(doc(db('modo'), 'articles/a1/atelier/brouillon')), 'auteur : lecture');
   await assertFails(ecrire('modo2'), 'autre modo : écriture');
   await assertFails(ecrire('membre'), 'membre');
   await assertFails(ecrire('modo', { majPar: 'admin' }), 'majPar d\'un autre');
@@ -219,6 +222,7 @@ test('Versions : lues par les rédacteurs, ajoutées par l\'auteur avec le compt
   await assertSucceeds(lotVersion('modo', 'br', brouillon()), 'version d\'un brouillon');
   for (const p of [null, 'membre']) await assertFails(getDoc(doc(db(p), 'articles/a1/versions/2')), `${p} : lecture`);
   await assertSucceeds(getDoc(doc(db('modo2'), 'articles/a1/versions/2')));
+  await assertFails(getDoc(doc(db('modo2'), 'articles/br/versions/1')), 'version d\'un article privé');
   await assertFails(updateDoc(doc(db('modo'), 'articles/a1/versions/2'), { titre: 'retouché' }), 'modifier une version');
   await assertFails(deleteDoc(doc(db('modo'), 'articles/a1/versions/2')), 'supprimer une version (modo)');
 });
@@ -274,11 +278,12 @@ test('Storage : images d\'un article lues par tous, envoyées par son auteur ou 
   await assertSucceeds(getBytes(ref(st(null), 'articles/a1/images/x.png')), 'lecture publique');
 });
 
-test('Storage : fichiers de travail réservés aux rédacteurs', async () => {
+test('Storage : fichiers de travail réservés à l\'auteur de l\'article et à l\'admin', async () => {
   await semer('articles/a1', brouillon());
   await assertFails(envoyer('modo2', 'articles/a1/fichiers/notes.pdf', 'application/pdf'), 'autre modo');
   await assertSucceeds(envoyer('modo', 'articles/a1/fichiers/notes.pdf', 'application/pdf'));
   for (const p of [null, 'membre']) await assertFails(getBytes(ref(st(p), 'articles/a1/fichiers/notes.pdf')), `${p} : lecture`);
-  await assertSucceeds(getBytes(ref(st('modo2'), 'articles/a1/fichiers/notes.pdf')), 'autre modo : lecture');
+  await assertFails(getBytes(ref(st('modo2'), 'articles/a1/fichiers/notes.pdf')), 'autre modo : lecture');
+  await assertSucceeds(getBytes(ref(st('modo'), 'articles/a1/fichiers/notes.pdf')), 'auteur : lecture');
   await assertFails(envoyer('modo', 'ailleurs/x.png'), 'hors des articles');
 });

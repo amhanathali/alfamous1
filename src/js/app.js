@@ -239,13 +239,16 @@ fiche.addEventListener('click', (e) => { if (e.target.closest('a')) fiche.hidden
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fiche.hidden = true; });
 
 // ---------- Vues simples ----------
-// Recherche principale (#/) : le champ de l'en-tête, des exemples et « Les plus consultés ».
+// Recherche principale (#/) : le champ de l'en-tête, des exemples, « Les plus consultés » et les statistiques des racines
+// (11 déc. 2026 ; l'ancienne page #/stats est la même).
 async function vueAccueil() {
   contenu.innerHTML = `<p class="aide">Exemples de recherche :</p>
     <div class="accueil-exemples">${['2:255', '19', 'p 50', 'رحم', 'رحمن رحيم', 'r:كتب', 'sabr'].map((q) => `<a class="btn" href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}
       <a class="btn" href="#/sourates">Les 114 sourates</a></div>
-    <section class="panneau palmares" id="palmares" hidden></section>`;
+    <section class="panneau palmares" id="palmares" hidden></section>
+    <section id="stats-racines"><p class="message">Calcul des statistiques…</p></section>`;
   afficherPalmares($('#palmares', contenu));
+  await afficherStats($('#stats-racines', contenu));
 }
 
 // Recherche par sourate (#/sourates).
@@ -408,8 +411,8 @@ async function vueRacines(termes) {
 function tableauAmis(liste, critere, limite) {
   const lignes = trierAmis(liste, critere).slice(0, limite);
   const th = (c, l, t) => `<th><button data-tri="${c}" class="${critere === c ? 'actif' : ''}" title="${t}">${l}</button></th>`;
-  return `<table class="tableau"><thead><tr>${th('racine', 'Racine', 'Ordre alphabétique')}${th('n', 'N', 'Nombre de paires')}${th('versets', 'Versets', 'Versets communs')}${th('moyenne', 'Dist. moy.', 'Distance moyenne en mots')}<th>Dist. min</th>${th('lien', 'Lien', 'N / distance moyenne')}</tr></thead>
-    <tbody>${lignes.map((a) => `<tr><td><a class="ar" lang="ar" href="${lienRequete(`r:${a.racine}`)}">${echapper(a.racine)}</a></td><td>${a.n}</td><td>${a.versets}</td><td>${a.moyenne.toFixed(2)}</td><td>${a.min}</td><td>${a.lien.toFixed(1)}</td></tr>`).join('')}</tbody></table>
+  return `<div class="tableau-cadre"><table class="tableau"><thead><tr>${th('racine', 'Racine', 'Ordre alphabétique')}${th('n', 'N', 'Nombre de paires')}${th('versets', 'Versets', 'Versets communs')}${th('moyenne', 'Dist. moy.', 'Distance moyenne en mots')}<th>Dist. min</th>${th('lien', 'Lien', 'N / distance moyenne')}</tr></thead>
+    <tbody>${lignes.map((a) => `<tr><td><a class="ar" lang="ar" href="${lienRequete(`r:${a.racine}`)}">${echapper(a.racine)}</a></td><td>${a.n}</td><td>${a.versets}</td><td>${a.moyenne.toFixed(2)}</td><td>${a.min}</td><td>${a.lien.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
     ${liste.length > limite ? `<button class="plus" data-tout>Afficher les ${liste.length} racines</button>` : ''}`;
 }
 
@@ -462,31 +465,32 @@ async function vueRacine(R) {
   brancher('o-contigus', contigus);
   // Déclinaisons
   $('#o-formes').innerHTML = `<p class="aide">Formes du texte portant la racine, par fréquence.</p>
-    <table class="tableau"><thead><tr><th>Forme</th><th>Lecture</th><th>Occurrences</th><th>Premier verset</th></tr></thead>
-    <tbody>${dec.formes.map((f) => `<tr><td><a class="ar" lang="ar" href="${lienRequete(`m:${f.forme}`)}">${echapper(f.forme)}</a></td><td><em>${echapper(f.tr)}</em></td><td>${f.n}</td><td><a href="${lienRequete(f.premier)}">${f.premier}</a></td></tr>`).join('')}</tbody></table>`;
+    <div class="tableau-cadre"><table class="tableau"><thead><tr><th>Forme</th><th>Lecture</th><th>Occurrences</th><th>Premier verset</th></tr></thead>
+    <tbody>${dec.formes.map((f) => `<tr><td><a class="ar" lang="ar" href="${lienRequete(`m:${f.forme}`)}">${echapper(f.forme)}</a></td><td><em>${echapper(f.tr)}</em></td><td>${f.n}</td><td><a href="${lienRequete(f.premier)}">${f.premier}</a></td></tr>`).join('')}</tbody></table></div>`;
   // Versets
   await afficherVersets(resultats, { cible: $('#o-versets') });
 }
 
 // ---------- Statistiques de toutes les racines ----------
-async function vueStats() {
-  message('Calcul des statistiques…');
-  const { total, racines } = statistiquesRacines(await D.toutLeTexte());
+let statsRacines = null; // gardées pendant la visite
+async function afficherStats(zone) {
+  statsRacines ??= statistiquesRacines(await D.toutLeTexte());
+  if (!zone.isConnected) return;
+  const { total, racines } = statsRacines;
   const lettres = [...new Set(racines.map((r) => r.racine[0]))].sort((a, b) => a.localeCompare(b, 'ar'));
-  contenu.innerHTML = `<div class="titre"><h1>Statistiques des racines</h1><span class="resume">${pluriel(racines.length, 'racine')} · ${pluriel(total, 'mot')}</span></div>
-    <section class="panneau palmares" data-palmares hidden></section>
+  zone.innerHTML = `<div class="titre"><h1>Statistiques des racines</h1><span class="resume">${pluriel(racines.length, 'racine')} · ${pluriel(total, 'mot')}</span></div>
     <div class="lettres" lang="ar"><button data-l="" class="actif">tout</button>${lettres.map((l) => `<button data-l="${l}">${l}</button>`).join('')}</div>
-    <table class="tableau"><thead><tr><th>#</th><th>Racine</th><th>Occurrences</th><th>Part</th></tr></thead><tbody id="stats-corps"></tbody></table>`;
+    <div class="tableau-cadre"><table class="tableau"><thead><tr><th>#</th><th>Racine</th><th>Occurrences</th><th>Part</th></tr></thead><tbody id="stats-corps"></tbody></table></div>`;
   const dessiner = (l) => {
     $('#stats-corps').innerHTML = racines.map((r, i) => ({ ...r, rang: i + 1 })).filter((r) => !l || r.racine[0] === l)
       .map((r) => `<tr><td>${r.rang}</td><td><a class="ar" lang="ar" href="${lienRequete(`r:${r.racine}`)}">${echapper(r.racine)}</a></td><td>${r.n}</td><td>${(r.part * 100).toFixed(2)} %</td></tr>`).join('');
   };
-  contenu.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => {
-    contenu.querySelectorAll('[data-l]').forEach((x) => x.classList.toggle('actif', x === b));
+  zone.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => {
+    zone.querySelectorAll('[data-l]').forEach((x) => x.classList.toggle('actif', x === b));
     dessiner(b.dataset.l);
+    $('.tableau-cadre', zone).scrollTop = 0;
   }));
   dessiner('');
-  afficherPalmares($('[data-palmares]', contenu));
 }
 
 // Palmarès « Les plus consultés » (journal des clics) : chargé après le tableau ; caché s'il est vide ou indisponible.
@@ -571,7 +575,7 @@ function rubriquesAide() {
           elle la remplace. Sans voix arabe, ajoutez-en une dans les réglages de l'appareil (langue, synthèse vocale).</li>
       </ul>`],
       ['Statistiques et compteurs', `<ul>
-        <li><b>Icône des statistiques</b> : <a href="#/stats">statistiques des racines</a> (occurrences de chaque racine) et « Les plus consultés ».</li>
+        <li>La <a href="#/">recherche principale</a> montre « Les plus consultés » et les statistiques des racines (occurrences de chaque racine).</li>
         <li><b>Œil et nombre</b> (ex. <i>1,2 k</i>) : combien de fois chaque objet a été consulté. Un verset compte quand on le demande par sa
           référence (2:255, ou une plage de 10 versets au plus), qu'on clique sa référence dans une liste, qu'on ouvre ses interprétations ou
           qu'on clique un de ses mots ; aussi les recherches, les entrées du lexique, les articles, les fils du forum, les témoignages,
@@ -637,7 +641,8 @@ function rubriquesAide() {
       ['Lire et commenter', `<ul>
         <li>La page <a href="#/articles">Articles</a> (onglet du menu) présente les articles publiés : filtre par texte, famille et libellé ;
           « Articles plus anciens » complète la liste. Les membres connectés commentent un article comme un verset.</li>
-        <li>Les rédacteurs (modérateurs) écrivent, publient et retirent leurs articles ; l'administrateur peut tout modifier.</li>
+        <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de vous et de l'administrateur, tant que vous ne le rendez pas public.</li>
+        <li>« Proposer un lien » (membres) : un article d'un autre site, privé lui aussi jusqu'à sa publication par un modérateur.</li>
       </ul>`],
     ] },
     { id: 'apprendre', icone: '🎓', titre: 'iqraʾ (Apprendre)', sous: [
@@ -715,10 +720,10 @@ function rubriquesAide() {
           coranique (articles, livres, audio, vidéos, sites), chacune avec un résumé ; filtre par texte, type et langue.</li>
       </ul>`],
       ['Proposer une ressource', `<ul>
-        <li>Connectez-vous (courriel vérifié), puis « + Proposer une ressource ». Le résumé fait
+        <li>Connectez-vous (courriel vérifié), puis « Proposer un lien ». Pour la publication, le résumé fait
           300 caractères au moins (de quoi ça traite, ce que ça apporte, ses limites) ; vous attestez que l'accès est gratuit
           et légal. Liens possibles vers des versets (2:153), des racines (صبر) ou le lexique (« lexique: » puis l'entrée).</li>
-        <li>Votre proposition reste visible de vous seul (et des modérateurs) jusqu'à sa <b>publication par un modérateur</b> ;
+        <li>« Garder privé » : visible de vous seul. « Proposer la publication » : visible aussi des modérateurs, jusqu'à sa <b>publication par l'un d'eux</b> ;
           en cas de refus, le motif s'affiche et vous pouvez la corriger. « Signaler un lien mort » prévient les modérateurs.</li>
       </ul>`],
     ] },
@@ -1280,7 +1285,7 @@ async function router() {
   }
   if (location.hash === '#/apropos') { $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'À propos — Alfamous'; vueAPropos(); window.scrollTo(0, 0); return; }
   if (location.hash === '#/aide') { $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'Aide — Alfamous'; vueAide(); window.scrollTo(0, 0); return; }
-  if (location.hash === '#/stats') { $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'Statistiques — Alfamous'; return vueStats().catch((e) => { if (actuelle()) erreur(e); }); }
+  if (location.hash === '#/stats') { $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'Statistiques — Alfamous'; return vueAccueil().catch((e) => { if (actuelle()) erreur(e); }); }
   // « ?v=2:255 » : verset cible (clic sur un mot d'exemple) : la liste des résultats défile jusqu'à lui.
   const m = location.hash.match(/^#\/q\/([^?]*)(?:\?v=(\d{1,3}:\d{1,3}))?$/);
   const q = m ? decodeURIComponent(m[1]).trim() : '';

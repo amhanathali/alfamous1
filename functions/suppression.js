@@ -28,7 +28,7 @@ export function verifierSuppression(auth, maintenantMs = Date.now()) {
 export function estPrive(collection, d) {
   if (collection === 'notes') return d.publie !== true;
   if (collection === 'articles') return d.statut === 'brouillon';
-  if (collection === 'biblio') return d.statut === 'proposee' || d.statut === 'refusee';
+  if (collection === 'biblio') return ['privee', 'proposee', 'refusee'].includes(d.statut);
   return false;
 }
 
@@ -60,6 +60,7 @@ export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer =
           await compartiment().deleteFiles({ prefix: `articles/${doc.id}/` });
           if (d.slug) ajouter(ecrits.delete(db.doc(`slugs/${d.slug}`)));
         }
+        if (collection === 'biblio') await compartiment().deleteFiles({ prefix: `biblio/${uid}/${doc.id}/` });
         if (collection === 'audios') await compartiment().deleteFiles({ prefix: `sons/${doc.id}.` });
         await db.recursiveDelete(doc.ref);
         continue;

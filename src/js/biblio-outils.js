@@ -4,11 +4,19 @@ import { normaliserCle } from './lexique-outils.js';
 export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', site: 'Site' };
 export const LANGUES_BIBLIO = { fr: 'français', en: 'anglais', ar: 'arabe', ber: 'tamazight', autre: 'autre langue' };
 export const LIMITES_BIBLIO = {
-  titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 300, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500,
+  titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 300, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500, fichier: 100 * 1024 * 1024,
+};
+// Par type : titre de la page, « Proposer un … », « Nouveau … » (pas de création pour un site : un lien, c'est tout).
+export const NOMS_BIBLIO = {
+  article: { page: 'Articles', un: 'un article' },
+  livre: { page: 'Livres', un: 'un livre', nouveau: 'Nouveau livre' },
+  audio: { page: 'Audio', un: 'un audio', nouveau: 'Nouvel audio' },
+  video: { page: 'Vidéo', un: 'une vidéo', nouveau: 'Nouvelle vidéo' },
+  site: { page: 'Sites', un: 'un site' },
 };
 // Champs du contenu d'une fiche (ceux que l'on modifie, et que garde l'historique versions/{n}).
 export const CHAMPS_CONTENU = ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens'];
-export const STATUTS_BIBLIO = { proposee: 'proposée', publiee: 'publiée', refusee: 'refusée', masquee: 'masquée' };
+export const STATUTS_BIBLIO = { privee: 'privée', proposee: 'proposée', publiee: 'publiée', refusee: 'refusée', masquee: 'masquée' };
 
 // Liens d'une fiche, saisis séparés par « · », virgule, point-virgule ou saut de ligne :
 //   « 2:153 » verset ; « r:صبر » ou un mot arabe seul racine ; « l:… » ou « lexique:… » (ou tout autre texte) entrée du lexique.
@@ -43,19 +51,22 @@ export function cibleLien(l) {
   return { href: q(l), libelle: 'verset', cle: l, arabe: false };
 }
 
-// Vérification du formulaire ; '' si tout va bien.
-export function verifierRessource(d) {
+// Vérification du formulaire ; '' si tout va bien. prive : la fiche reste privée (résumé et lien facultatifs) ; une fiche
+// créée (origine « creee ») a un fichier ou un lien, et un résumé de longueur libre.
+export function verifierRessource(d, { prive = false } = {}) {
   const L = LIMITES_BIBLIO;
-  if (!/^https:\/\/\S+$/.test(d.url || '')) return 'Lien attendu : une adresse qui commence par https://';
-  if (d.url.length > L.url) return 'Lien trop long.';
+  const creee = d.origine === 'creee';
+  if (!d.url && !prive && creee && !d.fichier) return 'Joignez un fichier ou indiquez un lien.';
+  if (!(d.url ? /^https:\/\/\S+$/.test(d.url) : prive || creee)) return 'Lien attendu : une adresse qui commence par https://';
+  if ((d.url || '').length > L.url) return 'Lien trop long.';
   if (!d.titre) return 'Le titre est vide.';
   if (d.titre.length > L.titre) return `Titre trop long (${L.titre} caractères au plus).`;
   if (!TYPES_BIBLIO[d.type]) return 'Choisissez le type de ressource.';
   if (!LANGUES_BIBLIO[d.langue]) return 'Choisissez la langue.';
   if ((d.auteurs || '').length > L.auteurs) return `Auteur(s) : ${L.auteurs} caractères au plus.`;
   if ((d.annee || '').length > L.annee) return `Année : ${L.annee} caractères au plus.`;
-  if ((d.resume || '').length < L.resumeMin) return `Résumé trop court : ${(d.resume || '').length} / ${L.resumeMin} caractères au moins.`;
-  if (d.resume.length > L.resumeMax) return `Résumé trop long (${L.resumeMax} caractères au plus).`;
+  if (!prive && !creee && (d.resume || '').length < L.resumeMin) return `Résumé trop court : ${(d.resume || '').length} / ${L.resumeMin} caractères au moins.`;
+  if ((d.resume || '').length > L.resumeMax) return `Résumé trop long (${L.resumeMax} caractères au plus).`;
   if ((d.utilite || '').length > L.utilite) return `« Pourquoi c'est utile » : ${L.utilite} caractères au plus.`;
   return '';
 }

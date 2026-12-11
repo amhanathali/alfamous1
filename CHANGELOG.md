@@ -5,10 +5,14 @@
 - Menu : loupe (Recherche principale, Recherche par sourate), Tafsir (Lexique, Versets, Mes données, Méthode), Notes, Biblio
   (Forum, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) et ? (À propos, Aide, Contact). Les adresses existantes
   restent ; nouvelles : `#/sourates`, `#/tafsir/methode`, `#/biblio?type=…`, `#/tafsir/donnees/recitation`. Iqraʾ : bandeau à lui.
-- Accueil : le champ, des exemples, « Les plus consultés » ; la liste des sourates est dans Recherche par sourate.
+- Accueil : le champ, des exemples, « Les plus consultés » et les statistiques des racines (l'icône de Statistiques disparaît) ;
+  la liste des sourates est dans Recherche par sourate. Tableaux de racines : fenêtre qui défile, en-tête fixe.
 - Iqraʾ : plus de champ de recherche principal. Mon compte : « Se déconnecter » sur la ligne du nom et du statut.
-- Ma récitation : de Mon compte à Tafsir › Mes données, avec une ampoule qui renvoie à Biblio › Audio ; fiche EveryAyah
-  préremplie à proposer (`#/biblio/proposer?modele=recitation`).
+- Ma récitation : de Mon compte à Tafsir › Mes données, avec une ampoule qui renvoie à Biblio › Audio.
+- Biblio : articles, livres, audio, vidéos et sites sont privés tant qu'ils ne sont pas rendus publics (filtre Tous, Publics,
+  Privés). « Proposer un lien » (membres) ; « Nouveau livre », « Nouvel audio », « Nouvelle vidéo » avec un fichier de 100 Mo
+  au plus (modérateurs). Un article privé n'est plus lu des autres modérateurs. Page Articles : les liens proposés aussi.
+- Données (`npm run donnees:biblio`) : fiche EveryAyah ; articles « Identité amazighe & kabyle » signés Amghar Azemni.
 - Méthode de Tafsir : texte provisoire, tiré d'À propos et de l'Aide.
 
 ### Corrigé — clavier, export, lecture (branche `correctifs/clavier-export-voix`, 10 déc. 2026)

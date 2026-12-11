@@ -32,7 +32,7 @@ export default async function (n) {
   await attendre("location.hash === '#/forum'", 10000);
   verifier('Biblio : huit pages', (await sous()) === '*Forum | Témoignages | Articles | Livres | Audio | Vidéo | Sites | 🎓 Iqraʾ', await sous());
   await clic('#sous-menu a[href="#/biblio?type=audio"]');
-  await attendre("document.querySelector('[data-type=\"audio\"].actif')", 15000);
+  await attendre("document.querySelector('#contenu h1')?.textContent === 'Audio' && document.querySelector('.filtre-biblio')", 15000);
   verifier('Audio : ressources audio seulement', (await sous()).includes('*Audio') && (await sous2()) === '', await sous());
   await capture('menu1b-biblio');
   await clic('#sous-menu a[href="#/apprendre"]');
@@ -47,7 +47,7 @@ export default async function (n) {
   await clic('#sous-menu-2 a[href="#/voix"]');
   await attendre("document.querySelector('#contenu h1')?.textContent === 'Enregistrer ma voix'", 10000);
   verifier('Enregistrer ma voix (visiteur) : invité à se connecter', await evaluer("return !!document.querySelector('#contenu [data-compte=\"connexion\"]');"));
-  await aller('#/biblio/proposer?modele=recitation');
+  await aller('#/biblio/proposer?type=audio');
   verifier('Biblio › proposer : Biblio actif', await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'biblio';"));
 
   // Tafsir : Lexique et Versets

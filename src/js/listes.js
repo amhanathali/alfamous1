@@ -1,6 +1,6 @@
 // Listes longues (10 déc. 2026) : hauteur limitée et défilement par CSS (app.css, « Listes longues »). Ici : en revenant
 // à une page par ← ou →, la liste reprend la position où on l'avait laissée (la page est redessinée, donc remise en haut).
-const LISTES = '.liste-lex, .liste-fils, .grille-sourates, .notif-liste';
+const LISTES = '.liste-lex, .liste-fils, .grille-sourates, .notif-liste, .tableau-cadre';
 const positions = new Map(); // « entrée de l'historique | adresse | n° de la liste » → défilement
 let aRemettre = false;
 

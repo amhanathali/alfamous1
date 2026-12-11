@@ -77,7 +77,10 @@ export async function ajouterAuContexte(ajout) {
   let articles;
   try {
     const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'articles'), F.orderBy('modifieLe', 'desc'), F.limit(60))));
+    // Un modérateur ne lit que ses propres articles privés : la requête ne porte que sur les siens.
+    const snap = await avecDelai(F.getDocsFromServer(session.niveau >= 3
+      ? F.query(F.collection(db, 'articles'), F.orderBy('modifieLe', 'desc'), F.limit(60))
+      : F.query(F.collection(db, 'articles'), F.where('auteurUid', '==', session.utilisateur.uid))));
     articles = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       .filter((a) => a.auteurUid === session.utilisateur.uid || session.niveau >= 3);
   } catch (e) { ouvrirFenetre(`<h2>Ajouter au contexte</h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }

@@ -582,14 +582,23 @@ service cloud.firestore {
     // l'admin (3) supprime. Une fiche non publiée n'est lue que par la personne qui l'a proposée et les modérateurs.
     // Chaque modification garde l'ancien contenu dans versions/{n} (même lot).
     function champsContenuBib() { return ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens']; }
+    // Privée (11 déc. 2026) : lue de son seul auteur ; le résumé de 300 caractères et le lien ne sont exigés que pour la
+    // rendre publique. origine « creee » (modérateurs) : contenu à soi, avec un fichier ou un lien, résumé libre.
+    function origineBib(d) { return d.get('origine', 'proposee'); }
+    function pretBib(d) {
+      return origineBib(d) == 'creee'
+        ? (d.url != '' || d.get('fichier', null) != null)
+        : (d.url != '' && d.resume.size() >= 300);
+    }
     function contenuBibValide(d) {
-      return d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
+      return (d.statut == 'privee' || pretBib(d))
+        && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
         && d.type in ['article', 'livre', 'audio', 'video', 'site']
         && d.auteurs is string && d.auteurs.size() <= 200
         && d.langue in ['fr', 'en', 'ar', 'ber', 'autre']
         && d.annee is string && d.annee.size() <= 20
-        && d.url is string && d.url.size() <= 1000 && d.url.matches('^https://[^ ]+$')
-        && d.resume is string && d.resume.size() >= 300 && d.resume.size() <= 3000
+        && d.url is string && d.url.size() <= 1000 && (d.url == '' || d.url.matches('^https://[^ ]+$'))
+        && d.resume is string && d.resume.size() <= 3000
         && d.utilite is string && d.utilite.size() <= 1000
         && d.liens is list && d.liens.size() <= 20;
     }
@@ -601,26 +610,39 @@ service cloud.firestore {
     match /biblio/{id} {
       function bib() { return get(/databases/$(database)/documents/biblio/$(id)).data; }
       function bibApres() { return getAfter(/databases/$(database)/documents/biblio/$(id)).data; }
-      // La personne qui a proposé, tant que la fiche n'est ni publiée ni masquée.
+      // La personne qui a créé ou proposé, tant que la fiche n'est ni publiée ni masquée.
       function proposantLibre(d) {
-        return niveau() >= 1 && d.proposeParUid == moi() && d.statut in ['proposee', 'refusee'];
+        return niveau() >= 1 && d.proposeParUid == moi() && d.statut in ['privee', 'proposee', 'refusee'];
       }
+      // Fichier joint d'une fiche créée : dans le dossier de son auteur (storage.rules).
+      function fichierBibValide(d) {
+        return d.get('fichier', null) == null
+          || (origineBib(d) == 'creee' && d.proposeParUid == moi()
+            && d.fichier.keys().hasOnly(['chemin', 'nom', 'type', 'taille'])
+            && d.fichier.chemin.matches('^biblio/' + moi() + '/' + id + '/[^/]+$')
+            && d.fichier.nom is string && d.fichier.nom.size() <= 200
+            && d.fichier.type is string && d.fichier.type.size() <= 100);
+      }
+      function fichierInchange() { return resource.data.get('fichier', null) == request.resource.data.get('fichier', null); }
       function champsBib() {
         return ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens', 'gratuit', 'statut',
                 'motifRefus', 'proposeParUid', 'proposeParNom', 'valideParNom', 'valideLe', 'creeLe', 'modifieLe', 'nbVersions'];
       }
 
       allow read: if resource.data.statut == 'publiee'
-        || niveau() >= 2
+        || (niveau() >= 2 && resource.data.statut != 'privee')
         || (request.auth != null && resource.data.proposeParUid == request.auth.uid);
 
       allow create: if niveau() >= 1
         && monNom().size() > 0
-        && request.resource.data.keys().hasOnly(champsBib())
+        && request.resource.data.keys().hasOnly(champsBib().concat(['origine', 'fichier']))
         && request.resource.data.keys().hasAll(champsBib())
         && contenuBibValide(request.resource.data)
         && request.resource.data.gratuit == true
-        && request.resource.data.statut == 'proposee'
+        && request.resource.data.statut in ['privee', 'proposee']
+        && (origineBib(request.resource.data) == 'proposee'
+          || (origineBib(request.resource.data) == 'creee' && niveau() >= 2 && request.resource.data.type != 'site'))
+        && fichierBibValide(request.resource.data)
         && request.resource.data.motifRefus == ''
         && request.resource.data.proposeParUid == moi()
         && request.resource.data.proposeParNom == monNom()
@@ -638,10 +660,12 @@ service cloud.firestore {
           && request.resource.data.modifieLe == request.time
           && request.resource.data.nbVersions == resource.data.nbVersions + 1
           && existsAfter(/databases/$(database)/documents/biblio/$(id)/versions/$(string(resource.data.nbVersions)))
-          && ((niveau() >= 2 && changes(champsContenuBib().concat(['modifieLe', 'nbVersions'])))
+          && (fichierInchange() || fichierBibValide(request.resource.data))
+          && ((niveau() >= 2 && resource.data.statut != 'privee'
+              && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'fichier'])))
             || (proposantLibre(resource.data)
-              && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'statut', 'motifRefus']))
-              && request.resource.data.statut == 'proposee'
+              && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'statut', 'motifRefus', 'fichier']))
+              && request.resource.data.statut in ['privee', 'proposee']
               && request.resource.data.motifRefus == ''));
       }
       // Décision d'un modérateur : publier (proposée ou masquée), refuser avec motif (proposée), masquer (publiée).
@@ -650,23 +674,33 @@ service cloud.firestore {
           && changes(['statut', 'motifRefus', 'valideParNom', 'valideLe'])
           && request.resource.data.valideParNom == monNom()
           && request.resource.data.valideLe == request.time
-          && ((request.resource.data.statut == 'publiee' && resource.data.statut in ['proposee', 'masquee']
-                && request.resource.data.motifRefus == '')
+          && ((request.resource.data.statut == 'publiee' && request.resource.data.motifRefus == ''
+                && (resource.data.statut in ['proposee', 'masquee']
+                  || (resource.data.statut == 'privee' && resource.data.proposeParUid == moi() && pretBib(resource.data))))
             || (request.resource.data.statut == 'refusee' && resource.data.statut == 'proposee'
                 && request.resource.data.motifRefus is string
                 && request.resource.data.motifRefus.size() >= 1 && request.resource.data.motifRefus.size() <= 500)
             || (request.resource.data.statut == 'masquee' && resource.data.statut == 'publiee'
                 && request.resource.data.motifRefus is string && request.resource.data.motifRefus.size() <= 500));
       }
-      allow update: if modificationBib() || decisionBib();
+      // Son auteur : proposer une fiche privée, ou reprendre en privé (une fiche publiée : modérateurs seulement).
+      function choixAuteurBib() {
+        return niveau() >= 1 && resource.data.proposeParUid == moi()
+          && changes(['statut', 'motifRefus'])
+          && request.resource.data.motifRefus == ''
+          && ((request.resource.data.statut == 'proposee' && resource.data.statut == 'privee' && pretBib(resource.data))
+            || (request.resource.data.statut == 'privee'
+              && (resource.data.statut in ['proposee', 'refusee'] || (resource.data.statut == 'publiee' && niveau() >= 2))));
+      }
+      allow update: if modificationBib() || decisionBib() || choixAuteurBib();
       // Supprimer : l'admin, ou la personne qui a proposé (fiche proposée ou refusée : elle retire sa proposition).
       allow delete: if niveau() >= 3 || proposantLibre(resource.data);
 
       // Historique : versions/{n} = contenu de la version n et sa date.
       match /versions/{n} {
-        allow read: if bib().statut == 'publiee' || niveau() >= 2
+        allow read: if bib().statut == 'publiee' || (niveau() >= 2 && bib().statut != 'privee')
           || (request.auth != null && bib().proposeParUid == request.auth.uid);
-        allow create: if (niveau() >= 2 || proposantLibre(bib()))
+        allow create: if ((niveau() >= 2 && bib().statut != 'privee') || proposantLibre(bib()))
           && n == string(bib().nbVersions)
           && bibApres().nbVersions == bib().nbVersions + 1
           && request.resource.data.keys().hasOnly(champsContenuBib().concat(['le']))
@@ -978,9 +1012,9 @@ service cloud.firestore {
     match /articles/{id} {
       function cheminVersion(n) { return /databases/$(database)/documents/articles/$(id)/versions/$(string(n)); }
 
-      // Publié : lu par tous (les listes publiques filtrent statut == 'publie'). Brouillons et articles retirés :
-      // rédacteurs seulement (un modérateur lit les brouillons des autres sans pouvoir les modifier).
-      allow read: if resource.data.statut == 'publie' || niveau() >= 2;
+      // Publié : lu par tous (les listes publiques filtrent statut == 'publie'). Privé (brouillon, article retiré) :
+      // son auteur et l'admin seulement (11 déc. 2026).
+      allow read: if resource.data.statut == 'publie' || proprioArticle(resource.data);
 
       // Créer : un brouillon jamais publié, sans adresse, signé du nom du compte.
       allow create: if niveau() >= 2
@@ -1069,7 +1103,7 @@ service cloud.firestore {
 
       // Version de travail (privée) : atelier/brouillon, avec le panneau Contexte.
       match /atelier/{doc} {
-        allow read: if niveau() >= 2;
+        allow read: if proprioArticle(art());
         allow create, update: if doc == 'brouillon'
           && proprioArticle(artApres())
           && request.resource.data.keys().hasOnly(
@@ -1088,9 +1122,9 @@ service cloud.firestore {
         allow delete: if niveau() >= 3;
       }
 
-      // Historique : versions/{n} (n = 1, 2, 3…), jamais modifiées ; lues par les rédacteurs.
+      // Historique : versions/{n} (n = 1, 2, 3…), jamais modifiées ; lues par les rédacteurs (article privé : par son auteur).
       match /versions/{n} {
-        allow read: if niveau() >= 2;
+        allow read: if niveau() >= 2 && (art().statut == 'publie' || proprioArticle(art()));
         allow create: if proprioArticle(art())
           && n == string(artApres().nbVersions)
           && artApres().nbVersions == art().nbVersions + 1

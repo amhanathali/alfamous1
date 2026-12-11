@@ -30,6 +30,15 @@ test('cibleLien : adresse de recherche ou du lexique', () => {
   assert.equal(cibleLien('l:sabr').href, '#/lexique/sabr');
 });
 
+test('verifierRessource : privé, tout est facultatif sauf titre, type et langue ; fiche créée : fichier ou lien', () => {
+  assert.equal(verifierRessource({ ...valide, url: '', resume: '' }, { prive: true }), '');
+  assert.match(verifierRessource({ ...valide, url: 'http://x' }, { prive: true }), /https/);
+  const creee = { ...valide, origine: 'creee', url: '', resume: '' };
+  assert.match(verifierRessource(creee), /fichier/);
+  assert.equal(verifierRessource({ ...creee, fichier: {} }), '');
+  assert.match(verifierRessource({ ...valide, resume: '' }), /300/);
+});
+
 test('verifierRessource : https, type, langue, résumé de 300 caractères au moins', () => {
   assert.equal(verifierRessource(valide), '');
   assert.match(verifierRessource({ ...valide, url: 'http://x.org' }), /https/);
