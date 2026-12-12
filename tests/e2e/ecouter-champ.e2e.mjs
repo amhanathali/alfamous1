@@ -32,6 +32,10 @@ export default async function (n) {
   // 3. Saisie au clavier : plage, sourate, page, puis mot et racine (bouton absent).
   await saisir('2:1-5');
   verifier('plage 2:1-5 : départ 2:1', (await etat()) === '2:1', await etat());
+  await saisir('2.5');
+  verifier('notation décimale 2.5 : départ 2:5', (await etat()) === '2:5', await etat());
+  await saisir('2.1-5');
+  verifier('plage décimale 2.1-5 : départ 2:1', (await etat()) === '2:1', await etat());
   await saisir('36');
   verifier('sourate 36 : départ 36:1', (await etat()) === '36:1', await etat());
   await saisir('p 3');
