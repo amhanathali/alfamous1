@@ -1,6 +1,21 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : remarques créées par Claude (branche `livres/remarques-claude`, 12 déc. 2026)
+- Demande de la boîte de dépôt (12 déc.) « Remarques créées par Claude » : Claude corrige le chapitre dans l'application puis
+  explique ses changements et pose ses questions en remarques ancrées, signées « Claude ».
+- **Coller de Claude** (ancien « Coller les réponses de Claude », actif même sans remarque ouverte) lit deux blocs : « Réponses
+  aux remarques » ([R1] …, inchangé) et **« Remarques de Claude »** (`[N1] [Question] « passage exact » : texte`, suite possible
+  sur les lignes suivantes). Chaque [Nn] devient une remarque ouverte, numérotée à la suite (R…), signée Claude, ancrée sur la
+  première occurrence du passage : forme exacte d'abord, puis forme normalisée (apostrophes et guillemets typographiques, espaces
+  insécables, tirets, points de suspension, accents et casse). Passage introuvable : remarque **orpheline**. Aperçu avant ajout.
+- **Types** facultatifs [Changé], [Question], [À vérifier] (avant les guillemets ou après les deux-points) : étiquette dans la
+  bulle, menu **Type** pour filtrer, type repris dans le Dossier pour IA. Règles : champ `type` (change | question | verifier).
+- **Dossier pour IA** : consigne du bloc « Remarques de Claude » ; les réponses de l'auteur aux remarques de Claude y repartent
+  (remarques ouvertes, déjà prévu). « Signer comme Claude » existait déjà (menu Signé : du formulaire de remarque).
+- Tests : `tests/livres-remarques.test.mjs` (lecture du bloc, types, passage normalisé, séparation des deux blocs), règles
+  (type), e2e `livres-remarques` (collage de 3 remarques dont une orpheline, filtre Type, réponse de l'auteur dans le Dossier).
+
 ### Ajouté — Livres : blocs verset arabe + traduction (branche `livres/blocs-verset`, 12 déc. 2026)
 - Demande de la boîte de dépôt (12 déc.) « Blocs verset dans les livres » : dans un livre, un verset cité est un seul bloc,
   arabe puis traduction — `<div class="verset-bloc" data-ref="s:v"><p class="ar" dir="rtl" lang="ar">…</p><p class="ws-Citation">… (s.v)</p></div>`,

@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { livreSynthese } from '../livre-synthese.mjs';
 
-export const titre = 'Livres : remarques ancrées (bulles), commentaires Word, Dossier pour IA, iPhone';
+export const titre = 'Livres : remarques ancrées (bulles), commentaires Word, Dossier pour IA, remarques de Claude, iPhone';
 export const options = { largeur: 1280, hauteur: 900 };
 
 export default async function (n) {
@@ -193,6 +193,36 @@ export default async function (n) {
   await aller('#/biblio?type=livre');
   await attendre("document.querySelector('.mes-livres a.livre-ligne')", 15000);
   verifier('Mes livres : aucune remarque ouverte affichée', !await evaluer("return !!document.querySelector('.mes-livres .compte-remarques');"));
+
+  // 12 bis. Remarques créées par Claude (boîte de dépôt, 12 déc. 2026) : bloc « Remarques de Claude » collé, ancré, signé Claude.
+  await aller(`#/biblio/livre/${L}/c004`);
+  await attendre("document.querySelector('.pan-remarques [data-r-action=\"coller\"]')", 20000);
+  verifier('« Coller de Claude » actif sans remarque ouverte', !await evaluer("return document.querySelector('.pan-remarques [data-r-action=\"coller\"]').disabled;"));
+  await clic('.pan-remarques [data-r-action="coller"]');
+  await attendre("document.querySelector('#fenetre[open] .zone-coller')", 5000);
+  await evaluer(`const t = document.querySelector('#fenetre .zone-coller'); t.value = ${JSON.stringify('Chapitre corrigé.\n\nRemarques de Claude :\n[N1] [Changé] « le ciel et la terre » : « Regarde » → « Vois ».\n[N2] « LA TERRE. » : [Question] Faut-il un point ?\n[N3] « absent du texte » : Passage disparu.')}; t.dispatchEvent(new Event('input', { bubbles: true })); return 1;`);
+  const luN = await evaluer("return { lu: document.querySelector('#fenetre .lu-r').textContent.replace(/\\s+/g, ' '), bouton: document.querySelector('#fenetre [data-ajouter]').textContent };");
+  verifier('aperçu : N1 → R3, N2 → R4 trouvés, N3 orpheline ; « Ajouter 3 remarques »', /✔ N1 → R3 Changé — sur « le ciel et la terre »/.test(luN.lu) && /✔ N2 → R4 Question — sur « la terre\. »/.test(luN.lu) && /⚠ N3 → R5 — passage introuvable/.test(luN.lu) && luN.bouton === 'Ajouter 3 remarques', JSON.stringify(luN));
+  await clic('#fenetre [data-ajouter]');
+  await attendre(`${bulle(3)} && ${bulle(4)} && ${bulle(5)}?.classList.contains('orpheline')`, 20000);
+  const rc = await evaluer(`return [3, 4].map((k) => { const b = [...document.querySelectorAll('.pan-remarques .bulle-r')].find((x) => x.querySelector('.num-r')?.textContent === 'R' + k);
+    return [b.querySelector('.qui-r').textContent, b.querySelector('.type-r')?.textContent, b.querySelector('.cite-r').textContent]; });`);
+  verifier('R3 et R4 : signées Claude, typées, sur leur passage', JSON.stringify(rc) === JSON.stringify([['Claude', 'Changé', 'sur « le ciel et la terre »'], ['Claude', 'Question', 'sur « la terre. »']]), JSON.stringify(rc));
+  verifier('sommaire : 💬 3', await evaluer("return document.querySelector('.sommaire-livre a.actif .compte-remarques').textContent;") === '💬 3');
+  await evaluer("const s = document.querySelector('.pan-remarques [data-filtre-type]'); s.value = 'question'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1;");
+  await attendre("document.querySelectorAll('.pan-remarques .bulle-r').length === 1", 5000);
+  verifier('filtre Type « Question » : R4 seule', await evaluer("return document.querySelector('.pan-remarques .bulle-r .num-r').textContent;") === 'R4');
+  verifier('texte du chapitre toujours sans remarque', !/Regarde|Faut-il|disparu|mark/.test(await texteDuChapitre()));
+  // Réponse de l'auteur sous une remarque de Claude : elle part dans le Dossier suivant.
+  await evaluer(`${bulle(4)}.querySelector('[data-r-action="repondre"]').click(); return 1;`);
+  await attendre(`${bulle(4)}?.querySelector('form[data-form="repondre"] textarea')`, 5000);
+  await evaluer(`const f = ${bulle(4)}.querySelector('form[data-form="repondre"]'); f.texte.value = 'Oui, garde le point.'; f.requestSubmit(); return 1;`);
+  await attendre(`/Oui, garde le point/.test(${bulle(4)}?.textContent || '')`, 15000);
+  await clic('[data-chap="dossier"]');
+  await attendre("document.querySelector('#fenetre[open] textarea.dossier')?.value.includes('## Demande')", 15000);
+  const dos2 = await evaluer("return document.querySelector('#fenetre textarea.dossier').value;");
+  verifier('Dossier : R4 de Claude [Question] avec la réponse de l\'auteur ; consigne « Remarques de Claude »', /\[R4\] Passage : « la terre\. »/.test(dos2) && /Claude, [^:]* \[Question\] : Faut-il un point \?/.test(dos2) && /: Oui, garde le point\./.test(dos2) && /bloc « Remarques de Claude : »/.test(dos2), dos2.slice(dos2.indexOf('## Remarques'), dos2.indexOf('## Remarques') + 700));
+  await clic('#fenetre [data-fermer]');
 
   // 13. Nettoyage : livre supprimé (remarques comprises) ; le scénario « livres » reprend la place _1.
   await aller(`#/biblio/livre/${L}`);
