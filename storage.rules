@@ -100,6 +100,20 @@ service firebase.storage {
       allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
     }
 
+    // Livres de travail (Biblio › Livres, 12 déc. 2026) : PRIVÉS, lus et écrits par leur auteur seul.
+    // livres/{uid}/{livre}/source.docx : le fichier Word d'origine (10 Mo au plus) ; images/ : images des chapitres (5 Mo).
+    function livreAMoi(uid, livre) { return request.auth != null && request.auth.uid == uid && livre.matches('^' + uid + '_[1-3]$'); }
+    match /livres/{uid}/{livre}/source.docx {
+      allow read, delete: if livreAMoi(uid, livre);
+      allow create, update: if niveau() >= 1 && livreAMoi(uid, livre) && request.resource.size < 10 * 1024 * 1024;
+    }
+    match /livres/{uid}/{livre}/images/{fichier} {
+      allow read, delete: if livreAMoi(uid, livre);
+      allow create: if niveau() >= 1 && livreAMoi(uid, livre)
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
+    }
+
     // Fichiers de travail du panneau Contexte (PDF, Word, captures…) : l'auteur de l'article et l'admin, 25 Mo au plus.
     match /articles/{id}/fichiers/{fichier} {
       allow read: if proprioArticle(id);

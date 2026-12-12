@@ -21,9 +21,8 @@ export const CARTE_MENU = [
     { nom: 'Mes données', href: '#/tafsir/donnees' },
     { nom: 'Méthode', href: '#/tafsir/methode' },
   ] },
-  { nom: 'Notes', href: '#/notes' },
   { nom: 'Biblio', href: '#/biblio', enfants: [
-    { nom: 'Forum', href: '#/forum' },
+    { nom: 'Notes', href: '#/notes' },
     { nom: 'Témoignages', href: '#/temoignages' },
     { nom: 'Articles', href: '#/articles' },
     { nom: 'Livres', href: '#/biblio?type=livre' },
@@ -40,6 +39,7 @@ export const CARTE_MENU = [
   { nom: 'Aide', href: '#/apropos', enfants: [
     { nom: 'À propos', href: '#/apropos' },
     { nom: 'Aide', href: '#/aide' },
+    { nom: 'Forum', href: '#/forum' },
     { nom: 'Contact', href: '#/contact' },
   ] },
   { nom: '👤 Moi', href: '#/moi', enfants: [
@@ -98,9 +98,9 @@ export const JE_VEUX = [
   ['proposer un livre, un audio, une vidéo, un site', `<a href="#/biblio">Biblio</a> › Proposer un lien : résumé d'au moins
     300 caractères, accès gratuit et légal. Un modérateur publie. Ajouter un fichier (livre, audio, vidéo) est réservé aux
     modérateurs.`],
-  ['écrire un livre', `Pas encore de parcours pour un livre dans l'application. En attendant : une <a href="#/notes">note</a> par
-    chapitre, chacune avec son Contexte. Une fois le livre publié (accès gratuit et légal), propose-le dans
-    <a href="#/biblio?type=livre">Biblio › Livres</a>.`],
+  ['écrire un livre', `<a href="#/biblio?type=livre">Biblio › Livres</a> › Mes livres › Nouveau livre (courriel vérifié) : importe
+    ton manuscrit Word (.docx), vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
+    et exporte le livre en .docx. Une fois publié (accès gratuit et légal), propose-le dans la même page.`],
   ['commenter un article', `Ouvre l'<a href="#/articles">article</a> › Commentaires › écris.`],
   ['témoigner', `<a href="#/temoignages">Biblio › Témoignages</a> › + Témoigner, signé ou « Masquer mon nom ». Tu peux le retirer.`],
   ['enregistrer ma voix', `<a href="#/voix">Biblio › Iqraʾ › Ma voix</a> : 10 secondes, public, signé.`],
@@ -262,11 +262,11 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           « Je veux… », la marche à suivre pour chaque besoin (interpréter, proposer, témoigner…) ; et les questions fréquentes.</li>
       </ul>`],
     ] },
-    { id: 'notes', icone: '🗒️', titre: 'Notes', sous: [
+    { id: 'biblio', icone: '📖', titre: 'Biblio', sous: [
       ['Mes Notes', `<ul>
         <li>La page <a href="#/notes">Notes</a> (connecté) garde tes notes <b>privées</b>, liées si tu veux à un verset, une racine,
           une entrée du lexique ou un article.</li>
-        <li>« Publier au forum » fait d'une note un <b>fil</b> du <a href="#/forum">Forum</a> (voir Biblio).</li>
+        <li>« Publier au forum » fait d'une note un <b>fil</b> du <a href="#/forum">Forum</a> (voir Aide).</li>
       </ul>`],
       ['Coller et joindre', `<ul>
         <li><b>Colle tout</b> dans une note : texte mis en forme (gras, listes, titres, liens), tableaux, images (réduites à 1600 px,
@@ -282,12 +282,6 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Dossier pour IA</b> (Claude, GPT, Gemini, etc.) réunit la note et son contexte en un texte à copier, versets copiés des
           données ; <b>Transformer en article</b> (modérateurs) en fait un brouillon d'article, la note reste intacte.</li>
       </ul>`],
-    ] },
-    { id: 'biblio', icone: '📖', titre: 'Biblio', sous: [
-      ['Forum', `<ul>
-        <li>Le <a href="#/forum">Forum</a> réunit les notes publiées : chacune est un <b>fil</b> lisible par tous, auquel les membres
-          répondent. Tu peux dépublier ton fil tant qu'il n'a pas de réponse d'un autre membre.</li>
-      </ul>`],
       ['Témoignages', `<ul>
         <li>La page <a href="#/temoignages">Témoignages</a> réunit des parcours personnels, lisibles par tous, les plus récents d'abord.</li>
         <li><b>Témoigner</b> : connecte-toi (courriel vérifié), puis « + Témoigner ». Le témoignage est publié tout de suite ;
@@ -302,6 +296,18 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           famille et libellé ; « Articles plus anciens » complète la liste. Les membres connectés commentent un article.</li>
         <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
         <li>« Proposer un lien » (membres) : un article d'un autre site, privé lui aussi jusqu'à sa publication par un modérateur.</li>
+      </ul>`],
+      ['Mes livres (livre de travail)', `<ul>
+        <li>En tête de <a href="#/biblio?type=livre">Biblio › Livres</a>, <b>Mes livres</b> : tes livres en cours, privés (toi seul).
+          Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus.</li>
+        <li><b>Nouveau livre</b> : choisis ton .docx. L'application le découpe selon tes titres et le compare à ta table des matières.
+          Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe), fusionner (⤓), couper (✂),
+          déplacer (↑ ↓) ou retirer (✕) une entrée. Les notes suivent leur chapitre ; les images et les styles sont gardés.</li>
+        <li>Chaque chapitre a son <b>origine</b> (le texte importé, jamais modifié), son <b>travail</b> (ce que tu révises,
+          enregistré toutes les 30 s) et un <b>statut</b> : Brut, En révision, Validé. Historique : 20 versions par chapitre.</li>
+        <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
+          Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
+          d'origine (à mettre à jour dans Word).</li>
       </ul>`],
       ['Livres, Audio, Vidéo, Sites', `<ul>
         <li>Les pages <a href="#/biblio?type=livre">Livres</a>, <a href="#/biblio?type=audio">Audio</a>,
@@ -370,7 +376,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           qui s'ouvre ; la fiche d'un mot a aussi 🔊 🎙 sur le mot et sur chacune de ses syllabes.</li>
       </ul>`],
     ] },
-    { id: 'aide', icone: '❓', titre: 'Aide (À propos, Aide, Contact)', sous: [
+    { id: 'aide', icone: '❓', titre: 'Aide (À propos, Aide, Forum, Contact)', sous: [
       ['À propos', `<ul>
         <li>La page <a href="#/apropos">À propos</a> : le mot maître (chokr et kofr), la mission d'Alfamous, comment y prendre part,
           installer l'application et lire sans réseau, sources et remerciements.</li>
@@ -379,6 +385,10 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Cette page : la <b>carte du menu</b> en tête (chaque nom ouvre sa page), puis une rubrique par entrée du menu, dans son
           ordre. Le sommaire fait défiler sans changer d'adresse. Pour la façon de travailler, vois la
           <a href="#/tafsir/methode">Méthode</a> et ses questions fréquentes.</li>
+      </ul>`],
+      ['Forum', `<ul>
+        <li>Le <a href="#/forum">Forum</a> réunit les notes publiées : chacune est un <b>fil</b> lisible par tous, auquel les membres
+          répondent. Tu peux dépublier ton fil tant qu'il n'a pas de réponse d'un autre membre.</li>
       </ul>`],
       ['Contact', `<ul>
         <li>La page <a href="#/contact">Contact</a> est une boîte de messages propre au projet : on y écrit, on y répond, et

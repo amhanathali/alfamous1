@@ -66,8 +66,9 @@ input:not([type]), input[type='text'], input[type='search'], textarea, [contente
 .note-riche :is(p, div, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre):not([dir]) { unicode-bidi: plaintext; text-align: start; }
 select { background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 8px; }
 /* Page précédente, suivante, actualiser (src/js/navigation.js) : un seul bloc, pour laisser la place au compte. */
-.nav-hist { display: inline-flex; border: 1px solid var(--bordure); border-radius: 18px; overflow: hidden; flex: none; }
-.nav-hist button { background: none; border: 0; width: 34px; height: 34px; padding: 0; cursor: pointer; font-size: 18px; line-height: 1; color: var(--texte); }
+/* Plus grands et plus visibles (12 déc. 2026, demande de l'auteur). */
+.nav-hist { display: inline-flex; border: 1px solid var(--bordure); border-radius: 20px; overflow: hidden; flex: none; }
+.nav-hist button { background: none; border: 0; width: 42px; height: 40px; padding: 0; cursor: pointer; font-size: 24px; font-weight: 700; line-height: 1; color: var(--texte); }
 .nav-hist button + button { border-left: 1px solid var(--bordure); }
 .nav-hist button:hover:not(:disabled), .nav-hist button:focus-visible { background: var(--accent-doux); color: var(--accent); }
 .nav-hist button:disabled { color: var(--discret); opacity: .45; cursor: default; }
@@ -82,8 +83,18 @@ select { background: var(--surface); border: 1px solid var(--bordure); border-ra
   .entete-actions { gap: 6px; }
   .logo { font-size: 20px; gap: 6px; }
   .logo-image { width: 34px; height: 34px; }
-  .logo-sous { display: none; }
-  .nav-hist button { width: 30px; height: 32px; font-size: 16px; }
+  /* Sous-titre gardé sur téléphone, plus petit (12 déc. 2026, demande de l'auteur). */
+  .logo-sous { font-size: 11px; white-space: nowrap; }
+  .nav-hist button { width: 36px; height: 36px; font-size: 21px; }
+}
+/* Téléphone étroit (iPhone 390 px, 360 px) : tout tient encore sur une ligne, « Se connecter » compris. */
+@media (max-width: 400px) {
+  .entete { padding-left: 10px; padding-right: 10px; }
+  .entete-haut, .entete-actions { gap: 4px; }
+  .logo { font-size: 18px; gap: 4px; }
+  .logo-image { width: 30px; height: 30px; }
+  .logo-sous { font-size: 10px; }
+  .nav-hist button { width: 32px; font-size: 20px; }
 }
 @media print { .nav-hist, .pied-nav { display: none !important; } }
 .bouton-icone { background: none; border: 1px solid var(--bordure); border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: 18px; }
@@ -1613,3 +1624,75 @@ textarea.tableau-champ:not(#_) { background-color: transparent; border-radius: 1
 .partage-lien input { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 16px; padding: 7px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); }
 .fenetre .partage-lien input { display: inline-block; width: auto; }
 .partage-services { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Biblio › Livres : livres de travail (maquette docs/maquettes/livres.html, 12 déc. 2026) ---------- */
+.mes-livres { border: 1px solid var(--bordure); border-radius: 12px; padding: 10px 14px; margin: 12px 0; background: var(--surface); }
+.mes-livres h2 { font-size: 17px; margin: 4px 0 8px; }
+.mes-livres .prive { font-size: 12px; color: var(--discret); font-weight: 400; }
+.livre-ligne { display: flex; gap: 8px; align-items: center; padding: 8px 4px; border-top: 1px solid var(--bordure); flex-wrap: wrap; color: var(--texte); text-decoration: none; border-radius: 6px; }
+.livre-ligne:first-of-type { border-top: 0; }
+a.livre-ligne:hover { background: var(--accent-doux); }
+.livre-ligne .t { font-weight: 600; flex: 1; min-width: 150px; }
+.bas-livres { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.bas-livres.droite { justify-content: flex-end; }
+.puce-livre { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--bordure); color: var(--discret); white-space: nowrap; }
+.puce-livre.brut { background: var(--fond); } .puce-livre.revision { background: #fff4e0; color: #8a5a00; border-color: #f0c674; } .puce-livre.valide { background: #e3f2e6; color: #1b5e20; border-color: #9ccc9f; }
+.controle { border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+.controle.ok { background: #e8f5e9; color: #1b5e20; } .controle.ecart { background: #fff4e0; color: #7a4f00; }
+.niveaux { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 14px; margin: 8px 0; align-items: center; }
+.garde-livre { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; font-size: 14px; margin: 10px 0; }
+.garde-livre div { border: 1px solid var(--bordure); border-radius: 8px; padding: 6px 10px; }
+.garde-livre small { color: var(--discret); }
+.dec-liste { border-top: 1px solid var(--bordure); }
+.dec-partie { background: var(--accent-doux); font-weight: 600; padding: 6px 8px; font-size: 14px; }
+.dec-ligne { display: grid; grid-template-columns: 28px minmax(140px, 1.3fr) auto 70px minmax(0, 1.4fr) auto; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--bordure); font-size: 14px; }
+.dec-ligne.vide { color: var(--discret); }
+.dec-n { color: var(--discret); text-align: end; font-variant-numeric: tabular-nums; }
+.dec-titre { font-size: 15px; padding: 5px 8px; border: 1px solid var(--bordure); border-radius: 6px; background: var(--fond); color: var(--texte); min-width: 0; }
+.dec-type { font-size: 13px; padding: 3px; border-radius: 6px; border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); }
+.dec-mots { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; color: var(--discret); }
+.dec-debut { color: var(--discret); font-size: 13px; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-dec { display: inline-flex; gap: 2px; }
+.act-dec button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 6px; min-width: 30px; height: 30px; cursor: pointer; color: var(--texte); font-size: 13px; padding: 0 5px; }
+.act-dec button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 700px) {
+  .dec-ligne { grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-areas: 'n titre mots' 'n type type' 'n debut debut' 'n act act'; }
+  .dec-n { grid-area: n; align-self: start; padding-top: 6px; } .dec-titre { grid-area: titre; } .dec-mots { grid-area: mots; }
+  .dec-type { grid-area: type; justify-self: start; } .dec-debut { grid-area: debut; white-space: normal; } .dec-ligne .act-dec { grid-area: act; }
+}
+.liste-coupe { max-height: 50vh; overflow: auto; padding-inline-start: 22px; }
+.liste-coupe li { margin: 4px 0; }
+.liste-coupe .lien-bouton { text-align: start; }
+.case-ligne { display: flex !important; gap: 8px; align-items: flex-start; color: var(--texte) !important; }
+.case-ligne small { display: block; color: var(--discret); }
+.livre-outils { flex-wrap: wrap; gap: 6px; }
+.sommaire-livre { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 10px; margin: 8px 0 12px; background: var(--surface); font-size: 14px; }
+.sommaire-livre summary { cursor: pointer; font-weight: 600; padding: 2px 0; }
+.sommaire-livre ol { list-style: none; padding: 0; margin: 6px 0 0; columns: 2 300px; column-gap: 18px; }
+.sommaire-livre li { break-inside: avoid; }
+.sommaire-livre li.p { font-weight: 600; font-size: 13px; color: var(--discret); margin: 8px 4px 2px; }
+.sommaire-livre a { display: flex; justify-content: space-between; gap: 6px; padding: 3px 6px; border-radius: 6px; color: var(--texte); text-decoration: none; }
+.sommaire-livre a.actif { background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.chap-tete { display: flex; flex-direction: column; gap: 4px; }
+.chap-titre { font-size: 20px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); color: var(--texte); }
+.outils-chap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; }
+.onglets-chap { display: flex; gap: 4px; margin: 8px 0 0; border-bottom: 1px solid var(--bordure); }
+.onglets-chap button { border: 1px solid transparent; border-bottom: 0; background: none; border-radius: 8px 8px 0 0; padding: 6px 12px; cursor: pointer; color: var(--discret); margin-bottom: -1px; }
+.onglets-chap button.actif { border-color: var(--bordure); background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }
+.origine-chap { border: 1px dashed var(--bordure); border-radius: 8px; padding: 10px 14px; }
+/* Texte d'un livre : styles de l'auteur (classes ws-<style Word>), appels et liste des notes. */
+.corps-livre p { unicode-bidi: plaintext; text-align: start; }
+.corps-livre p[class*="ws-Citation"], .corps-livre p[class*="ws-Quote"], .corps-livre p[class*="ws-Extrait"] { margin-inline: 1.5em; font-style: italic; color: var(--discret); }
+.corps-livre p[class*="ws-Bibliograph"] { padding-inline-start: 1.5em; text-indent: -1.5em; }
+.corps-livre sup[data-note] { color: var(--accent); font-weight: 600; padding: 0 1px; }
+.corps-livre ol.notes-chapitre { border-top: 1px solid var(--bordure); margin-top: 18px; padding-top: 8px; font-size: .9em; color: var(--discret); }
+.corps-livre ol.notes-chapitre li::marker { content: attr(data-note) '. '; }
+.corps-livre img:not([src]), .corps-livre img[src=""] { display: inline-block; min-width: 160px; min-height: 2.4em; border: 1px dashed var(--bordure); border-radius: 6px; padding: 4px 8px; font-size: 13px; color: var(--discret); }
+.versions-chap { list-style: none; padding: 0; }
+.versions-chap li { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--bordure); font-size: 14px; }
+:root[data-theme='sombre'] .controle.ok, :root[data-theme='sombre'] .puce-livre.valide { background: #1e3a24; color: #b9e4c0; }
+:root[data-theme='sombre'] .controle.ecart, :root[data-theme='sombre'] .puce-livre.revision { background: #3d2f12; color: #f3d9a2; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) .controle.ok, :root:not([data-theme='clair']) .puce-livre.valide { background: #1e3a24; color: #b9e4c0; }
+  :root:not([data-theme='clair']) .controle.ecart, :root:not([data-theme='clair']) .puce-livre.revision { background: #3d2f12; color: #f3d9a2; }
+}

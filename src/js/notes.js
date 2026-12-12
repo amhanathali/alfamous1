@@ -55,14 +55,13 @@ export function pastilleContact(n) {
 }
 
 // Menu (11 déc. 2026, décision de l'auteur) : Loupe (Recherche principale, Recherche par sourate) · Tafsir (Lexique, Versets,
-// Mes données, Méthode) · Notes · Biblio (Forum, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) · ? (À propos, Aide,
-// Contact). L'onglet d'un groupe mène à la dernière page ouverte du groupe (sa première page au départ), sauf la loupe, toujours
+// Mes données, Méthode) · Biblio (Notes, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) · ? (À propos, Aide, Forum,
+// Contact) ; Notes et Forum déplacés le 12 déc. 2026. L'onglet d'un groupe mène à la dernière page ouverte du groupe (sa première page au départ), sauf la loupe, toujours
 // à la recherche principale ; un second bandeau (#sous-menu) montre les pages du groupe, un troisième (#sous-menu-2) celles d'Iqraʾ.
 const ICONE_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
 // Onglets de l'en-tête (11 déc. 2026, demande de l'auteur) : de vrais onglets, chacun avec une icône et son nom.
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
 const ICONE_TAFSIR = svg('<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>');
-const ICONE_NOTES = svg('<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8zM14 3v5h5M8.5 13h7M8.5 16.5h5"/>');
 const ICONE_BIBLIO = svg('<path d="M4 4h3.5v16H4zM9.5 4H13v16H9.5zM14.8 5.2l3.4-.9 3.4 15.4-3.4.9z"/>');
 const ICONE_AIDE = svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8M12 17.2v.1"/>');
 const ICONE_METHODE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg>';
@@ -95,12 +94,12 @@ const GROUPES = {
       { href: '#/tafsir/methode', nom: `<span class="sm-icone">${ICONE_METHODE}</span><span class="sm-texte">Méthode</span>`, aide: 'Méthode de Tafsir', re: /^#\/tafsir\/methode$/ },
     ],
   },
-  notes: null, // place de l'onglet Notes (seul) entre Tafsir et Biblio
+  // Notes, première page de Biblio, et Forum dans Aide avant Contact (12 déc. 2026, décision de l'auteur).
   biblio: {
-    titre: 'Biblio', icone: ICONE_BIBLIO, aide: "Biblio : forum, témoignages, articles, livres, audio, vidéo, sites et Iqraʾ",
+    titre: 'Biblio', icone: ICONE_BIBLIO, aide: "Biblio : notes, témoignages, articles, livres, audio, vidéo, sites et Iqraʾ",
     re: /^#\/biblio(\/|$|\?)/, // toutes les ressources, file de validation : groupe ouvert, sans page marquée
     pages: [
-      { href: '#/forum', nom: 'Forum', re: /^#\/(forum|fil)(\/|$|\?)/ },
+      { href: '#/notes', nom: 'Notes', aide: 'Mes notes et brouillons (connecté)', re: /^#\/notes?(\/|$)/ },
       { href: '#/temoignages', nom: 'Témoignages', re: /^#\/temoignages?(\/|$|\?)/ },
       { href: '#/articles', nom: 'Articles', re: { test: (h) => /^#\/articles?(\/|$|\?)/.test(h) || typeBiblioDe(h) === 'article' } },
       typeBiblio('livre', 'Livres'), typeBiblio('audio', 'Audio'), typeBiblio('video', 'Vidéo'), typeBiblio('site', 'Sites'),
@@ -114,10 +113,11 @@ const GROUPES = {
     ],
   },
   aide: {
-    titre: 'Aide', icone: ICONE_AIDE, aide: 'À propos, Aide et Contact',
+    titre: 'Aide', icone: ICONE_AIDE, aide: 'À propos, Aide, Forum et Contact',
     pages: [
       { href: '#/apropos', nom: 'À propos', re: /^#\/apropos$/ },
       { href: '#/aide', nom: 'Aide', re: /^#\/aide$/ },
+      { href: '#/forum', nom: 'Forum', re: /^#\/(forum|fil)(\/|$|\?)/ },
       { href: '#/contact', nom: 'Contact', re: /^#\/contact(\/|$|\?)/ },
     ],
   },
@@ -155,14 +155,11 @@ export function menuNotes() {
   let groupeOuvert = null;
   let pageOuverte = null;
   for (const [cle, g] of groupesVisibles()) {
-    const p = g && pagesDe(g).find((x) => x.re.test(h));
-    if (p) { groupeOuvert = cle; pageOuverte = p; derniere[cle] = p.href; } else if (g?.re?.test(h)) groupeOuvert = cle;
+    const p = pagesDe(g).find((x) => x.re.test(h));
+    if (p) { groupeOuvert = cle; pageOuverte = p; derniere[cle] = p.href; } else if (g.re?.test(h)) groupeOuvert = cle;
   }
   const contenuOnglet = (icone, texte, nb = '') => `<span class="onglet-ic">${icone}</span><span class="onglet-txt">${texte}</span>${nb}`;
   const onglet = (cle) => {
-    if (cle === 'notes') {
-      return `<a href="#/notes" class="onglet${/^#\/notes?(\/|$)/.test(h) ? ' actif' : ''}"${session.utilisateur && session.niveau >= 1 ? ' title="Mes notes et brouillons"' : ' title="Connectez-vous pour utiliser Notes"'}>${contenuOnglet(ICONE_NOTES, 'Notes')}</a>`;
-    }
     const g = GROUPES[cle];
     const nb = cle === 'aide' ? nbHtml() : '';
     const titre = cle === 'aide' && nbContact ? `${g.aide} — ${nbContact} message${nbContact > 1 ? 's' : ''} non lu${nbContact > 1 ? 's' : ''}` : g.aide;

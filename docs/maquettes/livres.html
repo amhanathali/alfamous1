@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Biblio › Livres : livre de travail, import Word / PDF, découpage en chapitres</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/livres.html). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+.maq-bandeau { max-width: 980px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); }
+.maq-vues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.maq-vues button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--texte); }
+.maq-vues button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vue[hidden] { display: none; }
+.maq-page { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+.maq-tel { max-width: 390px; margin: 16px auto; border: 1px solid var(--bordure); border-radius: 18px; overflow: hidden; background: var(--fond); padding: 12px; }
+.maq-notes { max-width: 980px; margin: 24px auto; font-size: 15px; padding: 0 16px; }
+.maq-notes li { margin: 4px 0; }
+.maq-q { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+.maq-q b { display: block; margin-bottom: 4px; }
+.maq-ok { color: #2e7d32; } .maq-non { color: #b26a00; }
+.maq-fen { max-width: 520px; margin: 16px auto; border: 1px solid var(--bordure); border-radius: 14px; background: var(--surface); padding: 18px 20px; box-shadow: var(--ombre); position: relative; }
+.maq-fen h2 { margin-top: 0; }
+.maq-fen label { display: block; font-size: 14px; color: var(--discret); margin: 10px 0; }
+.maq-fen input[type=text], .maq-fen input[type=file] { display: block; width: 100%; margin-top: 4px; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); box-sizing: border-box; }
+.maq-fen .fermer { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 22px; color: var(--discret); }
+.case { display: flex !important; gap: 8px; align-items: flex-start; color: var(--texte) !important; }
+.aide-p { font-size: 13px; color: var(--discret); margin: 4px 0 0; }
+.bas { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.mes-livres { border: 1px solid var(--bordure); border-radius: 12px; padding: 10px 14px; margin: 12px 0; background: var(--surface); }
+.mes-livres h2 { font-size: 17px; margin: 4px 0 8px; display: flex; align-items: center; gap: 8px; }
+.livre-ligne { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--bordure); flex-wrap: wrap; }
+.livre-ligne:first-of-type { border-top: 0; }
+.livre-ligne .t { font-weight: 600; flex: 1; min-width: 160px; }
+.pastille { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--bordure); color: var(--discret); white-space: nowrap; }
+.pastille.brut { background: #f1f1f1; color: #555; } .pastille.rev { background: #fff4e0; color: #8a5a00; border-color: #f0c674; } .pastille.val { background: #e3f2e6; color: #1b5e20; border-color: #9ccc9f; }
+.prive { font-size: 12px; color: var(--discret); }
+.controle { border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+.controle.ok { background: #e8f5e9; color: #1b5e20; } .controle.ecart { background: #fff4e0; color: #7a4f00; }
+.niveaux { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; margin: 8px 0; }
+table.dec { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.dec th, table.dec td { border-bottom: 1px solid var(--bordure); padding: 6px 6px; text-align: start; vertical-align: top; }
+table.dec th { font-size: 12px; color: var(--discret); font-weight: 600; }
+table.dec tr.partie td { background: var(--accent-doux); font-weight: 600; }
+table.dec tr.hors td { color: var(--discret); }
+table.dec .num { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+table.dec .debut { color: var(--discret); font-size: 13px; font-style: italic; }
+.act { display: inline-flex; gap: 2px; }
+.act button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 6px; min-width: 28px; height: 28px; cursor: pointer; color: var(--texte); font-size: 13px; padding: 0 5px; }
+.type { font-size: 12px; padding: 2px 4px; border-radius: 6px; border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); }
+.garde { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px; font-size: 14px; margin: 10px 0; }
+.garde div { border: 1px solid var(--bordure); border-radius: 8px; padding: 6px 10px; }
+.chap-grille { display: grid; grid-template-columns: 240px 1fr; gap: 16px; }
+@media (max-width: 760px) { .chap-grille { grid-template-columns: 1fr; } }
+.sommaire-livre { border: 1px solid var(--bordure); border-radius: 10px; padding: 8px; font-size: 14px; background: var(--surface); align-self: start; }
+.sommaire-livre .p { font-weight: 600; margin: 8px 4px 2px; font-size: 13px; color: var(--discret); }
+.sommaire-livre a { display: flex; justify-content: space-between; gap: 6px; padding: 4px 6px; border-radius: 6px; color: var(--texte); text-decoration: none; }
+.sommaire-livre a.actif { background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.onglets-v { display: flex; gap: 4px; margin: 8px 0; }
+.onglets-v button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 8px 8px 0 0; padding: 5px 12px; cursor: pointer; color: var(--texte); }
+.onglets-v button.actif { border-bottom-color: var(--surface); color: var(--accent); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }
+.ed { border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); }
+.ed-barre { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; border-bottom: 1px solid var(--bordure); padding: 4px 6px; }
+.ed-barre button { border: 0; background: none; color: var(--texte); min-width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 14px; padding: 0 6px; }
+.ed-barre .sep { width: 1px; height: 22px; background: var(--bordure); margin: 0 4px; }
+.ed-zone { padding: 12px 16px; line-height: 1.75; font-size: 16px; }
+.ed-zone p { margin: 0 0 8px; unicode-bidi: plaintext; text-align: start; }
+.ed-zone .dlg { padding-inline-start: 0; }
+.ed-zone .ar { font-family: var(--arabe); font-size: 1.35em; text-align: center; }
+.ed-zone h3 { margin: 14px 0 6px; font-size: 17px; }
+.ed-zone sup { color: var(--accent); }
+.outils-chap { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.ctx { border: 1px dashed var(--bordure); border-radius: 10px; padding: 8px 12px; margin-top: 10px; font-size: 14px; }
+.diff-bloc { border: 1px solid var(--bordure); border-radius: 10px; margin: 10px 0; overflow: hidden; }
+.diff-bloc .tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); font-size: 13px; color: var(--discret); flex-wrap: wrap; }
+.diff-bloc .corps { display: grid; grid-template-columns: 1fr 1fr; }
+@media (max-width: 640px) { .diff-bloc .corps { grid-template-columns: 1fr; } }
+.diff-bloc .corps > div { padding: 8px 12px; line-height: 1.7; }
+.diff-bloc .avant { border-inline-end: 1px solid var(--bordure); }
+del { background: #fde2e1; color: #8a1c1c; text-decoration: line-through; }
+ins { background: #e1f5e4; color: #1b5e20; text-decoration: none; }
+.diff-bloc.accepte { border-color: #9ccc9f; } .diff-bloc.refuse { opacity: .6; }
+</style>
+</head>
+<body>
+<div class="maq-bandeau">
+  <b>Maquette</b> (rien n'est codé) — Biblio › Livres : livre de travail privé, import Word / PDF, découpage en chapitres,
+  travail chapitre par chapitre. Données du découpage : <b>vraie structure de « Comment savoir Dieu (5).docx »</b>
+  (titres, nombres de mots, notes, images) ; le texte du livre n'est pas reproduit ici (pas de manuscrit dans le dépôt) :
+  les extraits sont remplacés par des lignes grises.
+  <div class="maq-vues" id="vues">
+    <button data-v="a" class="actif">1. Mes livres + Nouveau livre</button>
+    <button data-v="b">2. Validation du découpage</button>
+    <button data-v="c">3. Chapitre ouvert</button>
+    <button data-v="d">4. Version révisée : avant / après</button>
+    <button data-v="e">5. iPhone 390 px</button>
+  </div>
+</div>
+
+<!-- ============ 1. Mes livres + formulaire ============ -->
+<section class="vue maq-page" data-vue="a">
+  <div class="titre"><h1>Livres</h1></div>
+  <div class="mes-livres">
+    <h2>📘 Mes livres <span class="prive">— privés : toi seul les vois</span></h2>
+    <div class="livre-ligne">
+      <span class="t">Comment savoir Dieu</span>
+      <span class="pastille">18 chapitres</span>
+      <span class="pastille val">3 validés</span><span class="pastille rev">2 en révision</span><span class="pastille brut">13 bruts</span>
+      <span class="pastille">Lié au Coran</span>
+    </div>
+    <div class="bas" style="justify-content:flex-start"><button class="btn principal">+ Nouveau livre</button></div>
+  </div>
+  <p class="aide-p">Sous « Mes livres » : la liste habituelle des livres publiés de la Biblio (inchangée).</p>
+
+  <div class="maq-fen">
+    <button class="fermer" aria-label="Fermer">×</button>
+    <h2>Nouveau livre</h2>
+    <label>Titre<input type="text" value="Comment savoir Dieu"></label>
+    <label>Fichier (Word .docx ou PDF)<input type="file"></label>
+    <p class="aide-p">Le fichier reste privé (gardé dans ton espace, jamais publié). Word : les titres (Titre 1, Titre 2) servent au
+      découpage et la table des matières sert à le contrôler. PDF : les signets, sinon la taille des titres.</p>
+    <label class="case"><input type="checkbox" checked> <span>Lié au Coran <span class="aide-p" style="display:block">ajoute au Dossier pour IA les règles coraniques
+      (versets jamais retapés, lexique, aucun commentaire traditionnel)</span></span></label>
+    <div class="bas"><button class="btn">Annuler</button><button class="btn principal">Analyser le fichier</button></div>
+  </div>
+</section>
+
+<!-- ============ 2. Validation du découpage ============ -->
+<section class="vue maq-page" data-vue="b" hidden>
+  <div class="titre"><h1>Découpage proposé — Comment savoir Dieu</h1></div>
+  <div class="controle ok">✔ <b>Conforme à la table des matières</b> : les 21 entrées de la table des matières ont un titre correspondant dans le texte
+    (9 Titre 1, 12 Titre 2). Aucun écart. La table des matières n'est pas importée comme contenu.</div>
+  <div class="controle ecart" style="display:none">⚠ Exemple d'écart (autre livre) : « Le libre arbitre » est dans la table des matières mais aucun titre ne lui correspond.</div>
+
+  <div class="niveaux">
+    <b>Le livre a des parties et des chapitres. Un chapitre =</b>
+    <label><input type="radio" name="niv" checked> Titre 2 (12 chapitres, regroupés en 2 parties)</label>
+    <label><input type="radio" name="niv"> Titre 1 (les parties entières : chapitres de 11 000 mots)</label>
+  </div>
+
+  <div class="garde">
+    <div>📝 4 notes de fin <span class="aide-p">rangées avec leur chapitre</span></div>
+    <div>🖼 4 images <span class="aide-p">dont 1 TIFF : gardée pour l'export, non affichable dans le navigateur</span></div>
+    <div><span lang="ar">ع</span> 13 passages en arabe <span class="aide-p">gardés tels quels</span></div>
+    <div>💬 377 répliques (style Dialogue), 79 citations <span class="aide-p">styles gardés</span></div>
+    <div>✳ 1 séparateur « *** »</div>
+  </div>
+
+  <table class="dec">
+    <thead><tr><th>#</th><th>Titre (modifiable)</th><th>Type</th><th class="num">Mots</th><th>Début du texte</th><th>Actions</th></tr></thead>
+    <tbody>
+      <tr class="hors"><td></td><td>Table des matières</td><td><i>non importée</i></td><td class="num">—</td><td class="debut">sert au contrôle</td><td></td></tr>
+      <tr><td>1</td><td>Mots clés</td><td><select class="type"><option>Liminaire</option><option>Chapitre</option><option>Annexe</option></select></td><td class="num">≈ 30</td><td class="debut">▬▬▬▬ ▬▬▬ ▬▬▬▬▬</td><td><span class="act"><button title="Renommer">✎</button><button title="Fusionner avec le suivant">⤓</button><button title="Couper ici">✂</button><button title="Monter">↑</button><button title="Descendre">↓</button></span></td></tr>
+      <tr><td>2</td><td>Résumé</td><td><select class="type"><option>Liminaire</option></select></td><td class="num">≈ 120</td><td class="debut">▬▬▬ ▬▬▬▬▬ ▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>3</td><td>Introduction</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 1 100</td><td class="debut">▬▬▬▬▬ ▬▬ ▬▬▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr class="partie"><td></td><td colspan="5">Partie 1 : Introspection</td></tr>
+      <tr><td>4</td><td>Le laminage des esprits</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 2 350</td><td class="debut">▬▬▬ ▬▬▬▬ ▬▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>5</td><td>Le jeûne intelligent</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 720</td><td class="debut">▬▬▬▬ ▬▬ ▬▬▬▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>6</td><td>Un islaminé presque heureux</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 720</td><td class="debut">▬▬ ▬▬▬▬ ▬▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>7</td><td>Le jugement des justes</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 1 440</td><td class="debut">▬▬▬▬ ▬▬▬ ▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>8</td><td>Il était une fois… une fourmi rouge</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 1 930</td><td class="debut">▬▬▬ ▬▬▬▬▬ ▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>9</td><td>Le libre arbitre</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 2 600</td><td class="debut">▬▬▬▬ ▬▬ ▬▬▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr class="partie"><td></td><td colspan="5">Partie 2 : Prospection</td></tr>
+      <tr><td>10</td><td>La source du pouvoir</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 1 300</td><td class="debut">▬▬▬ ▬▬▬▬ ▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>11</td><td>La puissance de la prière</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 620</td><td class="debut">▬▬▬▬ ▬▬▬ ▬▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>12</td><td>Lis et vois !</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 1 840</td><td class="debut">▬▬ ▬▬▬▬▬ ▬▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>13</td><td>Tu veux voir, tu peux voir</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 3 490</td><td class="debut">▬▬▬▬ ▬▬ ▬▬▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>14</td><td>Tous les chemins mènent à Dieu</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 600</td><td class="debut">▬▬▬ ▬▬▬▬ ▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>15</td><td>L’âme est l’essence de la vie</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 2 120</td><td class="debut">▬▬▬▬ ▬▬▬ ▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr class="partie"><td></td><td colspan="5">Fin du livre</td></tr>
+      <tr><td>16</td><td>Épilogue</td><td><select class="type"><option>Chapitre</option></select></td><td class="num">≈ 820</td><td class="debut">▬▬▬ ▬▬▬▬▬ ▬▬</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>17</td><td>Bibliographie</td><td><select class="type"><option>Annexe</option></select></td><td class="num">≈ 130</td><td class="debut">9 références</td><td><span class="act"><button>✎</button><button>⤓</button><button>✂</button><button>↑</button><button>↓</button></span></td></tr>
+      <tr><td>18</td><td>Notes</td><td><select class="type"><option>Annexe</option></select></td><td class="num">—</td><td class="debut">les 4 notes de fin (i à iv), aussi rangées dans leur chapitre</td><td><span class="act"><button>✎</button></span></td></tr>
+    </tbody>
+  </table>
+  <p class="aide-p">✂ Couper : ouvre le texte du chapitre, tu cliques le paragraphe où commence le nouveau. ⤓ Fusionner : réunit avec le
+    chapitre suivant. Les pages de garde (titre, copyright, ISBN) avant « Mots clés » sont gardées pour l'export, pas comme chapitre.</p>
+  <div class="bas"><button class="btn">Annuler (rien n'est créé)</button><button class="btn principal">Créer les 18 chapitres</button></div>
+</section>
+
+<!-- ============ 3. Chapitre ouvert ============ -->
+<section class="vue maq-page" data-vue="c" hidden>
+  <div class="titre"><h1>Comment savoir Dieu</h1></div>
+  <div class="chap-grille">
+    <nav class="sommaire-livre">
+      <div class="p">Début</div>
+      <a href="#">Mots clés <span class="pastille val">✔</span></a>
+      <a href="#">Résumé <span class="pastille val">✔</span></a>
+      <a href="#">Introduction <span class="pastille val">✔</span></a>
+      <div class="p">Partie 1 : Introspection</div>
+      <a href="#" class="actif">Le laminage des esprits <span class="pastille rev">en révision</span></a>
+      <a href="#">Le jeûne intelligent <span class="pastille rev">en révision</span></a>
+      <a href="#">Un islaminé presque heureux <span class="pastille brut">brut</span></a>
+      <a href="#">… <span></span></a>
+      <div class="p">Partie 2 : Prospection</div>
+      <a href="#">La source du pouvoir <span class="pastille brut">brut</span></a>
+      <a href="#">… <span></span></a>
+      <div class="p">Fin</div>
+      <a href="#">Épilogue <span class="pastille brut">brut</span></a>
+      <div class="bas" style="justify-content:stretch"><button class="btn" style="width:100%">⬇ Exporter le livre (.docx)</button></div>
+    </nav>
+    <div>
+      <h2 style="margin:0">Le laminage des esprits <span class="aide-p">Partie 1 · chapitre 4 sur 18 · ≈ 2 350 mots</span></h2>
+      <div class="outils-chap">
+        <label class="aide-p">Statut <select class="type"><option>Brut</option><option selected>En révision</option><option>Validé</option></select></label>
+        <button class="btn">🤖 Dossier pour IA</button>
+        <button class="btn">⬆ Importer la version révisée</button>
+        <button class="btn">← Chapitre précédent</button><button class="btn">Chapitre suivant →</button>
+      </div>
+      <div class="onglets-v"><button class="actif">Travail</button><button>Origine (intacte, lecture seule)</button><button>Historique</button></div>
+      <div class="ed">
+        <div class="ed-barre"><button>↶</button><button>↷</button><span class="sep"></span><button><b>G</b></button><button><i>I</i></button><button>• Liste</button><button>❝</button><button>— Réplique</button><button>✳</button><span class="sep"></span><button>+ Verset</button><button>@</button><span class="sep"></span><button>📋</button><button>⌨</button><button>💡</button></div>
+        <div class="ed-zone">
+          <p class="dlg">— ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ?</p>
+          <p class="dlg">— ▬▬▬ ▬▬▬▬▬▬ ▬▬▬ ▬▬ ▬▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬▬ ▬▬▬.<sup>i</sup></p>
+          <p class="ar" lang="ar">(ligne arabe du livre, gardée telle quelle)</p>
+          <p>▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬.</p>
+          <p style="text-align:center">***</p>
+          <p class="dlg">— ▬▬▬ ▬▬▬▬▬▬ ▬▬▬ ▬▬ ▬▬▬▬▬▬▬ !</p>
+          <hr><p class="aide-p"><sup>i</sup> Note de fin, rangée avec le chapitre (modifiable).</p>
+        </div>
+      </div>
+      <div class="ctx"><b>Contexte du chapitre</b> (panneau commun, réglage Livre) : versets cités · racines · lexique · sources ·
+        vérification (fait / déduction / hypothèse). <b>Règles du livre</b> (communes à tous les chapitres, éditables dans la fiche du livre) :
+        voix de l'auteur, dialogue Momo / Jinji, arbitrages du lexique…</div>
+      <p class="aide-p">Dossier pour IA du chapitre : texte de travail + contexte + règles du livre (+ règles coraniques si « Lié au Coran ») +
+        titres des chapitres voisins, à coller dans Claude, GPT, Gemini, etc.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. Avant / après ============ -->
+<section class="vue maq-page" data-vue="d" hidden>
+  <div class="titre"><h1>Version révisée — Le laminage des esprits</h1></div>
+  <p>Colle le texte révisé (ou choisis un .docx). Les changements sont montrés <b>passage par passage</b> (paragraphe) ; rien ne change
+    tant que tu n'as pas accepté. <b>7 passages modifiés</b>, 41 identiques (masqués).</p>
+  <div class="bas" style="justify-content:flex-start"><button class="btn">Tout accepter</button><button class="btn">Tout refuser</button><button class="btn">Afficher les passages identiques</button></div>
+
+  <div class="diff-bloc accepte">
+    <div class="tete"><span>Passage 3 sur 48 · <span class="maq-ok">✔ accepté</span></span><span class="act"><button>✔ Accepter</button><button>✗ Refuser</button><button>✎ Retoucher</button></span></div>
+    <div class="corps"><div class="avant">— ▬▬▬ ▬▬▬▬ <del>on a beau essayé</del> ▬▬▬ ▬▬▬▬▬.</div><div>— ▬▬▬ ▬▬▬▬ <ins>on a beau essayer</ins> ▬▬▬ ▬▬▬▬▬.</div></div>
+  </div>
+  <div class="diff-bloc">
+    <div class="tete"><span>Passage 9 sur 48 · à décider</span><span class="act"><button>✔ Accepter</button><button>✗ Refuser</button><button>✎ Retoucher</button></span></div>
+    <div class="corps"><div class="avant">▬▬▬▬ ▬▬ ▬▬▬▬▬ ▬▬ <del>(C 7.179)</del> ▬▬▬ ▬▬▬▬ <del>mécréants</del> ▬▬▬.</div><div>▬▬▬▬ ▬▬ ▬▬▬▬▬ ▬▬ <ins>(7.179)</ins> ▬▬▬ ▬▬▬▬ <ins>ceux qui voilent la vérité</ins> ▬▬▬.</div></div>
+  </div>
+  <div class="diff-bloc refuse">
+    <div class="tete"><span>Passage 14 sur 48 · <span class="maq-non">✗ refusé</span></span><span class="act"><button>✔ Accepter</button><button>✗ Refuser</button><button>✎ Retoucher</button></span></div>
+    <div class="corps"><div class="avant">▬▬▬ ▬▬▬▬▬ ▬▬ ▬▬▬▬.</div><div><del>▬▬▬ ▬▬▬▬▬ ▬▬ ▬▬▬▬.</del> <ins>▬▬▬▬ ▬▬▬ ▬▬▬▬▬ ▬▬ ▬▬▬▬▬▬ ▬▬▬.</ins></div></div>
+  </div>
+  <div class="controle ecart">⚠ <b>Garde-fou</b> : un passage révisé qui change une ligne arabe (verset) est signalé en rouge et refusé par défaut
+    (règle : versets jamais retapés).</div>
+  <div class="bas"><button class="btn">Annuler</button><button class="btn principal">Appliquer (2 acceptés) à la version de travail</button></div>
+</section>
+
+<!-- ============ 5. iPhone ============ -->
+<section class="vue" data-vue="e" hidden>
+  <div class="maq-tel">
+    <div class="controle ok" style="font-size:13px">✔ Conforme à la table des matières (21 entrées).</div>
+    <div style="font-size:14px">
+      <div class="livre-ligne"><span class="t">3. Introduction</span><span class="pastille">≈ 1 100</span><span class="act"><button>⋯</button></span></div>
+      <div class="livre-ligne" style="background:var(--accent-doux);font-weight:600;padding:4px 6px">Partie 1 : Introspection</div>
+      <div class="livre-ligne"><span class="t">4. Le laminage des esprits</span><span class="pastille">≈ 2 350</span><span class="act"><button>⋯</button></span></div>
+      <div class="livre-ligne"><span class="t">5. Le jeûne intelligent</span><span class="pastille">≈ 720</span><span class="act"><button>⋯</button></span></div>
+      <div class="livre-ligne"><span class="t">6. Un islaminé presque heureux</span><span class="pastille">≈ 720</span><span class="act"><button>⋯</button></span></div>
+      <div class="livre-ligne"><span class="t">…</span></div>
+    </div>
+    <p class="aide-p">Sur téléphone : une ligne par chapitre ; « ⋯ » ouvre Renommer, Fusionner, Couper, Monter, Descendre, Type, Début du texte.
+      Le chapitre ouvert : sommaire replié en haut (menu déroulant), éditeur en pleine largeur ; avant / après : l'un sous l'autre.</p>
+    <div class="bas"><button class="btn principal" style="width:100%">Créer les 18 chapitres</button></div>
+  </div>
+</section>
+
+<div class="maq-notes">
+  <h2>Comment ça marche</h2>
+  <ul>
+    <li><b>Où</b> : Biblio › Livres, section « Mes livres » en tête (privée), au-dessus des livres publiés. Un livre de travail n'est
+      jamais publié par ce chantier ; un partage (relecteur) pourra venir plus tard.</li>
+    <li><b>Word</b> : lu dans le navigateur (le .docx est un zip : rien n'est envoyé ailleurs qu'à ton espace privé). Titres par styles
+      (Titre 1 / Heading 1, Titre 2…), table des matières lue pour le contrôle puis écartée. Gardés : notes (de bas de page et de fin),
+      gras, italique, listes, images, « *** », répliques à tirets (style Dialogue), citations, lignes arabes sans aucune retouche.</li>
+    <li><b>PDF</b> : signets d'abord, sinon taille et graisse des titres ; outil de lecture des PDF chargé seulement à ce moment-là
+      (environ 1 Mo). Le découpage d'un PDF est toujours une proposition, et la mise en forme récupérée est plus pauvre qu'avec Word.</li>
+    <li><b>Données</b> : un livre (titre, Lié au Coran, règles du livre, fichier source dans le Storage privé) et ses chapitres ordonnés ;
+      chaque chapitre garde son <b>origine intacte</b> (jamais modifiée) et sa <b>version de travail</b>, avec un statut brut / en révision / validé
+      et l'historique des versions.</li>
+    <li><b>Export .docx</b> : le livre recomposé (versions de travail, dans l'ordre) avec les <b>styles du fichier d'origine</b> repris tels quels
+      (Dialogue, Quote, titres…), pages de garde et table des matières (mise à jour à l'ouverture dans Word).</li>
+  </ul>
+
+  <h2>Questions</h2>
+  <div class="maq-q"><b>1. Découpage de « Comment savoir Dieu »</b> 18 entrées comme ci-dessus : Mots clés et Résumé en <i>liminaires</i>,
+    Introduction + 12 chapitres (Titre 2) + Épilogue en <i>chapitres</i>, Bibliographie et Notes en <i>annexes</i>, parties gardées comme
+    regroupements. D'accord ?</div>
+  <div class="maq-q"><b>2. Qui peut créer un livre de travail ?</b> Proposition : tout membre au courriel vérifié (c'est privé, comme une note).
+    Ou seulement niveau 2 et plus (comme « Transformer en article ») ?</div>
+  <div class="maq-q"><b>3. Ordre des étapes</b> (le chantier est gros). Proposition, chaque étape essayée puis mise en production :
+    <br>Étape 1 — Mes livres, Nouveau livre, import Word, validation du découpage, chapitres (origine + travail + statut), éditeur et Contexte,
+    Dossier pour IA, export .docx.
+    <br>Étape 2 — « Importer la version révisée » avec l'avant / après passage par passage.
+    <br>Étape 3 — import PDF.</div>
+  <div class="maq-q"><b>4. Avant / après</b> Un passage = un paragraphe, mots changés surlignés, Accepter / Refuser / Retoucher ; ligne arabe
+    modifiée refusée par défaut. Ça te convient ?</div>
+</div>
+
+<script>
+document.getElementById('vues').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  document.querySelectorAll('#vues button').forEach((x) => x.classList.toggle('actif', x === b));
+  document.querySelectorAll('.vue').forEach((v) => { v.hidden = v.dataset.vue !== b.dataset.v; });
+});
+</script>
+</body>
+</html>

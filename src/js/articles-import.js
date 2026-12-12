@@ -35,7 +35,7 @@ export function ajouterDirAuto(html) {
 // Word (.docx) → HTML, dans le navigateur, avec mammoth.js (servi par l'application, chargé à la demande).
 // envoyerImage(fichier) envoie chaque image dans Storage et retourne son adresse.
 let mammothPret = null;
-function chargerMammoth() {
+export function chargerMammoth() {
   if (globalThis.mammoth) return Promise.resolve(globalThis.mammoth);
   if (!mammothPret) {
     mammothPret = new Promise((ok, ko) => {

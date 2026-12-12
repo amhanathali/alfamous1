@@ -279,6 +279,12 @@ const CONSIGNES = {
   critiques: ['Hadiths et récits traditionnels peuvent être cités comme objets d\'examen, jamais comme source du sens d\'un mot. Rester pédagogique, sans caricaturer les personnes.'],
   identite: ['Vérifier dates, faits, chiffres et noms officiels ; ne pas appliquer la méthode coranique, sauf si le texte cite le Coran.'],
   reflexions: ['Sources citées ; données scientifiques avérées seulement.'],
+  // Chapitre d'un livre de travail (Biblio › Livres, 12 déc. 2026).
+  livre: [
+    'C\'est un chapitre de mon livre : garde ma voix, mon style et la forme (dialogue, citations) ; rien d\'inventé, rien de retiré sans le dire.',
+    'Garde les balises du chapitre telles quelles : <p class="ws-…"> (styles du livre), <sup data-note="…"> (appels de notes) et la liste finale <ol class="notes-chapitre"> (les notes).',
+    'Ne retouche jamais une ligne arabe : recopie-la à l\'identique.',
+  ],
 };
 
 // Contexte d'une note : ce sur quoi elle porte (verset, racine, entrée du lexique) y entre aussi.
@@ -294,15 +300,19 @@ export function contexteDeNote(contexte, lien) {
 export async function construireDossier(d, article) {
   const x = normaliserContexte(d.contexte);
   const L = [];
-  const coran = d.famille === 'racines' || x.versets.length || x.racines.length || x.lexique.length;
+  const coran = d.famille === 'racines' || x.versets.length || x.racines.length || x.lexique.length || d.livre?.lieCoran;
   L.push(`# Dossier pour IA — « ${d.titre || 'Sans titre'} »`);
-  L.push(d.note ? `Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (onglet Notes).` : `Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (onglet Articles)${article?.id ? `, article ${article.id}${article.slug ? ` (adresse ${article.slug})` : ''}` : ''}.`);
+  if (d.livre) {
+    L.push(`Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (Biblio › Livres) : chapitre du livre « ${d.livre.titre} »${d.livre.partie ? `, ${d.livre.partie}` : ''}.`);
+    if (d.livre.voisins) L.push(`Chapitre précédent : ${d.livre.voisins[0] || '—'} · Chapitre suivant : ${d.livre.voisins[1] || '—'}`);
+  } else L.push(d.note ? `Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (onglet Notes).` : `Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (onglet Articles)${article?.id ? `, article ${article.id}${article.slug ? ` (adresse ${article.slug})` : ''}` : ''}.`);
   if (!d.note) L.push(`Famille : ${FAMILLES[d.famille] || d.famille} · Libellés : ${d.libelles.join(', ') || '—'} · Conversation à ouvrir : « [Blog] … » dans le projet Gestion des projets Amha.`);
   if (d.resume) L.push(`Résumé actuel : ${d.resume}`);
   L.push('', '## Consignes');
-  for (const t of [...(coran ? CONSIGNES.coran : []), ...(CONSIGNES[d.famille] || []), ...CONSIGNES.commun.slice(0, d.note ? -1 : undefined)]) L.push(`- ${t}`);
+  for (const t of [...(coran ? CONSIGNES.coran : []), ...(CONSIGNES[d.famille] || []), ...(d.livre ? CONSIGNES.livre : []), ...CONSIGNES.commun.slice(0, d.note ? -1 : undefined)]) L.push(`- ${t}`);
+  if (d.livre?.regles?.trim()) L.push('', '## Règles du livre (fixées par l\'auteur)', d.livre.regles.trim());
 
-  L.push('', d.note ? '## Note actuelle (HTML)' : '## Brouillon actuel (HTML)', '```html', d.corps || '(vide)', '```');
+  L.push('', d.livre ? '## Chapitre actuel (HTML)' : d.note ? '## Note actuelle (HTML)' : '## Brouillon actuel (HTML)', '```html', d.corps || '(vide)', '```');
 
   if (x.versets.length) {
     L.push('', '## Versets du contexte — copiés de donnees/texte (Alfamous1)');
@@ -371,7 +381,7 @@ export async function construireDossier(d, article) {
       }
     }
   }
-  L.push('', '## Demande', d.note ? 'Relis cette note et propose une version révisée (texte mis en forme, prêt à coller), en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.' : 'Relis le brouillon et propose une version révisée au format HTML du blog, en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.');
+  L.push('', '## Demande', d.livre ? 'Révise ce chapitre en respectant les consignes et les règles du livre. Rends le chapitre ENTIER révisé, en HTML, avec les mêmes balises (un bloc de code), puis, à part, la liste des changements importants avec leur raison et les points à vérifier.' : d.note ? 'Relis cette note et propose une version révisée (texte mis en forme, prêt à coller), en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.' : 'Relis le brouillon et propose une version révisée au format HTML du blog, en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.');
   return L.join('\n');
 }
 
@@ -380,7 +390,7 @@ export async function fenetreDossier(d, article) {
   let texte;
   try { texte = await construireDossier(d, article); } catch (e) { ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }
   ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2>
-    <p class="aide">Texte à coller dans une conversation avec une IA (Claude, GPT, Gemini, etc.). Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.note ? 'Recollez ensuite le texte obtenu dans la note.' : 'Recollez ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
+    <p class="aide">Texte à coller dans une conversation avec une IA (Claude, GPT, Gemini, etc.). Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.livre ? 'Reprends ensuite le chapitre révisé dans l\'éditeur du chapitre (mode HTML).' : d.note ? 'Recollez ensuite le texte obtenu dans la note.' : 'Recollez ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
     <textarea class="dossier" spellcheck="false" aria-label="Dossier pour IA">${echapper(texte)}</textarea>
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn" data-dossier="telecharger">Télécharger (.md)</button><button type="button" class="btn principal" data-dossier="copier">Copier</button></div>`);
@@ -394,7 +404,7 @@ export async function fenetreDossier(d, article) {
   f.querySelector('[data-dossier="telecharger"]').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([zone.value], { type: 'text/markdown;charset=utf-8' }));
-    a.download = `dossier-${article?.slug || article?.id || (d.note ? 'note' : 'article')}.md`;
+    a.download = `dossier-${article?.slug || article?.id || (d.livre ? 'chapitre' : d.note ? 'note' : 'article')}.md`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 }
