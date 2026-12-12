@@ -1,8 +1,9 @@
-// Règles des livres de travail (Biblio › Livres, 12 déc. 2026) : privés, 3 par membre, origine figée. npm run test:regles
+// Règles des livres de travail (Biblio › Livres, 12 déc. 2026) : privés, 3 par membre, origine figée ; remarques ancrées
+// (maquette docs/maquettes/livres-remarques.html). npm run test:regles
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, setLogLevel, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytes, getBytes } from 'firebase/storage';
 
 setLogLevel('silent');
@@ -103,4 +104,54 @@ test('Storage : fichier d\'origine et images, privés', async () => {
   await assertFails(getBytes(ref(st('admin'), 'livres/membre/membre_1/source.docx')));
   await assertSucceeds(uploadBytes(ref(st('membre'), 'livres/membre/membre_1/images/i1.png'), new Uint8Array([1]), { contentType: 'image/png' }));
   await assertFails(uploadBytes(ref(st('membre'), 'livres/membre/membre_1/images/i1.svg'), new Uint8Array([1]), { contentType: 'image/svg+xml' }));
+});
+
+const remarque = (extra = {}) => ({
+  uid: 'membre', numero: 1, ancre: { citation: 'Texte', avant: '', apres: '', bloc: 0 }, texte: 'Trop vague ?', par: 'membre',
+  nom: 'Membre Essai', statut: 'ouverte', reponses: [], resoluLe: null, creeLe: serverTimestamp(), modifieLe: serverTimestamp(), ...extra,
+});
+
+test('remarques : créées, répondues, résolues par l\'auteur seul ; compteurs du chapitre et du livre', async () => {
+  await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
+  await semer('livresTravail/membre_1/chapitres/c001', { ...chapitre(), modifieLe: T0 });
+  const base = 'livresTravail/membre_1/chapitres/c001/remarques';
+  // En une fois, comme l'application : remarque + compteurs.
+  const d = db('membre');
+  const lot = writeBatch(d);
+  lot.set(doc(d, `${base}/r1`), remarque());
+  lot.update(doc(d, 'livresTravail/membre_1/chapitres/c001'), { remarquesOuvertes: 1, remarquesN: 1, modifieLe: serverTimestamp() });
+  lot.update(doc(d, 'livresTravail/membre_1'), { remarquesOuvertes: 1, modifieLe: serverTimestamp() });
+  await assertSucceeds(lot.commit());
+  const r = doc(d, `${base}/r1`);
+  await assertSucceeds(updateDoc(r, { reponses: [{ par: 'claude', nom: 'Claude', via: 'Dossier pour IA', texte: 'Préciser.', quand: Timestamp.now() }], modifieLe: serverTimestamp() }));
+  await assertSucceeds(updateDoc(r, { statut: 'resolue', resoluLe: Timestamp.now(), modifieLe: serverTimestamp() }));
+  await assertSucceeds(getDocs(collection(d, base)));
+  // Ni un autre membre ni un admin.
+  await assertFails(getDoc(doc(db('autre'), `${base}/r1`)));
+  await assertFails(getDoc(doc(db('admin'), `${base}/r1`)));
+  await assertFails(setDoc(doc(db('autre'), `${base}/r2`), remarque({ uid: 'autre' })));
+  await assertFails(updateDoc(doc(db('admin'), `${base}/r1`), { texte: 'x', modifieLe: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(r));
+});
+
+test('remarques : champs contrôlés, numéro et date de création figés', async () => {
+  const base = 'livresTravail/membre_1/chapitres/c001/remarques';
+  const r = doc(db('membre'), `${base}/r1`);
+  await assertFails(setDoc(r, remarque({ texte: '' })));
+  await assertFails(setDoc(r, remarque({ texte: 'x'.repeat(4001) })));
+  await assertFails(setDoc(r, remarque({ ancre: { citation: '', avant: '', apres: '', bloc: 0 } })));
+  await assertFails(setDoc(r, remarque({ ancre: { citation: 'a', avant: 'x'.repeat(41), apres: '', bloc: 0 } })));
+  await assertFails(setDoc(r, remarque({ statut: 'publiee' })));
+  await assertFails(setDoc(r, remarque({ par: 'admin' })));
+  await assertFails(setDoc(r, remarque({ numero: 0 })));
+  await assertFails(setDoc(r, remarque({ public: true })));
+  await assertSucceeds(setDoc(r, remarque({ par: 'word', nom: 'Relecteur', dateOrigine: Date.UTC(2026, 11, 1) })));
+  await assertFails(updateDoc(r, { numero: 2, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { creeLe: T0, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { texte: 'sans date' }));
+  // Compteurs : entiers positifs seulement.
+  await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
+  await semer('livresTravail/membre_1/chapitres/c001', { ...chapitre(), modifieLe: T0 });
+  await assertFails(updateDoc(doc(db('membre'), 'livresTravail/membre_1/chapitres/c001'), { remarquesOuvertes: -1, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('membre'), 'livresTravail/membre_1'), { remarquesOuvertes: 'trois', modifieLe: serverTimestamp() }));
 });

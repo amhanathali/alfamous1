@@ -1,6 +1,30 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : remarques ancrées dans les chapitres (branche `livres/remarques`, 12 déc. 2026)
+- Demande de la boîte de dépôt (12 déc.), maquette validée par l'auteur : `docs/maquettes/livres-remarques.html`. Décisions :
+  colonne en onglets Remarques | Contexte, « Coller les réponses de Claude » dès maintenant, menu Signé, export à deux choix,
+  commentaires Word repris à l'import.
+- **Remarques** (`src/js/livres-remarques.js`) : sélectionner un passage › « 💬 Remarque » (barre de l'éditeur, colonne, petit
+  bouton sur la sélection, Ctrl+Alt+M). Le passage est surligné **par-dessus** le texte (CSS Custom Highlight API) : rien n'est
+  écrit dans le HTML du chapitre. Ordinateur : bulles alignées sur leur passage dans la colonne Remarques ; téléphone :
+  pastille 💬 Rn au-dessus du passage, bulle ouverte sous le passage.
+- **Fil** : réponses signées et datées (Signé : nom du membre / Claude), Résoudre, Rouvrir, Modifier, Supprimer ; filtres
+  Ouvertes / Toutes / Aucune ; numéros R1, R2… fixes par chapitre. Passage disparu : remarque **orpheline**, à rattacher à
+  une nouvelle sélection. Compteurs 💬 dans le sommaire et dans Mes livres ; avertissement avant de valider un chapitre
+  qui a des remarques ouvertes.
+- **Dossier pour IA** : section « Remarques ouvertes » (passage cité, paragraphe, fil) et format de réponse attendu ; case pour
+  les retirer. « **Coller les réponses de Claude** » lit seulement le bloc « Réponses aux remarques » et ajoute chaque réponse
+  au fil (« Claude · via Dossier pour IA »), sans toucher au texte.
+- **Export** : fenêtre à deux choix, **Livre propre** (par défaut, aucun commentaire ; les commentaires du manuscrit d'origine
+  sont retirés) ou **Version de relecture** (remarques en vrais commentaires Word, avec leurs réponses en fil et l'état
+  résolu ; orphelines sur le titre du chapitre). **Import** : les commentaires Word du manuscrit (et leurs réponses)
+  deviennent des remarques, case cochée par défaut dans l'écran de découpage.
+- Données et règles : `livresTravail/{id}/chapitres/{cid}/remarques/{auto}`, compteurs `remarquesOuvertes` (livre, chapitre)
+  et `remarquesN` ; propriétaire seul (`remarqueValide`, firestore.rules). La suppression d'un livre efface ses remarques.
+- Essais : `tests/livres-remarques.test.mjs` (ancrage, Dossier, réponses de Claude, commentaires Word dans les deux sens),
+  `tests/regles/livres.test.mjs` (2 essais de plus), `tests/e2e/livres-remarques.e2e.mjs` (35 vérifications, ordinateur et
+  iPhone) ; `tests/e2e/livres.e2e.mjs` suit la nouvelle fenêtre d'export. Aide : rubrique « Mes livres » complétée.
 ### Ajouté — Biblio › Livres : livre de travail (branche `biblio/livres-import`, 12 déc. 2026)
 - **Mes livres** (en tête de Biblio › Livres) : tout membre au courriel vérifié peut créer jusqu'à 3 livres de travail privés, à
   partir d'un manuscrit Word (.docx, 10 Mo au plus). Maquette validée : `docs/maquettes/livres.html`.

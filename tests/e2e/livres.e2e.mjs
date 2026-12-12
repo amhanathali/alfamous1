@@ -93,6 +93,10 @@ export default async function (n) {
   // 7. Export .docx : fichier téléchargé, relu dans la page (texte revu, page de garde, notes).
   await evaluer(`window.__exports = []; const orig = URL.createObjectURL; URL.createObjectURL = (b) => { window.__exports.push(b); return orig(b); };
     HTMLAnchorElement.prototype.click = function () { window.__nom = this.download; }; document.querySelector('[data-livre="exporter"]').click(); return 1;`);
+  // Fenêtre d'export : « Livre propre » choisi par défaut.
+  await attendre("document.querySelector('#fenetre[open] .form-export')", 8000);
+  verifier('export : Livre propre par défaut', await evaluer("return document.querySelector('#fenetre .form-export').sorte.value;") === 'propre');
+  await evaluer("document.querySelector('#fenetre .form-export').requestSubmit(); return 1;");
   await attendre("window.__nom && window.__exports.some((b) => b.type.includes('wordprocessingml'))", 20000);
   const relu = await evaluer(`const b = window.__exports.find((x) => x.type.includes('wordprocessingml'));
     const { lirePaquet } = await import('./js/livres-docx.js'); const p = await lirePaquet(b);

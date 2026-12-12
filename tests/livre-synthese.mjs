@@ -1,6 +1,7 @@
 // Petit livre Word de synthèse (aucun manuscrit dans le dépôt) : page de titre, table des matières, deux parties,
 // chapitres en Titre 2, répliques (style Dialogue), citation, ligne arabe, séparateur ***, deux notes de fin, épilogue.
-// Utilisé par tests/livres-outils.test.mjs et tests/e2e/livres.e2e.mjs.
+// Utilisé par tests/livres-outils.test.mjs, tests/livres-remarques.test.mjs et tests/e2e/livres.e2e.mjs.
+// { commentaires: true } : un commentaire Word (avec une réponse en fil) sur « le ciel », dans « Voir les signes ».
 import { ecrireZip } from '../src/js/livres-docx.js';
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
@@ -11,7 +12,7 @@ const tdm = (texte, n, page) => `<w:p><w:pPr><w:pStyle w:val="TM${n}"/></w:pPr><
 
 export const TITRES_SYNTHESE = ['Introduction', 'Le premier pas', 'Le second pas', 'Voir les signes', 'Épilogue'];
 
-export function livreSynthese() {
+export function livreSynthese({ commentaires = false } = {}) {
   const corps = [
     p('Un livre d\'essai', 'Titre'), p('Copyright © 2026 Essai'), p(''),
     p('Table des matières', 'Titre1'),
@@ -29,7 +30,9 @@ export function livreSynthese() {
     `<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Gras</w:t></w:r><w:r><w:t xml:space="preserve"> puis </w:t></w:r><w:r><w:rPr><w:i/></w:rPr><w:t>italique</w:t></w:r>${note(2)}</w:p>`,
     p('Partie 2 : Voir', 'Titre1'),
     p('Voir les signes', 'Titre2'),
-    p('Regarde le ciel et la terre.'),
+    commentaires
+      ? '<w:p><w:r><w:t xml:space="preserve">Regarde </w:t></w:r><w:commentRangeStart w:id="0"/><w:commentRangeStart w:id="1"/><w:r><w:t>le ciel</w:t></w:r><w:commentRangeEnd w:id="0"/><w:commentRangeEnd w:id="1"/><w:r><w:commentReference w:id="0"/></w:r><w:r><w:commentReference w:id="1"/></w:r><w:r><w:t xml:space="preserve"> et la terre.</w:t></w:r></w:p>'
+      : p('Regarde le ciel et la terre.'),
     p('Épilogue', 'Titre1'),
     p('Fin du livre.'),
     '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr>',
@@ -44,6 +47,13 @@ export function livreSynthese() {
     ['word/endnotes.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:endnotes ${W}><w:endnote w:type="separator" w:id="-1"><w:p/></w:endnote><w:endnote w:type="continuationSeparator" w:id="0"><w:p/></w:endnote><w:endnote w:id="1">${p('Première note.', 'Notedefin')}</w:endnote><w:endnote w:id="2">${p('Seconde note.', 'Notedefin')}</w:endnote></w:endnotes>`],
     ['word/settings.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${W}></w:settings>`],
   ]);
+  if (commentaires) {
+    const W14 = 'xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"';
+    fichiers.set('word/comments.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments ${W} ${W14}><w:comment w:id="0" w:author="Relecteur" w:date="2026-12-01T10:00:00Z" w:initials="R"><w:p w14:paraId="00000A01"><w:r><w:annotationRef/></w:r><w:r><w:t>Préciser quel ciel.</w:t></w:r></w:p></w:comment><w:comment w:id="1" w:author="Amha Nathali" w:date="2026-12-02T11:00:00Z" w:initials="AN"><w:p w14:paraId="00000A02"><w:r><w:annotationRef/></w:r><w:r><w:t>Le ciel visible.</w:t></w:r></w:p></w:comment></w:comments>`);
+    fichiers.set('word/commentsExtended.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w15:commentsEx xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"><w15:commentEx w15:paraId="00000A01" w15:done="0"/><w15:commentEx w15:paraId="00000A02" w15:paraIdParent="00000A01" w15:done="0"/></w15:commentsEx>');
+    fichiers.set('word/_rels/document.xml.rels', fichiers.get('word/_rels/document.xml.rels').replace('</Relationships>', '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/></Relationships>'));
+    fichiers.set('[Content_Types].xml', fichiers.get('[Content_Types].xml').replace('</Types>', '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/></Types>'));
+  }
   const enc = new TextEncoder();
   return ecrireZip([...fichiers].map(([n, t]) => [n, enc.encode(t)]));
 }

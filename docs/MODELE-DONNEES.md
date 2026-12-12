@@ -466,16 +466,25 @@ Privés : seul le propriétaire lit et écrit (admins compris dans le refus). Ni
 
 ### `livresTravail/{uid}_{1..3}` — le livre
 `uid` (propriétaire), `titre`, `lieCoran` (bool), `regles` (règles du livre pour le Dossier pour IA, 4000 car.), `niveau` (niveau
-de titre du découpage, 1 ou 2), `nbChapitres`, `source` (`chemin`, `nom`, `taille` du .docx d'origine), `creeLe`, `modifieLe`.
+de titre du découpage, 1 ou 2), `nbChapitres`, `source` (`chemin`, `nom`, `taille` du .docx d'origine), `creeLe`, `modifieLe`,
+`remarquesOuvertes` (total du livre, facultatif).
 L'identifiant borne le nombre de livres à 3 par membre.
 
 ### `livresTravail/{id}/chapitres/{c001…c300}`
 `uid`, `ordre`, `titre`, `titreOrigine` (figé), `type` (`liminaire`, `chapitre`, `annexe`),
 `partie`, `origine` (HTML importé, figé), `travail` (HTML révisé, 400 000 car.), `statut` (`brut`, `revision`, `valide`),
-`mots`, `contexte` (comme les notes), `modifieLe`.
+`mots`, `contexte` (comme les notes), `modifieLe`, `remarquesOuvertes` et `remarquesN` (dernier numéro attribué ; facultatifs).
 
 ### `…/chapitres/{cid}/versions/{auto}` — historique
 `travail`, `mots`, `quand`. Créer, lire, supprimer seulement ; l'application en garde 20 par chapitre.
+
+### `…/chapitres/{cid}/remarques/{auto}` — remarques ancrées (bulles)
+Rangées à côté du texte, jamais dans `travail` (maquette `docs/maquettes/livres-remarques.html`). `uid`, `numero` (R1…R999,
+figé, jamais réutilisé), `ancre` { `citation` (1000 car.), `avant`, `apres` (40 car. chacun), `bloc` (paragraphe de premier
+niveau) }, `texte` (4000 car.), `par` (`membre`, `claude`, `word`), `nom`, `statut` (`ouverte`, `resolue`), `reponses`
+[ { `par`, `nom`, `texte`, `quand`, `via`? } ] (100 au plus), `creeLe` (figé), `modifieLe`, `resoluLe`, `dateOrigine`
+(commentaire Word repris : sa date, en ms). Le passage est retrouvé à l'affichage par la citation et son contexte ; introuvable,
+la remarque est « orpheline ».
 
 ### Storage
 `livres/{uid}/{livre}/source.docx` (10 Mo au plus, sert à l'export) et `livres/{uid}/{livre}/images/{fichier}` (5 Mo, png, jpeg,

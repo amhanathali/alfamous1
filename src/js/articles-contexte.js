@@ -381,7 +381,9 @@ export async function construireDossier(d, article) {
       }
     }
   }
-  L.push('', '## Demande', d.livre ? 'Révise ce chapitre en respectant les consignes et les règles du livre. Rends le chapitre ENTIER révisé, en HTML, avec les mêmes balises (un bloc de code), puis, à part, la liste des changements importants avec leur raison et les points à vérifier.' : d.note ? 'Relis cette note et propose une version révisée (texte mis en forme, prêt à coller), en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.' : 'Relis le brouillon et propose une version révisée au format HTML du blog, en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.');
+  // Remarques ouvertes du chapitre (livres-remarques-outils.js) : elles ne font pas partie du texte.
+  if (d.livre?.remarques) L.push('', d.livre.remarques);
+  L.push('', '## Demande', d.livre ? `Révise ce chapitre en respectant les consignes et les règles du livre. Rends le chapitre ENTIER révisé, en HTML, avec les mêmes balises (un bloc de code), puis, à part, la liste des changements importants avec leur raison et les points à vérifier.${d.livre.remarques ? ' Termine par le bloc « Réponses aux remarques ».' : ''}` : d.note ? 'Relis cette note et propose une version révisée (texte mis en forme, prêt à coller), en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.' : 'Relis le brouillon et propose une version révisée au format HTML du blog, en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.');
   return L.join('\n');
 }
 
@@ -391,12 +393,16 @@ export async function fenetreDossier(d, article) {
   try { texte = await construireDossier(d, article); } catch (e) { ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }
   ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2>
     <p class="aide">Texte à coller dans une conversation avec une IA (Claude, GPT, Gemini, etc.). Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.livre ? 'Reprends ensuite le chapitre révisé dans l\'éditeur du chapitre (mode HTML).' : d.note ? 'Recollez ensuite le texte obtenu dans la note.' : 'Recollez ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
+    ${d.livre?.remarques ? `<label class="case-ligne"><input type="checkbox" data-dossier-remarques checked> <span>Inclure les remarques ouvertes (${(d.livre.remarques.match(/^\[R\d+\] Passage/gm) || []).length}) <small>— la réponse de Claude se recolle ensuite dans la colonne Remarques</small></span></label>` : ''}
     <textarea class="dossier" spellcheck="false" aria-label="Dossier pour IA">${echapper(texte)}</textarea>
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn" data-dossier="telecharger">Télécharger (.md)</button><button type="button" class="btn principal" data-dossier="copier">Copier</button></div>`);
   const f = document.querySelector('#fenetre');
   f.classList.add('large');
   const zone = f.querySelector('.dossier');
+  f.querySelector('[data-dossier-remarques]')?.addEventListener('change', async (e) => {
+    zone.value = await construireDossier({ ...d, livre: { ...d.livre, remarques: e.target.checked ? d.livre.remarques : '' } }, article);
+  });
   f.querySelector('[data-dossier="copier"]').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(zone.value); f.querySelector('.form-msg').textContent = 'Copié.'; }
     catch { zone.select(); f.querySelector('.form-msg').textContent = 'Copie refusée par le navigateur : le texte est sélectionné, faites Ctrl+C.'; }
