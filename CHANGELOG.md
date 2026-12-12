@@ -15,6 +15,12 @@
   essais `tests/regles/livres.test.mjs`, `tests/livres-outils.test.mjs`, `tests/e2e/livres.e2e.mjs` (manuscrit synthétique,
   `tests/livre-synthese.mjs` ; aucun manuscrit dans le dépôt).
 - Aide : rubrique « Mes livres » et « écrire un livre » dans « Je veux… ».
+### Modifié — En-tête et menu (même branche, 12 déc. 2026, demande de l'auteur)
+- Sur téléphone, le sous-titre « l'atelier du codex » reste affiché sous le logo (plus petit) au lieu d'être masqué.
+- Boutons Page précédente, Page suivante et Actualiser de l'en-tête plus grands et en gras.
+- Menu à 4 onglets : **Notes** devient la première page de Biblio (l'onglet Notes disparaît) ; le **Forum** passe de Biblio à
+  Aide, juste avant Contact. Carte du menu et rubriques de l'Aide dans le nouvel ordre ; essais `menu`, `aide` et
+  `tests/aide-textes.test.mjs` à jour.
 ### Ajouté — Écouter depuis le champ de recherche (branche `recherche/lecture-audio`, 11 déc. 2026)
 - Recherche principale : quand la saisie désigne un verset (2:255), une suite de versets (2:1-5), une sourate (36) ou une page
   (p 3), un bouton ▶ apparaît dans le champ, à gauche de l'ampoule ; il lance la lecture à partir du premier verset (même

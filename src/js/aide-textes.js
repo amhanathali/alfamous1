@@ -21,9 +21,8 @@ export const CARTE_MENU = [
     { nom: 'Mes données', href: '#/tafsir/donnees' },
     { nom: 'Méthode', href: '#/tafsir/methode' },
   ] },
-  { nom: 'Notes', href: '#/notes' },
   { nom: 'Biblio', href: '#/biblio', enfants: [
-    { nom: 'Forum', href: '#/forum' },
+    { nom: 'Notes', href: '#/notes' },
     { nom: 'Témoignages', href: '#/temoignages' },
     { nom: 'Articles', href: '#/articles' },
     { nom: 'Livres', href: '#/biblio?type=livre' },
@@ -40,6 +39,7 @@ export const CARTE_MENU = [
   { nom: 'Aide', href: '#/apropos', enfants: [
     { nom: 'À propos', href: '#/apropos' },
     { nom: 'Aide', href: '#/aide' },
+    { nom: 'Forum', href: '#/forum' },
     { nom: 'Contact', href: '#/contact' },
   ] },
   { nom: '👤 Moi', href: '#/moi', enfants: [
@@ -262,11 +262,11 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           « Je veux… », la marche à suivre pour chaque besoin (interpréter, proposer, témoigner…) ; et les questions fréquentes.</li>
       </ul>`],
     ] },
-    { id: 'notes', icone: '🗒️', titre: 'Notes', sous: [
+    { id: 'biblio', icone: '📖', titre: 'Biblio', sous: [
       ['Mes Notes', `<ul>
         <li>La page <a href="#/notes">Notes</a> (connecté) garde tes notes <b>privées</b>, liées si tu veux à un verset, une racine,
           une entrée du lexique ou un article.</li>
-        <li>« Publier au forum » fait d'une note un <b>fil</b> du <a href="#/forum">Forum</a> (voir Biblio).</li>
+        <li>« Publier au forum » fait d'une note un <b>fil</b> du <a href="#/forum">Forum</a> (voir Aide).</li>
       </ul>`],
       ['Coller et joindre', `<ul>
         <li><b>Colle tout</b> dans une note : texte mis en forme (gras, listes, titres, liens), tableaux, images (réduites à 1600 px,
@@ -281,12 +281,6 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           à vérifier, recherches. « Enregistrer » le garde avec la note.</li>
         <li><b>Dossier pour IA</b> (Claude, GPT, Gemini, etc.) réunit la note et son contexte en un texte à copier, versets copiés des
           données ; <b>Transformer en article</b> (modérateurs) en fait un brouillon d'article, la note reste intacte.</li>
-      </ul>`],
-    ] },
-    { id: 'biblio', icone: '📖', titre: 'Biblio', sous: [
-      ['Forum', `<ul>
-        <li>Le <a href="#/forum">Forum</a> réunit les notes publiées : chacune est un <b>fil</b> lisible par tous, auquel les membres
-          répondent. Tu peux dépublier ton fil tant qu'il n'a pas de réponse d'un autre membre.</li>
       </ul>`],
       ['Témoignages', `<ul>
         <li>La page <a href="#/temoignages">Témoignages</a> réunit des parcours personnels, lisibles par tous, les plus récents d'abord.</li>
@@ -382,7 +376,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           qui s'ouvre ; la fiche d'un mot a aussi 🔊 🎙 sur le mot et sur chacune de ses syllabes.</li>
       </ul>`],
     ] },
-    { id: 'aide', icone: '❓', titre: 'Aide (À propos, Aide, Contact)', sous: [
+    { id: 'aide', icone: '❓', titre: 'Aide (À propos, Aide, Forum, Contact)', sous: [
       ['À propos', `<ul>
         <li>La page <a href="#/apropos">À propos</a> : le mot maître (chokr et kofr), la mission d'Alfamous, comment y prendre part,
           installer l'application et lire sans réseau, sources et remerciements.</li>
@@ -391,6 +385,10 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Cette page : la <b>carte du menu</b> en tête (chaque nom ouvre sa page), puis une rubrique par entrée du menu, dans son
           ordre. Le sommaire fait défiler sans changer d'adresse. Pour la façon de travailler, vois la
           <a href="#/tafsir/methode">Méthode</a> et ses questions fréquentes.</li>
+      </ul>`],
+      ['Forum', `<ul>
+        <li>Le <a href="#/forum">Forum</a> réunit les notes publiées : chacune est un <b>fil</b> lisible par tous, auquel les membres
+          répondent. Tu peux dépublier ton fil tant qu'il n'a pas de réponse d'un autre membre.</li>
       </ul>`],
       ['Contact', `<ul>
         <li>La page <a href="#/contact">Contact</a> est une boîte de messages propre au projet : on y écrit, on y répond, et

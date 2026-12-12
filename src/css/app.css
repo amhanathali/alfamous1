@@ -66,8 +66,9 @@ input:not([type]), input[type='text'], input[type='search'], textarea, [contente
 .note-riche :is(p, div, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre):not([dir]) { unicode-bidi: plaintext; text-align: start; }
 select { background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 8px; }
 /* Page précédente, suivante, actualiser (src/js/navigation.js) : un seul bloc, pour laisser la place au compte. */
-.nav-hist { display: inline-flex; border: 1px solid var(--bordure); border-radius: 18px; overflow: hidden; flex: none; }
-.nav-hist button { background: none; border: 0; width: 34px; height: 34px; padding: 0; cursor: pointer; font-size: 18px; line-height: 1; color: var(--texte); }
+/* Plus grands et plus visibles (12 déc. 2026, demande de l'auteur). */
+.nav-hist { display: inline-flex; border: 1px solid var(--bordure); border-radius: 20px; overflow: hidden; flex: none; }
+.nav-hist button { background: none; border: 0; width: 42px; height: 40px; padding: 0; cursor: pointer; font-size: 24px; font-weight: 700; line-height: 1; color: var(--texte); }
 .nav-hist button + button { border-left: 1px solid var(--bordure); }
 .nav-hist button:hover:not(:disabled), .nav-hist button:focus-visible { background: var(--accent-doux); color: var(--accent); }
 .nav-hist button:disabled { color: var(--discret); opacity: .45; cursor: default; }
@@ -82,8 +83,18 @@ select { background: var(--surface); border: 1px solid var(--bordure); border-ra
   .entete-actions { gap: 6px; }
   .logo { font-size: 20px; gap: 6px; }
   .logo-image { width: 34px; height: 34px; }
-  .logo-sous { display: none; }
-  .nav-hist button { width: 30px; height: 32px; font-size: 16px; }
+  /* Sous-titre gardé sur téléphone, plus petit (12 déc. 2026, demande de l'auteur). */
+  .logo-sous { font-size: 11px; white-space: nowrap; }
+  .nav-hist button { width: 36px; height: 36px; font-size: 21px; }
+}
+/* Téléphone étroit (iPhone 390 px, 360 px) : tout tient encore sur une ligne, « Se connecter » compris. */
+@media (max-width: 400px) {
+  .entete { padding-left: 10px; padding-right: 10px; }
+  .entete-haut, .entete-actions { gap: 4px; }
+  .logo { font-size: 18px; gap: 4px; }
+  .logo-image { width: 30px; height: 30px; }
+  .logo-sous { font-size: 10px; }
+  .nav-hist button { width: 32px; font-size: 20px; }
 }
 @media print { .nav-hist, .pied-nav { display: none !important; } }
 .bouton-icone { background: none; border: 1px solid var(--bordure); border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: 18px; }

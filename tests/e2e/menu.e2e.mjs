@@ -1,6 +1,7 @@
-// Essai de bout en bout : menu (11 déc. 2026, décision de l'auteur) : Loupe · Tafsir · Notes · Biblio · « ? », second bandeau de
+// Essai de bout en bout : menu (11 déc. 2026, décision de l'auteur) : Loupe · Tafsir · Biblio · « ? » (Notes dans Biblio, Forum
+// dans Aide : 12 déc. 2026), second bandeau de
 // chaque groupe, troisième bandeau pour Iqraʾ ; sur téléphone, rien de caché.
-export const titre = 'Menu à 5 onglets, second bandeau, une seule ligne sur téléphone';
+export const titre = 'Menu à 4 onglets, second bandeau, une seule ligne sur téléphone';
 
 export default async function (n) {
   const { cmd, evaluer, attendre, capture, pause, verifier, aller, clic } = n;
@@ -14,7 +15,7 @@ export default async function (n) {
   await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
   await pause(300);
   const onglets = await evaluer("return [...document.querySelectorAll('#menu a')].map((a) => a.querySelector('.onglet-txt').textContent.trim()).join(' | ');");
-  verifier('menu : Recherche · Tafsir · Notes · Biblio · Aide, chacun avec son icône', onglets === 'Recherche | Tafsir | Notes | Biblio | Aide' && await evaluer("return [...document.querySelectorAll('#menu a')].every((a) => a.querySelector('.onglet-ic svg'));"), onglets);
+  verifier('menu : Recherche · Tafsir · Biblio · Aide, chacun avec son icône', onglets === 'Recherche | Tafsir | Biblio | Aide' && await evaluer("return [...document.querySelectorAll('#menu a')].every((a) => a.querySelector('.onglet-ic svg'));"), onglets);
   verifier('loupe : Recherche principale et Recherche par sourate', (await sous()) === '*Recherche principale | Recherche par sourate', await sous());
   let e = JSON.parse(await etat());
   verifier('420 px : tout le menu visible, sans flèches', !e.d && !e.g && e.w <= e.cw + 2
@@ -29,8 +30,8 @@ export default async function (n) {
   // Biblio et ses pages ; Iqraʾ a son propre bandeau.
   const sous2 = async () => (await evaluer("const s = document.querySelector('#sous-menu-2'); return s.hidden ? '' : [...s.querySelectorAll('a')].map((a) => (a.classList.contains('actif') ? '*' : '') + a.textContent.trim()).join(' | ');"));
   await clic('#menu a[data-groupe="biblio"]');
-  await attendre("location.hash === '#/forum'", 10000);
-  verifier('Biblio : huit pages', (await sous()) === '*Forum | Témoignages | Articles | Livres | Audio | Vidéo | Sites | 🎓 Iqraʾ', await sous());
+  await attendre("location.hash === '#/notes'", 10000);
+  verifier('Biblio : huit pages, Notes en tête', (await sous()) === '*Notes | Témoignages | Articles | Livres | Audio | Vidéo | Sites | 🎓 Iqraʾ', await sous());
   await clic('#sous-menu a[href="#/biblio?type=audio"]');
   await attendre("document.querySelector('#contenu h1')?.textContent === 'Audio' && document.querySelector('.filtre-biblio')", 15000);
   verifier('Audio : ressources audio seulement', (await sous()).includes('*Audio') && (await sous2()) === '', await sous());
@@ -92,7 +93,12 @@ export default async function (n) {
   await attendre("document.querySelector('#menu a.actif[data-groupe=\"aide\"]')", 10000);
   await pause(700);
   verifier('#/apropos : « ? » actif et visible', await actifVisible(), await etat());
-  verifier('#/apropos : second bandeau À propos · Aide · Contact', (await sous()) === '*À propos | Aide | Contact', await sous());
+  verifier('#/apropos : second bandeau À propos · Aide · Forum · Contact', (await sous()) === '*À propos | Aide | Forum | Contact', await sous());
+  await clic('#sous-menu a[href="#/forum"]');
+  await attendre("location.hash === '#/forum' && document.querySelector('#contenu h1')?.textContent.startsWith('Forum')", 15000);
+  verifier('Forum : dans Aide, avant Contact', (await sous()) === 'À propos | Aide | *Forum | Contact'
+    && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'aide';"), await sous());
+  await aller('#/apropos');
   await capture('menu3-apropos');
 
   // iPhone (390 px) : le menu tient-il sans défiler ? (sinon flèches ‹ › : acceptable, mais on le note)
