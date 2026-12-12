@@ -1,6 +1,20 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Biblio › Livres : livre de travail (branche `biblio/livres-import`, 12 déc. 2026)
+- **Mes livres** (en tête de Biblio › Livres) : tout membre au courriel vérifié peut créer jusqu'à 3 livres de travail privés, à
+  partir d'un manuscrit Word (.docx, 10 Mo au plus). Maquette validée : `docs/maquettes/livres.html`.
+- **Import et découpage** (`src/js/livres-outils.js`) : mammoth avec les styles du document gardés (`p.ws-<style>`), découpage
+  au niveau de titre choisi, contrôle contre la table des matières, notes déplacées dans leur chapitre, images reprises ;
+  validation avant création (renommer, type, fusionner, couper, déplacer, retirer).
+- **Chapitre** : origine figée, travail enregistré toutes les 30 s, statut (Brut, En révision, Validé), historique de 20 versions,
+  Contexte, Dossier pour IA propre aux livres (voix de l'auteur, styles, notes et lignes arabes à garder).
+- **Export .docx** (`src/js/livres-docx.js`) : repart du paquet Word d'origine (styles, page de titre, table des matières), reprend
+  tel quel chaque paragraphe inchangé et réécrit les autres avec leur style.
+- Règles Firestore (`livresTravail/{uid_1..3}`, chapitres, versions) et Storage (`livres/{uid}/{livre}/`) : propriétaire seul ;
+  essais `tests/regles/livres.test.mjs`, `tests/livres-outils.test.mjs`, `tests/e2e/livres.e2e.mjs` (manuscrit synthétique,
+  `tests/livre-synthese.mjs` ; aucun manuscrit dans le dépôt).
+- Aide : rubrique « Mes livres » et « écrire un livre » dans « Je veux… ».
 ### Ajouté — Écouter depuis le champ de recherche (branche `recherche/lecture-audio`, 11 déc. 2026)
 - Recherche principale : quand la saisie désigne un verset (2:255), une suite de versets (2:1-5), une sourate (36) ou une page
   (p 3), un bouton ▶ apparaît dans le champ, à gauche de l'ampoule ; il lance la lecture à partir du premier verset (même

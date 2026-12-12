@@ -49,6 +49,8 @@ export async function routeBiblio(contenu) {
     await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', creee });
     return true;
   }
+  // Livres de travail privés (livres.js, 12 déc. 2026) : #/biblio/livre/nouveau, #/biblio/livre/<id>[/<chapitre>].
+  if (chemin.startsWith('#/biblio/livre/')) return (await import('./livres.js')).routeLivres(contenu);
   if (chemin === '#/biblio/valider') { document.title = 'Biblio à valider — Alfamous'; await vueValider(contenu); return true; }
   let m = chemin.match(/^#\/biblio\/([\w-]+)\/modifier$/);
   if (m) { document.title = 'Modifier une ressource — Alfamous'; await vueEditeur(contenu, m[1]); return true; }
@@ -148,6 +150,7 @@ async function vueListe(contenu) {
   contenu.innerHTML = `<div class="titre"><h1>${noms?.page ?? 'Biblio'}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous créez ou proposez reste <b>privé</b> tant que ce n'est pas rendu public ; la proposition d'un membre est d'abord validée par un modérateur.`)}<span class="resume"></span></div>
     ${attente ? `<p class="bib-attente">Modération : <b>${pluriel(attente, 'proposition')}</b> en attente — <a href="#/biblio/valider">voir la file</a></p>`
       : session.niveau >= 2 ? '<p class="aide"><a href="#/biblio/valider">File de validation</a> (aucune proposition en attente).</p>' : ''}
+    ${filtreType === 'livre' ? '<div class="mes-livres-zone"></div>' : ''}
     <div class="barre-outils">
       ${noms ? '' : `<div class="filtres">${types.map(([k, l]) => `<button type="button" data-type="${k}" class="${filtreType === k ? 'actif' : ''}">${l}</button>`).join('')}</div>`}
       ${membre ? `<div class="filtres">${[['tous', 'Tous'], ['publics', 'Publics'], ['prives', 'Privés']].map(([k, l]) => `<button type="button" data-visible="${k}">${l}</button>`).join('')}</div>` : ''}
@@ -169,6 +172,8 @@ async function vueListe(contenu) {
   contenu.querySelector('.choix-langue').addEventListener('change', (e) => { filtreLangue = e.target.value; dessinerListe(); });
   contenu.querySelector('.filtre-biblio').addEventListener('input', (e) => { filtreTexte = e.target.value; dessinerListe(); });
   dessinerListe();
+  const zoneLivres = contenu.querySelector('.mes-livres-zone');
+  if (zoneLivres) import('./livres.js').then((m) => m.sectionMesLivres(zoneLivres)).catch((e) => { zoneLivres.innerHTML = erreurHtml(e); });
 }
 
 // ---------- Fiche ----------

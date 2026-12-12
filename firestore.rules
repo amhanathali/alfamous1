@@ -69,6 +69,63 @@ service cloud.firestore {
       allow create, update: if request.auth != null && uid == moi() && niveau() >= 1 && recitationValide(request.resource.data);
     }
 
+    // ---------- Livres de travail (Biblio › Livres, maquette docs/maquettes/livres.html, 12 déc. 2026) ----------
+    // livresTravail/{id} { uid, titre, lieCoran, regles, niveau (1 | 2), nbChapitres, source { chemin, nom, taille },
+    //   creeLe, modifieLe } : PRIVÉ, lu et écrit par son auteur seul (admins compris : personne d'autre).
+    // id = <uid>_<1..3> : 3 livres au plus par membre (le titulaire se lit dans l'identifiant, même avant création).
+    // chapitres/{cid} { uid, ordre, titre, titreOrigine, type, partie, origine, travail, statut, mots, contexte, modifieLe } :
+    //   « origine » (texte importé) et « titreOrigine » ne changent jamais après la création.
+    // chapitres/{cid}/versions/{vid} { travail, mots, quand } : historique, ni modifiable ni lisible par un autre.
+    function monLivre(id) { return request.auth != null && niveau() >= 1 && id.matches('^' + moi() + '_[1-3]$'); }
+    function livreValide(d) {
+      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe'])
+        && d.uid == moi()
+        && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
+        && d.lieCoran is bool
+        && d.regles is string && d.regles.size() <= 4000
+        && d.niveau in [1, 2]
+        && d.nbChapitres is int && d.nbChapitres >= 0 && d.nbChapitres <= 300
+        && (d.source == null || (d.source is map && d.source.keys().hasOnly(['chemin', 'nom', 'taille'])
+            && d.source.chemin is string && d.source.chemin.size() <= 300 && d.source.nom is string && d.source.nom.size() <= 300
+            && d.source.taille is int))
+        && d.modifieLe == request.time;
+    }
+    function chapitreValide(d) {
+      return d.keys().hasOnly(['uid', 'ordre', 'titre', 'titreOrigine', 'type', 'partie', 'origine', 'travail', 'statut', 'mots', 'contexte', 'modifieLe'])
+        && d.uid == moi()
+        && d.ordre is int && d.ordre >= 0 && d.ordre < 300
+        && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
+        && d.titreOrigine is string && d.titreOrigine.size() <= 200
+        && d.type in ['liminaire', 'chapitre', 'annexe']
+        && (d.partie == null || (d.partie is string && d.partie.size() <= 200))
+        && d.origine is string && d.origine.size() <= 400000
+        && d.travail is string && d.travail.size() <= 400000
+        && d.statut in ['brut', 'revision', 'valide']
+        && d.mots is int && d.mots >= 0
+        && (!('contexte' in d) || d.contexte is map)
+        && d.modifieLe == request.time;
+    }
+    match /livresTravail/{id} {
+      allow read, delete: if monLivre(id);
+      allow create: if monLivre(id) && livreValide(request.resource.data) && request.resource.data.creeLe == request.time;
+      allow update: if monLivre(id) && livreValide(request.resource.data) && request.resource.data.creeLe == resource.data.creeLe;
+      match /chapitres/{cid} {
+        allow read, delete: if monLivre(id);
+        allow create: if monLivre(id) && cid.matches('^c[0-9]{3}$') && chapitreValide(request.resource.data);
+        allow update: if monLivre(id) && chapitreValide(request.resource.data)
+          && request.resource.data.origine == resource.data.origine
+          && request.resource.data.titreOrigine == resource.data.titreOrigine;
+        match /versions/{vid} {
+          allow read, delete: if monLivre(id);
+          allow create: if monLivre(id)
+            && request.resource.data.keys().hasOnly(['travail', 'mots', 'quand'])
+            && request.resource.data.travail is string && request.resource.data.travail.size() <= 400000
+            && request.resource.data.mots is int
+            && request.resource.data.quand == request.time;
+        }
+      }
+    }
+
     // ---------- Notifications (maquette docs/maquettes/notifications.html, 8 déc. 2026) ----------
     // notifications/{uid}/recues/{id} : écrites seulement par les Cloud Functions (functions/notifs.js) ; le membre
     // les lit, les marque comme lues (champ « lu » seulement) et les efface. appareils/{id} : abonnements Web Push de

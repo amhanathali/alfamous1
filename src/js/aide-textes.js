@@ -98,9 +98,9 @@ export const JE_VEUX = [
   ['proposer un livre, un audio, une vidéo, un site', `<a href="#/biblio">Biblio</a> › Proposer un lien : résumé d'au moins
     300 caractères, accès gratuit et légal. Un modérateur publie. Ajouter un fichier (livre, audio, vidéo) est réservé aux
     modérateurs.`],
-  ['écrire un livre', `Pas encore de parcours pour un livre dans l'application. En attendant : une <a href="#/notes">note</a> par
-    chapitre, chacune avec son Contexte. Une fois le livre publié (accès gratuit et légal), propose-le dans
-    <a href="#/biblio?type=livre">Biblio › Livres</a>.`],
+  ['écrire un livre', `<a href="#/biblio?type=livre">Biblio › Livres</a> › Mes livres › Nouveau livre (courriel vérifié) : importe
+    ton manuscrit Word (.docx), vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
+    et exporte le livre en .docx. Une fois publié (accès gratuit et légal), propose-le dans la même page.`],
   ['commenter un article', `Ouvre l'<a href="#/articles">article</a> › Commentaires › écris.`],
   ['témoigner', `<a href="#/temoignages">Biblio › Témoignages</a> › + Témoigner, signé ou « Masquer mon nom ». Tu peux le retirer.`],
   ['enregistrer ma voix', `<a href="#/voix">Biblio › Iqraʾ › Ma voix</a> : 10 secondes, public, signé.`],
@@ -302,6 +302,18 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           famille et libellé ; « Articles plus anciens » complète la liste. Les membres connectés commentent un article.</li>
         <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
         <li>« Proposer un lien » (membres) : un article d'un autre site, privé lui aussi jusqu'à sa publication par un modérateur.</li>
+      </ul>`],
+      ['Mes livres (livre de travail)', `<ul>
+        <li>En tête de <a href="#/biblio?type=livre">Biblio › Livres</a>, <b>Mes livres</b> : tes livres en cours, privés (toi seul).
+          Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus.</li>
+        <li><b>Nouveau livre</b> : choisis ton .docx. L'application le découpe selon tes titres et le compare à ta table des matières.
+          Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe), fusionner (⤓), couper (✂),
+          déplacer (↑ ↓) ou retirer (✕) une entrée. Les notes suivent leur chapitre ; les images et les styles sont gardés.</li>
+        <li>Chaque chapitre a son <b>origine</b> (le texte importé, jamais modifié), son <b>travail</b> (ce que tu révises,
+          enregistré toutes les 30 s) et un <b>statut</b> : Brut, En révision, Validé. Historique : 20 versions par chapitre.</li>
+        <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
+          Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
+          d'origine (à mettre à jour dans Word).</li>
       </ul>`],
       ['Livres, Audio, Vidéo, Sites', `<ul>
         <li>Les pages <a href="#/biblio?type=livre">Livres</a>, <a href="#/biblio?type=audio">Audio</a>,
