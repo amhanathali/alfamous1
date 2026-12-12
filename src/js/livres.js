@@ -2,8 +2,9 @@
 //   section « Mes livres » en tête de #/biblio?type=livre ; fenêtre « Nouveau livre » (titre, .docx, Lié au Coran)
 //   #/biblio/livre/nouveau          validation du découpage proposé (rien n'est créé avant « Créer les chapitres »)
 //   #/biblio/livre/<id>[/<cid>]     livre ouvert : sommaire, chapitre (Travail / Origine / Historique), Contexte,
-//                                   Dossier pour IA, export .docx, règles du livre, suppression
-// Données : livresTravail/{<uid>_<1..3>} + chapitres/{cNNN} (+ versions/) ; fichiers : Storage livres/{uid}/{id}/.
+//                                   Dossier pour IA, export .docx, règles du livre, suppression ; remarques ancrées
+//                                   (livres-remarques.js, maquette docs/maquettes/livres-remarques.html)
+// Données : livresTravail/{<uid>_<1..3>} + chapitres/{cNNN} (+ versions/, remarques/) ; fichiers : Storage livres/{uid}/{id}/.
 // Fonctions pures : livres-outils.js (découpage), livres-docx.js (export) ; règles : firestore.rules, storage.rules.
 import { avis } from './avis.js';
 import { firebase, avecDelai, stockage } from './firebase.js';
@@ -18,6 +19,8 @@ import {
   controleTdm, fusionnerAvecSuivant, couperAvant, deplacer, compterMots, texteDuChapitre, emplacementLibre, idChapitre, classeStyle,
 } from './livres-outils.js';
 import { lirePaquet, exporterLivre } from './livres-docx.js';
+import { equiperRemarques } from './livres-remarques.js';
+import { commentairesDuDocx, remarquesDepuisWord, textesDesBlocs, ouvertes as nbOuvertes } from './livres-remarques-outils.js';
 
 const pluriel = (n, mot, pl = `${mot}s`) => `${n.toLocaleString('fr-CA')} ${n > 1 ? pl : mot}`;
 const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e))}</p>`;
@@ -61,6 +64,7 @@ export async function sectionMesLivres(zone) {
   zone.innerHTML = `<div class="mes-livres"><h2>📘 Mes livres <span class="prive">— privés : toi seul les vois</span></h2>
     ${livres.map((l) => `<a class="livre-ligne" href="#/biblio/livre/${l.id}"><span class="t">${echapper(l.titre)}</span>
       <span class="puce-livre">${pluriel(l.nbChapitres || 0, 'chapitre')}</span>${l.lieCoran ? '<span class="puce-livre">Lié au Coran</span>' : ''}
+      ${l.remarquesOuvertes ? `<span class="compte-remarques" title="Remarques ouvertes">💬 ${pluriel(l.remarquesOuvertes, 'remarque ouverte', 'remarques ouvertes')}</span>` : ''}
       <span class="prive">modifié le ${dateCourte(l.modifieLe)}</span></a>`).join('') || '<p class="aide">Aucun livre pour l\'instant. Importe un manuscrit Word : il est découpé en chapitres, que tu travailles un par un (avec ou sans IA), puis tu ré-exportes le livre en Word.</p>'}
     <div class="bas-livres"><button class="btn principal" type="button" data-livre="nouveau" ${plein ? 'disabled' : ''}>+ Nouveau livre</button>
       ${plein ? `<span class="aide">${LIMITES_LIVRES.livres} livres au plus : supprime-en un pour en importer un autre.</span>` : ''}</div></div>`;
@@ -132,7 +136,11 @@ async function analyserFichier(fichier, { titre, lieCoran }) {
   });
   const a = analyserHtml(document, r.value);
   const niveau = niveauPropose(a);
-  return { titre, lieCoran, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images };
+  // Commentaires Word du manuscrit : proposés comme remarques (case de l'écran de validation, cochée par défaut).
+  const txt = (k) => (paquet.has(k) ? new TextDecoder().decode(paquet.get(k)) : '');
+  let commentaires = [];
+  try { commentaires = commentairesDuDocx(txt('word/document.xml'), txt('word/comments.xml'), txt('word/commentsExtended.xml')); } catch (e) { console.warn('commentaires Word illisibles', e); }
+  return { titre, lieCoran, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images, commentaires, reprendreCommentaires: true };
 }
 
 // ---------- Validation du découpage ----------
@@ -182,6 +190,8 @@ function vueValidation(page) {
         ${Object.entries(parStyle).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c, n]) => `<div>¶ ${n.toLocaleString('fr-CA')} × ${echapper(nomStyle.get(c) || c.slice(3))} <small>style gardé</small></div>`).join('')}
         ${etoiles ? `<div>✳ ${pluriel(etoiles, 'séparateur')} « *** »</div>` : ''}
       </div>
+      ${a.commentaires.length ? `<label class="case-ligne"><input type="checkbox" data-dec-commentaires${a.reprendreCommentaires ? ' checked' : ''}> <span>Reprendre les ${pluriel(a.commentaires.length, 'commentaire Word', 'commentaires Word')} comme remarques
+        <small>(bulles à côté du texte, avec leurs auteurs et leurs réponses ; jamais dans le texte)</small></span></label>` : ''}
       <div class="dec-liste">${lignes}</div>
       <p class="aide">⤓ réunit avec le chapitre suivant · ✂ coupe en deux (tu choisis le paragraphe) · ↑ ↓ déplacent · ✕ n'importe pas l'entrée. Les pages de garde (titre, copyright, ISBN) restent dans le fichier d'origine et reviennent à l'export Word.</p>
       <p class="form-msg" role="alert"></p>
@@ -192,6 +202,7 @@ function vueValidation(page) {
   contenu.addEventListener('change', (e) => {
     const l = e.target.closest('.dec-ligne');
     if (l && e.target.matches('.dec-type')) a.unites[Number(l.dataset.i)].type = e.target.value;
+    if (e.target.matches('[data-dec-commentaires]')) a.reprendreCommentaires = e.target.checked;
     if (e.target.name === 'niv') { a.niveau = Number(e.target.value); a.unites = proposerDecoupage(document, a.analyseHtml, a.niveau); dessiner(); }
   });
   contenu.addEventListener('click', async (e) => {
@@ -271,10 +282,30 @@ async function creer(contenu, bouton) {
       uid: uid(), titre: a.titre.slice(0, LIMITES_LIVRES.titre), lieCoran: a.lieCoran, regles: '', niveau: a.niveau, nbChapitres: chapitres.length,
       source: { chemin: `${dossier}/source.docx`, nom: a.fichier.name.slice(0, 300), taille: a.fichier.size }, creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(),
     }), 20000);
+    // Commentaires Word repris comme remarques : rangés dans le chapitre où leur passage se trouve.
+    const parChapitre = a.reprendreCommentaires && a.commentaires.length ? remarquesDepuisWord(a.commentaires, chapitres.map((c) => textesDesBlocs(document, c.travail))) : new Map();
+    let total = 0;
+    for (const [i, liste] of parChapitre) { chapitres[i].remarquesN = liste.length; chapitres[i].remarquesOuvertes = nbOuvertes(liste); total += chapitres[i].remarquesOuvertes; }
+    if (total) await avecDelai(F.updateDoc(F.doc(db, `livresTravail/${id}`), { remarquesOuvertes: total, modifieLe: F.serverTimestamp() }), 20000);
     for (let i = 0; i < chapitres.length; i += 10) {
       const lot = F.writeBatch(db);
       chapitres.slice(i, i + 10).forEach((c, k) => lot.set(F.doc(db, `livresTravail/${id}/chapitres/${idChapitre(i + k + 1)}`), c));
       await avecDelai(lot.commit(), 30000);
+    }
+    if (parChapitre.size) {
+      dire('Commentaires Word repris comme remarques…');
+      const ecrites = [...parChapitre].flatMap(([i, liste]) => liste.map((r) => [i, r]));
+      for (let k = 0; k < ecrites.length; k += 50) {
+        const lot = F.writeBatch(db);
+        for (const [i, r] of ecrites.slice(k, k + 50)) {
+          lot.set(F.doc(F.collection(db, `livresTravail/${id}/chapitres/${idChapitre(i + 1)}/remarques`)), {
+            uid: uid(), numero: r.numero, ancre: r.ancre, texte: r.texte, par: r.par, nom: r.nom.slice(0, 100), statut: r.statut,
+            reponses: r.reponses.map((x) => ({ ...x, nom: x.nom.slice(0, 100), quand: x.quand ? F.Timestamp.fromMillis(x.quand) : null })),
+            dateOrigine: r.quand || null, resoluLe: null, creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(),
+          });
+        }
+        await avecDelai(lot.commit(), 30000);
+      }
     }
     liberer();
     avis(`Livre créé : ${chapitres.length} chapitres.`);
@@ -307,7 +338,7 @@ async function vueLivre(contenu, id, cid) {
   const sommaire = chapitres.map((x) => {
     const ent = x.partie !== partie && x.partie ? `<li class="p">${echapper(x.partie)}</li>` : (partie && !x.partie && partie !== '__' ? '<li class="p">—</li>' : '');
     partie = x.partie;
-    return `${ent}<li><a href="#/biblio/livre/${id}/${x.id}" class="${x.id === c?.id ? 'actif' : ''}"><span>${echapper(x.titre)}</span><span class="puce-livre ${x.statut}">${STATUTS_CHAPITRE[x.statut]}</span></a></li>`;
+    return `${ent}<li><a href="#/biblio/livre/${id}/${x.id}" class="${x.id === c?.id ? 'actif' : ''}"><span>${echapper(x.titre)}</span><span class="compte-remarques" title="Remarques ouvertes"${x.remarquesOuvertes ? '' : ' hidden'}>💬 ${x.remarquesOuvertes || 0}</span><span class="puce-livre ${x.statut}">${STATUTS_CHAPITRE[x.statut]}</span></a></li>`;
   }).join('');
   contenu.innerHTML = `<div class="titre"><h1>${echapper(livre.titre)}</h1><span class="resume">${pluriel(chapitres.length, 'chapitre')} · ${statuts.valide} validé${statuts.valide > 1 ? 's' : ''} · ${statuts.revision} en révision · ${statuts.brut} brut${statuts.brut > 1 ? 's' : ''}</span></div>
     <div class="barre-outils livre-outils">
@@ -318,7 +349,7 @@ async function vueLivre(contenu, id, cid) {
     </div>
     <details class="sommaire-livre"${c ? '' : ' open'}><summary>Sommaire</summary><ol>${sommaire}</ol></details>
     <div class="chapitre-zone"></div>`;
-  contenu.querySelector('[data-livre="exporter"]').addEventListener('click', (e) => exporter(livre, e.target));
+  contenu.querySelector('[data-livre="exporter"]').addEventListener('click', (e) => fenetreExporter(livre, e.target));
   contenu.querySelector('[data-livre="regles"]').addEventListener('click', () => fenetreRegles(livre));
   contenu.querySelector('[data-livre="supprimer"]').addEventListener('click', () => fenetreSupprimer(livre, chapitres));
   if (c) await vueChapitre(contenu.querySelector('.chapitre-zone'), livre, chapitres, i);
@@ -358,7 +389,11 @@ async function vueChapitre(zone, livre, chapitres, i) {
       <div class="pan-chap" data-pan="origine" hidden><p class="aide">Texte importé, intact : il ne change jamais (lecture seule).</p><div class="corps-art corps-livre origine-chap">${assainir(c.origine)}</div></div>
       <div class="pan-chap" data-pan="historique" hidden><p class="aide">Chargement…</p></div>
     </form>
-    <aside class="contexte" aria-label="Contexte"></aside>
+    <div class="colonne-chap">
+      <div class="onglets-col" role="tablist"><button type="button" role="tab" data-col="remarques" aria-selected="true">💬 Remarques <span class="compte-r" hidden></span></button><button type="button" role="tab" data-col="contexte" aria-selected="false">Contexte</button></div>
+      <div class="pan-remarques" data-col-pan="remarques"><p class="aide">Chargement des remarques…</p></div>
+      <aside class="contexte" data-col-pan="contexte" aria-label="Contexte" hidden></aside>
+    </div>
   </div>`;
   const form = zone.querySelector('.editeur-chapitre');
   const msg = form.querySelector('.form-msg');
@@ -398,6 +433,17 @@ async function vueChapitre(zone, livre, chapitres, i) {
     blocVerset: async (ref) => (await import('./articles.js')).blocVerset(ref),
     sauver: () => { contexteChange = true; programmer(); },
   });
+
+  // Remarques ancrées (bulles), à côté du texte : jamais dans « travail ».
+  let rem = null;
+  equiperRemarques({
+    atelier: zone.querySelector('.atelier'), form, ed, zone: form.querySelector('.zone-ed[contenteditable]'), colonne: zone.querySelector('.colonne-chap'),
+    livre, c, chapitres,
+    surCompte: (n) => {
+      const p = document.querySelector('.sommaire-livre a.actif .compte-remarques');
+      if (p) { p.hidden = !n; p.textContent = `💬 ${n}`; }
+    },
+  }).then((api) => { rem = api; }).catch((e) => console.error('remarques', e));
 
   // ---------- Enregistrement ----------
   let dernier = c.travail; let derniereVersion = 0; let minuterie = null; let enCours = null;
@@ -441,7 +487,16 @@ async function vueChapitre(zone, livre, chapitres, i) {
   }
   const programmer = () => { clearTimeout(minuterie); etat.textContent = 'Modifié — enregistrement dans 30 s'; minuterie = setTimeout(() => enregistrer(false), 30000); };
   form.addEventListener('input', (e) => { if (!e.target.closest('[data-pan="historique"]')) programmer(); });
-  form.statut.addEventListener('change', () => enregistrer(false));
+  form.statut.addEventListener('change', () => {
+    const n = rem?.ouvertes() || 0;
+    if (form.statut.value !== 'valide' || !n) { enregistrer(false); return; }
+    ouvrirFenetre(`<h2>Valider ce chapitre ?</h2><p>${pluriel(n, 'remarque encore ouverte', 'remarques encore ouvertes')} dans ce chapitre.</p>
+      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-valider>Valider quand même</button></div>`);
+    const f = document.querySelector('#fenetre');
+    let valide = false;
+    f.querySelector('[data-valider]').addEventListener('click', () => { valide = true; fermerFenetre(); enregistrer(false); });
+    f.addEventListener('close', () => { if (!valide) form.statut.value = c.statut; }, { once: true });
+  });
   quitter = () => (change() ? enregistrer(false) : null);
   window.addEventListener('beforeunload', (e) => { if (form.isConnected && change()) { enregistrer(false); e.preventDefault(); } }, { once: true });
 
@@ -452,7 +507,7 @@ async function vueChapitre(zone, livre, chapitres, i) {
     if (b.dataset.chap === 'dossier') {
       const d = lireForm();
       fenetreDossier({ note: true, titre: d.titre, corps: d.travail.replace(/<img\b[^>]*>/gi, '[image]'), contexte, libelles: [],
-        livre: { titre: livre.titre, regles: livre.regles, lieCoran: livre.lieCoran, partie: c.partie, voisins: [prec?.titre, suiv?.titre] } }, null);
+        livre: { titre: livre.titre, regles: livre.regles, lieCoran: livre.lieCoran, partie: c.partie, voisins: [prec?.titre, suiv?.titre], remarques: rem?.sectionDossier(d.travail) || '' } }, null);
     }
     if (b.dataset.onglet) {
       form.querySelectorAll('[data-onglet]').forEach((x) => { x.classList.toggle('actif', x === b); x.setAttribute('aria-selected', String(x === b)); });
@@ -527,18 +582,47 @@ function fenetreRegles(livre) {
 }
 
 // ---------- Export .docx ----------
-async function exporter(livre, bouton) {
+// Deux choix (maquette docs/maquettes/livres-remarques.html) : livre propre (par défaut) ou version de relecture.
+function fenetreExporter(livre, bouton) {
+  ouvrirFenetre(`<h2>Exporter « ${echapper(livre.titre)} »</h2><form class="form-export">
+    <label class="choix-export"><input type="radio" name="sorte" value="propre" checked> <span><b>Livre propre</b> — le texte seul, sans aucune remarque
+      <small>pour la publication (KDP) ou l'envoi à un lecteur</small></span></label>
+    <label class="choix-export"><input type="radio" name="sorte" value="relecture"> <span><b>Version de relecture</b> — les remarques en commentaires Word
+      <small>ancrées sur leur passage, avec auteur, date et réponses</small></span></label>
+    <label class="case-ligne"><input type="checkbox" name="ouvertes" checked> <span>Remarques ouvertes seulement <small>(sinon toutes ; les résolues sont marquées « résolues » dans Word)</small></span></label>
+    <p class="aide">Dans les deux cas, le texte exporté est le même : aucune remarque n'y entre. Une remarque orpheline va sur le titre de son chapitre.</p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">⬇ Exporter</button></div></form>`);
+  const form = document.querySelector('#fenetre .form-export');
+  const suivre = () => { form.ouvertes.disabled = form.sorte.value !== 'relecture'; };
+  form.addEventListener('change', suivre); suivre();
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const relecture = form.sorte.value === 'relecture'; const ouvertesSeules = form.ouvertes.checked;
+    fermerFenetre();
+    exporter(livre, bouton, { relecture, ouvertesSeules });
+  });
+}
+async function exporter(livre, bouton, { relecture = false, ouvertesSeules = true } = {}) {
   await quitter?.(); // chapitre ouvert : enregistré d'abord
   bouton.disabled = true;
   const texte = bouton.textContent;
   bouton.textContent = 'Préparation…';
   try {
     const d = await chargerLivre(livre.id);
+    if (relecture) {
+      const { db, F } = await firebase();
+      await Promise.all(d.chapitres.filter((c) => c.remarquesN).map(async (c) => {
+        const s = await avecDelai(F.getDocs(F.collection(db, `livresTravail/${livre.id}/chapitres/${c.id}/remarques`)));
+        const ms = (q) => (q?.toMillis ? q.toMillis() : typeof q === 'number' ? q : null);
+        c.remarques = s.docs.map((x) => x.data()).filter((r) => !ouvertesSeules || r.statut !== 'resolue')
+          .map((r) => ({ ...r, quand: r.dateOrigine ?? ms(r.creeLe), reponses: (r.reponses || []).map((x) => ({ ...x, quand: ms(x.quand) })) }));
+      }));
+    }
     const { st, S } = await stockage();
     const url = await S.getDownloadURL(S.ref(st, livre.source.chemin));
     const paquet = await lirePaquet(await (await fetch(url)).blob());
     const { octets, bilan } = await exporterLivre({
-      doc: document, paquet, niveau: livre.niveau, chapitres: d.chapitres,
+      doc: document, paquet, niveau: livre.niveau, chapitres: d.chapitres, commentaires: relecture,
       image: async (src) => {
         const blob = await (await fetch(src, { mode: 'cors' })).blob();
         const b = await createImageBitmap(blob); const l = b.width; const h = b.height; b.close?.();
@@ -547,17 +631,17 @@ async function exporter(livre, bouton) {
     });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([octets], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-    a.download = `${livre.titre.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'livre'}.docx`;
+    a.download = `${livre.titre.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'livre'}${relecture ? ' (relecture)' : ''}.docx`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    avis(`Livre exporté : ${pluriel(bilan.repris, 'paragraphe')} repris tel quel${bilan.repris > 1 ? 's' : ''}, ${pluriel(bilan.reecrits, 'réécrit', 'réécrits')}. Word met la table des matières à jour à l'ouverture.`);
+    avis(`Livre exporté : ${pluriel(bilan.repris, 'paragraphe')} repris tel quel${bilan.repris > 1 ? 's' : ''}, ${pluriel(bilan.reecrits, 'réécrit', 'réécrits')}${relecture ? `, ${pluriel(bilan.commentaires, 'remarque')} en commentaires Word` : ''}. Word met la table des matières à jour à l'ouverture.`);
   } catch (e) { console.error(e); avis(`Export impossible : ${messageErreur(e)}`); } finally { bouton.disabled = false; bouton.textContent = texte; }
 }
 
 // ---------- Suppression ----------
 function fenetreSupprimer(livre, chapitres) {
   ouvrirFenetre(`<h2>Supprimer « ${echapper(livre.titre)} » ?</h2>
-    <p>Les ${chapitres.length} chapitres, leur historique, le fichier d'origine et les images seront effacés. <b>C'est définitif.</b> Exporte d'abord le livre en Word si tu veux en garder une copie.</p>
+    <p>Les ${chapitres.length} chapitres, leur historique, leurs remarques, le fichier d'origine et les images seront effacés. <b>C'est définitif.</b> Exporte d'abord le livre en Word si tu veux en garder une copie.</p>
     <p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger" data-confirmer>Supprimer définitivement</button></div>`);
   const f = document.querySelector('#fenetre');
@@ -569,7 +653,8 @@ function fenetreSupprimer(livre, chapitres) {
       for (const c of chapitres) {
         const ref = F.doc(db, `livresTravail/${livre.id}/chapitres/${c.id}`);
         const vs = await avecDelai(F.getDocs(F.collection(ref, 'versions')));
-        await Promise.all(vs.docs.map((d) => F.deleteDoc(d.ref)));
+        const rs = await avecDelai(F.getDocs(F.collection(ref, 'remarques')));
+        await Promise.all([...vs.docs, ...rs.docs].map((d) => F.deleteDoc(d.ref)));
         await avecDelai(F.deleteDoc(ref));
       }
       await avecDelai(F.deleteDoc(F.doc(db, `livresTravail/${livre.id}`)));

@@ -7,6 +7,7 @@
 // Fonctions pures (DOM passé en paramètre), testées par tests/livres-docx.test.mjs ; zip lu par recitation-outils.js.
 import { lireZip, extraireZip } from './recitation-outils.js';
 import { stylesDuDocx, classeStyle, normaliserTitre } from './livres-outils.js';
+import { trouverAncre } from './livres-remarques-outils.js';
 
 // ---------- Zip ----------
 export async function lirePaquet(blob) {
@@ -76,6 +77,58 @@ const nbImagesXml = (xml) => (String(xml).match(/<w:drawing\b|<v:imagedata\b/g) 
 export const cle = (texte, images) => `${String(texte).replace(/[\s  ​­]+/g, '')}|${images}`;
 const styleDuParagraphe = (xml) => String(xml).match(/<w:pStyle w:val="([^"]+)"/)?.[1] || '';
 
+// ---------- Commentaires Word (remarques ancrées, maquette docs/maquettes/livres-remarques.html) ----------
+// Commentaires du fichier d'origine retirés du XML repris : ils sont devenus des remarques à l'import, et le livre propre
+// n'en contient aucun.
+export const sansCommentaires = (xml) => String(xml)
+  .replace(/<w:commentRange(?:Start|End)\b[^>]*\/>/g, '')
+  .replace(/<w:r\b[^>]*>(?:(?!<\/w:r>)[\s\S])*?<w:commentReference\b[^>]*\/>(?:(?!<\/w:r>)[\s\S])*?<\/w:r>/g, '');
+// Pose un balisage à une position du texte (w:t) d'un paragraphe, en coupant le run si besoin.
+// fin : vrai pour une fin de plage (la position appartient au texte qui précède).
+export function poserA(pXml, position, balisage, fin = false) {
+  const re = /<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g;
+  let pos = 0; let m;
+  while ((m = re.exec(pXml))) {
+    const l = decoder(m[1]).length;
+    if (fin ? position <= pos + l : position < pos + l) {
+      const k = position - pos;
+      const debutRun = Math.max(pXml.lastIndexOf('<w:r>', m.index), pXml.lastIndexOf('<w:r ', m.index));
+      const finRun = pXml.indexOf('</w:r>', m.index) + 6;
+      if (debutRun < 0 || finRun < 6) return pXml;
+      if (k <= 0) return pXml.slice(0, debutRun) + balisage + pXml.slice(debutRun);
+      if (k >= l) return pXml.slice(0, finRun) + balisage + pXml.slice(finRun);
+      const texte = decoder(m[1]);
+      const rpr = pXml.slice(debutRun, m.index).match(/<w:rPr>[\s\S]*?<\/w:rPr>/)?.[0] || '';
+      return `${pXml.slice(0, m.index)}<w:t xml:space="preserve">${xmlEchapper(texte.slice(0, k))}</w:t></w:r>${balisage}<w:r>${rpr}<w:t xml:space="preserve">${xmlEchapper(texte.slice(k))}</w:t>${pXml.slice(m.index + m[0].length)}`;
+    }
+    pos += l;
+  }
+  // Paragraphe sans texte (ou position au-delà) : au début (début de plage) ou à la fin (fin de plage).
+  if (fin) return pXml.replace(/<\/w:p>\s*$/, `${balisage}</w:p>`);
+  const ppr = pXml.match(/^<w:p\b[^>]*>(?:<w:pPr>[\s\S]*?<\/w:pPr>)?/)?.[0] || '';
+  return ppr ? ppr + balisage + pXml.slice(ppr.length) : pXml;
+}
+// Ancre une liste d'identifiants de commentaires sur le passage cité du 1er paragraphe d'un fragment XML
+// (paragraphe entier si la citation n'y est pas).
+export function ancrerCommentaires(xml, citation, ids) {
+  const m = String(xml).match(/<w:p\b[\s\S]*?<\/w:p>/);
+  if (!m || !ids.length) return xml;
+  let p = m[0];
+  const texte = texteXml(p);
+  let d = citation ? texte.indexOf(citation) : -1;
+  let f = d >= 0 ? d + citation.length : texte.length;
+  if (d < 0) d = 0;
+  if (f <= d) f = texte.length;
+  p = poserA(p, f, ids.map((id) => `<w:commentRangeEnd w:id="${id}"/>`).join('') + ids.map((id) => `<w:r><w:commentReference w:id="${id}"/></w:r>`).join(''), true);
+  p = poserA(p, d, ids.map((id) => `<w:commentRangeStart w:id="${id}"/>`).join(''));
+  return xml.slice(0, m.index) + p + xml.slice(m.index + m[0].length);
+}
+const isoWord = (ms) => new Date(Number.isFinite(ms) ? ms : Date.now()).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const initiales = (nom) => String(nom || '?').split(/\s+/).filter(Boolean).map((x) => x[0]).join('').slice(0, 4).toUpperCase() || '?';
+const paraId = (n) => (0x10000000 + n).toString(16).toUpperCase();
+// Racine vide d'une partie XML (même élément racine, plus d'enfant).
+const racineVide = (xml) => { const m = String(xml).match(/^([\s\S]*?)<([\w:]+)\b([^>]*?)\/?>/); return m ? `${m[1]}<${m[2]}${m[3]}></${m[2]}>` : xml; };
+
 // ---------- HTML ----------
 // Bloc d'un chapitre (élément de premier niveau) rendu comparable : sans dir, blancs réduits.
 const canon = (el) => el.outerHTML.replace(/\sdir="[^"]*"/g, '').replace(/\s+/g, ' ');
@@ -91,8 +144,10 @@ const texteBloc = (el) => { const c = el.cloneNode(true); c.querySelectorAll('su
 
 // ---------- Export ----------
 // o : { doc, paquet (Map chemin → Uint8Array du .docx d'origine), niveau (1 | 2), chapitres : [{ titre, titreOrigine,
-//   partie, origine, travail }] dans l'ordre voulu, image(src) → Promise<{ octets, type, largeur, hauteur }> }
-// Retourne { octets (Uint8Array du .docx), bilan : { repris, reecrits, notes, images } }.
+//   partie, origine, travail, remarques? }] dans l'ordre voulu, image(src) → Promise<{ octets, type, largeur, hauteur }>,
+//   commentaires (vrai : version de relecture, les remarques deviennent des commentaires Word ; faux : livre propre) }
+// remarques : [{ numero, ancre, texte, nom, quand (ms), statut, reponses: [{ nom, texte, quand }] }].
+// Retourne { octets (Uint8Array du .docx), bilan : { repris, reecrits, notes, images, commentaires } }.
 export async function exporterLivre(o) {
   const { doc, paquet, niveau = 2, chapitres } = o;
   const dec = new TextDecoder(); const enc = new TextEncoder();
@@ -119,7 +174,7 @@ export async function exporterLivre(o) {
   let debut = premier ? cherche(premier.partie && niveau === 2 ? premier.partie : (premier.titreOrigine || premier.titre)) : -1;
   if (debut < 0) debut = infos.findIndex((x) => x.niveau && !/^(table des mati|sommaire|contents)/i.test(normaliserTitre(x.texte)) && x.texte.trim());
   if (debut < 0) debut = infos.length;
-  const garde = infos.slice(0, debut).map((x) => x.xml).join('');
+  const garde = sansCommentaires(infos.slice(0, debut).map((x) => x.xml).join(''));
   // Réserve : clé → file de { xml, suite } (suite : paragraphes vides, sauts de page, signets qui suivent).
   const reserve = new Map();
   for (let i = debut; i < infos.length; i++) {
@@ -130,7 +185,7 @@ export async function exporterLivre(o) {
     while (j < infos.length && !infos[j].texte.replace(/[\s ]+/g, '') && !infos[j].images) suite += infos[j++].xml;
     const k = (x.niveau ? `h${x.niveau}:` : '') + cle(x.texte, x.images);
     if (!reserve.has(k)) reserve.set(k, []);
-    reserve.get(k).push({ xml: x.xml, suite });
+    reserve.get(k).push({ xml: sansCommentaires(x.xml), suite: sansCommentaires(suite) });
   }
   const prendre = (k) => reserve.get(k)?.shift() || null;
 
@@ -261,8 +316,20 @@ export async function exporterLivre(o) {
     return paragraphe(el, '', chapNotes, bilan);
   }
 
+  // ---------- Commentaires ----------
+  // Chaque remarque devient un commentaire Word ; chaque réponse, un commentaire de la même plage relié à son parent.
+  const commentaires = []; // { id, nom, quand, texte, para, parent, fait }
+  let nCom = 0;
+  const filCommentaires = (r) => {
+    const ids = [];
+    const racine = { id: nCom++, nom: r.nom, quand: r.quand, texte: `R${r.numero} — ${r.texte}`, para: paraId(commentaires.length), parent: null, fait: r.statut === 'resolue' };
+    commentaires.push(racine); ids.push(racine.id);
+    for (const x of r.reponses || []) { const c = { id: nCom++, nom: x.nom, quand: x.quand, texte: x.texte, para: paraId(commentaires.length), parent: racine.para, fait: racine.fait }; commentaires.push(c); ids.push(c.id); }
+    return ids;
+  };
+
   // ---------- Recomposition ----------
-  const bilan = { repris: 0, reecrits: 0, notes: 0, images: 0 };
+  const bilan = { repris: 0, reecrits: 0, notes: 0, images: 0, commentaires: 0 };
   let corps = '';
   let partieCourante = null;
   const titre = (texte, n) => {
@@ -275,20 +342,37 @@ export async function exporterLivre(o) {
     if (niveau === 2 && c.partie && c.partie !== partieCourante) corps += titre(c.partie, 1);
     partieCourante = c.partie || null;
     const n = niveau === 2 && c.partie ? 2 : 1;
-    if (!(c.partie && c.titre === c.partie)) corps += titre(c.titre, n); // texte d'introduction d'une partie : sans 2e titre
     const origine = blocsHtml(doc, c.origine);
     const travail = blocsHtml(doc, c.travail ?? c.origine);
+    // Remarques du chapitre rangées par bloc ; orphelines (passage disparu) sur le titre du chapitre.
+    const parBloc = new Map(); const orphelines = [];
+    if (o.commentaires && c.remarques?.length) {
+      const textes = travail.blocs.map((b) => b.textContent);
+      for (const r of [...c.remarques].sort((a, b) => a.numero - b.numero)) {
+        const p = trouverAncre(textes, r.ancre);
+        if (!p) { orphelines.push(r); continue; }
+        if (!parBloc.has(p.bloc)) parBloc.set(p.bloc, []);
+        parBloc.get(p.bloc).push(r);
+      }
+    }
+    const avecCommentaires = (xml, liste, entier = false) => {
+      let x = xml;
+      for (const r of liste || []) { x = ancrerCommentaires(x, entier ? '' : r.ancre?.citation, filCommentaires(r)); bilan.commentaires++; }
+      return x;
+    };
+    if (!(c.partie && c.titre === c.partie)) corps += avecCommentaires(titre(c.titre, n), orphelines, true); // texte d'introduction d'une partie : sans 2e titre
+    else if (orphelines.length) corps += avecCommentaires('<w:p></w:p>', orphelines, true);
     const intacts = new Map();
     for (const b of origine.blocs) { const k = canon(b); intacts.set(k, (intacts.get(k) || 0) + 1); }
     const noteChangee = (k) => (origine.notes.get(k)?.innerHTML || null) !== (travail.notes.get(k)?.innerHTML || null);
-    for (const b of travail.blocs) {
+    for (const [ib, b] of travail.blocs.entries()) {
       const k = canon(b);
       const notesDuBloc = [...b.querySelectorAll('sup[data-note]')].map((s) => s.getAttribute('data-note'));
       if (intacts.get(k) && !notesDuBloc.some(noteChangee)) {
         const r = prendre((/^H[1-6]$/.test(b.tagName) ? `h${niveauInterne(b.tagName)}:` : '') + cle(texteBloc(b), b.querySelectorAll('img').length));
-        if (r) { intacts.set(k, intacts.get(k) - 1); corps += r.xml + r.suite; bilan.repris++; continue; }
+        if (r) { intacts.set(k, intacts.get(k) - 1); corps += avecCommentaires(r.xml, parBloc.get(ib)) + r.suite; bilan.repris++; continue; }
       }
-      corps += await blocVersXml(b, travail.notes, bilan);
+      corps += avecCommentaires(await blocVersXml(b, travail.notes, bilan), parBloc.get(ib));
       bilan.reecrits++;
     }
   }
@@ -303,6 +387,25 @@ export async function exporterLivre(o) {
   if (nouvellesFin.length) sortie.set('word/endnotes.xml', enc.encode(notesFin.replace('</w:endnotes>', `${nouvellesFin.join('')}</w:endnotes>`)));
   if (nouvellesBas.length) sortie.set('word/footnotes.xml', enc.encode(notesBas.replace('</w:footnotes>', `${nouvellesBas.join('')}</w:footnotes>`)));
   for (const [chemin, octets] of nouveaux) sortie.set(chemin, octets);
+  // Parties de commentaires : celles d'origine vidées (leurs marques ont été retirées du texte), les nôtres écrites.
+  const NS_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const cibleRel = (type) => { for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) if (m[0].includes(`Type="${type}"`)) return m[0].match(/Target="([^"]+)"/)?.[1]; return null; };
+  for (const [p, octets] of paquet) if (/^word\/comments(Extended|Ids|Extensible)?\.xml$/.test(p)) sortie.set(p, enc.encode(racineVide(dec.decode(octets))));
+  if (commentaires.length) {
+    const parties = [
+      ['http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments', 'comments.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml',
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments xmlns:w="${NS_W}" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml">${commentaires.map((x) => `<w:comment w:id="${x.id}" w:author="${xmlEchapper(x.nom || 'Auteur')}" w:date="${isoWord(x.quand)}" w:initials="${xmlEchapper(initiales(x.nom))}">${String(x.texte || '').split(/\n/).map((l, i, t) => `<w:p${i === t.length - 1 ? ` w14:paraId="${x.para}"` : ''}>${i === 0 ? '<w:r><w:annotationRef/></w:r>' : ''}<w:r><w:t xml:space="preserve">${xmlEchapper(l)}</w:t></w:r></w:p>`).join('')}</w:comment>`).join('')}</w:comments>`],
+      ['http://schemas.microsoft.com/office/2011/relationships/commentsExtended', 'commentsExtended.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml',
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w15:commentsEx xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml">${commentaires.map((x) => `<w15:commentEx w15:paraId="${x.para}"${x.parent ? ` w15:paraIdParent="${x.parent}"` : ''} w15:done="${x.fait ? 1 : 0}"/>`).join('')}</w15:commentsEx>`],
+    ];
+    for (const [type, nom, ct, xml] of parties) {
+      let cible = cibleRel(type);
+      if (!cible) { cible = nom; rels = rels.replace('</Relationships>', `<Relationship Id="rIdLivre${++nRel}" Type="${type}" Target="${nom}"/></Relationships>`); }
+      const chemin = `word/${cible.replace(/^\.?\//, '').replace(/^word\//, '')}`;
+      sortie.set(chemin, enc.encode(xml));
+      if (!types.includes(`PartName="/${chemin}"`)) types = types.replace('</Types>', `<Override PartName="/${chemin}" ContentType="${ct}"/></Types>`);
+    }
+  }
   sortie.set('word/_rels/document.xml.rels', enc.encode(rels));
   sortie.set('[Content_Types].xml', enc.encode(types));
   const reglages = lire('word/settings.xml');

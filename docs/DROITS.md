@@ -38,6 +38,7 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Biblio : proposer une ressource ; modifier ou retirer sa proposition tant qu'elle n'est pas publiée ; signaler un lien mort | — | ✓ | ✓ | ✓ |
 | Biblio : publier, refuser (motif), masquer, modifier toute fiche ; voir les signalements | — | — | ✓ | ✓ |
 | Biblio › Mes livres : créer (3 au plus, .docx de 10 Mo au plus), travailler, exporter, supprimer **ses** livres de travail ; privés : ni modérateurs ni admins ne les lisent | — | ✓ | ✓ | ✓ |
+| Remarques ancrées d'un chapitre (ajouter, répondre, résoudre, supprimer) : le propriétaire du livre seul (invités plus tard) | — | ✓ | ✓ | ✓ |
 | Articles : créer, modifier, publier, retirer **ses** articles ; lire les brouillons des autres ; panneau Contexte et fichiers | — | — | ✓ | ✓ |
 | Articles : modifier, publier, retirer l'article d'un autre ; supprimer un article | — | — | — | ✓ |
 | Contact : lire les messages adressés à « Tous les visiteurs » ; voir contact@alfamous.ca | ✓ | ✓ | ✓ | ✓ |

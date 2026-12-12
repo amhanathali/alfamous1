@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Livres : remarques ancrées (bulles) dans les chapitres</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/livres-remarques.html). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+/* ---- Cadre de la maquette ---- */
+.maq-bandeau { max-width: 1180px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); box-sizing: border-box; }
+.maq-vues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.maq-vues button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--texte); }
+.maq-vues button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vue[hidden] { display: none; }
+.maq-page { max-width: 1180px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
+.maq-tel { max-width: 390px; margin: 16px auto; border: 1px solid var(--bordure); border-radius: 18px; overflow: hidden; background: var(--fond); padding: 12px; box-sizing: border-box; }
+.maq-notes { max-width: 980px; margin: 24px auto; font-size: 15px; padding: 0 16px; }
+.maq-notes li { margin: 4px 0; }
+.maq-q { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+.maq-q b:first-child { display: block; margin-bottom: 4px; }
+.maq-legende { font-size: 13px; color: var(--discret); margin: 6px 0 14px; }
+.maq-fen { max-width: 560px; margin: 16px auto; border: 1px solid var(--bordure); border-radius: 14px; background: var(--surface); padding: 18px 20px; box-shadow: var(--ombre); position: relative; }
+.maq-fen h2 { margin-top: 0; }
+.maq-fen .fermer { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 22px; color: var(--discret); cursor: pointer; }
+.aide-p { font-size: 13px; color: var(--discret); margin: 4px 0 0; }
+.bas { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.choix { display: block; border: 1px solid var(--bordure); border-radius: 10px; padding: 8px 12px; margin: 8px 0; cursor: pointer; }
+.choix input { margin-inline-end: 6px; }
+.choix.pris { border-color: var(--accent); background: var(--accent-doux); }
+
+/* ---- Écran du chapitre (repris de l'application : .atelier = texte | colonne de 340 px) ---- */
+.atelier-m { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .atelier-m { grid-template-columns: minmax(0, 1fr); } }
+.chap-tete-m { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.chap-tete-m h2 { margin: 0; font-size: 20px; }
+.outils-m { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; }
+.onglets-m { display: flex; gap: 4px; margin: 8px 0 0; border-bottom: 1px solid var(--bordure); }
+.onglets-m button { border: 1px solid transparent; border-bottom: 0; background: none; border-radius: 8px 8px 0 0; padding: 6px 12px; cursor: pointer; color: var(--discret); margin-bottom: -1px; }
+.onglets-m button.actif { border-color: var(--bordure); background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }
+.ed-m { border: 1px solid var(--bordure); border-top: 0; border-radius: 0 0 10px 10px; background: var(--surface); }
+.barre-m { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; border-bottom: 1px solid var(--bordure); padding: 4px 6px; }
+.barre-m button { border: 0; background: none; color: var(--texte); min-width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 14px; padding: 0 6px; }
+.barre-m .sep { width: 1px; height: 22px; background: var(--bordure); margin: 0 4px; }
+.barre-m button.neuf { border: 1px solid var(--accent); color: var(--accent); font-weight: 600; }
+.barre-m button[disabled] { opacity: .45; }
+.zone-m { padding: 12px 16px; line-height: 1.75; font-size: 16px; position: relative; }
+.zone-m p { margin: 0 0 10px; unicode-bidi: plaintext; text-align: start; }
+.zone-m .ar { font-family: var(--arabe); font-size: 1.35em; text-align: center; }
+.gris { color: #b9b2a6; letter-spacing: -1px; }
+/* Passage visé : surligné à l'affichage seulement (rien n'est écrit dans le texte). */
+.ancre { background: var(--surligne); border-bottom: 2px solid #d7a12a; border-radius: 2px; cursor: pointer; color: var(--texte); letter-spacing: 0; }
+.ancre.active { background: #f6c75c; }
+.ancre.resolue { background: none; border-bottom: 2px dotted #b9b2a6; }
+.selection { background: #b6d4fe; color: #0b2a55; letter-spacing: 0; }
+.pop-sel { position: absolute; z-index: 2; background: var(--texte); color: var(--fond); border-radius: 8px; padding: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.2); display: flex; gap: 2px; font-size: 14px; }
+.pop-sel button { border: 0; background: none; color: inherit; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+.pop-sel button:first-child { font-weight: 600; }
+
+/* ---- Colonne de droite : Remarques | Contexte ---- */
+.col-d { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; font-size: 14px; }
+.col-d .tabs { display: flex; border-bottom: 1px solid var(--bordure); }
+.col-d .tabs button { flex: 1; border: 0; background: none; padding: 9px 6px; cursor: pointer; color: var(--discret); font-size: 14px; }
+.col-d .tabs button.actif { color: var(--accent); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); }
+.col-d .tete { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 8px 10px; flex-wrap: wrap; border-bottom: 1px solid var(--bordure); }
+.filtre { display: inline-flex; border: 1px solid var(--bordure); border-radius: 999px; overflow: hidden; font-size: 13px; }
+.filtre button { border: 0; background: none; padding: 3px 10px; cursor: pointer; color: var(--discret); }
+.filtre button.actif { background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.marge { position: relative; padding: 8px 10px 12px; }
+.orph { border: 1px dashed #c98a8a; background: rgba(201, 138, 138, .12); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+.orph .cite { text-decoration: line-through; color: var(--discret); }
+
+/* Bulle */
+.bulle { border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); padding: 8px 10px; margin-bottom: 10px; position: relative; }
+.bulle::before { content: ''; position: absolute; left: -7px; top: 14px; width: 12px; height: 12px; background: inherit; border-left: 1px solid var(--bordure); border-bottom: 1px solid var(--bordure); transform: rotate(45deg); }
+.bulle.active { border-color: #d7a12a; box-shadow: 0 0 0 2px #f6c75c55; }
+.bulle.resolue { opacity: .7; }
+.bulle .ligne { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.bulle .num { font-weight: 700; color: var(--accent); font-size: 12px; }
+.bulle .qui { font-weight: 600; }
+.bulle .quand { color: var(--discret); font-size: 12px; }
+.bulle .cite { font-size: 12px; color: var(--discret); font-style: italic; margin: 2px 0 4px; }
+.bulle .txt { margin: 2px 0; }
+.bulle .rep { border-left: 2px solid var(--bordure); margin: 8px 0 0 2px; padding-left: 8px; }
+.bulle .rep.claude .qui::after { content: ' · via Dossier pour IA'; font-weight: 400; color: var(--discret); font-size: 12px; }
+.bulle .act { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+.bulle .act button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 6px; padding: 2px 8px; cursor: pointer; color: var(--texte); font-size: 13px; }
+.bulle .act .droite { margin-inline-start: auto; }
+.statut { font-size: 11px; border-radius: 999px; padding: 0 7px; border: 1px solid var(--bordure); }
+.statut.ouv { background: #fff4e0; color: #8a5a00; border-color: #f0c674; }
+.statut.res { background: #e3f2e6; color: #1b5e20; border-color: #9ccc9f; }
+.saisie { border: 1px solid var(--champ-bord); border-radius: 8px; background: var(--champ-fond); }
+.saisie .mini-barre { display: flex; gap: 2px; border-bottom: 1px solid var(--bordure); padding: 2px 4px; }
+.saisie .mini-barre button { border: 0; background: none; min-width: 28px; height: 26px; border-radius: 5px; cursor: pointer; color: var(--texte); font-size: 13px; }
+.saisie .champ { min-height: 54px; padding: 6px 8px; font-size: 15px; }
+.saisie .champ .curseur { border-left: 2px solid var(--texte); margin-left: 1px; animation: clig 1s steps(1) infinite; }
+@keyframes clig { 50% { border-color: transparent; } }
+.signe { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--discret); margin-top: 6px; flex-wrap: wrap; }
+.signe select { font-size: 13px; }
+
+/* Sommaire et compteurs */
+.sommaire-m { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 10px; margin: 8px 0 12px; background: var(--surface); font-size: 14px; }
+.sommaire-m summary { cursor: pointer; font-weight: 600; }
+.sommaire-m ol { list-style: none; padding: 0; margin: 6px 0 0; columns: 2 300px; column-gap: 18px; }
+.sommaire-m li { break-inside: avoid; }
+.sommaire-m li.p { font-weight: 600; font-size: 13px; color: var(--discret); margin: 8px 4px 2px; }
+.sommaire-m a { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px; color: var(--texte); text-decoration: none; }
+.sommaire-m a span:first-child { flex: 1; }
+.sommaire-m a.actif { background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.puce { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--bordure); color: var(--discret); white-space: nowrap; }
+.puce.brut { background: var(--fond); } .puce.revision { background: #fff4e0; color: #8a5a00; border-color: #f0c674; } .puce.valide { background: #e3f2e6; color: #1b5e20; border-color: #9ccc9f; }
+.compte { display: inline-block; font-size: 12px; border-radius: 999px; padding: 0 7px; background: #fff4e0; color: #8a5a00; border: 1px solid #f0c674; white-space: nowrap; font-weight: 600; }
+.mes-livres { border: 1px solid var(--bordure); border-radius: 12px; padding: 10px 14px; margin: 12px 0; background: var(--surface); }
+.livre-ligne { display: flex; gap: 10px; align-items: center; padding: 8px 0; flex-wrap: wrap; }
+.livre-ligne .t { font-weight: 600; flex: 1; min-width: 160px; }
+
+/* Dossier pour IA */
+pre.dossier { white-space: pre-wrap; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; max-height: 520px; overflow: auto; }
+pre.dossier .neuf { background: rgba(240, 198, 116, .18); display: block; border-left: 3px solid #f0c674; padding-left: 8px; margin-left: -11px; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 860px) { .cols2 { grid-template-columns: 1fr; } }
+.lu { border: 1px solid var(--bordure); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 14px; background: var(--fond); }
+.lu .ok { color: #2e7d32; font-weight: 600; }
+.lu .non { color: #b26a00; font-weight: 600; }
+.zone-coller { width: 100%; box-sizing: border-box; min-height: 120px; font: 13px/1.5 ui-monospace, Consolas, monospace; border: 1px solid var(--champ-bord); border-radius: 8px; background: var(--champ-fond); color: var(--texte); padding: 8px; }
+
+/* Word simulé */
+.word { background: #e9e9e9; border-radius: 10px; padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 0; color: #222; }
+@media (max-width: 760px) { .word { grid-template-columns: 1fr; } }
+.word .page { background: #fff; padding: 36px 40px; font: 15px/1.7 Cambria, Georgia, serif; min-height: 300px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.word .page h3 { font: 600 18px Cambria, Georgia, serif; margin: 0 0 12px; }
+.word .page .gris { color: #c4c4c4; }
+.word .w-ancre { background: #fde9b8; border-bottom: 1px solid #e0a800; }
+.word .marge-w { padding: 36px 0 0 10px; font: 13px/1.4 'Segoe UI', sans-serif; }
+.word .w-com { background: #fff; border-left: 3px solid #e0a800; border-radius: 4px; padding: 6px 8px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.word .w-com .a { font-weight: 600; }
+.word .w-com .d { color: #777; font-size: 11px; }
+.word .w-com .r { border-top: 1px solid #eee; margin-top: 6px; padding-top: 6px; }
+
+/* iPhone */
+.tel-zone { background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; padding: 10px 12px; line-height: 1.7; font-size: 16px; }
+.tel-zone p { margin: 0 0 10px; }
+.pastille-r { display: inline-block; font-size: 12px; border-radius: 999px; padding: 0 7px; background: #fff4e0; color: #8a5a00; border: 1px solid #f0c674; font-weight: 600; letter-spacing: 0; vertical-align: 2px; cursor: pointer; }
+.tel-zone .bulle { margin: 4px 0 12px; font-size: 14px; line-height: 1.5; }
+.tel-zone .bulle::before { left: 18px; top: -7px; border-left: 1px solid var(--bordure); border-bottom: 0; border-top: 1px solid var(--bordure); }
+.tel-barre { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; flex-wrap: wrap; }
+.tel-fixe { position: sticky; bottom: 0; background: var(--texte); color: var(--fond); border-radius: 10px; padding: 8px 10px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.tel-fixe button { border: 0; background: var(--fond); color: var(--texte); border-radius: 8px; padding: 6px 10px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="maq-bandeau">
+  <b>Maquette</b> (rien n'est codé) — Biblio › Livres : <b>remarques ancrées</b> dans les chapitres, comme les commentaires de Word.
+  Elles ne font <b>jamais</b> partie du texte. Le texte du livre n'est pas reproduit (aucun manuscrit dans le dépôt) : les lignes grises le
+  remplacent ; les passages surlignés et les remarques sont des exemples.
+  <div class="maq-vues" id="vues">
+    <button data-v="a" class="actif">1. Chapitre avec ses remarques</button>
+    <button data-v="b">2. Ajouter une remarque</button>
+    <button data-v="c">3. Fil de réponses</button>
+    <button data-v="d">4. Dossier pour IA et réponses de Claude</button>
+    <button data-v="e">5. Export Word</button>
+    <button data-v="f">6. iPhone 390 px</button>
+    <button data-v="g">7. Compteurs</button>
+  </div>
+</div>
+
+<!-- ============ 1. Chapitre avec ses remarques ============ -->
+<section class="vue maq-page" data-vue="a">
+  <div class="titre"><h1>Comment savoir Dieu</h1></div>
+  <div class="atelier-m">
+    <div>
+      <div class="chap-tete-m"><h2>Le laminage des esprits</h2><span class="aide-p">Partie 1 : Introspection · Chapitre 4 sur 18 · ≈ 2 350 mots</span></div>
+      <div class="outils-m">
+        <label class="aide-p">Statut <select><option selected>En révision</option></select></label>
+        <button class="btn">Dossier pour IA</button>
+        <button class="btn">← Précédent</button><button class="btn">Suivant →</button>
+      </div>
+      <div class="onglets-m"><button class="actif">Travail</button><button>Origine</button><button>Historique</button></div>
+      <div class="ed-m">
+        <div class="barre-m"><button>↶</button><button>↷</button><span class="sep"></span><button>T2</button><button>T3</button><button>¶</button><button><b>G</b></button><button><i>I</i></button><button>• Liste</button><button>❝</button><button>🔗</button><span class="sep"></span><button>🖼</button><button>@</button><button>+ Verset</button><span class="sep"></span><button class="neuf" disabled title="Sélectionne d'abord un passage">💬 Remarque</button><span class="sep"></span><button>📋</button></div>
+        <div class="zone-m">
+          <p><span class="gris">— ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ?</span></p>
+          <p><span class="gris">— ▬▬▬ ▬▬▬▬▬▬ ▬▬▬ ▬▬</span> <span class="ancre active" title="R1">▬▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬▬</span> <span class="gris">▬▬▬ ▬▬▬▬ ▬▬▬.</span><sup style="color:var(--accent)">i</sup></p>
+          <p class="ar" lang="ar">(ligne arabe du livre, gardée telle quelle)</p>
+          <p><span class="gris">▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬.</span></p>
+          <p><span class="gris">▬▬▬ ▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬</span> <span class="ancre" title="R2">▬▬▬▬ ▬▬▬▬▬ ▬▬</span> <span class="gris">▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬ ▬▬▬▬▬▬ ▬▬▬.</span></p>
+          <p style="text-align:center">***</p>
+          <p><span class="gris">— ▬▬▬ ▬▬▬▬▬▬ ▬▬▬ ▬▬ ▬▬▬▬▬▬▬ !</span></p>
+          <p><span class="gris">▬▬▬▬ ▬▬ ▬▬▬▬▬ ▬▬</span> <span class="ancre resolue" title="R4 (résolue)">▬▬▬ ▬▬▬▬ ▬▬▬▬▬</span> <span class="gris">▬▬▬ ▬▬▬▬ ▬▬▬▬ ▬▬▬.</span></p>
+        </div>
+      </div>
+      <p class="aide-p">Le surlignage est <b>dessiné par-dessus</b> le texte, à l'affichage : rien n'est ajouté dans le texte du chapitre (ni balise, ni
+        caractère). Le passage d'une remarque résolue n'est plus surligné, seulement souligné en pointillé quand « Toutes » est choisi.</p>
+    </div>
+
+    <aside class="col-d">
+      <div class="tabs"><button class="actif">💬 Remarques <span class="compte">2</span></button><button>Contexte</button></div>
+      <div class="tete">
+        <span class="filtre"><button class="actif">Ouvertes 2</button><button>Toutes 4</button></span>
+        <button class="btn" disabled title="Sélectionne d'abord un passage">+ Remarque</button>
+      </div>
+      <div class="marge">
+        <div class="orph">
+          <div class="ligne"><span class="num" style="color:#b23b3b">R3</span> <b>Orpheline</b> <span class="aide-p" style="margin:0">— le passage visé a été supprimé</span></div>
+          <div class="cite">« ▬▬▬ ▬▬▬▬ ▬▬ ▬▬▬▬ »</div>
+          <div>Amha Nathali · 12 déc. : <span class="gris">▬▬▬ ▬▬ ▬▬▬▬▬</span></div>
+          <div class="bulle" style="background:none;border:0;padding:0;margin:6px 0 0"><div class="act" style="margin:0"><button>Rattacher à la sélection</button><button>✔ Résoudre</button></div></div>
+        </div>
+
+        <div class="bulle active">
+          <div class="ligne"><span class="num">R1</span><span class="qui">Amha Nathali</span><span class="quand">12 déc., 14 h 02</span><span class="statut ouv">ouverte</span></div>
+          <div class="txt">Cette réplique de Momo est trop longue : la couper en deux, ou laisser Jinji l'interrompre ?</div>
+          <div class="rep claude"><div class="ligne"><span class="qui">Claude</span><span class="quand">12 déc., 15 h 10</span></div>
+            <div class="txt">Je propose la coupe après « … », avec une relance de Jinji. Version dans le Dossier révisé, passage 3.</div></div>
+          <div class="act"><button>Répondre</button><button>✔ Résoudre</button><button class="droite" title="Modifier, Supprimer">⋯</button></div>
+        </div>
+
+        <div class="bulle" style="margin-top:58px">
+          <div class="ligne"><span class="num">R2</span><span class="qui">Amha Nathali</span><span class="quand">12 déc., 14 h 05</span><span class="statut ouv">ouverte</span></div>
+          <div class="txt">Vérifier la source de ce chiffre.</div>
+          <div class="act"><button>Répondre</button><button>✔ Résoudre</button><button class="droite">⋯</button></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <p class="maq-legende">Ordinateur : la colonne de droite (celle du Contexte aujourd'hui) a deux onglets, <b>Remarques</b> et <b>Contexte</b>.
+    Sous Remarques, chaque bulle est placée <b>à la hauteur de son passage</b>, comme dans la marge de Word ; les orphelines en tête.
+    Cliquer un passage surligné active sa bulle, et inversement.</p>
+</section>
+
+<!-- ============ 2. Ajouter une remarque ============ -->
+<section class="vue maq-page" data-vue="b" hidden>
+  <div class="titre"><h1>Comment savoir Dieu</h1></div>
+  <div class="atelier-m">
+    <div>
+      <div class="chap-tete-m"><h2>Le laminage des esprits</h2></div>
+      <div class="onglets-m" style="margin-top:12px"><button class="actif">Travail</button><button>Origine</button><button>Historique</button></div>
+      <div class="ed-m">
+        <div class="barre-m"><button>↶</button><button>↷</button><span class="sep"></span><button>T2</button><button>T3</button><button>¶</button><button><b>G</b></button><button><i>I</i></button><button>• Liste</button><button>❝</button><button>🔗</button><span class="sep"></span><button>🖼</button><button>@</button><button>+ Verset</button><span class="sep"></span><button class="neuf">💬 Remarque</button><span class="sep"></span><button>📋</button></div>
+        <div class="zone-m">
+          <p><span class="gris">— ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ?</span></p>
+          <p><span class="gris">— ▬▬▬ ▬▬▬▬▬▬ ▬▬▬ ▬▬</span> <span class="ancre">▬▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬▬</span> <span class="gris">▬▬▬ ▬▬▬▬ ▬▬▬.</span></p>
+          <p class="ar" lang="ar">(ligne arabe du livre, gardée telle quelle)</p>
+          <div class="pop-sel" style="left:150px;top:132px"><button>💬 Ajouter une remarque</button><button>📋 Copier</button></div>
+          <p style="margin-top:18px"><span class="gris">▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬</span> <span class="selection">▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬</span> <span class="gris">▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬.</span></p>
+          <p><span class="gris">▬▬▬ ▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬</span> <span class="ancre">▬▬▬▬ ▬▬▬▬▬ ▬▬</span> <span class="gris">▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬.</span></p>
+        </div>
+      </div>
+    </div>
+    <aside class="col-d">
+      <div class="tabs"><button class="actif">💬 Remarques <span class="compte">2</span></button><button>Contexte</button></div>
+      <div class="tete"><span class="filtre"><button class="actif">Ouvertes 2</button><button>Toutes 4</button></span><button class="btn principal">+ Remarque</button></div>
+      <div class="marge">
+        <div class="bulle"><div class="ligne"><span class="num">R1</span><span class="qui">Amha Nathali</span><span class="statut ouv">ouverte</span></div><div class="txt">Cette réplique de Momo est trop longue…</div></div>
+        <div class="bulle active" style="margin-top:40px">
+          <div class="ligne"><span class="num">R5</span><span class="qui">Nouvelle remarque</span></div>
+          <div class="cite">sur « ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ »</div>
+          <div class="saisie">
+            <div class="mini-barre"><button>↶</button><button>↷</button><button>@</button><button>+ Verset</button><button>📋</button></div>
+            <div class="champ">Est-ce que ce passage dit la même chose que l'introduction ? <span class="curseur"></span></div>
+          </div>
+          <div class="bas" style="margin-top:8px"><button class="btn">Annuler</button><button class="btn principal">Enregistrer</button></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <p class="maq-legende">Trois façons d'ajouter, une fois un passage sélectionné : le petit menu qui apparaît sur la sélection, le bouton
+    <b>💬 Remarque</b> de la barre, ou <b>+ Remarque</b> en tête de la colonne. Sans sélection, ces boutons sont grisés et l'infobulle dit pourquoi.
+    La saisie utilise l'éditeur commun en réglage Simple (↶ ↷ @ + Verset 📋, comme les commentaires). Annuler ne crée rien.
+    Raccourci clavier : Ctrl+Alt+M (celui de Word).</p>
+</section>
+
+<!-- ============ 3. Fil de réponses ============ -->
+<section class="vue maq-page" data-vue="c" hidden>
+  <div class="titre"><h1>Fil d'une remarque</h1></div>
+  <div style="max-width:380px">
+    <div class="bulle active">
+      <div class="ligne"><span class="num">R1</span><span class="qui">Amha Nathali</span><span class="quand">12 déc., 14 h 02</span><span class="statut ouv">ouverte</span></div>
+      <div class="cite">sur « ▬▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬▬ »</div>
+      <div class="txt">Cette réplique de Momo est trop longue : la couper en deux, ou laisser Jinji l'interrompre ?</div>
+      <div class="rep claude"><div class="ligne"><span class="qui">Claude</span><span class="quand">12 déc., 15 h 10</span></div>
+        <div class="txt">Je propose la coupe après « … », avec une relance de Jinji. Version dans le Dossier révisé, passage 3.</div></div>
+      <div class="rep"><div class="ligne"><span class="qui">Amha Nathali</span><span class="quand">12 déc., 15 h 22</span></div>
+        <div class="txt">D'accord pour la coupe, mais Jinji ne relance pas : il se tait.</div></div>
+      <div class="rep">
+        <div class="saisie"><div class="mini-barre"><button>↶</button><button>↷</button><button>@</button><button>+ Verset</button><button>📋</button></div><div class="champ"><span class="curseur"></span></div></div>
+        <div class="signe">Signé : <select><option selected>Amha Nathali</option><option>Claude</option></select>
+          <button class="btn" style="margin-inline-start:auto">Annuler</button><button class="btn principal">Répondre</button></div>
+      </div>
+      <div class="act"><button>✔ Résoudre</button><button class="droite">⋯</button></div>
+    </div>
+
+    <div class="bulle resolue">
+      <div class="ligne"><span class="num">R4</span><span class="qui">Amha Nathali</span><span class="quand">11 déc.</span><span class="statut res">résolue le 12 déc.</span></div>
+      <div class="txt">Faute d'accord ici.</div>
+      <div class="aide-p">1 réponse · <a href="#">afficher</a></div>
+      <div class="act"><button>↺ Rouvrir</button><button class="droite">⋯</button></div>
+    </div>
+  </div>
+  <ul class="maq-legende" style="max-width:760px">
+    <li>Chaque message est <b>signé et daté</b>. Le nom vient du compte qui écrit ; pour une réponse écrite par Claude (dans le navigateur de
+      l'application Claude, connecté avec ton compte), le menu <b>Signé</b> permet « Claude ». Une réponse collée depuis le Dossier pour IA
+      porte « Claude · via Dossier pour IA » (vue 4).</li>
+    <li><b>⋯</b> : Modifier (son propre message), Supprimer la remarque (avec confirmation, Annuler). <b>Résoudre</b> la garde, masquée
+      sous « Ouvertes », visible sous « Toutes » ; <b>Rouvrir</b> la remet ouverte.</li>
+    <li>Plus tard, un éditeur invité aura les mêmes gestes ; il ne pourra modifier ou supprimer que ses propres messages.</li>
+  </ul>
+</section>
+
+<!-- ============ 4. Dossier pour IA ============ -->
+<section class="vue maq-page" data-vue="d" hidden>
+  <div class="titre"><h1>Dossier pour IA — Le laminage des esprits</h1></div>
+  <div class="cols2">
+    <div>
+      <p><b>Ce qui part vers Claude</b> (fin du Dossier actuel ; le surligné est nouveau) :</p>
+<pre class="dossier">… (règles du livre, contexte, texte de travail du chapitre : inchangés)
+
+<span class="neuf">## Remarques ouvertes sur ce chapitre (2)
+Ces remarques ne font PAS partie du texte. Ne les recopie pas
+dans le chapitre. Réponds à chacune à la fin de ta réponse,
+dans le bloc « Réponses aux remarques », une ligne [Rn] par
+remarque, sans toucher au texte pour y répondre.
+
+[R1] Passage : « ▬▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬▬ » (paragraphe 2)
+  Amha Nathali, 12 déc. : Cette réplique de Momo est trop
+  longue : la couper en deux, ou laisser Jinji l'interrompre ?
+  Amha Nathali, 12 déc. : D'accord pour la coupe, mais Jinji
+  ne relance pas : il se tait.
+
+[R2] Passage : « ▬▬▬▬ ▬▬▬▬▬ ▬▬ » (paragraphe 5)
+  Amha Nathali, 12 déc. : Vérifier la source de ce chiffre.
+
+Format attendu, à la toute fin :
+Réponses aux remarques :
+[R1] …
+[R2] …</span></pre>
+      <p class="aide-p">Une case dans la fenêtre du Dossier : <label><input type="checkbox" checked> inclure les remarques ouvertes (2)</label>.
+        Les remarques résolues ne partent jamais. Les numéros R1, R2… sont <b>fixes</b> dans le chapitre : un Dossier d'hier reste valable.</p>
+    </div>
+
+    <div>
+      <p><b>Ce qui revient</b> : dans la colonne Remarques, <b>« Coller les réponses de Claude »</b>.</p>
+      <div class="maq-fen" style="margin:0;max-width:none">
+        <button class="fermer" aria-label="Fermer">×</button>
+        <h2 style="font-size:18px">Réponses de Claude</h2>
+        <p class="aide-p" style="margin-bottom:6px">Colle toute la réponse de Claude : seul le bloc « Réponses aux remarques » est lu. Le texte
+          du chapitre n'est pas touché.</p>
+        <textarea class="zone-coller">… (texte révisé du chapitre, ignoré ici)
+
+Réponses aux remarques :
+[R1] Coupe faite après « … » ; Jinji se tait, comme demandé.
+[R2] Le chiffre vient de … (source à confirmer par toi).
+[R7] …</textarea>
+        <div class="lu"><span class="ok">✔ R1</span> — 1 réponse ajoutée au fil, signée Claude</div>
+        <div class="lu"><span class="ok">✔ R2</span> — 1 réponse ajoutée au fil, signée Claude</div>
+        <div class="lu"><span class="non">⚠ R7</span> — aucune remarque R7 dans ce chapitre : ignorée</div>
+        <div class="bas"><button class="btn">Annuler</button><button class="btn principal">Ajouter 2 réponses</button></div>
+      </div>
+      <p class="aide-p">Plus tard, « Importer la version révisée » (étape 2 des Livres, avant / après passage par passage) lira le même bloc
+        dans la même opération : texte d'un côté, réponses de l'autre.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. Export Word ============ -->
+<section class="vue maq-page" data-vue="e" hidden>
+  <div class="titre"><h1>Exporter le livre (.docx)</h1></div>
+  <div class="cols2">
+    <div class="maq-fen" style="margin:0;max-width:none">
+      <button class="fermer" aria-label="Fermer">×</button>
+      <h2 style="font-size:18px">Exporter « Comment savoir Dieu »</h2>
+      <label class="choix pris"><input type="radio" name="exp" checked><b>Livre propre</b> — le texte seul, sans aucune remarque
+        <span class="aide-p" style="display:block">pour la publication (KDP) ou l'envoi à un lecteur</span></label>
+      <label class="choix"><input type="radio" name="exp"><b>Version de relecture</b> — les remarques en commentaires Word
+        <span class="aide-p" style="display:block">ancrées sur leur passage, avec auteur, date et réponses ;
+          <label><input type="checkbox" checked> ouvertes seulement</label> (sinon toutes, les résolues marquées « résolues » dans Word)</span></label>
+      <p class="aide-p">Dans les deux cas, le texte exporté est le même : aucune remarque n'y entre. Les orphelines (passage supprimé) vont en tête
+        de leur chapitre, sur le titre.</p>
+      <div class="bas"><button class="btn">Annuler</button><button class="btn principal">⬇ Exporter</button></div>
+    </div>
+
+    <div>
+      <p><b>À l'ouverture dans Word</b> (version de relecture) :</p>
+      <div class="word">
+        <div class="page">
+          <h3>Le laminage des esprits</h3>
+          <p><span class="gris">— ▬▬▬ ▬▬▬▬▬▬ ▬▬▬ ▬▬</span> <span class="w-ancre">▬▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬ ▬▬▬▬▬▬</span> <span class="gris">▬▬▬ ▬▬▬▬ ▬▬▬.</span></p>
+          <p><span class="gris">▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬.</span></p>
+          <p><span class="gris">▬▬▬ ▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬</span> <span class="w-ancre">▬▬▬▬ ▬▬▬▬▬ ▬▬</span> <span class="gris">▬▬▬▬▬▬ ▬▬▬.</span></p>
+        </div>
+        <div class="marge-w">
+          <div class="w-com"><div class="a">Amha Nathali <span class="d">12/12/2026</span></div>Cette réplique de Momo est trop longue…
+            <div class="r"><div class="a">Claude <span class="d">12/12/2026</span></div>Coupe faite après « … » ; Jinji se tait.</div></div>
+          <div class="w-com" style="margin-top:34px"><div class="a">Amha Nathali <span class="d">12/12/2026</span></div>Vérifier la source de ce chiffre.
+            <div class="r"><div class="a">Claude <span class="d">12/12/2026</span></div>Le chiffre vient de…</div></div>
+        </div>
+      </div>
+      <p class="aide-p">De vrais commentaires Word (avec leurs réponses en fil, comme Word 365) : on peut y répondre, les résoudre, les supprimer
+        dans Word. <b>Dans l'autre sens</b>, à l'import d'un nouveau livre, les commentaires déjà présents dans le .docx sont proposés comme
+        remarques (case dans l'écran de découpage : « Reprendre les 12 commentaires Word comme remarques »).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. iPhone ============ -->
+<section class="vue" data-vue="f" hidden>
+  <div class="maq-tel">
+    <div style="font-weight:600;font-size:17px">Le laminage des esprits</div>
+    <div class="tel-barre">
+      <span class="filtre"><button class="actif">💬 Ouvertes 2</button><button>Toutes 4</button><button>Aucune</button></span>
+      <span class="aide-p" style="margin:0">⚠ 1 orpheline</span>
+    </div>
+    <div class="tel-zone">
+      <p><span class="gris">— ▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ?</span></p>
+      <p><span class="gris">— ▬▬▬ ▬▬▬▬▬▬ ▬▬▬ ▬▬</span> <span class="ancre active">▬▬▬▬▬▬▬ ▬▬▬ ▬▬▬▬</span> <span class="gris">▬▬▬ ▬▬▬▬ ▬▬▬.</span> <span class="pastille-r">💬 R1</span></p>
+      <div class="bulle active">
+        <div class="ligne"><span class="num">R1</span><span class="qui">Amha Nathali</span><span class="quand">12 déc.</span></div>
+        <div class="txt">Cette réplique de Momo est trop longue…</div>
+        <div class="rep claude"><div class="ligne"><span class="qui">Claude</span><span class="quand">12 déc.</span></div><div class="txt">Je propose la coupe après « … »…</div></div>
+        <div class="act"><button>Répondre</button><button>✔ Résoudre</button><button class="droite">⋯</button><button>×</button></div>
+      </div>
+      <p><span class="gris">▬▬▬▬ ▬▬▬ ▬▬▬▬▬▬ ▬▬ ▬▬▬▬ ▬▬▬▬▬ ▬▬▬▬ ▬▬▬ ▬▬▬▬.</span></p>
+      <p><span class="gris">▬▬▬ ▬▬▬▬▬ ▬▬ ▬▬▬▬</span> <span class="ancre">▬▬▬▬ ▬▬▬▬▬</span> <span class="gris">▬▬▬▬▬ ▬▬▬.</span> <span class="pastille-r">💬 R2</span></p>
+    </div>
+    <div class="tel-fixe"><span>Passage sélectionné</span><button>💬 Ajouter une remarque</button></div>
+    <p class="aide-p">Sur téléphone, pas de marge : une pastille <b>💬 R1</b> au bout du paragraphe ; la toucher ouvre la bulle <b>sous le
+      paragraphe</b> (× la referme). Quand un passage est sélectionné, une barre en bas propose « Ajouter une remarque » (le menu
+      Copier / Coller d'iOS reste libre). « Aucune » masque tout pour relire le texte seul. Les orphelines s'ouvrent depuis « ⚠ 1 orpheline ».</p>
+  </div>
+</section>
+
+<!-- ============ 7. Compteurs ============ -->
+<section class="vue maq-page" data-vue="g" hidden>
+  <div class="titre"><h1>Livres</h1></div>
+  <div class="mes-livres">
+    <h2 style="font-size:17px;margin:4px 0 8px">📘 Mes livres</h2>
+    <div class="livre-ligne"><span class="t">Comment savoir Dieu</span><span class="puce">18 chapitres</span>
+      <span class="puce valide">3 validés</span><span class="puce revision">2 en révision</span><span class="puce brut">13 bruts</span>
+      <span class="compte">💬 5 remarques ouvertes</span></div>
+  </div>
+  <details class="sommaire-m" open><summary>Sommaire</summary>
+    <ol>
+      <li class="p">Début</li>
+      <li><a href="#"><span>Mots clés</span><span class="puce valide">Validé</span></a></li>
+      <li><a href="#"><span>Résumé</span><span class="puce valide">Validé</span></a></li>
+      <li><a href="#"><span>Introduction</span><span class="compte">💬 1</span><span class="puce valide">Validé</span></a></li>
+      <li class="p">Partie 1 : Introspection</li>
+      <li><a href="#" class="actif"><span>Le laminage des esprits</span><span class="compte">💬 2</span><span class="puce revision">En révision</span></a></li>
+      <li><a href="#"><span>Le jeûne intelligent</span><span class="compte">💬 2</span><span class="puce revision">En révision</span></a></li>
+      <li><a href="#"><span>Un islaminé presque heureux</span><span class="puce brut">Brut</span></a></li>
+      <li class="p">Partie 2 : Prospection</li>
+      <li><a href="#"><span>La source du pouvoir</span><span class="puce brut">Brut</span></a></li>
+      <li><a href="#"><span>…</span></a></li>
+    </ol>
+  </details>
+  <p class="maq-legende">Le compteur ne montre que les remarques <b>ouvertes</b> (orphelines comprises) ; il disparaît à 0. Passer un chapitre à
+    « Validé » alors qu'il a des remarques ouvertes : avertissement « 2 remarques encore ouvertes — Valider quand même ? / Annuler ».</p>
+</section>
+
+<div class="maq-notes">
+  <h2>Comment ça marche</h2>
+  <ul>
+    <li><b>Hors du texte</b> : une remarque est rangée <b>à côté</b> du chapitre (sous-collection <code>remarques</code> du chapitre), jamais
+      dans son HTML. Le passage est retrouvé à l'affichage grâce à la <b>citation</b> + quelques mots avant et après + le numéro de
+      paragraphe, puis surligné par-dessus (« Highlight » du navigateur, Safari iPhone compris). Version de travail, Origine, Historique,
+      export et Dossier pour IA ne contiennent donc jamais une remarque par accident.</li>
+    <li><b>Quand le texte change</b> : si la citation est encore là (même légèrement déplacée), la bulle suit ; si elle a disparu (passage
+      réécrit ou supprimé), la remarque devient <b>orpheline</b>, gardée en tête de colonne avec sa citation barrée, et peut être
+      <b>rattachée</b> à une nouvelle sélection ou résolue.</li>
+    <li><b>Numéros</b> R1, R2… attribués dans l'ordre de création, jamais réutilisés dans le chapitre (même après suppression).</li>
+    <li><b>Données</b> par remarque : numéro, citation et ancrage, texte, auteur (compte + nom affiché, ou « Claude »), date, statut
+      (ouverte / résolue, date de résolution), réponses (même forme). Le chapitre garde un compteur des remarques ouvertes pour le sommaire.</li>
+    <li><b>Droits</b> : pour l'instant, le propriétaire du livre seul (comme le livre). Règles Firestore écrites pour accueillir plus tard
+      des invités par livre ; tests dans l'émulateur.</li>
+    <li><b>Aide</b> : une ampoule 💡 dans la colonne Remarques (comment ajouter, résoudre, faire répondre Claude) et la rubrique « Mes livres »
+      de l'Aide complétée.</li>
+  </ul>
+
+  <h2>Questions</h2>
+  <div class="maq-q"><b>1. Place des bulles sur ordinateur</b> Proposition (vue 1) : la colonne de droite devient <b>Remarques | Contexte</b>
+    en onglets, et sous Remarques les bulles s'alignent sur leur passage. Le texte garde sa largeur actuelle. Autre choix : une troisième
+    colonne étroite rien que pour les bulles, à côté du Contexte (le texte devient plus étroit). D'accord avec les onglets ?</div>
+  <div class="maq-q"><b>2. Réponses de Claude</b> « Importer la version révisée » (étape 2 des Livres) n'existe pas encore. Proposition :
+    le bouton « <b>Coller les réponses de Claude</b> » (vue 4) dès ce chantier, qui ne lit que le bloc « Réponses aux remarques » ; l'étape 2
+    le lira aussi plus tard. Et le menu <b>Signé : Amha Nathali / Claude</b> (vue 3) pour quand Claude répond lui-même dans le navigateur.
+    D'accord ?</div>
+  <div class="maq-q"><b>3. Export</b> Deux choix à l'export (vue 5) : <b>Livre propre</b> (par défaut) ou <b>Version de relecture</b> avec les
+    remarques en commentaires Word. D'accord ?</div>
+  <div class="maq-q"><b>4. Commentaires Word à l'import</b> Les reprendre comme remarques (case cochée par défaut dans l'écran de découpage) :
+    utile pour tes manuscrits déjà annotés dans Word ? Sinon je le laisse pour plus tard.</div>
+  <div class="maq-q"><b>5. Ordre</b> Ce chantier part de la branche des Livres (PR #107, pas encore fusionnée). Proposition : finir l'essai de
+    #107 et la fusionner d'abord, puis coder les remarques sur <code>main</code>.</div>
+</div>
+
+<script>
+document.getElementById('vues').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  document.querySelectorAll('#vues button').forEach((x) => x.classList.toggle('actif', x === b));
+  document.querySelectorAll('.vue').forEach((v) => { v.hidden = v.dataset.vue !== b.dataset.v; });
+});
+document.querySelectorAll('.filtre').forEach((f) => f.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  f.querySelectorAll('button').forEach((x) => x.classList.toggle('actif', x === b));
+}));
+document.querySelectorAll('.choix input[type=radio]').forEach((r) => r.addEventListener('change', () => {
+  document.querySelectorAll('.choix').forEach((c) => c.classList.toggle('pris', c.querySelector('input[type=radio]').checked));
+}));
+</script>
+</body>
+</html>

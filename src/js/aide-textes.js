@@ -308,6 +308,12 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
           Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
           d'origine (à mettre à jour dans Word).</li>
+        <li><b>Remarques</b> (comme les commentaires de Word) : sélectionne un passage, puis « 💬 Remarque ». Le passage est surligné et
+          la bulle se range dans la colonne Remarques (sur téléphone : pastille 💬 au bout du passage). Une remarque ne fait jamais
+          partie du texte. Répondre (signé de ton nom ou « Claude »), Résoudre, Rouvrir ; un passage supprimé rend la remarque
+          <b>orpheline</b>, à rattacher ou à résoudre. Le Dossier pour IA contient les remarques ouvertes ; « Coller les réponses de
+          Claude » ajoute ses réponses au fil. Exporter : <b>Livre propre</b> ou <b>Version de relecture</b> (remarques en
+          commentaires Word). À l'import, les commentaires Word du manuscrit deviennent des remarques.</li>
       </ul>`],
       ['Livres, Audio, Vidéo, Sites', `<ul>
         <li>Les pages <a href="#/biblio?type=livre">Livres</a>, <a href="#/biblio?type=audio">Audio</a>,
