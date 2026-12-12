@@ -891,114 +891,114 @@ async function router() {
   menuNotes();
   // Mes Notes et forum (#/notes, #/note/…, #/forum, #/fil/…)
   if (/^#\/(notes|note\/|forum|fil\/)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeNotes(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // 👤 Mon compte (#/moi) : nom, statut, Mon compte, Qui suis-je, Membres (admin), Se déconnecter (moi.js)
   if (estRouteMoi(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     routeMoi(contenu); window.scrollTo(0, 0);
     return;
   }
   // Notifications (#/notifications, bandeau du 👤 ; notifications.js, 8 déc. 2026)
   if (location.hash === '#/notifications') {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeNotifications(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Membres (#/membres, admins seulement)
   if (location.hash === '#/membres') {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeMembres(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Articles (#/articles, #/article/<adresse>, #/articles/nouveau, #/article/<id>/modifier)
   if (/^#\/articles?(\/|$|\?)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeArticles(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Témoignages (#/temoignages, #/temoignage/<id>, #/temoignages/nouveau, #/temoignage/<id>/modifier)
   if (/^#\/temoignages?(\/|$)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeTemoignages(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Biblio (#/biblio, #/biblio/<id>, #/biblio/proposer, #/biblio/valider, #/biblio/<id>/modifier)
   if (/^#\/biblio(\/|$|\?)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeBiblio(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Contact (#/contact, #/contact/nouveau, #/contact/message/<id>, #/contact/modifier/<id>)
   if (/^#\/contact(\/|$)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeContact(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Profil public « Qui suis-je » (#/profil/<uid>), ouvert par une mention « @Nom » ou une signature
   if (estRouteProfil(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeProfil(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   compter(cleIqra(location.hash)); // pages d'Iqraʾ : une visite par session et par page
   // Apprendre (#/apprendre, #/apprendre/<n>) : onglet pour un large public, enfants compris
   if (/^#\/apprendre(\/|$|\?)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeApprendre(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Clavier parlant et « Enregistrer ma voix » : pages du bandeau d'iqraʾ (4 déc. 2026).
   if (location.hash === '#/clavier') {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await vueClavierParlant(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
-  if (location.hash === '#/voix') { $('#requete').value = ''; $('#effacer').hidden = true; vueVoix(); window.scrollTo(0, 0); return; }
+  if (location.hash === '#/voix') { $('#requete').value = ''; majChamp(); vueVoix(); window.scrollTo(0, 0); return; }
   // Sons (#/sons, #/sons/<son>)
   if (/^#\/sons(\/|$)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeSons(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Lexique (#/lexique, #/lexique/<clé>)
   if (/^#\/lexique(\/|$)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeLexique(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   if (location.hash === '#/tafsir/methode') {
-    $('#requete').value = ''; $('#effacer').hidden = true; vueMethode(); window.scrollTo(0, 0);
+    $('#requete').value = ''; majChamp(); vueMethode(); window.scrollTo(0, 0);
     return;
   }
   // Mes données (#/tafsir/donnees) : export et import des interprétations (versets et lexique).
   if (estMesDonnees(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     vueDonnees(nouvellePage()).catch((e) => { if (actuelle()) erreur(e); }); window.scrollTo(0, 0);
     return;
   }
   // Tafsir (#/tafsir) : liste des versets interprétés ; fiche du verset (#/tafsir/2:255).
   if (/^#\/tafsir(\/|$)/.test(location.hash)) {
-    $('#requete').value = ''; $('#effacer').hidden = true;
+    $('#requete').value = ''; majChamp();
     try { await routeTafsir(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   if (location.hash === '#/sourates') {
-    $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'Sourates — Alfamous';
+    $('#requete').value = ''; majChamp(); document.title = 'Sourates — Alfamous';
     try { await vueSourates(); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
-  if (location.hash === '#/apropos') { $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'À propos — Alfamous'; vueAPropos(); window.scrollTo(0, 0); return; }
-  if (location.hash === '#/aide') { $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'Aide — Alfamous'; vueAide(); window.scrollTo(0, 0); return; }
-  if (location.hash === '#/stats') { $('#requete').value = ''; $('#effacer').hidden = true; document.title = 'Statistiques — Alfamous'; return vueAccueil().catch((e) => { if (actuelle()) erreur(e); }); }
+  if (location.hash === '#/apropos') { $('#requete').value = ''; majChamp(); document.title = 'À propos — Alfamous'; vueAPropos(); window.scrollTo(0, 0); return; }
+  if (location.hash === '#/aide') { $('#requete').value = ''; majChamp(); document.title = 'Aide — Alfamous'; vueAide(); window.scrollTo(0, 0); return; }
+  if (location.hash === '#/stats') { $('#requete').value = ''; majChamp(); document.title = 'Statistiques — Alfamous'; return vueAccueil().catch((e) => { if (actuelle()) erreur(e); }); }
   // « ?v=2:255 » : verset cible (clic sur un mot d'exemple) : la liste des résultats défile jusqu'à lui.
   const m = location.hash.match(/^#\/q\/([^?]*)(?:\?v=(\d{1,3}:\d{1,3}))?$/);
   const q = m ? decodeURIComponent(m[1]).trim() : '';
   const versetCible = m?.[2] ?? null;
   $('#requete').value = q;
-  $('#effacer').hidden = !q;
+  majChamp();
   try {
     if (!q) { document.title = "Alfamous — l'atelier du codex"; return await vueAccueil(); }
     document.title = `${q} — Alfamous`;
@@ -1034,9 +1034,15 @@ async function allerAuVerset(ref) {
 }
 function erreur(e) { console.error(e); message(`<span class="erreur">Erreur : ${echapper(e.message)}</span>`); }
 
-// Croix pour effacer le champ de recherche
+// Croix pour effacer le champ de recherche ; « requete-changee » prévient le bouton ▶ Écouter du champ (lecteur.js),
+// y compris quand le routeur remplit ou vide le champ. Déclaration de fonction : appelable par le routeur avant cette ligne.
+function majChamp() {
+  const c = $('#requete');
+  $('#effacer').hidden = !c.value;
+  c.dispatchEvent(new Event('requete-changee'));
+}
 const champ = $('#requete');
-const majCroix = () => { $('#effacer').hidden = !champ.value; };
+const majCroix = majChamp;
 champ.addEventListener('input', majCroix);
 $('#effacer').addEventListener('click', () => { champ.value = ''; majCroix(); champ.focus(); });
 champ.addEventListener('keydown', (e) => { if (e.key === 'Escape' && champ.value) { e.stopPropagation(); champ.value = ''; majCroix(); } });

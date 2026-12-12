@@ -1128,6 +1128,9 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 5px; }
 /* Recherche principale : × (effacer) à 38 px, clavier à 6 px, ampoule à leur gauche. */
 .recherche .bouton-aide.ampoule { right: 70px; }
 .recherche input#requete { padding-right: 104px; }
+/* ▶ Écouter (référence saisie : verset, plage, sourate, page) : à gauche de l'ampoule ; le texte lui laisse la place. */
+.recherche .ecouter-champ { position: absolute; right: 104px; top: 50%; transform: translateY(-50%); }
+.recherche .champ:has(> .ecouter-champ:not([hidden])) > input#requete { padding-right: 138px; }
 /* Compteur « affichés / total » au bout du filtre, avant l'ampoule et le clavier. */
 .compteur-filtre {
   position: absolute; right: 72px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--discret);

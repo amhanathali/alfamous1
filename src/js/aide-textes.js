@@ -189,6 +189,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Écouter le Coran', `<ul>
         <li>Le bouton rond <b>écouter</b>, à droite de la référence de chaque verset, lance la récitation à partir de ce verset ;
           la lecture continue de verset en verset (et de sourate en sourate), le verset en cours est encadré et la page le suit.</li>
+        <li>Dans le champ de recherche, quand tu saisis un verset (2:255), une suite de versets (2:1-5), une sourate (36) ou une
+          page (p 3), le même bouton <b>écouter</b> apparaît : il lance la récitation à partir du premier verset.</li>
         <li>La fenêtre de lecture (en bas) : lecture/pause, précédent/suivant, vitesse (0,75 à 1,5), « Reprendre à » (2:255, 3, p 50),
           réduire en pastille, fermer. Elle reste ouverte quand tu changes de page. La lecture se met en pause quand une fenêtre
           s'ouvre par-dessus, et quand tu quittes ou fermes l'application ; pendant la lecture, l'écran reste allumé.</li>

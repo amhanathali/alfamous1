@@ -281,6 +281,35 @@ async function suivre(s, v, { naviguerSiAbsent = true } = {}) {
 }
 const versDepuis = (s, v) => `#/q/${v === 1 ? s : `${s}:${v}-${nbVersets[s]}`}`;
 
+// ---------- Recherche principale : ▶ Écouter dans le champ ----------
+// Visible quand la saisie désigne un verset (2:255), une plage (2:1-5), une sourate (36) ou une page (p 3) ;
+// le clic passe par le bouton data-ecouter habituel (même fenêtre, même source, même message si l'écoute est fermée).
+export const REFERENCES_ECOUTABLES = ['versets', 'sourate', 'page'];
+function initEcouteChamp(sourates) {
+  const champ = document.getElementById('requete');
+  const bouton = document.getElementById('ecouter-champ');
+  if (!champ || !bouton) return;
+  bouton.innerHTML = ICONE_LIRE;
+  let jeton = 0;
+  const maj = async () => {
+    const n = ++jeton;
+    const r = analyserRequete(champ.value);
+    const depart = REFERENCES_ECOUTABLES.includes(r.type)
+      ? await departDepuisSaisie(champ.value, { sourates, texte: D.texte }).catch(() => ({}))
+      : {};
+    if (n !== jeton) return; // une saisie plus récente a déjà répondu
+    bouton.hidden = !depart.s;
+    if (!depart.s) { delete bouton.dataset.ecouter; return; }
+    bouton.dataset.ecouter = `${depart.s}:${depart.v}`;
+    const quoi = r.type === 'page' ? `la page ${r.page}` : r.type === 'sourate' ? `la sourate ${r.sourate}` : `le verset ${depart.s}:${depart.v}`;
+    bouton.title = `Écouter ${quoi}`;
+    bouton.setAttribute('aria-label', `Écouter à partir de ${quoi}`.replace('de le ', 'du '));
+  };
+  champ.addEventListener('input', maj);
+  champ.addEventListener('requete-changee', maj);
+  maj();
+}
+
 // ---------- Initialisation ----------
 export async function initLecteur({ contenu: zone, naviguer: nav }) {
   contenu = zone;
@@ -316,6 +345,7 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
   // traité comme un son d'ambiance coupé par le bouton silencieux (boîte de dépôt, 7 déc. 2026). Sans effet ailleurs.
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* API absente ou refusée */ }
   surveillerArret();
+  initEcouteChamp(sourates);
   const vitesse = Number(preferences.lire('lecteurVitesse', '1'));
   lecteur.regleVitesse(vitesse);
 
