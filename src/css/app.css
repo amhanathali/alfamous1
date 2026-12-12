@@ -321,6 +321,15 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
   border: 1px solid var(--bordure); background: var(--fond); color: var(--texte);
 }
 /* Cases à cocher et boutons radio : jamais en pleine largeur (sinon le texte voisin est écrasé). */
+/* Mot de passe : œil Afficher / masquer au bout du champ (src/js/mot-de-passe.js). */
+.mdp-cadre { position: relative; display: block; margin-top: 4px; }
+.mdp-cadre > input { margin-top: 0 !important; padding-right: 44px !important; }
+.mdp-oeil {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--discret); cursor: pointer; display: grid; place-items: center;
+}
+.mdp-oeil:hover, .mdp-oeil:focus-visible { color: var(--accent); background: var(--accent-doux); outline: none; }
+.mdp-oeil svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .fenetre input[type=checkbox], .fenetre input[type=radio] {
   display: inline-block; width: auto; margin: 0 6px 0 0; padding: 0; vertical-align: middle; accent-color: var(--accent);
 }

@@ -1,6 +1,7 @@
 // Alfamous1 — interface de lecture et de recherche ; comptes et commentaires (phase 2) ;
 // lexique, historique des recherches et copie de versets (phase 3) ; onglet Articles.
 import * as D from './donnees.js';
+import { initMotsDePasse } from './mot-de-passe.js';
 import {
   analyserRequete, chercherMots, chercherLatin, chercherRacines, amisRacine, trierAmis,
   declinaisons, statistiquesRacines, repartitionParSourate,
@@ -1162,6 +1163,7 @@ initNavigation();
 initHorsLigne();
 initInstallation();
 initPartage();
+initMotsDePasse();
 initGardeCommunaute(); // articles et témoignages gardés : mis à jour au retour du réseau (robustesse, 7 déc. 2026)
 initFileAttente(); // Notes et commentaires écrits sans réseau : compteur ⏳, envoi au retour, refus gardés
 initCommentaires();

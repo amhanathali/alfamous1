@@ -154,7 +154,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
   return [
     { id: 'recherche', icone: '🔍', titre: 'Recherche', sous: [
       ['Recherche principale', `<p>Le champ de recherche est sous la loupe du menu ; les autres pages ont leur propre filtre.
-        Cherche un verset (${ex('2:255')}), une sourate (${ex('19')}), une page (${ex('p 50')}),
+        Cherche un verset (${ex('2:255')}, aussi ${ex('2.255')} ou ${ex('2,255')}), une sourate (${ex('19')}), une page (${ex('p 50')}),
         un ou plusieurs mots en arabe ou en lettres latines, ou une ou plusieurs racines.</p>
       <ul>
         <li><b>Plusieurs termes</b> : sépare-les par un espace ou « + ». Les versets affichés contiennent <b>tous</b> les termes.

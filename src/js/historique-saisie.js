@@ -43,10 +43,10 @@ export function raccourci(e) {
   return null;
 }
 
-// Référence de verset tapée dans « + Verset » : « 2:255 », « 2:255-257 », « 2.255 » ; null si invalide.
+// Référence de verset tapée dans « + Verset » : « 2:255 », « 2:255-257 », « 2.255 », « 2,255 » ; null si invalide.
 // nbVersets(s) : nombre de versets de la sourate s.
 export function lireReference(texte, nbVersets) {
-  const m = String(texte || '').trim().match(/^(\d{1,3})\s*[:.]\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?$/);
+  const m = String(texte || '').trim().match(/^(\d{1,3})\s*[:.,]\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?$/);
   if (!m) return null;
   const s = Number(m[1]), v = Number(m[2]), w = m[3] ? Number(m[3]) : null;
   if (s < 1 || s > 114) return null;
