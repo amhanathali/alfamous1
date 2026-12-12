@@ -1688,6 +1688,11 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .corps-livre .verset-bloc { padding: 6px 12px; margin: 10px 0; }
 .corps-livre .verset-bloc .ar { font-size: 1.25em; line-height: 1.8; text-align: right; margin: 0; }
 .corps-livre .verset-bloc p:not(.ar) { margin: 2px 0 0; margin-inline: 0; font-size: .95em; }
+.form-verset .apercu-verset { font-size: 22px; line-height: 1.8; margin: 2px 0 10px; text-align: right; }
+.liste-doubler { max-height: 55vh; overflow: auto; display: grid; gap: 10px; margin: 10px 0; }
+.case-ligne.doubler { align-items: flex-start; border-bottom: 1px solid var(--bordure); padding-bottom: 8px; }
+.case-ligne.doubler .ar { display: block; font-size: 20px; line-height: 1.8; text-align: right; }
+.case-ligne.doubler .petit { display: block; color: var(--discret); font-style: italic; }
 .corps-livre p[class*="ws-Bibliograph"] { padding-inline-start: 1.5em; text-indent: -1.5em; }
 .corps-livre sup[data-note] { color: var(--accent); font-weight: 600; padding: 0 1px; }
 .corps-livre ol.notes-chapitre { border-top: 1px solid var(--bordure); margin-top: 18px; padding-top: 8px; font-size: .9em; color: var(--discret); }

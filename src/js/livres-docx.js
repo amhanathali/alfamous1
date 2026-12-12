@@ -8,6 +8,7 @@
 import { lireZip, extraireZip } from './recitation-outils.js';
 import { stylesDuDocx, classeStyle, normaliserTitre } from './livres-outils.js';
 import { trouverAncre } from './livres-remarques-outils.js';
+import { obfusquerPolice } from './livres-versets.js';
 
 // ---------- Zip ----------
 export async function lirePaquet(blob) {
@@ -162,6 +163,12 @@ export async function exporterLivre(o) {
   const idListe = parNom(/^(list paragraph|paragraphe de liste)$/i);
   const idAppelFin = parNom(/^endnote reference$/i); const idTexteFin = parNom(/^endnote text$/i);
   const idAppelBas = parNom(/^footnote reference$/i); const idTexteBas = parNom(/^footnote text$/i);
+  // Taille du texte courant (demi-points) : style Normal, sinon valeurs par défaut du document, sinon 12 pt.
+  const stylesXml = lire('word/styles.xml');
+  const tailleDe = (x) => Number(String(x || '').match(/<w:sz w:val="(\d+)"/)?.[1]) || 0;
+  const base = tailleDe(stylesXml.match(/<w:style\b[^>]*w:default="1"[^>]*>[\s\S]*?<\/w:style>/)?.[0]) || tailleDe(stylesXml.match(/<w:docDefaults>[\s\S]*?<\/w:docDefaults>/)?.[0]) || 24;
+  const POLICE_AR = 'Amiri';
+  let arabeUtilise = false;
   const niveauDe = new Map(styles.map((s) => { const m = s.nom.match(/^(?:heading|titre)\s*([1-6])$/i); return [s.id, m ? Number(m[1]) : 0]; }));
 
   // Corps d'origine : page de garde (avant le 1er chapitre) gardée telle quelle ; le reste sert de réserve de paragraphes.
@@ -236,7 +243,8 @@ export async function exporterLivre(o) {
     for (const n of noeud.childNodes) {
       if (n.nodeType === 3) {
         if (!n.nodeValue) continue;
-        const rpr = [fmt.b && '<w:b/><w:bCs/>', fmt.i && '<w:i/><w:iCs/>', fmt.u && '<w:u w:val="single"/>', fmt.s && '<w:strike/>', fmt.sup && '<w:vertAlign w:val="superscript"/>', fmt.sub && '<w:vertAlign w:val="subscript"/>', ARABE.test(n.nodeValue) && '<w:rtl/>'].filter(Boolean).join('');
+        // Ordre du schéma (CT_RPr) : rFonts, b, i, strike, sz, u, vertAlign, rtl.
+        const rpr = [fmt.polices, fmt.b && '<w:b/><w:bCs/>', fmt.i && '<w:i/><w:iCs/>', fmt.s && '<w:strike/>', fmt.taille, fmt.u && '<w:u w:val="single"/>', fmt.sup && '<w:vertAlign w:val="superscript"/>', fmt.sub && '<w:vertAlign w:val="subscript"/>', ARABE.test(n.nodeValue) && '<w:rtl/>'].filter(Boolean).join('');
         x += `<w:r>${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}<w:t xml:space="preserve">${xmlEchapper(n.nodeValue)}</w:t></w:r>`;
         continue;
       }
@@ -272,10 +280,30 @@ export async function exporterLivre(o) {
     return x;
   }
   const alignement = (el) => { const a = (el.getAttribute?.('style') || '').match(/text-align:\s*(center|right|left|justify)/)?.[1]; return a ? `<w:jc w:val="${{ center: 'center', right: 'right', left: 'left', justify: 'both' }[a]}"/>` : ''; };
-  const paragraphe = async (el, styleId, chapNotes, bilan, prefixe = '') => {
-    const ppr = [styleId && `<w:pStyle w:val="${styleId}"/>`, premierFort(el.textContent) && '<w:bidi/>', alignement(el)].filter(Boolean).join('');
-    return `<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ''}${prefixe ? `<w:r><w:t xml:space="preserve">${xmlEchapper(prefixe)}</w:t></w:r>` : ''}${await runs(el, {}, chapNotes, bilan)}</w:p>`;
+  // o (blocs verset) : { garder (keepNext), espace (spacing, ind), polices, taille (rFonts, sz/szCs de chaque segment) }.
+  // Ordre du schéma (CT_PPr) : pStyle, keepNext, bidi, spacing, ind, jc.
+  const paragraphe = async (el, styleId, chapNotes, bilan, prefixe = '', o = {}) => {
+    const ppr = [styleId && `<w:pStyle w:val="${styleId}"/>`, o.garder && '<w:keepNext/>', premierFort(el.textContent) && '<w:bidi/>', o.espace, alignement(el)].filter(Boolean).join('');
+    return `<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ''}${prefixe ? `<w:r><w:t xml:space="preserve">${xmlEchapper(prefixe)}</w:t></w:r>` : ''}${await runs(el, { polices: o.polices, taille: o.taille }, chapNotes, bilan)}</w:p>`;
   };
+  // Bloc verset (livres-versets.js) : arabe à droite en Amiri (police incorporée), 1,25 fois le texte courant ; puis la
+  // traduction en style Citation, 0,95 fois, sans retrait — mêmes proportions qu'à l'écran.
+  const demi = (f) => Math.round(base * f);
+  async function blocVerset(el, chapNotes, bilan) {
+    let x = '';
+    for (const p of el.children) {
+      if (p.matches('.ar, [lang="ar"]')) {
+        arabeUtilise = true;
+        x += await paragraphe(p, '', chapNotes, bilan, '', { garder: true, espace: '<w:spacing w:before="120" w:after="40" w:line="360" w:lineRule="auto"/>',
+          polices: `<w:rFonts w:ascii="${POLICE_AR}" w:hAnsi="${POLICE_AR}" w:cs="${POLICE_AR}"/>`, taille: `<w:sz w:val="${demi(1.25)}"/><w:szCs w:val="${demi(1.25)}"/>` });
+      } else {
+        const classe = [...p.classList].find((c) => classeVersId.has(c));
+        x += await paragraphe(p, classe ? classeVersId.get(classe) : idCitation, chapNotes, bilan, '', { espace: '<w:spacing w:before="0" w:after="160"/><w:ind w:left="0" w:right="0" w:firstLine="0"/>',
+          taille: `<w:sz w:val="${demi(0.95)}"/><w:szCs w:val="${demi(0.95)}"/>` });
+      }
+    }
+    return x;
+  }
   async function paragraphesNote(li, styleId, chapNotes, bilan) {
     const ps = [...li.children].filter((e) => /^(P|DIV)$/.test(e.tagName));
     if (!ps.length) return paragraphe(li, styleId, chapNotes, bilan);
@@ -308,6 +336,7 @@ export async function exporterLivre(o) {
       }
       return `${x}</w:tbl><w:p/>`;
     }
+    if (t === 'div' && el.classList.contains('verset-bloc')) return blocVerset(el, chapNotes, bilan);
     if (t === 'div' || t === 'figure' || t === 'section') {
       const enf = [...el.children];
       if (!enf.length) return paragraphe(el, '', chapNotes, bilan);
@@ -405,6 +434,19 @@ export async function exporterLivre(o) {
       sortie.set(chemin, enc.encode(xml));
       if (!types.includes(`PartName="/${chemin}"`)) types = types.replace('</Types>', `<Override PartName="/${chemin}" ContentType="${ct}"/></Types>`);
     }
+  }
+  // Police arabe incorporée (seulement si un bloc verset a été réécrit et que la police est fournie).
+  const tableXml = lire('word/fontTable.xml');
+  if (arabeUtilise && o.policeArabe && tableXml && !/<w:font w:name="Amiri"[^>]*>[\s\S]*?<w:embedRegular/.test(tableXml)) {
+    const guid = `{${(o.guid || crypto.randomUUID()).toUpperCase()}}`;
+    const relsTable = lire('word/_rels/fontTable.xml.rels') || '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+    sortie.set('word/fonts/livre-amiri.odttf', obfusquerPolice(o.policeArabe, guid));
+    sortie.set('word/_rels/fontTable.xml.rels', enc.encode(relsTable.replace('</Relationships>', '<Relationship Id="rIdLivreAmiri" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/livre-amiri.odttf"/></Relationships>')));
+    let t = tableXml.replace(/<w:font w:name="Amiri"[^>]*\/>|<w:font w:name="Amiri"[^>]*>[\s\S]*?<\/w:font>/, '');
+    if (!/<w:fonts\b[^>]*xmlns:r=/.test(t)) t = t.replace('<w:fonts ', '<w:fonts xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ');
+    t = t.replace('</w:fonts>', `<w:font w:name="Amiri"><w:charset w:val="B2"/><w:family w:val="auto"/><w:pitch w:val="variable"/><w:embedRegular r:id="rIdLivreAmiri" w:fontKey="${guid}"/></w:font></w:fonts>`);
+    sortie.set('word/fontTable.xml', enc.encode(t));
+    if (!/Extension="odttf"/i.test(types)) types = types.replace('<Default ', '<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/><Default ');
   }
   sortie.set('word/_rels/document.xml.rels', enc.encode(rels));
   sortie.set('[Content_Types].xml', enc.encode(types));

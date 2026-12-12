@@ -83,11 +83,37 @@ export default async function (n) {
   verifier('historique : une version précédente', await evaluer("return document.querySelectorAll('.versions-chap li').length;") === 1);
   await evaluer("document.querySelector('[data-onglet=\"travail\"]').click(); return 1;");
 
+  // 5 bis. Blocs verset (12 déc. 2026) : « + Verset » (arabe des données + traduction), « Doubler les versets ».
+  await evaluer("document.querySelector('.editeur-chapitre [data-action=\"verset\"]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] .form-verset')", 8000);
+  await evaluer("const f = document.querySelector('#fenetre .form-verset'); f.ref.value = '112.1'; f.ref.dispatchEvent(new Event('change')); return 1;");
+  await attendre("!document.querySelector('#fenetre .apercu-verset').hidden", 8000);
+  const arDonnees = await evaluer("const D = await import('./js/donnees.js'); return (await D.texte(112)).versets[0].ar;");
+  verifier('+ Verset : aperçu de l\'arabe des données', await evaluer("return document.querySelector('#fenetre .apercu-verset').textContent;") === arDonnees);
+  await evaluer("const f = document.querySelector('#fenetre .form-verset'); f.traduction.value = 'Dis : Il est Dieu, Un.'; f.requestSubmit(); return 1;");
+  await attendre("document.querySelector('.editeur-chapitre .zone-ed .verset-bloc[data-ref=\"112:1\"]')", 8000);
+  const bloc = await evaluer("const b = document.querySelector('.editeur-chapitre .zone-ed .verset-bloc[data-ref=\"112:1\"]'); return { ar: b.querySelector('p.ar[dir=rtl][lang=ar]')?.textContent, tr: b.children[1]?.outerHTML, n: b.children.length };");
+  verifier('+ Verset : bloc arabe puis traduction « (112.1) »', bloc.ar === arDonnees && bloc.n === 2 && /^<p class="ws-[A-Za-z]+">Dis : Il est Dieu, Un\. \(112\.1\)<\/p>$/.test(bloc.tr), JSON.stringify(bloc));
+  const tailles = await evaluer("const b = document.querySelector('.editeur-chapitre .zone-ed .verset-bloc'); const t = (e) => parseFloat(getComputedStyle(e).fontSize); const z = document.querySelector('.editeur-chapitre .zone-ed'); return { texte: t(z), ar: t(b.children[0]), tr: t(b.children[1]), retrait: getComputedStyle(b.children[1]).marginLeft };");
+  verifier('bloc verset : arabe ≈ 1,25 × le texte, traduction 0,95 em sans retrait', Math.abs(tailles.ar / tailles.texte - 1.25) < 0.02 && Math.abs(tailles.tr / tailles.texte - 0.95) < 0.02 && tailles.retrait === '0px', JSON.stringify(tailles));
+  await evaluer(`const z = document.querySelector('.editeur-chapitre .zone-ed'); const p = document.createElement('p'); p.className = 'ws-Citation'; p.textContent = '« Il n’a jamais engendré. » (112.3)'; z.querySelector('ol.notes-chapitre').before(p); z.dispatchEvent(new Event('input', { bubbles: true })); return 1;`);
+  await evaluer("document.querySelector('.editeur-chapitre [data-action=\"doubler\"]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] [data-doubler-ok]')", 8000);
+  const proposees = await evaluer("return [...document.querySelectorAll('#fenetre [data-doubler]')].map((c) => c.closest('label').querySelector('b').textContent);");
+  verifier('Doubler : seule la citation sans arabe est proposée (112:3)', JSON.stringify(proposees) === '["112:3"]', JSON.stringify(proposees));
+  await evaluer("document.querySelector('#fenetre [data-doubler-ok]').click(); return 1;");
+  await attendre("document.querySelector('.editeur-chapitre .zone-ed .verset-bloc[data-ref=\"112:3\"]')", 8000);
+  const double = await evaluer("const b = document.querySelector('.editeur-chapitre .zone-ed .verset-bloc[data-ref=\"112:3\"]'); return { ar: b.children[0].textContent, tr: b.children[1].textContent };");
+  const ar3 = await evaluer("const D = await import('./js/donnees.js'); return (await D.texte(112)).versets[2].ar;");
+  verifier('Doubler : arabe des données au-dessus, traduction inchangée', double.ar === ar3 && double.tr === '« Il n’a jamais engendré. » (112.3)', JSON.stringify(double));
+  await capture('blocs-verset');
+
   // 6. Dossier pour IA du chapitre.
   await evaluer("document.querySelector('[data-chap=\"dossier\"]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] textarea.dossier')", 15000);
   const dossier = await evaluer("return document.querySelector('#fenetre textarea.dossier').value;");
   verifier('Dossier pour IA : livre, chapitre, consignes', /chapitre du livre « Livre d’essai », Partie 1 : Chercher/.test(dossier) && /## Chapitre actuel \(HTML\)/.test(dossier) && /Règle d'or/.test(dossier) && /Ne retouche jamais une ligne arabe/.test(dossier), dossier.slice(0, 300));
+  verifier('Dossier : section Versets (112:1, 112:3, arabe des données) et consigne du bloc verset', /## Versets — cités dans le chapitre/.test(dossier) && /### 112:1\n/.test(dossier) && /### 112:3\n/.test(dossier) && dossier.includes(arDonnees) && /Tout verset cité est rendu en bloc arabe puis français/.test(dossier) && /## Lexique — entrées liées aux versets cités/.test(dossier) && !/Mise en forme du blog/.test(dossier), dossier.slice(dossier.indexOf('## Versets'), dossier.indexOf('## Versets') + 400));
   await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
 
   // 7. Export .docx : fichier téléchargé, relu dans la page (texte revu, page de garde, notes).
@@ -101,9 +127,10 @@ export default async function (n) {
   const relu = await evaluer(`const b = window.__exports.find((x) => x.type.includes('wordprocessingml'));
     const { lirePaquet } = await import('./js/livres-docx.js'); const p = await lirePaquet(b);
     const d = new TextDecoder().decode(p.get('word/document.xml'));
-    return { nom: window.__nom, revu: d.includes('(revu)'), garde: d.includes('Copyright'), arabe: d.includes('قُلْ هُوَ اللَّهُ أَحَدٌ'), titre: d.includes('Avant-propos'), notes: (d.match(/<w:endnoteReference/g) || []).length };`);
+    return { amiri: d.includes('w:cs="Amiri"') && p.has('word/fonts/livre-amiri.odttf') === new TextDecoder().decode(p.get('word/fontTable.xml') || new Uint8Array()).includes('<w:font'), nom: window.__nom, revu: d.includes('(revu)'), garde: d.includes('Copyright'), arabe: d.includes('قُلْ هُوَ اللَّهُ أَحَدٌ'), titre: d.includes('Avant-propos'), notes: (d.match(/<w:endnoteReference/g) || []).length };`);
   verifier('export : fichier « Livre d’essai.docx »', relu.nom === 'Livre d’essai.docx', relu.nom);
   verifier('export : texte revu, page de garde, arabe, titre renommé, 2 notes', relu.revu && relu.garde && relu.arabe && relu.titre && relu.notes === 2, JSON.stringify(relu));
+  verifier('export : blocs verset en Amiri (police incorporée si le fichier a une table des polices)', relu.amiri, JSON.stringify(relu));
 
   // 8. Mes livres liste le livre ; privé : un autre membre ne le lit pas.
   await aller('#/biblio?type=livre');
