@@ -20,6 +20,8 @@ import {
 } from './livres-outils.js';
 import { lirePaquet, exporterLivre } from './livres-docx.js';
 import { equiperRemarques } from './livres-remarques.js';
+import { blocVersetLivre, classeCitation, citationsSansArabe, doublerCitations, versetsDuChapitre } from './livres-versets.js';
+import * as D from './donnees.js';
 import { commentairesDuDocx, remarquesDepuisWord, textesDesBlocs, ouvertes as nbOuvertes } from './livres-remarques-outils.js';
 
 const pluriel = (n, mot, pl = `${mot}s`) => `${n.toLocaleString('fr-CA')} ${n > 1 ? pl : mot}`;
@@ -378,7 +380,7 @@ async function vueChapitre(zone, livre, chapitres, i) {
         <button type="button" role="tab" data-onglet="historique" aria-selected="false">Historique</button>
       </div>
       <div class="pan-chap" data-pan="travail">
-        ${barreRiche('article')}
+        ${barreRiche('livre')}
         <div class="zone-ed corps-art corps-livre" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Texte du chapitre" data-aide="article"></div>
         <textarea class="zone-ed zone-html" spellcheck="false" hidden data-sans-outils aria-label="Code HTML du chapitre"></textarea>
         <input type="file" name="image-fichier" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
@@ -414,7 +416,8 @@ async function vueChapitre(zone, livre, chapitres, i) {
     actions: {
       tableau: () => ed.inserer('<table><tbody><tr><th>Colonne 1</th><th>Colonne 2</th></tr><tr><td>…</td><td>…</td></tr></tbody></table><p></p>'),
       encadre: () => ed.inserer('<div class="encadre"><p>Texte de l\'encadré</p></div><p></p>'),
-      verset: () => fenetreVerset((html, ref) => { ed.inserer(html); panneau?.ajouterVerset(ref, true); }),
+      verset: () => fenetreVerset(classeCitation(form.querySelector('.zone-ed[contenteditable]')), (html, ref) => { ed.inserer(html); panneau?.ajouterVerset(ref, true); }),
+      doubler: () => fenetreDoubler(ed, { dire, programmer: () => programmer() }),
       importer: () => dire('Pour remplacer le chapitre par une version révisée : colle-la en mode HTML (l\'avant / après arrive à l\'étape 2).'),
       image: () => form['image-fichier'].click(),
     },
@@ -506,8 +509,11 @@ async function vueChapitre(zone, livre, chapitres, i) {
     if (b.dataset.chap === 'enregistrer') enregistrer(true);
     if (b.dataset.chap === 'dossier') {
       const d = lireForm();
+      // Versets cités dans le chapitre (blocs verset et références « (s.v) ») : arabe, translittération et lexique lié.
+      const tmp = document.createElement('template'); tmp.innerHTML = d.travail;
+      const versets = await D.sourates().then((so) => versetsDuChapitre(tmp.content, so)).catch(() => []);
       fenetreDossier({ note: true, titre: d.titre, corps: d.travail.replace(/<img\b[^>]*>/gi, '[image]'), contexte, libelles: [],
-        livre: { titre: livre.titre, regles: livre.regles, lieCoran: livre.lieCoran, partie: c.partie, voisins: [prec?.titre, suiv?.titre], remarques: rem?.sectionDossier(d.travail) || '' } }, null);
+        livre: { titre: livre.titre, regles: livre.regles, lieCoran: livre.lieCoran, partie: c.partie, voisins: [prec?.titre, suiv?.titre], remarques: rem?.sectionDossier(d.travail) || '', versets } }, null);
     }
     if (b.dataset.onglet) {
       form.querySelectorAll('[data-onglet]').forEach((x) => { x.classList.toggle('actif', x === b); x.setAttribute('aria-selected', String(x === b)); });
@@ -548,15 +554,58 @@ async function elaguer(ref) {
 }
 const champsLivre = (l) => ({ uid: l.uid, titre: l.titre, lieCoran: l.lieCoran, regles: l.regles || '', niveau: l.niveau, nbChapitres: l.nbChapitres, source: l.source ?? null, creeLe: l.creeLe });
 
-// + Verset : arabe et translittération copiés des données (même bloc que les articles).
-function fenetreVerset(inserer) {
-  ouvrirFenetre(`<h2>Insérer un verset</h2><form class="form-verset"><label>Référence<input name="ref" placeholder="2:255" required></label><p class="form-msg" role="alert"></p>
+// + Verset : bloc verset du livre (livres-versets.js), arabe copié des données puis ta traduction suivie de « (s.v) ».
+function fenetreVerset(classe, inserer) {
+  ouvrirFenetre(`<h2>Insérer un verset</h2><form class="form-verset">
+    <label>Référence<input name="ref" placeholder="7:179" required inputmode="decimal"></label>
+    <p class="ar apercu-verset" dir="rtl" lang="ar" hidden></p>
+    <label>Traduction <small>(la tienne ; la référence est ajoutée à la fin)</small><textarea name="traduction" rows="4" maxlength="2000"></textarea></label>
+    <p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Insérer</button></div></form>`);
   const form = document.querySelector('#fenetre .form-verset');
+  const apercu = form.querySelector('.apercu-verset');
+  const msg = form.querySelector('.form-msg');
+  const refDe = () => form.ref.value.trim().replace(/\s+/g, '').replace(/[.,]/, ':');
+  const lire = async () => {
+    const ref = refDe();
+    if (!/^\d{1,3}:\d{1,3}$/.test(ref)) throw new Error('Référence attendue sous la forme 7:179.');
+    return { ref, ar: (await (await import('./articles-contexte.js')).verset(ref)).ar };
+  };
+  // Aperçu de l'arabe dès que la référence est complète : on voit le verset avant de traduire.
+  form.ref.addEventListener('change', async () => {
+    try { const { ar } = await lire(); apercu.textContent = ar; apercu.hidden = false; msg.textContent = ''; } catch (err) { apercu.hidden = true; msg.textContent = messageErreur(err); }
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const ref = form.ref.value.trim().replace(/[.,]/, ':');
-    try { const html = await (await import('./articles.js')).blocVerset(ref); fermerFenetre(); inserer(html, ref); } catch (err) { form.querySelector('.form-msg').textContent = messageErreur(err); }
+    try { const { ref, ar } = await lire(); fermerFenetre(); inserer(blocVersetLivre(ref, ar, form.traduction.value, classe), ref); } catch (err) { msg.textContent = messageErreur(err); }
+  });
+}
+
+// « Doubler les versets » : citations terminées par (s.v) sans arabe → l'auteur coche celles à doubler de l'arabe des
+// données ; chaque citation cochée est rangée dans un bloc verset (↶ annule). Le texte de la traduction ne change pas.
+async function fenetreDoubler(ed, { dire, programmer }) {
+  const zone = document.createElement('div');
+  zone.innerHTML = ed.contenu();
+  let trouvees;
+  try {
+    trouvees = citationsSansArabe(zone, await D.sourates());
+    const { verset } = await import('./articles-contexte.js');
+    for (const t of trouvees) t.ar = (await verset(t.ref)).ar;
+  } catch (e) { dire(`Versets indisponibles : ${messageErreur(e)}`, true); return; }
+  if (!trouvees.length) { dire('Aucune citation « … (s.v) » sans son arabe dans ce chapitre.'); return; }
+  ouvrirFenetre(`<h2>Doubler les versets</h2>
+    <p class="aide">${pluriel(trouvees.length, 'citation terminée', 'citations terminées')} par une référence, sans l'arabe. L'arabe est copié des données et placé au-dessus de la traduction, dans un seul bloc. Décoche ce qui n'est pas un verset.</p>
+    <div class="liste-doubler">${trouvees.map((t, i) => `<label class="case-ligne doubler"><input type="checkbox" data-doubler="${i}" checked>
+      <span><b>${t.ref}</b><span class="ar" dir="rtl" lang="ar">${echapper(t.ar)}</span><span class="petit">${echapper(t.p.textContent.trim().slice(0, 160))}</span></span></label>`).join('')}</div>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-doubler-ok>Doubler</button></div>`);
+  document.querySelector('#fenetre [data-doubler-ok]').addEventListener('click', () => {
+    const choix = [...document.querySelectorAll('#fenetre [data-doubler]:checked')].map((c) => trouvees[Number(c.dataset.doubler)]);
+    fermerFenetre();
+    const n = doublerCitations(document, choix);
+    if (!n) return;
+    ed.poser(zone.innerHTML, { etape: true });
+    programmer();
+    dire(`${pluriel(n, 'verset doublé', 'versets doublés')} de son arabe (↶ pour annuler).`);
   });
 }
 
@@ -621,8 +670,11 @@ async function exporter(livre, bouton, { relecture = false, ouvertesSeules = tru
     const { st, S } = await stockage();
     const url = await S.getDownloadURL(S.ref(st, livre.source.chemin));
     const paquet = await lirePaquet(await (await fetch(url)).blob());
+    // Police arabe (Amiri, licence OFL) incorporée au .docx dès qu'un chapitre contient un bloc verset.
+    const policeArabe = d.chapitres.some((c) => String(c.travail ?? c.origine).includes('verset-bloc'))
+      ? await fetch('polices/Amiri-Regular.ttf').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? new Uint8Array(b) : null)).catch(() => null) : null;
     const { octets, bilan } = await exporterLivre({
-      doc: document, paquet, niveau: livre.niveau, chapitres: d.chapitres, commentaires: relecture,
+      doc: document, paquet, niveau: livre.niveau, chapitres: d.chapitres, commentaires: relecture, policeArabe,
       image: async (src) => {
         const blob = await (await fetch(src, { mode: 'cors' })).blob();
         const b = await createImageBitmap(blob); const l = b.width; const h = b.height; b.close?.();

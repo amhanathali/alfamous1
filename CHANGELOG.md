@@ -1,6 +1,24 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : blocs verset arabe + traduction (branche `livres/blocs-verset`, 12 déc. 2026)
+- Demande de la boîte de dépôt (12 déc.) « Blocs verset dans les livres » : dans un livre, un verset cité est un seul bloc,
+  arabe puis traduction — `<div class="verset-bloc" data-ref="s:v"><p class="ar" dir="rtl" lang="ar">…</p><p class="ws-Citation">… (s.v)</p></div>`,
+  format adopté tel que claude.ai l'a posé dans l'Introduction de « Comment savoir Dieu » (l'assainisseur, l'Historique et l'Origine le gardent).
+- **Style** propre aux livres (`app.css`, aperçu validé par l'auteur) : arabe 1,25 fois le texte (interligne 1,8), traduction 0,95 em
+  sans le retrait des citations, bloc resserré (6 × 12 px). Les articles du blog gardent leur style.
+- **+ Verset** dans un chapitre (`livres-versets.js`) : référence, aperçu de l'arabe des données, champ de traduction ; le bloc
+  reprend la classe de citation du livre (même style Word à l'export). **ع+ Doubler** : repère les citations « … (s.v) » sans
+  arabe, l'auteur coche, l'arabe des données est placé au-dessus dans un bloc (↶ annule) ; la traduction ne change pas.
+- **Export Word** (`livres-docx.js`) : bloc réécrit en paragraphe arabe à droite (Amiri, 1,25 fois la taille du style Normal,
+  gardé avec la ligne suivante) puis traduction en style Citation (0,95 fois, sans retrait). La police **Amiri** (licence OFL,
+  `src/polices/`) est incorporée au .docx (obfuscation ECMA-376) dès qu'un bloc verset est réécrit.
+- **Dossier pour IA** d'un chapitre : section « Versets » (arabe et translittération des versets cités : blocs et références
+  « (s.v) » du texte) et « Lexique — entrées liées aux versets cités » (interprétations publiées des racines de ces versets) ;
+  consigne « tout verset cité est rendu en bloc arabe puis français » ; plus de consigne « mise en forme du blog » pour un livre.
+- Tests : `tests/livres-versets.test.mjs` (bloc, repérage, doublage, versets du chapitre, obfuscation, export Word) ; e2e `livres`
+  (+ Verset, tailles calculées, Doubler, Dossier, export en Amiri).
+
 ### Corrigé — Plus de champ mot de passe dans la page après la connexion (branche `compte/fenetre-videe`, 12 déc. 2026)
 - Demande de la boîte de dépôt (12 déc.) : la fenêtre partagée (`#fenetre`) était seulement fermée, son formulaire de
   connexion restait dans le DOM avec son `input type="password"` ; les navigateurs automatisés (dont celui de claude.ai)

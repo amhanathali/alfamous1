@@ -20,8 +20,10 @@ const ENTIERS = 'ul, ol, table, blockquote, .verset-bloc, .encadre, figure, ifra
 // ---------- Barre ----------
 const bouton = (attr, titre, contenu) => `<button type="button" ${attr} title="${titre}" aria-label="${titre}">${contenu}</button>`;
 const SEP = '<span class="sep"></span>';
+// reglage : 'article', 'livre' (article + « Doubler les versets », bloc verset de livre) ou 'note'.
 export function barreRiche(reglage) {
-  const article = reglage === 'article';
+  const livre = reglage === 'livre';
+  const article = reglage === 'article' || livre;
   return `<div class="barre-ed barre-${article ? 'article' : 'note'}" role="toolbar" aria-label="Outils d'écriture">
     ${bouton('data-action="annuler"', 'Annuler (Ctrl+Z)', '↶')}${bouton('data-action="retablir"', 'Rétablir (Ctrl+Y)', '↷')}${SEP}
     ${article ? bouton('data-cmd="formatBlock" data-val="h2"', 'Titre de section', 'T2') + bouton('data-cmd="formatBlock" data-val="h3"', 'Sous-titre', 'T3') + bouton('data-cmd="formatBlock" data-val="p"', 'Paragraphe', '¶') : ''}
@@ -32,7 +34,9 @@ export function barreRiche(reglage) {
     ${article ? bouton('data-action="tableau"', 'Tableau 2 × 2', '▦') + bouton('data-action="encadre"', 'Encadré', '▭')
       : bouton('data-action="joindre"', 'Joindre un fichier (PDF, Word, audio…)', '📎 <span class="long">Joindre</span>')}
     ${bouton('data-action="mention"', 'Mentionner un membre (@Nom)', '@')}
-    ${article ? bouton('data-action="verset"', 'Insère l\'arabe et la translittération copiés des données', '+ Verset') + bouton('data-action="importer"', 'Importer un fichier : Word (.docx), HTML, Markdown ou texte', '📄 <span class="long">Importer un fichier</span>') : ''}${SEP}
+    ${livre ? bouton('data-action="verset"', 'Insère un bloc verset : arabe copié des données, puis ta traduction', '+ Verset') + bouton('data-action="doubler"', 'Doubler les versets : ajoute l\'arabe aux citations « … (s.v) » qui ne l\'ont pas', '<span lang="ar">ع</span>+ <span class="long">Doubler</span>') : ''}
+    ${article && !livre ? bouton('data-action="verset"', 'Insère l\'arabe et la translittération copiés des données', '+ Verset') : ''}
+    ${article ? bouton('data-action="importer"', 'Importer un fichier : Word (.docx), HTML, Markdown ou texte', '📄 <span class="long">Importer un fichier</span>') : ''}${SEP}
     ${bouton('data-cmd="removeFormat"', 'Effacer la mise en forme', '⌫')}${bouton('data-action="effacer"', 'Tout effacer (↶ pour annuler)', '🗑')}${bouton('data-action="copier"', 'Copier le texte', '📋')}
     ${article ? '<span class="modes"><button type="button" data-mode="visuel" class="actif">Visuel</button><button type="button" data-mode="html">HTML</button></span>' : ''}
   </div>`;

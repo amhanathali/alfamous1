@@ -308,6 +308,11 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
           Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
           d'origine (à mettre à jour dans Word).</li>
+        <li><b>Versets</b> : un verset cité est un seul bloc, l'arabe puis ta traduction. <b>+ Verset</b> : tape la référence
+          (7:179), l'arabe est copié des données, écris ta traduction ; « (7.179) » est ajouté à la fin. <b>ع+ Doubler</b> : retrouve
+          les citations qui finissent par une référence sans leur arabe et le place au-dessus (tu décoches ce qui n'est pas un verset).
+          Le Dossier pour IA donne l'arabe et la translittération des versets cités, et le lexique qui s'y rattache ; l'export Word
+          garde le bloc (arabe à droite, police Amiri incluse dans le fichier).</li>
         <li><b>Remarques</b> (comme les commentaires de Word) : sélectionne un passage, puis « 💬 Remarque ». Le passage est surligné et
           la bulle se range dans la colonne Remarques (sur téléphone : pastille 💬 au bout du passage). Une remarque ne fait jamais
           partie du texte. Répondre (signé de ton nom ou « Claude »), Résoudre, Rouvrir ; un passage supprimé rend la remarque

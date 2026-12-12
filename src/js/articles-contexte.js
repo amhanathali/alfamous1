@@ -285,6 +285,7 @@ const CONSIGNES = {
     'C\'est un chapitre de mon livre : garde ma voix, mon style et la forme (dialogue, citations) ; rien d\'inventé, rien de retiré sans le dire.',
     'Garde les balises du chapitre telles quelles : <p class="ws-…"> (styles du livre), <sup data-note="…"> (appels de notes) et la liste finale <ol class="notes-chapitre"> (les notes).',
     'Ne retouche jamais une ligne arabe : recopie-la à l\'identique.',
+    'Tout verset cité est rendu en bloc arabe puis français : <div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">arabe recopié de la section « Versets » ci-dessous</p><p class="ws-Citation">traduction (s.v)</p></div>. Jamais d\'arabe tapé de mémoire.',
   ],
 };
 
@@ -310,7 +311,7 @@ export async function construireDossier(d, article) {
   if (!d.note) L.push(`Famille : ${FAMILLES[d.famille] || d.famille} · Libellés : ${d.libelles.join(', ') || '—'} · Conversation à ouvrir : « [Blog] … » dans le projet Gestion des projets Amha.`);
   if (d.resume) L.push(`Résumé actuel : ${d.resume}`);
   L.push('', '## Consignes');
-  for (const t of [...(coran ? CONSIGNES.coran : []), ...(CONSIGNES[d.famille] || []), ...(d.livre ? CONSIGNES.livre : []), ...CONSIGNES.commun.slice(0, d.note ? -1 : undefined)]) L.push(`- ${t}`);
+  for (const t of [...(coran ? CONSIGNES.coran : []), ...(CONSIGNES[d.famille] || []), ...(d.livre ? CONSIGNES.livre : []), ...CONSIGNES.commun.slice(0, d.note ? -1 : undefined)]) L.push(`- ${t}`); // un livre est une note (d.note) : sans la mise en forme du blog
   if (d.livre?.regles?.trim()) L.push('', '## Règles du livre (fixées par l\'auteur)', d.livre.regles.trim());
 
   L.push('', d.livre ? '## Chapitre actuel (HTML)' : d.note ? '## Note actuelle (HTML)' : '## Brouillon actuel (HTML)', '```html', d.corps || '(vide)', '```');
@@ -324,6 +325,19 @@ export async function construireDossier(d, article) {
       } catch { L.push('', `### ${v.ref} — introuvable dans les données`); }
     }
   }
+  // Livre : versets cités dans le chapitre (blocs verset, références « (s.v) »), avec leurs racines pour le lexique.
+  const racinesCitees = [];
+  const deLivre = (d.livre?.versets || []).filter((r) => !x.versets.some((v) => v.ref === r));
+  if (deLivre.length) {
+    L.push('', '## Versets — cités dans le chapitre, copiés de donnees/texte (Alfamous1) : arabe puis translittération');
+    for (const r of deLivre) {
+      try {
+        const t = await verset(r);
+        L.push('', `### ${r}`, t.ar, t.tr);
+        racinesCitees.push(...(t.racines || []));
+      } catch { L.push('', `### ${r} — introuvable dans les données`); }
+    }
+  }
   if (x.racines.length) {
     const R = await D.racines();
     L.push('', '## Racines — donnees/racines.json (références sourate:verset:position du mot)');
@@ -335,6 +349,29 @@ export async function construireDossier(d, article) {
     }
   }
   const cles = [...new Set([...x.lexique, ...x.racines, ...x.definitions.map((z) => z.cle)])];
+  // Lexique lié aux versets cités d'un livre : seules les racines qui ont une interprétation publiée sont reprises.
+  const liees = [...new Set(racinesCitees)].filter((k) => !cles.includes(k));
+  if (liees.length) {
+    const trouvees = new Map();
+    try {
+      const { db, F } = await firebase();
+      for (let i = 0; i < liees.length; i += 30) {
+        const q = F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', 'in', liees.slice(i, i + 30)));
+        for (const z of (await avecDelai(F.getDocs(q))).docs.map((y) => y.data())) {
+          if (z.masque || !z.texte) continue;
+          if (!trouvees.has(z.cle)) trouvees.set(z.cle, []);
+          trouvees.get(z.cle).push(z);
+        }
+      }
+      L.push('', '## Lexique — entrées liées aux versets cités (interprétations publiées, avec signature et date)');
+      if (!trouvees.size) L.push('(aucune interprétation publiée pour les racines de ces versets)');
+      for (const k of liees.filter((y) => trouvees.has(y))) {
+        L.push('', `### ${k}`);
+        const ms = (q) => (q?.toMillis ? q.toMillis() : 0);
+        for (const z of trouvees.get(k).sort((a, b) => ms(b.creeLe) - ms(a.creeLe))) L.push(`- ${z.auteurNom}, ${dateCourte(z.creeLe)} : ${z.texte.replace(/\s+/g, ' ')}`);
+      }
+    } catch (e) { L.push('', '## Lexique — entrées liées aux versets cités', `(lexique indisponible : ${messageErreur(e)})`); }
+  }
   if (cles.length) {
     L.push('', '## Lexique — interprétations publiées (Firestore, avec signature et date)');
     const { db, F } = await firebase();
