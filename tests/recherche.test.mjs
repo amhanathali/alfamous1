@@ -17,6 +17,8 @@ const refs = (l) => l.map((x) => `${x.s}:${x.v}`);
 test('analyse des requêtes', () => {
   assert.deepEqual(analyserRequete('2:255'), { type: 'versets', sourate: 2, de: 255, a: 255 });
   assert.deepEqual(analyserRequete('2.1-5'), { type: 'versets', sourate: 2, de: 1, a: 5 });
+  assert.deepEqual(analyserRequete('2,5'), { type: 'versets', sourate: 2, de: 5, a: 5 }); // virgule décimale (11 déc. 2026)
+  assert.deepEqual(analyserRequete('2,1-5'), { type: 'versets', sourate: 2, de: 1, a: 5 });
   assert.deepEqual(analyserRequete('36'), { type: 'sourate', sourate: 36 });
   assert.deepEqual(analyserRequete('p 50'), { type: 'page', page: 50 });
   assert.deepEqual(analyserRequete('رحم علم', R), { type: 'racines', termes: ['رحم', 'علم'] });

@@ -56,6 +56,8 @@
       <div class="champ">
         <input id="requete" type="text" autocomplete="off" spellcheck="false" dir="auto"
           placeholder="Verset, page, mot ou racine…" aria-label="Rechercher">
+        <!-- ▶ Écouter : visible quand la saisie désigne un verset, une plage, une sourate ou une page (src/js/lecteur.js). -->
+        <button id="ecouter-champ" type="button" class="ecouter ecouter-champ" hidden></button>
         <button id="effacer" type="button" class="effacer" title="Effacer" aria-label="Effacer la recherche" hidden>×</button>
       </div>
       <button type="submit" class="bouton-chercher" aria-label="Chercher" title="Chercher">

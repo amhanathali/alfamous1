@@ -1,6 +1,14 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Écouter depuis le champ de recherche (branche `recherche/lecture-audio`, 11 déc. 2026)
+- Recherche principale : quand la saisie désigne un verset (2:255), une suite de versets (2:1-5), une sourate (36) ou une page
+  (p 3), un bouton ▶ apparaît dans le champ, à gauche de l'ampoule ; il lance la lecture à partir du premier verset (même
+  fenêtre, même source et mêmes messages que le bouton écouter des versets). Absent pour un mot, une racine ou une référence
+  inexistante. Rubrique « Écouter le Coran » de l'Aide complétée ; essai `tests/e2e/ecouter-champ.e2e.mjs`.
+- Références : la virgule vaut le deux-points et le point (`2,5`, `2,1-5`), dans la recherche et dans « + Verset ».
+- Mot de passe : œil « Afficher / masquer » au bout de chaque champ de mot de passe (Se connecter, Créer un compte,
+  Mon compte), posé automatiquement (`src/js/mot-de-passe.js`) ; essai `tests/e2e/mot-de-passe.e2e.mjs`.
 ### Ajouté — Partager ; vrais onglets dans l'en-tête (branche `interface/partage-onglets`, 11 déc. 2026)
 - **Partager** : articles publiés (lien vers leur page publique), témoignages, fils du forum, fiches publiques de la Biblio, entrées
   du lexique, fiches des versets, la page ouverte (« Partager cette page », en bas de chaque page) et l'application elle-même (À propos). Feuille de partage de l'appareil quand

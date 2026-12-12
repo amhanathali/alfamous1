@@ -17,7 +17,7 @@ import { normaliserArabe, normaliserLatin, estArabe, aDesVoyelles, calculerAwy }
 export function analyserRequete(brute, racinesConnues = null) {
   const q = (brute || '').trim();
   if (!q) return { type: 'vide' };
-  let m = q.match(/^(\d{1,3})\s*[:.]\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?$/);
+  let m = q.match(/^(\d{1,3})\s*[:.,]\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?$/);
   if (m) return { type: 'versets', sourate: +m[1], de: +m[2], a: +(m[3] || m[2]) };
   m = q.match(/^(\d{1,3})$/);
   if (m) return { type: 'sourate', sourate: +m[1] };
