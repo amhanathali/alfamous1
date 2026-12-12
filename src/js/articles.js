@@ -608,10 +608,11 @@ async function vueEditeur(contenu, id) {
         <p class="form-msg" role="alert"></p>
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-publier-ok>Publier</button></div>`);
       const ok = document.querySelector('[data-publier-ok]');
+      const msgF = document.querySelector('#fenetre .form-msg');
       ok.addEventListener('click', async () => {
         ok.disabled = true;
         try { const slug = await publier(); fermerFenetre(); location.hash = `#/article/${encodeURIComponent(slug)}`; }
-        catch (err) { document.querySelector('#fenetre .form-msg').textContent = messageErreur(err); ok.disabled = false; }
+        catch (err) { msgF.textContent = messageErreur(err); ok.disabled = false; }
       });
       return;
     }

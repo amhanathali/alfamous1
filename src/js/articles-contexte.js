@@ -207,6 +207,7 @@ export function creerPanneau(o) {
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-def-ok>Publier au lexique</button></div>`);
     const b = document.querySelector('[data-def-ok]');
+    const msgF = document.querySelector('#fenetre .form-msg');
     b.addEventListener('click', async () => {
       b.disabled = true;
       try {
@@ -214,7 +215,7 @@ export function creerPanneau(o) {
         d.statut = 'publiée';
         fermerFenetre(); dessiner(); o.sauver();
         o.msg.style.color = 'var(--discret)'; o.msg.textContent = `Interprétation publiée au lexique (${d.cle}). Enregistrez le brouillon pour garder son statut.`;
-      } catch (e) { document.querySelector('#fenetre .form-msg').textContent = messageErreur(e); b.disabled = false; }
+      } catch (e) { msgF.textContent = messageErreur(e); b.disabled = false; }
     });
   }
 

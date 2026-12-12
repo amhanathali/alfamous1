@@ -63,6 +63,14 @@ export function ouvrirFenetre(html) {
   const f = fenetre();
   f.classList.remove('large'); // fenêtres larges des articles (aperçu, historique)
   f.innerHTML = `<button type="button" class="fermer" data-fermer aria-label="Fermer">×</button>${html}`;
+  // Fenêtre fermée : son contenu est retiré du DOM (pas seulement caché). Sinon le formulaire de connexion et son
+  // champ mot de passe restent dans la page après la connexion, ce qui trouble les gestionnaires de mots de passe
+  // et les navigateurs automatisés. La garde « !f.open » laisse intacte une fenêtre rouverte aussitôt fermée
+  // (l'événement « close » arrive après coup).
+  if (!f.dataset.videeALaFermeture) {
+    f.dataset.videeALaFermeture = '1';
+    f.addEventListener('close', () => { if (!f.open) { f.replaceChildren(); f.classList.remove('large'); } });
+  }
   if (!f.open) { f.showModal(); document.dispatchEvent(new Event('fenetre-ouverte')); } // la lecture se met en pause (lecteur.js)
   f.querySelector('input, textarea')?.focus();
 }

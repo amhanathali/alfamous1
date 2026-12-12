@@ -11,7 +11,7 @@ export const titre = 'Livres : remarques ancrées (bulles), commentaires Word, D
 export const options = { largeur: 1280, hauteur: 900 };
 
 export default async function (n) {
-  const { cmd, evaluer, attendre, capture, pause, verifier, aller, connecter } = n;
+  const { cmd, evaluer, attendre, capture, pause, verifier, aller } = n;
   const chemin = join(n.SORTIE, 'livre-commentaires.docx');
   writeFileSync(chemin, livreSynthese({ commentaires: true }));
   const clic = (sel) => evaluer(`document.querySelector(${JSON.stringify(sel)}).click(); return 1;`);
@@ -25,7 +25,19 @@ export default async function (n) {
   // 1. Import : les commentaires Word proposés comme remarques.
   await aller('#/biblio?type=livre');
   await attendre("document.querySelector('.mes-livres')", 15000);
-  await connecter();
+  // Connexion par la fenêtre « Se connecter » (et non par l'API) : après la connexion, aucun champ mot de passe ne
+  // doit rester dans la page (boîte claude.ai ⇄ Claude Code, 12 déc. 2026).
+  await evaluer("document.querySelector('#compte [data-compte=connexion]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] input[name=mdp]')", 8000);
+  await evaluer("const f = document.querySelector('#fenetre .form-compte'); f.email.value = 'membre@essai.local'; f.mdp.value = 'essai123'; f.requestSubmit(); return 1;");
+  await attendre("!document.querySelector('#fenetre').open", 15000);
+  // L'événement « close » d'une fenêtre arrive après coup (tâche différée) : on laisse au vidage le temps de se faire.
+  const sansMdp = async (ou) => {
+    await attendre("!document.querySelector('input[type=password]')", 3000).catch(() => {});
+    const k = await evaluer("const t = [...document.querySelectorAll('input[type=password]')]; return t.length ? t.length + ' ' + t.map((i) => i.closest('dialog, section, main, body')?.outerHTML.slice(0, 160)).join(' | ') : 0;");
+    verifier(`${ou} : aucun champ mot de passe dans la page`, k === 0, String(k));
+  };
+  await sansMdp('connecté');
   const L = `${await evaluer("const m = await import('./js/firebase.js'); const { auth } = await m.firebase(); return auth.currentUser.uid;")}_1`;
   await aller('#/biblio?type=livre');
   await attendre("document.querySelector('[data-livre=\"nouveau\"]')", 15000);
@@ -42,12 +54,14 @@ export default async function (n) {
   await attendre(`location.hash === '#/biblio/livre/${L}' && document.querySelector('.sommaire-livre a')`, 30000);
   const compteurs = await evaluer("return [...document.querySelectorAll('.sommaire-livre a')].map((a) => { const c = a.querySelector('.compte-remarques'); return c.hidden ? '' : c.textContent; });");
   verifier('sommaire : 💬 1 sur « Voir les signes » seulement', JSON.stringify(compteurs) === JSON.stringify(['', '', '', '💬 1', '']), JSON.stringify(compteurs));
+  await sansMdp('page du livre');
 
   // 2. Chapitre « Voir les signes » : colonne Remarques, bulle du commentaire Word et son fil, passage surligné.
   await aller(`#/biblio/livre/${L}/c004`);
   await attendre(`${bulle(1)}`, 20000);
   const vueR1 = await evaluer(`const b = ${bulle(1)}; return { onglet: document.querySelector('[data-col="remarques"]').getAttribute('aria-selected'), texte: b.textContent.replace(/\\s+/g, ' '), alignee: !!document.querySelector('.marge-r.alignee'), hl: CSS.highlights.get('remarque')?.size || 0 };`);
   verifier('colonne : onglet Remarques ouvert', vueR1.onglet === 'true');
+  await sansMdp('page du chapitre');
   verifier('bulle R1 : Relecteur, « le ciel », réponse d\'Amha Nathali', /Relecteur/.test(vueR1.texte) && /sur « le ciel »/.test(vueR1.texte) && /Préciser quel ciel\./.test(vueR1.texte) && /Amha Nathali.*Le ciel visible\./.test(vueR1.texte), vueR1.texte);
   verifier('ordinateur : bulles alignées sur leur passage', vueR1.alignee);
   verifier('passage surligné (par-dessus le texte)', vueR1.hl === 1, String(vueR1.hl));

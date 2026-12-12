@@ -1,6 +1,17 @@
 # Journal des changements
 
 ## [Non publié]
+### Corrigé — Plus de champ mot de passe dans la page après la connexion (branche `compte/fenetre-videe`, 12 déc. 2026)
+- Demande de la boîte de dépôt (12 déc.) : la fenêtre partagée (`#fenetre`) était seulement fermée, son formulaire de
+  connexion restait dans le DOM avec son `input type="password"` ; les navigateurs automatisés (dont celui de claude.ai)
+  et les gestionnaires de mots de passe croyaient voir une page de connexion.
+- `src/js/compte.js` : à la fermeture, la fenêtre est **vidée** (contenu retiré du DOM, plus seulement caché). Une fenêtre
+  rouverte aussitôt fermée garde son nouveau contenu.
+- `articles.js`, `articles-contexte.js` : le message d'erreur d'une publication garde sa référence au lieu de la rechercher
+  dans la fenêtre.
+- Test de bout en bout (`livres-remarques`) : connexion par la fenêtre « Se connecter », puis aucun champ mot de passe
+  dans la page, ni sur la page du livre, ni sur celle du chapitre.
+
 ### Ajouté — Livres : remarques ancrées dans les chapitres (branche `livres/remarques`, 12 déc. 2026)
 - Demande de la boîte de dépôt (12 déc.), maquette validée par l'auteur : `docs/maquettes/livres-remarques.html`. Décisions :
   colonne en onglets Remarques | Contexte, « Coller les réponses de Claude » dès maintenant, menu Signé, export à deux choix,
