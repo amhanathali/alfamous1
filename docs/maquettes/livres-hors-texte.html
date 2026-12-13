@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Livres : sections hors texte et fiche de publication</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/livres-hors-texte.html). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+/* ---- Cadre de la maquette ---- */
+.maq-bandeau { max-width: 1180px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); box-sizing: border-box; }
+.maq-vues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.maq-vues button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--texte); }
+.maq-vues button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vue[hidden] { display: none; }
+.maq-page { max-width: 1180px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
+.maq-tel { max-width: 390px; margin: 16px auto; border: 1px solid var(--bordure); border-radius: 18px; overflow: hidden; background: var(--fond); padding: 12px; box-sizing: border-box; }
+.maq-notes { max-width: 980px; margin: 24px auto; font-size: 15px; padding: 0 16px; }
+.maq-notes li { margin: 4px 0; }
+.maq-q { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+.maq-q b:first-child { display: block; margin-bottom: 4px; }
+.maq-legende { font-size: 13px; color: var(--discret); margin: 6px 0 14px; }
+.maq-fen { max-width: 600px; margin: 16px auto; border: 1px solid var(--bordure); border-radius: 14px; background: var(--surface); padding: 18px 20px; box-shadow: var(--ombre); position: relative; }
+.maq-fen h2 { margin-top: 0; }
+.maq-fen .fermer { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 22px; color: var(--discret); cursor: pointer; }
+.bas { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.neuf { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* ---- Étiquette « Hors texte » ---- */
+.puce-livre.hors { background: repeating-linear-gradient(135deg, var(--fond), var(--fond) 4px, var(--surface) 4px, var(--surface) 8px); color: var(--discret); border-style: dashed; }
+.sommaire-m { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 10px; margin: 8px 0 12px; background: var(--surface); font-size: 14px; }
+.sommaire-m summary { cursor: pointer; font-weight: 600; }
+.sommaire-m ol { list-style: none; padding: 0; margin: 6px 0 0; columns: 2 300px; column-gap: 18px; }
+.sommaire-m li { break-inside: avoid; }
+.sommaire-m li.p { font-weight: 600; font-size: 13px; color: var(--discret); margin: 8px 4px 2px; }
+.sommaire-m a { display: flex; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 6px; color: var(--texte); text-decoration: none; }
+.sommaire-m a .n { color: var(--discret); min-width: 1.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.sommaire-m a span.t { flex: 1; }
+.sommaire-m a.actif { background: var(--accent-doux); font-weight: 600; }
+.sommaire-m a.hors { color: var(--discret); font-style: italic; }
+.chap-tete-m { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.chap-tete-m h2 { margin: 0; font-size: 20px; }
+.outils-m { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.bandeau-hors { border: 1px dashed var(--bordure); background: var(--fond); border-radius: 10px; padding: 8px 12px; font-size: 14px; color: var(--discret); margin: 8px 0; }
+.zone-m { border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); padding: 12px 16px; line-height: 1.7; }
+.zone-m p { margin: 0 0 8px; }
+.barre-m { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+
+/* ---- Découpage ---- */
+.dec-m { display: grid; grid-template-columns: 28px minmax(140px, 1.2fr) 130px 70px minmax(0, 1.4fr); gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--bordure); font-size: 14px; }
+.dec-m .deb { color: var(--discret); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dec-m input, .dec-m select { font: inherit; padding: 4px 6px; border: 1px solid var(--bordure); border-radius: 6px; background: var(--surface); color: var(--texte); }
+.dec-m.hors { background: var(--fond); }
+@media (max-width: 700px) { .dec-m { grid-template-columns: 24px minmax(0, 1fr) auto; } .dec-m .deb, .dec-m .mots { display: none; } }
+
+/* ---- Fiche de publication ---- */
+.fiche-m h3 { font-size: 15px; margin: 16px 0 6px; display: flex; align-items: center; gap: 8px; }
+.fiche-m h3 small { font-weight: 400; color: var(--discret); }
+.cases-mc { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.case-mc { position: relative; }
+.case-mc input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 6px 48px 6px 28px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); }
+.case-mc .num { position: absolute; left: 8px; top: 8px; font-size: 12px; color: var(--discret); }
+.case-mc .cpt { position: absolute; right: 8px; top: 9px; font-size: 12px; color: var(--discret); }
+.case-mc .cpt.trop { color: #b3261e; font-weight: 600; }
+.fiche-m textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); }
+.ligne-m { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.ligne-m label { display: flex; gap: 6px; align-items: center; }
+.ligne-m input { font: inherit; font-size: 16px; padding: 5px 8px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); }
+.isbn-m { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; align-items: center; font-size: 14px; }
+.limites-m { border: 1px solid var(--bordure); border-radius: 10px; padding: 8px 12px; background: var(--fond); font-size: 14px; }
+.limites-m summary { cursor: pointer; font-weight: 600; }
+.limites-m input { width: 70px; font-size: 16px; }
+.repris { font-size: 12px; color: var(--discret); }
+.lien-m { color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 13px; text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="maq-bandeau">
+  <b>Maquette — Livres : sections hors texte et fiche de publication</b> (demande de la boîte, 12 déc. 2026). Rien n'est en ligne :
+  maquette statique avec la feuille de l'application. Exemple : « Comment savoir Dieu » (Mots clés et Résumé importés comme chapitres).
+  <div class="maq-vues" id="vues">
+    <button data-v="1" class="actif">1. Découpage à l'import</button>
+    <button data-v="2">2. Livre : sommaire et type</button>
+    <button data-v="3">3. Section hors texte ouverte</button>
+    <button data-v="4">4. Fiche de publication</button>
+    <button data-v="5">5. Export et Dossier pour IA</button>
+    <button data-v="6">6. iPhone</button>
+  </div>
+</div>
+
+<!-- ===================== 1. Découpage ===================== -->
+<section class="vue maq-page" data-vue="1">
+  <h1 style="font-size:22px">Découpage proposé — Comment savoir Dieu</h1>
+  <div class="controle ok">✔ <b>Conforme à la table des matières</b> : ses 12 entrées ont un titre correspondant dans le texte.</div>
+  <div style="margin-top:10px">
+    <div class="dec-m hors"><span>1</span><input value="Mots clés"><select class="neuf"><option>Hors texte</option><option>Liminaire</option><option>Chapitre</option><option>Annexe</option></select><span class="mots">≈ 40</span><span class="deb">Dieu, foi, raison, Coran, signes…</span></div>
+    <div class="dec-m hors"><span>2</span><input value="Résumé"><select class="neuf"><option>Hors texte</option><option>Liminaire</option><option>Chapitre</option><option>Annexe</option></select><span class="mots">≈ 180</span><span class="deb">Peut-on savoir Dieu, et non seulement y croire ?…</span></div>
+    <div class="dec-m"><span>3</span><input value="Introduction"><select><option>Liminaire</option><option>Hors texte</option><option>Chapitre</option><option>Annexe</option></select><span class="mots">≈ 1 900</span><span class="deb">Depuis toujours, l'homme cherche…</span></div>
+    <div class="dec-m"><span>4</span><input value="Le laminage des esprits"><select><option>Chapitre</option><option>Hors texte</option><option>Liminaire</option><option>Annexe</option></select><span class="mots">≈ 3 400</span><span class="deb">Le premier obstacle…</span></div>
+    <div class="dec-m"><span>…</span><input value="…"><select><option>Chapitre</option></select><span class="mots"></span><span class="deb"></span></div>
+    <div class="dec-m"><span>12</span><input value="Remerciements"><select><option>Liminaire</option><option>Hors texte</option><option>Chapitre</option><option>Annexe</option></select><span class="mots">≈ 120</span><span class="deb">Merci à…</span></div>
+  </div>
+  <div class="bas"><button class="btn">Annuler (rien n'est créé)</button><button class="btn principal">Créer 10 sections + 2 hors texte</button></div>
+  <p class="maq-legende">Nouveau type <b>Hors texte</b> dans le menu, proposé d'office pour <b>Mots clés, Résumé, Quatrième de couverture,
+    À propos de l'auteur</b> (liste à valider, question 1). Remerciements reste « Liminaire » (dans le livre) : tu peux le changer ici ou plus tard.</p>
+</section>
+
+<!-- ===================== 2. Livre ===================== -->
+<section class="vue maq-page" data-vue="2" hidden>
+  <div class="titre"><h1>Comment savoir Dieu</h1><span class="resume">8 chapitres, 2 liminaires · 2 hors texte · 3 validés · 2 en révision · 5 bruts</span></div>
+  <div class="barre-m">
+    <a class="btn" href="#">📘 Mes livres</a>
+    <button class="btn">⬇ Exporter le livre (.docx)</button>
+    <button class="btn neuf">🏷 Fiche de publication</button>
+    <button class="btn">Règles du livre</button>
+    <button class="btn">Supprimer le livre</button>
+  </div>
+  <details class="sommaire-m" open><summary>Sommaire</summary>
+    <ol>
+      <li class="p">Début</li>
+      <li><a href="#" class="hors"><span class="n"></span><span class="t">Mots clés</span><span class="puce-livre hors">Hors texte</span></a></li>
+      <li><a href="#" class="hors"><span class="n"></span><span class="t">Résumé</span><span class="puce-livre hors">Hors texte</span></a></li>
+      <li><a href="#"><span class="n"></span><span class="t">Introduction</span><span class="puce-livre valide">Validé</span></a></li>
+      <li class="p">Partie 1 : Introspection</li>
+      <li><a href="#" class="actif"><span class="n">1</span><span class="t">Le laminage des esprits</span><span class="puce-livre revision">En révision</span></a></li>
+      <li><a href="#"><span class="n">2</span><span class="t">Le jeûne intelligent</span><span class="puce-livre revision">En révision</span></a></li>
+      <li><a href="#"><span class="n">3</span><span class="t">Un islaminé presque heureux</span><span class="puce-livre brut">Brut</span></a></li>
+      <li class="p">Partie 2 : Prospection</li>
+      <li><a href="#"><span class="n">4</span><span class="t">La source du pouvoir</span><span class="puce-livre brut">Brut</span></a></li>
+      <li><a href="#"><span class="n"></span><span class="t">…</span></a></li>
+    </ol>
+  </details>
+  <div class="chap-tete-m"><h2>Le laminage des esprits</h2><span class="aide">Partie 1 : Introspection · Chapitre 1 sur 8 · ≈ 3 400 mots</span></div>
+  <div class="outils-m">
+    <label class="aide">Statut <select><option>En révision</option></select></label>
+    <label class="aide neuf">Type <select><option>Chapitre</option><option>Liminaire</option><option>Annexe</option><option>Hors texte</option></select></label>
+    <button class="btn">Dossier pour IA</button>
+    <a class="btn" href="#" title="Introduction">← Précédent</a>
+    <a class="btn" href="#">Suivant →</a>
+  </div>
+  <p class="maq-legende">Les sections hors texte gardent leur place dans le sommaire, en italique avec l'étiquette <b>Hors texte</b>, sans
+    numéro. Seuls les chapitres sont numérotés (« Chapitre 1 sur 8 ») : liminaires et annexes restent dans le livre mais sans numéro, comme
+    aujourd'hui l'Introduction. Le menu <b>Type</b> (nouveau, à côté du Statut) change le type à tout moment. Précédent / Suivant sautent les
+    sections hors texte (depuis « Le laminage des esprits », Précédent mène à l'Introduction).</p>
+</section>
+
+<!-- ===================== 3. Section hors texte ===================== -->
+<section class="vue maq-page" data-vue="3" hidden>
+  <div class="chap-tete-m"><h2>Mots clés</h2><span class="aide"><span class="puce-livre hors">Hors texte</span> · ≈ 40 mots</span></div>
+  <div class="outils-m">
+    <label class="aide">Statut <select><option>Validé</option></select></label>
+    <label class="aide">Type <select><option>Hors texte</option><option>Liminaire</option><option>Chapitre</option><option>Annexe</option></select></label>
+    <button class="btn">Dossier pour IA</button>
+    <a class="btn" href="#">Suivant →</a>
+  </div>
+  <div class="bandeau-hors">🏷 <b>Hors texte</b> : visible et modifiable ici, mais absent du livre exporté et de la numérotation. Son contenu
+    alimente la <a href="#" onclick="document.querySelector('[data-v=\'4\']').click();return false">fiche de publication</a> (mots clés).</div>
+  <div class="zone-m">
+    <p>Dieu ; connaissance de Dieu ; foi et raison ; Coran ; signes ; méditation ; spiritualité</p>
+  </div>
+  <p class="maq-legende">Rien d'autre ne change : éditeur, remarques, historique et Dossier pour IA fonctionnent comme dans un chapitre.
+    La ligne de test « juste pour tester la fonction ajouter remarque » entrée dans le texte de Mots clés est retirée à la mise en ligne
+    (question 4).</p>
+</section>
+
+<!-- ===================== 4. Fiche de publication ===================== -->
+<section class="vue" data-vue="4" hidden>
+  <div class="maq-fen fiche-m">
+    <button class="fermer" aria-label="Fermer">×</button>
+    <h2>Fiche de publication <small style="font-weight:400;color:var(--discret)">— Comment savoir Dieu</small></h2>
+    <p class="aide">Ce qu'il faut pour publier (Amazon KDP ou autre) : mots clés, présentation, catégories, ISBN. Rien n'entre dans le livre exporté.</p>
+
+    <h3>Mots clés <small>7 cases, 50 caractères chacune</small></h3>
+    <div class="cases-mc">
+      <div class="case-mc"><span class="num">1</span><input value="Dieu"><span class="cpt">4/50</span></div>
+      <div class="case-mc"><span class="num">2</span><input value="connaissance de Dieu"><span class="cpt">20/50</span></div>
+      <div class="case-mc"><span class="num">3</span><input value="foi et raison"><span class="cpt">13/50</span></div>
+      <div class="case-mc"><span class="num">4</span><input value="Coran"><span class="cpt">5/50</span></div>
+      <div class="case-mc"><span class="num">5</span><input value="signes"><span class="cpt">6/50</span></div>
+      <div class="case-mc"><span class="num">6</span><input value="méditation"><span class="cpt">10/50</span></div>
+      <div class="case-mc"><span class="num">7</span><input value="spiritualité musulmane sans tradition ni dogme, recherche"><span class="cpt trop">56/50</span></div>
+    </div>
+    <p class="repris">Repris de la section hors texte <b>Mots clés</b> (séparés par « ; », virgule ou ligne). <button class="lien-m">Reprendre de la section</button></p>
+
+    <h3>Présentation <small>≈ 1 250 / 4 000 caractères</small></h3>
+    <textarea rows="6">Peut-on savoir Dieu, et non seulement y croire ? Ce livre propose un chemin…</textarea>
+    <p class="repris">Reprise de la section hors texte <b>Résumé</b>. <button class="lien-m">Reprendre de la section</button></p>
+
+    <h3>Catégories <small>3 au plus</small></h3>
+    <div class="ligne-m" style="flex-direction:column;align-items:stretch">
+      <input value="Religion &gt; Islam &gt; Théologie">
+      <input value="Religion &gt; Spiritualité">
+      <input placeholder="Catégorie 3">
+    </div>
+
+    <h3>ISBN par format</h3>
+    <div class="isbn-m">
+      <span>Broché</span><input class="ligne-m" placeholder="978-…" value="978-2-9822104-1-5" style="font-size:16px">
+      <span>Relié</span><input placeholder="978-…" style="font-size:16px">
+      <span>Numérique</span><input placeholder="(facultatif pour Kindle)" style="font-size:16px">
+    </div>
+
+    <h3>Limites</h3>
+    <details class="limites-m"><summary>Régler les limites (aucune règle KDP codée en dur)</summary>
+      <div class="ligne-m" style="margin-top:8px">
+        <label>Cases de mots clés <input type="number" value="7"></label>
+        <label>Caractères par case <input type="number" value="50"></label>
+        <label>Présentation <input type="number" value="4000"></label>
+        <label>Catégories <input type="number" value="3"></label>
+      </div>
+      <p class="aide" style="margin:6px 0 0">Valeurs par défaut prises pour KDP au 12 déc. 2026 ; une limite dépassée est signalée en rouge, jamais coupée.</p>
+    </details>
+
+    <div class="bas"><button class="btn">📋 Copier la fiche</button><button class="btn">Annuler</button><button class="btn principal">Enregistrer</button></div>
+  </div>
+  <p class="maq-legende" style="max-width:600px;margin:0 auto">À la première ouverture, la fiche se remplit avec les sections hors texte
+    <b>Mots clés</b> et <b>Résumé</b>. Ensuite elle garde ses propres valeurs : « Reprendre de la section » la remet à jour si tu modifies la
+    section. « Copier la fiche » : tout en texte, prêt à coller dans KDP.</p>
+</section>
+
+<!-- ===================== 5. Export et Dossier ===================== -->
+<section class="vue" data-vue="5" hidden>
+  <div class="maq-fen">
+    <button class="fermer" aria-label="Fermer">×</button>
+    <h2>Exporter le livre</h2>
+    <label class="case-ligne"><input type="radio" name="s" checked> <span><b>Livre propre</b> — le livre à publier, sans commentaire</span></label>
+    <label class="case-ligne"><input type="radio" name="s"> <span><b>Version de relecture</b> — les remarques en commentaires Word</span></label>
+    <p class="aide neuf">🏷 2 sections hors texte (Mots clés, Résumé) ne sont pas exportées : elles sont dans la fiche de publication.</p>
+    <div class="bas"><button class="btn">Annuler</button><button class="btn principal">Exporter</button></div>
+  </div>
+  <div class="maq-fen">
+    <button class="fermer" aria-label="Fermer">×</button>
+    <h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2>
+    <label class="case-ligne"><input type="checkbox" checked> <span>Inclure les remarques ouvertes (2)</span></label>
+    <label class="case-ligne neuf"><input type="checkbox"> <span>Chapitres voisins : compter aussi les sections hors texte</span></label>
+    <textarea class="dossier" rows="7" style="width:100%;box-sizing:border-box">…
+Chapitre précédent : Introduction · Chapitre suivant : Le jeûne intelligent
+…</textarea>
+    <div class="bas"><button class="btn">Copier</button><button class="btn">Fermer</button></div>
+  </div>
+  <p class="maq-legende" style="max-width:600px;margin:0 auto">Dans le Dossier, « chapitre précédent / suivant » ne compte que les vraies
+    sections du livre ; la case l'élargit aux sections hors texte si besoin.</p>
+</section>
+
+<!-- ===================== 6. iPhone ===================== -->
+<section class="vue" data-vue="6" hidden>
+  <div class="maq-tel">
+    <div class="titre"><h1 style="font-size:20px">Comment savoir Dieu</h1></div>
+    <div class="barre-m"><button class="btn">⬇ Exporter</button><button class="btn neuf">🏷 Fiche</button><button class="btn">Règles</button></div>
+    <details class="sommaire-m" open><summary>Sommaire</summary>
+      <ol>
+        <li><a href="#" class="hors"><span class="n"></span><span class="t">Mots clés</span><span class="puce-livre hors">Hors texte</span></a></li>
+        <li><a href="#" class="hors"><span class="n"></span><span class="t">Résumé</span><span class="puce-livre hors">Hors texte</span></a></li>
+        <li><a href="#"><span class="n"></span><span class="t">Introduction</span><span class="puce-livre valide">Validé</span></a></li>
+        <li><a href="#"><span class="n">1</span><span class="t">Le laminage des esprits</span><span class="puce-livre revision">En révision</span></a></li>
+      </ol>
+    </details>
+    <div class="fiche-m">
+      <h3>Mots clés <small>7 × 50</small></h3>
+      <div class="cases-mc">
+        <div class="case-mc"><span class="num">1</span><input value="Dieu"><span class="cpt">4/50</span></div>
+        <div class="case-mc"><span class="num">2</span><input value="connaissance de Dieu"><span class="cpt">20/50</span></div>
+        <div class="case-mc"><span class="num">…</span><input value="…"><span class="cpt"></span></div>
+      </div>
+    </div>
+  </div>
+  <p class="maq-legende" style="text-align:center">Sur téléphone : boutons raccourcis, cases de mots clés l'une sous l'autre (champs à 16 px, pas de zoom).</p>
+</section>
+
+<div class="maq-notes">
+  <h2>Comment ça marche</h2>
+  <ul>
+    <li><b>Type de section</b> : chapitre, liminaire, annexe (comme aujourd'hui) et <b>hors texte</b> (nouveau). Choisi au découpage, puis
+      à tout moment dans le menu Type du chapitre.</li>
+    <li><b>Hors texte</b> : visible et modifiable, absent de l'export Word, sans numéro, sauté par Précédent / Suivant et par les voisins du
+      Dossier (sauf case cochée).</li>
+    <li><b>Fiche de publication</b> : enregistrée avec le livre (privée, comme lui) : mots clés, présentation, catégories, ISBN par format,
+      limites réglables. Remplie au départ par les sections Mots clés et Résumé.</li>
+    <li><b>Livres déjà importés</b> (dont « Comment savoir Dieu » sur l'essai) : un petit script passe <b>Mots clés</b> et <b>Résumé</b> en
+      hors texte juste après la mise en ligne (essai puis production), et retire la ligne de test de Mots clés. Les autres titres restent à ton choix.</li>
+    <li><b>Aide</b> : rubrique « Mes livres » complétée (hors texte, fiche) ; une ampoule 💡 dans la fiche pour les limites.</li>
+  </ul>
+
+  <h2>Questions</h2>
+  <div class="maq-q"><b>1. Titres proposés d'office en hors texte</b> Mots clés, Résumé, Quatrième de couverture, À propos de l'auteur.
+    Remerciements reste dans le livre (liminaire). D'accord, ou faut-il en ajouter ou en retirer ?</div>
+  <div class="maq-q"><b>2. Place dans le sommaire</b> Proposition (vue 2) : les sections hors texte restent <b>à leur place</b>, en italique,
+    sans numéro. Autre choix : les regrouper en bas du sommaire sous « Hors texte ». Lequel préfères-tu ?</div>
+  <div class="maq-q"><b>3. Fiche de publication</b> Les champs (mots clés 7 × 50, présentation 4 000, 3 catégories, ISBN broché / relié /
+    numérique) et les limites réglables te conviennent ? Autre chose à y mettre (sous-titre, collection, prix, public) ?</div>
+  <div class="maq-q"><b>4. « Comment savoir Dieu »</b> Je passe Mots clés et Résumé en hors texte et je retire la ligne de test par un script
+    après la mise en ligne (rien d'autre n'est touché dans le texte). D'accord ?</div>
+</div>
+
+<script>
+document.getElementById('vues').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  document.querySelectorAll('#vues button').forEach((x) => x.classList.toggle('actif', x === b));
+  document.querySelectorAll('.vue').forEach((v) => { v.hidden = v.dataset.vue !== b.dataset.v; });
+});
+</script>
+</body>
+</html>

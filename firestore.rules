@@ -70,7 +70,7 @@ service cloud.firestore {
     }
 
     // ---------- Livres de travail (Biblio › Livres, maquette docs/maquettes/livres.html, 12 déc. 2026) ----------
-    // livresTravail/{id} { uid, titre, lieCoran, regles, niveau (1 | 2), nbChapitres, source { chemin, nom, taille },
+    // livresTravail/{id} { uid, titre, lieCoran, regles, niveau (1 | 2), nbChapitres, source { chemin, nom, taille }, fiche (facultative),
     //   creeLe, modifieLe } : PRIVÉ, lu et écrit par son auteur seul (admins compris : personne d'autre).
     // id = <uid>_<1..3> : 3 livres au plus par membre (le titulaire se lit dans l'identifiant, même avant création).
     // chapitres/{cid} { uid, ordre, titre, titreOrigine, type, partie, origine, travail, statut, mots, contexte, modifieLe } :
@@ -83,7 +83,8 @@ service cloud.firestore {
     //   remarques collées depuis le bloc « Remarques de Claude ») }. Compteurs : remarquesOuvertes (livre et chapitre), remarquesN (dernier numéro du chapitre).
     function monLivre(id) { return request.auth != null && niveau() >= 1 && id.matches('^' + moi() + '_[1-3]$'); }
     function livreValide(d) {
-      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes'])
+      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes', 'fiche'])
+        && (!('fiche' in d) || ficheValide(d.fiche))
         && (!('remarquesOuvertes' in d) || (d.remarquesOuvertes is int && d.remarquesOuvertes >= 0))
         && d.uid == moi()
         && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
@@ -96,6 +97,18 @@ service cloud.firestore {
             && d.source.taille is int))
         && d.modifieLe == request.time;
     }
+    // Fiche de publication (maquette docs/maquettes/livres-hors-texte.html) : mots clés, présentation, catégories, ISBN, limites.
+    function ficheValide(f) {
+      return f is map && f.keys().hasOnly(['motsCles', 'presentation', 'categories', 'isbn', 'limites'])
+        && f.motsCles is list && f.motsCles.size() <= 20
+        && f.presentation is string && f.presentation.size() <= 10000
+        && f.categories is list && f.categories.size() <= 10
+        && f.isbn is map && f.isbn.keys().hasOnly(['broche', 'relie', 'numerique'])
+        && (!('broche' in f.isbn) || (f.isbn.broche is string && f.isbn.broche.size() <= 30))
+        && (!('relie' in f.isbn) || (f.isbn.relie is string && f.isbn.relie.size() <= 30))
+        && (!('numerique' in f.isbn) || (f.isbn.numerique is string && f.isbn.numerique.size() <= 30))
+        && f.limites is map && f.limites.keys().hasOnly(['cases', 'caracteres', 'presentation', 'categories']);
+    }
     function chapitreValide(d) {
       return d.keys().hasOnly(['uid', 'ordre', 'titre', 'titreOrigine', 'type', 'partie', 'origine', 'travail', 'statut', 'mots', 'contexte', 'modifieLe', 'remarquesOuvertes', 'remarquesN'])
         && (!('remarquesOuvertes' in d) || (d.remarquesOuvertes is int && d.remarquesOuvertes >= 0 && d.remarquesOuvertes <= 999))
@@ -104,7 +117,7 @@ service cloud.firestore {
         && d.ordre is int && d.ordre >= 0 && d.ordre < 300
         && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
         && d.titreOrigine is string && d.titreOrigine.size() <= 200
-        && d.type in ['liminaire', 'chapitre', 'annexe']
+        && d.type in ['liminaire', 'chapitre', 'annexe', 'horstexte']
         && (d.partie == null || (d.partie is string && d.partie.size() <= 200))
         && d.origine is string && d.origine.size() <= 400000
         && d.travail is string && d.travail.size() <= 400000

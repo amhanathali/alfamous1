@@ -303,13 +303,20 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Nouveau livre</b> : choisis ton .docx (ou un PDF). L'application le découpe selon tes titres et le compare à ta table des matières.
           Un <b>PDF</b> ne garde que le texte : les titres sont reconnus à la taille des lettres, les paragraphes recousus, en-têtes et
           numéros de page retirés ; images, notes et italique ne sont pas repris, et un PDF scanné ne se lit pas. Le .docx reste préférable.
-          Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe), fusionner (⤓), couper (✂),
+          Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe, hors texte), fusionner (⤓), couper (✂),
           déplacer (↑ ↓) ou retirer (✕) une entrée. Les notes suivent leur chapitre ; les images et les styles sont gardés.</li>
         <li>Chaque chapitre a son <b>origine</b> (le texte importé, jamais modifié), son <b>travail</b> (ce que tu révises,
           enregistré toutes les 30 s) et un <b>statut</b> : Brut, En révision, Validé. Historique : 20 versions par chapitre.</li>
         <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
           Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
           d'origine (à mettre à jour dans Word).</li>
+        <li><b>Hors texte</b> : une section qui sert le livre sans en faire partie (Mots clés, Résumé, Quatrième de couverture,
+          À propos de l'auteur ; proposé d'office à l'import). Elle reste à sa place dans le sommaire, en italique, sans numéro ;
+          tu la modifies comme un chapitre, mais elle n'est ni exportée, ni comptée dans la numérotation, ni prise comme voisine
+          (Précédent, Suivant, Dossier pour IA, où une case permet de la compter). Change le type dans le chapitre.</li>
+        <li><b>🏷 Fiche de publication</b> : mots clés (7 cases de 50 caractères), présentation (4 000 caractères), 3 catégories et
+          l'ISBN de chaque format, remplis d'abord avec tes sections hors texte « Mots clés » et « Résumé ». Les limites sont
+          celles de KDP et se règlent ; un dépassement est en rouge, rien n'est coupé. 📋 Copier la fiche la donne en texte.</li>
         <li><b>Versets</b> : un verset cité est un seul bloc, l'arabe puis ta traduction. <b>+ Verset</b> : tape la référence
           (7:179), l'arabe est copié des données, écris ta traduction ; « (7.179) » est ajouté à la fin. <b>ع+ Doubler</b> : retrouve
           les citations qui finissent par une référence sans leur arabe et le place au-dessus (tu décoches ce qui n'est pas un verset).

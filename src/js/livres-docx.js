@@ -176,7 +176,8 @@ export async function exporterLivre(o) {
   const enfants = enfantsXml(docXml.slice(ouvre + 8, ferme));
   const sectFinal = enfants.length && enfants[enfants.length - 1].startsWith('<w:sectPr') ? enfants.pop() : '';
   const infos = enfants.map((x) => ({ xml: x, niveau: x.startsWith('<w:p') ? niveauDe.get(styleDuParagraphe(x)) || 0 : 0, texte: texteXml(x), images: nbImagesXml(x) }));
-  const premier = chapitres[0];
+  // Page de garde : jusqu'à la 1re section du livre, même si elle n'est pas exportée (hors texte : o.premier).
+  const premier = o.premier || chapitres[0];
   const cherche = (t) => infos.findIndex((x) => x.niveau && normaliserTitre(x.texte) === normaliserTitre(t));
   let debut = premier ? cherche(premier.partie && niveau === 2 ? premier.partie : (premier.titreOrigine || premier.titre)) : -1;
   if (debut < 0) debut = infos.findIndex((x) => x.niveau && !/^(table des mati|sommaire|contents)/i.test(normaliserTitre(x.texte)) && x.texte.trim());

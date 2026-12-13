@@ -20,6 +20,7 @@
     "test:e2e": "node scripts/essais-e2e.mjs",
     "niveau": "node scripts/changer-niveau.mjs",
     "migrer:noms": "node scripts/migrer-noms.mjs",
+    "migrer:hors-texte": "node scripts/migrer-hors-texte.mjs",
     "importer": "node scripts/importer.mjs",
     "importer:articles": "node scripts/importer-articles.mjs",
     "importer:temoignages": "node scripts/importer-temoignages.mjs",

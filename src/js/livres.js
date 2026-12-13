@@ -18,6 +18,7 @@ import { creerPanneau, normaliserContexte, fenetreDossier } from './articles-con
 import {
   LIMITES_LIVRES, TYPES_CHAPITRE, STATUTS_CHAPITRE, stylesDuDocx, styleMap, analyserHtml, niveauPropose, proposerDecoupage,
   controleTdm, fusionnerAvecSuivant, couperAvant, deplacer, compterMots, texteDuChapitre, emplacementLibre, idChapitre, classeStyle,
+  estHorsTexte, numerotation, voisinsDe, ficheInitiale, ficheEnTexte, sectionsDeLaFiche, LIMITES_FICHE, FORMATS_ISBN,
 } from './livres-outils.js';
 import { lirePaquet, exporterLivre } from './livres-docx.js';
 import { equiperRemarques } from './livres-remarques.js';
@@ -175,6 +176,7 @@ async function analyserPdf(fichier, { titre, lieCoran, avancer }) {
 }
 
 // ---------- Validation du découpage ----------
+const libelleCreer = (unites) => { const h = unites.filter((u) => u.type === 'horstexte').length; return h ? `Créer ${pluriel(unites.length - h, 'section')} + ${h} hors texte` : `Créer les ${unites.length} chapitres`; };
 function vueValidation(page) {
   if (!analyse) { location.hash = '#/biblio?type=livre'; return; }
   // Conteneur propre à cette page : ses écouteurs disparaissent avec lui (#contenu, lui, reste d'une page à l'autre).
@@ -198,7 +200,7 @@ function vueValidation(page) {
     const lignes = a.unites.map((u, i) => {
       const entete = u.partie !== partie && u.partie ? `<div class="dec-partie">${echapper(u.partie)}</div>` : '';
       partie = u.partie;
-      return `${entete}<div class="dec-ligne${u.vide ? ' vide' : ''}" data-i="${i}">
+      return `${entete}<div class="dec-ligne${u.vide ? ' vide' : ''}${u.type === 'horstexte' ? ' hors' : ''}" data-i="${i}">
         <span class="dec-n">${i + 1}</span>
         <input class="dec-titre" value="${echapper(u.titre)}" maxlength="${LIMITES_LIVRES.titre}" aria-label="Titre du chapitre ${i + 1}">
         <select class="dec-type" aria-label="Type">${Object.entries(TYPES_CHAPITRE).map(([k, l]) => `<option value="${k}"${u.type === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
@@ -228,13 +230,17 @@ function vueValidation(page) {
       <div class="dec-liste">${lignes}</div>
       <p class="aide">⤓ réunit avec le chapitre suivant · ✂ coupe en deux (tu choisis le paragraphe) · ↑ ↓ déplacent · ✕ n'importe pas l'entrée. ${a.pdf ? 'Les pages avant le premier titre (page de titre, avertissement du numériseur) ne sont pas importées.' : 'Les pages de garde (titre, copyright, ISBN) restent dans le fichier d\'origine et reviennent à l\'export Word.'}</p>
       <p class="form-msg" role="alert"></p>
-      <div class="bas-livres droite"><button class="btn" type="button" data-dec="annuler">Annuler (rien n'est créé)</button><button class="btn principal" type="button" data-dec="creer">Créer les ${a.unites.length} chapitres</button></div>`;
+      <div class="bas-livres droite"><button class="btn" type="button" data-dec="annuler">Annuler (rien n'est créé)</button><button class="btn principal" type="button" data-dec="creer">${libelleCreer(a.unites)}</button></div>`;
   };
   dessiner();
   contenu.addEventListener('input', (e) => { const l = e.target.closest('.dec-ligne'); if (l && e.target.matches('.dec-titre')) a.unites[Number(l.dataset.i)].titre = e.target.value; });
   contenu.addEventListener('change', (e) => {
     const l = e.target.closest('.dec-ligne');
-    if (l && e.target.matches('.dec-type')) a.unites[Number(l.dataset.i)].type = e.target.value;
+    if (l && e.target.matches('.dec-type')) {
+      a.unites[Number(l.dataset.i)].type = e.target.value;
+      l.classList.toggle('hors', e.target.value === 'horstexte');
+      contenu.querySelector('[data-dec="creer"]').textContent = libelleCreer(a.unites);
+    }
     if (e.target.matches('[data-dec-commentaires]')) a.reprendreCommentaires = e.target.checked;
     if (e.target.name === 'niv') { a.niveau = Number(e.target.value); a.unites = proposerDecoupage(document, a.analyseHtml, a.niveau); dessiner(); }
   });
@@ -368,44 +374,57 @@ async function vueLivre(contenu, id, cid) {
   const c = chapitres[i];
   document.title = `${c ? `${c.titre} — ` : ''}${livre.titre} — Alfamous`;
   const statuts = Object.fromEntries(Object.keys(STATUTS_CHAPITRE).map((k) => [k, chapitres.filter((x) => x.statut === k).length]));
+  const parType = Object.fromEntries(Object.keys(TYPES_CHAPITRE).map((k) => [k, chapitres.filter((x) => x.type === k).length]));
+  const { numeros } = numerotation(chapitres);
   let partie = '__';
+  // Sections hors texte : à leur place, en italique, sans numéro (maquette docs/maquettes/livres-hors-texte.html).
   const sommaire = chapitres.map((x) => {
     const ent = x.partie !== partie && x.partie ? `<li class="p">${echapper(x.partie)}</li>` : (partie && !x.partie && partie !== '__' ? '<li class="p">—</li>' : '');
     partie = x.partie;
-    return `${ent}<li><a href="#/biblio/livre/${id}/${x.id}" class="${x.id === c?.id ? 'actif' : ''}"><span>${echapper(x.titre)}</span><span class="compte-remarques" title="Remarques ouvertes"${x.remarquesOuvertes ? '' : ' hidden'}>💬 ${x.remarquesOuvertes || 0}</span><span class="puce-livre ${x.statut}">${STATUTS_CHAPITRE[x.statut]}</span></a></li>`;
+    const hors = estHorsTexte(x);
+    return `${ent}<li><a href="#/biblio/livre/${id}/${x.id}" class="${x.id === c?.id ? 'actif' : ''}${hors ? ' hors' : ''}"><span class="n-chap">${numeros.get(x.id) || ''}</span><span>${echapper(x.titre)}</span><span class="compte-remarques" title="Remarques ouvertes"${x.remarquesOuvertes ? '' : ' hidden'}>💬 ${x.remarquesOuvertes || 0}</span>${hors ? '<span class="puce-livre hors">Hors texte</span>' : `<span class="puce-livre ${x.statut}">${STATUTS_CHAPITRE[x.statut]}</span>`}</a></li>`;
   }).join('');
-  contenu.innerHTML = `<div class="titre"><h1>${echapper(livre.titre)}</h1><span class="resume">${pluriel(chapitres.length, 'chapitre')} · ${statuts.valide} validé${statuts.valide > 1 ? 's' : ''} · ${statuts.revision} en révision · ${statuts.brut} brut${statuts.brut > 1 ? 's' : ''}</span></div>
+  const sections = [pluriel(parType.chapitre, 'chapitre'), parType.liminaire && pluriel(parType.liminaire, 'liminaire'), parType.annexe && pluriel(parType.annexe, 'annexe'), parType.horstexte && `${parType.horstexte} hors texte`].filter(Boolean).join(', ');
+  contenu.innerHTML = `<div class="titre"><h1>${echapper(livre.titre)}</h1><span class="resume">${sections} · ${statuts.valide} validé${statuts.valide > 1 ? 's' : ''} · ${statuts.revision} en révision · ${statuts.brut} brut${statuts.brut > 1 ? 's' : ''}</span></div>
     <div class="barre-outils livre-outils">
       <a class="btn" href="#/biblio?type=livre">📘 Mes livres</a>
       <button class="btn" type="button" data-livre="exporter">⬇ Exporter le livre (.docx)</button>
+      <button class="btn" type="button" data-livre="fiche">🏷 Fiche de publication</button>
       <button class="btn" type="button" data-livre="regles">Règles du livre</button>
       <button class="btn" type="button" data-livre="supprimer">Supprimer le livre</button>
     </div>
     <details class="sommaire-livre"${c ? '' : ' open'}><summary>Sommaire</summary><ol>${sommaire}</ol></details>
     <div class="chapitre-zone"></div>`;
-  contenu.querySelector('[data-livre="exporter"]').addEventListener('click', (e) => fenetreExporter(livre, e.target));
+  contenu.querySelector('[data-livre="exporter"]').addEventListener('click', (e) => fenetreExporter(livre, e.target, chapitres));
+  contenu.querySelector('[data-livre="fiche"]').addEventListener('click', () => fenetreFiche(livre, chapitres));
   contenu.querySelector('[data-livre="regles"]').addEventListener('click', () => fenetreRegles(livre));
   contenu.querySelector('[data-livre="supprimer"]').addEventListener('click', () => fenetreSupprimer(livre, chapitres));
-  if (c) await vueChapitre(contenu.querySelector('.chapitre-zone'), livre, chapitres, i);
+  if (c) await vueChapitre(contenu.querySelector('.chapitre-zone'), livre, chapitres, i, () => vueLivre(contenu, id, c.id));
 }
 
 // ---------- Chapitre ----------
-async function vueChapitre(zone, livre, chapitres, i) {
+async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
   const c = chapitres[i];
-  const prec = chapitres[i - 1]; const suiv = chapitres[i + 1];
+  // Précédent / Suivant sautent les sections hors texte ; le Dossier peut les compter (case).
+  const [prec, suiv] = voisinsDe(chapitres, i);
+  const [precTous, suivTous] = voisinsDe(chapitres, i, true);
+  const { numeros, total } = numerotation(chapitres);
+  const place = c.type === 'chapitre' ? `Chapitre ${numeros.get(c.id)} sur ${total}` : TYPES_CHAPITRE[c.type];
   const assainir = await assainisseur();
   zone.innerHTML = `<div class="atelier">
     <form class="editeur editeur-chapitre" autocomplete="off">
       <div class="chap-tete">
         <input name="titre" class="chap-titre" maxlength="${LIMITES_LIVRES.titre}" value="${echapper(c.titre)}" aria-label="Titre du chapitre">
-        <span class="aide">${c.partie ? `${echapper(c.partie)} · ` : ''}${TYPES_CHAPITRE[c.type]} ${i + 1} sur ${chapitres.length} · <span data-mots>≈ ${c.mots.toLocaleString('fr-CA')} mots</span></span>
+        <span class="aide">${c.partie ? `${echapper(c.partie)} · ` : ''}${place} · <span data-mots>≈ ${c.mots.toLocaleString('fr-CA')} mots</span></span>
       </div>
       <div class="outils-chap">
         <label class="aide">Statut <select name="statut">${Object.entries(STATUTS_CHAPITRE).map(([k, l]) => `<option value="${k}"${c.statut === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="aide">Type <select name="type">${Object.entries(TYPES_CHAPITRE).map(([k, l]) => `<option value="${k}"${c.type === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <button type="button" class="btn" data-chap="dossier" title="Claude, GPT, Gemini, etc. : chapitre, contexte et règles du livre">Dossier pour IA</button>
         ${prec ? `<a class="btn" href="#/biblio/livre/${livre.id}/${prec.id}" title="${echapper(prec.titre)}">← Précédent</a>` : ''}
         ${suiv ? `<a class="btn" href="#/biblio/livre/${livre.id}/${suiv.id}" title="${echapper(suiv.titre)}">Suivant →</a>` : ''}
       </div>
+      ${estHorsTexte(c) ? '<div class="bandeau-hors">🏷 <b>Hors texte</b> : visible et modifiable ici, mais absent du livre exporté et de la numérotation. Son contenu peut servir la <button type="button" class="lien-bouton" data-chap="fiche">fiche de publication</button>.</div>' : ''}
       <div class="onglets-chap" role="tablist">
         <button type="button" role="tab" data-onglet="travail" class="actif" aria-selected="true">Travail</button>
         <button type="button" role="tab" data-onglet="origine" aria-selected="false">Origine</button>
@@ -486,9 +505,9 @@ async function vueChapitre(zone, livre, chapitres, i) {
     const copie = document.createElement('div');
     copie.innerHTML = ed.contenu();
     copie.querySelectorAll('p').forEach((x) => { if (!x.textContent.trim() && !x.querySelector('img, br + br')) x.remove(); });
-    return { travail: copie.innerHTML.trim(), titre: form.titre.value.trim() || c.titre, statut: form.statut.value };
+    return { travail: copie.innerHTML.trim(), titre: form.titre.value.trim() || c.titre, statut: form.statut.value, type: form.type.value };
   };
-  const change = () => { const d = lireForm(); return d.travail !== dernier || d.titre !== c.titre || d.statut !== c.statut || contexteChange; };
+  const change = () => { const d = lireForm(); return d.travail !== dernier || d.titre !== c.titre || d.statut !== c.statut || d.type !== c.type || contexteChange; };
   async function enregistrer(manuel = false) {
     clearTimeout(minuterie);
     if (ed.contientEnvoi()) { if (manuel) dire('Envoi d\'une image en cours : attends la fin.', true); return; }
@@ -507,12 +526,15 @@ async function vueChapitre(zone, livre, chapitres, i) {
           derniereVersion = Date.now();
           elaguer(ref).catch(() => {});
         }
-        await avecDelai(F.updateDoc(ref, { travail: d.travail, titre: d.titre, statut: d.statut, mots, contexte: structuredClone(contexte), modifieLe: F.serverTimestamp() }), 15000);
-        dernier = d.travail; c.titre = d.titre; c.statut = d.statut; c.mots = mots; c.travail = d.travail; contexteChange = false;
+        await avecDelai(F.updateDoc(ref, { travail: d.travail, titre: d.titre, statut: d.statut, type: d.type, mots, contexte: structuredClone(contexte), modifieLe: F.serverTimestamp() }), 15000);
+        const typeChange = d.type !== c.type;
+        dernier = d.travail; c.titre = d.titre; c.statut = d.statut; c.type = d.type; c.mots = mots; c.travail = d.travail; contexteChange = false;
+        // Type changé : sommaire, numéros et voisins redessinés.
+        if (typeChange) { avis(`Type : ${TYPES_CHAPITRE[d.type]}.`); redessinerLivre?.(); return; }
         form.querySelector('[data-mots]').textContent = `≈ ${mots.toLocaleString('fr-CA')} mots`;
         // Sommaire à jour sans recharger : titre et pastille du chapitre ouvert.
         const lien = document.querySelector('.sommaire-livre a.actif');
-        if (lien) { lien.firstElementChild.textContent = c.titre; const p = lien.querySelector('.puce-livre'); p.className = `puce-livre ${c.statut}`; p.textContent = STATUTS_CHAPITRE[c.statut]; }
+        if (lien) { lien.children[1].textContent = c.titre; const p = lien.querySelector('.puce-livre'); p.className = `puce-livre ${c.statut}`; p.textContent = STATUTS_CHAPITRE[c.statut]; }
         etat.textContent = `Enregistré à ${new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}`;
         if (manuel) dire('Enregistré.');
         avecDelai(F.updateDoc(F.doc(db, `livresTravail/${livre.id}`), { ...champsLivre(livre), modifieLe: F.serverTimestamp() })).catch(() => {});
@@ -521,7 +543,8 @@ async function vueChapitre(zone, livre, chapitres, i) {
     return enCours;
   }
   const programmer = () => { clearTimeout(minuterie); etat.textContent = 'Modifié — enregistrement dans 30 s'; minuterie = setTimeout(() => enregistrer(false), 30000); };
-  form.addEventListener('input', (e) => { if (!e.target.closest('[data-pan="historique"]')) programmer(); });
+  form.addEventListener('input', (e) => { if (!e.target.closest('[data-pan="historique"]') && e.target.name !== 'type') programmer(); });
+  form.type.addEventListener('change', () => enregistrer(false));
   form.statut.addEventListener('change', () => {
     const n = rem?.ouvertes() || 0;
     if (form.statut.value !== 'valide' || !n) { enregistrer(false); return; }
@@ -539,13 +562,15 @@ async function vueChapitre(zone, livre, chapitres, i) {
     const b = e.target.closest('[data-chap], [data-onglet], [data-version]');
     if (!b) return;
     if (b.dataset.chap === 'enregistrer') enregistrer(true);
+    if (b.dataset.chap === 'fiche') fenetreFiche(livre, chapitres);
     if (b.dataset.chap === 'dossier') {
       const d = lireForm();
       // Versets cités dans le chapitre (blocs verset et références « (s.v) ») : arabe, translittération et lexique lié.
       const tmp = document.createElement('template'); tmp.innerHTML = d.travail;
       const versets = await D.sourates().then((so) => versetsDuChapitre(tmp.content, so)).catch(() => []);
       fenetreDossier({ note: true, titre: d.titre, corps: d.travail.replace(/<img\b[^>]*>/gi, '[image]'), contexte, libelles: [],
-        livre: { titre: livre.titre, regles: livre.regles, lieCoran: livre.lieCoran, partie: c.partie, voisins: [prec?.titre, suiv?.titre], remarques: rem?.sectionDossier(d.travail) || '', versets } }, null);
+        livre: { titre: livre.titre, regles: livre.regles, lieCoran: livre.lieCoran, partie: c.partie, voisins: [prec?.titre, suiv?.titre],
+          voisinsTous: precTous !== prec || suivTous !== suiv ? [precTous?.titre, suivTous?.titre] : null, remarques: rem?.sectionDossier(d.travail) || '', versets } }, null);
     }
     if (b.dataset.onglet) {
       form.querySelectorAll('[data-onglet]').forEach((x) => { x.classList.toggle('actif', x === b); x.setAttribute('aria-selected', String(x === b)); });
@@ -584,7 +609,7 @@ async function elaguer(ref) {
   const vs = await F.getDocs(F.query(F.collection(ref, 'versions'), F.orderBy('quand', 'desc')));
   await Promise.all(vs.docs.slice(LIMITES_LIVRES.versions).map((d) => F.deleteDoc(d.ref)));
 }
-const champsLivre = (l) => ({ uid: l.uid, titre: l.titre, lieCoran: l.lieCoran, regles: l.regles || '', niveau: l.niveau, nbChapitres: l.nbChapitres, source: l.source ?? null, creeLe: l.creeLe });
+const champsLivre = (l) => ({ uid: l.uid, titre: l.titre, lieCoran: l.lieCoran, regles: l.regles || '', niveau: l.niveau, nbChapitres: l.nbChapitres, source: l.source ?? null, creeLe: l.creeLe, ...(l.fiche ? { fiche: l.fiche } : {}) });
 
 // + Verset : bloc verset du livre (livres-versets.js), arabe copié des données puis ta traduction suivie de « (s.v) ».
 function fenetreVerset(classe, inserer) {
@@ -662,9 +687,91 @@ function fenetreRegles(livre) {
   });
 }
 
+// ---------- Fiche de publication (maquette docs/maquettes/livres-hors-texte.html, vue 4) ----------
+// Enregistrée avec le livre (champ « fiche », privé comme lui). Première ouverture : remplie par les sections hors texte
+// « Mots clés » et « Résumé ». Limites réglables, jamais imposées : un dépassement est signalé en rouge.
+function fenetreFiche(livre, chapitres) {
+  const f = ficheInitiale(document, livre.fiche, chapitres);
+  const sec = sectionsDeLaFiche(chapitres);
+  const caseMc = (v, i) => `<div class="case-mc"><span class="num">${i + 1}</span><input name="mc" value="${echapper(v)}" aria-label="Mot clé ${i + 1}"><span class="cpt"></span></div>`;
+  ouvrirFenetre(`<h2>Fiche de publication <small>— ${echapper(livre.titre)}</small></h2><form class="form-fiche fiche-livre">
+    <p class="aide">Ce qu'il faut pour publier (Amazon KDP ou autre) : mots clés, présentation, catégories, ISBN. Rien n'entre dans le livre exporté.</p>
+    <h3>Mots clés <small data-lim="mc"></small></h3>
+    <div class="cases-mc">${f.motsCles.map(caseMc).join('')}</div>
+    ${sec.motsCles ? `<p class="repris">Section hors texte <b>${echapper(sec.motsCles.titre)}</b> (mots séparés par « ; », virgule ou ligne). <button type="button" class="lien-bouton" data-fiche="reprendre-mc">Reprendre de la section</button></p>` : ''}
+    <h3>Présentation <small data-lim="pres"></small></h3>
+    <textarea name="presentation" rows="7">${echapper(f.presentation)}</textarea>
+    ${sec.presentation ? `<p class="repris">Section hors texte <b>${echapper(sec.presentation.titre)}</b>. <button type="button" class="lien-bouton" data-fiche="reprendre-pres">Reprendre de la section</button></p>` : ''}
+    <h3>Catégories <small data-lim="cat"></small></h3>
+    <div class="cats-fiche">${f.categories.map((v, i) => `<input name="cat" value="${echapper(v)}" placeholder="Catégorie ${i + 1}" aria-label="Catégorie ${i + 1}">`).join('')}</div>
+    <h3>ISBN par format</h3>
+    <div class="isbn-fiche">${Object.entries(FORMATS_ISBN).map(([k, l]) => `<label>${l}<input name="isbn-${k}" value="${echapper(f.isbn[k] || '')}" placeholder="${k === 'numerique' ? '(facultatif pour Kindle)' : '978-…'}" inputmode="numeric" maxlength="30"></label>`).join('')}</div>
+    <details class="limites-fiche"><summary>Régler les limites ${ampouleTitre('Limites', '<p>Valeurs par défaut prises pour KDP au 12 décembre 2026 : 7 cases de 50 caractères, présentation de 4 000 caractères, 3 catégories. Aucune règle n\'est codée en dur : change-les si la plateforme change. Une limite dépassée est signalée en rouge, le texte n\'est jamais coupé.</p>')}</summary>
+      <div class="ligne-fiche">
+        <label>Cases de mots clés <input type="number" name="l-cases" min="1" max="20" value="${f.limites.cases}"></label>
+        <label>Caractères par case <input type="number" name="l-caracteres" min="1" max="500" value="${f.limites.caracteres}"></label>
+        <label>Présentation <input type="number" name="l-presentation" min="1" max="10000" value="${f.limites.presentation}"></label>
+        <label>Catégories <input type="number" name="l-categories" min="1" max="10" value="${f.limites.categories}"></label>
+      </div></details>
+    <p class="form-msg" role="alert"></p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fiche="copier">📋 Copier la fiche</button><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Enregistrer</button></div></form>`);
+  const fen = document.querySelector('#fenetre'); fen.classList.add('large');
+  const form = fen.querySelector('.form-fiche');
+  const lim = () => ({ cases: Number(form['l-cases'].value) || LIMITES_FICHE.cases, caracteres: Number(form['l-caracteres'].value) || LIMITES_FICHE.caracteres, presentation: Number(form['l-presentation'].value) || LIMITES_FICHE.presentation, categories: Number(form['l-categories'].value) || LIMITES_FICHE.categories });
+  const lire = () => ({
+    motsCles: [...form.querySelectorAll('[name="mc"]')].map((x) => x.value.trim().slice(0, 500)).slice(0, 20),
+    presentation: form.presentation.value.slice(0, 10000),
+    categories: [...form.querySelectorAll('[name="cat"]')].map((x) => x.value.trim().slice(0, 300)).slice(0, 10),
+    isbn: Object.fromEntries(Object.keys(FORMATS_ISBN).map((k) => [k, form[`isbn-${k}`].value.trim().slice(0, 30)])),
+    limites: lim(),
+  });
+  // Cases et compteurs ajustés aux limites ; dépassement en rouge.
+  const ajuster = () => {
+    const l = lim();
+    const zc = form.querySelector('.cases-mc'); let cases = zc.querySelectorAll('.case-mc');
+    while (cases.length < l.cases) { zc.insertAdjacentHTML('beforeend', caseMc('', cases.length)); cases = zc.querySelectorAll('.case-mc'); }
+    for (let k = cases.length - 1; k >= l.cases && !cases[k].querySelector('input').value; k--) cases[k].remove();
+    const zcat = form.querySelector('.cats-fiche'); let cats = zcat.querySelectorAll('input');
+    while (cats.length < l.categories) { zcat.insertAdjacentHTML('beforeend', `<input name="cat" placeholder="Catégorie ${cats.length + 1}" aria-label="Catégorie ${cats.length + 1}">`); cats = zcat.querySelectorAll('input'); }
+    for (let k = cats.length - 1; k >= l.categories && !cats[k].value; k--) cats[k].remove();
+    const remplis = [...form.querySelectorAll('[name="mc"]')].filter((x) => x.value.trim()).length;
+    form.querySelectorAll('.case-mc').forEach((c, k) => { const v = c.querySelector('input').value; const cpt = c.querySelector('.cpt'); const trop = v.length > l.caracteres || (k >= l.cases && !!v); cpt.textContent = `${v.length}/${l.caracteres}`; cpt.classList.toggle('trop', trop); c.querySelector('input').classList.toggle('trop', trop); });
+    form.querySelector('[data-lim="mc"]').textContent = `${remplis} / ${l.cases} cases, ${l.caracteres} caractères chacune`;
+    const np = form.presentation.value.length; const sp = form.querySelector('[data-lim="pres"]');
+    sp.textContent = `${np.toLocaleString('fr-CA')} / ${l.presentation.toLocaleString('fr-CA')} caractères`; sp.classList.toggle('trop', np > l.presentation); form.presentation.classList.toggle('trop', np > l.presentation);
+    const nc = [...form.querySelectorAll('[name="cat"]')].filter((x) => x.value.trim()).length; const sc = form.querySelector('[data-lim="cat"]');
+    sc.textContent = `${nc} / ${l.categories} au plus`; sc.classList.toggle('trop', nc > l.categories);
+  };
+  form.addEventListener('input', ajuster); ajuster();
+  form.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-fiche]'); if (!b) return;
+    if (b.dataset.fiche === 'reprendre-mc') {
+      const mc = ficheInitiale(document, null, chapitres).motsCles.filter(Boolean);
+      while (form.querySelectorAll('[name="mc"]').length < mc.length) form.querySelector('.cases-mc').insertAdjacentHTML('beforeend', caseMc('', form.querySelectorAll('[name="mc"]').length));
+      form.querySelectorAll('[name="mc"]').forEach((x, k) => { x.value = mc[k] || ''; });
+      ajuster();
+    } else if (b.dataset.fiche === 'reprendre-pres') { form.presentation.value = ficheInitiale(document, null, chapitres).presentation; ajuster(); } else if (b.dataset.fiche === 'copier') {
+      const t = ficheEnTexte(livre.titre, lire());
+      try { await navigator.clipboard.writeText(t); form.querySelector('.form-msg').textContent = 'Fiche copiée.'; } catch { form.querySelector('.form-msg').textContent = 'Copie refusée par le navigateur.'; }
+    }
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const bouton = form.querySelector('.principal'); bouton.disabled = true;
+    try {
+      const { db, F } = await firebase();
+      const fiche = lire();
+      await avecDelai(F.updateDoc(F.doc(db, `livresTravail/${livre.id}`), { ...champsLivre({ ...livre, fiche }), modifieLe: F.serverTimestamp() }));
+      livre.fiche = fiche;
+      fermerFenetre(); avis('Fiche de publication enregistrée.');
+    } catch (err) { form.querySelector('.form-msg').textContent = messageErreur(err); bouton.disabled = false; }
+  });
+}
+
 // ---------- Export .docx ----------
 // Deux choix (maquette docs/maquettes/livres-remarques.html) : livre propre (par défaut) ou version de relecture.
-function fenetreExporter(livre, bouton) {
+function fenetreExporter(livre, bouton, chapitres = []) {
+  const hors = chapitres.filter(estHorsTexte);
   ouvrirFenetre(`<h2>Exporter « ${echapper(livre.titre)} »</h2><form class="form-export">
     <label class="choix-export"><input type="radio" name="sorte" value="propre" checked> <span><b>Livre propre</b> — le texte seul, sans aucune remarque
       <small>pour la publication (KDP) ou l'envoi à un lecteur</small></span></label>
@@ -672,6 +779,7 @@ function fenetreExporter(livre, bouton) {
       <small>ancrées sur leur passage, avec auteur, date et réponses</small></span></label>
     <label class="case-ligne"><input type="checkbox" name="ouvertes" checked> <span>Remarques ouvertes seulement <small>(sinon toutes ; les résolues sont marquées « résolues » dans Word)</small></span></label>
     <p class="aide">Dans les deux cas, le texte exporté est le même : aucune remarque n'y entre. Une remarque orpheline va sur le titre de son chapitre.</p>
+    ${hors.length ? `<p class="aide">🏷 ${hors.length > 1 ? `${hors.length} sections hors texte` : '1 section hors texte'} (${hors.map((x) => echapper(x.titre)).join(', ')}) ${hors.length > 1 ? 'ne sont pas exportées' : 'n\'est pas exportée'} : ${hors.length > 1 ? 'elles servent' : 'elle sert'} la fiche de publication.</p>` : ''}
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">⬇ Exporter</button></div></form>`);
   const form = document.querySelector('#fenetre .form-export');
   const suivre = () => { form.ouvertes.disabled = form.sorte.value !== 'relecture'; };
@@ -706,7 +814,8 @@ async function exporter(livre, bouton, { relecture = false, ouvertesSeules = tru
     const policeArabe = d.chapitres.some((c) => String(c.travail ?? c.origine).includes('verset-bloc'))
       ? await fetch('polices/Amiri-Regular.ttf').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? new Uint8Array(b) : null)).catch(() => null) : null;
     const { octets, bilan } = await exporterLivre({
-      doc: document, paquet, niveau: livre.niveau, chapitres: d.chapitres, commentaires: relecture, policeArabe,
+      // Sections hors texte : jamais exportées ; la page de garde se cale quand même sur la 1re section du livre.
+      doc: document, paquet, niveau: livre.niveau, chapitres: d.chapitres.filter((c) => !estHorsTexte(c)), premier: d.chapitres[0], commentaires: relecture, policeArabe,
       image: async (src) => {
         const blob = await (await fetch(src, { mode: 'cors' })).blob();
         const b = await createImageBitmap(blob); const l = b.width; const h = b.height; b.close?.();

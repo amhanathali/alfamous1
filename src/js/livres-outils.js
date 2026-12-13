@@ -14,7 +14,9 @@ export const LIMITES_LIVRES = {
   regles: 4000,
   versions: 20,                    // versions gardées par chapitre dans l'historique
 };
-export const TYPES_CHAPITRE = { liminaire: 'Liminaire', chapitre: 'Chapitre', annexe: 'Annexe' };
+// Hors texte (maquette docs/maquettes/livres-hors-texte.html, validée le 12 déc. 2026) : visible et modifiable, mais absent de
+// l'export Word, de la numérotation et des voisins ; sert la fiche de publication (Mots clés, Résumé…).
+export const TYPES_CHAPITRE = { liminaire: 'Liminaire', chapitre: 'Chapitre', annexe: 'Annexe', horstexte: 'Hors texte' };
 export const STATUTS_CHAPITRE = { brut: 'Brut', revision: 'En révision', valide: 'Validé' };
 
 // ---------- Styles du fichier Word ----------
@@ -55,7 +57,8 @@ const RE_TDM_TITRE = /^(table des mati[eè]res|sommaire|contents|table of conten
 // Type proposé selon le titre (modifiable dans l'écran de validation).
 export function typeParDefaut(titre) {
   const t = normaliserTitre(titre);
-  if (/^(mots[ -]cl[ée]s|r[ée]sum[ée]|pr[ée]face|avant-propos|d[ée]dicace|remerciements|[ée]pigraphe|note de l'auteur)/.test(t)) return 'liminaire';
+  if (/^(mots[ -]cl[ée]s|r[ée]sum[ée]|quatri[èe]me de couverture|[àa] propos de l['’]auteur)/.test(t)) return 'horstexte';
+  if (/^(pr[ée]face|avant-propos|d[ée]dicace|remerciements|[ée]pigraphe|note de l['’]auteur)/.test(t)) return 'liminaire';
   if (/^(bibliographie|notes?|annexes?|index|glossaire|lexique|sources|r[ée]f[ée]rences|table des)/.test(t)) return 'annexe';
   return 'chapitre';
 }
@@ -252,3 +255,70 @@ export function emplacementLibre(uid, pris) {
   return null;
 }
 export const idChapitre = (n) => `c${String(n).padStart(3, '0')}`;
+
+// ---------- Sections hors texte, numérotation, voisins ----------
+export const estHorsTexte = (c) => c?.type === 'horstexte';
+// Numéro de chaque chapitre (type « chapitre » seulement) : Map id → n ; total : nombre de chapitres numérotés.
+export function numerotation(chapitres) {
+  const n = new Map(); let k = 0;
+  for (const c of chapitres) if (c.type === 'chapitre') n.set(c.id, ++k);
+  return { numeros: n, total: k };
+}
+// Sections voisines de la i-ième : précédente et suivante, en sautant les sections hors texte (sauf avecHors).
+export function voisinsDe(chapitres, i, avecHors = false) {
+  const ok = (c) => avecHors || !estHorsTexte(c);
+  let p = null; let s = null;
+  for (let k = i - 1; k >= 0; k--) if (ok(chapitres[k])) { p = chapitres[k]; break; }
+  for (let k = i + 1; k < chapitres.length; k++) if (ok(chapitres[k])) { s = chapitres[k]; break; }
+  return [p, s];
+}
+
+// ---------- Fiche de publication ----------
+// Limites réglables (valeurs par défaut prises pour KDP au 12 déc. 2026 ; jamais imposées : un dépassement est signalé).
+export const LIMITES_FICHE = { cases: 7, caracteres: 50, presentation: 4000, categories: 3 };
+export const FORMATS_ISBN = { broche: 'Broché', relie: 'Relié', numerique: 'Numérique' };
+const texteBrut = (doc, html) => { const z = doc.createElement('div'); z.innerHTML = String(html || ''); z.querySelectorAll('ol.notes-chapitre').forEach((x) => x.remove()); return z; };
+// Mots clés d'une section : séparés par « ; », une virgule ou une ligne (paragraphes, éléments de liste).
+export function motsClesDeSection(doc, html) {
+  const z = texteBrut(doc, html);
+  const lignes = [...z.querySelectorAll('p, li, h1, h2, h3, h4')].map((x) => x.textContent);
+  const brut = lignes.length ? lignes : [z.textContent];
+  return brut.flatMap((l) => l.split(/[;,\n•·]/)).map((m) => m.replace(/\s+/g, ' ').replace(/^[-–—*\s]+|[.\s]+$/g, '').trim()).filter(Boolean);
+}
+// Présentation : paragraphes de la section, séparés par une ligne vide.
+export function presentationDeSection(doc, html) {
+  const z = texteBrut(doc, html);
+  const ps = [...z.querySelectorAll('p, li, h1, h2, h3, h4, blockquote')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return (ps.length ? ps : [z.textContent.replace(/\s+/g, ' ').trim()]).join('\n\n');
+}
+// Sections hors texte qui alimentent la fiche : « Mots clés » et « Résumé » (ou « Quatrième de couverture »).
+export function sectionsDeLaFiche(chapitres) {
+  const t = (c) => normaliserTitre(c.titre);
+  const ht = chapitres.filter(estHorsTexte);
+  return {
+    motsCles: ht.find((c) => /^mots[ -]cl[ée]s/.test(t(c))) || null,
+    presentation: ht.find((c) => /^r[ée]sum[ée]/.test(t(c))) || ht.find((c) => /^quatri[èe]me de couverture/.test(t(c))) || null,
+  };
+}
+// Fiche complète : valeurs enregistrées, sinon reprises des sections (première ouverture).
+export function ficheInitiale(doc, fiche, chapitres) {
+  const s = sectionsDeLaFiche(chapitres);
+  const limites = { ...LIMITES_FICHE, ...(fiche?.limites || {}) };
+  const html = (c) => (c ? (c.travail ?? c.origine) : '');
+  const mc = fiche?.motsCles?.length ? fiche.motsCles : s.motsCles ? motsClesDeSection(doc, html(s.motsCles)) : [];
+  return {
+    motsCles: Array.from({ length: Math.max(limites.cases, mc.length) }, (_, i) => mc[i] || ''),
+    presentation: fiche?.presentation ?? (s.presentation ? presentationDeSection(doc, html(s.presentation)) : ''),
+    categories: Array.from({ length: Math.max(limites.categories, fiche?.categories?.length || 0) }, (_, i) => fiche?.categories?.[i] || ''),
+    isbn: { broche: '', relie: '', numerique: '', ...(fiche?.isbn || {}) },
+    limites,
+  };
+}
+// Fiche en texte, prête à coller (KDP ou autre).
+export function ficheEnTexte(titre, f) {
+  const mc = f.motsCles.filter((m) => m.trim());
+  const L = [`Fiche de publication — ${titre}`, '', 'Mots clés :', ...mc.map((m, i) => `${i + 1}. ${m}`), '', 'Présentation :', f.presentation || '—', '',
+    'Catégories :', ...(f.categories.filter((c) => c.trim()).map((c) => `- ${c}`)), '', 'ISBN :',
+    ...Object.entries(FORMATS_ISBN).map(([k, l]) => `${l} : ${f.isbn[k] || '—'}`)];
+  return L.join('\n');
+}
