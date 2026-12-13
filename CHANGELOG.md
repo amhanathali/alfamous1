@@ -30,6 +30,7 @@
 - `docs/DROITS.md`, `docs/MODELE-DONNEES.md` à jour. Tests : `tests/regles/contributions.test.mjs` (12), règles des notes,
   articles et Biblio adaptées, `tests/annonces.test.mjs` (8), e2e `contributions` (20 vérifications), `menu` et `aide`
   (FAQ).
+
 ### Ajouté — Livres : texte d'un autre auteur, titre, sections ajoutées ou coupées (branche `livres/autre-auteur`, 13 déc. 2026)
 - Boîte de dépôt : « Discours de la méthode : titre, note sur l'édition, avertissement » et « Import des PDF scannés »,
   point 6 (texte d'un autre auteur).
