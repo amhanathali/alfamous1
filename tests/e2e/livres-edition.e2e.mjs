@@ -83,8 +83,8 @@ export default async function (n) {
   await attendre("document.querySelector('[data-chap=couper]')", 15000);
   verifier('section importée : pas de bouton Retirer', !(await evaluer("return !!document.querySelector('[data-chap=retirer]');")));
   // Remarques posées avant la coupe : l'une sur l'avertissement (part avec la nouvelle section), l'autre sur la suite.
-  const poserRemarque = (cid, citation, numero) => evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
-    const l = F.writeBatch(db); l.set(F.doc(F.collection(db, 'livresTravail/${Lv}/chapitres/${cid}/remarques')), { uid: '${uidM}', numero: ${numero}, ancre: { citation: '${citation}', avant: '', apres: '', bloc: 0 },
+  const poserRemarque = (cid, citation, numero, bloc = 0) => evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
+    const l = F.writeBatch(db); l.set(F.doc(F.collection(db, 'livresTravail/${Lv}/chapitres/${cid}/remarques')), { uid: '${uidM}', numero: ${numero}, ancre: { citation: '${citation}', avant: '', apres: '', bloc: ${bloc} },
       texte: 'Remarque ${numero}', par: 'membre', nom: 'Essai', statut: 'ouverte', reponses: [], creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(), resoluLe: null });
     await l.commit(); return 1;`);
   await poserRemarque(premiere.id, 'Si ce discours semble trop long', 1);
@@ -111,6 +111,9 @@ export default async function (n) {
   // 3b. ✂ Couper « Deuxième partie » : la nouvelle section prend la suite, avec la remarque de son paragraphe.
   const deuxieme = cs.find((c) => /DEUXI/i.test(c.titre));
   await poserRemarque(deuxieme.id, 'Là, ne trouvant aucune', 4);
+  // Essai de claude.ai (13 déc., 15 h 35) : un mot présent dans les deux moitiés (« je ») ; chaque remarque suit son paragraphe.
+  await poserRemarque(deuxieme.id, 'je', 5, 1);
+  await poserRemarque(deuxieme.id, 'je', 6, 0);
   await aller(`#/biblio/livre/${Lv}/${deuxieme.id}`);
   await attendre("document.querySelector('[data-chap=couper]')", 15000);
   await evaluer("document.querySelector('[data-chap=couper]').click(); return 1;");
@@ -120,7 +123,10 @@ export default async function (n) {
   cs = await chapitres(Lv);
   const poele = cs.find((c) => c.titre === 'Le poêle'); const d2 = cs.find((c) => c.id === deuxieme.id);
   verifier('coupe (suite) : nouvelle section après, Origine coupée, remarque déplacée', poele.ordre === d2.ordre + 1 && /poêle/.test(poele.origine) && !/poêle/.test(d2.origine)
-    && (await remarquesDe(poele.id)).join() === '4:Là, ne trouv' && !(await remarquesDe(d2.id)).length, JSON.stringify(cs.map((c) => [c.titre, c.ordre])));
+    && (await remarquesDe(poele.id)).join() === '4:Là, ne trouv,5:je' && (await remarquesDe(d2.id)).join() === '6:je', JSON.stringify([await remarquesDe(poele.id), await remarquesDe(d2.id)]));
+  const blocsDe = (cid) => evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
+    return (await F.getDocs(F.collection(db, 'livresTravail/${Lv}/chapitres/${cid}/remarques'))).docs.map((d) => d.data().numero + ':' + d.data().ancre.bloc).sort();`);
+  verifier('coupe (suite) : numéros de bloc des remarques recalés dans la nouvelle section', (await blocsDe(poele.id)).join() === '4:0,5:0', JSON.stringify(await blocsDe(poele.id)));
 
   marque('étape 4');
   // 4. + Section « Note sur cette édition » en tête (modèle) ; pas d'Origine ; Retirer possible.

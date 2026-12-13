@@ -27,7 +27,7 @@ import { equiperPageSource } from './livres-page-source.js';
 import { lirePdf, modeleDocx } from './livres-pdf.js';
 import { blocVersetLivre, classeCitation, citationsSansArabe, doublerCitations, versetsDuChapitre } from './livres-versets.js';
 import * as D from './donnees.js';
-import { commentairesDuDocx, remarquesDepuisWord, textesDesBlocs, trouverAncre, ouvertes as nbOuvertes } from './livres-remarques-outils.js';
+import { commentairesDuDocx, remarquesDepuisWord, textesDesBlocs, repartirRemarques, ouvertes as nbOuvertes } from './livres-remarques-outils.js';
 import {
   LIMITES_OEUVRE, normaliserOeuvre, ligneOeuvre, ORIGINES_NOTE, origineNote, PLACES_NOTE, placeNote, poserPlaceNote, couperChapitre, reprendreOrigine, ordresApresInsertion, ordresApresRetrait, idLibre, visAVis, noteSurEdition,
 } from './livres-edition-outils.js';
@@ -876,6 +876,10 @@ async function ecrireSections(livre, chapitres, { p, nouvelle, garder = null, re
     lot.set(F.doc(F.collection(db, `${base}/${nouvelle.id}/remarques`)), { ...r.data, ancre: { ...r.data.ancre, bloc: r.bloc }, modifieLe: F.serverTimestamp() });
     lot.delete(F.doc(db, `${base}/${garder.id}/remarques/${r.id}`));
   }
+  // Remarques gardées : leur numéro de bloc suit la coupe (la section a perdu son début).
+  for (const r of remarques?.restent || []) {
+    if (r.bloc !== r.data.ancre?.bloc) lot.update(F.doc(db, `${base}/${garder.id}/remarques/${r.id}`), { ancre: { ...r.data.ancre, bloc: r.bloc }, modifieLe: F.serverTimestamp() });
+  }
   for (const ref of aEffacer) lot.delete(ref);
   const nb = chapitres.length + (nouvelle ? 1 : 0) - (retirer ? 1 : 0);
   lot.update(F.doc(db, `livresTravail/${livre.id}`), { ...champsLivre({ ...livre, nbChapitres: nb }), modifieLe: F.serverTimestamp() });
@@ -957,15 +961,10 @@ function fenetreCouperSection(livre, chapitres, i, html, avant) {
       // Remarques dont le passage est dans la moitié qui part.
       const { db, F } = await firebase();
       const rs = (await avecDelai(F.getDocs(F.collection(db, `livresTravail/${livre.id}/chapitres/${c.id}/remarques`)))).docs;
-      const tN = textesDesBlocs(document, neuve.travail); const tG = textesDesBlocs(document, garde.travail);
-      const liste = [];
-      for (const d of rs) {
-        const ici = trouverAncre(tN, d.data().ancre);
-        if (ici && !trouverAncre(tG, d.data().ancre)) liste.push({ id: d.id, data: d.data(), bloc: ici.bloc });
-      }
-      const ouvertesDe = (l) => l.filter((x) => x.statut !== 'resolue').length;
-      const restent = rs.filter((d) => !liste.some((x) => x.id === d.id)).map((d) => d.data());
-      const remarques = { liste, nNouvelle: Math.max(0, ...liste.map((x) => x.data.numero)), oNouvelle: ouvertesDe(liste.map((x) => x.data)), oGarde: ouvertesDe(restent) };
+      // Chaque remarque est retrouvée dans le texte d'avant la coupe et suit son paragraphe (repartirRemarques).
+      const { partent: liste, restent } = repartirRemarques(textesDesBlocs(document, html), Number(b.dataset.k), rs.map((d) => ({ id: d.id, data: d.data() })), debut);
+      const ouvertesDe = (l) => l.filter((x) => x.data.statut !== 'resolue').length;
+      const remarques = { liste, restent, nNouvelle: Math.max(0, ...liste.map((x) => x.data.numero)), oNouvelle: ouvertesDe(liste), oGarde: ouvertesDe(restent) };
       const p = debut ? i : i + 1;
       await ecrireSections(livre, chapitres, {
         p, garder: { id: c.id, data: donnees(garde) }, remarques,

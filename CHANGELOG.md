@@ -36,9 +36,16 @@
   - **🔗 Reprendre une Origine** (onglet Origine d'une section créée dans l'atelier) : paragraphes choisis de l'Origine
     d'une autre section (avec notes et pages source), retirés de celle-ci ou non, en une écriture. Règle : une Origine vide
     peut être remplie une fois.
-- Tests : `tests/livres-edition.test.mjs` (coupe, ordres, vis-à-vis, modèle, export : page de titre, N.d.É., tableau,
+- Correctif après le 2e essai de claude.ai (13 déc. 2026, 15 h 35) : **les remarques ne suivaient pas leur paragraphe**
+  à la coupe quand le mot ancré revenait aussi dans l'autre moitié (une remarque ne partait que si son passage était
+  introuvable dans la section gardée). Chaque remarque est maintenant retrouvée dans le texte d'avant la coupe et suit son
+  paragraphe (`repartirRemarques`, `src/js/livres-remarques-outils.js`) ; une orpheline reste dans la section gardée ; le
+  numéro de bloc des remarques est recalé des deux côtés. « Reprendre une Origine » ne touche que l'Origine (les remarques
+  sont ancrées dans le Travail) ; « Retirer » efface la section avec ses remarques, comme annoncé.
+- Tests : `tests/livres-remarques.test.mjs` (coupe : mot présent dans les deux moitiés, début et suite, orpheline),
+  `tests/livres-edition.test.mjs` (coupe, ordres, vis-à-vis, modèle, export : page de titre, N.d.É., tableau,
   bas de page / fin, reprendre une Origine), règles (origine qui raccourcit ou se remplit, coupe avec remarques en une
-  écriture, `sousTitre`, `oeuvre`), e2e `livres-edition` (26 vérifications : coupe début et suite avec remarques).
+  écriture, `sousTitre`, `oeuvre`), e2e `livres-edition` (27 vérifications : coupe début et suite avec remarques, mot répété).
 
 ### Ajouté — Livres : page source d'un PDF (branche `livres/page-source`, 12 déc. 2026)
 - Suite de « Import des PDF scannés », maquette `docs/maquettes/livres-pdf-suite.html` (vues 1 et 3) validée.
