@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Contributions des membres, validation, message dans Contact, FAQ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/contributions-membres.html). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+.maq-bandeau { max-width: 920px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); }
+.maq-vues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.maq-vues button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--texte); }
+.maq-vues button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vue[hidden] { display: none; }
+.vue { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+.maq-qui { display: inline-block; font-size: 13px; color: var(--discret); border: 1px solid var(--bordure); border-radius: 999px; padding: 2px 10px; margin: 8px 0; }
+.maq-notes { max-width: 920px; margin: 24px auto; font-size: 14px; padding: 0 16px; }
+.maq-notes li { margin: 4px 0; }
+.carte { border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); padding: 12px 14px; margin: 10px 0; }
+.carte h3 { margin: 0 0 4px; font-size: 17px; }
+.carte .meta { color: var(--discret); font-size: 13px; }
+.attente { display: inline-block; font-size: 12px; font-weight: 600; color: #8a5a00; background: #fff3d6; border: 1px solid #e8c770; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
+.boutons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.btn { border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; }
+.btn.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { color: #b00020; border-color: #e0a0a8; }
+.fenetre { border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); padding: 14px 16px; margin: 12px 0; box-shadow: 0 6px 24px rgba(0,0,0,.12); position: relative; }
+.fenetre .fermer { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--discret); }
+.encadre { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 6px 10px; border-radius: 0 8px 8px 0; font-size: 14px; margin: 8px 0; }
+.onglets-msg { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.onglets-msg button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; color: var(--texte); font: inherit; }
+.onglets-msg button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.onglets-msg .nb { background: #c62828; color: #fff; border-radius: 999px; font-size: 11px; padding: 0 5px; margin-left: 4px; }
+.msg { display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 10px; border: 1px solid var(--bordure); border-radius: 10px; padding: 10px 12px; margin: 6px 0; background: var(--surface); }
+.msg.non-lu { border-left: 4px solid var(--accent); background: var(--accent-doux); }
+.msg .ic { font-size: 18px; }
+.msg .quand { color: var(--discret); font-size: 13px; white-space: nowrap; }
+.msg .sous { grid-column: 2 / 4; color: var(--discret); font-size: 14px; }
+.faq-sommaire { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
+.faq-sommaire a { border: 1px solid var(--bordure); border-radius: 999px; padding: 4px 12px; text-decoration: none; color: var(--accent); }
+.sous-menu-maq { display: flex; gap: 6px; flex-wrap: wrap; }
+.sous-menu-maq span { border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 10px; font-size: 14px; }
+.sous-menu-maq span.barre { text-decoration: line-through; color: var(--discret); }
+textarea { width: 100%; box-sizing: border-box; font: inherit; }
+</style>
+</head>
+<body>
+
+<div class="maq-bandeau"><b>Maquette — Contributions ouvertes aux membres vérifiés, validation, message dans Contact, FAQ</b>
+  (rien n'est enregistré ; données fictives). Décisions de l'auteur du 13 déc. 2026 (boîte de dépôt Notion), précisées le même jour :
+  un ajout en attente reste visible des membres connectés ; une modification ne repasse pas par la validation ;
+  les modifications d'un même contenu font un seul message par jour.
+  <div class="maq-vues">
+    <button class="actif" data-vue="article">1. Un membre écrit un article</button>
+    <button data-vue="attente">2. Ajout en attente (membre / visiteur)</button>
+    <button data-vue="valider">3. Modérateurs : À valider</button>
+    <button data-vue="contact">4. Message dans Contact</button>
+    <button data-vue="faq">5. Aide › FAQ</button>
+  </div>
+</div>
+
+<!-- 1. Un membre (niveau 1) écrit et publie un article -->
+<section class="vue" data-vue="article">
+  <span class="maq-qui">Vu par : un membre inscrit, courriel vérifié (niveau 1)</span>
+  <div class="titre"><h1>Articles</h1><span class="resume">les articles publiés · <a href="#">+ Nouvel article</a></span></div>
+  <p class="encadre">Nouveau : le bouton <b>+ Nouvel article</b> apparaît pour tout membre au courriel vérifié (avant : modérateurs seulement).
+    L'éditeur, les versions, le panneau Contexte sont les mêmes que pour les modérateurs.</p>
+
+  <div class="fenetre" role="dialog" aria-label="Publier l'article">
+    <button class="fermer" type="button" aria-label="Fermer">×</button>
+    <h3>Publier « Le mot ṣabr dans ses occurrences »</h3>
+    <p>Votre article sera lu <b>tout de suite par les membres connectés</b>, avec la mention « En attente de validation ».</p>
+    <p>Les <b>visiteurs non connectés</b> le liront dès qu'un modérateur l'aura accepté. Vous serez prévenu dans vos notifications.</p>
+    <p class="meta" style="color:var(--discret);font-size:13px">Tous les membres recevront un message dans Contact : « Nouvel article ». Vos modifications après
+      l'acceptation sont publiées tout de suite, sans nouvelle validation.</p>
+    <div class="boutons"><button class="btn principal" type="button">Publier</button><button class="btn" type="button">Annuler</button></div>
+  </div>
+  <p class="meta" style="color:var(--discret);font-size:13px">Même fenêtre pour « Publier dans le forum » (Mes Notes) et pour « Proposer » un livre dans Biblio › Livres.
+    Modérateurs et admins : pas de validation pour leurs propres ajouts, la fenêtre ne parle pas d'attente.</p>
+</section>
+
+<!-- 2. Un ajout en attente, vu par un membre puis par un visiteur -->
+<section class="vue" data-vue="attente" hidden>
+  <span class="maq-qui">Vu par : un membre connecté</span>
+  <div class="carte">
+    <h3>Le mot ṣabr dans ses occurrences <span class="attente">⏳ En attente de validation</span></h3>
+    <div class="meta">Article · par Yidir · publié il y a 2 h</div>
+    <p>Patience, constance, retenue : le mot revient 103 fois…</p>
+  </div>
+  <div class="carte">
+    <h3>Question sur la racine ḥ-m-d <span class="attente">⏳ En attente de validation</span></h3>
+    <div class="meta">Fil du forum · par Tiziri · 3 réponses</div>
+  </div>
+  <p class="meta" style="color:var(--discret);font-size:13px">Les membres connectés lisent, répondent, commentent comme d'habitude. La mention disparaît à l'acceptation.</p>
+
+  <span class="maq-qui">Vu par : un visiteur non connecté</span>
+  <div class="carte"><p class="vide" style="margin:0;color:var(--discret)">L'article et le fil n'apparaissent pas (ni dans les listes, ni dans la recherche, ni par leur adresse).
+    Par leur adresse : « Ce contenu attend la validation d'un modérateur. Connectez-vous pour le lire. »</p></div>
+</section>
+
+<!-- 3. File de validation des modérateurs -->
+<section class="vue" data-vue="valider" hidden>
+  <span class="maq-qui">Vu par : un modérateur ou un admin (niveau 2 ou 3)</span>
+  <div class="titre"><h1>Contact</h1></div>
+  <div class="onglets-msg">
+    <button>Non lus</button><button>Réception</button><button>Envois</button><button>Signalés</button><button class="actif">À valider<span class="nb">3</span></button>
+  </div>
+  <p class="encadre">Nouvel onglet <b>À valider</b>, à côté de <b>Signalés</b> : les nouveaux ajouts des membres, du plus ancien au plus récent.
+    Les propositions Biblio y figurent aussi (leur validation existante ne change pas, elle est seulement regroupée ici).</p>
+
+  <div class="carte">
+    <h3>Le mot ṣabr dans ses occurrences</h3>
+    <div class="meta">Article · Yidir · il y a 2 h · <a href="#">Lire</a></div>
+    <div class="boutons"><button class="btn principal" type="button">✓ Accepter</button><button class="btn danger" type="button">Refuser…</button></div>
+  </div>
+  <div class="carte">
+    <h3>Question sur la racine ḥ-m-d</h3>
+    <div class="meta">Fil du forum · Tiziri · hier · <a href="#">Lire</a></div>
+    <div class="boutons"><button class="btn principal" type="button">✓ Accepter</button><button class="btn danger" type="button">Refuser…</button></div>
+  </div>
+  <div class="carte">
+    <h3>Les Berbères et l'islam (livre)</h3>
+    <div class="meta">Biblio › Livres · Massinissa · il y a 3 jours · <a href="#">Voir la fiche</a></div>
+    <div class="boutons"><button class="btn principal" type="button">✓ Publier</button><button class="btn danger" type="button">Refuser…</button></div>
+  </div>
+
+  <div class="fenetre" role="dialog" aria-label="Refuser">
+    <button class="fermer" type="button" aria-label="Fermer">×</button>
+    <h3>Refuser « Question sur la racine ḥ-m-d »</h3>
+    <label>Motif (envoyé à l'auteur dans ses notifications)<textarea rows="3">Le fil reprend mot pour mot un texte protégé ; merci de le résumer.</textarea></label>
+    <p class="meta" style="color:var(--discret);font-size:13px">Le contenu redevient privé (Mes Notes, ou brouillon de l'article) : l'auteur peut le corriger et le republier.</p>
+    <div class="boutons"><button class="btn danger" type="button">Refuser</button><button class="btn" type="button">Annuler</button></div>
+  </div>
+</section>
+
+<!-- 4. Message automatique dans Contact -->
+<section class="vue" data-vue="contact" hidden>
+  <span class="maq-qui">Vu par : tout membre connecté</span>
+  <div class="titre"><h1>Contact</h1></div>
+  <div class="onglets-msg"><button class="actif">Non lus<span class="nb">3</span></button><button>Réception</button><button>Envois</button></div>
+  <div class="msg non-lu"><span class="ic">📰</span><span><b>Nouvel article</b> : « Le mot ṣabr dans ses occurrences », par Yidir</span><span class="quand">14 h 02</span>
+    <span class="sous">Alfamous · à tous les membres · <a href="#">Lire l'article</a></span></div>
+  <div class="msg non-lu"><span class="ic">✎</span><span><b>Article modifié</b> : « La racine ʿ-l-m », par Amha NathAli <i>(3 fois aujourd'hui)</i></span><span class="quand">11 h 40</span>
+    <span class="sous">Alfamous · à tous les membres · <a href="#">Lire l'article</a></span></div>
+  <div class="msg non-lu"><span class="ic">💬</span><span><b>Nouveau fil</b> : « Question sur la racine ḥ-m-d », par Tiziri</span><span class="quand">hier</span>
+    <span class="sous">Alfamous · à tous les membres · <a href="#">Lire le fil</a></span></div>
+  <ul class="maq-notes" style="margin:12px 0;padding-left:18px">
+    <li>Signé « Alfamous », adressé à « Membres connectés » ; on ne peut pas y répondre (les réponses vont sur le contenu lui-même).</li>
+    <li>Un seul message pour tous (pas une copie par membre) ; « non lu » comme les autres messages de Contact.</li>
+    <li>Modifications : un seul message par contenu et par jour, mis à jour (« 3 fois aujourd'hui ») et remis en non lu.</li>
+    <li>Contenu refusé, retiré ou masqué : son message disparaît.</li>
+    <li>Ne déclenchent rien : les notes privées, les livres de travail (Mes livres), les brouillons.</li>
+    <li>Les notifications existantes (cloche, mentions, réponses) ne changent pas.</li>
+  </ul>
+</section>
+
+<!-- 5. Méthode devient Aide › FAQ -->
+<section class="vue" data-vue="faq" hidden>
+  <span class="maq-qui">Vu par : tout le monde</span>
+  <p class="meta" style="color:var(--discret);font-size:13px">Sous-menu Tafsir :</p>
+  <div class="sous-menu-maq"><span>Versets</span><span>Lexique</span><span>Racines</span><span class="barre">Méthode</span></div>
+  <p class="meta" style="color:var(--discret);font-size:13px">Sous-menu ? (Aide) :</p>
+  <div class="sous-menu-maq"><span>Aide</span><span><b>FAQ</b></span><span>À propos</span></div>
+
+  <div class="titre" style="margin-top:16px"><h1>FAQ</h1><span class="resume">foire aux questions</span></div>
+  <nav class="faq-sommaire" aria-label="Sommaire"><a href="#">Méthode de Tafsir</a><a href="#">Je veux…</a><a href="#">Questions fréquentes</a></nav>
+  <p>(Les textes de la page Méthode actuelle, inchangés, sous ces trois titres.)</p>
+  <p class="meta" style="color:var(--discret);font-size:13px">Adresse : <code>#/aide/faq</code> ; l'ancienne <code>#/tafsir/methode</code> y mène toujours (liens partagés, favoris).
+    La carte du menu et les liens de l'Aide sont mis à jour.</p>
+</section>
+
+<div class="maq-notes">
+  <h2>Droits (docs/DROITS.md mis à jour)</h2>
+  <ul>
+    <li><b>Notes</b> : publier dans le forum, ouvert aux membres comme aujourd'hui ; nouveau : en attente de validation pour les visiteurs.</li>
+    <li><b>Articles</b> : créer, publier, retirer ses articles, dès le niveau 1 (avant : niveau 2). Modifier l'article d'un autre reste à l'admin.
+      Les brouillons des autres restent fermés aux membres.</li>
+    <li><b>Livres</b> : « ajouter un livre », c'est proposer une fiche dans Biblio › Livres (publique, déjà validée par un modérateur).
+      Les livres de travail (Mes livres) restent privés et ne déclenchent aucun message. La publication d'un livre lu dans Alfamous
+      viendra avec le chantier « Publier un livre ».</li>
+    <li>Audio et Vidéo : plus tard, sur le même modèle.</li>
+    <li>Limite anti-abus inchangée : 20 publications par heure et par membre ; modérateurs et admins exemptés.</li>
+    <li>Ajouts des modérateurs et des admins : acceptés d'office.</li>
+    <li>Contenus déjà publiés avant ce chantier : considérés comme acceptés (rien ne disparaît pour les visiteurs).</li>
+  </ul>
+  <h2>À confirmer en validant la maquette</h2>
+  <ul>
+    <li>Biblio : les propositions en attente deviennent-elles visibles des membres connectés, comme les Notes et les Articles
+      (aujourd'hui : l'auteur de la proposition et les modérateurs seulement) ? Proposé : <b>oui</b>, par cohérence.</li>
+    <li>L'onglet « À valider » dans Contact (à côté de « Signalés ») vous convient-il, plutôt qu'une page à part ?</li>
+  </ul>
+  <h2>Rubriques de l'Aide touchées (textes à rédiger par claude.ai, au tutoiement)</h2>
+  <ul>
+    <li>Articles : qui peut écrire, publier, ce que voient les visiteurs avant l'acceptation.</li>
+    <li>Notes et forum : publier un fil, mention « En attente de validation ».</li>
+    <li>Biblio › Livres : proposer un livre (différence avec Mes livres).</li>
+    <li>Contact : messages « Alfamous » à tous les membres ; onglet À valider (modérateurs).</li>
+    <li>Notifications : acceptation et refus de ses ajouts.</li>
+    <li>Droits et niveaux : la grille mise à jour.</li>
+    <li>FAQ : nouvelle place (Aide › FAQ) et son sommaire.</li>
+  </ul>
+</div>
+
+<script>
+document.querySelectorAll('.maq-vues button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.maq-vues button').forEach((x) => x.classList.toggle('actif', x === b));
+  document.querySelectorAll('section.vue').forEach((v) => { v.hidden = v.dataset.vue !== b.dataset.vue; });
+}));
+</script>
+</body>
+</html>
