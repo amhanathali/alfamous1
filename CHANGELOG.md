@@ -11,8 +11,15 @@
   texte). Un clic ouvre l'onglet **🖼 Page N** de la colonne : page rendue à la demande par pdf.js, paragraphe encadré,
   ← → pages voisines, 🔍 Agrandir, × Fermer (retour à l'onglet précédent). Téléphone : la page en plein écran.
   « 🖼 Page » aussi dans À vérifier et dans la bulle d'un mot douteux (`src/js/livres-page-source.js`).
-- Tests : page et cadre dans `tests/livres-pdf.test.mjs` ; règles (Storage `source.pdf`, champ `pdf`) ; e2e `livres-pdf`
-  (téléphone, plein écran) et `livres-douteux` (colonne, Agrandir, Fermer).
+- **Origine en vis-à-vis** (alerte de la boîte de dépôt, 13 déc. 2026 : « le point 5 n'est pas livré ») : le texte OCR à
+  gauche, la page scannée à droite (collante), qui suit le paragraphe touché, encadré des deux côtés ; téléphone : plein écran.
+- **📎 Joindre le PDF source** (livre importé d'un PDF sans l'avoir gardé) : la page et le cadre de chaque paragraphe sont
+  retrouvés en cherchant son texte dans le PDF (`src/js/livres-page-source-outils.js`, `localiser` ; Descartes : 113 sur 113,
+  dont 2 rattachés à la page où ils continuent), rangés dans le champ `sources` du chapitre : l'Origine reste figée.
+  Travail et À vérifier s'en servent aussi (paragraphe au même début de texte).
+- Tests : page et cadre dans `tests/livres-pdf.test.mjs`, `tests/livres-page-source.test.mjs` ; règles (Storage `source.pdf`,
+  champs `pdf` et `sources`) ; e2e `livres-pdf` (téléphone, plein écran) et `livres-douteux` (colonne, Agrandir, Fermer,
+  Origine côte à côte, rattrapage d'un livre sans PDF).
 
 ### Ajouté — Livres : mots douteux (branche `livres/mots-douteux`, 12 déc. 2026)
 - Suite de « Import des PDF scannés » (boîte de dépôt), maquette `docs/maquettes/livres-pdf-suite.html` (vue 2) validée.

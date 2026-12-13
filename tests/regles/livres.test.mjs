@@ -92,6 +92,10 @@ test('mots douteux : compteur du chapitre, mots gardés du livre', async () => {
   await assertSucceeds(updateDoc(r, { douteux: 0, modifieLe: serverTimestamp() }));
   await assertFails(updateDoc(r, { douteux: -1, modifieLe: serverTimestamp() }));
   await assertFails(updateDoc(r, { douteux: 'trois', modifieLe: serverTimestamp() }));
+  // Pages retrouvées d'un livre importé avant que le PDF soit gardé : liste à côté de l'Origine (qui reste figée).
+  await assertSucceeds(updateDoc(r, { sources: ['14|0.1,0.2,0.9,0.5', ''], modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { sources: Array(3001).fill('1'), modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { sources: '14', modifieLe: serverTimestamp() }));
   const l = doc(db('membre'), 'livresTravail/membre_1');
   await assertSucceeds(updateDoc(l, { motsGardes: ['chokr', 'kofr'], modifieLe: serverTimestamp() }));
   await assertFails(updateDoc(l, { motsGardes: Array(3001).fill('m'), modifieLe: serverTimestamp() }));

@@ -520,12 +520,12 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
 
   // Page source (PDF gardé) : pastille « p. N » au bord de chaque paragraphe, image de la page dans la colonne.
   const editable = form.querySelector('.zone-ed[contenteditable]');
-  const pageSource = equiperPageSource({ colonne: zone.querySelector('.colonne-chap'), zones: [editable, form.querySelector('.origine-chap')], livre });
+  const pageSource = equiperPageSource({ colonne: zone.querySelector('.colonne-chap'), editable, origine: form.querySelector('.origine-chap'), livre, c, chapitres, redessiner: redessinerLivre });
 
   // Mots douteux (onglet « 🔍 À vérifier ») : marqués par-dessus le texte, jamais écrits dedans ni exportés.
   equiperDouteux({
     zone: editable, colonne: zone.querySelector('.colonne-chap'), ed, livre, c, chapitres,
-    voirPage: pageSource ? (i) => pageSource.voirBloc(editable, i) : null,
+    voirPage: pageSource ? (i) => pageSource.voirBloc(i) : null,
     surCompte: async (n) => {
       const p = document.querySelector('.sommaire-livre a.actif .compte-douteux');
       if (p) { p.hidden = !n; p.textContent = `🔍 ${n}`; }

@@ -112,7 +112,8 @@ service cloud.firestore {
         && f.limites is map && f.limites.keys().hasOnly(['cases', 'caracteres', 'presentation', 'categories']);
     }
     function chapitreValide(d) {
-      return d.keys().hasOnly(['uid', 'ordre', 'titre', 'titreOrigine', 'type', 'partie', 'origine', 'travail', 'statut', 'mots', 'contexte', 'modifieLe', 'remarquesOuvertes', 'remarquesN', 'douteux'])
+      return d.keys().hasOnly(['uid', 'ordre', 'titre', 'titreOrigine', 'type', 'partie', 'origine', 'travail', 'statut', 'mots', 'contexte', 'modifieLe', 'remarquesOuvertes', 'remarquesN', 'douteux', 'sources'])
+        && (!('sources' in d) || (d.sources is list && d.sources.size() <= 3000))
         && (!('douteux' in d) || (d.douteux is int && d.douteux >= 0 && d.douteux <= 9999))
         && (!('remarquesOuvertes' in d) || (d.remarquesOuvertes is int && d.remarquesOuvertes >= 0 && d.remarquesOuvertes <= 999))
         && (!('remarquesN' in d) || (d.remarquesN is int && d.remarquesN >= 0 && d.remarquesN <= 999))

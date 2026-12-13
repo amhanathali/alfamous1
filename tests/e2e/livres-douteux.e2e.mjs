@@ -101,7 +101,63 @@ export default async function (n) {
   await attendre(`${zone}.textContent.includes('m’être rencontré') && ${zone}.textContent.includes('Le monde est vaste')`, 8000);
   verifier('Tout corriger : m’être et monde ; Mersenne intact', await evaluer(`return ${zone}.textContent.includes('Mersenne') && /Aucun mot douteux/.test(document.querySelector('.pan-douteux').textContent);`));
 
-  // 5. Suppression.
+  // 4 bis. Origine : texte et page scannée côte à côte, paragraphe encadré (alerte de la boîte du 13 déc. 2026).
+  await evaluer("document.querySelector('[data-onglet=origine]').click(); return 1;");
+  await attendre("document.querySelector('.origine-vav:not([hidden]) .page-a-cote canvas') && document.querySelector('.page-a-cote .cadre-source')", 20000);
+  const vav = await evaluer("return { page: document.querySelector('.page-a-cote .nav-page').textContent.replace(/\\s+/g, ' '), actif: document.querySelector('.origine-chap .para-actif')?.textContent.slice(0, 12), pastille: getComputedStyle(document.querySelector('.origine-chap > [data-page]'), '::before').content };");
+  verifier('Origine : page 2 du PDF à côté du texte, 1er paragraphe encadré', /page 2 du PDF/.test(vav.page) && vav.actif === 'Je pense m’ê' && /p\./.test(vav.pastille), JSON.stringify(vav));
+  await capture('origine-page');
+  await evaluer("document.querySelector('[data-onglet=travail]').click(); return 1;");
+
+  // 5. Livre importé sans garder le PDF (comme avant le 12 déc.) : « Joindre le PDF source », pages retrouvées par le texte.
+  const L2 = Lv.replace(/_1$/, '_2');
+  await aller('#/biblio?type=livre');
+  await attendre("document.querySelector('[data-livre=\"nouveau\"]')", 15000);
+  await evaluer("document.querySelector('[data-livre=\"nouveau\"]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] .form-livre')", 8000);
+  const d2 = await cmd('DOM.getDocument', { depth: 0 });
+  const q2 = await cmd('DOM.querySelector', { nodeId: d2.result.root.nodeId, selector: '#fenetre .form-livre [name="fichier"]' });
+  await cmd('DOM.setFileInputFiles', { nodeId: q2.result.nodeId, files: [chemin] });
+  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.fichier.dispatchEvent(new Event('change')); f.garderPdf.checked = false; f.titre.value = 'Livre sans PDF'; f.requestSubmit(); return 1;");
+  await attendre("document.querySelector('.dec-liste')", 30000);
+  await evaluer("document.querySelector('[data-dec=\"creer\"]').click(); return 1;");
+  await attendre(`location.hash.startsWith('#/biblio/livre/${L2}') && ${zone}`, 30000);
+  // Livre ancien : ni pdf, ni data-page (comme un import d'avant).
+  await evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
+    for (const id of ['c001', 'c002']) { const r = F.doc(db, 'livresTravail/${L2}/chapitres/' + id); const d = (await F.getDoc(r)).data();
+      const sans = (h) => h.replace(/ data-(page|cadre)="[^"]*"/g, '');
+      await F.deleteDoc(r); await F.setDoc(r, { ...d, origine: sans(d.origine), travail: sans(d.travail), modifieLe: F.serverTimestamp() }); } return 1;`);
+  await aller(`#/biblio/livre/${L2}/c002`);
+  await attendre("document.querySelector('.rattrapage-pdf input[type=file]')", 20000);
+  verifier('livre sans PDF gardé : « Joindre le PDF source » dans Origine, pas d\'onglet Page', await evaluer("return !document.querySelector('[data-col=page]') && !document.querySelector('.page-a-cote');"));
+  const d3 = await cmd('DOM.getDocument', { depth: 0 });
+  const q3 = await cmd('DOM.querySelector', { nodeId: d3.result.root.nodeId, selector: '.rattrapage-pdf input[type=file]' });
+  await cmd('DOM.setFileInputFiles', { nodeId: q3.result.nodeId, files: [chemin] });
+  await evaluer("document.querySelector('.rattrapage-pdf input[type=file]').dispatchEvent(new Event('change')); return 1;");
+  await attendre("document.querySelector('.page-a-cote') && !document.querySelector('.rattrapage-pdf')", 30000);
+  const joint = await evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
+    const l = (await F.getDoc(F.doc(db, 'livresTravail/${L2}'))).data(); const c = (await F.getDoc(F.doc(db, 'livresTravail/${L2}/chapitres/c002'))).data();
+    return { pdf: !!l.pdf?.chemin, sources: c.sources, origine: /data-page/.test(c.origine) };`);
+  verifier('PDF joint : livre.pdf, sources du chapitre retrouvées (page 2), Origine intacte', joint.pdf && joint.sources?.length === 1 && /^2\|/.test(joint.sources[0]) && !joint.origine, JSON.stringify(joint));
+  await evaluer("document.querySelector('[data-onglet=origine]').click(); return 1;");
+  await attendre("document.querySelector('.origine-vav:not([hidden]) .page-a-cote canvas') && document.querySelector('.page-a-cote .cadre-source')", 20000);
+  verifier('Origine : page retrouvée affichée à côté', /page 2 du PDF/.test(await evaluer("return document.querySelector('.page-a-cote .nav-page').textContent;")));
+  await evaluer("document.querySelector('[data-onglet=travail]').click(); return 1;");
+  await evaluer("document.querySelector('[data-col=verifier]').click(); return 1;");
+  await attendre("document.querySelector('.liste-douteux [data-d=page]')", 20000);
+  await evaluer("document.querySelector('.liste-douteux [data-d=page]').click(); return 1;");
+  await attendre("document.querySelector('.pan-page:not([hidden]) canvas')", 20000);
+  verifier('À vérifier › 🖼 Page : page retrouvée sans data-page dans le Travail', /page 2 du PDF/.test(await evaluer("return document.querySelector('.pan-page .nav-page').textContent;")));
+  for (const id of [L2]) {
+    await aller(`#/biblio/livre/${id}`);
+    await attendre("document.querySelector('[data-livre=\"supprimer\"]')", 15000);
+    await evaluer("document.querySelector('[data-livre=\"supprimer\"]').click(); return 1;");
+    await attendre("document.querySelector('#fenetre[open] [data-confirmer]')", 8000);
+    await evaluer("document.querySelector('#fenetre [data-confirmer]').click(); return 1;");
+    await attendre("location.hash === '#/biblio?type=livre'", 20000);
+  }
+
+  // 6. Suppression.
   await aller(`#/biblio/livre/${Lv}`);
   await attendre("document.querySelector('[data-livre=\"supprimer\"]')", 15000);
   await evaluer("document.querySelector('[data-livre=\"supprimer\"]').click(); return 1;");

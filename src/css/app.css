@@ -1733,6 +1733,17 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .avec-pages { padding-inline-start: 50px !important; }
 .avec-pages > [data-page] { position: relative; }
 .avec-pages > [data-page]::before { content: 'p. ' attr(data-page); position: absolute; left: -44px; top: .15em; font: 600 11px/1.6 system-ui, sans-serif; color: var(--accent); background: var(--accent-doux); border-radius: 999px; padding: 0 6px; cursor: pointer; white-space: nowrap; font-style: normal; }
+/* Origine : texte et page scannée côte à côte (alerte de la boîte du 13 déc. 2026) ; téléphone : plein écran au toucher. */
+.origine-vav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 42%); gap: 14px; align-items: start; }
+.origine-vav[hidden] { display: none; }
+.origine-vav > .aide, .origine-vav > .rattrapage-pdf { grid-column: 1 / -1; }
+.origine-vav .origine-chap > [data-page] { cursor: pointer; border-radius: 4px; }
+.origine-vav .origine-chap > [data-page]:hover { background: var(--accent-doux); }
+.origine-chap > .para-actif { outline: 2px solid #e07b00; outline-offset: 3px; }
+.page-a-cote { position: sticky; top: 8px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; padding: 8px; font-size: 14px; max-height: calc(100vh - 24px); overflow: auto; }
+.rattrapage-pdf { border: 1px dashed var(--accent); border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 14px; }
+.rattrapage-pdf .btn { display: inline-flex; cursor: pointer; }
+@media (max-width: 900px) { .origine-vav { grid-template-columns: 1fr; } .page-a-cote { display: none; } }
 .pan-page { background: var(--surface); border: 1px solid var(--bordure); border-radius: 0 0 12px 12px; padding: 8px; font-size: 14px; }
 .nav-page { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
 .nav-page .btn { padding: 3px 9px; font-size: 13px; }
