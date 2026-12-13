@@ -16,7 +16,10 @@ function documentPdf(chemin) {
   if (!docs.has(chemin)) {
     docs.set(chemin, (async () => {
       const [{ st, S }, pdfjs] = await Promise.all([stockage(), chargerPdfjs()]);
-      const octets = await avecDelai(S.getBytes(S.ref(st, chemin)), 90000);
+      // Étapes distinguées dans le message : téléchargement (Storage) ou dessin (pdf.js).
+      const octets = await avecDelai(S.getBytes(S.ref(st, chemin)), 45000).catch((e) => {
+        throw new Error(`le PDF ne se télécharge pas du stockage (${e.code || e.message}) ; réessayez, et si cela revient, signalez-le`);
+      });
       return pdfjs.getDocument({ data: new Uint8Array(octets), isEvalSupported: false, wasmUrl: WASM_PDFJS }).promise;
     })().catch((e) => { docs.delete(chemin); throw e; }));
   }
@@ -37,7 +40,8 @@ async function dessiner(boite, chemin, n, cadre, largeur) {
   toile.width = Math.round(vue.width); toile.height = Math.round(vue.height);
   toile.style.width = `${Math.round(vue.width / ratio)}px`; toile.style.height = `${Math.round(vue.height / ratio)}px`;
   // Délai : une page qui ne se dessine pas affiche une erreur au lieu de « Chargement » sans fin.
-  await avecDelai(page.render({ canvasContext: toile.getContext('2d'), viewport: vue }).promise, 30000);
+  await avecDelai(page.render({ canvasContext: toile.getContext('2d'), viewport: vue }).promise, 30000)
+    .catch((e) => { throw new Error(`la page ${n} ne se dessine pas (${e.code || e.message})`); });
   page.cleanup();
   boite.replaceChildren(toile);
   if (cadre) {

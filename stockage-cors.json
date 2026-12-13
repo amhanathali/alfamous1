@@ -1,0 +1,14 @@
+[
+  {
+    "origin": [
+      "https://alfamous-essai.web.app",
+      "https://alfamous-essai.firebaseapp.com",
+      "https://alfamous-atelier.web.app",
+      "https://alfamous-atelier.firebaseapp.com",
+      "https://atelier.alfamous.ca"
+    ],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type", "Content-Length", "Content-Range", "Range", "Authorization", "X-Firebase-Storage-Version", "X-Firebase-GMPID"],
+    "maxAgeSeconds": 3600
+  }
+]
