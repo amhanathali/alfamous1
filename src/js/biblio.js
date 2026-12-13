@@ -25,6 +25,7 @@ import {
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
+import { voitLesAttentes, pastilleAttente } from './validation.js';
 
 const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e))}</p>`;
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -63,8 +64,10 @@ export async function routeBiblio(contenu) {
 const avecId = (d) => ({ id: d.id, ...d.data() });
 async function publiees() {
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'biblio'), F.where('statut', '==', 'publiee'), F.limit(1000))));
-  return snap.docs.map(avecId).sort(parDate);
+  // Membres connectés : aussi les propositions en attente des autres (13 déc. 2026) ; les siennes sont dans mesPropositions.
+  const statuts = voitLesAttentes() ? ['publiee', 'proposee'] : ['publiee'];
+  const snap = await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'biblio'), F.where('statut', 'in', statuts), F.limit(1000))));
+  return snap.docs.map(avecId).filter((r) => r.statut === 'publiee' || !mienne(r)).sort(parDate);
 }
 async function mesPropositions() {
   if (!session.utilisateur) return [];
@@ -93,7 +96,7 @@ export async function articlesProposes() {
 
 // ---------- Morceaux d'affichage ----------
 const puceType = (t) => `<span class="bib-type">${echapper(TYPES_BIBLIO[t] || t)}</span>`;
-const puceStatut = (r) => (r.statut === 'publiee' ? '' : `<span class="etat ${r.statut === 'refusee' || r.statut === 'masquee' ? 'retire' : r.statut === 'privee' ? 'prive' : 'brouillon'}">${STATUTS_BIBLIO[r.statut] || r.statut}</span>`);
+const puceStatut = (r) => (r.statut === 'publiee' ? '' : r.statut === 'proposee' ? pastilleAttente(true) : `<span class="etat ${r.statut === 'refusee' || r.statut === 'masquee' ? 'retire' : r.statut === 'privee' ? 'prive' : 'brouillon'}">${STATUTS_BIBLIO[r.statut] || r.statut}</span>`);
 function puceLiens(liens = [], cliquable = true) {
   return liens.map((l) => {
     const c = cibleLien(l);

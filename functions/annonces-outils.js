@@ -108,6 +108,6 @@ export function messageAnnonce({ type, id, genre, c, ancien = null, maintenant }
 
 // Phrase de la notification envoyée à l'auteur d'un ajout en attente.
 export function phraseDecision(c, dec, motif = '') {
-  if (dec === 'accepte') return `a accepté ${c.nom} : il est visible de tous`;
+  if (dec === 'accepte') return `a accepté ${c.nom} , désormais visible de tous`;
   return `a refusé ${c.nom}${motif ? ` (motif : ${String(motif).slice(0, 300)})` : ''}`;
 }

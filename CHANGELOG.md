@@ -1,6 +1,36 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Contributions des membres vérifiés, validation, annonces dans Contact, Aide › FAQ (branche `membres/contributions`, 13 déc. 2026)
+- Boîte de dépôt : « Droits des membres, notifications, modération, FAQ ». Décisions de l'auteur (13 déc.) : un ajout en
+  attente est visible des membres connectés (caché aux seuls visiteurs) ; une modification d'un contenu accepté ne repasse
+  pas par la validation ; les modifications font un message par contenu et par jour. Maquette
+  `docs/maquettes/contributions-membres.html` validée (onglet À valider dans Contact ; propositions Biblio visibles des membres).
+- **Articles ouverts aux membres vérifiés** (niveau 1 ; avant : niveau 2) : « + Nouvel article », éditeur, images,
+  « Transformer en article » depuis une note. Article d'un membre publié : statut `attente` (mention « ⏳ En attente de
+  validation », lu par les membres connectés, commentable) ; un article accepté le reste à la republication.
+- **Fils du forum** : champ `attente` ; publié par un membre, le fil est caché aux visiteurs (forum, profil, compte sous les
+  versets) jusqu'à l'acceptation. Fenêtre « Publier » qui dit qui le lit et quand (`src/js/validation.js`).
+- **Biblio** : les propositions en attente sont lues par les membres connectés (mention « En attente de validation »).
+- **Modérateurs** : onglet **À valider** dans Contact (fils, articles, propositions Biblio, du plus ancien au plus récent),
+  et boutons sur la page d'un fil ou d'un article : ✓ Accepter (Publier pour Biblio) ou Refuser avec motif (le contenu
+  redevient privé ; son auteur voit le motif et peut republier).
+- **Annonces « Alfamous » dans Contact** (`functions/annonces.js`, `annonces-outils.js`) : nouvel ajout → un message à tous
+  les membres (« Nouvel article : « … », par … ») qui mène au contenu ; modifications : un message par contenu et par jour
+  (« 3 fois aujourd'hui »), remis en non lu ; contenu retiré, refusé ou masqué → message effacé ; ménage après 60 jours.
+- **Notification « moderation »** à l'auteur : accepté, ou refusé avec le motif (case dans Mon compte › Notifications,
+  cochée par défaut).
+- **Aide › FAQ** : la page Méthode de Tafsir quitte le sous-menu Tafsir et devient « FAQ » dans Aide (`#/aide/faq`), avec son
+  sommaire Méthode de Tafsir · Je veux… · Questions fréquentes ; l'ancienne adresse `#/tafsir/methode` y mène ; carte du
+  menu et liens de l'Aide à jour.
+- Règles Firestore et Storage (`attente`, `validation`, `refus`, statut `attente`, images d'articles au niveau 1, fichiers des
+  notes en attente cachés aux visiteurs) ; index (notes publie + attente ; messages auteurNom + activiteLe).
+- **Migration** : `npm run migrer:attente` marque les fils publiés avant ce chantier comme acceptés (sinon les visiteurs ne
+  les verraient plus). À lancer juste après la mise en ligne, sur l'essai puis en production.
+- `docs/DROITS.md`, `docs/MODELE-DONNEES.md` à jour. Tests : `tests/regles/contributions.test.mjs` (12), règles des notes,
+  articles et Biblio adaptées, `tests/annonces.test.mjs` (8), e2e `contributions` (20 vérifications), `menu` et `aide`
+  (FAQ).
+
 ### Ajouté — Livres : page source d'un PDF (branche `livres/page-source`, 12 déc. 2026)
 - Suite de « Import des PDF scannés », maquette `docs/maquettes/livres-pdf-suite.html` (vues 1 et 3) validée.
 - Nouveau livre : case **« Garder le PDF pour voir la page source »** (PDF seulement, cochée d'office) ; le PDF est rangé

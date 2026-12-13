@@ -22,6 +22,7 @@ import { versDocx, markdownVersHtml, texteVersHtml } from './articles-import.js'
 import { surlignerDans, allerAuPassage, avecTerme, plages, extrait } from './surligner.js';
 import { articlesProposes, ligne as ligneBiblio, trouve as trouveBiblio } from './biblio.js';
 import { creerPanneau, normaliserContexte, developperRefs, verset, fenetreDossier } from './articles-contexte.js';
+import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, boutonsDecision, lierDecisions } from './validation.js';
 
 const PAR_PAGE = 30;
 let filtreVisible = 'tous'; // tous | publics | prives, gardé pendant la visite
@@ -30,17 +31,22 @@ let filtreArticles = '';
 const LIBELLES_CONNUS = ['Les mots du Coran', 'Développement personnel', 'Société', 'Politique', 'Divers', 'Conférences',
   'Livres', 'Outils', 'Sciences & Philosophie'];
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
-const redacteur = () => session.utilisateur && session.niveau >= 2;
+// Rédacteurs : tout membre au courriel vérifié depuis le 13 déc. 2026 (avant : niveau 2). Article d'un membre publié :
+// statut « attente » (lu par les membres connectés) jusqu'à l'acceptation d'un modérateur (validation.js).
+const redacteur = () => session.utilisateur && session.niveau >= 1;
+const enLigne = (a) => a.statut === 'publie' || a.statut === 'attente';
+const STATUTS_LUS = () => (voitLesAttentes() ? ['publie', 'attente'] : ['publie']);
 const proprio = (a) => redacteur() && (a.auteurUid === session.utilisateur.uid || session.niveau >= 3);
 const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e))}</p>`;
 // Lecture hors connexion (robustesse, 7 déc. 2026) : la page le dit quand elle montre la copie de l'appareil.
 const bandeauHorsLigne = () => '<p class="message hors-ligne-copie"><span aria-hidden="true">📴</span> Hors connexion : copie gardée sur cet appareil (elle se met à jour au retour du réseau).</p>';
 const puceFamille = (f) => `<span class="famille f-${echapper(f)}">${echapper(FAMILLES[f] || f)}</span>`;
 const puceEtat = (a) => (a.statut === 'brouillon' ? '<span class="etat prive">privé</span>'
-  : a.statut === 'retire' ? '<span class="etat prive">privé</span><span class="etat retire">retiré</span>' : '');
+  : a.statut === 'retire' ? `<span class="etat prive">privé</span><span class="etat retire">${a.refus ? 'refusé' : 'retiré'}</span>`
+  : pastilleAttente(a.statut === 'attente'));
 // Image d'un article : https (en ligne) ou /v0/b/… (Storage des émulateurs, relayé par servir.mjs).
 const imageOk = (u) => typeof u === 'string' && /^(https:\/\/|\/v0\/b\/)/.test(u);
-const adresse = (a) => `#/article/${encodeURIComponent(a.statut === 'publie' && a.slug ? a.slug : a.id)}`;
+const adresse = (a) => `#/article/${encodeURIComponent(enLigne(a) && a.slug ? a.slug : a.id)}`;
 
 // ---------- Routage ----------
 export async function routeArticles(contenu) {
@@ -63,7 +69,7 @@ async function vueListe(contenu, params) {
   let publies = []; let suite = null; let travail = []; let horsLigne = false; let proposes = { publics: [], miens: [] };
   const { db, F } = await firebase().catch((e) => { contenu.innerHTML = erreurHtml(e); throw e; });
   const requete = (apres) => {
-    const c = [F.where('statut', '==', 'publie')];
+    const c = [F.where('statut', 'in', STATUTS_LUS())];
     if (famille) c.push(F.where('famille', '==', famille));
     if (libelle) c.push(F.where('libelles', 'array-contains', libelle));
     c.push(F.orderBy('publieLe', 'desc'));
@@ -118,7 +124,7 @@ async function vueListe(contenu, params) {
       <span class="vignette">${image || echapper((String(a.titre || '').match(/\p{L}/u) || ['?'])[0])}</span>
       <span class="art-centre"><span class="art-titre">${echapper(a.titre || 'Sans titre')}</span>
         ${resumeLigne(a)}
-        <span class="art-meta">${puceFamille(a.famille)}${(a.libelles || []).map((l) => `<span class="libelle">${echapper(l)}</span>`).join('')}${puceEtat(a)}${a.statut === 'publie' ? compteurHtml(`article:${a.id}`) : ''}</span>
+        <span class="art-meta">${puceFamille(a.famille)}${(a.libelles || []).map((l) => `<span class="libelle">${echapper(l)}</span>`).join('')}${puceEtat(a)}${enLigne(a) ? compteurHtml(`article:${a.id}`) : ''}</span>
         ${signeListe(a)}</span>
     </a>`;
   };
@@ -168,7 +174,7 @@ async function vueListe(contenu, params) {
 async function trouverArticle(cle) {
   const { db, F } = await firebase();
   if (slugValide(cle)) {
-    const q = F.query(F.collection(db, 'articles'), F.where('slug', '==', cle), F.where('statut', '==', 'publie'), F.limit(1));
+    const q = F.query(F.collection(db, 'articles'), F.where('slug', '==', cle), F.where('statut', 'in', STATUTS_LUS()), F.limit(1));
     const snap = await lireDocs(q).catch((e) => { if (e.code === 'hors-ligne') return null; throw e; });
     if (snap && !snap.empty) return { id: snap.docs[0].id, ...snap.docs[0].data(), horsLigne: snap.horsLigne };
   }
@@ -188,11 +194,13 @@ async function vueLecture(contenu, cle, q = '') {
   contenu.innerHTML = `${a.horsLigne ? bandeauHorsLigne() : ''}
     <article class="art-page">
       <div class="art-meta">${puceFamille(a.famille)}${(a.libelles || []).map((l) => `<a class="libelle" href="#/articles?libelle=${encodeURIComponent(l)}">${echapper(l)}</a>`).join('')}
-        <span>${signatureHtml(a.auteurNom, a.auteurUid)}${a.publieLe ? ` · publié le ${dateCourte(a.publieLe)}` : ''}${a.republieLe ? ` · mis à jour le ${dateCourte(a.republieLe)}` : ''}</span>${a.statut === 'publie' ? compteurHtml(`article:${a.id}`) : ''}${puceEtat(a)}
-        ${a.statut === 'publie' ? boutonPartager({ titre: a.titre, texte: a.resume, cible: a.slug ? `/articles/${a.slug}/` : `#/article/${encodeURIComponent(a.id)}`, classe: 'lien-bouton' }) : ''}</div>
+        <span>${signatureHtml(a.auteurNom, a.auteurUid)}${a.publieLe ? ` · publié le ${dateCourte(a.publieLe)}` : ''}${a.republieLe ? ` · mis à jour le ${dateCourte(a.republieLe)}` : ''}</span>${enLigne(a) ? compteurHtml(`article:${a.id}`) : ''}${puceEtat(a)}
+        ${enLigne(a) ? boutonPartager({ titre: a.titre, texte: a.resume, cible: a.slug ? `/articles/${a.slug}/` : `#/article/${encodeURIComponent(a.id)}`, classe: 'lien-bouton' }) : ''}</div>
       <h1>${echapper(a.titre || 'Sans titre')}</h1>
       ${chapeauUtile(a.resume, a.corps) ? `<p class="chapeau">${echapper(a.resume)}</p>` : ''}
-      ${redacteur() ? `<p class="actions-art">${proprio(a) ? `<a class="btn principal" href="#/article/${encodeURIComponent(a.id)}/modifier">Modifier</a>` : '<span class="aide">Article d\'un autre rédacteur : lecture seule.</span>'}
+      ${a.statut === 'attente' && session.niveau >= 2 ? boutonsDecision('articles', a.id) : ''}
+      ${proprio(a) && a.statut === 'retire' ? encadreRefus(a.refus) : ''}
+      ${proprio(a) || (redacteur() && session.niveau >= 2) ? `<p class="actions-art">${proprio(a) ? `<a class="btn principal" href="#/article/${encodeURIComponent(a.id)}/modifier">Modifier</a>` : '<span class="aide">Article d\'un autre rédacteur : lecture seule.</span>'}
         ${a.nbVersions ? `<button class="btn" type="button" data-historique>Historique (${a.nbVersions} version${a.nbVersions > 1 ? 's' : ''})</button>` : ''}</p>` : ''}
       ${imageOk(a.image) && !String(a.corps || '').includes(echapper(a.image)) ? `<img class="couverture" src="${echapper(a.image)}" alt="">` : ''}
       <div class="corps-art">${a.statut === 'brouillon' ? '<p class="aide">Article privé : le texte de travail est dans l\'éditeur.</p>' : assainir(a.corps)}</div>
@@ -200,16 +208,17 @@ async function vueLecture(contenu, cle, q = '') {
       ${sources.length ? `<div class="pied-art sources-art"><b>Sources</b><ul>${sources.map((s) => `<li>${s.url && /^https?:/.test(s.url) ? `<a href="${echapper(s.url)}" target="_blank" rel="noopener noreferrer">${echapper(s.titre || s.url)}</a>` : echapper(s.titre)}${s.note ? ` — ${echapper(s.note)}` : ''}</li>`).join('')}</ul></div>` : ''}
     </article>
     ${(a.liens || []).length ? '<div class="bloc articles-lies"><h2>Articles liés</h2><div class="liste-fils" data-lies></div></div>' : ''}
-    ${a.statut === 'publie' ? `<div class="bloc article-coms"><section class="commentaires" data-com-type="article" data-com-cle="${echapper(a.id)}"><p class="aide">Chargement…</p></section></div>` : ''}`;
+    ${enLigne(a) ? `<div class="bloc article-coms"><section class="commentaires" data-com-type="article" data-com-cle="${echapper(a.id)}"><p class="aide">Chargement…</p></section></div>` : ''}`;
   lierVersets(contenu.querySelector('.corps-art'));
   // Journal des clics : une lecture par session (l'auteur compte aussi).
-  if (a.statut === 'publie') compter(`article:${a.id}`);
+  if (enLigne(a)) compter(`article:${a.id}`);
   // Terme venu du filtre de la liste : surligné dans le titre, le chapeau et le texte.
   const premierHaut = surlignerDans(contenu.querySelector('.art-page h1'), q) || surlignerDans(contenu.querySelector('.art-page .chapeau'), q);
   surlignerDans(contenu.querySelector('.art-page .chapeau'), q);
   const premierCorps = surlignerDans(contenu.querySelector('.corps-art'), q);
   if (!premierHaut) allerAuPassage(premierCorps);
-  if (a.statut === 'publie') afficherCommentaires(contenu.querySelector('.commentaires'));
+  if (enLigne(a)) afficherCommentaires(contenu.querySelector('.commentaires'));
+  lierDecisions(contenu, { titre: () => a.titre, apres: () => vueLecture(contenu, cle, q) });
   if ((a.liens || []).length) articlesLies(contenu.querySelector('[data-lies]'), a.liens);
   contenu.querySelector('[data-historique]')?.addEventListener('click', () => fenetreHistorique(a, null));
 }
@@ -219,7 +228,7 @@ async function articlesLies(zone, ids) {
   try {
     const { db, F } = await firebase();
     const docs = await Promise.all(ids.map((id) => F.getDoc(F.doc(db, `articles/${id}`)).catch(() => null)));
-    const liste = docs.filter((d) => d?.exists() && d.data().statut === 'publie').map((d) => ({ id: d.id, ...d.data() }));
+    const liste = docs.filter((d) => d?.exists() && STATUTS_LUS().includes(d.data().statut)).map((d) => ({ id: d.id, ...d.data() }));
     zone.innerHTML = liste.map((x) => `<a class="art-ligne art-signee" href="${adresse(x)}"><span class="vignette">${echapper((String(x.titre).match(/\p{L}/u) || ['?'])[0])}</span>
       <span class="art-centre"><span class="art-titre">${echapper(x.titre)}</span><span class="art-meta">${puceFamille(x.famille)}</span>${signeListe(x)}</span></a>`).join('');
     if (!liste.length) zone.closest('.articles-lies').remove();
@@ -269,7 +278,7 @@ const ecrireLocal = (id, d) => { try { localStorage.setItem(cleLocale(id), JSON.
 const effacerLocal = (id) => { try { localStorage.removeItem(cleLocale(id)); } catch { /* rien */ } };
 
 async function vueEditeur(contenu, id) {
-  if (!redacteur()) { contenu.innerHTML = '<p class="message">Réservé aux rédacteurs (modérateurs et admins), connectés.</p>'; return; }
+  if (!redacteur()) { contenu.innerHTML = '<p class="message">Réservé aux membres connectés, au courriel vérifié.</p>'; return; }
   contenu.innerHTML = '<p class="message">Chargement…</p>';
   let a = null; let travail = MODELE(); let assainir;
   try {
@@ -296,12 +305,13 @@ async function vueEditeur(contenu, id) {
   const majLe = travail.majLe?.toMillis?.() || 0;
   const proposerLocal = local && local.t > majLe + 1000 && (local.corps !== travail.corps || local.titre !== travail.titre);
 
-  const publie = a?.statut === 'publie';
+  const publie = !!a && enLigne(a);
   const jamaisPublie = !a || a.statut === 'brouillon';
   contenu.innerHTML = `
     ${proposerLocal ? `<div class="bandeau-local">Une copie locale plus récente (${new Date(local.t).toLocaleString('fr-CA')}) existe sur ce navigateur. <button class="btn" type="button" data-local="reprendre">La reprendre</button> <button class="lien-bouton" type="button" data-local="ignorer">L'ignorer</button></div>` : ''}
     <div class="atelier">
       <form class="editeur editeur-article" autocomplete="off">
+        ${a?.statut === 'retire' ? encadreRefus(a.refus, 'Vous pouvez le corriger puis le rendre public de nouveau : il repassera par la validation.') : ''}
         <div class="fil-meta">${a ? `${puceEtat(a) || '<span class="etat publie">publié</span>'}<span>créé le ${dateCourte(a.creeLe)}</span>${a.nbVersions ? `<span>${a.nbVersions} version${a.nbVersions > 1 ? 's' : ''}</span>` : ''}` : '<span class="etat brouillon">nouveau</span>'}</div>
         <div class="ed-champs">
           <label class="plein">Titre<input type="text" name="titre" maxlength="${LIMITES.titre}" required placeholder="Titre de l'article"></label>
@@ -566,9 +576,11 @@ async function vueEditeur(contenu, id) {
     const ts = F.serverTimestamp();
     const pub = champsPublics(d);
     const lot = F.writeBatch(db);
+    // Statut (règles : statutPublication) : un article déjà accepté le reste ; sinon « attente » pour un membre.
+    const statut = art.statut === 'publie' || !ajoutEnAttente() ? 'publie' : 'attente';
     lot.update(F.doc(db, `articles/${a.id}`), {
-      ...pub, statut: 'publie', modifieLe: ts, nbVersions: n,
-      ...(premiere ? { slug, publieLe: ts } : { republieLe: ts }),
+      ...pub, statut, modifieLe: ts, nbVersions: n,
+      ...(premiere ? { slug, publieLe: ts } : { republieLe: ts }), ...(art.refus ? { refus: null } : {}),
     });
     lot.set(F.doc(db, `articles/${a.id}/versions/${n}`), {
       titre: pub.titre, corps: pub.corps, resume: pub.resume, famille: pub.famille, libelles: pub.libelles,
@@ -601,7 +613,10 @@ async function vueEditeur(contenu, id) {
       const nbAVerifier = (travail.contexte.verification || []).filter((v) => !v.verifie).length;
       ouvrirFenetre(`<h2>${publie ? 'Publier les modifications' : 'Publier l\'article'}</h2>
         <p>${publie ? 'Le brouillon remplace la version en ligne ; une version « publiée » est enregistrée.'
-          : `L'article devient lisible par tous${jamaisPublie ? `, à l'adresse <code>#/article/${echapper(form.slug.value.trim())}</code>, qui ne changera plus` : ''}.`}</p>
+          : ajoutEnAttente()
+            ? `Votre article sera lu <b>tout de suite par les membres connectés</b>, avec la mention « En attente de validation »${jamaisPublie ? `, à l'adresse <code>#/article/${echapper(form.slug.value.trim())}</code>, qui ne changera plus` : ''}. Les <b>visiteurs non connectés</b> le liront dès qu'un modérateur l'aura accepté. Vous serez prévenu dans vos notifications.`
+            : `L'article devient lisible par tous${jamaisPublie ? `, à l'adresse <code>#/article/${echapper(form.slug.value.trim())}</code>, qui ne changera plus` : ''}.`}</p>
+        ${!publie ? '<p class="aide">Tous les membres recevront un message « Alfamous » dans Contact.</p>' : ''}
         ${nbCites ? `<p class="aide">${nbCites} verset${nbCites > 1 ? 's' : ''} marqué${nbCites > 1 ? 's' : ''} « cité » : l'article sera signalé sous ${nbCites > 1 ? 'ces versets' : 'ce verset'}.</p>` : ''}
         ${nbAVerifier ? `<div class="bandeau-local"><b>Vérification :</b> ${nbAVerifier} point${nbAVerifier > 1 ? 's' : ''} non coché${nbAVerifier > 1 ? 's' : ''} « vérifié ». Vous pouvez publier quand même.</div>` : ''}
         <p class="aide">La page publique indexable sera produite au déploiement (étape 6).</p>

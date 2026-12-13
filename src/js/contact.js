@@ -17,8 +17,9 @@ import { texteEnParagraphes } from './temoignages-outils.js';
 import { ajouterLimite } from './limite.js';
 import { pastilleContact } from './notes.js';
 import { signatureHtml } from './profil-outils.js';
+import { boutonsDecision, lierDecisions } from './validation.js';
 import {
-  LIMITES_MESSAGE, POUR, AIDE_POUR, AIDE_ANONYME, ONGLETS, ONGLET_SIGNALES, signature, verifierMessage, verifierReponse,
+  LIMITES_MESSAGE, POUR, AIDE_POUR, AIDE_ANONYME, ONGLETS, ONGLET_SIGNALES, ONGLET_VALIDER, signature, verifierMessage, verifierReponse,
   estNonLu, dansOnglet, messageModifiable, reponseModifiable, parActivite, texteFiltre,
 } from './messages-outils.js';
 
@@ -122,14 +123,47 @@ const courrielDirect = () => `<p class="courriel-direct">Vous préférez votre m
 
 // ---------- Liste ----------
 const objetAffiche = (m) => (m.masque ? 'Message masqué par un modérateur' : m.objet || (m.brouillon ? 'Brouillon sans objet' : 'Sans objet'));
-const lienMessage = (m) => (m.brouillon ? `#/contact/nouveau?brouillon=${m.id}` : `#/contact/message/${m.id}`);
+// Annonce « Alfamous » (functions/annonces.js) : elle mène au contenu annoncé ; on n'y répond pas.
+const lienMessage = (m) => (m.annonce?.lien || (m.brouillon ? `#/contact/nouveau?brouillon=${m.id}` : `#/contact/message/${m.id}`));
+
+// ---------- Onglet « À valider » (modérateurs) : ajouts des membres en attente ----------
+// Fils du forum (attente), articles (statut « attente »), propositions Biblio ; du plus ancien au plus récent.
+// genre : notes | articles | biblio (le champ « type » d'une fiche Biblio dit livre, audio… : TYPES_BIBLIO).
+let fileValider = null;
+async function chargerFileValider() {
+  if (session.niveau < 2) { fileValider = null; return; }
+  const { db, F } = await firebase();
+  const lireQ = (q, genre) => avecDelai(F.getDocsFromServer(q)).then((sn) => sn.docs.map((d) => ({ ...d.data(), genre, id: d.id })), () => []);
+  const col = (c) => F.collection(db, c);
+  const [notes, articles, biblio] = await Promise.all([
+    lireQ(F.query(col('notes'), F.where('publie', '==', true), F.where('attente', '==', true)), 'notes'),
+    lireQ(F.query(col('articles'), F.where('statut', '==', 'attente')), 'articles'),
+    lireQ(F.query(col('biblio'), F.where('statut', '==', 'proposee')), 'biblio'),
+  ]);
+  const quand = (x) => ms(x.genre === 'biblio' ? x.creeLe : x.publieLe);
+  fileValider = [...notes, ...articles, ...biblio].sort((a, b) => quand(a) - quand(b));
+}
+const LIBELLE_BIBLIO = { article: 'lien vers un article', livre: 'livre', audio: 'audio', video: 'vidéo', site: 'site' };
+function htmlFileValider() {
+  if (!fileValider?.length) return '<p class="vide">Rien à valider : aucun ajout de membre n\'attend.</p>';
+  return fileValider.map((x) => {
+    const lien = x.genre === 'notes' ? `#/fil/${x.id}` : x.genre === 'articles' ? `#/article/${encodeURIComponent(x.slug || x.id)}` : `#/biblio/${x.id}`;
+    const quoi = x.genre === 'notes' ? 'Fil du forum' : x.genre === 'articles' ? 'Article' : `Biblio · ${LIBELLE_BIBLIO[x.type] || x.type}`;
+    const auteur = x.genre === 'biblio' ? x.proposeParNom : x.auteurNom;
+    return `<div class="attente-ligne" data-titre="${echapper(x.titre || '')}"><h3 dir="auto">${echapper(x.titre || '(sans titre)')}</h3>
+      <div class="fil-meta"><span>${echapper(quoi)}</span><span>${echapper(auteur || '')}</span>
+        <span>${dateCourte(x.genre === 'biblio' ? x.creeLe : x.publieLe)}</span><a href="${lien}">${x.genre === 'biblio' ? 'Voir la fiche' : 'Lire'}</a></div>
+      ${boutonsDecision(x.genre, x.id)}</div>`;
+  }).join('');
+}
+
 const etiquettePour = (a) => `<span class="pour p${a}">à : ${POUR[a] || '?'}</span>`;
 
 async function vueListe(contenu) {
   contenu.innerHTML = '<p class="message">Chargement…</p>';
-  try { await charger(); } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
+  try { await Promise.all([charger(), chargerFileValider()]); } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
   const n = session.niveau;
-  const onglets = [...ONGLETS, ...(n >= 2 ? [ONGLET_SIGNALES] : [])];
+  const onglets = [...ONGLETS, ...(n >= 2 ? [ONGLET_SIGNALES, ONGLET_VALIDER] : [])];
   // Onglet retenu pendant la visite, remis à « Non lus » quand la personne connectée change ; un visiteur voit tout
   // (sans onglets), sans changer celui du membre.
   if (ongletDe !== etat.cle) { onglet = 'nonlus'; filtreTexte = ''; ongletDe = etat.cle; }
@@ -173,8 +207,16 @@ async function vueListe(contenu) {
     contenu.querySelectorAll('[data-onglet]').forEach((b) => {
       b.classList.toggle('actif', b.dataset.onglet === onglet);
       const k = b.dataset.onglet;
-      b.querySelector('.nb').textContent = k === 'nonlus' || k === 'signales' ? ` ${etat.messages.filter((m) => dansOnglet(k, m, c)).length}` : '';
+      b.querySelector('.nb').textContent = k === 'nonlus' || k === 'signales' ? ` ${etat.messages.filter((m) => dansOnglet(k, m, c)).length}`
+        : k === 'valider' ? ` ${fileValider?.length || 0}` : '';
     });
+    if (ongletVu() === 'valider') {
+      const zoneV = contenu.querySelector('.liste-msg');
+      zoneV.innerHTML = htmlFileValider();
+      compteFiltre(contenu.querySelector('.filtre-contact'), fileValider?.length || 0, fileValider?.length || 0);
+      lierDecisions(zoneV, { titre: (bloc) => bloc.closest('.attente-ligne')?.dataset.titre || '', apres: async () => { await chargerFileValider(); dessiner(); } });
+      return;
+    }
     const dansLOnglet = etat.messages.filter((m) => dansOnglet(ongletVu(), m, c));
     const liste = dansLOnglet.filter((m) => !t || plages(texteFiltre({ ...m, objet: objetAffiche(m), texte: m.masque ? '' : m.texte }, reps(m)), t).length > 0);
     compteFiltre(contenu.querySelector('.filtre-contact'), liste.length, dansLOnglet.length);
@@ -186,6 +228,13 @@ async function vueListe(contenu) {
         ? reps(m).find((r) => plages(`${signature(r, { reponse: true })} ${r.texte}`, t).length) : null;
       const ext = m.masque ? '' : der ? `↪ ${signature(der, { reponse: true })} : ${extrait(der.texte, 140, t)}` : extrait(m.texte || '', 160, t);
       const qui = mien(m) ? (m.anonyme ? 'Moi (anonyme)' : 'Moi') : signature(m);
+      // Annonce « Alfamous » : une ligne qui mène au contenu annoncé (et le marque lu), sans réponses.
+      if (m.annonce) {
+        return `<a class="fil-ligne annonce${nonLu ? ' non-lu' : ''}" href="${lienMessage(m)}" data-annonce="${echapper(m.id)}">
+          <div><div class="fil-titre" dir="auto"><span aria-hidden="true">${echapper(m.annonce.icone || '📣')}</span> ${echapper(objetAffiche(m))}</div>
+            <div class="fil-meta"><span>Alfamous</span>${etiquettePour(m.a)}${m.texte ? `<span>${echapper(m.texte)}</span>` : ''}</div></div>
+          <div class="fil-droite">${dateCourte(m.activiteLe)}</div></a>`;
+      }
       return `<a class="fil-ligne${nonLu ? ' non-lu' : ''}${m.masque ? ' masque' : ''}" href="${lienMessage(m)}">
         <div><div class="fil-titre" dir="auto">${echapper(objetAffiche(m))}</div>
           <div class="fil-meta">${m.brouillon ? '<span class="etat brouillon">brouillon</span>' : ''}<span>${echapper(qui)}</span>${etiquettePour(m.a)}
@@ -196,6 +245,7 @@ async function vueListe(contenu) {
     if (t) zone.querySelectorAll('.fil-titre, .fil-extrait, .fil-meta span:first-of-type').forEach((el) => surlignerDans(el, t));
   };
   contenu.querySelectorAll('[data-onglet]').forEach((b) => b.addEventListener('click', () => { onglet = b.dataset.onglet; dessiner(); }));
+  contenu.querySelector('.liste-msg').addEventListener('click', (e) => { const a = e.target.closest('[data-annonce]'); if (a) marquerLu(a.dataset.annonce); });
   contenu.querySelector('.filtre-contact').addEventListener('input', (e) => { filtreTexte = e.target.value; dessiner(); });
   contenu.querySelector('[data-tout-lu]')?.addEventListener('click', async (e) => {
     e.target.disabled = true;
@@ -407,6 +457,7 @@ async function vueMessage(contenu, id) {
   }
   if (!m) { contenu.innerHTML = '<p class="message">Message introuvable (supprimé ?). <a href="#/contact">Contact</a></p>'; return; }
   marquerLu(id);
+  if (m.annonce?.lien) { location.replace(m.annonce.lien); return; } // annonce : le contenu annoncé
   const estMien = mien(m);
   const uid = membre() ? session.utilisateur.uid : null;
   const mienneRep = (r) => !!uid && (r.auteurUid === uid || (r.anonyme && estMien));

@@ -66,15 +66,15 @@ export default async function (n) {
   // Tafsir : Lexique et Versets
   await clic('#menu a[data-groupe="tafsir"]');
   await attendre("location.hash === '#/lexique' && !document.querySelector('#sous-menu').hidden", 10000);
-  verifier('Tafsir → Lexique, second bandeau Lexique · Versets · Mes données', (await sous()) === '*Lexique | Versets | Mes données | Méthode', await sous());
+  verifier('Tafsir → Lexique, second bandeau Lexique · Versets · Mes données', (await sous()) === '*Lexique | Versets | Mes données', await sous());
   await clic('#sous-menu a[href="#/tafsir/versets"]');
   await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
-  verifier('Versets : onglet Tafsir actif, flèche ←, champ de recherche caché', (await sous()) === 'Lexique | *Versets | Mes données | Méthode'
+  verifier('Versets : onglet Tafsir actif, flèche ←, champ de recherche caché', (await sous()) === 'Lexique | *Versets | Mes données'
     && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'tafsir' && !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour') && document.documentElement.dataset.vue === 'autre';"), await sous());
   await capture('menu2-tafsir');
   await clic('#sous-menu a[href="#/tafsir/donnees"]');
   await attendre("document.querySelector('#contenu h1')?.textContent === 'Mes données' && document.querySelector('#mes-donnees .ecrire.connexion')", 15000);
-  verifier('Mes données : troisième page du bandeau', (await sous()) === 'Lexique | Versets | *Mes données | Méthode' && await evaluer('return document.documentElement.scrollWidth <= innerWidth;'), await sous());
+  verifier('Mes données : troisième page du bandeau', (await sous()) === 'Lexique | Versets | *Mes données' && await evaluer('return document.documentElement.scrollWidth <= innerWidth;'), await sous());
   await capture('menu2b-donnees');
   await clic('#sous-menu a[href="#/tafsir/versets"]');
   await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
@@ -83,20 +83,21 @@ export default async function (n) {
   verifier('ancienne adresse #/tafsir → #/tafsir/versets', true);
   await aller('#/tafsir/112:1');
   await attendre("document.querySelector('#contenu h1')?.textContent === 'Tafsir 112:1'", 15000);
-  verifier('fiche du verset : Versets actif dans le bandeau', (await sous()) === 'Lexique | *Versets | Mes données | Méthode', await sous());
+  verifier('fiche du verset : Versets actif dans le bandeau', (await sous()) === 'Lexique | *Versets | Mes données', await sous());
 
+  // FAQ (13 déc. 2026) : l'ancienne Méthode de Tafsir, dans Aide ; l'ancienne adresse y mène.
   await aller('#/tafsir/methode');
-  await attendre("document.querySelector('#contenu h1')?.textContent === 'Méthode de Tafsir'", 10000);
-  verifier('Méthode : quatrième page de Tafsir', (await sous()) === 'Lexique | Versets | Mes données | *Méthode', await sous());
+  await attendre("location.hash === '#/aide/faq' && document.querySelector('#contenu h1')?.textContent === 'FAQ'", 10000);
+  verifier('FAQ : ancienne adresse de la Méthode redirigée, troisième page de Aide', (await sous()) === 'À propos | Aide | *FAQ | Forum | Contact', await sous());
 
   await aller('#/apropos');
   await attendre("document.querySelector('#menu a.actif[data-groupe=\"aide\"]')", 10000);
   await pause(700);
   verifier('#/apropos : « ? » actif et visible', await actifVisible(), await etat());
-  verifier('#/apropos : second bandeau À propos · Aide · Forum · Contact', (await sous()) === '*À propos | Aide | Forum | Contact', await sous());
+  verifier('#/apropos : second bandeau À propos · Aide · FAQ · Forum · Contact', (await sous()) === '*À propos | Aide | FAQ | Forum | Contact', await sous());
   await clic('#sous-menu a[href="#/forum"]');
   await attendre("location.hash === '#/forum' && document.querySelector('#contenu h1')?.textContent.startsWith('Forum')", 15000);
-  verifier('Forum : dans Aide, avant Contact', (await sous()) === 'À propos | Aide | *Forum | Contact'
+  verifier('Forum : dans Aide, avant Contact', (await sous()) === 'À propos | Aide | FAQ | *Forum | Contact'
     && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'aide';"), await sous());
   await aller('#/apropos');
   await capture('menu3-apropos');
@@ -116,9 +117,9 @@ export default async function (n) {
   e = JSON.parse(await etat());
   verifier('375 px : une seule ligne, sans flèches', !e.d && !e.g && e.w <= e.cw + 2 && await uneLigne(), JSON.stringify(e));
   await capture('menu4-iphone-375');
-  await aller('#/tafsir/methode');
+  await aller('#/aide/faq');
   await pause(300);
-  verifier('375 px : bandeau de Tafsir sur une ligne (Méthode en icône)', await evaluer("const t = [...document.querySelectorAll('#sous-menu a')].map((a) => a.getBoundingClientRect().top + a.getBoundingClientRect().height / 2); return Math.max(...t) - Math.min(...t) < 6 && getComputedStyle(document.querySelector('#sous-menu .sm-texte')).display === 'none';"));
+  verifier('375 px : bandeau de Aide (avec FAQ) sur une ligne', await evaluer("const t = [...document.querySelectorAll('#sous-menu a')].map((a) => a.getBoundingClientRect().top + a.getBoundingClientRect().height / 2); return Math.max(...t) - Math.min(...t) < 6;"));
   await capture('menu4b-tafsir-375');
   // Aucun nom d'onglet coupé ; l'onglet ouvert se détache (fond de la page, trait d'accent en haut).
   const coupes = await evaluer("return [...document.querySelectorAll('#menu .onglet-txt')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent).join(', ');");

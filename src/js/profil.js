@@ -5,6 +5,7 @@
 // restent dans « Mon compte » (compte.js), pour le propriétaire seulement.
 // Données : profils/{uid} (docs/MODELE-DONNEES.md) ; le nom et la date sont posés par le serveur (changerNom).
 import { firebase, avecDelai } from './firebase.js';
+import { voitLesAttentes } from './validation.js';
 import { compter, compteurHtml } from './clics.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, enrichir, dateCourte, initiale, messageErreur } from './commentaires-format.js';
@@ -137,14 +138,16 @@ async function chargerContributions(contenu, uid) {
   const col = (c) => F.collection(db, c);
   const compter = (q) => avecDelai(F.getCountFromServer(q)).then((s) => s.data().count).catch(() => null);
   const lire = (q) => avecDelai(F.getDocsFromServer(q)).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).catch(() => null);
+  // Visiteur : fils acceptés seulement (règles : attente == false) ; un membre connecté voit aussi ceux en attente.
+  const accepte = voitLesAttentes() ? [] : [F.where('attente', '==', false)];
   const [commentaires, lexique, versets, fils, articles, derniers, derniersFils, derniersArticles] = await Promise.all([
     compter(F.query(col('commentaires'), F.where('auteurUid', '==', uid), F.where('type', '==', 'article'))),
     compter(F.query(col('commentaires'), F.where('auteurUid', '==', uid), F.where('type', '==', 'lexique'))),
     compter(F.query(col('interpretations'), F.where('auteurUid', '==', uid))),
-    compter(F.query(col('notes'), F.where('auteurUid', '==', uid), F.where('publie', '==', true))),
+    compter(F.query(col('notes'), F.where('auteurUid', '==', uid), F.where('publie', '==', true), ...accepte)),
     compter(F.query(col('articles'), F.where('auteurUid', '==', uid), F.where('statut', '==', 'publie'))),
     lire(F.query(col('commentaires'), F.where('auteurUid', '==', uid), F.orderBy('creeLe', 'desc'), F.limit(DERNIERS))),
-    lire(F.query(col('notes'), F.where('auteurUid', '==', uid), F.where('publie', '==', true), F.orderBy('publieLe', 'desc'), F.limit(5))),
+    lire(F.query(col('notes'), F.where('auteurUid', '==', uid), F.where('publie', '==', true), ...accepte, F.orderBy('publieLe', 'desc'), F.limit(5))),
     lire(F.query(col('articles'), F.where('auteurUid', '==', uid), F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc'), F.limit(5))),
   ]);
   if (!zone.isConnected) return; // page quittée entre-temps

@@ -43,8 +43,8 @@ export default async function (n) {
   verifier('Aide : ordre du menu', (await evaluer("return [...document.querySelectorAll('.aide-rubrique')].map((s) => s.id).join(' ');")) === 'aide-recherche aide-tafsir aide-biblio aide-aide aide-moi aide-outils');
   verifier('Aide : réflexion « De la lettre au texte » dans Biblio › Iqraʾ › Sons', /proton/.test(await evaluer("let t = '', el = [...document.querySelectorAll('#aide-biblio h3')].find((h) => h.textContent === 'Iqraʾ › Sons').nextElementSibling; while (el && el.tagName !== 'H3') { t += el.textContent; el = el.nextElementSibling; } return t;")));
   verifier('Aide : tutoiement', !/\b(vous|votre)\b/i.test(await evaluer("return document.querySelector('.aide-page').innerText;")));
-  const carte = await evaluer("const c = document.querySelector('.carte-menu'); return c ? [c.querySelectorAll('a').length, c.scrollWidth > c.clientWidth, !!c.querySelector('a[href=\"#/tafsir/methode\"]')] : null;");
-  verifier('carte du menu en tête : 31 liens, défile dans son cadre à 390 px, Méthode', carte && carte[0] === 31 && carte[1] && carte[2], JSON.stringify(carte));
+  const carte = await evaluer("const c = document.querySelector('.carte-menu'); return c ? [c.querySelectorAll('a').length, c.scrollWidth > c.clientWidth, !!c.querySelector('a[href=\"#/aide/faq\"]')] : null;");
+  verifier('carte du menu en tête : 31 liens, défile dans son cadre à 390 px, FAQ', carte && carte[0] === 31 && carte[1] && carte[2], JSON.stringify(carte));
   await evaluer("document.querySelector('.aide-sommaire a[data-aide-vers=\"biblio-5\"]').scrollIntoView({ block: 'center' }); return 1;");
   await pause(300);
   await cliquer('.aide-sommaire a[data-aide-vers="biblio-5"]');
@@ -53,8 +53,8 @@ export default async function (n) {
   verifier('pas de défilement horizontal (Aide)', (await evaluer('return document.scrollingElement.scrollWidth;')) <= 420);
   await evaluer("window.scrollTo(0, 0); return 1;");
   await capture('14b-carte-menu');
-  await evaluer("document.querySelector('.carte-menu a[href=\"#/tafsir/methode\"]').click(); return 1;");
-  await attendre("location.hash === '#/tafsir/methode' && document.querySelector('.faq')", 8000);
+  await evaluer("document.querySelector('.carte-menu a[href=\"#/aide/faq\"]').click(); return 1;");
+  await attendre("location.hash === '#/aide/faq' && document.querySelector('.faq')", 8000);
   const m = await evaluer("return [document.querySelectorAll('.methode-etapes > li').length, document.querySelectorAll('.je-veux tbody tr').length, document.querySelectorAll('details.faq').length];");
   verifier('Méthode : 6 étapes, Je veux… (15 lignes), FAQ (11 questions)', m[0] === 6 && m[1] === 15 && m[2] === 11, m.join(' / '));
   await evaluer("document.querySelectorAll('details.faq')[8].scrollIntoView({ block: 'center' }); return 1;");

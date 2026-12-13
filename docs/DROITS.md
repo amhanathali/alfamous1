@@ -23,7 +23,9 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Masquer une interprétation (réversible) ; supprimer définitivement une interprétation | — | — | masquer | ✓ |
 | Mes Notes : créer, modifier, supprimer ses notes privées | — | ✓ | ✓ | ✓ |
 | Historique de ses recherches synchronisé entre ses machines (privé : personne d'autre ne le lit) | compte connecté | ✓ | ✓ | ✓ |
-| Publier une note dans le forum ; répondre à un fil publié | — | ✓ | ✓ | ✓ |
+| Publier une note dans le forum (fil d'un membre : en attente de validation, lu par les membres connectés) ; répondre à un fil publié | — | ✓ | ✓ | ✓ |
+| Lire un ajout en attente de validation (fil, article, proposition Biblio) | — | ✓ | ✓ | ✓ |
+| Accepter ou refuser (motif) un ajout en attente : Contact › À valider, ou sur sa page | — | — | ✓ | ✓ |
 | Dépublier son fil (seulement s'il n'a encore aucune réponse d'autrui) | — | ✓ | ✓ | ✓ |
 | Signaler un commentaire aux modérateurs (une fois, pas le sien) | — | ✓ | ✓ | ✓ |
 | Masquer un contenu d'autrui (réversible) | — | — | ✓ | ✓ |
@@ -39,7 +41,7 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Biblio : publier, refuser (motif), masquer, modifier toute fiche ; voir les signalements | — | — | ✓ | ✓ |
 | Biblio › Mes livres : créer (3 au plus, .docx de 10 Mo au plus), travailler, exporter, supprimer **ses** livres de travail ; privés : ni modérateurs ni admins ne les lisent | — | ✓ | ✓ | ✓ |
 | Remarques ancrées d'un chapitre (ajouter, répondre, résoudre, supprimer) : le propriétaire du livre seul (invités plus tard) | — | ✓ | ✓ | ✓ |
-| Articles : créer, modifier, publier, retirer **ses** articles ; lire les brouillons des autres ; panneau Contexte et fichiers | — | — | ✓ | ✓ |
+| Articles : créer, modifier, publier (membre : en attente de validation), retirer **ses** articles ; panneau Contexte et fichiers (13 déc. 2026 ; avant : niveau 2) | — | ✓ | ✓ | ✓ |
 | Articles : modifier, publier, retirer l'article d'un autre ; supprimer un article | — | — | — | ✓ |
 | Contact : lire les messages adressés à « Tous les visiteurs » ; voir contact@alfamous.ca | ✓ | ✓ | ✓ | ✓ |
 | Contact : lire les messages « Membres connectés » ; écrire (signé ou anonyme), brouillons, répondre, signaler ; modifier ou supprimer son message tant qu'il n'a aucune réponse, sa réponse tant qu'elle est la dernière ; non lus | — | ✓ | ✓ | ✓ |
@@ -52,9 +54,15 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Supprimer définitivement ; changer le niveau d'un membre (onglet « Membres », pas le sien) | — | — | — | ✓ |
 
 ## Règles complémentaires
-- Pas de validation par un modérateur : le contenu est publié tout de suite ; le modérateur masque, l'admin supprime.
-  Exception : **Biblio**, où chaque ressource proposée attend qu'un modérateur la publie (qualité des résumés,
-  accès gratuit et légal).
+- Pas de validation par un modérateur pour les commentaires, interprétations, réponses, témoignages et messages : publiés
+  tout de suite ; le modérateur masque, l'admin supprime.
+- **Nouveaux ajouts d'un membre** (13 déc. 2026, maquette `docs/maquettes/contributions-membres.html`) : un fil du forum,
+  un article, une proposition Biblio sont lus tout de suite par les membres connectés (mention « En attente de
+  validation »), et par les visiteurs quand un modérateur les accepte ; refusés (motif), ils redeviennent privés. Les
+  ajouts des modérateurs et des admins sont acceptés d'office ; une modification d'un contenu accepté ne repasse pas
+  par la validation. Biblio garde sa validation (qualité des résumés, accès gratuit et légal).
+- À chaque nouvel ajout, un message « Alfamous » est adressé à tous les membres dans Contact ; les modifications d'un
+  même contenu font un seul message par jour (« 3 fois aujourd'hui »), pas le jour de l'ajout.
 - Un commentaire masqué reste à sa place : tout le monde voit la mention « Commentaire masqué par un modérateur » ;
   seuls les modérateurs et l'admin en lisent le texte. Les modérateurs voient le nombre de signalements.
 - Un auteur ne supprime pas son contenu publié (d'autres ont pu y répondre) ; il peut le modifier.
