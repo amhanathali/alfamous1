@@ -22,6 +22,7 @@ import {
 } from './livres-outils.js';
 import { lirePaquet, exporterLivre } from './livres-docx.js';
 import { equiperRemarques } from './livres-remarques.js';
+import { equiperDouteux, compterDouteux } from './livres-douteux.js';
 import { lirePdf, modeleDocx } from './livres-pdf.js';
 import { blocVersetLivre, classeCitation, citationsSansArabe, doublerCitations, versetsDuChapitre } from './livres-versets.js';
 import * as D from './donnees.js';
@@ -317,6 +318,11 @@ async function creer(contenu, bouton) {
       if (html.length > LIMITES_LIVRES.chapitre) throw new Error(`Le chapitre « ${u.titre} » est trop long (${html.length.toLocaleString('fr-CA')} caractères de HTML) : coupe-le en deux.`);
       return { uid: uid(), ordre: i, titre: u.titre.trim().slice(0, LIMITES_LIVRES.titre), titreOrigine: u.titre.trim().slice(0, LIMITES_LIVRES.titre), type: u.type, partie: u.partie || null, origine: html, travail: html, statut: 'brut', mots: u.mots, contexte: {}, modifieLe: F.serverTimestamp() };
     });
+    // PDF : mots douteux comptés dès l'import (compteur du sommaire) ; sans dictionnaire, comptés à l'ouverture.
+    if (a.pdf) {
+      dire('Recherche des mots douteux…');
+      try { (await compterDouteux(document, chapitres)).forEach((n, i) => { if (n) chapitres[i].douteux = Math.min(n, 9999); }); } catch (e) { console.warn('mots douteux', e); }
+    }
     dire('Création des chapitres…');
     await avecDelai(F.setDoc(F.doc(db, `livresTravail/${id}`), {
       uid: uid(), titre: a.titre.slice(0, LIMITES_LIVRES.titre), lieCoran: a.lieCoran, regles: '', niveau: a.niveau, nbChapitres: chapitres.length,
@@ -382,7 +388,7 @@ async function vueLivre(contenu, id, cid) {
     const ent = x.partie !== partie && x.partie ? `<li class="p">${echapper(x.partie)}</li>` : (partie && !x.partie && partie !== '__' ? '<li class="p">—</li>' : '');
     partie = x.partie;
     const hors = estHorsTexte(x);
-    return `${ent}<li><a href="#/biblio/livre/${id}/${x.id}" class="${x.id === c?.id ? 'actif' : ''}${hors ? ' hors' : ''}"><span class="n-chap">${numeros.get(x.id) || ''}</span><span>${echapper(x.titre)}</span><span class="compte-remarques" title="Remarques ouvertes"${x.remarquesOuvertes ? '' : ' hidden'}>💬 ${x.remarquesOuvertes || 0}</span>${hors ? '<span class="puce-livre hors">Hors texte</span>' : `<span class="puce-livre ${x.statut}">${STATUTS_CHAPITRE[x.statut]}</span>`}</a></li>`;
+    return `${ent}<li><a href="#/biblio/livre/${id}/${x.id}" class="${x.id === c?.id ? 'actif' : ''}${hors ? ' hors' : ''}"><span class="n-chap">${numeros.get(x.id) || ''}</span><span>${echapper(x.titre)}</span><span class="compte-remarques" title="Remarques ouvertes"${x.remarquesOuvertes ? '' : ' hidden'}>💬 ${x.remarquesOuvertes || 0}</span><span class="compte-douteux" title="Mots à vérifier"${x.douteux ? '' : ' hidden'}>🔍 ${x.douteux || 0}</span>${hors ? '<span class="puce-livre hors">Hors texte</span>' : `<span class="puce-livre ${x.statut}">${STATUTS_CHAPITRE[x.statut]}</span>`}</a></li>`;
   }).join('');
   const sections = [pluriel(parType.chapitre, 'chapitre'), parType.liminaire && pluriel(parType.liminaire, 'liminaire'), parType.annexe && pluriel(parType.annexe, 'annexe'), parType.horstexte && `${parType.horstexte} hors texte`].filter(Boolean).join(', ');
   contenu.innerHTML = `<div class="titre"><h1>${echapper(livre.titre)}</h1><span class="resume">${sections} · ${statuts.valide} validé${statuts.valide > 1 ? 's' : ''} · ${statuts.revision} en révision · ${statuts.brut} brut${statuts.brut > 1 ? 's' : ''}</span></div>
@@ -443,8 +449,9 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
       <div class="pan-chap" data-pan="historique" hidden><p class="aide">Chargement…</p></div>
     </form>
     <div class="colonne-chap">
-      <div class="onglets-col" role="tablist"><button type="button" role="tab" data-col="remarques" aria-selected="true">💬 Remarques <span class="compte-r" hidden></span></button><button type="button" role="tab" data-col="contexte" aria-selected="false">Contexte</button></div>
+      <div class="onglets-col" role="tablist"><button type="button" role="tab" data-col="remarques" aria-selected="true">💬 Remarques <span class="compte-r" hidden></span></button><button type="button" role="tab" data-col="verifier" aria-selected="false" title="Mots douteux (OCR, fautes de frappe)">🔍 À vérifier <span class="compte-d" hidden></span></button><button type="button" role="tab" data-col="contexte" aria-selected="false">Contexte</button></div>
       <div class="pan-remarques" data-col-pan="remarques"><p class="aide">Chargement des remarques…</p></div>
+      <div class="pan-douteux" data-col-pan="verifier" hidden><p class="aide">Ouvre cet onglet pour chercher les mots douteux (dictionnaire français chargé à la demande).</p></div>
       <aside class="contexte" data-col-pan="contexte" aria-label="Contexte" hidden></aside>
     </div>
   </div>`;
@@ -498,6 +505,18 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
       if (p) { p.hidden = !n; p.textContent = `💬 ${n}`; }
     },
   }).then((api) => { rem = api; }).catch((e) => console.error('remarques', e));
+
+  // Mots douteux (onglet « 🔍 À vérifier ») : marqués par-dessus le texte, jamais écrits dedans ni exportés.
+  equiperDouteux({
+    zone: form.querySelector('.zone-ed[contenteditable]'), colonne: zone.querySelector('.colonne-chap'), ed, livre, c, chapitres,
+    surCompte: async (n) => {
+      const p = document.querySelector('.sommaire-livre a.actif .compte-douteux');
+      if (p) { p.hidden = !n; p.textContent = `🔍 ${n}`; }
+      if (n === (c.douteux || 0)) return;
+      c.douteux = n;
+      try { const { db, F } = await firebase(); await avecDelai(F.updateDoc(F.doc(db, `livresTravail/${livre.id}/chapitres/${c.id}`), { douteux: n, modifieLe: F.serverTimestamp() })); } catch { /* recompté à la prochaine ouverture */ }
+    },
+  });
 
   // ---------- Enregistrement ----------
   let dernier = c.travail; let derniereVersion = 0; let minuterie = null; let enCours = null;

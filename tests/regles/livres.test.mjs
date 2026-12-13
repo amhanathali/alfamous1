@@ -85,6 +85,20 @@ test('chapitres : création, travail modifiable, origine figée', async () => {
   await assertSucceeds(deleteDoc(r));
 });
 
+test('mots douteux : compteur du chapitre, mots gardés du livre', async () => {
+  await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
+  const r = doc(db('membre'), 'livresTravail/membre_1/chapitres/c001');
+  await assertSucceeds(setDoc(r, chapitre('membre', { douteux: 4 })));
+  await assertSucceeds(updateDoc(r, { douteux: 0, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { douteux: -1, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { douteux: 'trois', modifieLe: serverTimestamp() }));
+  const l = doc(db('membre'), 'livresTravail/membre_1');
+  await assertSucceeds(updateDoc(l, { motsGardes: ['chokr', 'kofr'], modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(l, { motsGardes: Array(3001).fill('m'), modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(l, { motsGardes: 'chokr', modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('autre'), 'livresTravail/membre_1'), { motsGardes: ['x'], modifieLe: serverTimestamp() }));
+});
+
 test('hors texte et fiche de publication', async () => {
   await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
   const r = doc(db('membre'), 'livresTravail/membre_1/chapitres/c001');
