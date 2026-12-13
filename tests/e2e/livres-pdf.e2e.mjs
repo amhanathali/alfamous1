@@ -3,7 +3,7 @@
 // en-têtes et numéros de page retirés, paragraphes recousus ; création des chapitres, export Word (modèle vierge), suppression.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pdfSynthese } from '../livre-pdf-synthese.mjs';
+import { pdfSynthese, PAGES_SCAN } from '../livre-pdf-synthese.mjs';
 
 export const titre = 'Livres : import PDF (pdf.js), découpage, chapitres, export Word';
 
@@ -57,6 +57,22 @@ export default async function (n) {
     const { lirePaquet, texteXml } = await import('./js/livres-docx.js'); const p = await lirePaquet(b); const x = new TextDecoder().decode(p.get('word/document.xml'));
     return { nom: window.__nom, texte: texteXml(x), titres: (x.match(/<w:pStyle w:val="Titre[12]"\\/>/g) || []).length };`);
   verifier('export Word : « Livre PDF.docx », chapitres et titres', word.nom === 'Livre PDF.docx' && /Le second chapitre répond à la question\./.test(word.texte) && /spectateur/.test(word.texte) && word.titres >= 5, JSON.stringify({ nom: word.nom, titres: word.titres }));
+
+  // PDF sans aucun titre reconnu : un seul chapitre, à couper à la main (plus de « Aucun chapitre à créer »).
+  const sansTitre = join(n.SORTIE, 'sans-titre.pdf');
+  writeFileSync(sansTitre, pdfSynthese({ pages: [PAGES_SCAN[0], [[10, 72, 700, 'Suite du texte sans aucun titre.']]] }));
+  await aller('#/biblio?type=livre');
+  await attendre("document.querySelector('[data-livre=\"nouveau\"]')", 15000);
+  await evaluer("document.querySelector('[data-livre=\"nouveau\"]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] .form-livre')", 8000);
+  const d2 = await cmd('DOM.getDocument', { depth: 0 });
+  const q2 = await cmd('DOM.querySelector', { nodeId: d2.result.root.nodeId, selector: '#fenetre .form-livre [name="fichier"]' });
+  await cmd('DOM.setFileInputFiles', { nodeId: q2.result.nodeId, files: [sansTitre] });
+  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.titre.value = 'Sans titre'; f.requestSubmit(); return 1;");
+  await attendre("document.querySelector('.dec-liste')", 30000);
+  const un = await evaluer("return { bandeau: document.querySelector('.controle').textContent, titres: [...document.querySelectorAll('.dec-titre')].map((x) => x.value), creer: document.querySelector('[data-dec=\"creer\"]').textContent };");
+  verifier('aucun titre : un seul chapitre « Sans titre » à couper', /aucun titre reconnu/.test(un.bandeau) && JSON.stringify(un.titres) === '["Sans titre"]' && /Créer les 1 chapitres|Créer le chapitre|Créer les 1/.test(un.creer), JSON.stringify(un));
+  await evaluer("document.querySelector('[data-dec=\"annuler\"]').click(); return 1;");
 
   // Suppression.
   await aller(`#/biblio/livre/${L}`);

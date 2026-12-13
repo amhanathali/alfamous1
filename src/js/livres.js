@@ -163,11 +163,14 @@ async function analyserPdf(fichier, { titre, lieCoran, avancer }) {
   const modele = modeleDocx();
   const paquet = await lirePaquet(new Blob([modele]));
   const styles = stylesDuDocx(new TextDecoder().decode(paquet.get('word/styles.xml')));
-  const a = analyserHtml(document, r.html);
+  let a = analyserHtml(document, r.html);
+  // Aucun titre reconnu : un seul chapitre (titre du livre), à couper à la main (✂) dans l'écran de découpage.
+  const unique = !a.titres.length;
+  if (unique) a = analyserHtml(document, `<h1>${echapper(titre)}</h1>\n${r.html}`);
   const niveau = niveauPropose(a);
   return {
     titre, lieCoran, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images: new Map(), commentaires: [], reprendreCommentaires: false,
-    pdf: { pages: r.pages, titres: r.titres, corps: r.corps }, source: new Blob([modele], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
+    pdf: { pages: r.pages, titres: r.titres, corps: r.corps, notes: r.notes, motif: r.motif, unique }, source: new Blob([modele], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
   };
 }
 
@@ -205,7 +208,8 @@ function vueValidation(page) {
       </div>`;
     }).join('');
     contenu.innerHTML = `<div class="titre"><h1>Découpage proposé — ${echapper(a.titre)}</h1></div>
-      ${a.pdf ? `<div class="controle ecart">📄 <b>Importé d'un PDF</b> (${pluriel(a.pdf.pages, 'page')}) : ${pluriel(a.pdf.titres, 'titre reconnu', 'titres reconnus')} à la taille des lettres ; paragraphes recousus, en-têtes et numéros de page retirés. Images, notes et italique non repris. Vérifie le découpage.</div>` : ''}
+      ${a.pdf ? `<div class="controle ecart">📄 <b>Importé d'un PDF</b> (${pluriel(a.pdf.pages, 'page')}) : ${a.pdf.unique ? '<b>aucun titre reconnu</b> : le texte forme un seul chapitre, coupe-le avec ✂' : `${pluriel(a.pdf.titres, 'titre reconnu', 'titres reconnus')} ${a.pdf.motif ? 'par leur forme (lignes en capitales : INTRODUCTION, PREMIÈRE PARTIE…)' : 'à la taille des lettres'}`} ;
+        paragraphes recousus, césures recollées, en-têtes et numéros de page retirés${a.pdf.notes ? `, ${pluriel(a.pdf.notes, 'note de bas de page', 'notes de bas de page')} rattachée${a.pdf.notes > 1 ? 's' : ''} à leur appel` : ''}. Images et italique non repris ; les pages avant le premier titre ne sont pas importées. Vérifie le découpage.</div>` : ''}
       ${ctl.sansTdm ? '<div class="controle ecart">⚠ Pas de table des matières dans le fichier : le découpage suit seulement les titres (Titre 1, Titre 2). Vérifie-le.</div>'
         : ctl.ok ? `<div class="controle ok">✔ <b>Conforme à la table des matières</b> : ses ${ctl.entrees} entrées ont un titre correspondant dans le texte (${n1} Titre 1, ${n2} Titre 2). La table des matières n'est pas importée comme contenu.</div>`
           : `<div class="controle ecart">⚠ <b>Écarts avec la table des matières</b>.${ctl.manquants.length ? ` Dans la table mais sans titre dans le texte : ${ctl.manquants.map((t) => `« ${echapper(t)} »`).join(', ')}.` : ''}${ctl.enTrop.length ? ` Titres absents de la table : ${ctl.enTrop.map((t) => `« ${echapper(t)} »`).join(', ')}.` : ''} Vérifie le découpage.</div>`}
@@ -222,7 +226,7 @@ function vueValidation(page) {
       ${a.commentaires.length ? `<label class="case-ligne"><input type="checkbox" data-dec-commentaires${a.reprendreCommentaires ? ' checked' : ''}> <span>Reprendre les ${pluriel(a.commentaires.length, 'commentaire Word', 'commentaires Word')} comme remarques
         <small>(bulles à côté du texte, avec leurs auteurs et leurs réponses ; jamais dans le texte)</small></span></label>` : ''}
       <div class="dec-liste">${lignes}</div>
-      <p class="aide">⤓ réunit avec le chapitre suivant · ✂ coupe en deux (tu choisis le paragraphe) · ↑ ↓ déplacent · ✕ n'importe pas l'entrée. Les pages de garde (titre, copyright, ISBN) restent dans le fichier d'origine et reviennent à l'export Word.</p>
+      <p class="aide">⤓ réunit avec le chapitre suivant · ✂ coupe en deux (tu choisis le paragraphe) · ↑ ↓ déplacent · ✕ n'importe pas l'entrée. ${a.pdf ? 'Les pages avant le premier titre (page de titre, avertissement du numériseur) ne sont pas importées.' : 'Les pages de garde (titre, copyright, ISBN) restent dans le fichier d\'origine et reviennent à l\'export Word.'}</p>
       <p class="form-msg" role="alert"></p>
       <div class="bas-livres droite"><button class="btn" type="button" data-dec="annuler">Annuler (rien n'est créé)</button><button class="btn principal" type="button" data-dec="creer">Créer les ${a.unites.length} chapitres</button></div>`;
   };

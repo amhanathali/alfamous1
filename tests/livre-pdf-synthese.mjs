@@ -16,8 +16,20 @@ const pdfTexte = (t) => `(${[...t].map((c) => {
 const ligne = (taille, x, y, t) => `BT /F1 ${taille} Tf ${x} ${y} Td ${pdfTexte(t)} Tj ET`;
 const ENTETE = (n) => [[9, 72, 760, 'Un livre d’essai'], [9, 300, 40, String(n)]];
 
-export function pdfSynthese() {
-  const pages = [
+// Variante « scannée » (comme une couche OCR Google Books) : une seule taille partout, titres en capitales avec ponctuation
+// parasite, titres courants numérotés et déformés, césures sans tiret, une note de bas de page appelée par « * ».
+const L = (y, t, x = 72) => [10, x, y, t];
+export const PAGES_SCAN = [
+  [L(700, 'A propos de ce livre'), L(680, 'Ceci est une copie num\u00e9rique d\u2019un ouvrage conserv\u00e9 depuis des g\u00e9n\u00e9rations.')],
+  [L(700, 'INTRODUCTION.', 150), L(670, 'Le mouvement de l\u2019esprit moderne commence ici avec la'), L(658, 'm\u00e9thode qui guide chaque pens\u00e9e vers le vrai et le mouve'),
+    L(646, 'ment de la raison sans d\u00e9tour ni retour inutile *.'), L(80, '* Note de l\u2019\u00e9diteur sur ce passage.')],
+  [L(760, '2 DISCOURS DE LA M\u00c9THODE.', 90), L(700, 'PREMI\u00c8RE PARTIE.', 150), L(670, 'Le bon sens est la chose du monde la mieux partag\u00e9e; car cha'),
+    L(658, 'cun pense en \u00eatre bien pourvu, et chacun le dit ainsi.')],
+  [L(760, 'DISCOURS DE LA M\u00c9THOD\u00c8. 3', 90), L(700, 'TROISI\u00c8ME. PARTIE.,', 150), L(670, 'Fin ~ du texte.')],
+];
+
+export function pdfSynthese({ scan = false, pages: donnees = null } = {}) {
+  const pages = donnees || (scan ? PAGES_SCAN : [
     [[28, 72, 600, 'Un livre d’essai'], [12, 72, 560, 'Copyright 2026 Essai']],
     [[20, 72, 700, 'Table des matières'], [12, 72, 660, 'Introduction ........................ 3'], [12, 72, 640, 'Partie 1 : Chercher ............... 4'],
       [12, 90, 620, 'Chapitre un ......................... 4'], [12, 90, 600, 'Chapitre deux ...................... 4'], [12, 72, 580, 'Épilogue ............................. 5'], ...ENTETE(2)],
@@ -26,7 +38,7 @@ export function pdfSynthese() {
     [[20, 72, 700, 'Partie 1 : Chercher'], [16, 72, 660, 'Chapitre un'], [12, 72, 630, 'Le premier chapitre parle de la question.'],
       [16, 72, 590, 'Chapitre deux'], [12, 72, 560, 'Le second chapitre répond à la question.'], ...ENTETE(4)],
     [[20, 72, 700, 'Épilogue'], [12, 72, 660, 'Fin du livre.'], ...ENTETE(5)],
-  ];
+  ]);
   const objets = [];
   const ajouter = (corps) => { objets.push(corps); return objets.length; };
   const catalogue = ajouter(''); const racinePages = ajouter('');

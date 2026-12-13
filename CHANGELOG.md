@@ -11,6 +11,14 @@
 - Le fichier d'origine gardé pour l'export est un **modèle Word vierge** (styles Titre 1 à 3, Citation) : l'export réécrit
   tout le texte. Images, notes et italique d'un PDF ne sont pas repris ; un PDF scanné est refusé avec un message clair.
 - Écran de découpage : bandeau « Importé d'un PDF » ; ampoule PDF dans la fenêtre Nouveau livre ; Aide › Mes livres.
+- **PDF scannés** (boîte de dépôt, « Import des PDF scannés », cas du *Discours de la méthode*, Google Books 1856) : la couche
+  OCR n'a pas de vraies tailles, les **titres sont alors reconnus par motif** (lignes en capitales : INTRODUCTION., PREMIÈRE
+  PARTIE. … SIXIÈME PARTIE., CHAPITRE IV, LIVRE PREMIER…, ponctuation parasite tolérée : « TROISIÈME. PARTIE., »).
+  Titres courants numérotés ou déformés par l'OCR retirés (« 4 DISCOURS DE LA MÉTHODE. », « MÉTHODÈ »). **Césures sans
+  tiret** recollées avec le livre lui-même pour lexique (« mouve / ment », « cha / cun », « vrai / semblable »).
+  **Notes de bas de page** (bloc en bas de page dont chaque note commence par une marque retrouvée comme appel dans la
+  page) rattachées à leur appel, rangées en fin de chapitre. Caractères parasites (~ ■) retirés.
+- **Aucun titre reconnu** : un seul chapitre (titre du livre) à couper avec ✂, au lieu de « Aucun chapitre à créer ».
 - Tests : `tests/livres-pdf.test.mjs` (lignes, en-têtes, lecture réelle par pdf.js d'un PDF de synthèse
   `tests/livre-pdf-synthese.mjs`, découpage, modèle Word exporté) ; e2e `livres-pdf` (import, découpage, chapitres, export).
 

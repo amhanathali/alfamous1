@@ -59,3 +59,28 @@ test('modèle Word vierge : styles Titre 1 à 3, export du livre entièrement r�
   assert.match(xml, /<w:pStyle w:val="Titre1"\/>/);
   assert.equal(bilan.repris, 0);
 });
+
+test('PDF scanné : titres par motif, titres courants, césures sans tiret, note de bas de page, parasites', async () => {
+  const { titreParMotif } = await import('../src/js/livres-pdf.js');
+  assert.deepEqual(titreParMotif('TROISIÈME. PARTIE.,'), { niveau: 1, texte: 'Troisième partie' });
+  assert.deepEqual(titreParMotif('INTRODUCTION.'), { niveau: 1, texte: 'Introduction' });
+  assert.deepEqual(titreParMotif('CHAPITRE IV'), { niveau: 2, texte: 'Chapitre IV' });
+  assert.equal(titreParMotif('DISCOURS DE LA MÉTHODE'), null);
+  assert.equal(titreParMotif('La première partie du livre'), null); // pas en capitales
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const r = pdfVersHtml(await pagesDuPdf(pdfjs, new Uint8Array(pdfSynthese({ scan: true }))));
+  assert.equal(r.motif, true);
+  assert.equal(r.notes, 1);
+  assert.deepEqual([...r.html.matchAll(/<h(\d)>([^<]+)</g)].map((m) => `${m[1]}:${m[2]}`), ['1:Introduction', '1:Première partie', '1:Troisième partie']);
+  assert.doesNotMatch(r.html, /DISCOURS|MÉTHOD/);
+  assert.match(r.html, /vers le vrai et le mouvement de la raison sans détour ni retour inutile<sup><a href="#footnote-1" id="footnote-ref-1">\[1\]<\/a><\/sup>\.<\/p>/);
+  assert.match(r.html, /car chacun pense en être bien pourvu/);
+  assert.match(r.html, /<p>Fin du texte\.<\/p>/);
+  assert.match(r.html, /<li id="footnote-1"><p>Note de l’éditeur sur ce passage\./);
+  // Découpage : note rangée dans son chapitre ; la page Google (avant le 1er titre) n'est pas un chapitre.
+  const a = analyserHtml(document, r.html);
+  const u = proposerDecoupage(document, a, niveauPropose(a));
+  assert.deepEqual(u.map((x) => x.titre), ['Introduction', 'Première partie', 'Troisième partie']);
+  assert.match(u[0].html, /<sup data-note="1"[^>]*>1<\/sup>/);
+  assert.match(u[0].html, /<ol class="notes-chapitre"><li data-note="1"[^>]*><p>Note de l’éditeur/);
+});
