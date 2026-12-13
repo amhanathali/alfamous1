@@ -27,7 +27,8 @@
     "importer:interpretations": "node scripts/importer-interpretations.mjs",
     "reunir:commentaires": "node scripts/reunir-commentaires.mjs",
     "donnees:biblio": "node scripts/donnees-biblio.mjs",
-    "racines:corriger": "node scripts/corriger-racines.mjs"
+    "racines:corriger": "node scripts/corriger-racines.mjs",
+    "cors:stockage": "node scripts/cors-stockage.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

@@ -23,6 +23,7 @@ import {
 import { lirePaquet, exporterLivre } from './livres-docx.js';
 import { equiperRemarques } from './livres-remarques.js';
 import { equiperDouteux, compterDouteux } from './livres-douteux.js';
+import { equiperPageSource } from './livres-page-source.js';
 import { lirePdf, modeleDocx } from './livres-pdf.js';
 import { blocVersetLivre, classeCitation, citationsSansArabe, doublerCitations, versetsDuChapitre } from './livres-versets.js';
 import * as D from './donnees.js';
@@ -89,6 +90,7 @@ function fenetreNouveau() {
           les paragraphes recousus, les en-têtes, pieds de page et numéros de page retirés. Les images, les notes et l'italique ne sont pas
           repris. Vérifie le découpage proposé. Le fichier Word du livre est préférable quand tu l'as.</p>
           <p>Un PDF scanné (des images de pages, sans texte) ne peut pas être lu.</p>`)}</p>
+      <label class="case-ligne" data-garder-pdf hidden><input type="checkbox" name="garderPdf" checked> <span>Garder le PDF pour voir la page source de chaque paragraphe <small data-taille-pdf>(privé, dans ton espace)</small></span></label>
       <label class="case-ligne"><input type="checkbox" name="coran" checked> <span>Lié au Coran <small>(le Dossier pour IA ajoute les règles coraniques : versets jamais retapés, lexique, aucun commentaire traditionnel)</small></span></label>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Analyser le fichier</button></div>
@@ -97,6 +99,10 @@ function fenetreNouveau() {
   form.fichier.addEventListener('change', () => {
     const f = form.fichier.files[0];
     if (f && !form.titre.value.trim()) form.titre.value = f.name.replace(/\.(docx|pdf)$/i, '').replace(/\s*\(\d+\)$/, '');
+    // PDF : « Garder le PDF » (coché d'office) pour l'image de la page source (maquette livres-pdf-suite.html, vue 1).
+    const pdf = !!f && /\.pdf$/i.test(f.name);
+    form.querySelector('[data-garder-pdf]').hidden = !pdf;
+    if (pdf) form.querySelector('[data-taille-pdf]').textContent = `(privé, dans ton espace ; ${(f.size / 1048576).toFixed(1).replace('.', ',')} Mo)`;
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -112,7 +118,7 @@ function fenetreNouveau() {
     try {
       const o = { titre: form.titre.value.trim() || f.name, lieCoran: form.coran.checked };
       analyse = /\.pdf$/i.test(f.name)
-        ? await analyserPdf(f, { ...o, avancer: (i, n) => { msg.textContent = `Lecture du PDF… page ${i} sur ${n}`; } })
+        ? await analyserPdf(f, { ...o, garderPdf: form.garderPdf.checked, avancer: (i, n) => { msg.textContent = `Lecture du PDF… page ${i} sur ${n}`; } })
         : await analyserFichier(f, o);
       fermerFenetre();
       location.hash = '#/biblio/livre/nouveau';
@@ -160,7 +166,7 @@ async function analyserFichier(fichier, { titre, lieCoran }) {
 
 // PDF : texte remis en titres et paragraphes (livres-pdf.js), puis même découpage que Word. Le fichier « d'origine »
 // gardé pour l'export est un modèle Word vierge (styles Titre 1 à 3, Citation) : tout le texte y est réécrit.
-async function analyserPdf(fichier, { titre, lieCoran, avancer }) {
+async function analyserPdf(fichier, { titre, lieCoran, avancer, garderPdf = false }) {
   const r = await lirePdf(fichier, avancer);
   const modele = modeleDocx();
   const paquet = await lirePaquet(new Blob([modele]));
@@ -172,7 +178,7 @@ async function analyserPdf(fichier, { titre, lieCoran, avancer }) {
   const niveau = niveauPropose(a);
   return {
     titre, lieCoran, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images: new Map(), commentaires: [], reprendreCommentaires: false,
-    pdf: { pages: r.pages, titres: r.titres, corps: r.corps, notes: r.notes, motif: r.motif, unique }, source: new Blob([modele], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
+    pdf: { pages: r.pages, titres: r.titres, corps: r.corps, notes: r.notes, motif: r.motif, unique, garder: garderPdf }, source: new Blob([modele], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
   };
 }
 
@@ -297,6 +303,11 @@ async function creer(contenu, bouton) {
     dire('Envoi du fichier d\'origine…');
     // PDF : le modèle Word vierge tient lieu de fichier d'origine (l'export Word en a besoin).
     await S.uploadBytes(S.ref(st, `${dossier}/source.docx`), a.source || a.fichier, { contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    // PDF gardé (page source) : privé, à côté du modèle Word.
+    if (a.pdf?.garder) {
+      dire('Envoi du PDF (page source)…');
+      await S.uploadBytes(S.ref(st, `${dossier}/source.pdf`), a.fichier, { contentType: 'application/pdf' });
+    }
     // Images : rangées dans Storage (privées), adresses remplacées dans les chapitres.
     const adresses = new Map();
     let n = 0;
@@ -327,6 +338,7 @@ async function creer(contenu, bouton) {
     await avecDelai(F.setDoc(F.doc(db, `livresTravail/${id}`), {
       uid: uid(), titre: a.titre.slice(0, LIMITES_LIVRES.titre), lieCoran: a.lieCoran, regles: '', niveau: a.niveau, nbChapitres: chapitres.length,
       source: { chemin: `${dossier}/source.docx`, nom: a.fichier.name.slice(0, 300), taille: (a.source || a.fichier).size }, creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(),
+      ...(a.pdf?.garder ? { pdf: { chemin: `${dossier}/source.pdf`, taille: a.fichier.size, pages: a.pdf.pages } } : {}),
     }), 20000);
     // Commentaires Word repris comme remarques : rangés dans le chapitre où leur passage se trouve.
     const parChapitre = a.reprendreCommentaires && a.commentaires.length ? remarquesDepuisWord(a.commentaires, chapitres.map((c) => textesDesBlocs(document, c.travail))) : new Map();
@@ -506,9 +518,14 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
     },
   }).then((api) => { rem = api; }).catch((e) => console.error('remarques', e));
 
+  // Page source (PDF gardé) : pastille « p. N » au bord de chaque paragraphe, image de la page dans la colonne.
+  const editable = form.querySelector('.zone-ed[contenteditable]');
+  const pageSource = equiperPageSource({ colonne: zone.querySelector('.colonne-chap'), editable, origine: form.querySelector('.origine-chap'), livre, c, chapitres, redessiner: redessinerLivre });
+
   // Mots douteux (onglet « 🔍 À vérifier ») : marqués par-dessus le texte, jamais écrits dedans ni exportés.
   equiperDouteux({
-    zone: form.querySelector('.zone-ed[contenteditable]'), colonne: zone.querySelector('.colonne-chap'), ed, livre, c, chapitres,
+    zone: editable, colonne: zone.querySelector('.colonne-chap'), ed, livre, c, chapitres,
+    voirPage: pageSource ? (i) => pageSource.voirBloc(i) : null,
     surCompte: async (n) => {
       const p = document.querySelector('.sommaire-livre a.actif .compte-douteux');
       if (p) { p.hidden = !n; p.textContent = `🔍 ${n}`; }
@@ -628,7 +645,7 @@ async function elaguer(ref) {
   const vs = await F.getDocs(F.query(F.collection(ref, 'versions'), F.orderBy('quand', 'desc')));
   await Promise.all(vs.docs.slice(LIMITES_LIVRES.versions).map((d) => F.deleteDoc(d.ref)));
 }
-const champsLivre = (l) => ({ uid: l.uid, titre: l.titre, lieCoran: l.lieCoran, regles: l.regles || '', niveau: l.niveau, nbChapitres: l.nbChapitres, source: l.source ?? null, creeLe: l.creeLe, ...(l.fiche ? { fiche: l.fiche } : {}) });
+const champsLivre = (l) => ({ uid: l.uid, titre: l.titre, lieCoran: l.lieCoran, regles: l.regles || '', niveau: l.niveau, nbChapitres: l.nbChapitres, source: l.source ?? null, creeLe: l.creeLe, ...(l.fiche ? { fiche: l.fiche } : {}), ...(l.pdf ? { pdf: l.pdf } : {}) });
 
 // + Verset : bloc verset du livre (livres-versets.js), arabe copié des données puis ta traduction suivie de « (s.v) ».
 function fenetreVerset(classe, inserer) {
@@ -874,7 +891,7 @@ function fenetreSupprimer(livre, chapitres) {
         const { st, S } = await stockage();
         const dossier = `livres/${uid()}/${livre.id}`;
         const imgs = await S.listAll(S.ref(st, `${dossier}/images`)).catch(() => ({ items: [] }));
-        await Promise.all([...imgs.items.map((r) => S.deleteObject(r).catch(() => null)), S.deleteObject(S.ref(st, `${dossier}/source.docx`)).catch(() => null)]);
+        await Promise.all([...imgs.items.map((r) => S.deleteObject(r).catch(() => null)), S.deleteObject(S.ref(st, `${dossier}/source.docx`)).catch(() => null), S.deleteObject(S.ref(st, `${dossier}/source.pdf`)).catch(() => null)]);
       } catch { /* fichiers orphelins : sans effet */ }
       fermerFenetre(); avis('Livre supprimé.');
       location.hash = '#/biblio?type=livre';

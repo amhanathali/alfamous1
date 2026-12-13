@@ -25,6 +25,7 @@ export default async function (n) {
   const { result: { nodeId } } = await cmd('DOM.querySelector', { nodeId: root.nodeId, selector: '#fenetre .form-livre [name="fichier"]' });
   await cmd('DOM.setFileInputFiles', { nodeId, files: [chemin] });
   await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.fichier.dispatchEvent(new Event('change')); return 1;");
+  verifier('« Garder le PDF » visible et coché d\'office', await evaluer("const f = document.querySelector('#fenetre .form-livre'); return !f.querySelector('[data-garder-pdf]').hidden && f.garderPdf.checked;"));
   verifier('titre proposé d\'après le fichier (sans .pdf)', await evaluer("return document.querySelector('#fenetre .form-livre').titre.value;") === 'livre-essai');
   await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.titre.value = 'Livre PDF'; f.requestSubmit(); return 1;");
 
@@ -45,6 +46,20 @@ export default async function (n) {
   verifier('sommaire : 4 chapitres', await evaluer("return document.querySelectorAll('.sommaire-livre a').length;") === 4);
   const texte = await evaluer("return document.querySelector('.editeur-chapitre .zone-ed[contenteditable]').innerHTML;");
   verifier('Introduction : paragraphes recousus (césure retirée), sans en-tête', /comme un vrai spectateur le verrait\.<\/p>/.test(texte) && (texte.match(/<p/g) || []).length === 3 && !/Un livre d/.test(texte), texte.slice(0, 400));
+
+  // Page source : PDF gardé (Storage privé), page et cadre de chaque paragraphe, image rendue dans la colonne.
+  const livrePdf = await evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase(); return (await F.getDoc(F.doc(db, 'livresTravail/${L}'))).data().pdf;`);
+  verifier('PDF gardé : chemin, taille, 5 pages', livrePdf?.chemin === `livres/${L.split('_')[0]}/${L}/source.pdf` && livrePdf.pages === 5 && livrePdf.taille > 0, JSON.stringify(livrePdf));
+  const attrs = await evaluer("return [...document.querySelectorAll('.editeur-chapitre .zone-ed[contenteditable] > p')].map((p) => p.dataset.page + ' ' + (p.dataset.cadre || '').split(',').length);");
+  verifier('paragraphes : page 3 et cadre à 4 nombres', JSON.stringify(attrs) === JSON.stringify(['3 4', '3 4', '3 4']), JSON.stringify(attrs));
+  verifier('pastille « p. 3 » au bord (hors du texte)', await evaluer("const p = document.querySelector('.editeur-chapitre .zone-ed.avec-pages > p'); return getComputedStyle(p, '::before').content.includes('p.') && !p.textContent.startsWith('p.');"));
+  await evaluer("const p = document.querySelector('.editeur-chapitre .zone-ed[contenteditable] > p:nth-of-type(2)'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left - 20, clientY: r.top + 6 })); return 1;");
+  // Téléphone : la page s'ouvre en plein écran, paragraphe encadré.
+  await attendre("document.querySelector('#fenetre[open] .page-grande canvas') && document.querySelector('#fenetre .cadre-source')", 20000);
+  const vue = await evaluer("const c = document.querySelector('#fenetre .cadre-source'); return { titre: document.querySelector('#fenetre h2').textContent, haut: parseFloat(c.style.top), larg: document.querySelector('#fenetre canvas').width };");
+  verifier('téléphone : page 3 du PDF en plein écran, paragraphe encadré', vue.titre === 'Page 3 du PDF' && vue.larg > 100 && vue.haut > 5 && vue.haut < 50, JSON.stringify(vue));
+  await capture('page-source');
+  await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
 
   // Export Word : modèle vierge gardé comme fichier d'origine.
   await evaluer(`window.__exports = []; const orig = URL.createObjectURL; URL.createObjectURL = (b) => { window.__exports.push(b); return orig(b); };

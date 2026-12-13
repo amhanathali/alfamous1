@@ -30,7 +30,13 @@ test('PDF réel (pdf.js) → titres, paragraphes, table des matières → même 
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const pages = await pagesDuPdf(pdfjs, new Uint8Array(pdfSynthese()));
   assert.equal(pages.length, 5);
-  const r = pdfVersHtml(pages);
+  const brut = pdfVersHtml(pages);
+  // Page source : chaque paragraphe et titre garde sa page du PDF et son cadre (fractions de la page).
+  assert.match(brut.html, /<h1 data-page="3" data-cadre="[\d.]+,[\d.]+,[\d.]+,[\d.]+">Introduction<\/h1>/);
+  const cadre = brut.html.match(/<p data-page="3" data-cadre="([^"]+)">Un deuxième/)[1].split(',').map(Number);
+  assert.ok(cadre[0] > 0.1 && cadre[0] < 0.2 && cadre[1] > 0.15 && cadre[1] < cadre[3] && cadre[3] < 0.3, String(cadre));
+  assert.match(brut.html, /<h2 data-page="4"[^>]*>Chapitre un<\/h2>/);
+  const r = { ...brut, html: brut.html.replace(/ data-(page|cadre)="[^"]*"/g, '') };
   assert.doesNotMatch(r.html, /<h\d>Un livre/); // page de titre : pas un niveau de titre
   assert.match(r.html, /<p>Un livre d’essai<\/p>/);
   assert.match(r.html, /<h1>Introduction<\/h1>/);
@@ -68,7 +74,8 @@ test('PDF scanné : titres par motif, titres courants, césures sans tiret, note
   assert.equal(titreParMotif('DISCOURS DE LA MÉTHODE'), null);
   assert.equal(titreParMotif('La première partie du livre'), null); // pas en capitales
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const r = pdfVersHtml(await pagesDuPdf(pdfjs, new Uint8Array(pdfSynthese({ scan: true }))));
+  const brut = pdfVersHtml(await pagesDuPdf(pdfjs, new Uint8Array(pdfSynthese({ scan: true }))));
+  const r = { ...brut, html: brut.html.replace(/ data-(page|cadre)="[^"]*"/g, '') };
   assert.equal(r.motif, true);
   assert.equal(r.notes, 1);
   assert.deepEqual([...r.html.matchAll(/<h(\d)>([^<]+)</g)].map((m) => `${m[1]}:${m[2]}`), ['1:Introduction', '1:Première partie', '1:Troisième partie']);

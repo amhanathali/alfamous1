@@ -1,6 +1,36 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : page source d'un PDF (branche `livres/page-source`, 12 déc. 2026)
+- Suite de « Import des PDF scannés », maquette `docs/maquettes/livres-pdf-suite.html` (vues 1 et 3) validée.
+- Nouveau livre : case **« Garder le PDF pour voir la page source »** (PDF seulement, cochée d'office) ; le PDF est rangé
+  dans l'espace privé (`livres/{uid}/{livre}/source.pdf`, 60 Mo au plus, règles Storage) ; champ `pdf` du livre
+  (chemin, taille, pages) ; supprimé avec le livre.
+- Import : chaque paragraphe et titre garde sa page (`data-page`) et sa place dans la page (`data-cadre`, fractions).
+- Chapitre (Travail et Origine) : pastille **« p. N »** au bord gauche de chaque paragraphe (pseudo-élément : rien dans le
+  texte). Un clic ouvre l'onglet **🖼 Page N** de la colonne : page rendue à la demande par pdf.js, paragraphe encadré,
+  ← → pages voisines, 🔍 Agrandir, × Fermer (retour à l'onglet précédent). Téléphone : la page en plein écran.
+  « 🖼 Page » aussi dans À vérifier et dans la bulle d'un mot douteux (`src/js/livres-page-source.js`).
+- **Origine en vis-à-vis** (alerte de la boîte de dépôt, 13 déc. 2026 : « le point 5 n'est pas livré ») : le texte OCR à
+  gauche, la page scannée à droite (collante), qui suit le paragraphe touché, encadré des deux côtés ; téléphone : plein écran.
+- **📎 Joindre le PDF source** (livre importé d'un PDF sans l'avoir gardé) : la page et le cadre de chaque paragraphe sont
+  retrouvés en cherchant son texte dans le PDF (`src/js/livres-page-source-outils.js`, `localiser` ; Descartes : 113 sur 113,
+  dont 2 rattachés à la page où ils continuent), rangés dans le champ `sources` du chapitre : l'Origine reste figée.
+  Travail et À vérifier s'en servent aussi (paragraphe au même début de texte).
+- **Pages scannées dessinées** (essai du 13 déc.) : les pages du Discours restaient sur « Chargement de la page… ». Leurs
+  images sont en JBIG2 et JPEG 2000, que pdf.js 6 ne décode qu'avec ses modules WebAssembly. Ils sont maintenant servis
+  (`vendor/pdfjs/wasm/`, avec leurs licences et le repli JavaScript) et passés au lecteur (`wasmUrl`) ; un délai affiche
+  une erreur au lieu d'un chargement sans fin. Le serveur local sert les `.wasm` en `application/wasm`.
+- **Règle CORS du stockage** : sur l'essai, le PDF gardé ne se téléchargeait pas dans le navigateur (« Service
+  injoignable » après un long délai ; avec le vrai PDF du Discours dans les émulateurs, la page s'affiche en 1,3 s).
+  Lire un fichier Storage dans la page (getBytes) demande une règle CORS sur le compartiment : `stockage-cors.json`
+  (GET, HEAD ; sites de l'essai et de la production), appliquée par `npm run cors:stockage -- essai|prod`
+  (`--voir` pour l'afficher seulement ; clé de service hors du dépôt). Le message dit maintenant quelle étape échoue
+  (téléchargement ou dessin de la page).
+- Tests : page et cadre dans `tests/livres-pdf.test.mjs`, `tests/livres-page-source.test.mjs` ; règles (Storage `source.pdf`,
+  champs `pdf` et `sources`) ; e2e `livres-pdf` (téléphone, plein écran) et `livres-douteux` (colonne, Agrandir, Fermer,
+  Origine côte à côte, rattrapage d'un livre sans PDF).
+
 ### Ajouté — Livres : mots douteux (branche `livres/mots-douteux`, 12 déc. 2026)
 - Suite de « Import des PDF scannés » (boîte de dépôt), maquette `docs/maquettes/livres-pdf-suite.html` (vue 2) validée.
 - Onglet **🔍 À vérifier** dans la colonne du chapitre, avec compteur (aussi dans le sommaire, champ `douteux` du
