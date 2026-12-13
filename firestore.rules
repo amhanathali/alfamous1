@@ -79,7 +79,8 @@ service cloud.firestore {
     // chapitres/{cid}/remarques/{rid} (maquette docs/maquettes/livres-remarques.html, 12 déc. 2026) : remarques ancrées,
     //   rangées À CÔTÉ du texte (jamais dans « travail ») { uid, numero, ancre { citation, avant, apres, bloc }, texte,
     //   par (membre | claude | word), nom, statut (ouverte | resolue), reponses [ { par, nom, texte, quand } ], creeLe,
-    //   modifieLe, resoluLe, dateOrigine (date du commentaire Word repris, en ms) }. Compteurs : remarquesOuvertes (livre et chapitre), remarquesN (dernier numéro du chapitre).
+    //   modifieLe, resoluLe, dateOrigine (date du commentaire Word repris, en ms), type (change | question | verifier, facultatif :
+    //   remarques collées depuis le bloc « Remarques de Claude ») }. Compteurs : remarquesOuvertes (livre et chapitre), remarquesN (dernier numéro du chapitre).
     function monLivre(id) { return request.auth != null && niveau() >= 1 && id.matches('^' + moi() + '_[1-3]$'); }
     function livreValide(d) {
       return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes'])
@@ -139,8 +140,9 @@ service cloud.firestore {
       }
     }
     function remarqueValide(d) {
-      return d.keys().hasOnly(['uid', 'numero', 'ancre', 'texte', 'par', 'nom', 'statut', 'reponses', 'creeLe', 'modifieLe', 'resoluLe', 'dateOrigine'])
+      return d.keys().hasOnly(['uid', 'numero', 'ancre', 'texte', 'par', 'nom', 'statut', 'reponses', 'creeLe', 'modifieLe', 'resoluLe', 'dateOrigine', 'type'])
         && (!('dateOrigine' in d) || d.dateOrigine == null || d.dateOrigine is int)
+        && (!('type' in d) || d.type == null || d.type in ['change', 'question', 'verifier'])
         && d.uid == moi()
         && d.numero is int && d.numero >= 1 && d.numero <= 999
         && d.ancre is map && d.ancre.keys().hasOnly(['citation', 'avant', 'apres', 'bloc'])

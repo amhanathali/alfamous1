@@ -5,7 +5,8 @@
 // - Ordinateur : colonne de droite en onglets Remarques | Contexte ; les bulles s'alignent sur leur passage.
 // - Téléphone (≤ 900 px) : pastille 💬 Rn au bout du passage ; la bulle s'ouvre sous le passage, par-dessus le texte.
 // - Fil de réponses signé (« Signé : <nom> / Claude »), ouverte / résolue, orphelines, réponses de Claude collées
-//   depuis le Dossier pour IA (bloc « Réponses aux remarques »).
+//   depuis le Dossier pour IA (bloc « Réponses aux remarques »), remarques NOUVELLES de Claude (bloc « Remarques de Claude »,
+//   demande du 12 déc. 2026) ancrées sur leur passage, avec un type facultatif (Changé, Question, À vérifier) et un filtre.
 // Fonctions pures : livres-remarques-outils.js ; règles : firestore.rules (remarqueValide).
 import { avis } from './avis.js';
 import { firebase, avecDelai } from './firebase.js';
@@ -14,7 +15,7 @@ import { echapper, enrichir, dateCourte, messageErreur } from './commentaires-fo
 import { ampouleTitre } from './aides-outils.js';
 import {
   LIMITES_REMARQUES, blocsDe, creerAncre, trouverAncre, rangeDans, selectionVersPassage, classer, ouvertes, prochainNumero,
-  placerBulles, sectionDossier, lireReponses, textesDesBlocs,
+  placerBulles, sectionDossier, lireReponses, textesDesBlocs, lireRemarquesClaude, trouverPassage, TYPES_REMARQUE,
 } from './livres-remarques-outils.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
@@ -31,8 +32,11 @@ const AIDE = `<p><b>Remarque</b> : sélectionne un passage du texte, puis « �
   Ctrl+Alt+M). Le passage est surligné ; la remarque ne fait <b>jamais</b> partie du texte, ni de l'export du livre propre.</p>
   <p><b>Fil</b> : Répondre (signé de ton nom ou « Claude »), Résoudre, Rouvrir. Une remarque dont le passage a disparu devient
   <b>orpheline</b> : rattache-la à une nouvelle sélection, ou résous-la.</p>
-  <p><b>Claude</b> : le Dossier pour IA du chapitre contient les remarques ouvertes. Recolle sa réponse avec « Coller les réponses
-  de Claude » : seul le bloc « Réponses aux remarques » est lu.</p>
+  <p><b>Claude</b> : le Dossier pour IA du chapitre contient les remarques ouvertes. Recolle sa réponse avec « Coller de Claude » :
+  seuls les blocs « Réponses aux remarques » ([R1] …) et « Remarques de Claude » sont lus.</p>
+  <p><b>Remarques de Claude</b> : une ligne par remarque, <code>[N1] [Question] « passage exact » : texte</code>. Chacune devient une
+  remarque ouverte signée Claude, sur la première occurrence du passage (accents, apostrophes et espaces tolérés) ; passage
+  introuvable : remarque orpheline. Type facultatif : [Changé], [Question], [À vérifier] ; le menu Type filtre les remarques.</p>
   <p><b>Word</b> : Exporter › Version de relecture met les remarques en commentaires Word.</p>`;
 
 // o : { atelier (élément .atelier), form, ed (éditeur riche), zone (contenteditable), colonne (div de la colonne de droite),
@@ -44,6 +48,7 @@ export async function equiperRemarques(o) {
   pan.classList.add('avec-remarques');
   let remarques = [];
   let filtre = 'ouvertes';           // ouvertes | toutes | aucune
+  let filtreType = '';               // '' (tous) | change | question | verifier | sans
   let active = null;                 // id de la remarque active
   let passage = null;                // sélection courante { bloc, debut, fin, coupee }
   let nouvelle = null;               // remarque en cours d'écriture { ancre, passage }
@@ -113,7 +118,8 @@ export async function equiperRemarques(o) {
   // ---------- Positions dans le texte ----------
   const textes = () => blocsDe(zone).map((b) => b.textContent);
   const rangeDe = (p) => { const b = blocsDe(zone)[p.bloc]; return b ? rangeDans(document, b, p.debut, p.fin) : null; };
-  const visibles = () => (filtre === 'aucune' ? [] : remarques.filter((r) => filtre === 'toutes' || r.statut !== 'resolue'));
+  const bonType = (r) => !filtreType || (filtreType === 'sans' ? !r.type : r.type === filtreType);
+  const visibles = () => (filtre === 'aucune' ? [] : remarques.filter((r) => (filtre === 'toutes' || r.statut !== 'resolue') && bonType(r)));
   function calculer() {
     const t = textes();
     positions = new Map();
@@ -157,7 +163,7 @@ export async function equiperRemarques(o) {
           <div class="txt-r">${texteHtml(x.texte)}</div></div>`)).join('');
     return `<div class="bulle-r${r.id === active ? ' active' : ''}${resolue ? ' resolue' : ''}${orpheline ? ' orpheline' : ''}" data-r="${r.id}" tabindex="-1">
       ${mobile ? '<button type="button" class="fermer-r" data-r-action="fermer-mobile" aria-label="Fermer">×</button>' : ''}
-      <div class="ligne-r"><span class="num-r">R${r.numero}</span><span class="qui-r">${echapper(r.nom || 'Auteur')}</span><span class="quand-r">${quandHtml(r.dateOrigine ?? r.creeLe)}</span>
+      <div class="ligne-r"><span class="num-r">R${r.numero}</span>${r.type && TYPES_REMARQUE[r.type] ? `<span class="type-r t-${r.type}">${TYPES_REMARQUE[r.type]}</span>` : ''}<span class="qui-r">${echapper(r.nom || 'Auteur')}</span><span class="quand-r">${quandHtml(r.dateOrigine ?? r.creeLe)}</span>
         <span class="statut-r ${resolue ? 'res' : 'ouv'}">${resolue ? `résolue${r.resoluLe ? ` le ${dateCourte(r.resoluLe)}` : ''}` : 'ouverte'}</span></div>
       ${orpheline ? `<div class="cite-r barre-r">« ${echapper(r.ancre?.citation || '')} » <small>— passage supprimé du texte</small></div>`
         : `<div class="cite-r">sur « ${echapper((r.ancre?.citation || '').slice(0, 120))}${(r.ancre?.citation || '').length > 120 ? '…' : ''} »</div>`}
@@ -195,9 +201,12 @@ export async function equiperRemarques(o) {
           <button type="button" data-filtre="ouvertes" class="${filtre === 'ouvertes' ? 'actif' : ''}" aria-pressed="${filtre === 'ouvertes'}">Ouvertes ${ouv}</button>
           <button type="button" data-filtre="toutes" class="${filtre === 'toutes' ? 'actif' : ''}" aria-pressed="${filtre === 'toutes'}">Toutes ${remarques.length}</button>
           <button type="button" data-filtre="aucune" class="${filtre === 'aucune' ? 'actif' : ''}" aria-pressed="${filtre === 'aucune'}" title="Masquer les remarques pour relire le texte seul">Aucune</button></span>
+        ${remarques.some((r) => r.type) || filtreType ? `<label class="filtre-type-r">Type <select data-filtre-type>
+          <option value="">tous</option>${Object.entries(TYPES_REMARQUE).map(([k, v]) => `<option value="${k}"${filtreType === k ? ' selected' : ''}>${v} ${remarques.filter((r) => r.type === k).length}</option>`).join('')}
+          <option value="sans"${filtreType === 'sans' ? ' selected' : ''}>sans type</option></select></label>` : ''}
         ${ampouleTitre('Remarques', AIDE)}
         <span class="boutons-r"><button type="button" class="btn" data-r-action="ajouter" ${passage ? '' : 'disabled title="Sélectionne d\'abord un passage du texte"'}>+ Remarque</button>
-          <button type="button" class="btn" data-r-action="coller" ${ouv ? '' : 'disabled title="Aucune remarque ouverte"'}>Coller les réponses de Claude</button></span>
+          <button type="button" class="btn" data-r-action="coller" title="Réponses aux remarques et Remarques de Claude">Coller de Claude</button></span>
       </div>
       ${orphelines.length ? `<div class="orphelines-r"><p class="aide">⚠ ${orphelines.length} orpheline${orphelines.length > 1 ? 's' : ''} : passage disparu du texte.</p>${orphelines.map((r) => bulleHtml(r, { orpheline: true })).join('')}</div>` : ''}
       <div class="marge-r">${enOrdre.map((r) => bulleHtml(r)).join('')}</div>
@@ -407,6 +416,7 @@ export async function equiperRemarques(o) {
     } catch (err) { console.error(err); avis(`Non enregistré : ${messageErreur(err)}`); bouton.disabled = false; }
   }
   for (const el of [panR, calque]) { el.addEventListener('click', agir); el.addEventListener('submit', soumettre); }
+  panR.addEventListener('change', (e) => { const t = e.target.closest('[data-filtre-type]'); if (t) { filtreType = t.value; ouvertMobile = null; tout(); } });
   // « + Remarque » et « Rattacher » gardent la sélection du texte au clic.
   panR.addEventListener('mousedown', (e) => { if (e.target.closest('[data-r-action="ajouter"], [data-r-action="rattacher"]')) e.preventDefault(); });
 
@@ -420,37 +430,58 @@ export async function equiperRemarques(o) {
     });
   }
 
-  // ---------- Réponses de Claude (bloc « Réponses aux remarques » du Dossier pour IA) ----------
+  // ---------- Coller de Claude : blocs « Réponses aux remarques » et « Remarques de Claude » ----------
   function fenetreColler() {
-    ouvrirFenetre(`<h2>Réponses de Claude</h2>
-      <p class="aide">Colle toute la réponse de Claude : seul le bloc « Réponses aux remarques » est lu ([R1] …, [R2] …). Le texte du chapitre n'est pas touché.</p>
+    ouvrirFenetre(`<h2>Coller de Claude</h2>
+      <p class="aide">Colle toute la réponse de Claude : seuls les blocs « Réponses aux remarques » ([R1] …) et « Remarques de Claude »
+        ([N1] « passage » : texte) sont lus. Le texte du chapitre n'est pas touché.</p>
       <textarea class="zone-coller" rows="10" spellcheck="false" data-sans-outils aria-label="Réponse de Claude"></textarea>
       <div class="lu-r" aria-live="polite"></div>
-      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-ajouter disabled>Ajouter les réponses</button></div>`);
+      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-ajouter disabled>Ajouter</button></div>`);
     const f = document.querySelector('#fenetre');
     const champ = f.querySelector('.zone-coller'); const lu = f.querySelector('.lu-r'); const bouton = f.querySelector('[data-ajouter]');
-    let trouvees = [];
+    let trouvees = []; let nouvelles = [];
+    const pl = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
     const lire = () => {
       const reps = lireReponses(champ.value);
       trouvees = reps.map((x) => ({ ...x, r: remarques.find((r) => r.numero === x.numero) })).filter((x, i, t) => t.findIndex((y) => y.numero === x.numero) === i);
+      const t = textes();
+      nouvelles = lireRemarquesClaude(champ.value).filter((x, i, l) => l.findIndex((y) => y.code === x.code) === i)
+        .map((x) => ({ ...x, p: x.citation ? trouverPassage(t, x.citation) : null }));
       const ok = trouvees.filter((x) => x.r);
-      lu.innerHTML = !champ.value.trim() ? '' : !reps.length ? '<p class="aide">Aucun bloc « Réponses aux remarques » trouvé (lignes [R1] …).</p>'
-        : trouvees.map((x) => (x.r ? `<div class="lu-ligne"><span class="ok">✔ R${x.numero}</span> — 1 réponse ajoutée au fil, signée Claude${x.r.statut === 'resolue' ? ' (remarque résolue)' : ''}</div>`
-          : `<div class="lu-ligne"><span class="non">⚠ R${x.numero}</span> — aucune remarque R${x.numero} dans ce chapitre : ignorée</div>`)).join('');
-      bouton.disabled = !ok.length;
-      bouton.textContent = ok.length ? `Ajouter ${ok.length} réponse${ok.length > 1 ? 's' : ''}` : 'Ajouter les réponses';
+      let n = prochainNumero(c.remarquesN, remarques);
+      const lignesN = nouvelles.map((x) => `<div class="lu-ligne"><span class="${x.p ? 'ok' : 'non'}">${x.p ? '✔' : '⚠'} ${x.code} → R${n++}</span>${x.type ? ` <span class="type-r t-${x.type}">${TYPES_REMARQUE[x.type]}</span>` : ''}
+        — ${x.p ? `sur « ${echapper(t[x.p.bloc].slice(x.p.debut, x.p.fin).slice(0, 80))}${x.p.fin - x.p.debut > 80 ? '…' : ''} » (paragraphe ${x.p.bloc + 1})`
+          : x.citation ? `passage introuvable : « ${echapper(x.citation.slice(0, 80))} » — remarque <b>orpheline</b>` : 'aucun passage entre guillemets — remarque <b>orpheline</b>'}</div>`);
+      const lignesR = trouvees.map((x) => (x.r ? `<div class="lu-ligne"><span class="ok">✔ R${x.numero}</span> — 1 réponse ajoutée au fil, signée Claude${x.r.statut === 'resolue' ? ' (remarque résolue)' : ''}</div>`
+        : `<div class="lu-ligne"><span class="non">⚠ R${x.numero}</span> — aucune remarque R${x.numero} dans ce chapitre : ignorée</div>`));
+      lu.innerHTML = !champ.value.trim() ? '' : !reps.length && !nouvelles.length ? '<p class="aide">Aucun bloc trouvé (lignes [R1] … ou [N1] « passage » : …).</p>'
+        : `${lignesN.length ? `<p class="aide"><b>Nouvelles remarques de Claude</b></p>${lignesN.join('')}` : ''}${lignesR.length ? `<p class="aide"><b>Réponses aux remarques</b></p>${lignesR.join('')}` : ''}`;
+      bouton.disabled = !ok.length && !nouvelles.length;
+      bouton.textContent = [nouvelles.length && `Ajouter ${pl(nouvelles.length, 'remarque', 'remarques')}`, ok.length && `${nouvelles.length ? '' : 'Ajouter '}${pl(ok.length, 'réponse', 'réponses')}`].filter(Boolean).join(' et ') || 'Ajouter';
     };
     champ.addEventListener('input', lire);
+    champ.addEventListener('change', lire);
     bouton.addEventListener('click', async () => {
       bouton.disabled = true;
       try {
         const { F } = await firebase();
+        let orph = 0;
+        for (const x of nouvelles) {
+          const t = textes();
+          const p = x.p && trouverPassage(t, x.citation);
+          if (!p) orph++;
+          const ancre = p ? creerAncre(t, p.bloc, p.debut, p.fin) : { citation: (x.citation || '(passage non cité)').slice(0, LIMITES_REMARQUES.citation), avant: '', apres: '', bloc: 0 };
+          await ecrire(null, { numero: prochainNumero(c.remarquesN, remarques), ancre, texte: x.texte, par: 'claude', nom: 'Claude', statut: 'ouverte', reponses: [], resoluLe: null, ...(x.type ? { type: x.type } : {}) });
+        }
         for (const x of trouvees.filter((y) => y.r)) {
           const r = remarques.find((y) => y.id === x.r.id);
           await ecrire(r.id, { ...sansId(r), reponses: [...(r.reponses || []), { par: 'claude', nom: 'Claude', via: 'Dossier pour IA', texte: x.texte, quand: F.Timestamp.now() }].slice(-LIMITES_REMARQUES.reponses) });
         }
         fermerFenetre();
-        avis(`${trouvees.filter((y) => y.r).length} réponse(s) de Claude ajoutée(s).`);
+        const nr = trouvees.filter((y) => y.r).length;
+        avis([nouvelles.length && `${pl(nouvelles.length, 'remarque', 'remarques')} de Claude ajoutée${nouvelles.length > 1 ? 's' : ''}${orph ? ` (${orph} orpheline${orph > 1 ? 's' : ''})` : ''}`, nr && `${pl(nr, 'réponse', 'réponses')} de Claude ajoutée${nr > 1 ? 's' : ''}`].filter(Boolean).join(' ; ') + '.');
+        if (nouvelles.length) { if (filtre === 'aucune') filtre = 'ouvertes'; if (!telephone()) choisirOnglet('remarques', false); }
         tout();
       } catch (err) { lu.insertAdjacentHTML('beforeend', `<p class="erreur">${echapper(messageErreur(err))}</p>`); bouton.disabled = false; }
     });

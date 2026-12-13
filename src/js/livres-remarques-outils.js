@@ -136,7 +136,7 @@ export function sectionDossier(remarques, textes) {
   for (const r of ouv) {
     const p = trouverAncre(textes, r.ancre);
     L.push('', `[R${r.numero}] Passage : « ${uneLigne(r.ancre?.citation)} »${p ? ` (paragraphe ${p.bloc + 1})` : ' (passage supprimé du texte actuel)'}`);
-    L.push(`  ${r.nom || 'Auteur'}${dateDe(r.creeLe) ? `, ${dateDe(r.creeLe)}` : ''} : ${uneLigne(r.texte)}`);
+    L.push(`  ${r.nom || 'Auteur'}${dateDe(r.creeLe) ? `, ${dateDe(r.creeLe)}` : ''}${r.type && TYPES_REMARQUE[r.type] ? ` [${TYPES_REMARQUE[r.type]}]` : ''} : ${uneLigne(r.texte)}`);
     for (const x of r.reponses || []) L.push(`  ${x.nom || 'Auteur'}${dateDe(x.quand) ? `, ${dateDe(x.quand)}` : ''} : ${uneLigne(x.texte)}`);
   }
   L.push('', 'Format attendu, à la toute fin :', 'Réponses aux remarques :', ...ouv.map((r) => `[R${r.numero}] …`));
@@ -153,11 +153,92 @@ export function lireReponses(texte) {
   for (const ligne of corps.split('\n')) {
     const m = ligne.match(/^\s*(?:[-*]\s*)?\**\[\s*R\s*(\d{1,3})\s*\]\**\s*[:：.—–-]?\s*(.*)$/i);
     if (m) { cour = { numero: Number(m[1]), texte: m[2] }; sortie.push(cour); continue; }
-    if (/^\s*```/.test(ligne) || /^#{1,6}\s/.test(ligne)) { cour = null; continue; }
+    if (/^\s*```/.test(ligne) || /^#{1,6}\s/.test(ligne) || ENTETE_REMARQUES_CLAUDE.test(ligne) || LIGNE_N.test(ligne)) { cour = null; continue; }
     if (cour) cour.texte += `\n${ligne}`;
   }
   return sortie.map((r) => ({ numero: r.numero, texte: r.texte.replace(/\n{3,}/g, '\n\n').trim().slice(0, LIMITES_REMARQUES.texte) }))
     .filter((r) => r.texte && r.texte !== '…' && r.texte !== '...');
+}
+
+// ---------- Remarques créées par Claude (bloc « Remarques de Claude ») ----------
+// Demande de la boîte de dépôt du 12 déc. 2026 : Claude corrige le chapitre, puis explique ses changements et pose ses
+// questions en remarques ancrées, signées « Claude ». Format collé :
+//   Remarques de Claude :
+//   [N1] [Question] « passage exact du chapitre » : texte de la remarque (peut continuer sur les lignes suivantes)
+// Le type est facultatif ([Changé], [Question], [À vérifier]) et peut aussi venir juste après les deux-points.
+export const TYPES_REMARQUE = { change: 'Changé', question: 'Question', verifier: 'À vérifier' };
+const ENTETE_REMARQUES_CLAUDE = /^[#>*_\s]*Remarques de Claude\s*[:：]?[*_\s]*$/iu;
+const ENTETE_REPONSES = /^[#>*_\s]*R[ée]ponses aux remarques\s*[:：]?[*_\s]*$/iu;
+const LIGNE_N = /^\s*(?:[-*]\s*)?\**\[\s*N\s*\d{1,3}\s*\]/i;
+const sansAccents = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '');
+// Type écrit entre crochets → clé de TYPES_REMARQUE (null si inconnu).
+export function typeRemarque(mot) {
+  const m = sansAccents(String(mot || '')).toLowerCase().replace(/[\s  ]+/g, ' ').trim();
+  if (/^change(e|s|ment)?$/.test(m) || m === 'modifie' || m === 'corrige') return 'change';
+  if (/^questions?$/.test(m)) return 'question';
+  if (/^a verifier$/.test(m) || m === 'verifier') return 'verifier';
+  return null;
+}
+const TYPE_DEVANT = /^\[\s*([^\]]{1,20})\s*\]\s*/;
+// Lit le bloc : [{ code: 'N1', type, citation, texte }] (le reste du texte, dont le bloc « Réponses aux remarques », est ignoré).
+export function lireRemarquesClaude(texte) {
+  const t = String(texte || '').replace(/\r\n?/g, '\n');
+  const lignes = t.split('\n');
+  const sortie = []; let cour = null;
+  for (const ligne of lignes) {
+    const m = ligne.match(/^\s*(?:[-*]\s*)?\**\[\s*N\s*(\d{1,3})\s*\]\**\s*(.*)$/i);
+    if (m) { cour = { code: `N${Number(m[1])}`, brut: m[2] }; sortie.push(cour); continue; }
+    if (/^\s*```/.test(ligne) || /^#{1,6}\s/.test(ligne) || ENTETE_REPONSES.test(ligne) || ENTETE_REMARQUES_CLAUDE.test(ligne) || /^\s*(?:[-*]\s*)?\**\[\s*R\s*\d{1,3}\s*\]/i.test(ligne)) { cour = null; continue; }
+    if (cour) cour.brut += `\n${ligne}`;
+  }
+  return sortie.map((x) => {
+    let reste = x.brut.trim();
+    let type = null;
+    const t1 = reste.match(TYPE_DEVANT);
+    if (t1 && typeRemarque(t1[1])) { type = typeRemarque(t1[1]); reste = reste.slice(t1[0].length); }
+    // Passage entre guillemets (« », “ ” ou " "), suivi de deux-points (ou d'un tiret).
+    const g = reste.match(/^(?:«[\s  ]*([\s\S]+?)[\s  ]*»|“([\s\S]+?)”|"([\s\S]+?)")\s*[:：—–-]\s*/);
+    const citation = g ? (g[1] ?? g[2] ?? g[3]).replace(/\s+/g, ' ').trim() : '';
+    if (g) reste = reste.slice(g[0].length);
+    const t2 = reste.match(TYPE_DEVANT);
+    if (!type && t2 && typeRemarque(t2[1])) { type = typeRemarque(t2[1]); reste = reste.slice(t2[0].length); }
+    return { code: x.code, type, citation: citation.slice(0, LIMITES_REMARQUES.citation), texte: reste.replace(/\n{3,}/g, '\n\n').trim().slice(0, LIMITES_REMARQUES.texte) };
+  }).filter((x) => x.texte && x.texte !== '…' && x.texte !== '...');
+}
+
+// Texte « normalisé » pour retrouver un passage cité par Claude : apostrophes et guillemets typographiques, espaces
+// insécables, tirets, accents et casse ramenés à une forme simple. Chaque caractère gardé note sa place d'origine.
+function normaliser(t) {
+  let n = ''; const pos = [];
+  let blanc = false;
+  for (let i = 0; i < t.length; i++) {
+    let ch = t[i];
+    if (/[\s   ​]/.test(ch)) { if (!blanc && n.length) { n += ' '; pos.push(i); } blanc = true; continue; }
+    blanc = false;
+    if (/[’‘ʼ´`′]/.test(ch)) ch = "'";
+    else if (/[«»“”„″]/.test(ch)) ch = '"';
+    else if (/[–—‑‒−]/.test(ch)) ch = '-';
+    else if (ch === '…') ch = '...';
+    else ch = sansAccents(ch).toLowerCase();
+    for (const c of ch) { n += c; pos.push(i); }
+  }
+  if (n.endsWith(' ')) { n = n.slice(0, -1); pos.pop(); }
+  return { n, pos };
+}
+// Première occurrence d'un passage dans les textes des blocs : { bloc, debut, fin } ou null.
+// D'abord la forme exacte, puis la forme normalisée (guillemets autour du passage tolérés).
+export function trouverPassage(textes, citation) {
+  const c = String(citation || '').trim();
+  if (!c) return null;
+  for (let b = 0; b < textes.length; b++) { const i = textes[b].indexOf(c); if (i >= 0) return { bloc: b, debut: i, fin: i + c.length }; }
+  const cn = normaliser(c).n.replace(/^"\s?|\s?"$/g, '');
+  if (!cn) return null;
+  for (let b = 0; b < textes.length; b++) {
+    const { n, pos } = normaliser(textes[b]);
+    const i = n.indexOf(cn);
+    if (i >= 0) return { bloc: b, debut: pos[i], fin: pos[i + cn.length - 1] + 1 };
+  }
+  return null;
 }
 
 // ---------- Commentaires Word ----------

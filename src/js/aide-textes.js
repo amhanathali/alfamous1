@@ -316,8 +316,9 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Remarques</b> (comme les commentaires de Word) : sélectionne un passage, puis « 💬 Remarque ». Le passage est surligné et
           la bulle se range dans la colonne Remarques (sur téléphone : pastille 💬 au bout du passage). Une remarque ne fait jamais
           partie du texte. Répondre (signé de ton nom ou « Claude »), Résoudre, Rouvrir ; un passage supprimé rend la remarque
-          <b>orpheline</b>, à rattacher ou à résoudre. Le Dossier pour IA contient les remarques ouvertes ; « Coller les réponses de
-          Claude » ajoute ses réponses au fil. Exporter : <b>Livre propre</b> ou <b>Version de relecture</b> (remarques en
+          <b>orpheline</b>, à rattacher ou à résoudre. Le Dossier pour IA contient les remarques ouvertes ; « Coller de Claude » ajoute
+          ses réponses au fil et crée ses <b>nouvelles remarques</b> (bloc « Remarques de Claude » : <code>[N1] [Question] « passage » : texte</code>),
+          signées Claude, sur leur passage ; type facultatif Changé, Question ou À vérifier, avec un filtre Type. Exporter : <b>Livre propre</b> ou <b>Version de relecture</b> (remarques en
           commentaires Word). À l'import, les commentaires Word du manuscrit deviennent des remarques.</li>
       </ul>`],
       ['Livres, Audio, Vidéo, Sites', `<ul>
