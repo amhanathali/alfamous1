@@ -327,6 +327,18 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           À propos de l'auteur ; proposé d'office à l'import). Elle reste à sa place dans le sommaire, en italique, sans numéro ;
           tu la modifies comme un chapitre, mais elle n'est ni exportée, ni comptée dans la numérotation, ni prise comme voisine
           (Précédent, Suivant, Dossier pour IA, où une case permet de la compter). Change le type dans le chapitre.</li>
+        <li><b>✎ Titre et auteur</b> : titre, sous-titre et, pour un <b>texte d'un autre auteur</b> (un classique à rendre en
+          français d'aujourd'hui), l'auteur, l'édition source et le domaine public. Ils font la page de titre du livre exporté
+          quand le fichier d'origine n'en a pas (livre importé d'un PDF).</li>
+        <li><b>+ Section</b>, <b>✂ Couper</b>, <b>🗑 Retirer</b> : ajoute une section où tu veux (pour un texte d'un autre auteur,
+          le modèle « Note sur cette édition » est proposé) ; coupe une section en deux au paragraphe choisi, la nouvelle prenant
+          le début (placée avant, ex. un Avertissement) ou la suite. L'Origine est coupée au même endroit quand le paragraphe y
+          est retrouvé ; les remarques suivent leur passage. Seule une section créée dans l'atelier (sans Origine) se retire.</li>
+        <li><b>Texte d'un autre auteur</b> : l'Origine reste le texte ancien, le Travail devient la version d'aujourd'hui.
+          L'onglet <b>Vis-à-vis</b> les met côte à côte, paragraphe par paragraphe ; <b>📝 Notes</b> dit de qui est chaque note
+          (auteur du texte, édition source, cette édition : « (N.d.É.) » à l'écran et dans Word) ; le Dossier pour IA demande
+          une version moderne sans changer le sens et joint le texte d'origine ; l'export propose aussi le <b>vis-à-vis</b>
+          (tableau de deux colonnes).</li>
         <li><b>🏷 Fiche de publication</b> : mots clés (7 cases de 50 caractères), présentation (4 000 caractères), 3 catégories et
           l'ISBN de chaque format, remplis d'abord avec tes sections hors texte « Mots clés » et « Résumé ». Les limites sont
           celles de KDP et se règlent ; un dépassement est en rouge, rien n'est coupé. 📋 Copier la fiche la donne en texte.</li>

@@ -9,6 +9,7 @@ import { lireZip, extraireZip } from './recitation-outils.js';
 import { stylesDuDocx, classeStyle, normaliserTitre } from './livres-outils.js';
 import { trouverAncre } from './livres-remarques-outils.js';
 import { obfusquerPolice } from './livres-versets.js';
+import { ORIGINES_NOTE, origineNote, visAVis } from './livres-edition-outils.js';
 
 // ---------- Zip ----------
 export async function lirePaquet(blob) {
@@ -199,6 +200,9 @@ export async function exporterLivre(o) {
 
   // Notes : celles d'origine restent (le XML repris y renvoie) ; les nouvelles sont ajoutées après.
   let notesFin = lire('word/endnotes.xml'); let notesBas = lire('word/footnotes.xml');
+  // Fichier sans notes de fin (modèle d'un livre importé d'un PDF) : la partie est créée, les notes restent des notes.
+  const notesFinCreees = !notesFin;
+  if (notesFinCreees) notesFin = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:endnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:endnote><w:endnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:endnote></w:endnotes>';
   const prochainId = (xml) => Math.max(0, ...[...String(xml).matchAll(/<w:(?:end|foot)note\b[^>]*w:id="(-?\d+)"/g)].map((m) => Number(m[1]))) + 1;
   let idFin = prochainId(notesFin); let idBas = prochainId(notesBas);
   const nouvellesFin = []; const nouvellesBas = [];
@@ -256,7 +260,7 @@ export async function exporterLivre(o) {
       if (t === 'sup' && n.hasAttribute('data-note')) {
         const li = chapNotes.get(n.getAttribute('data-note'));
         const bas = n.getAttribute('data-genre') === 'bas' && notesBas;
-        const contenuNote = li ? await paragraphesNote(li, bas ? idTexteBas : idTexteFin, chapNotes, bilan) : '<w:p/>';
+        const contenuNote = li ? await paragraphesNote(avecMention(li), bas ? idTexteBas : idTexteFin, chapNotes, bilan) : '<w:p/>';
         if (bas) {
           const id = idBas++;
           nouvellesBas.push(`<w:footnote w:id="${id}">${contenuNote}</w:footnote>`);
@@ -304,6 +308,15 @@ export async function exporterLivre(o) {
       }
     }
     return x;
+  }
+  // Note de l'édition source ou de la présente édition : sa mention, « (N.d.É.) », à la fin de son texte.
+  function avecMention(li) {
+    const m = ORIGINES_NOTE[origineNote(li)].mention;
+    if (!m) return li;
+    const c = li.cloneNode(true);
+    const ps = [...c.children].filter((e) => /^(P|DIV)$/.test(e.tagName));
+    (ps.at(-1) || c).append(doc.createTextNode(` ${m}`));
+    return c;
   }
   async function paragraphesNote(li, styleId, chapNotes, bilan) {
     const ps = [...li.children].filter((e) => /^(P|DIV)$/.test(e.tagName));
@@ -358,9 +371,33 @@ export async function exporterLivre(o) {
     return ids;
   };
 
+  // ---------- Vis-à-vis ----------
+  const cellule = (x) => `<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr>${x || '<w:p/>'}</w:tc>`;
+  async function tableauVis(c, origine, travail, bilan) {
+    const v = visAVis(doc, c.origine, c.travail ?? c.origine);
+    const [gauche, droite] = o.libellesVis || ['Texte d\'origine', 'Version d\'aujourd\'hui'];
+    const entete = (t) => `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space="preserve">${xmlEchapper(t)}</w:t></w:r></w:p>`;
+    const bord = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((b) => `<w:${b} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>`).join('');
+    let x = `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${bord}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="4500"/><w:gridCol w:w="4500"/></w:tblGrid>`;
+    x += `<w:tr><w:trPr><w:tblHeader/></w:trPr>${cellule(entete(gauche))}${cellule(entete(droite))}</w:tr>`;
+    for (const l of v.lignes) {
+      const g = l.o ? await blocVersXml(l.o, origine.notes, bilan) : '';
+      const d = l.t ? await blocVersXml(l.t, travail.notes, bilan) : '';
+      x += `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cellule(g)}${cellule(d)}</w:tr>`;
+      bilan.reecrits++;
+    }
+    return `${x}</w:tbl><w:p/>`;
+  }
+  // Page de titre (livre sans page de garde, ex. importé d'un PDF) : titre, sous-titre, auteur, puis saut de page.
+  const pageTitre = (p) => {
+    const ligne = (t, rpr, avant = 0) => (t ? `<w:p><w:pPr><w:spacing w:before="${avant}" w:after="240"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr>${rpr}</w:rPr><w:t xml:space="preserve">${xmlEchapper(t)}</w:t></w:r></w:p>` : '');
+    return ligne(p.titre, '<w:b/><w:bCs/><w:sz w:val="56"/><w:szCs w:val="56"/>', 2400) + ligne(p.sousTitre, '<w:i/><w:iCs/><w:sz w:val="30"/><w:szCs w:val="30"/>')
+      + ligne(p.auteur, '<w:sz w:val="28"/><w:szCs w:val="28"/>', 720) + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  };
+
   // ---------- Recomposition ----------
   const bilan = { repris: 0, reecrits: 0, notes: 0, images: 0, commentaires: 0 };
-  let corps = '';
+  let corps = o.pageTitre?.titre && !texteXml(garde).trim() ? pageTitre(o.pageTitre) : '';
   let partieCourante = null;
   const titre = (texte, n) => {
     const r = prendre(`h${n}:${cle(texte, 0)}`);
@@ -392,9 +429,11 @@ export async function exporterLivre(o) {
     };
     if (!(c.partie && c.titre === c.partie)) corps += avecCommentaires(titre(c.titre, n), orphelines, true); // texte d'introduction d'une partie : sans 2e titre
     else if (orphelines.length) corps += avecCommentaires('<w:p></w:p>', orphelines, true);
+    // Vis-à-vis (texte d'un autre auteur) : tableau de deux colonnes, original à gauche, version d'aujourd'hui à droite.
+    if (o.visAVis) { corps += await tableauVis(c, origine, travail, bilan); continue; }
     const intacts = new Map();
     for (const b of origine.blocs) { const k = canon(b); intacts.set(k, (intacts.get(k) || 0) + 1); }
-    const noteChangee = (k) => (origine.notes.get(k)?.innerHTML || null) !== (travail.notes.get(k)?.innerHTML || null);
+    const noteChangee = (k) => (origine.notes.get(k)?.outerHTML || null) !== (travail.notes.get(k)?.outerHTML || null); // data-source compris
     for (const [ib, b] of travail.blocs.entries()) {
       const k = canon(b);
       const notesDuBloc = [...b.querySelectorAll('sup[data-note]')].map((s) => s.getAttribute('data-note'));
@@ -414,7 +453,13 @@ export async function exporterLivre(o) {
   }
   const sortie = new Map(paquet);
   sortie.set('word/document.xml', enc.encode(`${racine}<w:body>${garde}${corps}${sectFinal}</w:body></w:document>`));
-  if (nouvellesFin.length) sortie.set('word/endnotes.xml', enc.encode(notesFin.replace('</w:endnotes>', `${nouvellesFin.join('')}</w:endnotes>`)));
+  if (nouvellesFin.length) {
+    sortie.set('word/endnotes.xml', enc.encode(notesFin.replace('</w:endnotes>', `${nouvellesFin.join('')}</w:endnotes>`)));
+    if (notesFinCreees) {
+      rels = rels.replace('</Relationships>', `<Relationship Id="rIdLivre${++nRel}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes" Target="endnotes.xml"/></Relationships>`);
+      if (!types.includes('PartName="/word/endnotes.xml"')) types = types.replace('</Types>', '<Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/></Types>');
+    }
+  }
   if (nouvellesBas.length) sortie.set('word/footnotes.xml', enc.encode(notesBas.replace('</w:footnotes>', `${nouvellesBas.join('')}</w:footnotes>`)));
   for (const [chemin, octets] of nouveaux) sortie.set(chemin, octets);
   // Parties de commentaires : celles d'origine vidées (leurs marques ont été retirées du texte), les nôtres écrites.

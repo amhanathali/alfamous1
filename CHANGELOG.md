@@ -1,6 +1,31 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : texte d'un autre auteur, titre, sections ajoutées ou coupées (branche `livres/autre-auteur`, 13 déc. 2026)
+- Boîte de dépôt : « Discours de la méthode : titre, note sur l'édition, avertissement » et « Import des PDF scannés »,
+  point 6 (texte d'un autre auteur).
+- **✎ Titre et auteur** (page du livre) : titre, sous-titre (`sousTitre`) et, case « Texte d'un autre auteur », l'auteur
+  du texte, l'édition source et le domaine public (`oeuvre { auteur, edition, domainePublic }`), aussi dans « Nouveau
+  livre ». En-tête : « Texte de … · édition source : … · domaine public ». Export Word : page de titre (titre, sous-titre,
+  auteur, saut de page) quand le fichier d'origine n'en a pas (livre importé d'un PDF).
+- **+ Section** (à la place choisie ; modèle « Note sur cette édition » pour un texte d'un autre auteur, section
+  liminaire exportée), **✂ Couper** (la nouvelle section prend le début, placée avant, ou la suite ; l'Origine et les
+  pages source sont coupées au même paragraphe quand il y est retrouvé, sinon l'Origine reste entière dans la section
+  gardée ; les remarques suivent leur passage), **🗑 Retirer** (section créée dans l'atelier, sans Origine seulement).
+  Fonctions pures : `src/js/livres-edition-outils.js`.
+- Règles Firestore : champs `sousTitre` et `oeuvre` du livre ; l'Origine d'un chapitre peut seulement raccourcir (coupe).
+- **📝 Notes** : de qui est chaque note (`<li data-source="auteur|source|edition">`) ; « (N.d.É.) » affiché après la note
+  et écrit dans la note de fin Word. Livre sans notes de fin dans son fichier d'origine (PDF) : la partie `endnotes.xml`
+  est créée (les notes ne sont plus mises entre parenthèses dans le texte). Une note dont l'origine change est réécrite.
+- **Vis-à-vis** (onglet du chapitre, texte d'un autre auteur) : texte d'origine et version d'aujourd'hui, paragraphe par
+  paragraphe (recalés sur un début identique, case vide pour un paragraphe ajouté ou retiré). Export Word **Vis-à-vis** :
+  un tableau de deux colonnes par section.
+- Dossier pour IA d'un texte d'un autre auteur : consignes « en français d'aujourd'hui sans en changer le sens » (phrase par
+  phrase, rien d'ajouté ni retranché, mots vieillis expliqués en note `data-source="edition"`), texte d'origine joint quand
+  le Travail en diffère.
+- Tests : `tests/livres-edition.test.mjs` (coupe, ordres, vis-à-vis, modèle, export : page de titre, N.d.É., tableau),
+  règles (origine qui raccourcit, `sousTitre`, `oeuvre`), e2e `livres-edition` (19 vérifications).
+
 ### Ajouté — Livres : page source d'un PDF (branche `livres/page-source`, 12 déc. 2026)
 - Suite de « Import des PDF scannés », maquette `docs/maquettes/livres-pdf-suite.html` (vues 1 et 3) validée.
 - Nouveau livre : case **« Garder le PDF pour voir la page source »** (PDF seulement, cochée d'office) ; le PDF est rangé

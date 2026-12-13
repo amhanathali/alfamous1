@@ -74,7 +74,9 @@ service cloud.firestore {
     //   creeLe, modifieLe } : PRIVÉ, lu et écrit par son auteur seul (admins compris : personne d'autre).
     // id = <uid>_<1..3> : 3 livres au plus par membre (le titulaire se lit dans l'identifiant, même avant création).
     // chapitres/{cid} { uid, ordre, titre, titreOrigine, type, partie, origine, travail, statut, mots, contexte, modifieLe } :
-    //   « origine » (texte importé) et « titreOrigine » ne changent jamais après la création.
+    //   « origine » (texte importé) et « titreOrigine » ne changent jamais après la création, sauf quand une section est
+    //   coupée en deux (13 déc. 2026) : l'Origine peut alors seulement raccourcir (l'autre moitié part dans la nouvelle section).
+    // Texte d'un autre auteur (13 déc. 2026) : sousTitre (facultatif), oeuvre { auteur, edition, domainePublic } (facultative).
     // chapitres/{cid}/versions/{vid} { travail, mots, quand } : historique, ni modifiable ni lisible par un autre.
     // chapitres/{cid}/remarques/{rid} (maquette docs/maquettes/livres-remarques.html, 12 déc. 2026) : remarques ancrées,
     //   rangées À CÔTÉ du texte (jamais dans « travail ») { uid, numero, ancre { citation, avant, apres, bloc }, texte,
@@ -83,7 +85,11 @@ service cloud.firestore {
     //   remarques collées depuis le bloc « Remarques de Claude ») }. Compteurs : remarquesOuvertes (livre et chapitre), remarquesN (dernier numéro du chapitre).
     function monLivre(id) { return request.auth != null && niveau() >= 1 && id.matches('^' + moi() + '_[1-3]$'); }
     function livreValide(d) {
-      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes', 'fiche', 'motsGardes', 'pdf'])
+      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes', 'fiche', 'motsGardes', 'pdf', 'sousTitre', 'oeuvre'])
+        && (!('sousTitre' in d) || (d.sousTitre is string && d.sousTitre.size() <= 300))
+        && (!('oeuvre' in d) || d.oeuvre == null || (d.oeuvre is map && d.oeuvre.keys().hasOnly(['auteur', 'edition', 'domainePublic'])
+            && d.oeuvre.auteur is string && d.oeuvre.auteur.size() <= 200 && d.oeuvre.edition is string && d.oeuvre.edition.size() <= 300
+            && d.oeuvre.domainePublic is bool))
         && (!('pdf' in d) || (d.pdf is map && d.pdf.keys().hasOnly(['chemin', 'taille', 'pages']) && d.pdf.chemin is string && d.pdf.chemin.matches('^livres/' + d.uid + '/[^/]+/source[.]pdf$') && d.pdf.taille is int && d.pdf.pages is int))
         && (!('motsGardes' in d) || (d.motsGardes is list && d.motsGardes.size() <= 3000))
         && (!('fiche' in d) || ficheValide(d.fiche))
@@ -138,7 +144,7 @@ service cloud.firestore {
         allow read, delete: if monLivre(id);
         allow create: if monLivre(id) && cid.matches('^c[0-9]{3}$') && chapitreValide(request.resource.data);
         allow update: if monLivre(id) && chapitreValide(request.resource.data)
-          && request.resource.data.origine == resource.data.origine
+          && (request.resource.data.origine == resource.data.origine || request.resource.data.origine.size() < resource.data.origine.size())
           && request.resource.data.titreOrigine == resource.data.titreOrigine;
         match /versions/{vid} {
           allow read, delete: if monLivre(id);

@@ -85,6 +85,24 @@ test('chapitres : création, travail modifiable, origine figée', async () => {
   await assertSucceeds(deleteDoc(r));
 });
 
+test('section coupée : l\'origine peut seulement raccourcir', async () => {
+  await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
+  await semer('livresTravail/membre_1/chapitres/c001', { ...chapitre('membre', { origine: '<p>Un</p><p>Deux</p>' }), modifieLe: T0 });
+  const r = doc(db('membre'), 'livresTravail/membre_1/chapitres/c001');
+  await assertFails(updateDoc(r, { origine: '<p>Un</p><p>Deux</p><p>Trois</p>', modifieLe: serverTimestamp() }));
+  await assertSucceeds(updateDoc(r, { origine: '<p>Un</p>', travail: '<p>Un</p>', ordre: 1, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { origine: '<p>Deux</p>', modifieLe: serverTimestamp() })); // même longueur : refusé
+});
+
+test('texte d\'un autre auteur : sous-titre et oeuvre', async () => {
+  const ok = livre('membre', { sousTitre: 'pour bien conduire sa raison', oeuvre: { auteur: 'René Descartes', edition: 'Hachette, 1856', domainePublic: true } });
+  await assertSucceeds(setDoc(doc(db('membre'), 'livresTravail/membre_1'), ok));
+  await assertSucceeds(setDoc(doc(db('membre'), 'livresTravail/membre_2'), livre('membre', { oeuvre: null })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_3'), livre('membre', { sousTitre: 'x'.repeat(301) })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_3'), livre('membre', { oeuvre: { auteur: 'X', edition: '', domainePublic: 'oui' } })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_3'), livre('membre', { oeuvre: { auteur: 'X', edition: '', domainePublic: true, public: true } })));
+});
+
 test('mots douteux : compteur du chapitre, mots gardés du livre', async () => {
   await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
   const r = doc(db('membre'), 'livresTravail/membre_1/chapitres/c001');
