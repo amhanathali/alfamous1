@@ -310,6 +310,11 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
           Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
           d'origine (à mettre à jour dans Word).</li>
+        <li><b>Page source</b> (livre importé d'un PDF, « Garder le PDF » coché, d'office) : chaque paragraphe porte au bord gauche
+          sa pastille <b>p. 14</b> (page du PDF). Touche-la : l'image de la page s'ouvre dans la colonne (en plein écran sur téléphone),
+          le paragraphe encadré ; ← → pour les pages voisines, 🔍 Agrandir, × Fermer. Aussi dans l'onglet Origine et avec « 🖼 Page »
+          d'un mot douteux. Le PDF reste privé dans ton espace (60 Mo au plus) ; aucune image n'est stockée en plus. Un livre importé
+          avant cette fonction n'a pas de pastilles : réimporte-le.</li>
         <li><b>🔍 À vérifier</b> (onglet de la colonne du chapitre) : les <b>mots douteux</b>, surtout ceux d'un PDF scanné, soulignés
           d'une vague orange par-dessus le texte (rien n'est écrit dedans ni exporté) : hors dictionnaire, lettres que l'OCR confond
           (ii, rn/m, l/t, chiffres), mots collés, mots restés coupés en fin de ligne. Rien n'est corrigé sans ton clic : → la

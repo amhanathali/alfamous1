@@ -22,6 +22,7 @@ const mediane = (l) => { if (!l.length) return 0; const s = [...l].sort((a, b) =
 export function lignesDesPages(pages) {
   const sortie = [];
   pages.forEach((pg, page) => {
+    const pw = pg.largeur || 612; const ph = pg.hauteur || 792;
     const items = pg.items.filter((it) => it.str && it.taille > 0);
     const lignes = [];
     for (const it of [...items].sort((a, b) => b.y - a.y || a.x - b.x)) {
@@ -48,7 +49,7 @@ export function lignesDesPages(pages) {
       const poids = new Map();
       for (const it of l.items) poids.set(arrondi(it.taille), (poids.get(arrondi(it.taille)) || 0) + it.str.length);
       const taille = [...poids].sort((a, b) => b[1] - a[1])[0][0];
-      sortie.push({ page, texte, taille, x: Math.min(...l.items.map((i) => i.x)), droite: Math.max(...l.items.map((i) => i.x + i.largeur)), y: l.y, rtl });
+      sortie.push({ page, texte, taille, x: Math.min(...l.items.map((i) => i.x)), droite: Math.max(...l.items.map((i) => i.x + i.largeur)), y: l.y, rtl, pw, ph });
     }
   });
   return sortie;
@@ -225,14 +226,22 @@ export function pdfVersHtml(pages) {
   const lex = lexiqueInterieur(lignes);
 
   const blocs = []; let cour = null; let dansTdm = false; let prec = null;
+  // Page source (maquette livres-pdf-suite.html, vue 3) : page du début du bloc, et cadre de ses lignes sur cette page.
+  const etendre = (b, l) => {
+    if (b.page === undefined) b.page = l.page;
+    if (l.page !== b.page) return;
+    const c = b.cadre ||= { g: l.x, d: l.droite, h: l.y + l.taille, b: l.y - l.taille * 0.3, pw: l.pw, ph: l.ph };
+    c.g = Math.min(c.g, l.x); c.d = Math.max(c.d, l.droite); c.h = Math.max(c.h, l.y + l.taille); c.b = Math.min(c.b, l.y - l.taille * 0.3);
+  };
   const fermer = () => { if (cour) blocs.push(cour); cour = null; };
   for (const l of lignes) {
     const t = titreDe(l);
     if (t) {
       // Titre sur plusieurs lignes : même taille, même page, lignes qui se suivent.
-      if (!motif && cour?.titre === t.niveau && prec && prec.page === l.page && prec.taille === l.taille && prec.y - l.y < l.taille * 2) { cour.texte += ` ${l.texte}`; prec = l; continue; }
+      if (!motif && cour?.titre === t.niveau && prec && prec.page === l.page && prec.taille === l.taille && prec.y - l.y < l.taille * 2) { cour.texte += ` ${l.texte}`; etendre(cour, l); prec = l; continue; }
       fermer();
       cour = { titre: t.niveau, texte: t.texte };
+      etendre(cour, l);
       dansTdm = RE_TDM_TITRE.test(t.texte.trim());
       prec = l; continue;
     }
@@ -254,16 +263,20 @@ export function pdfVersHtml(pages) {
     })();
     if (suite) cour.texte = l.rtl ? `${cour.texte} ${l.texte}` : recoudre(cour.texte, l.texte, lex);
     else { fermer(); cour = { titre: 0, texte: l.texte, rtl: l.rtl }; }
+    etendre(cour, l);
     prec = l;
   }
   fermer();
   // Appels de note : repère \u0001n\u0001 → lien au format de mammoth ; notes en fin de document.
   const appels = (t) => t.replace(/\s?\u0001(\d+)\u0001/g, (_, n) => `<sup><a href="#footnote-${n}" id="footnote-ref-${n}">[${n}]</a></sup>`);
+  // data-page : page du PDF (1 = première) ; data-cadre : gauche, haut, droite, bas, en fraction de la page (0 à 1).
+  const f = (v) => Math.min(1, Math.max(0, v)).toFixed(3).replace(/\.?0+$/, '') || '0';
+  const source = (b) => (b.page === undefined ? '' : ` data-page="${b.page + 1}"${b.cadre ? ` data-cadre="${[b.cadre.g / b.cadre.pw, 1 - b.cadre.h / b.cadre.ph, b.cadre.d / b.cadre.pw, 1 - b.cadre.b / b.cadre.ph].map(f).join(',')}"` : ''}`);
   let html = blocs.map((b) => {
     const t = appels(echapper(b.texte.trim()));
     if (b.tdm) return `<p class="tdm">${t}</p>`;
-    if (b.titre) return `<h${b.titre}>${t}</h${b.titre}>`;
-    return b.rtl ? `<p dir="rtl" lang="ar">${t}</p>` : `<p>${t}</p>`;
+    if (b.titre) return `<h${b.titre}${source(b)}>${t}</h${b.titre}>`;
+    return b.rtl ? `<p dir="rtl" lang="ar"${source(b)}>${t}</p>` : `<p${source(b)}>${t}</p>`;
   }).join('\n');
   if (ex.notes.length) html += `\n<ol>${ex.notes.map((n) => `<li id="footnote-${n.id}"><p>${echapper(n.texte)} <a href="#footnote-ref-${n.id}">↑</a></p></li>`).join('')}</ol>`;
   return { html, corps, titres: blocs.filter((b) => b.titre).length, lignes: lignes.length, notes: ex.notes.length, motif };
@@ -271,7 +284,7 @@ export function pdfVersHtml(pages) {
 
 // ---------- Lecture du PDF (navigateur) ----------
 let pdfjsPret = null;
-async function chargerPdfjs() {
+export async function chargerPdfjs() {
   if (!pdfjsPret) {
     pdfjsPret = import(new URL('../vendor/pdfjs/pdf.min.js', import.meta.url).href).then((m) => {
       m.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.js', import.meta.url).href;
@@ -288,7 +301,9 @@ export async function pagesDuPdf(pdfjs, octets, surAvancer) {
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     const contenu = await page.getTextContent();
+    const [vx0, vy0, vx1, vy1] = page.view;
     pages.push({
+      largeur: vx1 - vx0, hauteur: vy1 - vy0,
       items: contenu.items.filter((it) => typeof it.str === 'string').map((it) => ({
         str: it.str, x: it.transform[4], y: it.transform[5], largeur: it.width || 0,
         taille: Math.hypot(it.transform[2], it.transform[3]) || it.height || 0,

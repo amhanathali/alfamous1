@@ -499,6 +499,8 @@ export async function equiperRemarques(o) {
 
   try { await charger(); } catch (e) { panR.innerHTML = `<p class="message erreur">${echapper(messageErreur(e))}</p>`; }
   let onglet = null; try { onglet = localStorage.getItem(CLE_ONGLET); } catch { /* stockage refusé */ }
+  const bOnglet = onglet && colonne.querySelector(`[data-col="${onglet}"]`);
+  if (!bOnglet || bOnglet.hidden) onglet = null; // onglet absent de ce chapitre (Page source sans PDF, ou fermée)
   choisirOnglet(onglet || (remarques.length ? 'remarques' : 'contexte'), false);
   tout();
 

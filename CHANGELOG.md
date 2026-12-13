@@ -1,6 +1,19 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : page source d'un PDF (branche `livres/page-source`, 12 déc. 2026)
+- Suite de « Import des PDF scannés », maquette `docs/maquettes/livres-pdf-suite.html` (vues 1 et 3) validée.
+- Nouveau livre : case **« Garder le PDF pour voir la page source »** (PDF seulement, cochée d'office) ; le PDF est rangé
+  dans l'espace privé (`livres/{uid}/{livre}/source.pdf`, 60 Mo au plus, règles Storage) ; champ `pdf` du livre
+  (chemin, taille, pages) ; supprimé avec le livre.
+- Import : chaque paragraphe et titre garde sa page (`data-page`) et sa place dans la page (`data-cadre`, fractions).
+- Chapitre (Travail et Origine) : pastille **« p. N »** au bord gauche de chaque paragraphe (pseudo-élément : rien dans le
+  texte). Un clic ouvre l'onglet **🖼 Page N** de la colonne : page rendue à la demande par pdf.js, paragraphe encadré,
+  ← → pages voisines, 🔍 Agrandir, × Fermer (retour à l'onglet précédent). Téléphone : la page en plein écran.
+  « 🖼 Page » aussi dans À vérifier et dans la bulle d'un mot douteux (`src/js/livres-page-source.js`).
+- Tests : page et cadre dans `tests/livres-pdf.test.mjs` ; règles (Storage `source.pdf`, champ `pdf`) ; e2e `livres-pdf`
+  (téléphone, plein écran) et `livres-douteux` (colonne, Agrandir, Fermer).
+
 ### Ajouté — Livres : mots douteux (branche `livres/mots-douteux`, 12 déc. 2026)
 - Suite de « Import des PDF scannés » (boîte de dépôt), maquette `docs/maquettes/livres-pdf-suite.html` (vue 2) validée.
 - Onglet **🔍 À vérifier** dans la colonne du chapitre, avec compteur (aussi dans le sommaire, champ `douteux` du

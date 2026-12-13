@@ -34,7 +34,7 @@ export async function compterDouteux(doc, chapitres, gardes = []) {
   return textes.map((t) => motsDouteux(t, dico, { lexique, gardes: new Set(gardes) }).length);
 }
 
-// o : { form, zone (contenteditable), colonne, ed (éditeur riche), livre, c, chapitres, surCompte(n) }.
+// o : { form, zone (contenteditable), colonne, ed (éditeur riche), livre, c, chapitres, surCompte(n), voirPage(bloc) (facultatif) }.
 export function equiperDouteux(o) {
   const { zone, colonne, livre, c } = o;
   const pan = colonne.querySelector('[data-col-pan="verifier"]');
@@ -82,7 +82,7 @@ export function equiperDouteux(o) {
       <div><button type="button" class="lien-bouton mot-d" data-d="voir" title="Aller au mot">${echapper(e.mot)}</button>${e.places.length > 1 ? ` <small>× ${e.places.length}</small>` : ''}
         <small class="cause-d c-${e.cause}">${echapper(explication(e))}</small></div>
       <div class="act-d">${e.proposition ? `<button type="button" class="btn principal" data-d="corriger">→ ${echapper(e.proposition)}</button>` : ''}
-        <button type="button" class="btn" data-d="autre">Autre…</button><button type="button" class="btn" data-d="garder" title="Ne plus signaler ce mot dans ce livre">Garder</button></div>
+        <button type="button" class="btn" data-d="autre">Autre…</button><button type="button" class="btn" data-d="garder" title="Ne plus signaler ce mot dans ce livre">Garder</button>${o.voirPage ? '<button type="button" class="btn" data-d="page" title="Voir la page source">🖼 Page</button>' : ''}</div>
     </li>`;
   function dessiner() {
     if (!calcule) return;
@@ -149,6 +149,7 @@ export function equiperDouteux(o) {
     if (b.dataset.d === 'voir') aller(e);
     else if (b.dataset.d === 'corriger') corriger([{ e, par: e.proposition }]);
     else if (b.dataset.d === 'garder') garder(e);
+    else if (b.dataset.d === 'page') o.voirPage(e.places[0].bloc);
     else if (b.dataset.d === 'autre') autre(li, e);
     else if (b.dataset.d === 'annuler') dessiner();
     else if (b.dataset.d === 'autre-ok') { const v = li.querySelector('.autre-d').value; if (v.trim()) corriger([{ e, par: v }]); }
@@ -171,7 +172,7 @@ export function equiperDouteux(o) {
     const e = liste[i];
     const place = e.places.find((p) => { const rg = rangeDe(p); try { return rg && rg.isPointInRange(n, k); } catch { return false; } });
     const rect = rangeDe(place).getBoundingClientRect(); const base = bulle.parentElement.getBoundingClientRect();
-    bulle.innerHTML = `<b>${echapper(e.mot)}</b> <small>${echapper(explication(e))}</small><div class="act-d">${e.proposition ? `<button type="button" class="btn principal" data-b="corriger">→ ${echapper(e.proposition)}</button>` : ''}<button type="button" class="btn" data-b="liste">Autre…</button><button type="button" class="btn" data-b="garder">Garder</button><button type="button" class="btn" data-b="fermer" aria-label="Fermer">×</button></div>`;
+    bulle.innerHTML = `<b>${echapper(e.mot)}</b> <small>${echapper(explication(e))}</small><div class="act-d">${e.proposition ? `<button type="button" class="btn principal" data-b="corriger">→ ${echapper(e.proposition)}</button>` : ''}<button type="button" class="btn" data-b="liste">Autre…</button><button type="button" class="btn" data-b="garder">Garder</button>${o.voirPage ? '<button type="button" class="btn" data-b="page">🖼 Page</button>' : ''}<button type="button" class="btn" data-b="fermer" aria-label="Fermer">×</button></div>`;
     bulle.style.top = `${rect.bottom - base.top + 6}px`;
     bulle.style.left = `${Math.max(0, Math.min(rect.left - base.left, base.width - 280))}px`;
     bulle.hidden = false; bulle.dataset.i = i;
@@ -182,6 +183,7 @@ export function equiperDouteux(o) {
     const e = liste[Number(bulle.dataset.i)]; fermerBulle(); if (!e) return;
     if (b.dataset.b === 'corriger') corriger([{ e, par: e.proposition }]);
     else if (b.dataset.b === 'garder') garder(e);
+    else if (b.dataset.b === 'page') o.voirPage(e.places[0].bloc);
     else if (b.dataset.b === 'liste') { bouton.click(); const li = pan.querySelector(`[data-i="${liste.indexOf(e)}"]`); if (li) { li.scrollIntoView({ block: 'center' }); autre(li, e); } }
   });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fermerBulle(); });

@@ -107,6 +107,12 @@ service firebase.storage {
       allow read, delete: if livreAMoi(uid, livre);
       allow create, update: if niveau() >= 1 && livreAMoi(uid, livre) && request.resource.size < 10 * 1024 * 1024;
     }
+    // source.pdf : le PDF importé, gardé pour l'image de la page source (60 Mo au plus).
+    match /livres/{uid}/{livre}/source.pdf {
+      allow read, delete: if livreAMoi(uid, livre);
+      allow create, update: if niveau() >= 1 && livreAMoi(uid, livre) && request.resource.size < 60 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+    }
     match /livres/{uid}/{livre}/images/{fichier} {
       allow read, delete: if livreAMoi(uid, livre);
       allow create: if niveau() >= 1 && livreAMoi(uid, livre)

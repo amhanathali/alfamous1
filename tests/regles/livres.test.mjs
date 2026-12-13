@@ -135,6 +135,21 @@ test('Storage : fichier d\'origine et images, privés', async () => {
   await assertFails(getBytes(ref(st('admin'), 'livres/membre/membre_1/source.docx')));
   await assertSucceeds(uploadBytes(ref(st('membre'), 'livres/membre/membre_1/images/i1.png'), new Uint8Array([1]), { contentType: 'image/png' }));
   await assertFails(uploadBytes(ref(st('membre'), 'livres/membre/membre_1/images/i1.svg'), new Uint8Array([1]), { contentType: 'image/svg+xml' }));
+  // PDF gardé pour la page source : application/pdf seulement, privé.
+  const pdf = new Uint8Array([37, 80, 68, 70]);
+  await assertSucceeds(uploadBytes(ref(st('membre'), 'livres/membre/membre_1/source.pdf'), pdf, { contentType: 'application/pdf' }));
+  await assertFails(uploadBytes(ref(st('membre'), 'livres/membre/membre_1/source.pdf'), pdf, { contentType: 'text/html' }));
+  await assertFails(uploadBytes(ref(st('autre'), 'livres/membre/membre_1/source.pdf'), pdf, { contentType: 'application/pdf' }));
+  await assertSucceeds(getBytes(ref(st('membre'), 'livres/membre/membre_1/source.pdf')));
+  await assertFails(getBytes(ref(st('autre'), 'livres/membre/membre_1/source.pdf')));
+});
+
+test('livre : PDF gardé (chemin dans son dossier, taille, pages)', async () => {
+  const pdf = { chemin: 'livres/membre/membre_1/source.pdf', taille: 2900000, pages: 120 };
+  await assertSucceeds(setDoc(doc(db('membre'), 'livresTravail/membre_1'), livre('membre', { pdf })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_2'), livre('membre', { pdf: { ...pdf, chemin: 'livres/autre/autre_1/source.pdf' } })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_2'), livre('membre', { pdf: { ...pdf, url: 'x' } })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_2'), livre('membre', { pdf: { ...pdf, pages: 'cent' } })));
 });
 
 const remarque = (extra = {}) => ({

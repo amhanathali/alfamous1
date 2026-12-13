@@ -1729,6 +1729,21 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .onglets-col button[aria-selected="true"] { color: var(--accent); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); }
 .colonne-chap .contexte { border-radius: 0 0 12px 12px; }
 .pan-remarques { background: var(--surface); border: 1px solid var(--bordure); border-radius: 0 0 12px 12px; font-size: 14px; }
+/* Page source (maquette docs/maquettes/livres-pdf-suite.html, vue 3) : pastille « p. N » hors du texte, page dans la colonne. */
+.avec-pages { padding-inline-start: 50px !important; }
+.avec-pages > [data-page] { position: relative; }
+.avec-pages > [data-page]::before { content: 'p. ' attr(data-page); position: absolute; left: -44px; top: .15em; font: 600 11px/1.6 system-ui, sans-serif; color: var(--accent); background: var(--accent-doux); border-radius: 999px; padding: 0 6px; cursor: pointer; white-space: nowrap; font-style: normal; }
+.pan-page { background: var(--surface); border: 1px solid var(--bordure); border-radius: 0 0 12px 12px; padding: 8px; font-size: 14px; }
+.nav-page { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.nav-page .btn { padding: 3px 9px; font-size: 13px; }
+.boite-page { position: relative; width: 100%; line-height: 0; background: #fff; }
+.boite-page canvas { display: block; max-width: 100%; height: auto !important; }
+.boite-page .aide, .boite-page .message { line-height: 1.4; }
+.cadre-source { position: absolute; border: 2px solid #e07b00; background: rgba(224, 123, 0, .12); border-radius: 3px; pointer-events: none; }
+.page-grande { overflow: auto; max-height: 75vh; touch-action: pan-x pan-y pinch-zoom; }
+.page-grande .boite-page { width: max-content; }
+.page-grande .boite-page canvas { max-width: none; }
+@media (max-width: 700px) { .avec-pages { padding-inline-start: 40px !important; } .avec-pages > [data-page]::before { left: -36px; font-size: 10px; padding: 0 4px; } }
 /* Mots douteux (maquette docs/maquettes/livres-pdf-suite.html, vue 2) : vague orange par-dessus le texte, liste « À vérifier ». */
 ::highlight(douteux) { text-decoration: underline wavy #e07b00; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .pan-douteux { background: var(--surface); border: 1px solid var(--bordure); border-radius: 0 0 12px 12px; font-size: 14px; padding: 8px 10px; }

@@ -69,8 +69,22 @@ export default async function (n) {
   await attendre(`${zone}.textContent.includes('l’imagination') && /Aucun mot douteux/.test(document.querySelector('.pan-douteux').textContent)`, 8000);
   verifier('Autre… : corrigé, plus aucun mot douteux ; sommaire à jour', await evaluer("return document.querySelector('.sommaire-livre a.actif .compte-douteux').hidden;"));
 
-  // 4. Chapitre 2 : nom propre non signalé, bulle sur un mot touché, Tout corriger.
+  // 3 bis. Page source (PDF gardé d'office) : « 🖼 Page » d'un mot douteux ouvre la page dans la colonne.
+  await evaluer("document.querySelector('[data-col=verifier]').click(); return 1;");
   await aller(`#/biblio/livre/${Lv}/c002`);
+  await attendre("document.querySelectorAll('.liste-douteux li').length === 2 && document.querySelector('.liste-douteux [data-d=page]')", 20000);
+  await evaluer("document.querySelector('.liste-douteux [data-d=page]').click(); return 1;");
+  await attendre("document.querySelector('.pan-page:not([hidden]) canvas') && document.querySelector('.pan-page .cadre-source')", 20000);
+  verifier('🖼 Page : page 2 du PDF dans la colonne, paragraphe encadré', /page 2 du PDF/.test(await evaluer("return document.querySelector('.nav-page').textContent;")) && await evaluer("return document.querySelector('[data-col=page]').getAttribute('aria-selected') === 'true';"));
+  await capture('page-colonne');
+  await evaluer("document.querySelector('.pan-page [data-p=agrandir]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] .page-grande canvas')", 15000);
+  verifier('Agrandir : la page en grand', true);
+  await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
+  await evaluer("document.querySelector('.pan-page [data-p=fermer]').click(); return 1;");
+  verifier('× Fermer : retour à À vérifier', await evaluer("return document.querySelector('[data-col=page]').hidden && document.querySelector('[data-col=verifier]').getAttribute('aria-selected') === 'true';"));
+
+  // 4. Chapitre 2 : nom propre non signalé, bulle sur un mot touché, Tout corriger.
   await attendre(`location.hash.endsWith('/c002') && document.querySelectorAll('.liste-douteux li').length === 2`, 20000);
   const mots = await evaluer("return [...document.querySelectorAll('.liste-douteux .mot-d')].map((x) => x.textContent);");
   verifier('chapitre 2 : m’êlre et rnonde ; Mersenne (nom propre) non signalé', JSON.stringify(mots) === JSON.stringify(['m’êlre', 'rnonde']), JSON.stringify(mots));
