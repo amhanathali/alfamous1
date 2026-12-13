@@ -6,7 +6,7 @@ import mammoth from 'mammoth';
 import { JSDOM } from 'jsdom';
 import {
   creerAncre, trouverAncre, rangeDans, selectionVersPassage, textesDesBlocs, classer, ouvertes, prochainNumero, placerBulles,
-  sectionDossier, lireReponses, commentairesDuDocx, remarquesDepuisWord,
+  sectionDossier, lireReponses, commentairesDuDocx, remarquesDepuisWord, lireRemarquesClaude, trouverPassage, typeRemarque,
 } from '../src/js/livres-remarques-outils.js';
 import { stylesDuDocx, styleMap, analyserHtml, proposerDecoupage } from '../src/js/livres-outils.js';
 import { lirePaquet, exporterLivre, ancrerCommentaires, poserA, sansCommentaires, texteXml } from '../src/js/livres-docx.js';
@@ -80,6 +80,49 @@ test('Dossier pour IA : remarques ouvertes avec passage et paragraphe ; réponse
     { numero: 7, texte: 'Hors chapitre.' },
   ]);
   assert.deepEqual(lireReponses('aucun bloc'), []);
+});
+
+test('Remarques de Claude : bloc lu (types, guillemets, lignes suivantes) ; passage retrouvé malgré apostrophes, espaces, accents', () => {
+  const t = `Chapitre corrigé dans l'application.
+
+Réponses aux remarques :
+[R1] Fait.
+
+**Remarques de Claude :**
+[N1] [Changé] « l’esprit des gens » : « des hommes » → « des gens », plus inclusif.
+Deuxième ligne de la remarque.
+[N2] « ne peut pas » : [Question] Faut-il garder la négation ?
+- [N3] “Le laminage” : [À vérifier] Source du mot.
+[N4] « passage absent » : Rien.
+[N5] Sans guillemets ni deux-points
+[N6] « vide » : …
+[R2] Ceci n'est pas une remarque de Claude.`;
+  const n = lireRemarquesClaude(t);
+  assert.deepEqual(n.map((x) => [x.code, x.type, x.citation]), [
+    ['N1', 'change', 'l’esprit des gens'], ['N2', 'question', 'ne peut pas'], ['N3', 'verifier', 'Le laminage'],
+    ['N4', null, 'passage absent'], ['N5', null, ''],
+  ]);
+  assert.equal(n[0].texte, '« des hommes » → « des gens », plus inclusif.\nDeuxième ligne de la remarque.');
+  assert.equal(n[4].texte, 'Sans guillemets ni deux-points');
+  // Le bloc des remarques ne se mélange pas aux réponses, et inversement.
+  assert.deepEqual(lireReponses(t).map((r) => [r.numero, r.texte]), [[1, 'Fait.'], [2, 'Ceci n\'est pas une remarque de Claude.']]);
+  assert.deepEqual(lireReponses(`Réponses aux remarques :\n[R1] Oui.\n\nRemarques de Claude :\n[N1] « a » : b`).map((r) => r.texte), ['Oui.']);
+  assert.equal(typeRemarque('a verifier'), 'verifier');
+  assert.equal(typeRemarque('CHANGÉ'), 'change');
+  assert.equal(typeRemarque('Note'), null);
+
+  const textes = ['Intro.', 'Le\u00a0laminage de l\'esprit des gens… ne peut pas durer.', 'Le laminage encore.'];
+  assert.deepEqual(trouverPassage(textes, 'Le laminage'), { bloc: 2, debut: 0, fin: 11 }); // forme exacte d'abord
+  const p = trouverPassage(textes, 'l’esprit des gens... ne peut');
+  assert.equal(textes[p.bloc].slice(p.debut, p.fin), 'l\'esprit des gens… ne peut');
+  const q = trouverPassage(textes, 'le laminage de L’ESPRIT');
+  assert.equal(textes[q.bloc].slice(q.debut, q.fin), 'Le\u00a0laminage de l\'esprit');
+  assert.equal(trouverPassage(['Été déjà là.'], 'ete deja')?.fin, 8);
+  assert.equal(trouverPassage(textes, 'absent'), null);
+  assert.equal(trouverPassage(textes, ''), null);
+  // Le type part dans le Dossier suivant, avec les réponses de l'auteur.
+  const s = sectionDossier([{ numero: 4, ancre: creerAncre(textes, 0, 0, 5), texte: 'Pourquoi ?', nom: 'Claude', par: 'claude', type: 'question', statut: 'ouverte', reponses: [{ nom: 'Amha Nathali', texte: 'Parce que.' }] }], textes);
+  assert.match(s, /Claude \[Question\] : Pourquoi \?\n {2}Amha Nathali : Parce que\./);
 });
 
 async function importer(octets) {

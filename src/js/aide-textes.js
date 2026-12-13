@@ -299,8 +299,10 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>`],
       ['Mes livres (livre de travail)', `<ul>
         <li>En tête de <a href="#/biblio?type=livre">Biblio › Livres</a>, <b>Mes livres</b> : tes livres en cours, privés (toi seul).
-          Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus.</li>
-        <li><b>Nouveau livre</b> : choisis ton .docx. L'application le découpe selon tes titres et le compare à ta table des matières.
+          Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus (PDF : 60 Mo).</li>
+        <li><b>Nouveau livre</b> : choisis ton .docx (ou un PDF). L'application le découpe selon tes titres et le compare à ta table des matières.
+          Un <b>PDF</b> ne garde que le texte : les titres sont reconnus à la taille des lettres, les paragraphes recousus, en-têtes et
+          numéros de page retirés ; images, notes et italique ne sont pas repris, et un PDF scanné ne se lit pas. Le .docx reste préférable.
           Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe), fusionner (⤓), couper (✂),
           déplacer (↑ ↓) ou retirer (✕) une entrée. Les notes suivent leur chapitre ; les images et les styles sont gardés.</li>
         <li>Chaque chapitre a son <b>origine</b> (le texte importé, jamais modifié), son <b>travail</b> (ce que tu révises,
@@ -316,8 +318,9 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Remarques</b> (comme les commentaires de Word) : sélectionne un passage, puis « 💬 Remarque ». Le passage est surligné et
           la bulle se range dans la colonne Remarques (sur téléphone : pastille 💬 au bout du passage). Une remarque ne fait jamais
           partie du texte. Répondre (signé de ton nom ou « Claude »), Résoudre, Rouvrir ; un passage supprimé rend la remarque
-          <b>orpheline</b>, à rattacher ou à résoudre. Le Dossier pour IA contient les remarques ouvertes ; « Coller les réponses de
-          Claude » ajoute ses réponses au fil. Exporter : <b>Livre propre</b> ou <b>Version de relecture</b> (remarques en
+          <b>orpheline</b>, à rattacher ou à résoudre. Le Dossier pour IA contient les remarques ouvertes ; « Coller de Claude » ajoute
+          ses réponses au fil et crée ses <b>nouvelles remarques</b> (bloc « Remarques de Claude » : <code>[N1] [Question] « passage » : texte</code>),
+          signées Claude, sur leur passage ; type facultatif Changé, Question ou À vérifier, avec un filtre Type. Exporter : <b>Livre propre</b> ou <b>Version de relecture</b> (remarques en
           commentaires Word). À l'import, les commentaires Word du manuscrit deviennent des remarques.</li>
       </ul>`],
       ['Livres, Audio, Vidéo, Sites', `<ul>

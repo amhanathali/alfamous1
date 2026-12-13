@@ -1729,6 +1729,13 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .ligne-r { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .num-r { font-weight: 700; color: var(--accent); font-size: 12px; }
 .orpheline .num-r { color: #b23b3b; }
+/* Type d'une remarque (bloc « Remarques de Claude ») et filtre Type */
+.type-r { font-size: 11px; border-radius: 4px; padding: 0 6px; border: 1px solid var(--bordure); background: var(--fond-doux, #f4f4f4); }
+.type-r.t-change { background: #e8f0fe; color: #1a4fa0; border-color: #a8c1ef; }
+.type-r.t-question { background: #f3e8fd; color: #6a2c9c; border-color: #cfaaea; }
+.type-r.t-verifier { background: #fff4e0; color: #8a5a00; border-color: #f0c674; }
+.filtre-type-r { font-size: 13px; color: var(--discret); display: inline-flex; gap: 4px; align-items: center; }
+.filtre-type-r select { padding: 1px 4px; }
 .qui-r { font-weight: 600; }
 .via-r, .quand-r { color: var(--discret); font-size: 12px; }
 .statut-r { font-size: 11px; border-radius: 999px; padding: 0 7px; border: 1px solid var(--bordure); }

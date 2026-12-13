@@ -1,6 +1,42 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : import d'un PDF (branche `livres/import-pdf`, 12 déc. 2026)
+- Demande de l'auteur : **Nouveau livre** accepte un **PDF** en plus du .docx (60 Mo au plus : le PDF n'est pas envoyé).
+- `src/js/livres-pdf.js` : texte lu par **pdf.js** (Mozilla, Apache-2.0 ; `vendor/pdfjs`, chargé à la demande, avec son
+  worker), remis en lignes (espaces d'après les écarts, arabe de droite à gauche), en-têtes et pieds de page répétés et
+  numéros de page retirés, **titres reconnus à la taille** des lettres (la plus grande → Titre 1 ; page de titre ignorée),
+  paragraphes recousus (césure retirée ; coupure sur un blanc, un retrait ou une ligne courte finie), table des matières
+  (« titre ..... 12 ») marquée pour le contrôle. Le HTML passe ensuite par le même découpage que Word.
+- Le fichier d'origine gardé pour l'export est un **modèle Word vierge** (styles Titre 1 à 3, Citation) : l'export réécrit
+  tout le texte. Images, notes et italique d'un PDF ne sont pas repris ; un PDF scanné est refusé avec un message clair.
+- Écran de découpage : bandeau « Importé d'un PDF » ; ampoule PDF dans la fenêtre Nouveau livre ; Aide › Mes livres.
+- **PDF scannés** (boîte de dépôt, « Import des PDF scannés », cas du *Discours de la méthode*, Google Books 1856) : la couche
+  OCR n'a pas de vraies tailles, les **titres sont alors reconnus par motif** (lignes en capitales : INTRODUCTION., PREMIÈRE
+  PARTIE. … SIXIÈME PARTIE., CHAPITRE IV, LIVRE PREMIER…, ponctuation parasite tolérée : « TROISIÈME. PARTIE., »).
+  Titres courants numérotés ou déformés par l'OCR retirés (« 4 DISCOURS DE LA MÉTHODE. », « MÉTHODÈ »). **Césures sans
+  tiret** recollées avec le livre lui-même pour lexique (« mouve / ment », « cha / cun », « vrai / semblable »).
+  **Notes de bas de page** (bloc en bas de page dont chaque note commence par une marque retrouvée comme appel dans la
+  page) rattachées à leur appel, rangées en fin de chapitre. Caractères parasites (~ ■) retirés.
+- **Aucun titre reconnu** : un seul chapitre (titre du livre) à couper avec ✂, au lieu de « Aucun chapitre à créer ».
+- Tests : `tests/livres-pdf.test.mjs` (lignes, en-têtes, lecture réelle par pdf.js d'un PDF de synthèse
+  `tests/livre-pdf-synthese.mjs`, découpage, modèle Word exporté) ; e2e `livres-pdf` (import, découpage, chapitres, export).
+
+### Ajouté — Livres : remarques créées par Claude (branche `livres/remarques-claude`, 12 déc. 2026)
+- Demande de la boîte de dépôt (12 déc.) « Remarques créées par Claude » : Claude corrige le chapitre dans l'application puis
+  explique ses changements et pose ses questions en remarques ancrées, signées « Claude ».
+- **Coller de Claude** (ancien « Coller les réponses de Claude », actif même sans remarque ouverte) lit deux blocs : « Réponses
+  aux remarques » ([R1] …, inchangé) et **« Remarques de Claude »** (`[N1] [Question] « passage exact » : texte`, suite possible
+  sur les lignes suivantes). Chaque [Nn] devient une remarque ouverte, numérotée à la suite (R…), signée Claude, ancrée sur la
+  première occurrence du passage : forme exacte d'abord, puis forme normalisée (apostrophes et guillemets typographiques, espaces
+  insécables, tirets, points de suspension, accents et casse). Passage introuvable : remarque **orpheline**. Aperçu avant ajout.
+- **Types** facultatifs [Changé], [Question], [À vérifier] (avant les guillemets ou après les deux-points) : étiquette dans la
+  bulle, menu **Type** pour filtrer, type repris dans le Dossier pour IA. Règles : champ `type` (change | question | verifier).
+- **Dossier pour IA** : consigne du bloc « Remarques de Claude » ; les réponses de l'auteur aux remarques de Claude y repartent
+  (remarques ouvertes, déjà prévu). « Signer comme Claude » existait déjà (menu Signé : du formulaire de remarque).
+- Tests : `tests/livres-remarques.test.mjs` (lecture du bloc, types, passage normalisé, séparation des deux blocs), règles
+  (type), e2e `livres-remarques` (collage de 3 remarques dont une orpheline, filtre Type, réponse de l'auteur dans le Dossier).
+
 ### Ajouté — Livres : blocs verset arabe + traduction (branche `livres/blocs-verset`, 12 déc. 2026)
 - Demande de la boîte de dépôt (12 déc.) « Blocs verset dans les livres » : dans un livre, un verset cité est un seul bloc,
   arabe puis traduction — `<div class="verset-bloc" data-ref="s:v"><p class="ar" dir="rtl" lang="ar">…</p><p class="ws-Citation">… (s.v)</p></div>`,

@@ -145,6 +145,8 @@ test('remarques : champs contrôlés, numéro et date de création figés', asyn
   await assertFails(setDoc(r, remarque({ par: 'admin' })));
   await assertFails(setDoc(r, remarque({ numero: 0 })));
   await assertFails(setDoc(r, remarque({ public: true })));
+  await assertFails(setDoc(r, remarque({ type: 'autre' })));
+  await assertSucceeds(setDoc(doc(db('membre'), `${base}/rc`), remarque({ par: 'claude', nom: 'Claude', type: 'question' })));
   await assertSucceeds(setDoc(r, remarque({ par: 'word', nom: 'Relecteur', dateOrigine: Date.UTC(2026, 11, 1) })));
   await assertFails(updateDoc(r, { numero: 2, modifieLe: serverTimestamp() }));
   await assertFails(updateDoc(r, { creeLe: T0, modifieLe: serverTimestamp() }));
