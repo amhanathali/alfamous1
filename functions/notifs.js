@@ -46,7 +46,7 @@ async function niveauDe(uid) {
 
 // ---------- Écriture d'une notification ----------
 // n = { type, deUid, deNom, ou, extrait, lien, source, prive, groupe } ; groupe : réponses regroupées (fil, message).
-async function notifier(dest, n) {
+export async function notifier(dest, n) {
   if (!dest || dest === n.deUid) return false;
   if (!(await db().doc(`profils/${dest}`).get()).exists) return false; // compte supprimé
   const reglages = (await db().doc(`reglagesNotifs/${dest}`).get()).data();
@@ -238,6 +238,7 @@ const peutLireMessage = (m) => async (uid) => (await niveauDe(uid)) >= (m.a || 0
 export const notifMessage = onDocumentWritten(options('messages/{id}'), garde('message', async (e) => {
   const source = `messages/${e.params.id}`;
   const { avant, apres } = donnees(e);
+  if (apres?.annonce || avant?.annonce) return; // annonce « Alfamous » (annonces.js) : ni auteur ni mention
   if (!estVisible(apres)) { if (avant) await retirer(source); return; }
   const auteurUid = await auteurReelMessage(e.params.id, apres);
   const base = {

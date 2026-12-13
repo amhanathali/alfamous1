@@ -5,9 +5,10 @@ import { cleNom } from './noms-outils.js';
 export const MENTIONS_MAX = 10; // personnes prévenues au plus par texte
 export const PAR_HEURE_MAX = 30; // notifications envoyées au plus par auteur et par heure
 export const EXTRAIT_MAX = 140;
-export const TYPES = ['mention', 'reponse', 'commentaire', 'interpretation'];
+// moderation : acceptation ou refus d'un de ses ajouts en attente (13 déc. 2026).
+export const TYPES = ['mention', 'reponse', 'commentaire', 'interpretation', 'moderation'];
 // Réglages par défaut : tout, sauf « on interprète un verset que j'ai aussi interprété » (décoché, maquette).
-export const REGLAGES_DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, tout: false };
+export const REGLAGES_DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, moderation: true, tout: false };
 
 const lettre = (c) => !!c && /[\p{L}\p{N}_]/u.test(c);
 

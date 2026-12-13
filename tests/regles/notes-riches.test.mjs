@@ -60,7 +60,7 @@ test('créer une note riche (html, pièces) ; refus au-delà des limites', async
 test('modifier : html et pièces en note privée, publication, fil publié avec historique (html gardé)', async () => {
   await semer('notes/n1', existante());
   await assertSucceeds(updateDoc(doc(db('membre'), 'notes/n1'), { html: '<p>Riche</p>', texte: 'Riche', pieces: [PIECE], modifieLe: serverTimestamp() }));
-  await assertSucceeds(updateDoc(doc(db('membre'), 'notes/n1'), { titre: 'Fil', publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), html: '<p>Publié</p>' }));
+  await assertSucceeds(updateDoc(doc(db('membre'), 'notes/n1'), { titre: 'Fil', publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), html: '<p>Publié</p>', attente: true }));
   const n = await lire('notes/n1');
   const d = db('membre');
   // Version sans le html de la note : refusée ; avec : acceptée.
@@ -76,7 +76,7 @@ test('modifier : html et pièces en note privée, publication, fil publié avec 
 });
 
 test('masquer un fil riche : html et pièces mis à part, puis remis', async () => {
-  await semer('notes/n1', existante({ publie: true, publieLe: T0, html: '<p>Riche</p>', pieces: [PIECE] }));
+  await semer('notes/n1', existante({ publie: true, publieLe: T0, attente: false, html: '<p>Riche</p>', pieces: [PIECE] }));
   const d = db('modo');
   // Masquage qui laisse le html visible : refusé.
   let b = writeBatch(d);
@@ -117,13 +117,13 @@ test('Storage : note privée lue par son auteur seulement ; publiée, par tous ;
   await assertFails(getBytes(ref(st('autre'), 'notes/membre/n1/images/a.png')));
   await assertFails(getBytes(ref(st(null), 'notes/membre/n1/fichiers/p.pdf')));
   await assertSucceeds(getBytes(ref(st('modo'), 'notes/membre/n1/images/a.png')));
-  await semer('notes/n1', existante({ publie: true, publieLe: T0 }));
+  await semer('notes/n1', existante({ publie: true, publieLe: T0, attente: false }));
   await assertSucceeds(getBytes(ref(st(null), 'notes/membre/n1/images/a.png')));
   await assertSucceeds(getBytes(ref(st('autre'), 'notes/membre/n1/fichiers/p.pdf')));
   // Chemin d'un autre auteur que celui de la note publiée : refusé.
   await semerFichier('notes/autre/n1/images/x.png');
   await assertFails(getBytes(ref(st(null), 'notes/autre/n1/images/x.png')));
-  await semer('notes/n1', existante({ publie: true, publieLe: T0, masque: { par: 'modo', parNom: 'Modo Essai', le: T0 } }));
+  await semer('notes/n1', existante({ publie: true, publieLe: T0, attente: false, masque: { par: 'modo', parNom: 'Modo Essai', le: T0 } }));
   await assertFails(getBytes(ref(st(null), 'notes/membre/n1/images/a.png')));
 });
 
@@ -147,7 +147,7 @@ test('contexte d\'une note : privé à son auteur, même publiée ; écrit avec 
   await assertFails(setDoc(doc(db('membre'), C), { ...contexte(), x: 1 }), 'champ en trop');
   await assertFails(setDoc(doc(db('membre'), C), { contexte: 'x', majLe: serverTimestamp() }), 'pas une liste de champs');
   await assertSucceeds(setDoc(doc(db('membre'), C), contexte()));
-  await semer('notes/n1', existante({ publie: true, publieLe: T0 }));
+  await semer('notes/n1', existante({ publie: true, publieLe: T0, attente: false }));
   await assertSucceeds(getDoc(doc(db('membre'), C)));
   for (const p of [null, 'autre', 'modo', 'admin']) {
     await assertFails(getDoc(doc(db(p), C)), `${p} : lecture`);

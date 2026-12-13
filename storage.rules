@@ -10,7 +10,7 @@ service firebase.storage {
         ? 0
         : request.auth.token.get('niveau', 1);
     }
-    // Rédacteur de l'article (niveau ≥ 2) ou admin : lu dans Firestore. Article absent : get() rend null, d'où le test
+    // Auteur de l'article (membre vérifié, niveau ≥ 1 depuis le 13 déc. 2026) ou admin : lu dans Firestore. Article absent : get() rend null, d'où le test
     // (sans lui, refus quand même, mais avec un avertissement « Null value error » ; pas d'exists() : les règles Storage
     // n'ont droit qu'à 2 lectures Firestore par évaluation).
     function auteurArticle(id) {
@@ -18,7 +18,7 @@ service firebase.storage {
       return fiche == null ? null : fiche.data.auteurUid;
     }
     function proprioArticle(id) {
-      return niveau() >= 2 && (niveau() >= 3 || auteurArticle(id) == request.auth.uid);
+      return niveau() >= 1 && (niveau() >= 3 || auteurArticle(id) == request.auth.uid);
     }
 
     match /{allPaths=**} {
@@ -64,7 +64,8 @@ service firebase.storage {
     function noteLisible(uid, note) {
       let fiche = noteDe(note);
       return (request.auth != null && request.auth.uid == uid)
-        || (fiche.publie == true && fiche.auteurUid == uid && fiche.masque == null)
+        || (fiche.publie == true && fiche.auteurUid == uid && fiche.masque == null
+          && (niveau() >= 1 || fiche.get('attente', false) == false)) // en attente : membres connectés seulement
         || niveau() >= 2;
     }
     match /notes/{uid}/{note}/images/{fichier} {
@@ -90,7 +91,9 @@ service firebase.storage {
     }
     function ficheBibLisible(uid, id) {
       let fiche = ficheBib(id);
-      return fiche.proposeParUid == uid && (fiche.statut == 'publiee' || (niveau() >= 2 && fiche.statut != 'privee'));
+      // Proposée (en attente) : lue aussi par les membres connectés (13 déc. 2026).
+      return fiche.proposeParUid == uid && (fiche.statut == 'publiee' || (niveau() >= 1 && fiche.statut == 'proposee')
+        || (niveau() >= 2 && fiche.statut != 'privee'));
     }
     match /biblio/{uid}/{id}/{fichier} {
       allow read: if (request.auth != null && request.auth.uid == uid) || ficheBibLisible(uid, id);

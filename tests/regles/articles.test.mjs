@@ -119,13 +119,13 @@ test('Lecture : liste publique filtrée sur statut == publie ; liste complète r
 // ---------- Création ----------
 // Créer = deux requêtes : l'article, puis atelier/brouillon. Dans un même lot, les deux règles réunies dépassent la
 // limite de 1 000 expressions évaluées par requête de Firestore (constaté le 24 nov. sur l'émulateur).
-test('Créer : niveau ≥ 2 (courriel vérifié), brouillon signé de son nom, puis atelier/brouillon', async () => {
+// Depuis le 13 déc. 2026 : tout membre au courriel vérifié écrit des articles (tests/regles/contributions.test.mjs).
+test('Créer : courriel vérifié, brouillon signé de son nom, puis atelier/brouillon', async () => {
   const lot = async (p, data = nouveau(p), at = atelier(p)) => {
     const d = db(p);
     await setDoc(doc(d, 'articles/a1'), data);
     await setDoc(doc(d, 'articles/a1/atelier/brouillon'), at);
   };
-  await assertFails(lot('membre', nouveau('membre')), 'membre');
   await assertFails(lot('modoNonVerifie', nouveau('modoNonVerifie')), 'courriel non vérifié');
   await assertFails(lot('modo', nouveau('modo', { auteurUid: 'admin' })), 'autre auteur');
   await assertFails(lot('modo', nouveau('modo', { auteurNom: 'Quelqu\'un' })), 'autre nom');
@@ -258,7 +258,7 @@ test('Forum : un fil peut être lié à un article', async () => {
   await assertSucceeds(lotAvecLimite(d, 'membre', (b) => b.set(doc(d, 'notes/n1'), {
     auteurUid: 'membre', auteurNom: 'Membre Essai', titre: 'Discussion', texte: 'Sur cet article',
     lien: { type: 'article', cle: 'pub' }, publie: true, creeLe: serverTimestamp(), modifieLe: serverTimestamp(),
-    publieLe: serverTimestamp(), activiteLe: serverTimestamp(), nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null,
+    publieLe: serverTimestamp(), activiteLe: serverTimestamp(), nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null, attente: true,
   })));
 });
 

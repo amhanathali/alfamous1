@@ -30,10 +30,18 @@ service cloud.firestore {
               'ẓ', 'ʿ', 'ġ', 'f', 'q', 'k', 'l', 'm', 'n', 'h', 'w', 'y', 'p', 'v', 'g', 'ž', 'č', 'ñ', 'ŋ'])
         // Article : on ne commente qu'un article publié (cle = identifiant de l'article).
         || (d.type == 'article' && d.cle is string && d.cle.matches('^[A-Za-z0-9_-]{1,64}$')
-            && get(/databases/$(database)/documents/articles/$(d.cle)).data.statut == 'publie');
+            && get(/databases/$(database)/documents/articles/$(d.cle)).data.statut in ['publie', 'attente']);
     }
     function changes(cles) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(cles.toSet());
+    }
+    // Décision d'un modérateur sur un ajout en attente (Notes, Articles ; 13 déc. 2026) : validation ou refus motivé.
+    function decisionValide(v) {
+      return v.keys().hasOnly(['par', 'parNom', 'le']) && v.par == moi() && v.parNom == monNom() && v.le == request.time;
+    }
+    function refusValide(r) {
+      return r.keys().hasOnly(['motif', 'par', 'parNom', 'le']) && r.motif is string && r.motif.size() >= 1 && r.motif.size() <= 500
+        && r.par == moi() && r.parNom == monNom() && r.le == request.time;
     }
 
     match /{document=**} {
@@ -202,7 +210,7 @@ service cloud.firestore {
     match /reglagesNotifs/{uid} {
       allow read, delete: if request.auth != null && uid == moi();
       allow create, update: if request.auth != null && uid == moi() && niveau() >= 1
-        && request.resource.data.keys().hasOnly(['mention', 'reponse', 'commentaire', 'interpretation', 'tout'])
+        && request.resource.data.keys().hasOnly(['mention', 'reponse', 'commentaire', 'interpretation', 'moderation', 'tout'])
         && request.resource.data.values().toSet().difference([true, false].toSet()).size() == 0;
     }
 
@@ -735,7 +743,9 @@ service cloud.firestore {
                 'motifRefus', 'proposeParUid', 'proposeParNom', 'valideParNom', 'valideLe', 'creeLe', 'modifieLe', 'nbVersions'];
       }
 
+      // Proposée (en attente de validation) : lue aussi par les membres connectés (13 déc. 2026).
       allow read: if resource.data.statut == 'publiee'
+        || (niveau() >= 1 && resource.data.statut == 'proposee')
         || (niveau() >= 2 && resource.data.statut != 'privee')
         || (request.auth != null && resource.data.proposeParUid == request.auth.uid);
 
@@ -1088,11 +1098,18 @@ service cloud.firestore {
     }
 
     // ---------- Articles (docs/ARTICLES.md, docs/MODELE-DONNEES.md) ----------
-    // Rédacteurs = niveau ≥ 2. Un modérateur modifie ses propres articles ; l'admin, tous.
+    // Rédacteurs = tout membre au courriel vérifié (niveau ≥ 1, 13 déc. 2026 ; avant : niveau ≥ 2). Chacun modifie ses
+    // propres articles ; l'admin, tous. Article d'un membre (niveau 1) publié : statut « attente », lu par les membres
+    // connectés, puis « publie » (lu par tous) quand un modérateur l'accepte ; refusé : « retire », avec le motif.
     // Le document articles/{id} est la partie publique (lue par tous une fois publiée) ; la version de travail
     // est privée (atelier/brouillon). Publier recopie le brouillon dans le document public et enregistre une version
     // (versions/{n}) dans le même lot ; la première publication réserve l'adresse (slugs/{slug}).
-    function proprioArticle(a) { return niveau() >= 2 && (a.auteurUid == moi() || niveau() >= 3); }
+    function proprioArticle(a) { return niveau() >= 1 && (a.auteurUid == moi() || niveau() >= 3); }
+    // Statut à la publication : un article déjà accepté le reste (pas de nouvelle validation) ; sinon « attente » pour un
+    // membre, « publie » pour un modérateur ou un admin.
+    function statutPublication() {
+      return resource.data.statut == 'publie' || niveau() >= 2 ? 'publie' : 'attente';
+    }
     function familleValide(f) { return f in ['racines', 'critiques', 'identite', 'reflexions']; }
     function contenuArticleValide(d) {
       return d.titre is string && d.titre.size() <= 200
@@ -1118,12 +1135,13 @@ service cloud.firestore {
     match /articles/{id} {
       function cheminVersion(n) { return /databases/$(database)/documents/articles/$(id)/versions/$(string(n)); }
 
-      // Publié : lu par tous (les listes publiques filtrent statut == 'publie'). Privé (brouillon, article retiré) :
-      // son auteur et l'admin seulement (11 déc. 2026).
-      allow read: if resource.data.statut == 'publie' || proprioArticle(resource.data);
+      // Publié : lu par tous (les listes publiques filtrent statut == 'publie'). En attente : membres connectés.
+      // Privé (brouillon, article retiré) : son auteur et l'admin seulement (11 déc. 2026).
+      allow read: if resource.data.statut == 'publie' || (resource.data.statut == 'attente' && niveau() >= 1)
+        || proprioArticle(resource.data);
 
       // Créer : un brouillon jamais publié, sans adresse, signé du nom du compte.
-      allow create: if niveau() >= 2
+      allow create: if niveau() >= 1
         && monNom().size() > 0
         // Comparaison d'ensembles : hasOnly + hasAll sur 21 clés dépassait la limite de 1 000 expressions
         // évaluées par requête (test du 24 nov.).
@@ -1162,7 +1180,8 @@ service cloud.firestore {
       // Toute publication : contenu valide, titre obligatoire, version « publiée » enregistrée dans le lot.
       function publicationCommune() {
         return proprioArticle(resource.data)
-          && request.resource.data.statut == 'publie'
+          && request.resource.data.statut == statutPublication()
+          && request.resource.data.get('refus', null) == null
           && contenuArticleValide(request.resource.data)
           && request.resource.data.titre.size() >= 1
           && request.resource.data.modifieLe == request.time
@@ -1183,13 +1202,13 @@ service cloud.firestore {
       function republication() {
         return resource.data.slug != null
           && changes(['titre', 'famille', 'libelles', 'resume', 'image', 'corps', 'versets', 'sourates', 'racines',
-                      'lexique', 'sources', 'liens', 'statut', 'modifieLe', 'republieLe', 'nbVersions'])
+                      'lexique', 'sources', 'liens', 'statut', 'modifieLe', 'republieLe', 'nbVersions', 'refus'])
           && publicationCommune()
           && request.resource.data.republieLe == request.time;
       }
       // Retirer : l'article n'est plus lu que par les rédacteurs ; ses commentaires restent.
       function retrait() {
-        return proprioArticle(resource.data) && resource.data.statut == 'publie'
+        return proprioArticle(resource.data) && resource.data.statut in ['publie', 'attente']
           && changes(['statut', 'modifieLe'])
           && request.resource.data.statut == 'retire'
           && request.resource.data.modifieLe == request.time;
@@ -1198,8 +1217,23 @@ service cloud.firestore {
       // « resource != null » d'abord : dans un lot, la règle de modification est aussi évaluée pour un document
       // nouveau ; sans ce garde-fou, chaque condition produit une erreur (pas « faux »), tout est évalué et la limite
       // de 1 000 expressions par requête est atteinte (test du 24 nov.).
+      // Modérateurs : accepter un article en attente (lu par tous), ou le refuser (motif ; il est retiré).
+      function acceptationArticle() {
+        return niveau() >= 2 && resource.data.statut == 'attente'
+          && changes(['statut', 'validation'])
+          && request.resource.data.statut == 'publie'
+          && decisionValide(request.resource.data.validation);
+      }
+      function refusArticle() {
+        return niveau() >= 2 && resource.data.statut == 'attente'
+          && changes(['statut', 'refus'])
+          && request.resource.data.statut == 'retire'
+          && refusValide(request.resource.data.refus);
+      }
+
       allow update: if resource != null
-        && (editionBrouillon() || versionSeule() || premierePublication() || republication() || retrait());
+        && (editionBrouillon() || versionSeule() || premierePublication() || republication() || retrait()
+          || acceptationArticle() || refusArticle());
 
       // Supprimer définitivement : admin seulement (sous-collections d'abord).
       allow delete: if niveau() >= 3;
@@ -1230,7 +1264,7 @@ service cloud.firestore {
 
       // Historique : versions/{n} (n = 1, 2, 3…), jamais modifiées ; lues par les rédacteurs (article privé : par son auteur).
       match /versions/{n} {
-        allow read: if niveau() >= 2 && (art().statut == 'publie' || proprioArticle(art()));
+        allow read: if (niveau() >= 2 && art().statut in ['publie', 'attente']) || proprioArticle(art());
         allow create: if proprioArticle(art())
           && n == string(artApres().nbVersions)
           && artApres().nbVersions == art().nbVersions + 1
@@ -1249,7 +1283,7 @@ service cloud.firestore {
           && request.resource.data.publiee is bool
           // Une version « publiée » est exactement ce qui est mis en ligne dans le même lot.
           && (request.resource.data.publiee == false
-              || (artApres().statut == 'publie'
+              || (artApres().statut in ['publie', 'attente']
                   && artApres().modifieLe == request.time
                   && request.resource.data.titre == artApres().titre
                   && request.resource.data.corps == artApres().corps));
@@ -1260,7 +1294,7 @@ service cloud.firestore {
     // Adresses réservées : slugs/{slug} = { article }, créé à la première publication, jamais modifié.
     match /slugs/{slug} {
       allow read: if true;
-      allow create: if niveau() >= 2
+      allow create: if niveau() >= 1
         && slugValide(slug)
         && request.resource.data.keys().hasOnly(['article'])
         && request.resource.data.article is string
@@ -1289,7 +1323,14 @@ service cloud.firestore {
     // Note riche (coller tout le presse-papiers, 8 déc. 2026) : html = texte mis en forme et assaini (texte = sa version
     // sans balises, pour les filtres et les mentions) ; pieces = fichiers joints (Storage notes/{uid}/{id}/fichiers/).
     // Champs facultatifs : les notes d'avant n'en ont pas.
-    function champsNoteRiche() { return champsNote().concat(['html', 'pieces']); }
+    // Validation (contributions des membres, maquette docs/maquettes/contributions-membres.html, 13 déc. 2026) :
+    // attente = fil publié par un membre (niveau 1), lu par les membres connectés mais pas par les visiteurs tant qu'un
+    // modérateur ne l'a pas accepté (validation { par, parNom, le }) ; refus { motif, par, parNom, le } : rendu privé.
+    // Un fil publié porte toujours « attente » (false pour les fils d'avant : npm run migrer:attente).
+    function champsNoteRiche() { return champsNote().concat(['html', 'pieces', 'attente', 'validation', 'refus']); }
+    function attenteALaPublication(d) {
+      return d.publie == true ? d.get('attente', null) == (niveau() < 2) : d.get('attente', false) == false;
+    }
     function htmlNoteValide(d) { return !('html' in d) || (d.html is string && d.html.size() <= 300000); }
     function piecesValides(d) {
       return !('pieces' in d) || (d.pieces is list && d.pieces.size() <= 10);
@@ -1314,7 +1355,8 @@ service cloud.firestore {
       function noteApres() { return getAfter(/databases/$(database)/documents/notes/$(id)).data; }
       function estAuteurNote() { return request.auth != null && note().auteurUid == request.auth.uid; }
 
-      allow read: if resource.data.publie == true
+      // Fil publié : lu par les membres connectés ; par les visiteurs une fois accepté (attente == false).
+      allow read: if (resource.data.publie == true && (niveau() >= 1 || resource.data.attente == false))
         || (request.auth != null && resource.data.auteurUid == request.auth.uid);
 
       // Créer une note (privée ou publiée tout de suite).
@@ -1338,6 +1380,8 @@ service cloud.firestore {
         && request.resource.data.nbReponsesAutrui == 0
         && request.resource.data.nbVersions == 1
         && request.resource.data.masque == null
+        && attenteALaPublication(request.resource.data)
+        && !('validation' in request.resource.data) && !('refus' in request.resource.data)
         && limiteOk();
 
       function parAuteur() {
@@ -1359,8 +1403,10 @@ service cloud.firestore {
       // Publier : la note devient un fil (titre obligatoire).
       function publication() {
         return parAuteur() && resource.data.publie == false && request.resource.data.publie == true
-          && changes(['titre', 'texte', 'lien', 'html', 'pieces', 'modifieLe', 'publie', 'publieLe', 'activiteLe'])
+          && changes(['titre', 'texte', 'lien', 'html', 'pieces', 'modifieLe', 'publie', 'publieLe', 'activiteLe', 'attente', 'refus'])
           && contenuValide()
+          && attenteALaPublication(request.resource.data)
+          && request.resource.data.get('refus', null) == null
           && request.resource.data.modifieLe == request.time
           && request.resource.data.publieLe == request.time
           && request.resource.data.activiteLe == request.time;
@@ -1416,15 +1462,31 @@ service cloud.firestore {
           && !existsAfter(/databases/$(database)/documents/notes/$(id)/prive/texte);
       }
 
+      // Modérateurs : accepter un fil en attente (visible des visiteurs), ou le refuser (motif ; il redevient privé).
+      function acceptationNote() {
+        return niveau() >= 2 && resource.data.publie == true && resource.data.get('attente', false) == true
+          && changes(['attente', 'validation'])
+          && request.resource.data.attente == false
+          && decisionValide(request.resource.data.validation);
+      }
+      function refusNote() {
+        return niveau() >= 2 && resource.data.publie == true && resource.data.get('attente', false) == true
+          && changes(['publie', 'publieLe', 'attente', 'refus'])
+          && request.resource.data.publie == false && request.resource.data.publieLe == null
+          && request.resource.data.attente == false
+          && refusValide(request.resource.data.refus);
+      }
+
       allow update: if editionPrivee() || publication() || editionPubliee() || depublication()
-        || compteurReponse() || masquageNote() || demasquageNote();
+        || compteurReponse() || masquageNote() || demasquageNote() || acceptationNote() || refusNote();
 
       // Supprimer : l'auteur, tant que la note est privée ; l'admin, toujours.
       allow delete: if (niveau() >= 1 && resource.data.auteurUid == moi() && resource.data.publie == false)
         || niveau() >= 3;
 
       match /versions/{n} {
-        allow read: if (note().publie == true && note().masque == null) || estAuteurNote() || niveau() >= 2;
+        allow read: if (note().publie == true && note().masque == null && (niveau() >= 1 || note().get('attente', false) == false))
+          || estAuteurNote() || niveau() >= 2;
         allow create: if niveau() >= 1
           && note().auteurUid == moi() && note().publie == true && note().masque == null
           && n == string(note().nbVersions)
@@ -1474,7 +1536,7 @@ service cloud.firestore {
         function rep() { return get(/databases/$(database)/documents/notes/$(id)/reponses/$(rid)).data; }
         function repApres() { return getAfter(/databases/$(database)/documents/notes/$(id)/reponses/$(rid)).data; }
 
-        allow read: if note().publie == true || estAuteurNote() || niveau() >= 2;
+        allow read: if (note().publie == true && (niveau() >= 1 || note().get('attente', false) == false)) || estAuteurNote() || niveau() >= 2;
 
         allow create: if niveau() >= 1
           && monNom().size() > 0
@@ -1520,7 +1582,8 @@ service cloud.firestore {
           || (estAuteurNote() && note().publie == false && resource.data.auteurUid == moi());
 
         match /versions/{n} {
-          allow read: if (note().publie == true || estAuteurNote()) && (rep().masque == null || niveau() >= 2);
+          allow read: if ((note().publie == true && (niveau() >= 1 || note().get('attente', false) == false)) || estAuteurNote())
+            && (rep().masque == null || niveau() >= 2);
           allow create: if niveau() >= 1
             && rep().auteurUid == moi() && rep().masque == null
             && n == string(rep().nbVersions)

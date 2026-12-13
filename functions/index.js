@@ -254,3 +254,5 @@ export {
   notifCommentaire, notifInterpretation, notifFil, notifReponseFil, notifMessage, notifReponseMessage,
   notifTemoignage, notifArticle, notifProfil, menageNotifs,
 } from './notifs.js';
+// Contributions des membres : annonces « Alfamous » dans Contact, décisions de modération (13 déc. 2026).
+export { annonceNote, annonceArticle, annonceBiblio, menageAnnonces } from './annonces.js';

@@ -57,7 +57,7 @@ export function initNotifications() {
 }
 
 // ---------- Page #/notifications ----------
-const ICONES = { mention: '@', reponse: '💬', commentaire: '📰', interpretation: '📖' };
+const ICONES = { mention: '@', reponse: '💬', commentaire: '📰', interpretation: '📖', moderation: '✓' };
 const icone = (n) => (n.type === 'reponse' && n.lien?.startsWith('#/contact') ? '✉️' : n.type === 'commentaire' && !n.lien?.startsWith('#/article') ? '💭' : ICONES[n.type] || '🔔');
 function quand(ts) {
   const ms = ts?.toMillis?.() ?? Date.now();
@@ -139,8 +139,9 @@ const TYPES = [
   ['reponse', 'on répond à mon fil du forum ou à mon message de Contact', ''],
   ['commentaire', 'on commente mon article ou une entrée du lexique que j\'ai interprétée', ''],
   ['interpretation', 'on interprète un verset que j\'ai aussi interprété', ''],
+  ['moderation', 'un modérateur accepte ou refuse un de mes ajouts', 'fil du forum, article, fiche Biblio en attente de validation'],
 ];
-const DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, tout: false };
+const DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, moderation: true, tout: false };
 const CLE_APPAREIL = 'alfamous-push-appareil';
 
 export const corpsReglages = () => '<div class="notif-reglages"><p class="aide">Chargement…</p></div>';
