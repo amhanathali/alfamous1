@@ -23,8 +23,22 @@
 - Dossier pour IA d'un texte d'un autre auteur : consignes « en français d'aujourd'hui sans en changer le sens » (phrase par
   phrase, rien d'ajouté ni retranché, mots vieillis expliqués en note `data-source="edition"`), texte d'origine joint quand
   le Travail en diffère.
-- Tests : `tests/livres-edition.test.mjs` (coupe, ordres, vis-à-vis, modèle, export : page de titre, N.d.É., tableau),
-  règles (origine qui raccourcit, `sousTitre`, `oeuvre`), e2e `livres-edition` (19 vérifications).
+- Correctifs après l'essai de claude.ai (boîte de dépôt, 13 déc. 2026, 15 h) :
+  - **✂ Couper refusé** (« vos droits ne le permettent pas ») alors que le paragraphe avait déjà quitté la section : le
+    déplacement des remarques était une 2e écriture, refusée parce qu'une remarque déplacée garde sa date de création.
+    La coupe (sections, ordres, remarques, compteurs) et le retrait d'une section se font désormais **en une seule
+    écriture groupée** : refusée, elle ne change rien. Règle : une remarque peut être créée avec une date passée.
+  - **Notes de bas de page** : chaque note a sa place dans le livre exporté (`data-genre="bas|fin"`, sur la note et ses
+    appels), réglée dans 📝 Notes (proposé pour tous les livres) ; **bas de page par défaut** ; la partie `footnotes.xml`
+    est créée quand le fichier d'origine n'en a pas.
+  - **Vis-à-vis Word** : le titre de la section ouvre son tableau (ligne sur deux colonnes, style Titre, répétée en haut de
+    chaque page avec l'en-tête des colonnes).
+  - **🔗 Reprendre une Origine** (onglet Origine d'une section créée dans l'atelier) : paragraphes choisis de l'Origine
+    d'une autre section (avec notes et pages source), retirés de celle-ci ou non, en une écriture. Règle : une Origine vide
+    peut être remplie une fois.
+- Tests : `tests/livres-edition.test.mjs` (coupe, ordres, vis-à-vis, modèle, export : page de titre, N.d.É., tableau,
+  bas de page / fin, reprendre une Origine), règles (origine qui raccourcit ou se remplit, coupe avec remarques en une
+  écriture, `sousTitre`, `oeuvre`), e2e `livres-edition` (26 vérifications : coupe début et suite avec remarques).
 
 ### Ajouté — Livres : page source d'un PDF (branche `livres/page-source`, 12 déc. 2026)
 - Suite de « Import des PDF scannés », maquette `docs/maquettes/livres-pdf-suite.html` (vues 1 et 3) validée.

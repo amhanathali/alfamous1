@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import {
   normaliserOeuvre, ligneOeuvre, couperChapitre, ordresApresInsertion, ordresApresRetrait, idLibre, visAVis, noteSurEdition, origineNote,
+  reprendreOrigine, placeNote, poserPlaceNote, genreAppel,
 } from '../src/js/livres-edition-outils.js';
 
 const doc = new JSDOM('').window.document;
@@ -84,14 +85,55 @@ test('export : page de titre (livre sans page de garde), note de la présente é
     origine: '<p>Le bon sens est la chose du monde la mieux partagée<sup data-note="1">1</sup>.</p><p>Car chacun pense en être bien pourvu.</p><ol class="notes-chapitre"><li data-note="1">Note ancienne.</li></ol>',
     travail: '<p>Le bon sens est la chose du monde la mieux partagée<sup data-note="1">1</sup>.</p><p>Chacun pense en effet en avoir assez.</p><ol class="notes-chapitre"><li data-note="1" data-source="edition">Partagée : répartie.</li></ol>',
   };
-  const lire = async (o) => { const s = await lirePaquet(new Blob([(await exporterLivre({ doc, paquet, niveau: 1, chapitres: [chap], ...o })).octets])); const d = new TextDecoder(); return { xml: d.decode(s.get('word/document.xml')), notes: d.decode(s.get('word/endnotes.xml') || new Uint8Array()) }; };
+  const lire = async (o) => { const s = await lirePaquet(new Blob([(await exporterLivre({ doc, paquet, niveau: 1, chapitres: [chap], ...o })).octets])); const d = new TextDecoder(); return { xml: d.decode(s.get('word/document.xml')), notes: d.decode(s.get('word/endnotes.xml') || new Uint8Array()), bas: d.decode(s.get('word/footnotes.xml') || new Uint8Array()), rels: d.decode(s.get('word/_rels/document.xml.rels')), types: d.decode(s.get('[Content_Types].xml')) }; };
   const propre = await lire({ pageTitre: { titre: 'Discours de la méthode', sousTitre: 'pour bien conduire sa raison', auteur: 'René Descartes' } });
   assert.match(texteXml(propre.xml), /^Discours de la méthodepour bien conduire sa raisonRené DescartesPremière partieLe bon sens/);
   assert.match(propre.xml, /<w:br w:type="page"\/>/);
-  assert.match(texteXml(propre.notes), /Partagée : répartie\. \(N\.d\.É\.\)/);
+  // Sans genre : note de bas de page (partie footnotes créée, reliée et déclarée).
+  assert.match(texteXml(propre.bas), /Partagée : répartie\. \(N\.d\.É\.\)/);
+  assert.match(propre.xml, /<w:footnoteReference w:id="1"\/>/);
+  assert.match(propre.rels, /relationships\/footnotes" Target="footnotes\.xml"/);
+  assert.match(propre.types, /PartName="\/word\/footnotes\.xml"/);
+  assert.doesNotMatch(texteXml(propre.notes), /Partagée/);
   assert.doesNotMatch(propre.xml, /<w:tbl>/);
   const vis = await lire({ visAVis: true });
-  assert.equal((vis.xml.match(/<w:tr>/g) || []).length, 3); // en-tête + 2 lignes
-  assert.match(texteXml(vis.xml), /Texte d'origineVersion d'aujourd'hui.*Car chacun pense en être bien pourvu\.Chacun pense en effet en avoir assez\./);
+  assert.equal((vis.xml.match(/<w:tr>/g) || []).length, 4); // titre de la section, en-tête des colonnes, 2 lignes
+  assert.match(texteXml(vis.xml), /^Première partieTexte d'origineVersion d'aujourd'hui.*Car chacun pense en être bien pourvu\.Chacun pense en effet en avoir assez\./);
   assert.doesNotMatch(texteXml(vis.xml), /^Discours/); // sans pageTitre : rien
+});
+
+test('export : note de fin au choix (data-genre="fin"), sinon bas de page', async () => {
+  const paquet = await lirePaquet(new Blob([modeleDocx()]));
+  const chap = { titre: 'Un', titreOrigine: 'Un', type: 'chapitre', origine: '',
+    travail: '<p>A<sup data-note="1" data-genre="fin">1</sup> B<sup data-note="2">2</sup></p><ol class="notes-chapitre"><li data-note="1" data-genre="fin">Fin.</li><li data-note="2">Bas.</li></ol>' };
+  const s = await lirePaquet(new Blob([(await exporterLivre({ doc, paquet, niveau: 1, chapitres: [chap] })).octets]));
+  const d = new TextDecoder();
+  assert.match(texteXml(d.decode(s.get('word/endnotes.xml'))), /Fin\./);
+  assert.doesNotMatch(texteXml(d.decode(s.get('word/endnotes.xml'))), /Bas\./);
+  assert.match(texteXml(d.decode(s.get('word/footnotes.xml'))), /Bas\./);
+});
+
+test('place des notes : bas de page par défaut, posée sur la note et ses appels', () => {
+  const z = doc.createElement('div');
+  z.innerHTML = '<p>A<sup data-note="1">1</sup> et encore<sup data-note="1">1</sup></p><ol class="notes-chapitre"><li data-note="1">N.</li></ol>';
+  const li = z.querySelector('li');
+  assert.equal(placeNote(li), 'bas');
+  poserPlaceNote(z, li, 'fin');
+  assert.equal(placeNote(li), 'fin');
+  assert.deepEqual([...z.querySelectorAll('sup')].map((x) => x.getAttribute('data-genre')), ['fin', 'fin']);
+  assert.equal(genreAppel(z.querySelector('sup'), li), 'fin');
+  assert.equal(genreAppel(doc.createElement('sup'), null), 'bas');
+});
+
+test('reprendre une Origine : paragraphes choisis, notes et pages suivent ; retirés de la source ou non', () => {
+  const src = { origine: '<p>Intro<sup data-note="1">1</sup></p><p>Si ce discours<sup data-note="2">2</sup></p><ol class="notes-chapitre"><li data-note="1">n1</li><li data-note="2">n2</li></ol>', sources: ['p.1', 'p.14'] };
+  const r = reprendreOrigine(doc, src, [1]);
+  assert.match(r.pris.origine, /^<p>Si ce discours.*<li data-note="2">n2<\/li><\/ol>$/);
+  assert.doesNotMatch(r.pris.origine, /n1/);
+  assert.deepEqual(r.pris.sources, ['p.14']);
+  assert.match(r.reste.origine, /^<p>Intro.*n1<\/li><\/ol>$/);
+  assert.deepEqual(r.reste.sources, ['p.1']);
+  assert.equal(reprendreOrigine(doc, src, [1], false).reste, null);
+  assert.equal(reprendreOrigine(doc, src, []), null);
+  assert.deepEqual(reprendreOrigine(doc, { origine: '<p>a</p>' }, [0]).pris.sources, []);
 });

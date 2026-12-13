@@ -76,6 +76,7 @@ service cloud.firestore {
     // chapitres/{cid} { uid, ordre, titre, titreOrigine, type, partie, origine, travail, statut, mots, contexte, modifieLe } :
     //   « origine » (texte importé) et « titreOrigine » ne changent jamais après la création, sauf quand une section est
     //   coupée en deux (13 déc. 2026) : l'Origine peut alors seulement raccourcir (l'autre moitié part dans la nouvelle section).
+    //   Une section sans Origine (créée dans l'atelier) peut en recevoir une, reprise de l'Origine d'une autre section (13 déc. 2026).
     // Texte d'un autre auteur (13 déc. 2026) : sousTitre (facultatif), oeuvre { auteur, edition, domainePublic } (facultative).
     // chapitres/{cid}/versions/{vid} { travail, mots, quand } : historique, ni modifiable ni lisible par un autre.
     // chapitres/{cid}/remarques/{rid} (maquette docs/maquettes/livres-remarques.html, 12 déc. 2026) : remarques ancrées,
@@ -144,7 +145,8 @@ service cloud.firestore {
         allow read, delete: if monLivre(id);
         allow create: if monLivre(id) && cid.matches('^c[0-9]{3}$') && chapitreValide(request.resource.data);
         allow update: if monLivre(id) && chapitreValide(request.resource.data)
-          && (request.resource.data.origine == resource.data.origine || request.resource.data.origine.size() < resource.data.origine.size())
+          && (request.resource.data.origine == resource.data.origine || request.resource.data.origine.size() < resource.data.origine.size()
+              || resource.data.origine == '')
           && request.resource.data.titreOrigine == resource.data.titreOrigine;
         match /versions/{vid} {
           allow read, delete: if monLivre(id);
@@ -156,7 +158,9 @@ service cloud.firestore {
         }
         match /remarques/{rid} {
           allow read, delete: if monLivre(id);
-          allow create: if monLivre(id) && remarqueValide(request.resource.data) && request.resource.data.creeLe == request.time;
+          // creeLe antérieur : remarque déplacée avec son passage quand une section est coupée (même écriture groupée).
+          allow create: if monLivre(id) && remarqueValide(request.resource.data)
+            && (request.resource.data.creeLe == request.time || (request.resource.data.creeLe is timestamp && request.resource.data.creeLe < request.time));
           allow update: if monLivre(id) && remarqueValide(request.resource.data)
             && request.resource.data.numero == resource.data.numero && request.resource.data.creeLe == resource.data.creeLe;
         }

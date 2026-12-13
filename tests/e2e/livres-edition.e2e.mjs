@@ -2,7 +2,9 @@
 // titre, note sur l'édition, avertissement ; import des PDF scannés, point 6). Import d'un PDF « Texte d'un autre auteur »,
 // Titre et auteur, ✂ Couper (nouvelle section avant : Avertissement), + Section « Note sur cette édition », 📝 Notes
 // (N.d.É.), onglet Vis-à-vis, Dossier pour IA (consignes de modernisation, texte d'origine), export vis-à-vis et page de
-// titre, 🗑 Retirer une section créée dans l'atelier.
+// titre, 🗑 Retirer une section créée dans l'atelier. Correctifs après l'essai de claude.ai (13 déc. 2026, 15 h) : coupe
+// avec remarques en une seule écriture (début et suite), notes en bas de page (choix par note), titre de section dans
+// le tableau vis-à-vis, 🔗 Reprendre une Origine (texte resté à la fin d'une autre section).
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pdfSynthese } from '../livre-pdf-synthese.mjs';
@@ -12,13 +14,15 @@ export const options = { largeur: 1280, hauteur: 900 };
 
 const L = (y, t, x = 72) => [10, x, y, t];
 const PAGES = [
-  [L(700, 'INTRODUCTION.', 150), L(670, 'Le mouvement de l’esprit moderne commence ici avec la méthode', 90), L(658, 'qui guide la raison vers le vrai.')],
+  [L(700, 'INTRODUCTION.', 150), L(670, 'Le mouvement de l’esprit moderne commence ici avec la méthode', 90), L(658, 'qui guide la raison vers le vrai et le certain.'), L(646, 'Telle est la leçon de ce petit livre.'),
+    L(628, 'Avertissement ancien : ce paragraphe appartient à une autre section', 90), L(616, 'et doit en être retiré par le membre.'), L(604, 'Il reste ici par erreur.')],
   [L(700, 'PREMIÈRE PARTIE.', 150),
     L(670, 'Si ce discours semble trop long pour être tout lu en une fois, on le', 90), L(658, 'pourra distinguer en six parties, et l’on y trouvera en la première'), L(646, 'diverses considérations touchant les sciences.'),
     L(628, 'Le bon sens est la chose du monde la mieux partagée ; car chacun', 90), L(616, 'pense en être si bien pourvu, que ceux même qui sont les plus difficiles'), L(604, 'à contenter en toute autre chose n’ont point coutume d’en désirer *.'),
     L(586, 'Et il n’est pas vraisemblable que tous se trompent en cela ; mais', 90), L(574, 'plutôt cela témoigne que la puissance de bien juger et distinguer le'), L(562, 'vrai d’avec le faux est naturellement égale en tous les hommes.'),
     L(80, '* Partagée : répartie entre tous.')],
-  [L(700, 'DEUXIÈME PARTIE.', 150), L(670, 'J’étais alors en Allemagne, où l’occasion des guerres qui n’y sont', 90), L(658, 'pas encore finies m’avait appelé.')],
+  [L(700, 'DEUXIÈME PARTIE.', 150), L(670, 'J’étais alors en Allemagne, où l’occasion des guerres qui n’y sont', 90), L(658, 'pas encore finies m’avait appelé ; et comme je'), L(646, 'retournais du couronnement de l’empereur vers l’armée.'),
+    L(628, 'Là, ne trouvant aucune conversation qui me divertît, et n’ayant', 90), L(616, 'd’ailleurs, par bonheur, aucuns soins ni passions qui me troublassent,'), L(604, 'je demeurais tout le jour enfermé seul dans un poêle.')],
 ];
 
 export default async function (n) {
@@ -78,6 +82,13 @@ export default async function (n) {
   await aller(`#/biblio/livre/${Lv}/${premiere.id}`);
   await attendre("document.querySelector('[data-chap=couper]')", 15000);
   verifier('section importée : pas de bouton Retirer', !(await evaluer("return !!document.querySelector('[data-chap=retirer]');")));
+  // Remarques posées avant la coupe : l'une sur l'avertissement (part avec la nouvelle section), l'autre sur la suite.
+  const poserRemarque = (cid, citation, numero) => evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
+    const l = F.writeBatch(db); l.set(F.doc(F.collection(db, 'livresTravail/${Lv}/chapitres/${cid}/remarques')), { uid: '${uidM}', numero: ${numero}, ancre: { citation: '${citation}', avant: '', apres: '', bloc: 0 },
+      texte: 'Remarque ${numero}', par: 'membre', nom: 'Essai', statut: 'ouverte', reponses: [], creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(), resoluLe: null });
+    await l.commit(); return 1;`);
+  await poserRemarque(premiere.id, 'Si ce discours semble trop long', 1);
+  await poserRemarque(premiere.id, 'Le bon sens est la chose', 2);
   await evaluer("document.querySelector('[data-chap=couper]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] .form-couper')", 10000);
   await evaluer(`const f = document.querySelector('#fenetre .form-couper'); const r = f.querySelector('[value=debut]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
@@ -87,8 +98,29 @@ export default async function (n) {
   const av = cs.find((c) => c.titre === 'Avertissement'); const p1 = cs.find((c) => c.id === premiere.id);
   verifier('coupe : Avertissement (liminaire) placé juste avant la Première partie', av && av.type === 'liminaire' && av.ordre === p1.ordre - 1 && cs.map((c) => c.ordre).join() === cs.map((_, k) => k).join(), JSON.stringify(cs.map((c) => [c.titre, c.ordre])));
   verifier('coupe : Origine coupée au même paragraphe (Avertissement / suite)', /Si ce discours/.test(av.origine) && !/bon sens/.test(av.origine) && /bon sens/.test(p1.origine) && !/Si ce discours/.test(p1.origine) && /notes-chapitre/.test(p1.origine), JSON.stringify([av.origine.slice(0, 80), p1.origine.slice(0, 80)]));
+  const remarquesDe = (cid) => evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
+    return (await F.getDocs(F.collection(db, 'livresTravail/${Lv}/chapitres/${cid}/remarques'))).docs.map((d) => d.data().numero + ':' + d.data().ancre.citation.slice(0, 12)).sort();`);
+  const [rAv, rP1] = [await remarquesDe(av.id), await remarquesDe(p1.id)];
+  verifier('coupe (début) : la remarque de l\'avertissement part avec lui (même écriture), l\'autre reste', rAv.join() === '1:Si ce discou' && rP1.join() === '2:Le bon sens ', JSON.stringify([rAv, rP1]));
+  const chAv = await lireDoc(`livresTravail/${Lv}/chapitres/${av.id}`);
+  verifier('coupe (début) : compteurs de remarques des deux sections à jour', chAv.remarquesN === 1 && chAv.remarquesOuvertes === 1 && (await lireDoc(`livresTravail/${Lv}/chapitres/${p1.id}`)).remarquesOuvertes === 1, JSON.stringify([chAv.remarquesN, chAv.remarquesOuvertes]));
   verifier('sommaire : Avertissement avant la Première partie', await evaluer(`const t = [...document.querySelectorAll('.sommaire-livre a')].map((a) => a.textContent); return t.findIndex((x) => x.includes('Avertissement')) === t.findIndex((x) => /PREMI/i.test(x)) - 1;`));
   await capture('coupe');
+
+  marque('étape 3b');
+  // 3b. ✂ Couper « Deuxième partie » : la nouvelle section prend la suite, avec la remarque de son paragraphe.
+  const deuxieme = cs.find((c) => /DEUXI/i.test(c.titre));
+  await poserRemarque(deuxieme.id, 'Là, ne trouvant aucune', 4);
+  await aller(`#/biblio/livre/${Lv}/${deuxieme.id}`);
+  await attendre("document.querySelector('[data-chap=couper]')", 15000);
+  await evaluer("document.querySelector('[data-chap=couper]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] .form-couper')", 10000);
+  await evaluer(`const f = document.querySelector('#fenetre .form-couper'); f.titre.value = 'Le poêle'; f.querySelector('.liste-coupe [data-k="1"]').click(); return 1;`);
+  await attendre("document.querySelector('.chap-titre')?.value === 'Le poêle'", 20000);
+  cs = await chapitres(Lv);
+  const poele = cs.find((c) => c.titre === 'Le poêle'); const d2 = cs.find((c) => c.id === deuxieme.id);
+  verifier('coupe (suite) : nouvelle section après, Origine coupée, remarque déplacée', poele.ordre === d2.ordre + 1 && /poêle/.test(poele.origine) && !/poêle/.test(d2.origine)
+    && (await remarquesDe(poele.id)).join() === '4:Là, ne trouv' && !(await remarquesDe(d2.id)).length, JSON.stringify(cs.map((c) => [c.titre, c.ordre])));
 
   marque('étape 4');
   // 4. + Section « Note sur cette édition » en tête (modèle) ; pas d'Origine ; Retirer possible.
@@ -110,6 +142,7 @@ export default async function (n) {
   await attendre("document.querySelector('.zone-ed[contenteditable] ol.notes-chapitre li[data-source=edition]')", 8000);
   const mention = await evaluer("return getComputedStyle(document.querySelector('.zone-ed[contenteditable] ol.notes-chapitre li[data-source=edition]'), '::after').content;");
   verifier('Notes : data-source="edition", « (N.d.É.) » affiché après la note', /N\.d\.É\./.test(mention), mention);
+  verifier('Notes : bas de page par défaut, posé sur la note et sur son appel', await evaluer("const z = document.querySelector('.zone-ed[contenteditable]'); return z.querySelector('ol.notes-chapitre li').getAttribute('data-genre') === 'bas' && z.querySelector('sup[data-note]').getAttribute('data-genre') === 'bas';"));
   await evaluer("document.querySelector('[data-chap=enregistrer]').click(); return 1;");
   await attendre("/Enregistré/.test(document.querySelector('[data-etat]').textContent) && !/Modifié/.test(document.querySelector('[data-etat]').textContent)", 15000);
 
@@ -142,15 +175,18 @@ export default async function (n) {
   await attendre("window.__nom && window.__exports.some((b) => b.type.includes('wordprocessingml'))", 20000);
   const relire = () => evaluer(`const b = window.__exports.filter((x) => x.type.includes('wordprocessingml')).at(-1);
     const { lirePaquet, texteXml } = await import('./js/livres-docx.js'); const p = await lirePaquet(b); const d = new TextDecoder();
-    const x = d.decode(p.get('word/document.xml')); return { nom: window.__nom, texte: texteXml(x), tables: (x.match(/<w:tbl>/g) || []).length, notes: texteXml(d.decode(p.get('word/endnotes.xml') || new Uint8Array())) };`);
+    const x = d.decode(p.get('word/document.xml')); return { nom: window.__nom, texte: texteXml(x), tables: (x.match(/<w:tbl>/g) || []).length, titresTables: x.split('<w:gridSpan w:val="2"/></w:tcPr><w:p><w:pPr><w:pStyle').length - 1,
+      notes: texteXml(d.decode(p.get('word/endnotes.xml') || new Uint8Array())), bas: texteXml(d.decode(p.get('word/footnotes.xml') || new Uint8Array())),
+      rels: d.decode(p.get('word/_rels/document.xml.rels')), appelsBas: (x.match(/<w:footnoteReference /g) || []).length };`);
   const ev = await relire();
   verifier('export vis-à-vis : « … (vis-à-vis).docx », page de titre, un tableau par section exportée', ev.nom === 'Discours de la méthode (vis-à-vis).docx' && /^Discours de la méthodepour bien conduire sa raisonRené Descartes/.test(ev.texte) && ev.tables >= 4 && /Texte d'origineVersion d'aujourd'hui/.test(ev.texte), JSON.stringify({ nom: ev.nom, tables: ev.tables, debut: ev.texte.slice(0, 120) }));
+  verifier('export vis-à-vis : chaque tableau ouvert par le titre de sa section (Note sur cette édition comprise)', ev.titresTables === ev.tables && /Note sur cette éditionTexte d'origineVersion d'aujourd'hui/.test(ev.texte), JSON.stringify({ tables: ev.tables, titres: ev.titresTables }));
   await evaluer("window.__nom = ''; document.querySelector('[data-livre=exporter]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] .form-export')", 8000);
   await evaluer("document.querySelector('#fenetre .form-export').requestSubmit(); return 1;");
   await attendre("window.__nom === 'Discours de la méthode.docx'", 20000);
   const ep = await relire();
-  verifier('export propre : pas de tableau, la note de cette édition en note de fin avec « (N.d.É.) »', ep.tables === 0 && /\(N\.d\.É\.\)/.test(ep.notes) && /Note sur cette édition/.test(ep.texte), JSON.stringify({ tables: ep.tables, notes: ep.notes.slice(0, 120) }));
+  verifier('export propre : pas de tableau, la note de cette édition en bas de page avec « (N.d.É.) » (partie footnotes créée)', ep.tables === 0 && ep.appelsBas === 1 && /\(N\.d\.É\.\)/.test(ep.bas) && /footnotes\.xml/.test(ep.rels) && !/N\.d\.É/.test(ep.notes) && /Note sur cette édition/.test(ep.texte), JSON.stringify({ tables: ep.tables, bas: ep.bas.slice(0, 120), notes: ep.notes.slice(0, 80) }));
 
   marque('étape 9');
   // 9. 🗑 Retirer la section créée dans l'atelier.
@@ -163,6 +199,26 @@ export default async function (n) {
   const apres = await chapitres(Lv);
   const livreFin = await lireDoc(`livresTravail/${Lv}`);
   verifier('Retirer : section effacée, ordres recousus, nombre de sections à jour', !apres.some((c) => c.id === cs[0].id) && apres.map((c) => c.ordre).join() === apres.map((_, k) => k).join() && livreFin.nbChapitres === apres.length, JSON.stringify(apres.map((c) => [c.titre, c.ordre])));
+
+  marque('étape 10');
+  // 10. 🔗 Reprendre une Origine : une section créée dans l'atelier reçoit le paragraphe resté à la fin de l'Introduction.
+  const intro = apres.find((c) => /INTRODUCTION/i.test(c.titre));
+  await evaluer("document.querySelector('[data-livre=section]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] .form-section')", 8000);
+  await evaluer("const f = document.querySelector('#fenetre .form-section'); f.titre.value = 'Avertissement ancien'; f.modele.checked = false; f.place.value = '1'; f.requestSubmit(); return 1;");
+  await attendre("document.querySelector('.chap-titre')?.value === 'Avertissement ancien'", 20000);
+  const idAa = await evaluer("return location.hash.split('/')[4];");
+  await evaluer("document.querySelector('[data-onglet=origine]').click(); return 1;");
+  await attendre("document.querySelector('[data-pan=origine]:not([hidden]) [data-chap=relier]')", 8000);
+  await evaluer("document.querySelector('[data-chap=relier]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] .form-relier .liste-relier input')", 8000);
+  const proposee = await evaluer("const f = document.querySelector('#fenetre .form-relier'); return f.source.selectedOptions[0].textContent;");
+  verifier('Reprendre une Origine : la section avec Origine qui précède est proposée (Introduction)', /INTRODUCTION/i.test(proposee), proposee);
+  await evaluer(`const f = document.querySelector('#fenetre .form-relier'); const c = [...f.querySelectorAll('.liste-relier label')].find((l) => /Avertissement ancien/.test(l.textContent)).querySelector('input');
+    c.checked = true; f.requestSubmit(); return 1;`);
+  await attendre("!document.querySelector('#fenetre[open]') && document.querySelector('.origine-chap') && /Avertissement ancien/.test(document.querySelector('.origine-chap').textContent)", 20000);
+  const [aa, intro2] = [await lireDoc(`livresTravail/${Lv}/chapitres/${idAa}`), await lireDoc(`livresTravail/${Lv}/chapitres/${intro.id}`)];
+  verifier('Reprendre une Origine : paragraphe passé de l\'Introduction à la nouvelle section (une écriture)', /Avertissement ancien/.test(aa.origine) && !/Avertissement ancien/.test(intro2.origine) && /mouvement de l/.test(intro2.origine), JSON.stringify([aa.origine.slice(0, 80), intro2.origine.slice(-80)]));
 
   // Ménage : le livre est supprimé.
   await attendre("document.querySelector('[data-livre=supprimer]')", 15000);

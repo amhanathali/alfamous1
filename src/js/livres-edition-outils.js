@@ -33,6 +33,19 @@ export const ORIGINES_NOTE = {
 };
 export const origineNote = (li) => (ORIGINES_NOTE[li?.getAttribute?.('data-source')] ? li.getAttribute('data-source') : 'auteur');
 
+// Place d'une note dans le livre exporté (data-genre, sur la note et sur ses appels) : bas de page par défaut, ou fin
+// du livre. Un livre importé de Word garde le genre de chaque note d'origine ; un livre importé d'un PDF n'en a pas.
+export const PLACES_NOTE = { bas: 'Bas de page', fin: 'Fin du livre' };
+export const placeNote = (li) => (li?.getAttribute?.('data-genre') === 'fin' ? 'fin' : 'bas');
+export function poserPlaceNote(racine, li, genre) {
+  const g = genre === 'fin' ? 'fin' : 'bas';
+  li.setAttribute('data-genre', g);
+  const n = li.getAttribute('data-note');
+  racine.querySelectorAll('sup[data-note]').forEach((s) => { if (s.getAttribute('data-note') === n) s.setAttribute('data-genre', g); });
+}
+// Genre d'un appel de note à l'export : celui de l'appel, sinon de la note, sinon bas de page.
+export const genreAppel = (sup, li) => (sup?.getAttribute('data-genre') || li?.getAttribute?.('data-genre')) === 'fin' ? 'fin' : 'bas';
+
 // ---------- Blocs ----------
 const blocs = (doc, html) => {
   const z = doc.createElement('div');
@@ -80,6 +93,21 @@ export function couperChapitre(doc, c, k, nouvelleAvant = false) {
     garde.origine = c.origine; garde.sources = sources; neuve.origine = ''; neuve.sources = [];
   }
   return { premier, second, origineCoupee: ko >= 1 };
+}
+
+// ---------- Relier une Origine ----------
+// Section sans Origine (créée dans l'atelier) : elle reprend des paragraphes de l'Origine d'une autre section, avec
+// leurs notes et leurs pages source. indices : blocs de l'Origine source, dans l'ordre. retirer : ôtés de la source.
+// Retourne { pris: { origine, sources }, reste: { origine, sources } | null } ou null si rien n'est choisi.
+export function reprendreOrigine(doc, source, indices, retirer = true) {
+  const o = blocs(doc, source.origine);
+  const k = [...new Set(indices)].filter((x) => x >= 0 && x < o.blocs.length).sort((a, b) => a - b);
+  if (!k.length) return null;
+  const sources = Array.isArray(source.sources) ? source.sources : [];
+  const pris = { origine: avecNotes(k.map((x) => o.blocs[x]), o.notes), sources: sources.length ? k.map((x) => sources[x] ?? '') : [] };
+  if (!retirer) return { pris, reste: null };
+  const garde = o.blocs.map((_, x) => x).filter((x) => !k.includes(x));
+  return { pris, reste: { origine: avecNotes(garde.map((x) => o.blocs[x]), o.notes), sources: sources.length ? garde.map((x) => sources[x] ?? '') : [] } };
 }
 
 // Ordre des sections après l'insertion d'une nouvelle à la position p (0 = en tête) : Map id → nouvel ordre.

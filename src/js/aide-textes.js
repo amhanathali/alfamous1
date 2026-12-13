@@ -333,9 +333,14 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>+ Section</b>, <b>✂ Couper</b>, <b>🗑 Retirer</b> : ajoute une section où tu veux (pour un texte d'un autre auteur,
           le modèle « Note sur cette édition » est proposé) ; coupe une section en deux au paragraphe choisi, la nouvelle prenant
           le début (placée avant, ex. un Avertissement) ou la suite. L'Origine est coupée au même endroit quand le paragraphe y
-          est retrouvé ; les remarques suivent leur passage. Seule une section créée dans l'atelier (sans Origine) se retire.</li>
+          est retrouvé ; les remarques suivent leur passage (tout se fait d'un coup : refusée, la coupe ne change rien). Seule une
+          section créée dans l'atelier (sans Origine) se retire. Son onglet Origine propose <b>🔗 Reprendre une Origine</b> :
+          coche les paragraphes du texte ancien restés dans une autre section (ex. à la fin de l'Introduction), ils passent dans
+          celle-ci.</li>
+        <li><b>📝 Notes</b> : pour chaque note, sa place dans le livre exporté, <b>bas de page</b> (par défaut) ou <b>fin du
+          livre</b> ; « Toutes » règle tout le chapitre d'un clic.</li>
         <li><b>Texte d'un autre auteur</b> : l'Origine reste le texte ancien, le Travail devient la version d'aujourd'hui.
-          L'onglet <b>Vis-à-vis</b> les met côte à côte, paragraphe par paragraphe ; <b>📝 Notes</b> dit de qui est chaque note
+          L'onglet <b>Vis-à-vis</b> les met côte à côte, paragraphe par paragraphe ; <b>📝 Notes</b> dit aussi de qui est chaque note
           (auteur du texte, édition source, cette édition : « (N.d.É.) » à l'écran et dans Word) ; le Dossier pour IA demande
           une version moderne sans changer le sens et joint le texte d'origine ; l'export propose aussi le <b>vis-à-vis</b>
           (tableau de deux colonnes).</li>
