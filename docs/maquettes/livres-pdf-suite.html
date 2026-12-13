@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Livres : mots douteux, page source, texte d'un autre auteur</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/livres-pdf-suite.html). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+/* ---- Cadre de la maquette ---- */
+.maq-bandeau { max-width: 1180px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); box-sizing: border-box; }
+.maq-vues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.maq-vues button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--texte); }
+.maq-vues button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vue[hidden] { display: none; }
+.maq-page { max-width: 1180px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
+.maq-tel { max-width: 390px; margin: 16px auto; border: 1px solid var(--bordure); border-radius: 18px; overflow: hidden; background: var(--fond); padding: 12px; box-sizing: border-box; }
+.maq-notes { max-width: 980px; margin: 24px auto; font-size: 15px; padding: 0 16px; }
+.maq-notes li { margin: 4px 0; }
+.maq-q { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+.maq-q b:first-child { display: block; margin-bottom: 4px; }
+.maq-legende { font-size: 13px; color: var(--discret); margin: 6px 0 14px; }
+.maq-fen { max-width: 620px; margin: 16px auto; border: 1px solid var(--bordure); border-radius: 14px; background: var(--surface); padding: 18px 20px; box-shadow: var(--ombre); position: relative; }
+.maq-fen h2 { margin-top: 0; }
+.maq-fen .fermer { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 22px; color: var(--discret); cursor: pointer; }
+.maq-fen label.l { display: block; margin: 8px 0; font-size: 14px; }
+.maq-fen input[type=text], .maq-fen select { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); }
+.bas { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.neuf { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.cadre-neuf { border: 1px dashed var(--accent); border-radius: 10px; padding: 8px 12px; margin: 10px 0; }
+
+/* ---- Chapitre ---- */
+.chap-tete-m { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.chap-tete-m h2 { margin: 0; font-size: 20px; }
+.onglets-m { display: flex; gap: 4px; border-bottom: 1px solid var(--bordure); margin: 10px 0; }
+.onglets-m button { border: 1px solid transparent; border-bottom: 0; background: none; padding: 6px 12px; border-radius: 8px 8px 0 0; cursor: pointer; color: var(--discret); font: inherit; }
+.onglets-m button.actif { border-color: var(--bordure); background: var(--surface); color: var(--texte); font-weight: 600; margin-bottom: -1px; }
+.deux-m { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.zone-m { border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); padding: 12px 16px; line-height: 1.75; }
+.zone-m p { margin: 0 0 10px; position: relative; }
+/* Numéro de la page source, dans la marge du paragraphe */
+.pg { display: inline-block; font-size: 11px; color: var(--discret); border: 1px solid var(--bordure); border-radius: 999px; padding: 0 6px; margin-right: 6px; cursor: pointer; background: var(--fond); vertical-align: 1px; }
+.pg:hover { color: var(--accent); border-color: var(--accent); }
+/* Mot douteux : souligné en pointillé orange, jamais exporté */
+.douteux { text-decoration: underline wavy #d9822b; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
+.douteux.actif { background: rgba(217, 130, 43, .18); border-radius: 3px; }
+.colonne-m { border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); font-size: 14px; }
+.colonne-m .tete { overflow-x: auto; display: flex; gap: 2px; border-bottom: 1px solid var(--bordure); padding: 6px 8px 0; }
+.colonne-m .tete button { white-space: nowrap; border: 0; background: none; padding: 4px 8px; cursor: pointer; color: var(--discret); font: inherit; border-bottom: 2px solid transparent; }
+.colonne-m .tete button.actif { color: var(--texte); font-weight: 600; border-bottom-color: var(--accent); }
+.colonne-m .corps { padding: 8px 10px; }
+.dt-l { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 6px 4px; border-bottom: 1px solid var(--bordure); align-items: center; }
+.dt-l .mot { font-weight: 600; }
+.dt-l .pourquoi { grid-column: 1 / -1; font-size: 12px; color: var(--discret); }
+.dt-l .act { display: flex; gap: 4px; flex-wrap: wrap; grid-column: 1 / -1; }
+.dt-l .act button { font-size: 12px; padding: 2px 8px; border: 1px solid var(--bordure); border-radius: 999px; background: var(--fond); cursor: pointer; color: var(--texte); }
+.dt-l .act button.ok { border-color: var(--accent); color: var(--accent); }
+.dt-l.actif { background: var(--accent-doux); border-radius: 6px; }
+.filtre-dt { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; margin: 4px 0 8px; }
+.filtre-dt span { border: 1px solid var(--bordure); border-radius: 999px; padding: 1px 8px; }
+/* Page source (image) */
+.page-src { border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); padding: 10px; }
+.page-img { background: #f4efe2; border: 1px solid #d8cfb8; border-radius: 4px; aspect-ratio: 300 / 480; position: relative; overflow: hidden; }
+.page-img .ln { position: absolute; left: 10%; right: 10%; height: 4px; background: #b9ae94; border-radius: 2px; }
+.page-img .zone-hl { position: absolute; left: 8%; right: 8%; border: 2px solid #d9822b; background: rgba(217, 130, 43, .15); border-radius: 3px; }
+.page-img .titre-c { position: absolute; left: 30%; right: 30%; top: 4%; height: 5px; background: #9f9478; }
+.nav-pg .btn { white-space: nowrap; }
+.nav-pg { gap: 6px; display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13px; }
+/* Vis-à-vis */
+.vav { border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); }
+.vav-tete, .vav-l { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; padding: 8px 12px; }
+.vav-tete { font-weight: 600; font-size: 13px; color: var(--discret); border-bottom: 1px solid var(--bordure); }
+.vav-l { border-bottom: 1px solid var(--bordure); line-height: 1.65; }
+.vav-l .o { color: var(--discret); font-family: Georgia, serif; font-size: .95em; }
+.vav-l .n { font-size: 12px; color: var(--discret); }
+.vav-l.diff .m { background: linear-gradient(transparent 60%, rgba(246, 199, 92, .3) 60%); }
+.case-m { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 6px 0; }
+.choix-m { border: 1px solid var(--bordure); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.choix-m label { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.choix-m small { color: var(--discret); display: block; }
+.apercu-word { border: 1px solid var(--bordure); background: #fff; color: #222; border-radius: 6px; padding: 10px; font-family: Georgia, serif; font-size: 12px; }
+.apercu-word table { width: 100%; border-collapse: collapse; }
+.apercu-word td { border-top: 1px solid #ddd; padding: 4px 6px; vertical-align: top; width: 50%; }
+.apercu-word td:first-child { color: #555; }
+@media (max-width: 900px) { .deux-m { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="maq-bandeau">
+  <b>Maquette — Livres : mots douteux, page source, texte d'un autre auteur</b> (suite de « Import des PDF scannés », boîte de dépôt,
+  12 déc. 2026). Rien n'est en ligne : maquette statique avec la feuille de l'application. Exemple : le <i>Discours de la méthode</i>
+  (Google Books, édition Hachette 1856), importé en PDF.
+  <div class="maq-vues" id="vues">
+    <button data-v="1" class="actif">1. Nouveau livre</button>
+    <button data-v="2">2. Mots douteux</button>
+    <button data-v="3">3. Page source</button>
+    <button data-v="4">4. Vis-à-vis</button>
+    <button data-v="5">5. Export Word</button>
+    <button data-v="6">6. iPhone</button>
+  </div>
+</div>
+
+<!-- ===================== 1. Nouveau livre ===================== -->
+<section class="vue maq-page" data-vue="1">
+  <div class="maq-fen">
+    <button class="fermer" aria-label="Fermer">×</button>
+    <h2>Nouveau livre</h2>
+    <label class="l">Titre<input type="text" value="Discours de la méthode"></label>
+    <label class="l">Fichier Word (.docx) ou PDF<input type="text" value="DesCartes_Discours_de_la_méthode.pdf" readonly></label>
+    <label class="case-m"><input type="checkbox" checked> <span>Lié au Coran <small class="aide">(le Dossier pour IA ajoute les règles coraniques)</small></span></label>
+    <div class="cadre-neuf">
+      <label class="case-m"><input type="checkbox" checked> <span><b>Texte d'un autre auteur</b> <small class="aide">— l'Origine reste le texte ancien ; ton Travail en est la version moderne, lue en vis-à-vis</small></span></label>
+      <label class="l">Auteur du texte<input type="text" value="René Descartes"></label>
+      <label class="l">Édition source<input type="text" value="Paris, L. Hachette, 1856 (numérisation Google Books)"></label>
+      <label class="l">Domaine public <select><option>Oui</option><option>Non</option><option>À vérifier</option></select></label>
+    </div>
+    <div class="cadre-neuf">
+      <label class="case-m"><input type="checkbox" checked> <span><b>Garder le PDF</b> pour voir la page source de chaque paragraphe <small class="aide">— privé, dans ton espace ; 2,9 Mo</small></span></label>
+    </div>
+    <div class="bas"><button class="btn">Annuler</button><button class="btn principal">Analyser le fichier</button></div>
+  </div>
+  <p class="maq-legende">Deux cadres nouveaux (en pointillé). « Texte d'un autre auteur » se règle aussi plus tard dans <b>Règles du livre</b>.
+    « Garder le PDF » n'apparaît que pour un PDF (coché d'office) : sans lui, pas d'image de la page source.</p>
+</section>
+
+<!-- ===================== 2. Mots douteux ===================== -->
+<section class="vue maq-page" data-vue="2" hidden>
+  <div class="chap-tete-m"><h2>Première partie</h2><span class="aide">Discours de la méthode · René Descartes (1856) · Chapitre 2 sur 7 · ≈ 2 500 mots</span></div>
+  <div class="onglets-m"><button class="actif">Travail</button><button class="neuf">Vis-à-vis</button><button>Origine</button><button>Historique</button></div>
+  <div class="deux-m">
+    <div class="zone-m">
+      <p><span class="pg" title="Voir la page 3 du PDF">p. 3</span>Le bon sens est la chose du monde la mieux partagée ; car chacun <span class="douteux">pensé</span> en être si bien pourvu, que ceux même qui sont les plus difficiles à contenter en toute autre chose n'ont point coutume d'en désirer plus qu'ils en ont.</p>
+      <p><span class="pg">p. 4</span>Pour moi, je n'ai jamais présumé que mon esprit fût en rien plus parfait que ceux du commun ; même j'ai souvent souhaité d'avoir la pensée aussi prompte, ou l'<span class="douteux actif">imaginaiion</span> aussi nette et distincte, ou la mémoire aussi ample ou aussi présente, que quelques autres. Et je <span class="douteux">nesachepointdequalitésquecelles-ciquiservent</span> à la perfection de l'esprit…</p>
+      <p><span class="pg">p. 4</span>Mais je ne craindrai pas de dire que je pense avoir eu beaucoup d'heur de <span class="douteux">m'êlre</span> rencontré dès ma jeunesse en certains chemins…</p>
+    </div>
+    <div class="colonne-m">
+      <div class="tete"><button>💬 Remarques</button><button class="actif neuf">🔍 À vérifier <span class="compte-r">4</span></button><button>Contexte</button></div>
+      <div class="corps">
+        <div class="filtre-dt"><span>hors dictionnaire 2</span><span>mot collé 1</span><span>accent douteux 1</span></div>
+        <div class="dt-l"><span class="mot">pensé</span><span class="aide">p. 3</span><span class="pourquoi">accent douteux : « pense » est un mot, le contexte (« chacun … en être ») l'appelle</span>
+          <span class="act"><button class="ok">→ pense</button><button>Autre…</button><button>Garder</button><button>🖼 Page</button></span></div>
+        <div class="dt-l actif"><span class="mot">imaginaiion</span><span class="aide">p. 4</span><span class="pourquoi">hors dictionnaire ; proche de « imagination » (1 lettre)</span>
+          <span class="act"><button class="ok">→ imagination</button><button>Autre…</button><button>Garder</button><button>🖼 Page</button></span></div>
+        <div class="dt-l"><span class="mot">nesachepointdequalités…</span><span class="aide">p. 4</span><span class="pourquoi">mot collé (41 lettres) : « ne sache point de qualités que celles-ci qui servent »</span>
+          <span class="act"><button class="ok">→ séparer</button><button>Autre…</button><button>Garder</button><button>🖼 Page</button></span></div>
+        <div class="dt-l"><span class="mot">m'êlre</span><span class="aide">p. 4</span><span class="pourquoi">hors dictionnaire ; « l » pour « t » (confusion fréquente de l'OCR)</span>
+          <span class="act"><button class="ok">→ m'être</button><button>Autre…</button><button>Garder</button><button>🖼 Page</button></span></div>
+        <p class="aide" style="margin:8px 0 0">« Garder » retire le mot de la liste (pour ce livre). « Tout corriger » propose les 4 en une fois, avec aperçu ; ↶ annule.</p>
+      </div>
+    </div>
+  </div>
+  <p class="maq-legende">Les mots douteux sont <b>soulignés en vague orange</b> par-dessus le texte (comme les remarques : rien n'est écrit dans
+    le chapitre, rien n'est exporté). Nouvel onglet <b>🔍 À vérifier</b> dans la colonne, avec compteur ; compteur aussi dans le sommaire.
+    Trois causes : <b>hors dictionnaire</b> (dictionnaire français + mots du livre), <b>mot collé</b> (plus de 20 lettres), <b>lettres suspectes</b>
+    (ii, rn/m, l/t, chiffres dans un mot, accent inattendu). <b>Rien n'est corrigé sans ton clic</b>. La pastille <b>p. 3</b> ouvre la page source.</p>
+</section>
+
+<!-- ===================== 3. Page source ===================== -->
+<section class="vue maq-page" data-vue="3" hidden>
+  <div class="chap-tete-m"><h2>Première partie</h2><span class="aide">Discours de la méthode · Chapitre 2 sur 7</span></div>
+  <div class="onglets-m"><button class="actif">Travail</button><button>Vis-à-vis</button><button>Origine</button><button>Historique</button></div>
+  <div class="deux-m">
+    <div class="zone-m">
+      <p><span class="pg">p. 3</span>Le bon sens est la chose du monde la mieux partagée…</p>
+      <p style="background:var(--accent-doux);border-radius:6px"><span class="pg" style="border-color:var(--accent);color:var(--accent)">p. 4</span>Pour moi, je n'ai jamais présumé que mon esprit fût en rien plus parfait que ceux du commun ; même j'ai souvent souhaité d'avoir la pensée aussi prompte, ou l'<span class="douteux actif">imaginaiion</span> aussi nette et distincte…</p>
+      <p><span class="pg">p. 4</span>Mais je ne craindrai pas de dire…</p>
+    </div>
+    <div class="colonne-m">
+      <div class="tete"><button>💬 Remarques</button><button>🔍 À vérifier <span class="compte-r">4</span></button><button class="actif neuf">🖼 Page 4</button><button>Contexte</button></div>
+      <div class="corps">
+        <div class="page-src">
+          <div class="page-img" aria-label="Image de la page 4 du PDF (rendue à la demande)">
+            <div class="titre-c"></div>
+            <div class="ln" style="top:10%"></div><div class="ln" style="top:13%"></div><div class="ln" style="top:16%"></div>
+            <div class="zone-hl" style="top:19%;height:20%"></div>
+            <div class="ln" style="top:21%"></div><div class="ln" style="top:24%"></div><div class="ln" style="top:27%"></div><div class="ln" style="top:30%"></div><div class="ln" style="top:33%"></div><div class="ln" style="top:36%;right:40%"></div>
+            <div class="ln" style="top:42%"></div><div class="ln" style="top:45%"></div><div class="ln" style="top:48%"></div><div class="ln" style="top:51%"></div><div class="ln" style="top:54%"></div><div class="ln" style="top:57%"></div><div class="ln" style="top:60%"></div><div class="ln" style="top:63%"></div><div class="ln" style="top:66%"></div><div class="ln" style="top:69%"></div><div class="ln" style="top:72%"></div><div class="ln" style="top:75%"></div><div class="ln" style="top:78%"></div><div class="ln" style="top:81%"></div><div class="ln" style="top:84%;right:55%"></div>
+          </div>
+          <div class="nav-pg"><button class="btn">← p. 3</button><span class="aide">page 4 du livre · 14 du PDF</span><button class="btn">p. 5 →</button></div>
+          <div class="nav-pg"><button class="btn">🔍 Agrandir</button><button class="btn">× Fermer</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="maq-legende">Clic sur <b>p. 4</b> (ou « 🖼 Page » d'un mot douteux) : la colonne montre l'<b>image de la page</b>, rendue à la demande
+    depuis le PDF gardé, avec le <b>paragraphe encadré</b> (positions retenues à l'import). « Agrandir » l'ouvre en grand (pincer pour zoomer
+    sur iPhone). Même chose dans l'onglet Origine. Sans PDF gardé : pas de pastille.</p>
+</section>
+
+<!-- ===================== 4. Vis-à-vis ===================== -->
+<section class="vue maq-page" data-vue="4" hidden>
+  <div class="chap-tete-m"><h2>Première partie</h2><span class="aide">Discours de la méthode · René Descartes (1856) · Chapitre 2 sur 7</span></div>
+  <div class="onglets-m"><button>Travail</button><button class="actif neuf">Vis-à-vis</button><button>Origine</button><button>Historique</button></div>
+  <div class="vav">
+    <div class="vav-tete"><span></span><span>Original (1856, OCR relu)</span><span>Moderne (ton travail)</span></div>
+    <div class="vav-l diff"><span class="n">p. 3</span>
+      <span class="o">Le bon sens est la chose du monde la mieux partagée ; car chacun pense en être si bien pourvu, que ceux même qui sont les plus difficiles à contenter en toute autre chose n'ont point coutume d'en désirer plus qu'ils en ont.</span>
+      <span class="m">Le bon sens est la chose du monde la mieux partagée : chacun pense en être si bien pourvu que même les plus difficiles à contenter en toute autre chose n'ont pas l'habitude d'en désirer plus qu'ils n'en ont.</span></div>
+    <div class="vav-l"><span class="n">p. 4</span>
+      <span class="o">Pour moi, je n'ai jamais présumé que mon esprit fût en rien plus parfait que ceux du commun…</span>
+      <span class="m">Pour moi, je n'ai jamais présumé que mon esprit fût en rien plus parfait que ceux du commun…</span></div>
+    <div class="vav-l diff"><span class="n">p. 4</span>
+      <span class="o">Mais je ne craindrai pas de dire que je pense avoir eu beaucoup d'heur de m'être rencontré dès ma jeunesse en certains chemins…</span>
+      <span class="m">Mais je ne crains pas de dire que j'ai eu beaucoup de chance de me trouver, dès ma jeunesse, sur certains chemins…</span></div>
+  </div>
+  <p class="maq-legende">Paragraphe par paragraphe : à gauche l'<b>original</b> (lecture seule), à droite le <b>moderne</b> (modifiable ici aussi).
+    Les paragraphes modernisés sont <b>surlignés</b>, ceux encore identiques ne le sont pas : on voit ce qui reste à faire. Les paragraphes
+    sont appariés par leur numéro d'ordre ; un paragraphe ajouté ou coupé dans le moderne s'affiche sous son voisin.</p>
+</section>
+
+<!-- ===================== 5. Export ===================== -->
+<section class="vue maq-page" data-vue="5" hidden>
+  <div class="maq-fen">
+    <button class="fermer" aria-label="Fermer">×</button>
+    <h2>Exporter le livre</h2>
+    <div class="choix-m">
+      <label><input type="radio" name="e" checked> <span><b>Livre propre</b><small>le texte moderne seul</small></span></label>
+      <label class="neuf"><input type="radio" name="e"> <span><b>Vis-à-vis</b><small>tableau à deux colonnes : original à gauche, moderne à droite, paragraphe par paragraphe</small></span></label>
+      <label><input type="radio" name="e"> <span><b>Version de relecture</b><small>remarques en commentaires Word</small></span></label>
+    </div>
+    <div class="apercu-word" aria-label="Aperçu du vis-à-vis dans Word">
+      <b>Première partie</b>
+      <table><tr><td>Le bon sens est la chose du monde la mieux partagée ; car chacun pense en être si bien pourvu…</td><td>Le bon sens est la chose du monde la mieux partagée : chacun pense en être si bien pourvu…</td></tr>
+        <tr><td>Mais je ne craindrai pas de dire que je pense avoir eu beaucoup d'heur…</td><td>Mais je ne crains pas de dire que j'ai eu beaucoup de chance…</td></tr></table>
+    </div>
+    <p class="aide">Page de titre de l'export : « René Descartes — Discours de la méthode », « Texte établi d'après : Paris, L. Hachette, 1856 ».
+      Les mots douteux ne sont jamais exportés (ce sont des marques, pas du texte).</p>
+    <div class="bas"><button class="btn">Annuler</button><button class="btn principal">Exporter (.docx)</button></div>
+  </div>
+</section>
+
+<!-- ===================== 6. iPhone ===================== -->
+<section class="vue" data-vue="6" hidden>
+  <div class="maq-tel">
+    <div class="chap-tete-m"><h2 style="font-size:17px">Première partie</h2></div>
+    <div class="onglets-m" style="font-size:14px"><button>Travail</button><button class="actif">Vis-à-vis</button><button>Origine</button></div>
+    <div class="vav">
+      <div class="vav-l" style="grid-template-columns:1fr;gap:4px">
+        <span class="n">p. 3 · original</span>
+        <span class="o">Le bon sens est la chose du monde la mieux partagée ; car chacun pense en être si bien pourvu…</span>
+        <span class="n">moderne</span>
+        <span class="m">Le bon sens est la chose du monde la mieux partagée : chacun pense en être si bien pourvu…</span></div>
+      <div class="vav-l" style="grid-template-columns:1fr;gap:4px">
+        <span class="n">p. 4 · original</span>
+        <span class="o">Pour moi, je n'ai jamais présumé que mon esprit fût en rien plus parfait…</span>
+        <span class="n">moderne</span><span class="m">(identique)</span></div>
+    </div>
+    <p class="maq-legende" style="margin-top:12px">Sur iPhone, l'original au-dessus (gris), le moderne dessous. Un mot douteux touché : petite
+      bulle en bas d'écran (→ correction, Autre…, Garder, 🖼 Page). La page source s'ouvre en plein écran, pincer pour zoomer.</p>
+  </div>
+</section>
+
+<div class="maq-notes">
+  <h2>Ce qui change</h2>
+  <ul>
+    <li><b>Mots douteux</b> : repérés à l'import et à chaque enregistrement ; marqués par-dessus le texte, jamais écrits dedans ni exportés.
+      Liste « À vérifier » par chapitre, compteur dans le sommaire. Corrections une à une ou en lot, avec aperçu ; seules les césures étaient
+      corrigées d'office (déjà en production).</li>
+    <li><b>Page source</b> : à l'import, chaque paragraphe garde sa page et sa place dans la page. Le PDF, s'il est gardé, est rendu à la demande
+      (pdf.js, déjà dans l'application) ; aucune image n'est stockée en plus.</li>
+    <li><b>Texte d'un autre auteur</b> : trois réglages du livre (auteur, édition source, domaine public) ; onglet <b>Vis-à-vis</b> ; export
+      au choix moderne seul ou vis-à-vis. Le Dossier pour IA dit à Claude qu'il modernise un texte d'un autre auteur, sans en changer le sens.</li>
+    <li>Plus tard, si tu le veux : <b>OCR</b> d'un PDF sans couche texte (tesseract.js, gratuit, dans le navigateur, ≈ 2 Mo pour le français ;
+      lent : environ 5 à 10 s par page sur ordinateur).</li>
+  </ul>
+
+  <h2>Questions</h2>
+  <div class="maq-q"><b>1. Où vont les corrections d'OCR ?</b> L'Origine est figée (copie de sécurité de l'import). Je propose, pour un texte d'un
+    autre auteur, un <b>original relu</b> distinct (colonne de gauche du vis-à-vis) : corriger « imaginaiion » le corrige dans l'original relu
+    ET dans le moderne s'il y est encore. Pour un livre à toi, la correction va simplement dans le Travail. D'accord ?</div>
+  <div class="maq-q"><b>2. Dictionnaire français</b> : liste de mots libre (dictionnaire de Grammalecte / LibreOffice, licence MPL 2.0, ≈ 1,5 Mo),
+    chargée seulement quand on ouvre « À vérifier ». D'accord ?</div>
+  <div class="maq-q"><b>3. Garder le PDF</b> dans ton espace privé (Storage, jusqu'à 60 Mo par livre, 3 livres) pour l'image des pages. D'accord,
+    coché d'office ?</div>
+  <div class="maq-q"><b>4. Export vis-à-vis</b> : tableau à deux colonnes (vue 5). Ou préfères-tu original et moderne en pages alternées
+    (gauche / droite d'un livre ouvert) ?</div>
+  <div class="maq-q"><b>5. Ordre</b> : je fais d'abord les <b>sections hors texte</b> (maquette déjà validée), puis cette suite dans l'ordre
+    mots douteux → page source → vis-à-vis ? Ou cette suite d'abord ?</div>
+</div>
+
+<script>
+document.getElementById('vues').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  document.querySelectorAll('#vues button').forEach((x) => x.classList.toggle('actif', x === b));
+  document.querySelectorAll('.vue').forEach((v) => { v.hidden = v.dataset.vue !== b.dataset.v; });
+});
+</script>
+</body>
+</html>
