@@ -37,7 +37,8 @@
   "dependencies": {
     "dompurify": "^3.5.1",
     "firebase": "^13.4.0",
-    "mammoth": "^1.13.0"
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.5.438"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.7"

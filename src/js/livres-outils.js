@@ -7,6 +7,7 @@
 export const LIMITES_LIVRES = {
   livres: 3,                       // livres de travail par membre (identifiants <uid>_1 à <uid>_3, firestore.rules)
   fichier: 10 * 1024 * 1024,       // fichier Word d'origine
+  pdf: 60 * 1024 * 1024,           // PDF importé (lu dans le navigateur, jamais envoyé)
   chapitres: 300,
   chapitre: 400000,                // caractères de HTML par version (origine, travail)
   titre: 200,

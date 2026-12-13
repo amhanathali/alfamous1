@@ -299,8 +299,10 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>`],
       ['Mes livres (livre de travail)', `<ul>
         <li>En tête de <a href="#/biblio?type=livre">Biblio › Livres</a>, <b>Mes livres</b> : tes livres en cours, privés (toi seul).
-          Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus.</li>
-        <li><b>Nouveau livre</b> : choisis ton .docx. L'application le découpe selon tes titres et le compare à ta table des matières.
+          Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus (PDF : 60 Mo).</li>
+        <li><b>Nouveau livre</b> : choisis ton .docx (ou un PDF). L'application le découpe selon tes titres et le compare à ta table des matières.
+          Un <b>PDF</b> ne garde que le texte : les titres sont reconnus à la taille des lettres, les paragraphes recousus, en-têtes et
+          numéros de page retirés ; images, notes et italique ne sont pas repris, et un PDF scanné ne se lit pas. Le .docx reste préférable.
           Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe), fusionner (⤓), couper (✂),
           déplacer (↑ ↓) ou retirer (✕) une entrée. Les notes suivent leur chapitre ; les images et les styles sont gardés.</li>
         <li>Chaque chapitre a son <b>origine</b> (le texte importé, jamais modifié), son <b>travail</b> (ce que tu révises,

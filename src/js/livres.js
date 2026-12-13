@@ -7,6 +7,7 @@
 // Données : livresTravail/{<uid>_<1..3>} + chapitres/{cNNN} (+ versions/, remarques/) ; fichiers : Storage livres/{uid}/{id}/.
 // Fonctions pures : livres-outils.js (découpage), livres-docx.js (export) ; règles : firestore.rules, storage.rules.
 import { avis } from './avis.js';
+import { ampouleTitre } from './aides-outils.js';
 import { firebase, avecDelai, stockage } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
@@ -20,6 +21,7 @@ import {
 } from './livres-outils.js';
 import { lirePaquet, exporterLivre } from './livres-docx.js';
 import { equiperRemarques } from './livres-remarques.js';
+import { lirePdf, modeleDocx } from './livres-pdf.js';
 import { blocVersetLivre, classeCitation, citationsSansArabe, doublerCitations, versetsDuChapitre } from './livres-versets.js';
 import * as D from './donnees.js';
 import { commentairesDuDocx, remarquesDepuisWord, textesDesBlocs, ouvertes as nbOuvertes } from './livres-remarques-outils.js';
@@ -78,9 +80,13 @@ function fenetreNouveau() {
   ouvrirFenetre(`<h2>Nouveau livre</h2>
     <form class="form-livre">
       <label>Titre<input name="titre" required maxlength="${LIMITES_LIVRES.titre}"></label>
-      <label>Fichier Word (.docx)<input name="fichier" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></label>
+      <label>Fichier Word (.docx) ou PDF<input name="fichier" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.pdf,application/pdf" required></label>
       <p class="aide">Le fichier reste privé (gardé dans ton espace, jamais publié). Les titres (Titre 1, Titre 2) servent au découpage ;
-        la table des matières sert à le contrôler. ${Math.round(LIMITES_LIVRES.fichier / 1048576)} Mo au plus.</p>
+        la table des matières sert à le contrôler. ${Math.round(LIMITES_LIVRES.fichier / 1048576)} Mo au plus.
+        ${ampouleTitre('PDF', `<p>Un PDF ne garde que le texte posé sur les pages : les titres sont reconnus à la <b>taille</b> des lettres,
+          les paragraphes recousus, les en-têtes, pieds de page et numéros de page retirés. Les images, les notes et l'italique ne sont pas
+          repris. Vérifie le découpage proposé. Le fichier Word du livre est préférable quand tu l'as.</p>
+          <p>Un PDF scanné (des images de pages, sans texte) ne peut pas être lu.</p>`)}</p>
       <label class="case-ligne"><input type="checkbox" name="coran" checked> <span>Lié au Coran <small>(le Dossier pour IA ajoute les règles coraniques : versets jamais retapés, lexique, aucun commentaire traditionnel)</small></span></label>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Analyser le fichier</button></div>
@@ -88,19 +94,24 @@ function fenetreNouveau() {
   const form = document.querySelector('#fenetre .form-livre');
   form.fichier.addEventListener('change', () => {
     const f = form.fichier.files[0];
-    if (f && !form.titre.value.trim()) form.titre.value = f.name.replace(/\.docx$/i, '').replace(/\s*\(\d+\)$/, '');
+    if (f && !form.titre.value.trim()) form.titre.value = f.name.replace(/\.(docx|pdf)$/i, '').replace(/\s*\(\d+\)$/, '');
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = form.querySelector('.form-msg');
     const f = form.fichier.files[0];
     if (!f) return;
-    if (!/\.docx$/i.test(f.name)) { msg.textContent = 'Seuls les fichiers Word (.docx) sont pris en charge.'; return; }
-    if (f.size > LIMITES_LIVRES.fichier) { msg.textContent = `Fichier trop lourd (${(f.size / 1048576).toFixed(1)} Mo ; ${LIMITES_LIVRES.fichier / 1048576} Mo au plus).`; return; }
+    if (!/\.(docx|pdf)$/i.test(f.name)) { msg.textContent = 'Seuls les fichiers Word (.docx) et PDF sont pris en charge.'; return; }
+    // Un PDF n'est pas envoyé (seul son texte est gardé) : il peut être plus lourd qu'un fichier Word.
+    const max = /\.pdf$/i.test(f.name) ? LIMITES_LIVRES.pdf : LIMITES_LIVRES.fichier;
+    if (f.size > max) { msg.textContent = `Fichier trop lourd (${(f.size / 1048576).toFixed(1)} Mo ; ${max / 1048576} Mo au plus).`; return; }
     const bouton = form.querySelector('.principal');
     bouton.disabled = true; msg.style.color = 'var(--discret)'; msg.textContent = 'Lecture du fichier…';
     try {
-      analyse = await analyserFichier(f, { titre: form.titre.value.trim() || f.name, lieCoran: form.coran.checked });
+      const o = { titre: form.titre.value.trim() || f.name, lieCoran: form.coran.checked };
+      analyse = /\.pdf$/i.test(f.name)
+        ? await analyserPdf(f, { ...o, avancer: (i, n) => { msg.textContent = `Lecture du PDF… page ${i} sur ${n}`; } })
+        : await analyserFichier(f, o);
       fermerFenetre();
       location.hash = '#/biblio/livre/nouveau';
     } catch (err) { console.error(err); msg.style.color = ''; msg.textContent = `Fichier illisible : ${messageErreur(err)}`; bouton.disabled = false; }
@@ -145,6 +156,21 @@ async function analyserFichier(fichier, { titre, lieCoran }) {
   return { titre, lieCoran, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images, commentaires, reprendreCommentaires: true };
 }
 
+// PDF : texte remis en titres et paragraphes (livres-pdf.js), puis même découpage que Word. Le fichier « d'origine »
+// gardé pour l'export est un modèle Word vierge (styles Titre 1 à 3, Citation) : tout le texte y est réécrit.
+async function analyserPdf(fichier, { titre, lieCoran, avancer }) {
+  const r = await lirePdf(fichier, avancer);
+  const modele = modeleDocx();
+  const paquet = await lirePaquet(new Blob([modele]));
+  const styles = stylesDuDocx(new TextDecoder().decode(paquet.get('word/styles.xml')));
+  const a = analyserHtml(document, r.html);
+  const niveau = niveauPropose(a);
+  return {
+    titre, lieCoran, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images: new Map(), commentaires: [], reprendreCommentaires: false,
+    pdf: { pages: r.pages, titres: r.titres, corps: r.corps }, source: new Blob([modele], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
+  };
+}
+
 // ---------- Validation du découpage ----------
 function vueValidation(page) {
   if (!analyse) { location.hash = '#/biblio?type=livre'; return; }
@@ -179,6 +205,7 @@ function vueValidation(page) {
       </div>`;
     }).join('');
     contenu.innerHTML = `<div class="titre"><h1>Découpage proposé — ${echapper(a.titre)}</h1></div>
+      ${a.pdf ? `<div class="controle ecart">📄 <b>Importé d'un PDF</b> (${pluriel(a.pdf.pages, 'page')}) : ${pluriel(a.pdf.titres, 'titre reconnu', 'titres reconnus')} à la taille des lettres ; paragraphes recousus, en-têtes et numéros de page retirés. Images, notes et italique non repris. Vérifie le découpage.</div>` : ''}
       ${ctl.sansTdm ? '<div class="controle ecart">⚠ Pas de table des matières dans le fichier : le découpage suit seulement les titres (Titre 1, Titre 2). Vérifie-le.</div>'
         : ctl.ok ? `<div class="controle ok">✔ <b>Conforme à la table des matières</b> : ses ${ctl.entrees} entrées ont un titre correspondant dans le texte (${n1} Titre 1, ${n2} Titre 2). La table des matières n'est pas importée comme contenu.</div>`
           : `<div class="controle ecart">⚠ <b>Écarts avec la table des matières</b>.${ctl.manquants.length ? ` Dans la table mais sans titre dans le texte : ${ctl.manquants.map((t) => `« ${echapper(t)} »`).join(', ')}.` : ''}${ctl.enTrop.length ? ` Titres absents de la table : ${ctl.enTrop.map((t) => `« ${echapper(t)} »`).join(', ')}.` : ''} Vérifie le découpage.</div>`}
@@ -257,7 +284,8 @@ async function creer(contenu, bouton) {
     if (!id) throw new Error(`${LIMITES_LIVRES.livres} livres au plus : supprime-en un d'abord.`);
     const dossier = `livres/${uid()}/${id}`;
     dire('Envoi du fichier d\'origine…');
-    await S.uploadBytes(S.ref(st, `${dossier}/source.docx`), a.fichier, { contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    // PDF : le modèle Word vierge tient lieu de fichier d'origine (l'export Word en a besoin).
+    await S.uploadBytes(S.ref(st, `${dossier}/source.docx`), a.source || a.fichier, { contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     // Images : rangées dans Storage (privées), adresses remplacées dans les chapitres.
     const adresses = new Map();
     let n = 0;
@@ -282,7 +310,7 @@ async function creer(contenu, bouton) {
     dire('Création des chapitres…');
     await avecDelai(F.setDoc(F.doc(db, `livresTravail/${id}`), {
       uid: uid(), titre: a.titre.slice(0, LIMITES_LIVRES.titre), lieCoran: a.lieCoran, regles: '', niveau: a.niveau, nbChapitres: chapitres.length,
-      source: { chemin: `${dossier}/source.docx`, nom: a.fichier.name.slice(0, 300), taille: a.fichier.size }, creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(),
+      source: { chemin: `${dossier}/source.docx`, nom: a.fichier.name.slice(0, 300), taille: (a.source || a.fichier).size }, creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(),
     }), 20000);
     // Commentaires Word repris comme remarques : rangés dans le chapitre où leur passage se trouve.
     const parChapitre = a.reprendreCommentaires && a.commentaires.length ? remarquesDepuisWord(a.commentaires, chapitres.map((c) => textesDesBlocs(document, c.travail))) : new Map();

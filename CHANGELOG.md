@@ -1,6 +1,19 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : import d'un PDF (branche `livres/import-pdf`, 12 déc. 2026)
+- Demande de l'auteur : **Nouveau livre** accepte un **PDF** en plus du .docx (60 Mo au plus : le PDF n'est pas envoyé).
+- `src/js/livres-pdf.js` : texte lu par **pdf.js** (Mozilla, Apache-2.0 ; `vendor/pdfjs`, chargé à la demande, avec son
+  worker), remis en lignes (espaces d'après les écarts, arabe de droite à gauche), en-têtes et pieds de page répétés et
+  numéros de page retirés, **titres reconnus à la taille** des lettres (la plus grande → Titre 1 ; page de titre ignorée),
+  paragraphes recousus (césure retirée ; coupure sur un blanc, un retrait ou une ligne courte finie), table des matières
+  (« titre ..... 12 ») marquée pour le contrôle. Le HTML passe ensuite par le même découpage que Word.
+- Le fichier d'origine gardé pour l'export est un **modèle Word vierge** (styles Titre 1 à 3, Citation) : l'export réécrit
+  tout le texte. Images, notes et italique d'un PDF ne sont pas repris ; un PDF scanné est refusé avec un message clair.
+- Écran de découpage : bandeau « Importé d'un PDF » ; ampoule PDF dans la fenêtre Nouveau livre ; Aide › Mes livres.
+- Tests : `tests/livres-pdf.test.mjs` (lignes, en-têtes, lecture réelle par pdf.js d'un PDF de synthèse
+  `tests/livre-pdf-synthese.mjs`, découpage, modèle Word exporté) ; e2e `livres-pdf` (import, découpage, chapitres, export).
+
 ### Ajouté — Livres : remarques créées par Claude (branche `livres/remarques-claude`, 12 déc. 2026)
 - Demande de la boîte de dépôt (12 déc.) « Remarques créées par Claude » : Claude corrige le chapitre dans l'application puis
   explique ses changements et pose ses questions en remarques ancrées, signées « Claude ».
