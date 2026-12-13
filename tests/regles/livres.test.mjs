@@ -85,6 +85,23 @@ test('chapitres : création, travail modifiable, origine figée', async () => {
   await assertSucceeds(deleteDoc(r));
 });
 
+test('hors texte et fiche de publication', async () => {
+  await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
+  const r = doc(db('membre'), 'livresTravail/membre_1/chapitres/c001');
+  await assertSucceeds(setDoc(r, chapitre('membre', { type: 'horstexte', titre: 'Mots clés' })));
+  await assertSucceeds(updateDoc(r, { type: 'chapitre', modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { type: 'couverture', modifieLe: serverTimestamp() }));
+  const l = doc(db('membre'), 'livresTravail/membre_1');
+  const fiche = { motsCles: ['Dieu', 'raison'], presentation: 'Un livre.', categories: ['Religion', '', ''], isbn: { broche: '978-2-00', relie: '', numerique: '' }, limites: { cases: 7, caracteres: 50, presentation: 4000, categories: 3 } };
+  await assertSucceeds(updateDoc(l, { fiche, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(l, { fiche: { ...fiche, prix: 10 }, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(l, { fiche: { ...fiche, presentation: 'x'.repeat(10001) }, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(l, { fiche: { ...fiche, motsCles: Array(21).fill('m') }, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(l, { fiche: { ...fiche, isbn: { broche: '9'.repeat(31) } }, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(l, { fiche: { ...fiche, isbn: { audio: '1' } }, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('autre'), 'livresTravail/membre_1'), { fiche, modifieLe: serverTimestamp() }));
+});
+
 test('historique des versions : créé et lu par l\'auteur seul, jamais modifié', async () => {
   const chemin = 'livresTravail/membre_1/chapitres/c001/versions/v1';
   await assertSucceeds(setDoc(doc(db('membre'), chemin), { travail: '<p>a</p>', mots: 1, quand: serverTimestamp() }));

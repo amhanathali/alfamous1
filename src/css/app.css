@@ -1673,6 +1673,28 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .sommaire-livre li.p { font-weight: 600; font-size: 13px; color: var(--discret); margin: 8px 4px 2px; }
 .sommaire-livre a { display: flex; justify-content: space-between; gap: 6px; padding: 3px 6px; border-radius: 6px; color: var(--texte); text-decoration: none; }
 .sommaire-livre a.actif { background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+/* Sections hors texte (maquette docs/maquettes/livres-hors-texte.html) : en place, en italique, sans numéro. */
+.sommaire-livre .n-chap { color: var(--discret); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.sommaire-livre a > span:nth-child(2) { flex: 1; }
+.sommaire-livre a.hors { font-style: italic; color: var(--discret); }
+.puce-livre.hors { background: #eef0fb; color: #3d4a8a; border-color: #c3c9ee; font-style: normal; }
+.dec-ligne.hors .dec-titre { font-style: italic; }
+.bandeau-hors { background: #eef0fb; color: #2d3870; border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 14px; }
+.fiche-livre h3 { font-size: 15px; margin: 14px 0 6px; }
+.fiche-livre h3 small, .fiche-livre .repris { color: var(--discret); font-weight: normal; font-size: 13px; }
+.fiche-livre h3 small.trop, .fiche-livre [data-lim].trop { color: #b3261e; font-weight: 600; }
+.cases-mc { display: grid; gap: 4px; }
+.case-mc { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.case-mc .num, .case-mc .cpt { color: var(--discret); font-size: 12px; font-variant-numeric: tabular-nums; }
+.case-mc .cpt.trop { color: #b3261e; font-weight: 600; }
+.case-mc input, .cats-fiche input, .isbn-fiche input, .ligne-fiche input, .fiche-livre textarea { font-size: 16px; padding: 5px 8px; border: 1px solid var(--bordure); border-radius: 6px; background: var(--fond); color: var(--texte); min-width: 0; }
+.case-mc input.trop, .fiche-livre textarea.trop { border-color: #b3261e; }
+.fiche-livre textarea { width: 100%; box-sizing: border-box; font-family: inherit; }
+.cats-fiche, .isbn-fiche, .ligne-fiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+.isbn-fiche label, .ligne-fiche label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--discret); }
+.limites-fiche { margin: 12px 0 4px; font-size: 14px; } .limites-fiche summary { cursor: pointer; }
+:root[data-theme='sombre'] .bandeau-hors, :root[data-theme='sombre'] .puce-livre.hors { background: #252b4a; color: #c9d0f5; border-color: #3d4a8a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .bandeau-hors, :root:not([data-theme='clair']) .puce-livre.hors { background: #252b4a; color: #c9d0f5; border-color: #3d4a8a; } }
 .chap-tete { display: flex; flex-direction: column; gap: 4px; }
 .chap-titre { font-size: 20px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); color: var(--texte); }
 .outils-chap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; }

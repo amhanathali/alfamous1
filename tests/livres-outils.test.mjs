@@ -11,6 +11,7 @@ import { JSDOM } from 'jsdom';
 import {
   stylesDuDocx, styleMap, analyserHtml, proposerDecoupage, niveauPropose, controleTdm, typeParDefaut, compterMots,
   fusionnerAvecSuivant, couperAvant, deplacer, texteDuChapitre, emplacementLibre,
+  estHorsTexte, numerotation, voisinsDe, motsClesDeSection, presentationDeSection, sectionsDeLaFiche, ficheInitiale, ficheEnTexte, LIMITES_FICHE,
 } from '../src/js/livres-outils.js';
 import { lirePaquet, exporterLivre, enfantsXml, texteXml, crc32 } from '../src/js/livres-docx.js';
 import { livreSynthese, TITRES_SYNTHESE } from './livre-synthese.mjs';
@@ -31,8 +32,11 @@ test('styles : titres, table des matières, styles de l\'auteur', () => {
 });
 
 test('types proposés, mots', () => {
-  assert.equal(typeParDefaut('Mots clés'), 'liminaire');
-  assert.equal(typeParDefaut('Résumé'), 'liminaire');
+  assert.equal(typeParDefaut('Mots clés'), 'horstexte');
+  assert.equal(typeParDefaut('Résumé'), 'horstexte');
+  assert.equal(typeParDefaut('Quatrième de couverture'), 'horstexte');
+  assert.equal(typeParDefaut('À propos de l’auteur'), 'horstexte');
+  assert.equal(typeParDefaut('Remerciements'), 'liminaire');
   assert.equal(typeParDefaut('Bibliographie '), 'annexe');
   assert.equal(typeParDefaut('Le libre arbitre'), 'chapitre');
   assert.equal(compterMots('L’âme est l’essence — de la vie !'), 6);
@@ -102,6 +106,46 @@ test('export : rien de changé → tout repris tel quel ; changement → réécr
   assert.match(new TextDecoder().decode(p2.get('word/settings.xml')), /<w:updateFields w:val="true"\/>/);
 });
 
+test('hors texte : numérotation et voisins sans les sections hors texte', () => {
+  const ch = [{ id: 'a', type: 'horstexte' }, { id: 'b', type: 'liminaire' }, { id: 'c', type: 'chapitre' }, { id: 'd', type: 'horstexte' }, { id: 'e', type: 'chapitre' }, { id: 'f', type: 'annexe' }];
+  const { numeros, total } = numerotation(ch);
+  assert.equal(total, 2); assert.equal(numeros.get('c'), 1); assert.equal(numeros.get('e'), 2); assert.equal(numeros.get('a'), undefined);
+  assert.ok(estHorsTexte(ch[0]) && !estHorsTexte(ch[1]));
+  assert.deepEqual(voisinsDe(ch, 2).map((x) => x?.id), ['b', 'e']);
+  assert.deepEqual(voisinsDe(ch, 2, true).map((x) => x?.id), ['b', 'd']);
+  assert.deepEqual(voisinsDe(ch, 1).map((x) => x?.id), [undefined, 'c']);
+});
+
+test('fiche de publication : reprise des sections, limites, texte', () => {
+  const ch = [
+    { id: 'a', type: 'horstexte', titre: 'Mots clés', travail: '<p>Dieu ; raison, foi</p><p>juste pour tester</p>' },
+    { id: 'b', type: 'horstexte', titre: 'Résumé', travail: '<p>Premier paragraphe.</p><p>Second   paragraphe.</p>' },
+    { id: 'c', type: 'chapitre', titre: 'Mots clés du chapitre', travail: '<p>x</p>' },
+  ];
+  assert.deepEqual(motsClesDeSection(doc, ch[0].travail), ['Dieu', 'raison', 'foi', 'juste pour tester']);
+  assert.equal(presentationDeSection(doc, ch[1].travail), 'Premier paragraphe.\n\nSecond paragraphe.');
+  assert.equal(sectionsDeLaFiche(ch).motsCles.id, 'a');
+  const f = ficheInitiale(doc, null, ch);
+  assert.equal(f.motsCles.length, LIMITES_FICHE.cases); assert.equal(f.motsCles[0], 'Dieu'); assert.equal(f.motsCles[4], '');
+  assert.equal(f.categories.length, 3); assert.deepEqual(f.isbn, { broche: '', relie: '', numerique: '' });
+  // Fiche enregistrée : elle prime ; limites gardées.
+  const g = ficheInitiale(doc, { motsCles: ['a'], presentation: 'P', categories: ['C'], isbn: { broche: '978' }, limites: { cases: 2, caracteres: 50, presentation: 10, categories: 1 } }, ch);
+  assert.deepEqual(g.motsCles, ['a', '']); assert.equal(g.presentation, 'P'); assert.deepEqual(g.categories, ['C']); assert.equal(g.isbn.broche, '978');
+  const t = ficheEnTexte('Mon livre', g);
+  assert.match(t, /Fiche de publication — Mon livre/); assert.match(t, /1\. a/); assert.match(t, /Broché : 978/); assert.match(t, /Relié : —/);
+});
+
+test('export : sections hors texte exclues, page de garde intacte', async () => {
+  const { paquet, unites } = await importer(livreSynthese());
+  const chapitres = enChapitres(unites);
+  chapitres[0].type = 'horstexte';
+  const { octets } = await exporterLivre({ doc, paquet, niveau: 2, chapitres: chapitres.filter((c) => !estHorsTexte(c)), premier: chapitres[0] });
+  const relu = await importer(octets);
+  assert.deepEqual(relu.unites.map((u) => u.titre), ['Le premier pas', 'Le second pas', 'Voir les signes', 'Épilogue']);
+  const d = new TextDecoder().decode((await lirePaquet(new Blob([octets]))).get('word/document.xml'));
+  assert.ok(d.includes('Copyright © 2026 Essai') && !d.includes('Ce livre commence ici'));
+});
+
 test('outils XML et zip', () => {
   assert.deepEqual(enfantsXml('<w:p><w:r><w:t>a</w:t></w:r></w:p><w:bookmarkStart w:id="1"/><w:tbl><w:tr/></w:tbl>'),
     ['<w:p><w:r><w:t>a</w:t></w:r></w:p>', '<w:bookmarkStart w:id="1"/>', '<w:tbl><w:tr/></w:tbl>']);
@@ -118,7 +162,7 @@ test('livre d\'essai de l\'auteur (si présent sur la machine)', { skip: !exists
   const { paquet, analyse, unites } = await importer(octets);
   assert.equal(controleTdm(analyse.tdm, analyse.titres.map((t) => t.texte)).ok, true);
   assert.equal(unites.length, 18);
-  assert.deepEqual(unites.map((u) => u.type).join(','), 'liminaire,liminaire,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,annexe,annexe');
+  assert.deepEqual(unites.map((u) => u.type).join(','), 'horstexte,horstexte,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,chapitre,annexe,annexe');
   const chapitres = enChapitres(unites);
   const { octets: sortie, bilan } = await exporterLivre({ doc, paquet, niveau: 2, chapitres });
   assert.equal(bilan.reecrits, 0, JSON.stringify(bilan));

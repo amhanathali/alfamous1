@@ -132,6 +132,41 @@ export default async function (n) {
   verifier('export : texte revu, page de garde, arabe, titre renommé, 2 notes', relu.revu && relu.garde && relu.arabe && relu.titre && relu.notes === 2, JSON.stringify(relu));
   verifier('export : blocs verset en Amiri (police incorporée si le fichier a une table des polices)', relu.amiri, JSON.stringify(relu));
 
+  // 7 bis. Section hors texte : le 1er chapitre (Avant-propos) passe hors texte ; sommaire, numéros, fiche, export.
+  await aller(`#/biblio/livre/${L}/c001`);
+  await attendre("document.querySelector('.chap-titre')?.value === 'Avant-propos' && document.querySelector('.editeur-chapitre [name=\"type\"]')", 15000);
+  await evaluer("const s = document.querySelector('.editeur-chapitre [name=\"type\"]'); s.value = 'horstexte'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1;");
+  await attendre("document.querySelector('.bandeau-hors') && document.querySelector('.sommaire-livre a.hors')", 15000);
+  const somm = await evaluer("return [...document.querySelectorAll('.sommaire-livre a')].map((a) => (a.querySelector('.n-chap').textContent || '-') + (a.classList.contains('hors') ? 'H' : ''));");
+  verifier('sommaire : hors texte en place, sans numéro ; chapitres renumérotés', JSON.stringify(somm) === JSON.stringify(['-H', '1', '2', '3']), JSON.stringify(somm));
+  verifier('en-tête : « Hors texte », pas de Précédent/Suivant vers lui', /Hors texte/.test(await evaluer("return document.querySelector('.chap-tete .aide').textContent;")));
+  await capture('hors-texte');
+  // (les liens ne se cliquent plus : l'étape 7 a remplacé HTMLAnchorElement.click pour capter l'export)
+  await aller(`#/biblio/livre/${L}/c002`);
+  await attendre("location.hash.endsWith('/c002') && document.querySelector('.chap-titre')?.value === 'Le premier pas'", 15000);
+  verifier('chapitre 1 = premier vrai chapitre ; pas de Précédent', /Chapitre 1 sur 3/.test(await evaluer("return document.querySelector('.chap-tete .aide').textContent;")) && !(await evaluer("return [...document.querySelectorAll('.outils-chap a')].some((a) => /Précédent/.test(a.textContent));")));
+  // Fiche de publication : saisie, compteur rouge au-delà de 50 caractères, enregistrée.
+  await evaluer("document.querySelector('[data-livre=\"fiche\"]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] .form-fiche')", 8000);
+  verifier('fiche : 7 cases, 3 catégories, 3 ISBN', await evaluer("const f = document.querySelector('#fenetre .form-fiche'); return f.querySelectorAll('[name=\"mc\"]').length === 7 && f.querySelectorAll('[name=\"cat\"]').length === 3 && !!f['isbn-relie'];"));
+  await evaluer("const f = document.querySelector('#fenetre .form-fiche'); const m = f.querySelectorAll('[name=\"mc\"]'); m[0].value = 'Dieu'; m[1].value = 'x'.repeat(55); f.presentation.value = 'Un livre d’essai.'; f['isbn-broche'].value = '978-2-0000'; m[1].dispatchEvent(new Event('input', { bubbles: true })); return 1;");
+  verifier('fiche : case trop longue en rouge', await evaluer("return document.querySelectorAll('#fenetre .case-mc .cpt.trop').length === 1;"));
+  await capture('fiche');
+  await evaluer("document.querySelector('#fenetre .form-fiche').requestSubmit(); return 1;");
+  await attendre("!document.querySelector('#fenetre[open] .form-fiche')", 15000);
+  const fiche = await evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase(); return (await F.getDoc(F.doc(db, 'livresTravail/${L}'))).data().fiche;`);
+  verifier('fiche enregistrée avec le livre', fiche?.motsCles?.[0] === 'Dieu' && fiche.isbn.broche === '978-2-0000' && fiche.presentation === 'Un livre d’essai.', JSON.stringify(fiche));
+  // Export : la section hors texte n'y est pas, la page de garde reste.
+  await evaluer(`window.__exports = []; document.querySelector('[data-livre="exporter"]').click(); return 1;`);
+  await attendre("document.querySelector('#fenetre[open] .form-export')", 8000);
+  verifier('export : note « 1 section hors texte (Avant-propos) »', /1 section hors texte \(Avant-propos\)/.test(await evaluer("return document.querySelector('#fenetre .form-export').textContent;")));
+  await evaluer("document.querySelector('#fenetre .form-export').requestSubmit(); return 1;");
+  await attendre("window.__exports.some((b) => b.type.includes('wordprocessingml'))", 20000);
+  const relu2 = await evaluer(`const b = window.__exports.find((x) => x.type.includes('wordprocessingml'));
+    const { lirePaquet } = await import('./js/livres-docx.js'); const d = new TextDecoder().decode((await lirePaquet(b)).get('word/document.xml'));
+    return { garde: d.includes('Copyright'), hors: d.includes('Ce livre commence'), avant: d.includes('Avant-propos'), suite: d.includes('Le premier pas') };`);
+  verifier('export : sans la section hors texte, page de garde et chapitres gardés', relu2.garde && !relu2.hors && !relu2.avant && relu2.suite, JSON.stringify(relu2));
+
   // 8. Mes livres liste le livre ; privé : un autre membre ne le lit pas.
   await aller('#/biblio?type=livre');
   await attendre("document.querySelector('.mes-livres a.livre-ligne')", 15000);

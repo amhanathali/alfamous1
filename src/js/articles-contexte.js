@@ -431,6 +431,7 @@ export async function fenetreDossier(d, article) {
   try { texte = await construireDossier(d, article); } catch (e) { ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }
   ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2>
     <p class="aide">Texte à coller dans une conversation avec une IA (Claude, GPT, Gemini, etc.). Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.livre ? 'Reprends ensuite le chapitre révisé dans l\'éditeur du chapitre (mode HTML).' : d.note ? 'Recollez ensuite le texte obtenu dans la note.' : 'Recollez ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
+    ${d.livre?.voisinsTous ? '<label class="case-ligne"><input type="checkbox" data-dossier-voisins> <span>Chapitres voisins : compter aussi les sections hors texte</span></label>' : ''}
     ${d.livre?.remarques ? `<label class="case-ligne"><input type="checkbox" data-dossier-remarques checked> <span>Inclure les remarques ouvertes (${(d.livre.remarques.match(/^\[R\d+\] Passage/gm) || []).length}) <small>— la réponse de Claude se recolle ensuite dans la colonne Remarques</small></span></label>` : ''}
     <textarea class="dossier" spellcheck="false" aria-label="Dossier pour IA">${echapper(texte)}</textarea>
     <p class="form-msg" role="status"></p>
@@ -438,9 +439,12 @@ export async function fenetreDossier(d, article) {
   const f = document.querySelector('#fenetre');
   f.classList.add('large');
   const zone = f.querySelector('.dossier');
-  f.querySelector('[data-dossier-remarques]')?.addEventListener('change', async (e) => {
-    zone.value = await construireDossier({ ...d, livre: { ...d.livre, remarques: e.target.checked ? d.livre.remarques : '' } }, article);
-  });
+  // Cases du Dossier d'un chapitre : remarques ouvertes, voisins comptant les sections hors texte.
+  const relire = async () => {
+    const rem = f.querySelector('[data-dossier-remarques]'); const vois = f.querySelector('[data-dossier-voisins]');
+    zone.value = await construireDossier({ ...d, livre: { ...d.livre, remarques: !rem || rem.checked ? d.livre.remarques : '', voisins: vois?.checked ? d.livre.voisinsTous : d.livre.voisins } }, article);
+  };
+  f.querySelectorAll('[data-dossier-remarques], [data-dossier-voisins]').forEach((x) => x.addEventListener('change', relire));
   f.querySelector('[data-dossier="copier"]').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(zone.value); f.querySelector('.form-msg').textContent = 'Copié.'; }
     catch { zone.select(); f.querySelector('.form-msg').textContent = 'Copie refusée par le navigateur : le texte est sélectionné, faites Ctrl+C.'; }

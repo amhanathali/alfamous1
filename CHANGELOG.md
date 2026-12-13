@@ -1,6 +1,23 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : sections hors texte et fiche de publication (branche `livres/hors-texte`, 12 déc. 2026)
+- Boîte de dépôt, « Sections hors texte » ; maquette `docs/maquettes/livres-hors-texte.html` validée par l'auteur.
+- Nouveau type de section **Hors texte** (`horstexte`) : visible et modifiable comme un chapitre, mais **absent de l'export
+  Word**, de la **numérotation** (« Chapitre N sur total ») et des **voisins** (Précédent / Suivant ; Dossier pour IA, avec une
+  case « compter aussi les sections hors texte »). Dans le sommaire : à sa place, en italique, sans numéro, pastille « Hors
+  texte ». Bandeau en tête de la section ; type modifiable dans le chapitre (sommaire et numéros redessinés).
+- Import : Mots clés, Résumé, Quatrième de couverture, À propos de l'auteur proposés **hors texte** (Remerciements reste
+  liminaire) ; bouton « Créer N sections + M hors texte ». Export : la page de garde s'arrête toujours à la 1re section du
+  livre, même hors texte (`exporterLivre({ premier })`) ; la fenêtre d'export nomme les sections non exportées.
+- **🏷 Fiche de publication** (champ `fiche` du livre, privé) : mots clés (7 cases × 50 caractères), présentation (4 000),
+  3 catégories, ISBN broché / relié / numérique ; remplie à la 1re ouverture par les sections « Mots clés » et « Résumé »
+  (« Reprendre de la section ») ; limites KDP réglables, dépassement en rouge sans rien couper ; « 📋 Copier la fiche ».
+- Règles Firestore : type `horstexte` ; `fiche` contrôlée (clés, tailles). Tests des règles.
+- `scripts/migrer-hors-texte.mjs` (`npm run migrer:hors-texte`) : livres déjà importés → Mots clés et Résumé hors texte ;
+  ligne d'essai « juste pour tester la fonction ajouter remarque » retirée de Mots clés (état précédent dans l'Historique).
+- Tests : unitaires (types, numérotation, voisins, fiche, export sans hors texte) ; e2e `livres` (type, sommaire, fiche, export).
+
 ### Ajouté — Livres : import d'un PDF (branche `livres/import-pdf`, 12 déc. 2026)
 - Demande de l'auteur : **Nouveau livre** accepte un **PDF** en plus du .docx (60 Mo au plus : le PDF n'est pas envoyé).
 - `src/js/livres-pdf.js` : texte lu par **pdf.js** (Mozilla, Apache-2.0 ; `vendor/pdfjs`, chargé à la demande, avec son
