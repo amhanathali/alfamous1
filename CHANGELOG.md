@@ -17,6 +17,10 @@
   retrouvés en cherchant son texte dans le PDF (`src/js/livres-page-source-outils.js`, `localiser` ; Descartes : 113 sur 113,
   dont 2 rattachés à la page où ils continuent), rangés dans le champ `sources` du chapitre : l'Origine reste figée.
   Travail et À vérifier s'en servent aussi (paragraphe au même début de texte).
+- **Pages scannées dessinées** (essai du 13 déc.) : les pages du Discours restaient sur « Chargement de la page… ». Leurs
+  images sont en JBIG2 et JPEG 2000, que pdf.js 6 ne décode qu'avec ses modules WebAssembly. Ils sont maintenant servis
+  (`vendor/pdfjs/wasm/`, avec leurs licences et le repli JavaScript) et passés au lecteur (`wasmUrl`) ; un délai affiche
+  une erreur au lieu d'un chargement sans fin. Le serveur local sert les `.wasm` en `application/wasm`.
 - Tests : page et cadre dans `tests/livres-pdf.test.mjs`, `tests/livres-page-source.test.mjs` ; règles (Storage `source.pdf`,
   champs `pdf` et `sources`) ; e2e `livres-pdf` (téléphone, plein écran) et `livres-douteux` (colonne, Agrandir, Fermer,
   Origine côte à côte, rattrapage d'un livre sans PDF).

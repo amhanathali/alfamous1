@@ -77,6 +77,10 @@ export default async function (n) {
   await attendre("document.querySelector('.pan-page:not([hidden]) canvas') && document.querySelector('.pan-page .cadre-source')", 20000);
   verifier('🖼 Page : page 2 du PDF dans la colonne, paragraphe encadré', /page 2 du PDF/.test(await evaluer("return document.querySelector('.nav-page').textContent;")) && await evaluer("return document.querySelector('[data-col=page]').getAttribute('aria-selected') === 'true';"));
   await capture('page-colonne');
+  // Décodeurs des images scannées (JBIG2, JPEG 2000) servis : sans eux, la page d'un scan restait « Chargement » (13 déc.).
+  const wasm = await evaluer(`const r = await Promise.all(['jbig2.wasm', 'openjpeg.wasm', 'jbig2_nowasm_fallback.js'].map((f) => fetch('/vendor/pdfjs/wasm/' + f)));
+    return r.map((x) => x.status + ' ' + x.headers.get('content-type'));`);
+  verifier('Décodeurs JBIG2 et JPEG 2000 servis (application/wasm)', wasm[0] === '200 application/wasm' && wasm[1] === '200 application/wasm' && wasm[2].startsWith('200'), JSON.stringify(wasm));
   await evaluer("document.querySelector('.pan-page [data-p=agrandir]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] .page-grande canvas')", 15000);
   verifier('Agrandir : la page en grand', true);

@@ -7,7 +7,7 @@ import { stockage, firebase, avecDelai } from './firebase.js';
 import { ouvrirFenetre } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { avis } from './avis.js';
-import { chargerPdfjs, pagesDuPdf, lignesDesPages } from './livres-pdf.js';
+import { chargerPdfjs, pagesDuPdf, lignesDesPages, WASM_PDFJS } from './livres-pdf.js';
 import { textesDesBlocs } from './livres-remarques-outils.js';
 import { localiser, lireSource, sourcesAffichees } from './livres-page-source-outils.js';
 
@@ -16,8 +16,8 @@ function documentPdf(chemin) {
   if (!docs.has(chemin)) {
     docs.set(chemin, (async () => {
       const [{ st, S }, pdfjs] = await Promise.all([stockage(), chargerPdfjs()]);
-      const octets = await S.getBytes(S.ref(st, chemin));
-      return pdfjs.getDocument({ data: new Uint8Array(octets), isEvalSupported: false }).promise;
+      const octets = await avecDelai(S.getBytes(S.ref(st, chemin)), 90000);
+      return pdfjs.getDocument({ data: new Uint8Array(octets), isEvalSupported: false, wasmUrl: WASM_PDFJS }).promise;
     })().catch((e) => { docs.delete(chemin); throw e; }));
   }
   return docs.get(chemin);
@@ -36,7 +36,8 @@ async function dessiner(boite, chemin, n, cadre, largeur) {
   const toile = document.createElement('canvas');
   toile.width = Math.round(vue.width); toile.height = Math.round(vue.height);
   toile.style.width = `${Math.round(vue.width / ratio)}px`; toile.style.height = `${Math.round(vue.height / ratio)}px`;
-  await page.render({ canvasContext: toile.getContext('2d'), viewport: vue }).promise;
+  // Délai : une page qui ne se dessine pas affiche une erreur au lieu de « Chargement » sans fin.
+  await avecDelai(page.render({ canvasContext: toile.getContext('2d'), viewport: vue }).promise, 30000);
   page.cleanup();
   boite.replaceChildren(toile);
   if (cadre) {

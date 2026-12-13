@@ -284,6 +284,8 @@ export function pdfVersHtml(pages) {
 
 // ---------- Lecture du PDF (navigateur) ----------
 let pdfjsPret = null;
+// Dossier des décodeurs d'images (JBIG2, JPEG 2000) : à passer à getDocument (wasmUrl) pour dessiner une page scannée.
+export const WASM_PDFJS = new URL('../vendor/pdfjs/wasm/', import.meta.url).href;
 export async function chargerPdfjs() {
   if (!pdfjsPret) {
     pdfjsPret = import(new URL('../vendor/pdfjs/pdf.min.js', import.meta.url).href).then((m) => {
