@@ -289,6 +289,14 @@ const CONSIGNES = {
   ],
 };
 
+// Texte d'un autre auteur (livre « oeuvre », 13 déc. 2026) : version en français d'aujourd'hui, sans changer le sens.
+const consignesOeuvre = (o) => [
+  `Ce chapitre est un texte de ${o.auteur || 'un autre auteur'}${o.edition ? ` (${o.edition})` : ''}, à rendre en français d'aujourd'hui SANS EN CHANGER LE SENS : suis l'original phrase par phrase, dans le même ordre ; rien d'ajouté, rien de retranché ; garde ses mots autant que possible.`,
+  'Une phrase trop longue peut être découpée ou ponctuée autrement, avec les mêmes mots ; une tournure qui ne se dit plus est remplacée par son équivalent actuel. Garde sa voix (première personne, ses exemples).',
+  'Un mot rare ou trop vieilli pour être compris reste dans le texte et est expliqué en note : appel <sup data-note="n">n</sup> et note <li data-note="n" data-source="edition"> dans la liste finale (note de la présente édition, jamais attribuée à l\'auteur). Garde les notes existantes et leur attribut data-source.',
+  'Un paragraphe du texte d\'origine = un paragraphe de la version d\'aujourd\'hui, dans le même ordre (l\'atelier les met en vis-à-vis).',
+];
+
 // Contexte d'une note : ce sur quoi elle porte (verset, racine, entrée du lexique) y entre aussi.
 export function contexteDeNote(contexte, lien) {
   const c = normaliserContexte(structuredClone(contexte || {}));
@@ -311,10 +319,12 @@ export async function construireDossier(d, article) {
   if (!d.note) L.push(`Famille : ${FAMILLES[d.famille] || d.famille} · Libellés : ${d.libelles.join(', ') || '—'} · Conversation à ouvrir : « [Blog] … » dans le projet Gestion des projets Amha.`);
   if (d.resume) L.push(`Résumé actuel : ${d.resume}`);
   L.push('', '## Consignes');
-  for (const t of [...(coran ? CONSIGNES.coran : []), ...(CONSIGNES[d.famille] || []), ...(d.livre ? CONSIGNES.livre : []), ...CONSIGNES.commun.slice(0, d.note ? -1 : undefined)]) L.push(`- ${t}`); // un livre est une note (d.note) : sans la mise en forme du blog
+  const consignesLivre = d.livre ? (d.livre.oeuvre ? [...consignesOeuvre(d.livre.oeuvre), ...CONSIGNES.livre.slice(1)] : CONSIGNES.livre) : [];
+  for (const t of [...(coran ? CONSIGNES.coran : []), ...(CONSIGNES[d.famille] || []), ...consignesLivre, ...CONSIGNES.commun.slice(0, d.note ? -1 : undefined)]) L.push(`- ${t}`); // un livre est une note (d.note) : sans la mise en forme du blog
   if (d.livre?.regles?.trim()) L.push('', '## Règles du livre (fixées par l\'auteur)', d.livre.regles.trim());
 
-  L.push('', d.livre ? '## Chapitre actuel (HTML)' : d.note ? '## Note actuelle (HTML)' : '## Brouillon actuel (HTML)', '```html', d.corps || '(vide)', '```');
+  if (d.livre?.origine) L.push('', `## Texte d'origine (${d.livre.oeuvre?.edition || 'édition source'} — ne change jamais, sert de référence)`, '```html', d.livre.origine, '```');
+  L.push('', d.livre ? (d.livre.oeuvre ? '## Version d\'aujourd\'hui en cours (HTML)' : '## Chapitre actuel (HTML)') : d.note ? '## Note actuelle (HTML)' : '## Brouillon actuel (HTML)', '```html', d.corps || '(vide)', '```');
 
   if (x.versets.length) {
     L.push('', '## Versets du contexte — copiés de donnees/texte (Alfamous1)');
@@ -421,7 +431,7 @@ export async function construireDossier(d, article) {
   }
   // Remarques ouvertes du chapitre (livres-remarques-outils.js) : elles ne font pas partie du texte.
   if (d.livre?.remarques) L.push('', d.livre.remarques);
-  L.push('', '## Demande', d.livre ? `Révise ce chapitre en respectant les consignes et les règles du livre. Rends le chapitre ENTIER révisé, en HTML, avec les mêmes balises (un bloc de code), puis, à part, la liste des changements importants avec leur raison et les points à vérifier.${d.livre.remarques ? ' Termine par le bloc « Réponses aux remarques ».' : ''}\nPour expliquer un changement ou poser une question SUR LE TEXTE, ajoute tout à la fin un bloc « Remarques de Claude : », une remarque par ligne : [N1] [Changé] « passage exact du chapitre révisé » : avant → après, et pourquoi. Types facultatifs : [Changé], [Question], [À vérifier]. Le passage est cité mot pour mot (quelques mots suffisent) ; chaque ligne devient une remarque ancrée, signée Claude, hors du texte.` : d.note ? 'Relis cette note et propose une version révisée (texte mis en forme, prêt à coller), en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.' : 'Relis le brouillon et propose une version révisée au format HTML du blog, en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.');
+  L.push('', '## Demande', d.livre ? `${d.livre.oeuvre ? 'Établis ou poursuis la version en français d\'aujourd\'hui de ce chapitre, à partir du texte d\'origine, en respectant les consignes et les règles du livre.' : 'Révise ce chapitre en respectant les consignes et les règles du livre.'} Rends le chapitre ENTIER révisé, en HTML, avec les mêmes balises (un bloc de code), puis, à part, la liste des changements importants avec leur raison et les points à vérifier.${d.livre.remarques ? ' Termine par le bloc « Réponses aux remarques ».' : ''}\nPour expliquer un changement ou poser une question SUR LE TEXTE, ajoute tout à la fin un bloc « Remarques de Claude : », une remarque par ligne : [N1] [Changé] « passage exact du chapitre révisé » : avant → après, et pourquoi. Types facultatifs : [Changé], [Question], [À vérifier]. Le passage est cité mot pour mot (quelques mots suffisent) ; chaque ligne devient une remarque ancrée, signée Claude, hors du texte.` : d.note ? 'Relis cette note et propose une version révisée (texte mis en forme, prêt à coller), en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.' : 'Relis le brouillon et propose une version révisée au format HTML du blog, en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.');
   return L.join('\n');
 }
 

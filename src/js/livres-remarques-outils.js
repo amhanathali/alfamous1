@@ -61,6 +61,23 @@ export function trouverAncre(textes, ancre) {
   return meilleur && { bloc: meilleur.bloc, debut: meilleur.debut, fin: meilleur.fin };
 }
 
+// ---------- Coupe d'une section ----------
+// textes : blocs de la section AVANT la coupe ; k : premier bloc de la seconde moitié ; remarques : [{ id, data }].
+// Chaque remarque est retrouvée dans le texte entier (avec son contexte et son bloc), puis rangée du côté de son
+// paragraphe : un mot présent dans les deux moitiés ne la retient plus à tort (essai de claude.ai, 13 déc. 2026).
+// Orpheline (passage introuvable) : elle reste dans la section gardée. bloc = son numéro de bloc dans sa moitié.
+// Retourne { partent, restent } (listes [{ id, data, bloc }]) ; partent = celles de la nouvelle section.
+export function repartirRemarques(textes, k, remarques, nouvelleAvant = false) {
+  const partent = []; const restent = [];
+  for (const r of remarques) {
+    const ici = trouverAncre(textes, r.data?.ancre);
+    const premiere = ici ? ici.bloc < k : !nouvelleAvant; // orpheline : du côté gardé
+    const bloc = ici ? (premiere ? ici.bloc : ici.bloc - k) : (r.data?.ancre?.bloc ?? 0);
+    (premiere === nouvelleAvant ? partent : restent).push({ id: r.id, data: r.data, bloc });
+  }
+  return { partent, restent };
+}
+
 // ---------- DOM : texte ↔ positions ----------
 // Range couvrant [debut, fin[ dans le texte d'un élément.
 export function rangeDans(doc, el, debut, fin) {

@@ -6,7 +6,7 @@ import mammoth from 'mammoth';
 import { JSDOM } from 'jsdom';
 import {
   creerAncre, trouverAncre, rangeDans, selectionVersPassage, textesDesBlocs, classer, ouvertes, prochainNumero, placerBulles,
-  sectionDossier, lireReponses, commentairesDuDocx, remarquesDepuisWord, lireRemarquesClaude, trouverPassage, typeRemarque,
+  sectionDossier, lireReponses, commentairesDuDocx, remarquesDepuisWord, lireRemarquesClaude, trouverPassage, typeRemarque, repartirRemarques,
 } from '../src/js/livres-remarques-outils.js';
 import { stylesDuDocx, styleMap, analyserHtml, proposerDecoupage } from '../src/js/livres-outils.js';
 import { lirePaquet, exporterLivre, ancrerCommentaires, poserA, sansCommentaires, texteXml } from '../src/js/livres-docx.js';
@@ -203,4 +203,23 @@ test('export : livre propre sans commentaire ; version de relecture avec comment
   // Relu par mammoth : le texte est intact.
   const relu = await mammoth.extractRawText({ buffer: Buffer.from(octets) });
   assert.match(relu.value, /Regarde le ciel et la terre\./);
+});
+
+// Essai de claude.ai (13 déc. 2026, 15 h 35) : le mot ancré revenait dans les deux moitiés, la remarque restait sur place.
+test('coupe : chaque remarque suit son paragraphe, même si le mot revient dans l\'autre moitié', () => {
+  const textes = ['Un livre jetable pour tester.', 'Encore jetable, à tester.', 'Ce livre jetable sert à tester.', 'Fin jetable.'];
+  const r = (id, bloc, debut, fin) => ({ id, data: { ancre: creerAncre(textes, bloc, debut, fin), numero: Number(id.slice(1)) } });
+  const rs = [r('r1', 1, 7, 14), r('r2', 0, 8, 15), r('r3', 2, 9, 16), r('r4', 3, 4, 11)];
+  // « Le début » (nouvelle section avant) coupé avant le paragraphe 3 (k = 2) : r1 et r2 partent, r3 et r4 restent (blocs 0 et 1).
+  const debut = repartirRemarques(textes, 2, rs, true);
+  assert.deepEqual(debut.partent.map((x) => [x.id, x.bloc]), [['r1', 1], ['r2', 0]]);
+  assert.deepEqual(debut.restent.map((x) => [x.id, x.bloc]), [['r3', 0], ['r4', 1]]);
+  // « La suite » à partir du paragraphe 4 (k = 3) : seule r4 part (bloc 0 de la nouvelle section).
+  const suite = repartirRemarques(textes, 3, rs, false);
+  assert.deepEqual(suite.partent.map((x) => [x.id, x.bloc]), [['r4', 0]]);
+  assert.deepEqual(suite.restent.map((x) => x.id), ['r1', 'r2', 'r3']);
+  // Orpheline : elle reste dans la section gardée, dans les deux sens.
+  const o = { id: 'r9', data: { ancre: { citation: 'disparu', avant: '', apres: '', bloc: 1 } } };
+  assert.deepEqual(repartirRemarques(textes, 2, [o], true).restent.map((x) => x.id), ['r9']);
+  assert.deepEqual(repartirRemarques(textes, 2, [o], false).restent.map((x) => x.id), ['r9']);
 });

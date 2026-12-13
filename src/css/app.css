@@ -1703,6 +1703,24 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .limites-fiche { margin: 12px 0 4px; font-size: 14px; } .limites-fiche summary { cursor: pointer; }
 :root[data-theme='sombre'] .bandeau-hors, :root[data-theme='sombre'] .puce-livre.hors { background: #252b4a; color: #c9d0f5; border-color: #3d4a8a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .bandeau-hors, :root:not([data-theme='clair']) .puce-livre.hors { background: #252b4a; color: #c9d0f5; border-color: #3d4a8a; } }
+/* Texte d'un autre auteur, sections ajoutées ou coupées, notes distinguées, vis-à-vis (13 déc. 2026) */
+.sous-titre-livre { display: block; font-size: .55em; font-weight: 500; font-style: italic; color: var(--discret); margin-top: 2px; }
+.ligne-oeuvre { margin: -4px 0 10px; color: var(--discret); font-size: 14px; }
+.champs-oeuvre { border: 1px solid var(--bordure); border-radius: 10px; padding: 8px 12px; margin: 0 0 8px; display: grid; gap: 6px; }
+.champs-oeuvre[hidden] { display: none; }
+.choix-couper { border: 0; padding: 0; margin: 0 0 8px; }
+.choix-couper legend { font-weight: 600; margin-bottom: 4px; }
+.liste-notes { display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.ligne-note { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
+.ligne-note span { color: var(--discret); }
+.corps-livre ol.notes-chapitre li[data-source="edition"]::after { content: ' (N.d.É.)'; font-style: italic; }
+.corps-livre ol.notes-chapitre li[data-source="source"]::after { content: ' (note de l\2019 édition source)'; font-style: italic; }
+.vis-a-vis { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.vis-a-vis .vis-tete { font-weight: 600; font-size: 13px; color: var(--discret); border-bottom: 1px solid var(--bordure); padding-bottom: 4px; margin-bottom: 6px; }
+.vis-a-vis .vis-o, .vis-a-vis .vis-t { border-bottom: 1px dashed var(--bordure); padding: 4px 0; min-width: 0; }
+.vis-a-vis .vis-o { color: var(--discret); }
+.vis-a-vis .vis-o > :first-child, .vis-a-vis .vis-t > :first-child { margin-top: 0; }
+@media (max-width: 700px) { .vis-a-vis { grid-template-columns: 1fr; } .vis-a-vis .vis-tete:nth-child(2) { display: none; } .vis-a-vis .vis-o { border-bottom: 0; } }
 .chap-tete { display: flex; flex-direction: column; gap: 4px; }
 .chap-titre { font-size: 20px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); color: var(--texte); }
 .outils-chap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; }
