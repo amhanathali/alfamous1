@@ -27,7 +27,10 @@ import { equiperPageSource } from './livres-page-source.js';
 import { lirePdf, modeleDocx } from './livres-pdf.js';
 import { blocVersetLivre, classeCitation, citationsSansArabe, doublerCitations, versetsDuChapitre } from './livres-versets.js';
 import * as D from './donnees.js';
-import { commentairesDuDocx, remarquesDepuisWord, textesDesBlocs, ouvertes as nbOuvertes } from './livres-remarques-outils.js';
+import { commentairesDuDocx, remarquesDepuisWord, textesDesBlocs, repartirRemarques, ouvertes as nbOuvertes } from './livres-remarques-outils.js';
+import {
+  LIMITES_OEUVRE, normaliserOeuvre, ligneOeuvre, ORIGINES_NOTE, origineNote, PLACES_NOTE, placeNote, poserPlaceNote, couperChapitre, reprendreOrigine, ordresApresInsertion, ordresApresRetrait, idLibre, visAVis, noteSurEdition,
+} from './livres-edition-outils.js';
 
 const pluriel = (n, mot, pl = `${mot}s`) => `${n.toLocaleString('fr-CA')} ${n > 1 ? pl : mot}`;
 const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e))}</p>`;
@@ -91,11 +94,13 @@ function fenetreNouveau() {
           repris. Vérifie le découpage proposé. Le fichier Word du livre est préférable quand tu l'as.</p>
           <p>Un PDF scanné (des images de pages, sans texte) ne peut pas être lu.</p>`)}</p>
       <label class="case-ligne" data-garder-pdf hidden><input type="checkbox" name="garderPdf" checked> <span>Garder le PDF pour voir la page source de chaque paragraphe <small data-taille-pdf>(privé, dans ton espace)</small></span></label>
+      ${champsOeuvre(null)}
       <label class="case-ligne"><input type="checkbox" name="coran" checked> <span>Lié au Coran <small>(le Dossier pour IA ajoute les règles coraniques : versets jamais retapés, lexique, aucun commentaire traditionnel)</small></span></label>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Analyser le fichier</button></div>
     </form>`);
   const form = document.querySelector('#fenetre .form-livre');
+  suivreOeuvre(form);
   form.fichier.addEventListener('change', () => {
     const f = form.fichier.files[0];
     if (f && !form.titre.value.trim()) form.titre.value = f.name.replace(/\.(docx|pdf)$/i, '').replace(/\s*\(\d+\)$/, '');
@@ -116,7 +121,8 @@ function fenetreNouveau() {
     const bouton = form.querySelector('.principal');
     bouton.disabled = true; msg.style.color = 'var(--discret)'; msg.textContent = 'Lecture du fichier…';
     try {
-      const o = { titre: form.titre.value.trim() || f.name, lieCoran: form.coran.checked };
+      const o = { titre: form.titre.value.trim() || f.name, lieCoran: form.coran.checked, oeuvre: lireOeuvre(form) };
+      if (o.oeuvre && !o.oeuvre.auteur) { msg.style.color = ''; msg.textContent = 'Indique l\'auteur du texte.'; bouton.disabled = false; return; }
       analyse = /\.pdf$/i.test(f.name)
         ? await analyserPdf(f, { ...o, garderPdf: form.garderPdf.checked, avancer: (i, n) => { msg.textContent = `Lecture du PDF… page ${i} sur ${n}`; } })
         : await analyserFichier(f, o);
@@ -126,8 +132,24 @@ function fenetreNouveau() {
   });
 }
 
+// ---------- Texte d'un autre auteur (13 déc. 2026) ----------
+// Case et champs partagés par « Nouveau livre » et « Titre et auteur » : auteur du texte, édition source, domaine public.
+function champsOeuvre(o) {
+  return `<label class="case-ligne"><input type="checkbox" name="autre"${o ? ' checked' : ''}> <span>Texte d'un autre auteur <small>(un classique à rendre en français d'aujourd'hui : l'Origine reste le texte ancien, le Travail devient la version moderne)</small></span></label>
+    <fieldset class="champs-oeuvre"${o ? '' : ' hidden'}>
+      <label>Auteur du texte<input name="auteur" maxlength="${LIMITES_OEUVRE.auteur}" value="${echapper(o?.auteur || '')}" placeholder="René Descartes"></label>
+      <label>Édition source<input name="edition" maxlength="${LIMITES_OEUVRE.edition}" value="${echapper(o?.edition || '')}" placeholder="l'édition Hachette de 1856"></label>
+      <label class="case-ligne"><input type="checkbox" name="domaine"${o?.domainePublic !== false ? ' checked' : ''}> <span>Domaine public <small>(sinon, les droits sont à vérifier avant de publier)</small></span></label>
+    </fieldset>`;
+}
+function suivreOeuvre(form) {
+  const suivre = () => { form.querySelector('.champs-oeuvre').hidden = !form.autre.checked; };
+  form.autre.addEventListener('change', suivre); suivre();
+}
+const lireOeuvre = (form) => (form.autre.checked ? normaliserOeuvre({ auteur: form.auteur.value, edition: form.edition.value, domainePublic: form.domaine.checked }) : null);
+
 // Lit le .docx dans le navigateur : styles, HTML (mammoth), images (rapprochées de leur fichier dans le .docx).
-async function analyserFichier(fichier, { titre, lieCoran }) {
+async function analyserFichier(fichier, { titre, lieCoran, oeuvre }) {
   const paquet = await lirePaquet(fichier);
   if (!paquet.has('word/document.xml')) throw new Error('ce n\'est pas un document Word');
   const styles = stylesDuDocx(new TextDecoder().decode(paquet.get('word/styles.xml') || new Uint8Array()));
@@ -161,12 +183,12 @@ async function analyserFichier(fichier, { titre, lieCoran }) {
   const txt = (k) => (paquet.has(k) ? new TextDecoder().decode(paquet.get(k)) : '');
   let commentaires = [];
   try { commentaires = commentairesDuDocx(txt('word/document.xml'), txt('word/comments.xml'), txt('word/commentsExtended.xml')); } catch (e) { console.warn('commentaires Word illisibles', e); }
-  return { titre, lieCoran, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images, commentaires, reprendreCommentaires: true };
+  return { titre, lieCoran, oeuvre, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images, commentaires, reprendreCommentaires: true };
 }
 
 // PDF : texte remis en titres et paragraphes (livres-pdf.js), puis même découpage que Word. Le fichier « d'origine »
 // gardé pour l'export est un modèle Word vierge (styles Titre 1 à 3, Citation) : tout le texte y est réécrit.
-async function analyserPdf(fichier, { titre, lieCoran, avancer, garderPdf = false }) {
+async function analyserPdf(fichier, { titre, lieCoran, oeuvre, avancer, garderPdf = false }) {
   const r = await lirePdf(fichier, avancer);
   const modele = modeleDocx();
   const paquet = await lirePaquet(new Blob([modele]));
@@ -177,7 +199,7 @@ async function analyserPdf(fichier, { titre, lieCoran, avancer, garderPdf = fals
   if (unique) a = analyserHtml(document, `<h1>${echapper(titre)}</h1>\n${r.html}`);
   const niveau = niveauPropose(a);
   return {
-    titre, lieCoran, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images: new Map(), commentaires: [], reprendreCommentaires: false,
+    titre, lieCoran, oeuvre, fichier, paquet, styles, analyseHtml: a, niveau, unites: proposerDecoupage(document, a, niveau), images: new Map(), commentaires: [], reprendreCommentaires: false,
     pdf: { pages: r.pages, titres: r.titres, corps: r.corps, notes: r.notes, motif: r.motif, unique, garder: garderPdf }, source: new Blob([modele], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
   };
 }
@@ -339,6 +361,7 @@ async function creer(contenu, bouton) {
       uid: uid(), titre: a.titre.slice(0, LIMITES_LIVRES.titre), lieCoran: a.lieCoran, regles: '', niveau: a.niveau, nbChapitres: chapitres.length,
       source: { chemin: `${dossier}/source.docx`, nom: a.fichier.name.slice(0, 300), taille: (a.source || a.fichier).size }, creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(),
       ...(a.pdf?.garder ? { pdf: { chemin: `${dossier}/source.pdf`, taille: a.fichier.size, pages: a.pdf.pages } } : {}),
+      ...(a.oeuvre ? { oeuvre: a.oeuvre } : {}),
     }), 20000);
     // Commentaires Word repris comme remarques : rangés dans le chapitre où leur passage se trouve.
     const parChapitre = a.reprendreCommentaires && a.commentaires.length ? remarquesDepuisWord(a.commentaires, chapitres.map((c) => textesDesBlocs(document, c.travail))) : new Map();
@@ -403,9 +426,13 @@ async function vueLivre(contenu, id, cid) {
     return `${ent}<li><a href="#/biblio/livre/${id}/${x.id}" class="${x.id === c?.id ? 'actif' : ''}${hors ? ' hors' : ''}"><span class="n-chap">${numeros.get(x.id) || ''}</span><span>${echapper(x.titre)}</span><span class="compte-remarques" title="Remarques ouvertes"${x.remarquesOuvertes ? '' : ' hidden'}>💬 ${x.remarquesOuvertes || 0}</span><span class="compte-douteux" title="Mots à vérifier"${x.douteux ? '' : ' hidden'}>🔍 ${x.douteux || 0}</span>${hors ? '<span class="puce-livre hors">Hors texte</span>' : `<span class="puce-livre ${x.statut}">${STATUTS_CHAPITRE[x.statut]}</span>`}</a></li>`;
   }).join('');
   const sections = [pluriel(parType.chapitre, 'chapitre'), parType.liminaire && pluriel(parType.liminaire, 'liminaire'), parType.annexe && pluriel(parType.annexe, 'annexe'), parType.horstexte && `${parType.horstexte} hors texte`].filter(Boolean).join(', ');
-  contenu.innerHTML = `<div class="titre"><h1>${echapper(livre.titre)}</h1><span class="resume">${sections} · ${statuts.valide} validé${statuts.valide > 1 ? 's' : ''} · ${statuts.revision} en révision · ${statuts.brut} brut${statuts.brut > 1 ? 's' : ''}</span></div>
+  const oeuvre = ligneOeuvre(livre.oeuvre);
+  contenu.innerHTML = `<div class="titre"><h1>${echapper(livre.titre)}${livre.sousTitre ? ` <small class="sous-titre-livre">${echapper(livre.sousTitre)}</small>` : ''}</h1><span class="resume">${sections} · ${statuts.valide} validé${statuts.valide > 1 ? 's' : ''} · ${statuts.revision} en révision · ${statuts.brut} brut${statuts.brut > 1 ? 's' : ''}</span></div>
+    ${oeuvre ? `<p class="ligne-oeuvre">📜 ${echapper(oeuvre)}</p>` : ''}
     <div class="barre-outils livre-outils">
       <a class="btn" href="#/biblio?type=livre">📘 Mes livres</a>
+      <button class="btn" type="button" data-livre="infos">✎ Titre et auteur</button>
+      <button class="btn" type="button" data-livre="section">+ Section</button>
       <button class="btn" type="button" data-livre="exporter">⬇ Exporter le livre (.docx)</button>
       <button class="btn" type="button" data-livre="fiche">🏷 Fiche de publication</button>
       <button class="btn" type="button" data-livre="regles">Règles du livre</button>
@@ -416,6 +443,8 @@ async function vueLivre(contenu, id, cid) {
   contenu.querySelector('[data-livre="exporter"]').addEventListener('click', (e) => fenetreExporter(livre, e.target, chapitres));
   contenu.querySelector('[data-livre="fiche"]').addEventListener('click', () => fenetreFiche(livre, chapitres));
   contenu.querySelector('[data-livre="regles"]').addEventListener('click', () => fenetreRegles(livre));
+  contenu.querySelector('[data-livre="infos"]').addEventListener('click', () => fenetreInfos(livre, () => vueLivre(contenu, id, c?.id)));
+  contenu.querySelector('[data-livre="section"]').addEventListener('click', () => fenetreSection(livre, chapitres, c ? i + 1 : chapitres.length));
   contenu.querySelector('[data-livre="supprimer"]').addEventListener('click', () => fenetreSupprimer(livre, chapitres));
   if (c) await vueChapitre(contenu.querySelector('.chapitre-zone'), livre, chapitres, i, () => vueLivre(contenu, id, c.id));
 }
@@ -441,11 +470,15 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
         <button type="button" class="btn" data-chap="dossier" title="Claude, GPT, Gemini, etc. : chapitre, contexte et règles du livre">Dossier pour IA</button>
         ${prec ? `<a class="btn" href="#/biblio/livre/${livre.id}/${prec.id}" title="${echapper(prec.titre)}">← Précédent</a>` : ''}
         ${suiv ? `<a class="btn" href="#/biblio/livre/${livre.id}/${suiv.id}" title="${echapper(suiv.titre)}">Suivant →</a>` : ''}
+        <button type="button" class="btn" data-chap="couper" title="Couper cette section en deux (nouvelle section avant ou après)">✂ Couper</button>
+        <button type="button" class="btn" data-chap="notes" title="${livre.oeuvre ? 'De qui est chaque note (auteur du texte, édition source, cette édition), et où elle sort : bas de page ou fin du livre' : 'Où sort chaque note dans le livre exporté : bas de page ou fin du livre'}">📝 Notes</button>
+        ${c.origine ? '' : '<button type="button" class="btn" data-chap="retirer" title="Section créée dans l\'atelier : la retirer du livre">🗑 Retirer</button>'}
       </div>
       ${estHorsTexte(c) ? '<div class="bandeau-hors">🏷 <b>Hors texte</b> : visible et modifiable ici, mais absent du livre exporté et de la numérotation. Son contenu peut servir la <button type="button" class="lien-bouton" data-chap="fiche">fiche de publication</button>.</div>' : ''}
       <div class="onglets-chap" role="tablist">
         <button type="button" role="tab" data-onglet="travail" class="actif" aria-selected="true">Travail</button>
         <button type="button" role="tab" data-onglet="origine" aria-selected="false">Origine</button>
+        ${livre.oeuvre ? '<button type="button" role="tab" data-onglet="vis" aria-selected="false" title="Texte d\'origine et version d\'aujourd\'hui, paragraphe par paragraphe">Vis-à-vis</button>' : ''}
         <button type="button" role="tab" data-onglet="historique" aria-selected="false">Historique</button>
       </div>
       <div class="pan-chap" data-pan="travail">
@@ -457,7 +490,8 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
         <p class="form-msg" role="alert"></p>
         <div class="actions-ed"><div class="gauche"><button type="button" class="btn principal" data-chap="enregistrer">Enregistrer</button></div></div>
       </div>
-      <div class="pan-chap" data-pan="origine" hidden><p class="aide">Texte importé, intact : il ne change jamais (lecture seule).</p><div class="corps-art corps-livre origine-chap">${assainir(c.origine)}</div></div>
+      <div class="pan-chap" data-pan="origine" hidden><p class="aide">${c.origine ? 'Texte importé, intact : il ne change jamais (lecture seule).' : `Section créée dans l'atelier : pas de texte d'origine.${chapitres.some((x) => x.id !== c.id && x.origine) ? ' <button type="button" class="btn" data-chap="relier" title="Reprendre des paragraphes de l\'Origine d\'une autre section (ex. un texte resté à la fin d\'une autre)">🔗 Reprendre une Origine</button>' : ''}`}</p><div class="corps-art corps-livre origine-chap">${assainir(c.origine)}</div></div>
+      ${livre.oeuvre ? '<div class="pan-chap" data-pan="vis" hidden></div>' : ''}
       <div class="pan-chap" data-pan="historique" hidden><p class="aide">Chargement…</p></div>
     </form>
     <div class="colonne-chap">
@@ -598,6 +632,10 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
     const b = e.target.closest('[data-chap], [data-onglet], [data-version]');
     if (!b) return;
     if (b.dataset.chap === 'enregistrer') enregistrer(true);
+    if (b.dataset.chap === 'couper') { await enregistrer(false); fenetreCouperSection(livre, chapitres, i, lireForm().travail); }
+    if (b.dataset.chap === 'retirer') fenetreRetirerSection(livre, chapitres, i);
+    if (b.dataset.chap === 'relier') { await enregistrer(false); fenetreRelierOrigine(livre, chapitres, i, redessinerLivre); }
+    if (b.dataset.chap === 'notes') fenetreNotes(ed, livre, { dire, programmer: () => programmer() });
     if (b.dataset.chap === 'fiche') fenetreFiche(livre, chapitres);
     if (b.dataset.chap === 'dossier') {
       const d = lireForm();
@@ -606,12 +644,14 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
       const versets = await D.sourates().then((so) => versetsDuChapitre(tmp.content, so)).catch(() => []);
       fenetreDossier({ note: true, titre: d.titre, corps: d.travail.replace(/<img\b[^>]*>/gi, '[image]'), contexte, libelles: [],
         livre: { titre: livre.titre, regles: livre.regles, lieCoran: livre.lieCoran, partie: c.partie, voisins: [prec?.titre, suiv?.titre],
+          oeuvre: livre.oeuvre || null, origine: livre.oeuvre && c.origine && c.origine !== d.travail ? c.origine.replace(/<img\b[^>]*>/gi, '[image]') : '',
           voisinsTous: precTous !== prec || suivTous !== suiv ? [precTous?.titre, suivTous?.titre] : null, remarques: rem?.sectionDossier(d.travail) || '', versets } }, null);
     }
     if (b.dataset.onglet) {
       form.querySelectorAll('[data-onglet]').forEach((x) => { x.classList.toggle('actif', x === b); x.setAttribute('aria-selected', String(x === b)); });
       form.querySelectorAll('[data-pan]').forEach((p) => { p.hidden = p.dataset.pan !== b.dataset.onglet; });
       if (b.dataset.onglet === 'historique') dessinerHistorique();
+      if (b.dataset.onglet === 'vis') dessinerVis(form.querySelector('[data-pan="vis"]'), c.origine, lireForm().travail, assainir);
     }
     if (b.dataset.version) {
       const v = versions.find((x) => x.id === b.dataset.version);
@@ -645,7 +685,7 @@ async function elaguer(ref) {
   const vs = await F.getDocs(F.query(F.collection(ref, 'versions'), F.orderBy('quand', 'desc')));
   await Promise.all(vs.docs.slice(LIMITES_LIVRES.versions).map((d) => F.deleteDoc(d.ref)));
 }
-const champsLivre = (l) => ({ uid: l.uid, titre: l.titre, lieCoran: l.lieCoran, regles: l.regles || '', niveau: l.niveau, nbChapitres: l.nbChapitres, source: l.source ?? null, creeLe: l.creeLe, ...(l.fiche ? { fiche: l.fiche } : {}), ...(l.pdf ? { pdf: l.pdf } : {}) });
+const champsLivre = (l) => ({ uid: l.uid, titre: l.titre, lieCoran: l.lieCoran, regles: l.regles || '', niveau: l.niveau, nbChapitres: l.nbChapitres, source: l.source ?? null, creeLe: l.creeLe, ...(l.fiche ? { fiche: l.fiche } : {}), ...(l.pdf ? { pdf: l.pdf } : {}), ...(l.sousTitre ? { sousTitre: l.sousTitre } : {}), oeuvre: l.oeuvre || null });
 
 // + Verset : bloc verset du livre (livres-versets.js), arabe copié des données puis ta traduction suivie de « (s.v) ».
 function fenetreVerset(classe, inserer) {
@@ -702,6 +742,64 @@ async function fenetreDoubler(ed, { dire, programmer }) {
   });
 }
 
+// ---------- Vis-à-vis (texte d'un autre auteur) ----------
+// Lecture seule : à gauche le texte d'origine, à droite la version d'aujourd'hui (Travail), paragraphe par paragraphe.
+function dessinerVis(pan, origine, travail, assainir) {
+  if (!origine) { pan.innerHTML = '<p class="aide">Section créée dans l\'atelier : pas de texte d\'origine à mettre en regard.</p>'; return; }
+  const v = visAVis(document, assainir(origine), assainir(travail));
+  const cellule = (el) => (el ? el.outerHTML : '<p class="aide">—</p>');
+  const notes = (liste) => (liste.length ? `<ol class="notes-chapitre">${liste.map((x) => x.outerHTML).join('')}</ol>` : '');
+  pan.innerHTML = `<p class="aide">À gauche le texte d'origine, à droite la version d'aujourd'hui (onglet Travail), paragraphe par paragraphe. Un tiret marque un paragraphe ajouté ou retiré.</p>
+    <div class="vis-a-vis corps-livre"><div class="vis-tete">Texte d'origine</div><div class="vis-tete">Version d'aujourd'hui</div>
+    ${v.lignes.map((l) => `<div class="vis-o">${cellule(l.o)}</div><div class="vis-t">${cellule(l.t)}</div>`).join('')}
+    <div class="vis-o">${notes(v.notesO)}</div><div class="vis-t">${notes(v.notesT)}</div></div>`;
+}
+
+// 📝 Notes : de qui est chaque note du chapitre (auteur du texte, édition source, cette édition). La mention « (N.d.É.) »
+// s'affiche après la note et entre dans l'export Word ; ↶ annule.
+function fenetreNotes(ed, livre, { dire, programmer }) {
+  const zone = document.createElement('div');
+  zone.innerHTML = ed.contenu();
+  const lis = [...zone.querySelectorAll(':scope > ol.notes-chapitre > li')];
+  if (!lis.length) { dire('Ce chapitre n\'a pas de notes.'); return; }
+  const origine = !!livre.oeuvre; // de qui est la note : seulement pour un texte d'un autre auteur
+  const choix = (li, k) => `<select data-note-k="${k}" aria-label="Origine de la note ${echapper(li.getAttribute('data-note') || '')}">${Object.entries(ORIGINES_NOTE).map(([v, o]) => `<option value="${v}"${origineNote(li) === v ? ' selected' : ''}>${o.nom}</option>`).join('')}</select>`;
+  const place = (li, k) => `<select data-genre-k="${k}" aria-label="Place de la note ${echapper(li.getAttribute('data-note') || '')}">${Object.entries(PLACES_NOTE).map(([v, nom]) => `<option value="${v}"${placeNote(li) === v ? ' selected' : ''}>${nom}</option>`).join('')}</select>`;
+  ouvrirFenetre(`<h2>Notes du chapitre</h2>
+    <p class="aide">${origine ? 'Indique de qui est chaque note (celles de la présente édition sont suivies de « (N.d.É.) ») et où elle sort dans le livre exporté.' : 'Indique où chaque note sort dans le livre exporté.'}</p>
+    <div class="liste-notes">${lis.map((li, k) => `<div class="ligne-note"><b>${echapper(li.getAttribute('data-note') || String(k + 1))}.</b> <span>${echapper(li.textContent.trim().slice(0, 160))}</span>${origine ? choix(li, k) : ''}${place(li, k)}</div>`).join('')}</div>
+    ${origine ? `<p class="aide">Toutes : ${Object.entries(ORIGINES_NOTE).map(([v, o]) => `<button type="button" class="lien-bouton" data-toutes="${v}">${o.nom}</button>`).join(' · ')}</p>` : ''}
+    <p class="aide">Toutes : ${Object.entries(PLACES_NOTE).map(([v, nom]) => `<button type="button" class="lien-bouton" data-toutes-genre="${v}">${nom}</button>`).join(' · ')}</p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-notes-ok>Appliquer</button></div>`);
+  const f = document.querySelector('#fenetre');
+  f.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-toutes]');
+    if (t) f.querySelectorAll('[data-note-k]').forEach((x) => { x.value = t.dataset.toutes; });
+    const g = e.target.closest('[data-toutes-genre]');
+    if (g) f.querySelectorAll('[data-genre-k]').forEach((x) => { x.value = g.dataset.toutesGenre; });
+  });
+  f.querySelector('[data-notes-ok]').addEventListener('click', () => {
+    const changees = new Set();
+    f.querySelectorAll('[data-note-k]').forEach((x) => {
+      const li = lis[Number(x.dataset.noteK)];
+      if (origineNote(li) === x.value) return;
+      if (x.value === 'auteur') li.removeAttribute('data-source'); else li.setAttribute('data-source', x.value);
+      changees.add(li);
+    });
+    f.querySelectorAll('[data-genre-k]').forEach((x) => {
+      const li = lis[Number(x.dataset.genreK)];
+      if (placeNote(li) === x.value && li.hasAttribute('data-genre')) return;
+      poserPlaceNote(zone, li, x.value);
+      changees.add(li);
+    });
+    fermerFenetre();
+    if (!changees.size) return;
+    ed.poser(zone.innerHTML, { etape: true });
+    programmer();
+    dire(`${pluriel(changees.size, 'note mise à jour', 'notes mises à jour')} (↶ pour annuler).`);
+  });
+}
+
 // ---------- Règles du livre ----------
 function fenetreRegles(livre) {
   ouvrirFenetre(`<h2>Règles du livre</h2><form class="form-regles">
@@ -720,6 +818,232 @@ function fenetreRegles(livre) {
       livre.regles = l.regles; livre.lieCoran = l.lieCoran;
       fermerFenetre(); avis('Règles du livre enregistrées.');
     } catch (err) { form.querySelector('.form-msg').textContent = messageErreur(err); }
+  });
+}
+
+// ---------- Titre et auteur (13 déc. 2026) ----------
+function fenetreInfos(livre, redessiner) {
+  ouvrirFenetre(`<h2>Titre et auteur</h2><form class="form-infos">
+    <label>Titre du livre<input name="titre" required maxlength="${LIMITES_LIVRES.titre}" value="${echapper(livre.titre)}"></label>
+    <label>Sous-titre <small>(facultatif)</small><input name="sousTitre" maxlength="${LIMITES_OEUVRE.sousTitre}" value="${echapper(livre.sousTitre || '')}"></label>
+    ${champsOeuvre(livre.oeuvre)}
+    <p class="aide">Le titre, le sous-titre et l'auteur font la page de titre du livre exporté quand le fichier d'origine n'en a pas (livre importé d'un PDF).</p>
+    <p class="form-msg" role="alert"></p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Enregistrer</button></div></form>`);
+  const form = document.querySelector('#fenetre .form-infos');
+  suivreOeuvre(form);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = form.querySelector('.form-msg');
+    const titre = form.titre.value.trim().slice(0, LIMITES_LIVRES.titre);
+    const oeuvre = lireOeuvre(form);
+    if (!titre) { msg.textContent = 'Le titre est obligatoire.'; return; }
+    if (oeuvre && !oeuvre.auteur) { msg.textContent = 'Indique l\'auteur du texte.'; return; }
+    try {
+      const { db, F } = await firebase();
+      const l = { ...livre, titre, sousTitre: form.sousTitre.value.trim().slice(0, LIMITES_OEUVRE.sousTitre), oeuvre };
+      // Sous-titre effacé : le champ disparaît (deleteField), sinon il serait gardé par la fusion.
+      await avecDelai(F.updateDoc(F.doc(db, `livresTravail/${livre.id}`), { ...champsLivre(l), ...(l.sousTitre ? {} : { sousTitre: F.deleteField() }), modifieLe: F.serverTimestamp() }));
+      Object.assign(livre, { titre: l.titre, sousTitre: l.sousTitre, oeuvre: l.oeuvre });
+      fermerFenetre(); avis('Titre et auteur enregistrés.'); redessiner();
+    } catch (err) { msg.textContent = messageErreur(err); }
+  });
+}
+
+// ---------- Sections ajoutées, coupées ou retirées après l'import (13 déc. 2026) ----------
+// Une nouvelle section prend la place p (0 = en tête) ; les suivantes sont décalées. Rien n'est créé avant « Créer ».
+// Tout passe en une seule écriture groupée : refusée, elle ne laisse rien à moitié fait (coupe du 13 déc. 2026).
+async function ecrireSections(livre, chapitres, { p, nouvelle, garder = null, retirer = null, remarques = null }) {
+  const { db, F } = await firebase();
+  const base = `livresTravail/${livre.id}/chapitres`;
+  // Section retirée : ses versions et remarques sont lues d'abord, puis effacées dans la même écriture.
+  const aEffacer = [];
+  if (retirer) {
+    const ref = F.doc(db, `${base}/${retirer}`);
+    const [vs, rs] = await Promise.all([F.getDocs(F.collection(ref, 'versions')), F.getDocs(F.collection(ref, 'remarques'))]);
+    aEffacer.push(...vs.docs.map((d) => d.ref), ...rs.docs.map((d) => d.ref), ref);
+  }
+  const lot = F.writeBatch(db);
+  const ordres = retirer ? ordresApresRetrait(chapitres, retirer) : ordresApresInsertion(chapitres, p);
+  // Remarques dont le passage part avec la nouvelle section : recréées chez elle (même numéro, même date), effacées ici.
+  const compteurs = remarques?.liste.length
+    ? { neuve: { remarquesN: remarques.nNouvelle, remarquesOuvertes: remarques.oNouvelle }, garde: { remarquesOuvertes: remarques.oGarde } }
+    : { neuve: {}, garde: {} };
+  if (nouvelle) lot.set(F.doc(db, `${base}/${nouvelle.id}`), { ...nouvelle.data, ...compteurs.neuve, ordre: p, modifieLe: F.serverTimestamp() });
+  if (garder) lot.update(F.doc(db, `${base}/${garder.id}`), { ...garder.data, ...compteurs.garde, ...(ordres.has(garder.id) ? { ordre: ordres.get(garder.id) } : {}), modifieLe: F.serverTimestamp() });
+  for (const [cid, ordre] of ordres) if (cid !== garder?.id && cid !== retirer) lot.update(F.doc(db, `${base}/${cid}`), { ordre, modifieLe: F.serverTimestamp() });
+  for (const r of remarques?.liste || []) {
+    lot.set(F.doc(F.collection(db, `${base}/${nouvelle.id}/remarques`)), { ...r.data, ancre: { ...r.data.ancre, bloc: r.bloc }, modifieLe: F.serverTimestamp() });
+    lot.delete(F.doc(db, `${base}/${garder.id}/remarques/${r.id}`));
+  }
+  // Remarques gardées : leur numéro de bloc suit la coupe (la section a perdu son début).
+  for (const r of remarques?.restent || []) {
+    if (r.bloc !== r.data.ancre?.bloc) lot.update(F.doc(db, `${base}/${garder.id}/remarques/${r.id}`), { ancre: { ...r.data.ancre, bloc: r.bloc }, modifieLe: F.serverTimestamp() });
+  }
+  for (const ref of aEffacer) lot.delete(ref);
+  const nb = chapitres.length + (nouvelle ? 1 : 0) - (retirer ? 1 : 0);
+  lot.update(F.doc(db, `livresTravail/${livre.id}`), { ...champsLivre({ ...livre, nbChapitres: nb }), modifieLe: F.serverTimestamp() });
+  await avecDelai(lot.commit(), 30000);
+  livre.nbChapitres = nb;
+}
+
+// + Section : vide, ou « Note sur cette édition » (texte d'un autre auteur), à la place choisie.
+function fenetreSection(livre, chapitres, placeParDefaut) {
+  const modele = livre.oeuvre ? noteSurEdition(livre) : '';
+  const places = chapitres.slice(1).map((x, k) => `<option value="${k + 1}"${k + 1 === placeParDefaut ? ' selected' : ''}>avant « ${echapper(x.titre)} »</option>`).join('');
+  ouvrirFenetre(`<h2>Nouvelle section</h2><form class="form-section">
+    <label>Titre<input name="titre" required maxlength="${LIMITES_LIVRES.titre}" value="${livre.oeuvre ? 'Note sur cette édition' : ''}"></label>
+    <label>Type <select name="type">${Object.entries(TYPES_CHAPITRE).map(([k, l]) => `<option value="${k}"${k === (livre.oeuvre ? 'liminaire' : 'chapitre') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>Place <select name="place"><option value="0"${placeParDefaut === 0 ? ' selected' : ''}>en tête du livre</option>${places}<option value="${chapitres.length}"${placeParDefaut >= chapitres.length ? ' selected' : ''}>à la fin du livre</option></select></label>
+    ${modele ? `<label class="case-ligne"><input type="checkbox" name="modele" checked> <span>Commencer par le modèle « Note sur cette édition » <small>(à relire et adapter ; la section est exportée avec le livre)</small></span></label>` : ''}
+    <p class="aide">Une section créée ici n'a pas de texte d'origine : son onglet Origine reste vide.</p>
+    <p class="form-msg" role="alert"></p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Créer la section</button></div></form>`);
+  const form = document.querySelector('#fenetre .form-section');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = form.querySelector('.form-msg');
+    const id = idLibre(chapitres, LIMITES_LIVRES.chapitres);
+    if (!id) { msg.textContent = `${LIMITES_LIVRES.chapitres} sections au plus.`; return; }
+    const titre = form.titre.value.trim().slice(0, LIMITES_LIVRES.titre);
+    if (!titre) { msg.textContent = 'Le titre est obligatoire.'; return; }
+    const p = Number(form.place.value);
+    const travail = form.modele?.checked ? modele : '<p></p>';
+    const voisin = chapitres[Math.min(p, chapitres.length - 1)];
+    form.querySelector('.principal').disabled = true;
+    try {
+      await quitter?.();
+      await ecrireSections(livre, chapitres, { p, nouvelle: { id, data: { uid: uid(), titre, titreOrigine: '', type: form.type.value, partie: voisin?.partie ?? null, origine: '', travail, statut: 'brut', mots: compterMots(texteDuChapitre(document, travail)), contexte: {} } } });
+      fermerFenetre(); avis(`Section « ${titre} » créée.`);
+      location.hash = `#/biblio/livre/${livre.id}/${id}`;
+    } catch (err) { msg.textContent = messageErreur(err); form.querySelector('.principal').disabled = false; }
+  });
+}
+
+// ✂ Couper : la section est coupée au paragraphe choisi ; la nouvelle prend le début (placée avant) ou la suite.
+function fenetreCouperSection(livre, chapitres, i, html, avant) {
+  const c = chapitres[i];
+  const z = document.createElement('div'); z.innerHTML = html;
+  const blocs = [...z.children].filter((x) => !x.matches('ol.notes-chapitre'));
+  if (blocs.length < 2) { avis('Il faut au moins deux paragraphes pour couper une section.'); return; }
+  ouvrirFenetre(`<h2>Couper « ${echapper(c.titre)} »</h2><form class="form-couper">
+    <fieldset class="choix-couper"><legend>La nouvelle section prend</legend>
+      <label class="case-ligne"><input type="radio" name="sens" value="suite" checked> <span>la <b>suite</b> (placée après) — à partir du paragraphe choisi</span></label>
+      <label class="case-ligne"><input type="radio" name="sens" value="debut"> <span>le <b>début</b> (placée avant) — jusqu'au paragraphe choisi, exclu</span></label></fieldset>
+    <label>Titre de la nouvelle section<input name="titre" required maxlength="${LIMITES_LIVRES.titre}" value="${echapper(c.titre)} (suite)"></label>
+    <label>Type <select name="type">${Object.entries(TYPES_CHAPITRE).map(([k, l]) => `<option value="${k}"${k === c.type ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <p class="aide">Choisis le paragraphe où passe la coupe. L'Origine est coupée au même endroit quand le paragraphe y est retrouvé ; les remarques suivent leur passage.</p>
+    <ol class="liste-coupe">${blocs.map((el, k) => (k ? `<li><button type="button" class="lien-bouton" data-k="${k}">${echapper(el.textContent.trim().slice(0, 90) || '(image ou ligne vide)')}</button></li>` : '')).join('')}</ol>
+    <p class="form-msg" role="alert"></p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button></div></form>`);
+  const form = document.querySelector('#fenetre .form-couper');
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'sens') return;
+    if (/ \(suite\)$|^$/.test(form.titre.value) || form.titre.value === c.titre) form.titre.value = e.target.value === 'debut' ? '' : `${c.titre} (suite)`;
+    if (e.target.value === 'debut') form.titre.placeholder = 'Avertissement';
+  });
+  form.querySelector('.liste-coupe').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const msg = form.querySelector('.form-msg');
+    const titre = form.titre.value.trim().slice(0, LIMITES_LIVRES.titre);
+    if (!titre) { msg.textContent = 'Donne un titre à la nouvelle section.'; form.titre.focus(); return; }
+    const id = idLibre(chapitres, LIMITES_LIVRES.chapitres);
+    if (!id) { msg.textContent = `${LIMITES_LIVRES.chapitres} sections au plus.`; return; }
+    const debut = form.sens.value === 'debut';
+    const r = couperChapitre(document, { origine: c.origine, travail: html, sources: c.sources }, Number(b.dataset.k), debut);
+    if (!r) return;
+    form.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    msg.style.color = 'var(--discret)'; msg.textContent = 'Coupe en cours…';
+    try {
+      const [neuve, garde] = debut ? [r.premier, r.second] : [r.second, r.premier];
+      const mots = (h) => compterMots(texteDuChapitre(document, h));
+      const donnees = (x) => ({ origine: x.origine, travail: x.travail, sources: x.sources, mots: mots(x.travail) });
+      // Remarques dont le passage est dans la moitié qui part.
+      const { db, F } = await firebase();
+      const rs = (await avecDelai(F.getDocs(F.collection(db, `livresTravail/${livre.id}/chapitres/${c.id}/remarques`)))).docs;
+      // Chaque remarque est retrouvée dans le texte d'avant la coupe et suit son paragraphe (repartirRemarques).
+      const { partent: liste, restent } = repartirRemarques(textesDesBlocs(document, html), Number(b.dataset.k), rs.map((d) => ({ id: d.id, data: d.data() })), debut);
+      const ouvertesDe = (l) => l.filter((x) => x.data.statut !== 'resolue').length;
+      const remarques = { liste, restent, nNouvelle: Math.max(0, ...liste.map((x) => x.data.numero)), oNouvelle: ouvertesDe(liste), oGarde: ouvertesDe(restent) };
+      const p = debut ? i : i + 1;
+      await ecrireSections(livre, chapitres, {
+        p, garder: { id: c.id, data: donnees(garde) }, remarques,
+        nouvelle: { id, data: { uid: uid(), titre, titreOrigine: neuve.origine ? titre : '', type: form.type.value, partie: c.partie ?? null, ...donnees(neuve), statut: 'brut', contexte: {} } },
+      });
+      quitter = null;
+      fermerFenetre();
+      avis(`Section coupée : « ${titre} » créée${r.origineCoupee ? ', Origine coupée au même endroit' : ' (Origine introuvable à cet endroit : elle reste entière dans la section gardée)'}${liste.length ? `, ${pluriel(liste.length, 'remarque déplacée', 'remarques déplacées')}` : ''}.`);
+      location.hash = `#/biblio/livre/${livre.id}/${id}`;
+    } catch (err) { msg.style.color = ''; msg.textContent = messageErreur(err); form.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
+  });
+}
+
+// 🔗 Reprendre une Origine (13 déc. 2026) : une section créée dans l'atelier (ex. Avertissement) reçoit des paragraphes
+// de l'Origine d'une autre section (ex. resté à la fin de l'Introduction), retirés de celle-ci ou non. Une seule écriture.
+function fenetreRelierOrigine(livre, chapitres, i, redessiner) {
+  const c = chapitres[i];
+  const avec = chapitres.map((x, k) => ({ x, k })).filter(({ x }) => x.id !== c.id && x.origine);
+  if (!avec.length) return;
+  // Par défaut : la section avec Origine la plus proche avant celle-ci, sinon après.
+  const defaut = [...avec].reverse().find(({ k }) => k < i) || avec[0];
+  ouvrirFenetre(`<h2>Reprendre une Origine pour « ${echapper(c.titre)} »</h2><form class="form-relier">
+    <label>Origine de la section <select name="source">${avec.map(({ x, k }) => `<option value="${k}"${k === defaut.k ? ' selected' : ''}>${echapper(x.titre)}</option>`).join('')}</select></label>
+    <p class="aide">Coche les paragraphes du texte d'origine qui appartiennent à cette section.</p>
+    <div class="liste-relier"></div>
+    <label class="case-ligne"><input type="checkbox" name="retirer" checked> <span>Les retirer de l'Origine de la section choisie <small>(ils n'en font pas partie)</small></span></label>
+    <p class="form-msg" role="alert"></p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Reprendre</button></div></form>`);
+  const form = document.querySelector('#fenetre .form-relier');
+  const liste = form.querySelector('.liste-relier');
+  const dessiner = () => {
+    const z = document.createElement('div'); z.innerHTML = chapitres[Number(form.source.value)].origine;
+    const bl = [...z.children].filter((x) => !x.matches('ol.notes-chapitre'));
+    liste.innerHTML = bl.map((el, k) => `<label class="case-ligne"><input type="checkbox" value="${k}"> <span>${echapper(el.textContent.trim().slice(0, 140) || '(image ou ligne vide)')}</span></label>`).join('');
+    liste.lastElementChild?.scrollIntoView?.({ block: 'nearest' });
+  };
+  dessiner();
+  form.source.addEventListener('change', dessiner);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = form.querySelector('.form-msg');
+    const src = chapitres[Number(form.source.value)];
+    const k = [...liste.querySelectorAll('input:checked')].map((x) => Number(x.value));
+    const r = reprendreOrigine(document, src, k, form.retirer.checked);
+    if (!r) { msg.textContent = 'Coche au moins un paragraphe.'; return; }
+    if (r.reste && !r.reste.origine) { msg.textContent = 'Tout le texte d\'origine de cette section serait retiré : décoche « Les retirer » ou garde au moins un paragraphe.'; return; }
+    form.querySelector('.principal').disabled = true;
+    try {
+      const { db, F } = await firebase();
+      const base = `livresTravail/${livre.id}/chapitres`;
+      const lot = F.writeBatch(db);
+      lot.update(F.doc(db, `${base}/${c.id}`), { origine: r.pris.origine, sources: r.pris.sources, modifieLe: F.serverTimestamp() });
+      if (r.reste) lot.update(F.doc(db, `${base}/${src.id}`), { origine: r.reste.origine, sources: r.reste.sources, modifieLe: F.serverTimestamp() });
+      await avecDelai(lot.commit(), 30000);
+      c.origine = r.pris.origine; c.sources = r.pris.sources;
+      if (r.reste) { src.origine = r.reste.origine; src.sources = r.reste.sources; }
+      quitter = null;
+      fermerFenetre();
+      avis(`${pluriel(k.length, 'paragraphe repris', 'paragraphes repris')} de l'Origine de « ${src.titre} »${r.reste ? ' (retirés de celle-ci)' : ''}.`);
+      redessiner();
+    } catch (err) { msg.textContent = messageErreur(err); form.querySelector('.principal').disabled = false; }
+  });
+}
+
+// 🗑 Retirer une section créée dans l'atelier (sans texte d'origine) : ses versions et remarques partent avec elle.
+function fenetreRetirerSection(livre, chapitres, i) {
+  const c = chapitres[i];
+  ouvrirFenetre(`<h2>Retirer « ${echapper(c.titre)} » ?</h2><p>Cette section a été créée dans l'atelier (elle n'a pas de texte d'origine). Son texte, son historique et ses remarques seront effacés.</p>
+    <p class="form-msg" role="alert"></p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger" data-retirer>Retirer la section</button></div>`);
+  document.querySelector('#fenetre [data-retirer]').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try {
+      quitter = null;
+      await ecrireSections(livre, chapitres, { retirer: c.id });
+      fermerFenetre(); avis('Section retirée.');
+      const suiv = chapitres[i + 1] || chapitres[i - 1];
+      location.hash = `#/biblio/livre/${livre.id}${suiv ? `/${suiv.id}` : ''}`;
+    } catch (err) { document.querySelector('#fenetre .form-msg').textContent = messageErreur(err); e.target.disabled = false; }
   });
 }
 
@@ -813,6 +1137,8 @@ function fenetreExporter(livre, bouton, chapitres = []) {
       <small>pour la publication (KDP) ou l'envoi à un lecteur</small></span></label>
     <label class="choix-export"><input type="radio" name="sorte" value="relecture"> <span><b>Version de relecture</b> — les remarques en commentaires Word
       <small>ancrées sur leur passage, avec auteur, date et réponses</small></span></label>
+    ${livre.oeuvre ? `<label class="choix-export"><input type="radio" name="sorte" value="vis"> <span><b>Vis-à-vis</b> — texte d'origine et version d'aujourd'hui côte à côte
+      <small>un tableau de deux colonnes par section, paragraphe par paragraphe</small></span></label>` : ''}
     <label class="case-ligne"><input type="checkbox" name="ouvertes" checked> <span>Remarques ouvertes seulement <small>(sinon toutes ; les résolues sont marquées « résolues » dans Word)</small></span></label>
     <p class="aide">Dans les deux cas, le texte exporté est le même : aucune remarque n'y entre. Une remarque orpheline va sur le titre de son chapitre.</p>
     ${hors.length ? `<p class="aide">🏷 ${hors.length > 1 ? `${hors.length} sections hors texte` : '1 section hors texte'} (${hors.map((x) => echapper(x.titre)).join(', ')}) ${hors.length > 1 ? 'ne sont pas exportées' : 'n\'est pas exportée'} : ${hors.length > 1 ? 'elles servent' : 'elle sert'} la fiche de publication.</p>` : ''}
@@ -824,10 +1150,10 @@ function fenetreExporter(livre, bouton, chapitres = []) {
     e.preventDefault();
     const relecture = form.sorte.value === 'relecture'; const ouvertesSeules = form.ouvertes.checked;
     fermerFenetre();
-    exporter(livre, bouton, { relecture, ouvertesSeules });
+    exporter(livre, bouton, { relecture, ouvertesSeules, visAVis: form.sorte.value === 'vis' });
   });
 }
-async function exporter(livre, bouton, { relecture = false, ouvertesSeules = true } = {}) {
+async function exporter(livre, bouton, { relecture = false, ouvertesSeules = true, visAVis: vis = false } = {}) {
   await quitter?.(); // chapitre ouvert : enregistré d'abord
   bouton.disabled = true;
   const texte = bouton.textContent;
@@ -851,7 +1177,9 @@ async function exporter(livre, bouton, { relecture = false, ouvertesSeules = tru
       ? await fetch('polices/Amiri-Regular.ttf').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? new Uint8Array(b) : null)).catch(() => null) : null;
     const { octets, bilan } = await exporterLivre({
       // Sections hors texte : jamais exportées ; la page de garde se cale quand même sur la 1re section du livre.
-      doc: document, paquet, niveau: livre.niveau, chapitres: d.chapitres.filter((c) => !estHorsTexte(c)), premier: d.chapitres[0], commentaires: relecture, policeArabe,
+      doc: document, paquet, niveau: livre.niveau, chapitres: d.chapitres.filter((c) => !estHorsTexte(c)), premier: d.chapitres[0], commentaires: relecture, policeArabe, visAVis: vis,
+      // Page de titre quand le fichier d'origine n'en a pas (livre importé d'un PDF).
+      pageTitre: { titre: d.livre.titre, sousTitre: d.livre.sousTitre || '', auteur: d.livre.oeuvre?.auteur || '' },
       image: async (src) => {
         const blob = await (await fetch(src, { mode: 'cors' })).blob();
         const b = await createImageBitmap(blob); const l = b.width; const h = b.height; b.close?.();
@@ -860,7 +1188,7 @@ async function exporter(livre, bouton, { relecture = false, ouvertesSeules = tru
     });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([octets], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-    a.download = `${livre.titre.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'livre'}${relecture ? ' (relecture)' : ''}.docx`;
+    a.download = `${livre.titre.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'livre'}${relecture ? ' (relecture)' : vis ? ' (vis-à-vis)' : ''}.docx`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     avis(`Livre exporté : ${pluriel(bilan.repris, 'paragraphe')} repris tel quel${bilan.repris > 1 ? 's' : ''}, ${pluriel(bilan.reecrits, 'réécrit', 'réécrits')}${relecture ? `, ${pluriel(bilan.commentaires, 'remarque')} en commentaires Word` : ''}. Word met la table des matières à jour à l'ouverture.`);

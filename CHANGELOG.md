@@ -1,6 +1,52 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : texte d'un autre auteur, titre, sections ajoutées ou coupées (branche `livres/autre-auteur`, 13 déc. 2026)
+- Boîte de dépôt : « Discours de la méthode : titre, note sur l'édition, avertissement » et « Import des PDF scannés »,
+  point 6 (texte d'un autre auteur).
+- **✎ Titre et auteur** (page du livre) : titre, sous-titre (`sousTitre`) et, case « Texte d'un autre auteur », l'auteur
+  du texte, l'édition source et le domaine public (`oeuvre { auteur, edition, domainePublic }`), aussi dans « Nouveau
+  livre ». En-tête : « Texte de … · édition source : … · domaine public ». Export Word : page de titre (titre, sous-titre,
+  auteur, saut de page) quand le fichier d'origine n'en a pas (livre importé d'un PDF).
+- **+ Section** (à la place choisie ; modèle « Note sur cette édition » pour un texte d'un autre auteur, section
+  liminaire exportée), **✂ Couper** (la nouvelle section prend le début, placée avant, ou la suite ; l'Origine et les
+  pages source sont coupées au même paragraphe quand il y est retrouvé, sinon l'Origine reste entière dans la section
+  gardée ; les remarques suivent leur passage), **🗑 Retirer** (section créée dans l'atelier, sans Origine seulement).
+  Fonctions pures : `src/js/livres-edition-outils.js`.
+- Règles Firestore : champs `sousTitre` et `oeuvre` du livre ; l'Origine d'un chapitre peut seulement raccourcir (coupe).
+- **📝 Notes** : de qui est chaque note (`<li data-source="auteur|source|edition">`) ; « (N.d.É.) » affiché après la note
+  et écrit dans la note de fin Word. Livre sans notes de fin dans son fichier d'origine (PDF) : la partie `endnotes.xml`
+  est créée (les notes ne sont plus mises entre parenthèses dans le texte). Une note dont l'origine change est réécrite.
+- **Vis-à-vis** (onglet du chapitre, texte d'un autre auteur) : texte d'origine et version d'aujourd'hui, paragraphe par
+  paragraphe (recalés sur un début identique, case vide pour un paragraphe ajouté ou retiré). Export Word **Vis-à-vis** :
+  un tableau de deux colonnes par section.
+- Dossier pour IA d'un texte d'un autre auteur : consignes « en français d'aujourd'hui sans en changer le sens » (phrase par
+  phrase, rien d'ajouté ni retranché, mots vieillis expliqués en note `data-source="edition"`), texte d'origine joint quand
+  le Travail en diffère.
+- Correctifs après l'essai de claude.ai (boîte de dépôt, 13 déc. 2026, 15 h) :
+  - **✂ Couper refusé** (« vos droits ne le permettent pas ») alors que le paragraphe avait déjà quitté la section : le
+    déplacement des remarques était une 2e écriture, refusée parce qu'une remarque déplacée garde sa date de création.
+    La coupe (sections, ordres, remarques, compteurs) et le retrait d'une section se font désormais **en une seule
+    écriture groupée** : refusée, elle ne change rien. Règle : une remarque peut être créée avec une date passée.
+  - **Notes de bas de page** : chaque note a sa place dans le livre exporté (`data-genre="bas|fin"`, sur la note et ses
+    appels), réglée dans 📝 Notes (proposé pour tous les livres) ; **bas de page par défaut** ; la partie `footnotes.xml`
+    est créée quand le fichier d'origine n'en a pas.
+  - **Vis-à-vis Word** : le titre de la section ouvre son tableau (ligne sur deux colonnes, style Titre, répétée en haut de
+    chaque page avec l'en-tête des colonnes).
+  - **🔗 Reprendre une Origine** (onglet Origine d'une section créée dans l'atelier) : paragraphes choisis de l'Origine
+    d'une autre section (avec notes et pages source), retirés de celle-ci ou non, en une écriture. Règle : une Origine vide
+    peut être remplie une fois.
+- Correctif après le 2e essai de claude.ai (13 déc. 2026, 15 h 35) : **les remarques ne suivaient pas leur paragraphe**
+  à la coupe quand le mot ancré revenait aussi dans l'autre moitié (une remarque ne partait que si son passage était
+  introuvable dans la section gardée). Chaque remarque est maintenant retrouvée dans le texte d'avant la coupe et suit son
+  paragraphe (`repartirRemarques`, `src/js/livres-remarques-outils.js`) ; une orpheline reste dans la section gardée ; le
+  numéro de bloc des remarques est recalé des deux côtés. « Reprendre une Origine » ne touche que l'Origine (les remarques
+  sont ancrées dans le Travail) ; « Retirer » efface la section avec ses remarques, comme annoncé.
+- Tests : `tests/livres-remarques.test.mjs` (coupe : mot présent dans les deux moitiés, début et suite, orpheline),
+  `tests/livres-edition.test.mjs` (coupe, ordres, vis-à-vis, modèle, export : page de titre, N.d.É., tableau,
+  bas de page / fin, reprendre une Origine), règles (origine qui raccourcit ou se remplit, coupe avec remarques en une
+  écriture, `sousTitre`, `oeuvre`), e2e `livres-edition` (27 vérifications : coupe début et suite avec remarques, mot répété).
+
 ### Ajouté — Livres : page source d'un PDF (branche `livres/page-source`, 12 déc. 2026)
 - Suite de « Import des PDF scannés », maquette `docs/maquettes/livres-pdf-suite.html` (vues 1 et 3) validée.
 - Nouveau livre : case **« Garder le PDF pour voir la page source »** (PDF seulement, cochée d'office) ; le PDF est rangé

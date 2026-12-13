@@ -85,6 +85,24 @@ test('chapitres : création, travail modifiable, origine figée', async () => {
   await assertSucceeds(deleteDoc(r));
 });
 
+test('section coupée : l\'origine peut seulement raccourcir', async () => {
+  await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
+  await semer('livresTravail/membre_1/chapitres/c001', { ...chapitre('membre', { origine: '<p>Un</p><p>Deux</p>' }), modifieLe: T0 });
+  const r = doc(db('membre'), 'livresTravail/membre_1/chapitres/c001');
+  await assertFails(updateDoc(r, { origine: '<p>Un</p><p>Deux</p><p>Trois</p>', modifieLe: serverTimestamp() }));
+  await assertSucceeds(updateDoc(r, { origine: '<p>Un</p>', travail: '<p>Un</p>', ordre: 1, modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(r, { origine: '<p>Deux</p>', modifieLe: serverTimestamp() })); // même longueur : refusé
+});
+
+test('texte d\'un autre auteur : sous-titre et oeuvre', async () => {
+  const ok = livre('membre', { sousTitre: 'pour bien conduire sa raison', oeuvre: { auteur: 'René Descartes', edition: 'Hachette, 1856', domainePublic: true } });
+  await assertSucceeds(setDoc(doc(db('membre'), 'livresTravail/membre_1'), ok));
+  await assertSucceeds(setDoc(doc(db('membre'), 'livresTravail/membre_2'), livre('membre', { oeuvre: null })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_3'), livre('membre', { sousTitre: 'x'.repeat(301) })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_3'), livre('membre', { oeuvre: { auteur: 'X', edition: '', domainePublic: 'oui' } })));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_3'), livre('membre', { oeuvre: { auteur: 'X', edition: '', domainePublic: true, public: true } })));
+});
+
 test('mots douteux : compteur du chapitre, mots gardés du livre', async () => {
   await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
   const r = doc(db('membre'), 'livresTravail/membre_1/chapitres/c001');
@@ -206,4 +224,40 @@ test('remarques : champs contrôlés, numéro et date de création figés', asyn
   await semer('livresTravail/membre_1/chapitres/c001', { ...chapitre(), modifieLe: T0 });
   await assertFails(updateDoc(doc(db('membre'), 'livresTravail/membre_1/chapitres/c001'), { remarquesOuvertes: -1, modifieLe: serverTimestamp() }));
   await assertFails(updateDoc(doc(db('membre'), 'livresTravail/membre_1'), { remarquesOuvertes: 'trois', modifieLe: serverTimestamp() }));
+});
+
+test('section coupée avec remarques : une seule écriture (remarque déplacée avec sa date de création)', async () => {
+  await semer('livresTravail/membre_1', { ...livre(), creeLe: T0, modifieLe: T0 });
+  await semer('livresTravail/membre_1/chapitres/c001', { ...chapitre('membre', { origine: '<p>Un</p><p>Deux</p>', travail: '<p>Un</p><p>Deux</p>', remarquesN: 1, remarquesOuvertes: 1 }), modifieLe: T0 });
+  await semer('livresTravail/membre_1/chapitres/c001/remarques/r1', { ...remarque(), creeLe: T0, modifieLe: T0 });
+  const d = db('membre');
+  const lot = writeBatch(d);
+  lot.set(doc(d, 'livresTravail/membre_1/chapitres/c002'), chapitre('membre', { ordre: 0, titre: 'Avertissement', titreOrigine: 'Avertissement', type: 'liminaire', origine: '<p>Un</p>', travail: '<p>Un</p>', remarquesN: 1, remarquesOuvertes: 1 }));
+  lot.update(doc(d, 'livresTravail/membre_1/chapitres/c001'), { ordre: 1, origine: '<p>Deux</p>', travail: '<p>Deux</p>', remarquesOuvertes: 0, modifieLe: serverTimestamp() });
+  lot.set(doc(d, 'livresTravail/membre_1/chapitres/c002/remarques/r9'), { ...remarque(), creeLe: T0, modifieLe: serverTimestamp() });
+  lot.delete(doc(d, 'livresTravail/membre_1/chapitres/c001/remarques/r1'));
+  lot.update(doc(d, 'livresTravail/membre_1'), { nbChapitres: 2, modifieLe: serverTimestamp() });
+  await assertSucceeds(lot.commit());
+  // Date de création dans le futur : refusée.
+  await assertFails(setDoc(doc(d, 'livresTravail/membre_1/chapitres/c002/remarques/r10'), { ...remarque(), creeLe: Timestamp.fromDate(new Date(Date.now() + 864e5)) }));
+  // Écriture refusée (ici : titre vide) : rien n'est écrit, la section d'origine garde son texte.
+  const l2 = writeBatch(d);
+  l2.update(doc(d, 'livresTravail/membre_1/chapitres/c001'), { origine: '', travail: '', modifieLe: serverTimestamp() });
+  l2.set(doc(d, 'livresTravail/membre_1/chapitres/c003'), chapitre('membre', { titre: '' }));
+  await assertFails(l2.commit());
+  let reste = null;
+  await env.withSecurityRulesDisabled(async (c) => { reste = (await getDoc(doc(c.firestore(), 'livresTravail/membre_1/chapitres/c001'))).data(); });
+  if (reste?.travail !== '<p>Deux</p>') throw new Error('écriture partielle');
+});
+
+test('section sans Origine : elle en reçoit une une fois, reprise d\'une autre section', async () => {
+  await semer('livresTravail/membre_1/chapitres/c001', { ...chapitre('membre', { origine: '<p>Intro</p><p>Avertissement</p>' }), modifieLe: T0 });
+  await semer('livresTravail/membre_1/chapitres/c002', { ...chapitre('membre', { ordre: 1, titre: 'Avertissement', titreOrigine: '', origine: '', travail: '<p>Avertissement</p>' }), modifieLe: T0 });
+  const d = db('membre');
+  const lot = writeBatch(d);
+  lot.update(doc(d, 'livresTravail/membre_1/chapitres/c002'), { origine: '<p>Avertissement</p>', sources: [''], modifieLe: serverTimestamp() });
+  lot.update(doc(d, 'livresTravail/membre_1/chapitres/c001'), { origine: '<p>Intro</p>', sources: [''], modifieLe: serverTimestamp() });
+  await assertSucceeds(lot.commit());
+  // Ensuite, elle est figée comme les autres (seulement raccourcir).
+  await assertFails(updateDoc(doc(d, 'livresTravail/membre_1/chapitres/c002'), { origine: '<p>Avertissement long</p>', modifieLe: serverTimestamp() }));
 });
