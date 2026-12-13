@@ -83,7 +83,8 @@ service cloud.firestore {
     //   remarques collées depuis le bloc « Remarques de Claude ») }. Compteurs : remarquesOuvertes (livre et chapitre), remarquesN (dernier numéro du chapitre).
     function monLivre(id) { return request.auth != null && niveau() >= 1 && id.matches('^' + moi() + '_[1-3]$'); }
     function livreValide(d) {
-      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes', 'fiche'])
+      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes', 'fiche', 'motsGardes'])
+        && (!('motsGardes' in d) || (d.motsGardes is list && d.motsGardes.size() <= 3000))
         && (!('fiche' in d) || ficheValide(d.fiche))
         && (!('remarquesOuvertes' in d) || (d.remarquesOuvertes is int && d.remarquesOuvertes >= 0))
         && d.uid == moi()
@@ -110,7 +111,8 @@ service cloud.firestore {
         && f.limites is map && f.limites.keys().hasOnly(['cases', 'caracteres', 'presentation', 'categories']);
     }
     function chapitreValide(d) {
-      return d.keys().hasOnly(['uid', 'ordre', 'titre', 'titreOrigine', 'type', 'partie', 'origine', 'travail', 'statut', 'mots', 'contexte', 'modifieLe', 'remarquesOuvertes', 'remarquesN'])
+      return d.keys().hasOnly(['uid', 'ordre', 'titre', 'titreOrigine', 'type', 'partie', 'origine', 'travail', 'statut', 'mots', 'contexte', 'modifieLe', 'remarquesOuvertes', 'remarquesN', 'douteux'])
+        && (!('douteux' in d) || (d.douteux is int && d.douteux >= 0 && d.douteux <= 9999))
         && (!('remarquesOuvertes' in d) || (d.remarquesOuvertes is int && d.remarquesOuvertes >= 0 && d.remarquesOuvertes <= 999))
         && (!('remarquesN' in d) || (d.remarquesN is int && d.remarquesN >= 0 && d.remarquesN <= 999))
         && d.uid == moi()

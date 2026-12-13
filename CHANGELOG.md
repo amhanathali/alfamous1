@@ -1,6 +1,24 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Livres : mots douteux (branche `livres/mots-douteux`, 12 déc. 2026)
+- Suite de « Import des PDF scannés » (boîte de dépôt), maquette `docs/maquettes/livres-pdf-suite.html` (vue 2) validée.
+- Onglet **🔍 À vérifier** dans la colonne du chapitre, avec compteur (aussi dans le sommaire, champ `douteux` du
+  chapitre, compté dès l'import d'un PDF). Mots soulignés d'une **vague orange par-dessus le texte** (CSS Custom Highlight
+  API) : rien n'est écrit dans le chapitre ni exporté.
+- Quatre causes (`src/js/livres-douteux-outils.js`) : **mot coupé** resté en deux (« voya ger »), **mots collés**
+  (« delesavoir » → « de le savoir », « peutêtre » → « peut-être »), **lettres suspectes** (confusions de l'OCR : ii, rn/m,
+  l/t, chiffres, accents ; « m’êlre » → « m’être »), **hors dictionnaire** (proposition à une lettre près). Un mot présent
+  3 fois dans le livre, un nom propre intact ou un mot **gardé** (champ `motsGardes` du livre) n'est pas signalé.
+- Corrections au clic seulement : → proposition, Autre…, Garder, **Tout corriger** (aperçu à cases) ; chaque correction
+  est une étape de l'historique (↶). Bulle sur un mot touché dans le texte (ordinateur et téléphone).
+- Dictionnaire : Grammalecte / Dicollecte (`dictionary-fr`, MPL 2.0), affixes Hunspell développés par
+  `scripts/lib/dico-fr.mjs` en 449 000 formes, servi comme `vendor/dico-fr/mots.txt` (≈ 1,1 Mo compressé) avec sa licence.
+- Import PDF : une phrase non finie suivie d'une minuscule continue le paragraphe, même au changement de page (scan :
+  marges paires / impaires différentes). *Discours de la méthode* : 113 paragraphes au lieu de 542 morceaux.
+- Règles : `douteux` (chapitre) et `motsGardes` (livre, 3 000 au plus). Tests : `tests/livres-douteux.test.mjs`,
+  règles, e2e `livres-douteux`.
+
 ### Ajouté — Livres : sections hors texte et fiche de publication (branche `livres/hors-texte`, 12 déc. 2026)
 - Boîte de dépôt, « Sections hors texte » ; maquette `docs/maquettes/livres-hors-texte.html` validée par l'auteur.
 - Nouveau type de section **Hors texte** (`horstexte`) : visible et modifiable comme un chapitre, mais **absent de l'export

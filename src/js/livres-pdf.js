@@ -242,6 +242,10 @@ export function pdfVersHtml(pages) {
     dansTdm = false;
     const suite = cour && !cour.titre && prec && !cour.rtl === !l.rtl && (() => {
       const memePage = prec.page === l.page;
+      if (Math.abs(prec.taille - l.taille) > 1) return false;
+      // Phrase non finie suivie d'une minuscule : même paragraphe, même au changement de page (scan : marges paires
+      // et impaires différentes, la 1re ligne d'une page passait pour un retrait ; « à voya » / « ger … »).
+      if (!prec.rtl && !l.rtl && /^\p{Ll}/u.test(l.texte) && !FIN_PHRASE.test(prec.texte)) return true;
       if (memePage && prec.y - l.y > interligne * 1.6) return false;            // blanc entre deux paragraphes
       if (!l.rtl && l.x > marge + corps * 0.8 && l.x - marge < largeur / 3) return false; // retrait de première ligne
       if (!prec.rtl && FIN_PHRASE.test(prec.texte) && prec.droite - prec.x < largeur * 0.8) return false; // ligne courte finie

@@ -1729,6 +1729,27 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .onglets-col button[aria-selected="true"] { color: var(--accent); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); }
 .colonne-chap .contexte { border-radius: 0 0 12px 12px; }
 .pan-remarques { background: var(--surface); border: 1px solid var(--bordure); border-radius: 0 0 12px 12px; font-size: 14px; }
+/* Mots douteux (maquette docs/maquettes/livres-pdf-suite.html, vue 2) : vague orange par-dessus le texte, liste « À vérifier ». */
+::highlight(douteux) { text-decoration: underline wavy #e07b00; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.pan-douteux { background: var(--surface); border: 1px solid var(--bordure); border-radius: 0 0 12px 12px; font-size: 14px; padding: 8px 10px; }
+.compte-d, .compte-douteux { display: inline-block; font-size: 12px; border-radius: 999px; padding: 0 7px; background: #fdeee0; color: #9a4a00; border: 1px solid #f2b98a; font-weight: 600; white-space: nowrap; }
+.compte-d[hidden], .compte-douteux[hidden] { display: none; }
+.resume-d { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
+.cause-d { display: inline-block; font-size: 12px; border-radius: 6px; padding: 0 6px; background: var(--fond); color: var(--discret); }
+.cause-d.c-suspect, .cause-d.c-coupe, .cause-d.c-colle { background: #fdeee0; color: #9a4a00; }
+.liste-douteux { list-style: none; padding: 0; margin: 0; max-height: 65vh; overflow: auto; }
+.liste-douteux li { border-bottom: 1px solid var(--bordure); padding: 7px 0; display: flex; flex-direction: column; gap: 5px; }
+.liste-douteux .mot-d { font-weight: 600; text-decoration: underline wavy #e07b00; text-underline-offset: 3px; overflow-wrap: anywhere; text-align: start; }
+.liste-douteux small { color: var(--discret); }
+.act-d { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.act-d .btn { padding: 3px 9px; font-size: 13px; }
+.act-d .autre-d { font-size: 16px; padding: 4px 7px; border: 1px solid var(--bordure); border-radius: 6px; background: var(--fond); color: var(--texte); min-width: 0; flex: 1; }
+.bulle-douteux { position: absolute; z-index: 30; width: min(280px, 92vw); background: var(--surface); border: 1px solid #f2b98a; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 8px 10px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.bulle-douteux small { color: var(--discret); }
+.apercu-d { list-style: none; padding: 0; max-height: 55vh; overflow: auto; }
+.apercu-d s { color: var(--discret); }
+:root[data-theme='sombre'] .compte-d, :root[data-theme='sombre'] .compte-douteux, :root[data-theme='sombre'] .cause-d.c-suspect, :root[data-theme='sombre'] .cause-d.c-coupe, :root[data-theme='sombre'] .cause-d.c-colle { background: #3d2a14; color: #f5c99a; border-color: #7a4a1a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .compte-d, :root:not([data-theme='clair']) .compte-douteux, :root:not([data-theme='clair']) .cause-d.c-suspect, :root:not([data-theme='clair']) .cause-d.c-coupe, :root:not([data-theme='clair']) .cause-d.c-colle { background: #3d2a14; color: #f5c99a; border-color: #7a4a1a; } }
 .compte-r, .compte-remarques { display: inline-block; font-size: 12px; border-radius: 999px; padding: 0 7px; background: #fff4e0; color: #8a5a00; border: 1px solid #f0c674; font-weight: 600; white-space: nowrap; }
 .compte-r[hidden], .compte-remarques[hidden] { display: none; }
 .tete-r { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--bordure); }

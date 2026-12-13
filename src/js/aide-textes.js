@@ -302,7 +302,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus (PDF : 60 Mo).</li>
         <li><b>Nouveau livre</b> : choisis ton .docx (ou un PDF). L'application le découpe selon tes titres et le compare à ta table des matières.
           Un <b>PDF</b> ne garde que le texte : les titres sont reconnus à la taille des lettres, les paragraphes recousus, en-têtes et
-          numéros de page retirés ; images, notes et italique ne sont pas repris, et un PDF scanné ne se lit pas. Le .docx reste préférable.
+          numéros de page retirés ; images et italique ne sont pas repris ; un PDF scanné se lit par sa couche de texte (OCR) s'il en a une. Le .docx reste préférable.
           Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe, hors texte), fusionner (⤓), couper (✂),
           déplacer (↑ ↓) ou retirer (✕) une entrée. Les notes suivent leur chapitre ; les images et les styles sont gardés.</li>
         <li>Chaque chapitre a son <b>origine</b> (le texte importé, jamais modifié), son <b>travail</b> (ce que tu révises,
@@ -310,6 +310,12 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
           Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
           d'origine (à mettre à jour dans Word).</li>
+        <li><b>🔍 À vérifier</b> (onglet de la colonne du chapitre) : les <b>mots douteux</b>, surtout ceux d'un PDF scanné, soulignés
+          d'une vague orange par-dessus le texte (rien n'est écrit dedans ni exporté) : hors dictionnaire, lettres que l'OCR confond
+          (ii, rn/m, l/t, chiffres), mots collés, mots restés coupés en fin de ligne. Rien n'est corrigé sans ton clic : → la
+          proposition, Autre…, <b>Garder</b> (le mot n'est plus signalé dans ce livre), Tout corriger avec aperçu ; ↶ annule.
+          Touche un mot souligné pour la même petite bulle. Un mot présent 3 fois dans le livre est tenu pour juste.
+          Dictionnaire français de Grammalecte (licence MPL 2.0), chargé à la demande.</li>
         <li><b>Hors texte</b> : une section qui sert le livre sans en faire partie (Mots clés, Résumé, Quatrième de couverture,
           À propos de l'auteur ; proposé d'office à l'import). Elle reste à sa place dans le sommaire, en italique, sans numéro ;
           tu la modifies comme un chapitre, mais elle n'est ni exportée, ni comptée dans la numérotation, ni prise comme voisine
