@@ -82,7 +82,9 @@ console.log('Lexique d\'essai prêt : 3 entrées, 4 interprétations (http://loc
 // Notes et fils du forum d'essai (identifiants fixes).
 const note = (auteurUid, auteurNom, titre, texte, lien, publie, j, extra = {}) => ({
   auteurUid, auteurNom, titre, texte, lien, publie, creeLe: jour(j), modifieLe: jour(j), publieLe: publie ? jour(j) : null,
-  activiteLe: jour(j), nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null, ...extra,
+  activiteLe: jour(j), nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null,
+  // Fil publié : accepté (attente: false), comme tout fil publié depuis le 13 déc. 2026 (sinon invisible des visiteurs).
+  ...(publie ? { attente: false } : {}), ...extra,
 });
 const NOTES = {
   'essai-n1': note(uids[1], 'Membre Essai', 'Premières remarques', "[Texte d'essai] Note privée du membre sur 112:1.", { type: 'verset', cle: '112:1' }, false, 20),

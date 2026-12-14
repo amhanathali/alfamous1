@@ -61,7 +61,7 @@ export default async function (n) {
 
   // 2. Deux réponses au fil du membre → une seule notification regroupée
   const fil = `fil-${k}`;
-  await db.doc(`notes/${fil}`).set({ auteurUid: membre, auteurNom: 'Membre Essai', titre: 'Fil des notifications', texte: "Fil d'essai.", lien: null, publie: true,
+  await db.doc(`notes/${fil}`).set({ auteurUid: membre, auteurNom: 'Membre Essai', titre: 'Fil des notifications', texte: "Fil d'essai.", lien: null, publie: true, attente: false,
     creeLe: maintenant(), modifieLe: maintenant(), publieLe: maintenant(), activiteLe: maintenant(), nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null });
   const reponse = (r, texte) => db.doc(`notes/${fil}/reponses/${r}`).set({ auteurUid: admin, auteurNom: 'Admin Essai', texte, creeLe: maintenant(), modifieLe: null, nbVersions: 1, masque: null });
   await reponse(90, 'Première réponse de la série.');
