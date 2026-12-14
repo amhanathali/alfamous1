@@ -26,7 +26,7 @@ export default async function (n) {
     [`interpretes/${uid}`]: { nom, dernier: `113-5_${uid}`, majLe: le },
     [`interpretations/113-5_${uid}`]: { cle: '113:5', ...signe, texte: 'Texte publié.', creeLe: le, modifieLe: null, nbVersions: 1, masque: null },
     [`notes/sup-p-${k}`]: { ...signe, titre: 'Privée', texte: 'x', publie: false, creeLe: le, modifieLe: le, nbVersions: 1, masque: null },
-    [`notes/sup-f-${k}`]: { ...signe, titre: 'Fil', texte: 'x', lien: null, publie: true, creeLe: le, modifieLe: le, publieLe: le, activiteLe: le, nbReponses: 1, nbReponsesAutrui: 0, nbVersions: 1, masque: null },
+    [`notes/sup-f-${k}`]: { ...signe, titre: 'Fil', texte: 'x', lien: null, publie: true, attente: false, creeLe: le, modifieLe: le, publieLe: le, activiteLe: le, nbReponses: 1, nbReponsesAutrui: 0, nbVersions: 1, masque: null },
     [`notes/sup-f-${k}/reponses/1`]: { ...signe, texte: 'Réponse', creeLe: le, modifieLe: null, nbVersions: 1, masque: null },
     [`notes/sup-f-${k}/atelier/contexte`]: { prive: 'x' },
     [`brouillonsMessages/sup-${k}`]: { auteurUid: uid, objet: 'x', texte: 'x' },

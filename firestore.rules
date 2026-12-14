@@ -1366,6 +1366,9 @@ service cloud.firestore {
       function estAuteurNote() { return request.auth != null && note().auteurUid == request.auth.uid; }
 
       // Fil publié : lu par les membres connectés ; par les visiteurs une fois accepté (attente == false).
+      // Volontairement strict (pas de get('attente', false), audit lot C, 14 déc. 2026) : la liste du Forum des visiteurs
+      // filtre attente == false, un fil sans le champ n'y serait pas ; tout fil publié le porte (attenteALaPublication,
+      // migrer:attente fait sur l'essai et la production le 13 déc.). Un script qui crée un fil doit l'écrire.
       allow read: if (resource.data.publie == true && (niveau() >= 1 || resource.data.attente == false))
         || (request.auth != null && resource.data.auteurUid == request.auth.uid);
 
