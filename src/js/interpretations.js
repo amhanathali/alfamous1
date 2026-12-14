@@ -1,9 +1,10 @@
 // Interprétations de versets (tafsīr) : chantier Tafsir 2 (4 déc. 2026), section refaite le 10 déc. 2026.
 // - Une interprétation par membre et par verset ; elle couvre tout le verset. Le membre la modifie (historique) ; il ne
 //   la supprime pas (admin seulement). Plus de commentaires de versets : ils ont été réunis aux interprétations.
-// - Bouton « Interprétations » sous chaque verset. La section, de haut en bas : le menu des interprétations (jumeau de
-//   celui de l'en-tête, il suit et commande le même choix), l'interprétation choisie, la vôtre (champ : Modifier, ou
-//   Publier si vous n'en avez pas), les racines du verset (fenêtre qui défile), puis export et import.
+// - Bouton « Interprétations » sous chaque verset. La section, de haut en bas : qui a interprété le verset, la vôtre
+//   (champ : Modifier, ou Publier si vous n'en avez pas), les racines du verset (fenêtre qui défile), puis export et
+//   import. Lire celles des autres : la rangée « Interprétations Alfamous » sous le verset (rangees.js, lot J, étape 2 ;
+//   le menu « No Comment » et son jumeau dans la section ont disparu).
 // - Publier ajoute le membre à l'annuaire « interpretes » (catégorie Alfamous du menu).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
 import { firebase, avecDelai } from './firebase.js';
@@ -14,7 +15,7 @@ import { ajouterLimite } from './limite.js';
 import { compter as compterClic } from './clics.js';
 import { ligneForum } from './notes.js';
 import { signatureHtml } from './profil-outils.js';
-import { idInterpretation, libelleBouton, lienFiche, MES_DONNEES, sourceDe, valeurMembre, MENTION_TANZIL } from './interpretations-outils.js';
+import { idInterpretation, libelleBouton, lienFiche, MES_DONNEES } from './interpretations-outils.js';
 import { blocRacinesReplie, afficherRacinesVerset } from './racines-verset.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
@@ -22,11 +23,6 @@ const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9
 const nombres = new Map(); // cle → nombre d'interprétations Alfamous
 const listes = new Map(); // cle → interprétations chargées (pour les actions)
 const brouillons = new Map(); // cle → texte en cours (interprétation nouvelle ou modifiée)
-
-// Sources fournies par app.js : textes de tanzil.net et source choisie dans l'en-tête.
-// menu : { html, valeur } (options de l'en-tête) ; choisir(valeur) : même effet que le menu de l'en-tête.
-let sources = { tanzil: () => [], texteTanzil: async () => new Map(), menu: () => ({ html: '', valeur: '' }), choisir: async () => {} };
-export function definirSourcesInterpretations(s) { sources = { ...sources, ...s }; }
 
 // ---------- Bouton sous le verset ----------
 export function boutonInterpretations(cle) {
@@ -116,25 +112,6 @@ async function charger(zone) {
 // Fiche du verset (#/tafsir/2:255) : les racines, l'export et l'import ont leurs propres blocs sous la carte (tafsir.js).
 const dansFiche = (zone) => !!zone.closest('.fiche-tafsir');
 
-// Interprétation choisie dans le menu : texte de tanzil.net, ou celle d'un membre.
-async function blocChoisie(cle, liste, erreur) {
-  const src = sourceDe(sources.menu().valeur);
-  if (!src) return '';
-  const uid = session.utilisateur?.uid;
-  if (src.categorie === 'tanzil') {
-    const t = sources.tanzil().find((x) => x.id === src.id);
-    if (!t) return '';
-    let texte = '';
-    try { texte = (await sources.texteTanzil(t.id)).get(cle) || ''; } catch { /* indisponible */ }
-    return `<div class="interp-item tanzil"><div class="com-meta"><b>${echapper(t.nom)}</b> <span class="discret">(${echapper(t.langue)}) · ${MENTION_TANZIL}</span></div>
-      <p class="com-texte" dir="auto">${texte ? echapper(texte) : '<span class="placeholder">Texte indisponible.</span>'}</p></div>`;
-  }
-  if (erreur) return '';
-  if (src.uid === uid) return liste.some((c) => c.auteurUid === uid) ? '<p class="aide">La vôtre : ci-dessous.</p>' : '';
-  const c = liste.find((x) => x.auteurUid === src.uid);
-  return c ? itemAlfamous(c) : '<p class="aide">Ce membre n\'a pas interprété ce verset.</p>';
-}
-
 // Boutons d'une interprétation de membre, selon les droits (« Modifier » est le bouton du champ).
 function boutonsActions(c) {
   const n = session.niveau;
@@ -182,18 +159,6 @@ function blocMienne(cle, mienne) {
     </form>${mienne ? boutonsActions(mienne) : ''}`;
 }
 
-// Options du menu dans une section : les mêmes que dans l'en-tête, « ● » marquant les membres qui ont interprété ce verset.
-function remplirChoix(select, liste) {
-  const { html, valeur } = sources.menu();
-  select.innerHTML = html;
-  for (const c of liste || []) {
-    const o = [...select.options].find((x) => x.value === valeurMembre(c.auteurUid));
-    if (o && (!c.masque || session.niveau >= 2)) o.textContent += ' ●';
-  }
-  select.value = valeur;
-  select.closest('label').hidden = select.options.length < 2;
-}
-
 const tours = new WeakMap(); // dernier dessin demandé par section (un dessin plus ancien qui finit après est ignoré)
 async function dessiner(zone, liste, erreur = null) {
   const cle = zone.dataset.intCle;
@@ -201,26 +166,22 @@ async function dessiner(zone, liste, erreur = null) {
   tours.set(zone, tour);
   const uid = session.utilisateur?.uid;
   const fiche = dansFiche(zone);
-  const choisie = await blocChoisie(cle, liste || [], erreur);
   if (tours.get(zone) !== tour) return;
   const mienne = uid ? (liste || []).find((c) => c.auteurUid === uid) : null;
   const visibles = (liste || []).filter((c) => !c.masque || session.niveau >= 2);
   const noms = visibles.map((c) => [String(c.auteurNom), c.auteurUid]).sort((a, b) => a[0].localeCompare(b[0], 'fr'))
-    .map(([nom, u]) => (u === uid ? `${echapper(nom)} (vous)` : `<button type="button" class="lien-bouton" data-int-prendre="${echapper(valeurMembre(u))}" title="Lire son interprétation">${echapper(nom)}</button>`));
+    .map(([nom, u]) => (u === uid ? `${echapper(nom)} (vous)` : echapper(nom)));
   // Racines : ouvertes d'office ; refermées à la main, elles le restent au dessin suivant.
   const avant = zone.querySelector(':scope > details.racines-verset');
   const racinesOuvert = !avant || avant.open;
 
   zone.innerHTML = `<div class="com-entete"><h3>Interprétations</h3>${fiche ? '' : `<a href="${lienFiche(cle)}" class="interp-fiche" title="Onglet Tafsir : fiche du verset">Fiche du verset</a>`}</div>
-    <label class="interp-choix">Interprétation <select data-int-choix aria-label="Interprétation à lire"></select></label>
     ${erreur ? `<p class="aide erreur">Interprétations des membres indisponibles : ${echapper(erreur)}</p>`
       : `<p class="aide interp-noms">${noms.length ? `● ${noms.length > 1 ? 'Ont interprété' : 'A interprété'} ce verset : ${noms.join(', ')}` : 'Aucun membre n\'a encore interprété ce verset.'}</p>`}
-    <div class="interp-choisie">${choisie}</div>
     <div class="interp-mienne"><h4>Votre interprétation</h4>${erreur ? '' : blocMienne(cle, mienne)}</div>
     ${fiche ? '' : `${blocRacinesReplie(cle, racinesOuvert)}
     <div class="forum-verset"></div>
     <p class="aide interp-fichiers"><a href="${MES_DONNEES}">Exporter ou importer mes données</a></p>`}`;
-  remplirChoix(zone.querySelector('[data-int-choix]'), liste);
   if (fiche) return;
   if (racinesOuvert) afficherRacinesVerset(zone.querySelector(':scope > details.racines-verset'));
   ligneForum(zone.querySelector('.forum-verset'), cle);
@@ -373,19 +334,6 @@ async function signaler(form) {
 
 let zoneActive = null;
 
-// Menus des sections remis à jour (options de l'en-tête chargées ou changées).
-export function majChoixInterpretations() {
-  document.querySelectorAll('[data-int-choix]').forEach((x) => remplirChoix(x, listes.get(x.closest('.interp').dataset.intCle)));
-}
-
-// Sections ouvertes redessinées (changement de source dans l'en-tête, connexion…).
-export function redessinerInterpretations() {
-  document.querySelectorAll('.interp[data-int-cle]').forEach((z) => {
-    const liste = listes.get(z.dataset.intCle);
-    if (liste) dessiner(z, liste); else charger(z);
-  });
-}
-
 export function initInterpretations(contenu) {
   surveiller(contenu);
   new MutationObserver(() => surveiller(contenu)).observe(contenu, { childList: true, subtree: true });
@@ -393,8 +341,6 @@ export function initInterpretations(contenu) {
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('.bouton-int');
     if (b) { basculer(b); return; }
-    const nom = e.target.closest('[data-int-prendre]');
-    if (nom) { sources.choisir(nom.dataset.intPrendre); return; }
     const conf = e.target.closest('[data-int-confirmer]');
     if (conf) {
       conf.disabled = true;
@@ -424,9 +370,6 @@ export function initInterpretations(contenu) {
     if (f.matches('[data-int-form]')) { e.preventDefault(); publier(f); }
     else if (f.matches('[data-int-signal]')) { e.preventDefault(); signaler(f); }
   });
-
-  // Menu d'une section : même choix que celui de l'en-tête (toutes les sections ouvertes suivent).
-  document.addEventListener('change', (e) => { if (e.target.matches('[data-int-choix]')) sources.choisir(e.target.value); });
 
   document.addEventListener('input', (e) => {
     const form = e.target.closest('[data-int-form]');

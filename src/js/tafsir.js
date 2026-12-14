@@ -390,7 +390,7 @@ function resultat(creees, remplacees) {
     <div class="bloc tafsir-bloc"><h2>Import terminé : ${echapper(nom)}</h2>
       <p>${creees} nouvelle${creees > 1 ? 's' : ''} interprétation${creees > 1 ? 's' : ''} publiée${creees > 1 ? 's' : ''},
         ${remplacees} remplacée${remplacees > 1 ? 's' : ''} (ancienne version dans l'historique).</p>
-      <p class="aide">Elles apparaissent sous chaque verset (bouton <b>Interprétations</b>) et dans le menu de l'en-tête, à votre nom.</p>
+      <p class="aide">Elles apparaissent sous chaque verset (rangée « Interprétations Alfamous »), à votre nom.</p>
       <div class="fenetre-bas"><button type="button" class="btn principal" data-tafsir="annuler">Retour</button></div></div>`;
   window.scrollTo(0, 0);
 }

@@ -119,8 +119,8 @@ export const FAQ = [
     (<a href="#/tafsir/versets">Versets</a>), écrite et signée par les membres, à partir du seul texte du Coran.`],
   ['Pourquoi ne pas partir des exégèses traditionnelles ?', `Parce qu'elles disent ce que d'autres ont compris. Ici, on veut voir
     ce que le texte dit quand on le lit dans son ensemble. Les traductions restent sous les versets, pour comparer.`],
-  ['La traduction sous un verset est-elle celle d\'Alfamous ?', `Non. C'est une traduction existante, choisie dans le menu
-    (« No Comment » par défaut). La lecture d'Alfamous, ce sont les interprétations signées des membres.`],
+  ['La traduction sous un verset est-elle celle d\'Alfamous ?', `Non. Sous chaque verset, les <b>interprétations Alfamous</b> (celles des membres,
+    signées) viennent en premier ; les <b>traductions</b>, en gris, sont des traductions existantes, seulement pour comparer.`],
   ['Que sont les amis et les amis contigus ?', `Les amis d'un mot sont les autres mots de ses versets. Les amis contigus le
     touchent, juste avant ou juste après. Ensemble, ils montrent l'environnement habituel du mot.`],
   ['Les racines proches ont-elles le même sens ?', `Pas forcément : elles sont rapprochées par leurs lettres, pas par leur sens.
@@ -161,7 +161,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           Exemples : ${ex('رحم غفر', true)} (deux racines), ${ex('رحمن رحيم', true)} (deux mots).</li>
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
           Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
-        <li><span aria-hidden="true">ℹ️</span> Le latin est cherché dans la translittération, l'interprétation choisie dans l'en-tête et celles des membres.</li>
+        <li><span aria-hidden="true">ℹ️</span> Sous le champ, choisis <b>où</b> chercher : 📖 <b>Le Coran</b> (le texte arabe et sa translittération), 💬 <b>Interprétations</b> (celles des membres) ou 🌍 <b>Traductions</b> (tes traductions choisies).</li>
         <li>La fiche d'une racine montre ses versets, ses <b>amis</b> (les mots des mêmes versets) et ses <b>amis contigus</b>
           (collés au mot, juste avant ou juste après).</li>
         <li><b>Recherches récentes</b> : la liste qui s'ouvre sous le champ (50 au plus ; membre : sur toutes tes machines).
@@ -171,10 +171,9 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Réglages sous le champ', `<ul>
         <li><b>Mot entier</b> : le mot doit être exactement le terme, et pas seulement le contenir.</li>
         <li><b>Mots qui se suivent</b> : les termes doivent se suivre (dans n'importe quel ordre).</li>
-        <li><b>Interprétation</b> (menu déroulant, « No Comment » par défaut) : une interprétation à montrer sous chaque
-          verset (bouton <b>Interprétations</b>) et à chercher avec le latin. Deux catégories : <b>Tanzil</b> (tes traductions de
-          tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Mes données</a>) et <b>Alfamous</b>
-          (les membres qui ont interprété au moins un verset).</li>
+        <li>Sous chaque verset : la <b>translittération</b> (« Aa » la masque ou la montre, pour tous les versets), puis les
+          <b>interprétations Alfamous</b> (la tienne s'ouvre d'office, sinon la plus récente) et les <b>traductions</b> pour comparer
+          (tes traductions de tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Mes traductions</a>).</li>
       </ul>`],
       ['Les mots d\'un verset', `<ul>
         <li><b>Un clic</b> sur un mot d'un verset ouvre sa fiche (racine, lecture, sens, syllabes, 🔊 🎙, « Chercher ce mot »).</li>
@@ -238,7 +237,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           (le même que dans l'en-tête ; ● = ce membre a interprété ce verset), celle que tu choisis, <b>la tienne</b>, puis les
           <b>racines du verset</b>. Une interprétation couvre <b>tout le verset</b> : une seule par membre et par verset.</li>
         <li>Courriel vérifié : écris la tienne, puis modifie-la quand tu veux (les versions précédentes restent dans l'historique).
-          Dès ta première interprétation, ton nom s'ajoute au menu de l'en-tête (groupe Alfamous).</li>
+          Ton interprétation apparaît dans la rangée « Interprétations Alfamous » sous le verset, à ton nom.</li>
         <li>La page <a href="#/tafsir/versets">Versets</a> : la liste des versets interprétés, <b>tes versets</b> d'abord
           (menu <b>Auteur</b> pour voir ceux d'un autre membre ou de tous), à filtrer par sourate (<code>2</code>), verset
           (<code>2:255</code>), nom ou mot. Un clic ouvre la <b>fiche du verset</b> (aussi par le lien « Fiche du verset » sous

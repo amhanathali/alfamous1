@@ -125,8 +125,6 @@ select { background: var(--surface); border: 1px solid var(--bordure); border-ra
 /* Une seule ligne : ME, MC, icône des statistiques, commentaire traditionnel (le menu déroulant se rétrécit). */
 .options { display: flex; flex-wrap: nowrap; gap: 14px; align-items: center; font-size: 14px; color: var(--discret); margin-top: 8px; }
 .options > label { flex: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.options .choix-trad { flex: 0 1 280px; min-width: 0; margin-left: auto; font-weight: 400; }
-.options .choix-trad select { width: 100%; min-width: 0; max-width: none; text-overflow: ellipsis; }
 /* ---------- Aide (#/aide) ---------- */
 .aide-page { max-width: 760px; }
 .aide-page h2 { font-size: 18px; margin: 20px 0 6px; }
@@ -1062,8 +1060,10 @@ body:has(> .clavier-ar:not([hidden])) .lecteur.reduit { z-index: 100000; bottom:
 @media print { .lecteur, .ecouter { display: none !important; } }
 
 /* ---------- Translittération par verset, résultats latins, commentaire traditionnel avec les commentaires ---------- */
-article.verset > .tr { display: none; }
-article.verset.tr-visible > .tr { display: block; }
+/* Translittération d'office (lot J, étape 2) ; « Aa » la masque pour tous les versets, sauf celle où le mot cherché est surligné. */
+article.verset > .tr { display: block; text-align: right; direction: ltr; }
+:root[data-tr-masquee] article.verset:not(.tr-trouve) > .tr { display: none; }
+.bouton-aa { font: 600 12px/1 var(--latin); width: auto !important; padding: 0 7px !important; }
 .bouton-tr {
   position: relative; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--bordure);
   background: var(--surface); color: var(--discret); cursor: pointer; display: inline-grid; place-items: center; flex: none;
@@ -1930,3 +1930,41 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .pied-services { font-size: 15px; }
 .pied-services a, .pied-services .pied-partager { display: block; padding: 3px 0; text-decoration: none; font-size: inherit; text-align: left; }
 @media print { .bouton-menu, .tiroir, .pied-services { display: none !important; } }
+
+/* ---------- Lot J, étape 2 : où chercher, rangées sous chaque verset, aide mot à mot (14 déc. 2026) ---------- */
+.bascule { flex: 1 0 100%; display: flex; justify-content: center; gap: 2px; border: 1px solid var(--bordure); border-radius: 22px; background: var(--surface); padding: 3px; }
+.bascule button { flex: 0 1 auto; border: 0; background: none; border-radius: 999px; padding: 6px 12px; font-size: 15px; cursor: pointer; color: var(--discret); white-space: nowrap; }
+.bascule button[aria-pressed='true'] { background: var(--accent); color: #fff; font-weight: 600; }
+:root[data-theme='sombre'] .bascule button[aria-pressed='true'] { color: #1d2024; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .bascule button[aria-pressed='true'] { color: #1d2024; } }
+@media (max-width: 420px) { .bascule button { padding: 6px 7px; font-size: 13.5px; } }
+.options > .bascule { order: -1; }
+:root:not([data-accueil]) .bascule { justify-content: flex-start; width: fit-content; flex-basis: auto; }
+.rangees { margin-top: 8px; }
+.rangee { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); }
+.rangee-titre { font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rangee-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
+.rangee-titre .ampoule-titre svg { width: 17px; height: 17px; }
+.rangee-corps, .rangee-pastilles { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.rangee-int .rangee-corps { display: block; }
+.puce-r { border: 1px solid var(--bordure); border-radius: 999px; padding: 4px 12px; font-size: 14px; background: var(--fond); cursor: pointer; color: var(--texte); }
+.puce-r.choisie { border-color: var(--accent); background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.puce-r.ajout { border-style: dashed; }
+.lecture-r { margin-top: 8px; background: var(--accent-doux); border-radius: 10px; padding: 8px 12px; font-size: 15px; flex-basis: 100%; }
+.lecture-r > b { color: var(--accent); }
+.lecture-r .lien-bouton { margin-left: 6px; font-size: 14px; }
+.rangee-trad .rangee-titre, .rangee-trad .puce-r { color: var(--discret); }
+.rangee-trad .puce-r.choisie { border-color: var(--discret); background: var(--fond); color: var(--texte); }
+.rangee-trad .lecture-r { background: var(--fond); border: 1px solid var(--bordure); color: var(--discret); }
+.rangee-trad .lecture-r > b { color: var(--texte); }
+.mam { margin-top: 8px; }
+.mam-titre { font-size: 13px; color: var(--discret); display: flex; align-items: center; gap: 6px; }
+.mam-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
+.mam-mots { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.mam-mot { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 10px; text-align: center; background: var(--fond); cursor: pointer; color: var(--texte); display: flex; flex-direction: column; align-items: center; }
+.mam-mot:hover, .mam-mot:focus-visible { border-color: var(--accent); }
+.mam-mot .ar { font-size: 26px; line-height: 1.5; }
+.mam-mot i, .mam-mot small { font-size: 12px; color: var(--discret); }
+.mam-racine { font-size: 13px; color: var(--accent); }
+.ariane { font-size: 14px; color: var(--discret); margin: -6px 0 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.ariane-voisins { margin-left: auto; }

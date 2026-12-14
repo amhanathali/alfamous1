@@ -88,7 +88,7 @@ export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer =
   await compartiment().deleteFiles({ prefix: `livres/${uid}/` });
 
   // Données personnelles, sous-collections comprises.
-  for (const c of ['recitationsPerso', 'notifications', 'reglagesNotifs', 'limites', 'limitesNotifs', 'historiques', 'avancements', 'lus', 'nomsHistorique', 'nomsMembres', 'profils']) {
+  for (const c of ['recitationsPerso', 'notifications', 'reglagesNotifs', 'limites', 'limitesNotifs', 'historiques', 'avancements', 'preferences', 'lus', 'nomsHistorique', 'nomsMembres', 'profils']) {
     await db.recursiveDelete(db.doc(`${c}/${uid}`));
   }
 }

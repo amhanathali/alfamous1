@@ -11,8 +11,8 @@ import { initCompte, surChangement, session, fermerFenetre } from './compte.js';
 import { analyserTerme } from './banque-voix-outils.js';
 import { initNotes, routeNotes, menuNotes } from './notes.js';
 import { initCommentaires } from './commentaires.js';
-import { initInterpretations, boutonInterpretations, definirSourcesInterpretations, redessinerInterpretations, majChoixInterpretations, textesInterpretations } from './interpretations.js';
-import { optionsMenu, sourceDe, carteInterpretations, CATEGORIES } from './interpretations-outils.js';
+import { initInterpretations, boutonInterpretations, textesInterpretations } from './interpretations.js';
+import { sourceDe } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDocs, reglageConnexion, CLE_REGLAGE, REGLAGE_DEFAUT } from './firebase.js';
 import { avis } from './avis.js';
 import { routeLexique, initLexique, encadreLexique, clesLexique } from './lexique.js';
@@ -60,6 +60,10 @@ import { initPartage, boutonPartagerApp } from './partage.js';
 import { rubriquesAide, methodeHtml, carteMenuHtml } from './aide-textes.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
+import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
+import { chercherDansTextes, reunirTraductions, modeValide, MODES } from './recherche-textes.js';
+import { motAMotHtml } from './mot-a-mot.js';
+import { idInterpretation, MES_TRADUCTIONS } from './interpretations-outils.js';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const contenu = $('#contenu');
@@ -76,8 +80,9 @@ const preferences = {
   ecrire(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch { /* navigation privée */ } },
 };
 
-// Interprétation choisie dans l'en-tête (catégorie Tanzil ou Alfamous), montrée et cherchée avec le latin :
-// { valeur, categorie: 'tanzil' | 'alfamous', id?, uid?, nom, carte: Map « s:v » → texte }.
+// Traduction de la copie des versets (selection.js) : la dernière ouverte dans une rangée « Traductions » (rangees.js),
+// gardée sur l'appareil ; { valeur, categorie: 'tanzil', id, nom, carte: Map « s:v » → texte }. Plus de menu « No Comment »
+// (lot J, étape 2) : on lit les interprétations et les traductions sous chaque verset.
 let traductionActive = null;
 let nbVersets = []; // nombre de versets par sourate (index = numéro de sourate)
 
@@ -91,11 +96,51 @@ const options = () => ({
   motEntier: $('#mot-entier').checked,
   contigus: $('#contigus').checked,
 });
+// Où chercher (lot J, étape 2, décision 1) : 📖 Le Coran / 💬 Interprétations / 🌍 Traductions, gardé sur l'appareil.
+const modeRecherche = () => modeValide(preferences.lire('rechercheMode', 'coran'));
+function majBascule() {
+  const m = modeRecherche();
+  document.querySelectorAll('#bascule [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+}
+// Translittération (réponse 1 de l'auteur) : affichée d'office sous chaque verset ; « Aa » la masque. Choix gardé :
+// appareil pour un visiteur, compte pour un membre (preferences/{uid}).
+const translitMasquee = () => preferences.lire('translitMasquee', '0') === '1';
+function appliquerTranslit() { document.documentElement.toggleAttribute('data-tr-masquee', translitMasquee()); }
+async function changerTranslit(masquee) {
+  preferences.ecrire('translitMasquee', masquee ? '1' : '0');
+  appliquerTranslit();
+  document.querySelectorAll('[data-tr]').forEach((b) => majBoutonTr(b));
+  const uid = session.utilisateur?.uid;
+  if (!uid) return;
+  try {
+    const { db, F } = await firebase();
+    await avecDelai(F.setDoc(F.doc(db, `preferences/${uid}`), { translitMasquee: masquee, majLe: F.serverTimestamp() }));
+  } catch (e) { console.warn('Préférence non gardée dans le compte :', e?.code || e); }
+}
+async function lireTranslitCompte() {
+  const uid = session.utilisateur?.uid;
+  if (!uid) return;
+  try {
+    const { db, F } = await firebase();
+    const d = await avecDelai(F.getDoc(F.doc(db, `preferences/${uid}`)));
+    if (d.exists() && typeof d.data().translitMasquee === 'boolean' && uid === session.utilisateur?.uid) {
+      preferences.ecrire('translitMasquee', d.data().translitMasquee ? '1' : '0');
+      appliquerTranslit();
+      document.querySelectorAll('[data-tr]').forEach((b) => majBoutonTr(b));
+    }
+  } catch { /* hors ligne : le choix de l'appareil */ }
+}
+function majBoutonTr(b) {
+  const visible = !translitMasquee() || b.closest('.verset')?.classList.contains('tr-trouve');
+  b.setAttribute('aria-pressed', String(visible));
+  b.setAttribute('aria-label', `${visible ? 'Masquer' : 'Afficher'} la translittération (tous les versets)`);
+  b.title = visible ? 'Masquer la translittération' : 'Afficher la translittération';
+}
 const ICONE_TR = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 18 8.5 6 13 18M5.7 14h5.6M15 18v-6.5a2.5 2.5 0 0 1 5 0V18M15 14.5h5"/></svg>';
 
 // ---------- Liste de versets ----------
 // items : [{ s, v, positions?, positionsTrad?, nbInterpretations?, latin? }]
-async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.' }) {
+async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.', motAMot = false }) {
   const zone = cible || contenu;
   if (!cible) zone.innerHTML = `<div class="titre">${titre}<span class="resume">${resume || ''}</span></div>${avant}`;
   zone.insertAdjacentHTML('beforeend', '<div class="liste"></div>');
@@ -114,7 +159,7 @@ async function afficherVersets(items, { titre, resume, avant = '', surligner = t
     liste.insertAdjacentHTML('beforeend', lot.map((it) => {
       const { t, m } = parS.get(it.s);
       const x = t.versets.find((y) => y.v === it.v);
-      return x ? carteVerset(it.s, x, m?.versets[it.v], surligner ? it : null) : '';
+      return x ? carteVerset(it.s, x, m?.versets[it.v], surligner ? it : null, false, { motAMot }) : '';
     }).join(''));
     zone.querySelector('.plus')?.remove();
     if (affiches < items.length) {
@@ -138,42 +183,32 @@ function boutonsVoisins(s, v) {
   return `<div class="voisins">${bouton(avant, -1, ICONE_HAUT, 'précédent')}${bouton(apres, 1, ICONE_BAS, 'suivant')}</div>`;
 }
 
-// resultat (recherche) : { positions } en arabe ou en lettres latines (les mots de la translittération sont
-// alignés sur ceux du texte arabe) ; recherche latine : aussi { positionsTrad, nbInterpretations, latin: true }.
-// La translittération est masquée par défaut (bouton « Aa » par verset), sauf quand elle contient le mot cherché.
-// L'interprétation choisie dans l'en-tête est affichée sous le bouton « Interprétations » ;
-// elle n'apparaît dans la carte que si elle contient le mot cherché.
-function carteVerset(s, x, motsVerset, resultat, contexte = false) {
+// resultat (recherche dans le Coran) : { positions } en arabe ou en lettres latines (les mots de la translittération
+// sont alignés sur ceux du texte arabe ; latin : { latin: true }). Sous le texte, la translittération (d'office ; « Aa »
+// la masque pour tous les versets, sauf celle qui contient le mot cherché), puis les rangées Interprétations et
+// Traductions (rangees.js). motAMot : page d'un verset, avec l'aide mot à mot (mot-a-mot.js).
+function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = false } = {}) {
   const nbMots = x.ar.split(/\s+/).length;
   const cliquable = motsVerset && motsVerset.length === nbMots;
   const pos = resultat?.positions?.length ? resultat.positions : null;
   const ar = surlignerMots(x.ar, pos, (i) => (cliquable ? ` tabindex="0" data-ref="${s}:${x.v}:${i}"` : ''));
-  const trVisible = !!(resultat?.latin && pos);
-  const trad = traductionActive?.carte.get(`${s}:${x.v}`);
-  const tradTrouvee = resultat?.positionsTrad?.length && trad;
-  const sources = resultat?.latin ? [
-    pos ? 'translittération' : null,
-    tradTrouvee ? `interprétation ${CATEGORIES[traductionActive.categorie]} (${echapper(traductionActive.nom)})` : null,
-    resultat.nbInterpretations ? `${pluriel(resultat.nbInterpretations, 'interprétation')} de membres` : null,
-  ].filter(Boolean) : [];
-  return `<article class="verset${contexte ? ' contexte' : ''}${trVisible ? ' tr-visible' : ''}" data-cle="${s}:${x.v}">
-    <div class="verset-entete"><span class="ref-groupe"><a class="ref" href="${lienRequete(`${s}:${x.v}`)}">${s}:${x.v}</a>${boutonEcouter(s, x.v)}<button type="button" class="bouton-tr" data-tr aria-pressed="${trVisible}" aria-label="${trVisible ? 'Masquer' : 'Afficher'} la translittération du verset ${s}:${x.v}" title="Translittération">${ICONE_TR}</button><a class="bouton-tr bouton-mam" href="#/apprendre/4?v=${s}:${x.v}&lire=mots" title="Lire mot à mot (Apprendre)" aria-label="Lire le verset ${s}:${x.v} mot à mot"><span class="emoji-sombre" aria-hidden="true">🎓</span></a></span><span class="verset-infos">${compteurHtml(`verset:${s}:${x.v}`)}<span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${caseChoisir(`${s}:${x.v}`)}</span></div>
+  const trTrouve = !!(resultat?.latin && pos);
+  const cle = `${s}:${x.v}`;
+  return `<article class="verset${contexte ? ' contexte' : ''}${trTrouve ? ' tr-trouve' : ''}" data-cle="${cle}">
+    <div class="verset-entete"><span class="ref-groupe"><a class="ref" href="${lienRequete(cle)}">${cle}</a>${boutonEcouter(s, x.v)}<button type="button" class="bouton-tr bouton-aa" data-tr aria-pressed="${!translitMasquee() || trTrouve}" aria-label="Masquer ou afficher la translittération (tous les versets)" title="Translittération">Aa</button><a class="bouton-tr bouton-mam" href="#/apprendre/4?v=${cle}&lire=mots" title="Lire mot à mot (Apprendre)" aria-label="Lire le verset ${cle} mot à mot"><span class="emoji-sombre" aria-hidden="true">🎓</span></a></span><span class="verset-infos">${compteurHtml(`verset:${cle}`)}<span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${caseChoisir(cle)}</span></div>
     <p class="ar" lang="ar">${ar}</p>
-    <p class="tr">${resultat?.latin && pos ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p>
-    ${tradTrouvee ? `<p class="trad"><span class="trad-source" title="Interprétation choisie dans l'en-tête">${echapper(traductionActive.nom)} (${CATEGORIES[traductionActive.categorie]})</span> ${surlignerMots(trad, resultat.positionsTrad)}</p>` : ''}
-    ${sources.length ? `<p class="trouve-dans">Trouvé dans : ${sources.join(' · ')}</p>` : ''}
-    <div class="verset-pied">${nbVersets.length ? boutonsVoisins(s, x.v) : '<span></span>'}<span class="pied-boutons">${boutonInterpretations(`${s}:${x.v}`)}</span></div>
+    <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p>
+    ${motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : ''}
+    ${rangeesHtml(cle)}
+    <div class="verset-pied">${nbVersets.length ? boutonsVoisins(s, x.v) : '<span></span>'}<span class="pied-boutons">${boutonInterpretations(cle)}</span></div>
   </article>`;
 }
 
-// Afficher ou masquer la translittération d'un verset.
+// « Aa » : masquer ou afficher la translittération de tous les versets (choix gardé).
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-tr]');
   if (!b) return;
-  const carte = b.closest('.verset');
-  const visible = carte.classList.toggle('tr-visible');
-  b.setAttribute('aria-pressed', String(visible));
-  b.setAttribute('aria-label', `${visible ? 'Masquer' : 'Afficher'} la translittération du verset ${carte.dataset.cle}`);
+  changerTranslit(!translitMasquee());
 });
 
 // Afficher le verset précédent ou suivant juste au-dessus ou au-dessous de la carte.
@@ -312,6 +347,14 @@ async function vueSourate(s, de = 1, a = null) {
   const [ar, lat] = nomSourate(s);
   const plage = de === 1 && fin === info.versets ? `${info.versets} versets · pages ${info.pageDebut}–${info.pageFin}` : `versets ${de}${fin > de ? `–${fin}` : ''} sur ${info.versets}`;
   const basmala = info.basmala && de === 1 ? '<p class="basmala ar" lang="ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</p>' : '';
+  // Page d'un verset (lot J, étape 2) : fil d'Ariane, verset précédent et suivant, aide mot à mot.
+  if (a != null && fin === de) {
+    const av = voisin(s, de, -1); const ap = voisin(s, de, 1);
+    const ariane = `<nav class="ariane" aria-label="Fil d'Ariane"><a href="#/">Accueil</a> › <a href="${lienRequete(String(s))}">Sourate ${s} — ${echapper(lat)}</a> › verset ${de}
+      <span class="ariane-voisins">${av ? `<a href="${lienRequete(av.join(':'))}">‹ ${av.join(':')}</a>` : ''}${av && ap ? ' · ' : ''}${ap ? `<a href="${lienRequete(ap.join(':'))}">${ap.join(':')} ›</a>` : ''}</span></nav>`;
+    await afficherVersets(items, { titre: `<h1>${s}:${de} <span class="ar" lang="ar">${echapper(ar)}</span></h1>`, resume: '', avant: ariane, surligner: false, motAMot: true });
+    return;
+  }
   await afficherVersets(items, { titre: `<h1>${s}. ${echapper(lat)} <span class="ar" lang="ar">${echapper(ar)}</span></h1>`, resume: plage, avant: basmala, surligner: false });
   contenu.insertAdjacentHTML('beforeend', `<nav class="nav">${s > 1 ? `<a href="${lienRequete(String(s - 1))}">← ${s - 1}. ${echapper(nomSourate(s - 1)[1])}</a>` : '<span></span>'}
     ${s < 114 ? `<a href="${lienRequete(String(s + 1))}">${s + 1}. ${echapper(nomSourate(s + 1)[1])} →</a>` : ''}</nav>`);
@@ -336,7 +379,7 @@ function modeTexte() {
 function aideContigus(nbSansContigus) {
   if (!nbSansContigus) return 'Aucun verset ne correspond.';
   return `Aucun verset où ces termes <b>se suivent</b>. ${pluriel(nbSansContigus, 'verset')} les contien${nbSansContigus > 1 ? 'nent' : 't'} tous à des places différentes :
-    <button class="lien-bouton" data-sans-contigus>décocher « MC » (mots contigus)</button>.`;
+    <button class="lien-bouton" data-sans-contigus>décocher « Mots qui se suivent »</button>.`;
 }
 contenu.addEventListener('click', (e) => {
   if (!e.target.closest('[data-sans-contigus]')) return;
@@ -355,40 +398,76 @@ function blocRepartition(resultats) {
 }
 
 // ---------- Recherche de mots ----------
+// Trois positions (lot J, étape 2) : 📖 le texte arabe et sa translittération ; 💬 les interprétations des membres ;
+// 🌍 mes traductions choisies (3 au plus). Un seul endroit à la fois.
 async function vueMots(termes, langue) {
+  const mode = modeRecherche();
+  if (mode !== 'coran') return vueMotsTextes(termes, mode);
+  oublierTrouvailles();
   message('Recherche dans les 6 236 versets…');
   const o = options();
   const texte = await D.toutLeTexte();
   let resultats;
   let sans = 0;
-  let ou;
   if (langue === 'ar') {
     resultats = chercherMots(texte, termes, langue, { motEntier: o.motEntier, contigus: o.contigus });
     if (o.contigus && !resultats.length) sans = chercherMots(texte, termes, langue, { motEntier: o.motEntier }).length;
-    ou = 'texte arabe';
   } else {
-    // Le latin : translittération, interprétation choisie dans l'en-tête et interprétations des autres membres.
-    let interpretations = null;
-    try {
-      const uidChoisi = traductionActive?.uid; // déjà cherchée comme interprétation choisie
-      interpretations = new Map([...await textesInterpretations()].map(([k, l]) => [k, l.filter((x) => !uidChoisi || x.uid !== uidChoisi).map((x) => x.texte)]));
-    } catch { /* hors ligne : sans les interprétations */ }
-    const sources = { traduction: traductionActive?.carte || null, interpretations };
-    resultats = chercherLatin(texte, termes, { motEntier: o.motEntier, contigus: o.contigus, ...sources }).map((r) => ({ ...r, latin: true }));
-    if (o.contigus && !resultats.length) sans = chercherLatin(texte, termes, { motEntier: o.motEntier, ...sources }).length;
-    ou = ['translittération', traductionActive ? `interprétation ${echapper(traductionActive.nom)}` : null,
-      interpretations ? 'interprétations des membres' : 'interprétations des membres indisponibles'].filter(Boolean).join(', ');
+    resultats = chercherLatin(texte, termes, { motEntier: o.motEntier, contigus: o.contigus }).map((r) => ({ ...r, latin: true }));
+    if (o.contigus && !resultats.length) sans = chercherLatin(texte, termes, { motEntier: o.motEntier }).length;
   }
-  const occ = resultats.reduce((t, r) => t + r.positions.length + (r.positionsTrad?.length || 0), 0);
+  const ou = langue === 'ar' ? 'texte arabe' : 'translittération';
+  const occ = resultats.reduce((t, r) => t + r.positions.length, 0);
   const cleR = resultats.length ? cleRecherche({ type: 'mots', termes, langue }) : null;
   if (cleR) compter(cleR);
-  const affichage = termes.map((t) => (langue === 'ar' ? `<span class="ar" lang="ar">${echapper(t)}</span>` : `« ${echapper(t)} »`)).join(' <span class="plus-terme">+</span> ');
   await afficherVersets(resultats, {
-    titre: `<h1>${affichage}</h1>`,
+    titre: `<h1>${titreTermes(termes, langue)}</h1>`,
     resume: `${pluriel(occ, 'mot')} surligné${occ > 1 ? 's' : ''} dans ${pluriel(resultats.length, 'verset')} · ${ou} · ${modeTexte()}${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
     avant: blocRepartition(resultats),
-    vide: o.contigus ? aideContigus(sans) : undefined,
+    vide: o.contigus ? aideContigus(sans) : langue === 'ar' ? undefined : aideAutresModes(),
   });
+}
+const titreTermes = (termes, langue) => termes.map((t) => (langue === 'ar' ? `<span class="ar" lang="ar">${echapper(t)}</span>` : `« ${echapper(t)} »`)).join(' <span class="plus-terme">+</span> ');
+const aideAutresModes = () => 'Aucun verset ne correspond. Essaie de chercher dans les <button class="lien-bouton" data-mode-aller="interpretations">💬 Interprétations</button> ou dans les <button class="lien-bouton" data-mode-aller="traductions">🌍 Traductions</button>.';
+
+async function vueMotsTextes(termes, mode) {
+  message(mode === 'interpretations' ? 'Recherche dans les interprétations des membres…' : 'Recherche dans mes traductions…');
+  const o = options();
+  let textes;
+  let ou;
+  if (mode === 'interpretations') {
+    const tous = await textesInterpretations();
+    textes = new Map([...tous].map(([cle, l]) => [cle, l.map((x) => ({ id: idInterpretation(cle, x.uid), texte: x.texte }))]));
+    ou = 'interprétations des membres';
+  } else {
+    const mes = mesTraductions();
+    if (!mes.length) {
+      contenu.innerHTML = `<p class="message">Aucune traduction choisie. <a href="${MES_TRADUCTIONS}">Choisir mes traductions</a> (3 au plus).</p>`;
+      return;
+    }
+    const cartes = await Promise.all(mes.map(async (t) => ({ id: t.id, carte: await D.traduction(t.id).catch(() => null) })));
+    textes = reunirTraductions(cartes);
+    ou = `mes traductions (${mes.map((t) => echapper(t.nom)).join(', ')})`;
+  }
+  const resultats = chercherDansTextes(textes, termes, { motEntier: o.motEntier, contigus: o.contigus });
+  const sans = o.contigus && !resultats.length ? chercherDansTextes(textes, termes, { motEntier: o.motEntier }).length : 0;
+  noterTrouvailles(resultats, mode, termes);
+  const langue = estArabe(termes.join(' ')) ? 'ar' : 'latin';
+  await afficherVersets(resultats, {
+    titre: `<h1>${titreTermes(termes, langue)}</h1>`,
+    resume: `${pluriel(resultats.length, 'verset')} · ${MODES[mode].ico} ${ou} · ${modeTexte()}`,
+    surligner: false,
+    vide: o.contigus ? aideContigus(sans) : `Aucun verset ne correspond dans les ${MODES[mode].nom.toLowerCase()}. <button class="lien-bouton" data-mode-aller="coran">📖 Chercher dans le Coran</button>`,
+  });
+}
+contenu.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mode-aller]');
+  if (b) choisirMode(b.dataset.modeAller);
+});
+function choisirMode(m) {
+  preferences.ecrire('rechercheMode', modeValide(m));
+  majBascule();
+  if (/^#\/q\//.test(location.hash)) router();
 }
 
 // ---------- Recherche de racines ----------
@@ -1071,44 +1150,13 @@ $('#theme').addEventListener('click', () => {
   preferences.ecrire('theme', nouveau);
 });
 
-// Menu « Interprétation » de l'en-tête (décisions du 4 déc. 2026) : une seule liste en deux catégories, Tanzil (textes de
-// tanzil.net dont le fichier a été déployé) et Alfamous (membres de l'annuaire « interpretes »). Le choix est montré
-// sous chaque verset (bouton Interprétations) et cherché avec le latin.
+// Traductions de tanzil.net déployées (Mes traductions, rangées sous les versets). Plus de menu « No Comment » (lot J,
+// étape 2, 14 déc. 2026) : la dernière traduction lue dans une rangée sert à la copie des versets (selection.js).
 let tanzilDispo = [];
-async function chargerInterpretes() {
-  try {
-    const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocsFromServer(F.collection(db, 'interpretes')));
-    return snap.docs.map((d) => ({ uid: d.id, nom: d.data().nom })).filter((m) => m.nom);
-  } catch { return []; }
-}
-async function carteMembre(uid) {
-  const { db, F } = await firebase();
-  const snap = await lireDocs(F.query(F.collection(db, 'interpretations'), F.where('auteurUid', '==', uid))); // sans réseau : copie de l'appareil
-  return carteInterpretations(snap.docs.map((d) => d.data()));
-}
-let membres = [];
-// Le choix est gardé dans le navigateur ; un membre pas encore chargé (ou disparu de l'annuaire) laisse « No Comment ».
-function remplirMenu() {
-  const select = $('#traduction');
-  const valeur = preferences.lire('traduction', '');
-  select.innerHTML = optionsMenu(mesTraductions(), membres, session.utilisateur?.uid);
-  select.value = valeur;
-  if (select.value !== valeur) select.value = '';
-  select.closest('label').hidden = !mesTraductions().length && !membres.length;
-  majChoixInterpretations(); // menus jumeaux des sections Interprétations ouvertes
-}
 async function appliquerSource() {
-  const select = $('#traduction');
-  const src = sourceDe(select.value);
-  if (!src) { traductionActive = null; return; }
-  if (src.categorie === 'tanzil') {
-    const t = tanzilDispo.find((x) => x.id === src.id);
-    traductionActive = t ? { valeur: select.value, categorie: 'tanzil', id: t.id, nom: t.nom, carte: await D.traduction(t.id) } : null;
-  } else {
-    const m = membres.find((x) => x.uid === src.uid);
-    traductionActive = m ? { valeur: select.value, categorie: 'alfamous', uid: m.uid, nom: m.nom, carte: await carteMembre(m.uid).catch(() => { avis(`Interprétations de ${m.nom} indisponibles pour l’instant (réseau ?) : réessayez une fois connecté.`); return new Map(); }) } : null;
-  }
+  const id = preferences.lire('traduction', '');
+  const t = mesTraductions().find((x) => x.id === id);
+  traductionActive = t ? { valeur: id, categorie: 'tanzil', id: t.id, nom: t.nom, carte: await D.traduction(t.id).catch(() => new Map()) } : null;
 }
 async function initTraductions() {
   let parDefaut = [];
@@ -1117,36 +1165,13 @@ async function initTraductions() {
     tanzilDispo = traductions.filter((x) => x.actif && deployees.includes(x.id));
     parDefaut = defaut;
   } catch { tanzilDispo = []; }
-  reglerTraductions(tanzilDispo, parDefaut, preferences.lire('traduction', ''));
-  const select = $('#traduction');
-  remplirMenu();
+  const ancien = preferences.lire('traduction', '');
+  reglerTraductions(tanzilDispo, parDefaut, sourceDe(ancien)?.categorie === 'tanzil' ? ancien : '');
   await appliquerSource();
-  select.addEventListener('change', async () => {
-    preferences.ecrire('traduction', select.value);
-    await appliquerSource(); redessinerInterpretations(); router();
-  });
-  // Membres interprètes : chargés sans retarder la première page ; un choix « membre » gardé s'applique ensuite.
-  chargerInterpretes().then(async (liste) => {
-    membres = liste;
-    remplirMenu();
-    const pref = preferences.lire('traduction', '');
-    if (sourceDe(pref)?.categorie === 'alfamous' && select.value === pref) { await appliquerSource(); redessinerInterpretations(); router(); }
-  });
 }
-// Mes traductions (Mes données) : menu de l'en-tête refait ; si la traduction ouverte n'y est plus, retour à « No Comment ».
-document.addEventListener('traductions-choisies', async () => {
-  remplirMenu();
-  if (sourceDe(preferences.lire('traduction', ''))?.categorie === 'tanzil') preferences.ecrire('traduction', $('#traduction').value);
-  await appliquerSource();
-});
-// Une interprétation publiée, modifiée ou masquée : annuaire et texte du membre choisi rechargés.
-document.addEventListener('interpretation-publiee', async (e) => {
-  const nouveauMembre = !membres.some((m) => m.uid === e.detail.uid);
-  if (nouveauMembre) { membres = await chargerInterpretes(); remplirMenu(); }
-  if (traductionActive?.categorie === 'alfamous') {
-    traductionActive.carte = await carteMembre(traductionActive.uid).catch(() => traductionActive.carte);
-  }
-});
+document.addEventListener('traduction-lue', async (e) => { preferences.ecrire('traduction', e.detail.id); await appliquerSource(); });
+// Mes traductions changées : si la traduction de la copie n'y est plus, la copie n'en a plus.
+document.addEventListener('traductions-choisies', appliquerSource);
 
 // Changement de page : la fenêtre ouverte (#fenetre) se ferme d'abord, comme les aides et le clavier (audit, lot B,
 // 13 déc. 2026 : la fenêtre d'une page restait par-dessus les suivantes après ← ou le geste retour). Seulement sur un
@@ -1156,15 +1181,6 @@ window.addEventListener('hashchange', () => {
   if (document.querySelector('#fenetre')?.open) fermerFenetre();
   router();
 });
-// Interprétations : textes Tanzil (catégorie Tanzil) et interprétation choisie dans l'en-tête.
-definirSourcesInterpretations({ tanzil: () => tanzilDispo, texteTanzil: (id) => D.traduction(id), 
-  // Menu jumeau sous chaque verset : mêmes options, même choix ; la page n'est pas redessinée (la section se fermerait).
-  menu: () => ({ html: $('#traduction').innerHTML, valeur: $('#traduction').value }),
-  choisir: async (valeur) => {
-    $('#traduction').value = valeur;
-    preferences.ecrire('traduction', valeur);
-    await appliquerSource(); redessinerInterpretations();
-  } });
 // Fiche du verset (page Tafsir) : la même carte que dans Lecture.
 definirRenduVerset(async (s, v) => {
   const [t, m] = await Promise.all([D.texte(s), D.motsSiPossible(s)]);
@@ -1193,6 +1209,10 @@ initMembres(contenu);
 initMentions();
 initSite();
 initAccueil();
+initRangees(contenu);
+appliquerTranslit();
+majBascule();
+document.querySelector('#bascule')?.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) choisirMode(b.dataset.mode); });
 initHistorique({ lexique: clesLexique });
 initSelection({ traduction: () => traductionActive });
 initArticlesLiens(contenu);
@@ -1205,7 +1225,7 @@ initLecteur({ contenu, naviguer: (hash) => { if (location.hash === hash) return;
 // Connexion ou déconnexion : menu à jour ; Mes Notes et forum redessinés.
 surChangement(() => {
   menuNotes();
-  remplirMenu(); // « (vous) » à côté de son nom dans la catégorie Alfamous
+  lireTranslitCompte(); // « Aa » : le choix du compte
   // Accueil (#/) : salutation et tuiles du compte (lot J).
   if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|lexique(\/|$)|sons\/|membres$|moi$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
   // Messages non lus de Contact (pastille de l'onglet) ; la page Contact les compte elle-même.

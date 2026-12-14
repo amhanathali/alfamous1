@@ -1,6 +1,28 @@
 # Journal des changements
 
 ## [Non publié]
+### Ergonomie — Lot J, étape 2 : résultats et page d'un verset (branche `ergonomie/lot-j-accueil`, 14 déc. 2026)
+- **Bascule sous le champ** : 📖 Le Coran (par défaut) · 💬 Interprétations · 🌍 Traductions. La recherche latine en
+  mode Coran ne cherche plus que dans la translittération ; les deux autres modes cherchent dans les interprétations des
+  membres ou dans ses traductions choisies (`src/js/recherche-textes.js`), et ouvrent sous le verset le texte qui
+  contient le mot, surligné. Rien trouvé : boutons pour chercher dans les autres modes. Choix gardé sur l'appareil.
+- **Plus de menu « No Comment »** ni de menu jumeau des interprétations : sous chaque verset, deux rangées
+  (`src/js/rangees.js`, chargées quand le verset approche de l'écran) :
+  « 💬 Interprétations Alfamous » (pastilles des membres ; la mienne ouverte d'office, sinon la plus récente ;
+  « Tout voir » ou « Modifier · Tout voir » ouvre la section complète ; « ＋ la mienne » pour un membre) et
+  « 🌍 Traductions (pour comparer) », en gris (ses traductions choisies ; un clic ouvre, un second referme).
+  La copie des versets prend la dernière traduction lue.
+- **Translittération affichée d'office** sous chaque verset ; le bouton **Aa** la masque pour tous les versets ; choix
+  gardé sur l'appareil, et dans le compte d'un membre (nouvelle collection `preferences/{uid}`, privée).
+- **Page d'un verset** (une seule référence, ex. 112:1) : fil d'Ariane Accueil › Sourate › verset, versets voisins,
+  et **Aide mot à mot — établie par Amha NathAli** (un bouton par mot : arabe, translittération, glose, racine ; la
+  fiche du mot au toucher ; l'explication dans l'ampoule 💡).
+- Règles Firestore : `preferences/{uid}` (lecture et écriture par le titulaire seulement, forme fixe) ; effacée avec
+  le compte (`functions/suppression.js`). Textes d'aide mis à jour (bascule, rangées, Aa).
+- Correction : la classe des pastilles des rangées ne reprend plus celle des remarques des Livres (`.puce-r`).
+- Tests : `tests/recherche-textes.test.mjs`, `tests/regles/preferences.test.mjs` ; nouveau scénario e2e `page-verset` ;
+  scénarios `interpretations` et `mes-traductions` réécrits, `compte-supprimer` et `tafsir-liste` adaptés.
+
 ### Ergonomie — Lot J, étape 1 : accueil qui guide, menu ☰, pied de page (branche `ergonomie/lot-j-accueil`, 14 déc. 2026)
 Maquette v3 validée par l'auteur le 14 déc. (`docs/maquettes/accueil-guide.html`, v1 et v2 gardées).
 - **Une seule liste des services** (`src/js/services.js`) produit les tuiles de l'accueil, le menu ☰ et le pied de
