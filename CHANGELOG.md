@@ -1,6 +1,14 @@
 # Journal des changements
 
 ## [Non publié]
+### Corrigé — Lot D de l'audit : suppression du compte complète (branche `corrections/lot-d-compte`, 14 déc. 2026)
+- « Supprimer mon compte » efface aussi les **livres de travail** (`livresTravail/<uid>_1..3`, chapitres, historique,
+  remarques) et leurs fichiers (Storage `livres/<uid>/`), privés et jusqu'ici oubliés (constat S2 de l'audit).
+- Export « Notes et articles » proposé avant la suppression : il comprend les **témoignages publiés en Anonyme**
+  (auteur lu dans `prive/auteur`) et, pour un membre, **tous ses articles** (brouillons et en attente compris ; avant :
+  publiés seulement, alors que les membres écrivent des articles depuis le 13 déc.) (constat S8).
+- Scénario `compte-supprimer` : un livre de travail du compte jetable doit disparaître (échoue sans la correction, vérifié).
+
 ### Corrigé — Lot C de l'audit : fils et champ « attente » (branche `corrections/lot-c-attente`, 14 déc. 2026)
 - Vérifié en lecture seule (`migrer:attente` sans `--ecrire`) : tous les fils publiés portent `attente`, essai (2) et
   production (7). Aucun fil n'était caché aux visiteurs en ligne.
