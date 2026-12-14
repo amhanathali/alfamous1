@@ -13,6 +13,7 @@ import { join, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lireModuleSdk } from './lib/sdk-firebase.mjs';
 import { cheminVendor } from './lib/vendor.mjs';
+import { entetesCommuns } from './lib/csp.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const modeDist = process.argv.includes('--dist');
@@ -56,8 +57,13 @@ function relayer(req, res) {
   return true;
 }
 
+// En-têtes de sécurité de firebase.json (source « ** ») : la page locale a la même CSP qu'en ligne (audit, lot E).
+// Les émulateurs passent par ce serveur (même adresse) : 'self' les couvre.
+const ENTETES = entetesCommuns(RACINE);
+
 createServer(async (req, res) => {
   if (relayer(req, res)) return;
+  for (const [cle, valeur] of Object.entries(ENTETES)) res.setHeader(cle, valeur);
   const chemin = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).split(sep).join('/');
   try {
     // En développement, la liste des commentaires traditionnels présents est calculée à la volée.
