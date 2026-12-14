@@ -10,7 +10,7 @@ export default async function (n) {
   const { aller, evaluer, pause, verifier, cmd } = n;
   // Écoute posée avant tout script de la page, à chaque chargement.
   await cmd('Page.addScriptToEvaluateOnNewDocument', {
-    source: "window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));",
+    source: "window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI} (${e.sourceFile}:${e.lineNumber} « ${e.sample} »)`));",
   });
   await aller('#/');
   const entetes = await evaluer("const r = await fetch('/'); return { csp: r.headers.get('content-security-policy'), ro: r.headers.get('content-security-policy-report-only'), nosniff: r.headers.get('x-content-type-options') };");

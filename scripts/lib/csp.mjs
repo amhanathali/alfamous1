@@ -10,7 +10,9 @@ export function scriptsEnLigne(racine) {
   const sources = [join(racine, 'src', 'index.html'), join(racine, 'scripts', 'lib', 'pages-articles.mjs')];
   return sources.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => ({ fichier: f, texte: m[1] })));
 }
-export const empreinte = (texte) => `'sha256-${createHash('sha256').update(texte, 'utf8').digest('base64')}'`;
+// Le navigateur calcule l'empreinte sur le texte lu par l'analyseur HTML, qui ramène toute fin de ligne CRLF à LF :
+// sous Windows (git en CRLF), le fichier doit être normalisé de même, sinon l'empreinte ne correspond jamais.
+export const empreinte = (texte) => `'sha256-${createHash('sha256').update(texte.replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`;
 
 // En-têtes de firebase.json pour toutes les adresses (source « ** »).
 export function entetesCommuns(racine) {
