@@ -8,6 +8,27 @@
     ],
     "headers": [
       {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors 'self' https://*.alfamous.ca"
+          },
+          {
+            "key": "Content-Security-Policy-Report-Only",
+            "value": "default-src 'self'; script-src 'self' 'sha256-tHePJg+BowUqN3+86d0sGf9AtWsUqerCvR7Rcedo8Ag=' 'sha256-aX7hsd6Cgl5+Ycj5D8CPxt7+mEK8wg1b07Z31Xuu5D4=' 'sha256-N6QB8rJOv2k/osocWEVG3oXPh4gwaXOa91FcOKnwP+g='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https://www.youtube-nocookie.com https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+          }
+        ]
+      },
+      {
         "source": "/donnees/**",
         "headers": [
           {
