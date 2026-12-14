@@ -49,7 +49,7 @@ export const AIDES = {
         <li>Plusieurs termes (espace ou <code>+</code>) : les versets contiennent <b>tous</b> les termes.</li>
         <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي non tapées sont ignorées.</li>
         <li>Le latin est cherché dans la translittération, l'interprétation choisie dans l'en-tête et celles des membres.</li>
-        <li><b>ME</b> : mot entier · <b>MC</b> : mots contigus (cases sous le champ).</li>
+        <li><b>Mot entier</b> et <b>Mots qui se suivent</b> : cases sous le champ.</li>
       </ul>`,
   },
   'filtre-sourates': {

@@ -51,8 +51,8 @@ export default async function (n) {
   verifier('champ : on tape → menu caché', await evaluer("return document.querySelector('.menu-terme').hidden;"));
   await evaluer("document.querySelector('#requete').value = ''; document.querySelector('#requete').blur(); return 1;");
 
-  // Menu principal en vrais onglets (11 déc. 2026) : coins arrondis en haut seulement, icône et nom.
-  verifier('menu principal : onglets (haut arrondi, bas droit, icône et nom)', await evaluer("return [...document.querySelectorAll('#menu a')].every((a) => { const c = getComputedStyle(a); return parseFloat(c.borderTopLeftRadius) >= 8 && parseFloat(c.borderBottomLeftRadius) === 0 && a.querySelector('.onglet-ic svg') && a.querySelector('.onglet-txt').textContent.trim(); });"));
+  // Menu ☰ (lot J, 14 déc. 2026) : chaque entrée a son icône et son nom.
+  verifier('menu ☰ : icône et nom à chaque entrée', await evaluer("return [...document.querySelectorAll('#menu a')].every((a) => a.querySelector('.tiroir-ico').textContent.trim() && a.querySelector('.tiroir-txt').textContent.trim());"));
 
   // Pages avec filtres et ampoules de titre (visiteur).
   await verifierPage('#/sons', "document.querySelector('.son-carte')", 'Sons');

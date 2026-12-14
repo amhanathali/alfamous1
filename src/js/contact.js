@@ -168,6 +168,9 @@ async function vueListe(contenu) {
   // Onglet retenu pendant la visite, remis à « Non lus » quand la personne connectée change ; un visiteur voit tout
   // (sans onglets), sans changer celui du membre.
   if (ongletDe !== etat.cle) { onglet = 'nonlus'; filtreTexte = ''; ongletDe = etat.cle; }
+  // Tuile « À valider » de l'accueil (lot J) : #/contact?onglet=valider ouvre cet onglet.
+  const demande = new URLSearchParams(location.hash.split('?')[1] || '').get('onglet');
+  if (demande && onglets.some(([k]) => k === demande)) onglet = demande;
   if (membre() && !onglets.some(([k]) => k === onglet)) onglet = 'nonlus';
   const ongletVu = () => (membre() ? onglet : 'tous');
   const ecrire = membre()

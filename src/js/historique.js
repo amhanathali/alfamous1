@@ -56,6 +56,9 @@ async function synchroniser() {
 
 const programmer = () => { clearTimeout(attente); attente = setTimeout(synchroniser, 1500); };
 
+// Dernières recherches (accueil d'un membre : « Reprendre », lot J).
+export const recherchesRecentes = (n = 2) => liste.slice(0, n).map((x) => x.q);
+
 export function noterRecherche(q) {
   q = String(q || '').trim().slice(0, 200);
   if (!q) return;

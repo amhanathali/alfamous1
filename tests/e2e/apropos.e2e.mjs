@@ -6,14 +6,13 @@ export default async function (n) {
   const { evaluer, attendre, capture, verifier, aller, clic, texte } = n;
 
   await aller('#/');
-  await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
-  verifier('menu : onglet Aide (À propos, Aide, Contact) en dernier', await evaluer("return [...document.querySelectorAll('#menu a')].at(-1).dataset.groupe === 'aide';"));
+  await attendre("document.querySelector('#menu a[href=\"#/apropos\"]')", 15000);
+  verifier('menu ☰ : À propos dans « Aide et contact »', await evaluer("return [...document.querySelectorAll('#menu h4')].some((h) => /Aide et contact/.test(h.textContent));"));
   verifier('pied de page sans tanzil.net', !(await evaluer("return document.querySelector('footer.pied').innerText.includes('tanzil');")), (await texte('footer.pied')).replace(/\s+/g, ' ').trim());
-  await clic('#menu a[data-groupe="aide"]');
-  await attendre("document.querySelector('#sous-menu a[href=\"#/apropos\"]')", 10000);
-  await clic('#sous-menu a[href="#/apropos"]');
+  await clic('#bouton-menu');
+  await clic('#menu a[href="#/apropos"]');
   await attendre("document.querySelector('.apropos-sources')", 10000);
-  verifier('onglet actif', await evaluer("return document.querySelector('#menu a[data-groupe=\"aide\"]').classList.contains('actif') && document.querySelector('#sous-menu a[href=\"#/apropos\"]').classList.contains('actif') && !document.querySelector('#menu a[href=\"#/\"]').classList.contains('actif');"));
+  verifier('À propos marqué (menu ☰ fermé, second bandeau)', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/apropos' && document.querySelector('#sous-menu a[href=\"#/apropos\"]').classList.contains('actif');"));
   const src = await texte('.apropos-sources');
   verifier('sources : Tanzil, récitateur, EveryAyah, polices, voix, membres', ['Tanzil', 'Muhammad Ayyoub', 'EveryAyah', 'Amiri', 'Voix des membres', 'Les membres'].every((m) => src.includes(m)));
   await attendre("!document.querySelector('#apropos-voix').textContent.includes('…')", 15000);

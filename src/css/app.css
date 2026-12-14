@@ -407,35 +407,29 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .ecrire.connexion { text-align: center; font-size: 14px; color: var(--discret); }
 .ecrire.connexion .btn { margin: 6px 4px 0; }
 
-/* ---------- Menu Lecture / Mes Notes / Forum (phase 2) ---------- */
-/* Sept onglets : sur téléphone, le menu défile horizontalement ; le trait du bas est une ombre intérieure
-   (une bordure avec marge négative serait rognée par le défilement). */
-/* Menu : trop d'onglets pour la largeur → il défile de côté ; flèches ‹ › et fondu là où des onglets sont cachés. */
-.menu-cadre { position: relative; max-width: 920px; margin: 8px auto 0; }
-.menu { display: flex; gap: 6px; padding: 2px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
-.menu-cadre.suite-gauche .menu { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 44px); mask-image: linear-gradient(to right, transparent 0, #000 44px); }
-.menu-cadre.suite-droite .menu { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 44px); mask-image: linear-gradient(to left, transparent 0, #000 44px); }
-.menu-cadre.suite-gauche.suite-droite .menu { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%); }
-.menu-fleche { position: absolute; top: 0; bottom: 2px; z-index: 1; width: 30px; border: 0; padding: 0; background: none; color: var(--accent); font-size: 26px; line-height: 1; cursor: pointer; }
-.menu-fleche.gauche { left: -6px; }
-.menu-fleche.droite { right: -6px; }
-.menu-fleche:hover, .menu-fleche:focus-visible { color: var(--texte); }
-.menu::-webkit-scrollbar { display: none; }
-/* Vrais onglets (demande de l'auteur, 11 déc. 2026) : icône et nom, largeurs égales sur un trait de base ; l'onglet
-   ouvert se détache (fond de la page, trait d'accent en haut) et s'ouvre sur son second bandeau. */
-.menu { gap: 4px; overflow: visible; border-bottom: 1px solid var(--bordure); padding: 0 2px; }
-.menu a.onglet { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; position: relative;
-  padding: 8px 10px 7px; margin-bottom: -1px; text-decoration: none; color: var(--discret); background: transparent;
-  border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; font-size: 15px; font-weight: 500; white-space: nowrap;
-  transition: color .15s, background-color .15s; }
-.menu a.onglet:hover { color: var(--texte); background: var(--surface); }
-.menu a.onglet:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.menu a.onglet.actif { color: var(--accent); background: var(--fond); border-color: var(--bordure); font-weight: 700;
-  box-shadow: inset 0 3px 0 var(--accent); padding-bottom: 8px; }
-.onglet-ic svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.menu a.onglet.actif .onglet-ic svg { stroke-width: 2.3; }
-.menu a.onglet .onglet-nb { position: absolute; top: 3px; right: 6px; margin: 0; }
-.menu a.actif .onglet-nb { background: var(--accent); color: #fff; }
+/* ---------- Menu ☰ (lot J, 14 déc. 2026 ; maquette docs/maquettes/accueil-guide.html) ---------- */
+/* Le tiroir remplace la rangée d'onglets ; il vient de la liste unique des services (src/js/services.js). */
+.bouton-menu { flex: none; position: relative; width: 40px; height: 40px; border: 1px solid var(--bordure); border-radius: 50%; background: var(--surface);
+  color: var(--texte); font-size: 21px; line-height: 1; cursor: pointer; padding: 0; }
+.bouton-menu:hover, .bouton-menu.actif, .bouton-menu:focus-visible { border-color: var(--accent); color: var(--accent); }
+.bouton-menu .onglet-nb { position: absolute; top: -5px; right: -5px; margin: 0; background: #c62828; color: #fff; border-radius: 999px; font-size: 11px;
+  font-weight: 700; line-height: 16px; min-width: 16px; padding: 0 4px; }
+.bouton-menu .onglet-nb[hidden] { display: none; }
+.entete-haut .logo { margin-right: auto; }
+.tiroir { position: absolute; left: max(8px, calc(50% - 460px)); top: calc(100% + 4px); z-index: 20; width: min(340px, calc(100vw - 16px));
+  max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; background: var(--surface);
+  border: 1px solid var(--bordure); border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .22); padding: 6px 8px 10px; }
+.tiroir[hidden] { display: none; }
+.tiroir h4 { margin: 12px 8px 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--discret); }
+.tiroir a, .tiroir button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 10px; text-decoration: none;
+  color: var(--texte); background: none; border: 0; font-size: 16px; text-align: left; cursor: pointer; }
+.tiroir a:hover, .tiroir button:hover, .tiroir a:focus-visible, .tiroir button:focus-visible { background: var(--accent-doux); }
+.tiroir a.actif { background: var(--accent-doux); color: var(--accent); font-weight: 700; }
+.tiroir-ico { flex: none; width: 24px; text-align: center; }
+.tiroir-txt { flex: 1; }
+.tiroir .onglet-nb { background: var(--accent); color: #fff; border-radius: 999px; font-size: 12px; padding: 0 7px; font-weight: 700; }
+.tiroir-connexion { font-weight: 700; color: var(--accent) !important; margin-top: 4px; }
+.tiroir-theme { margin-top: 10px; border-top: 1px solid var(--bordure) !important; border-radius: 0 !important; color: var(--discret) !important; }
 /* Thème sombre : les émojis sombres (🎓, coiffe noire) reçoivent un halo clair pour rester visibles. */
 :root[data-theme='sombre'] .emoji-sombre { filter: drop-shadow(0 0 1px #f3e5d6) drop-shadow(0 0 1px #f3e5d6); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .emoji-sombre { filter: drop-shadow(0 0 1px #f3e5d6) drop-shadow(0 0 1px #f3e5d6); } }
@@ -451,15 +445,6 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .sm-icone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; vertical-align: -3px; }
 @media (min-width: 400px) { .sm-icone { display: none; } }
 @media (max-width: 399px) { .sm-texte { display: none; } }
-/* Téléphone : icône au-dessus du nom, cinq onglets sur une seule ligne, rien de caché (demande de l'auteur, 8 déc. 2026). */
-@media (max-width: 520px) {
-  .menu { gap: 2px; padding: 0; }
-  .menu a.onglet { flex-direction: column; gap: 2px; padding: 6px 2px 5px; font-size: 12.5px; }
-  .menu a.onglet.actif { padding-bottom: 6px; }
-  .onglet-ic svg { width: 21px; height: 21px; }
-  .menu a.onglet .onglet-nb { top: 2px; right: calc(50% - 22px); font-size: 10px; padding: 0 5px; }
-}
-
 /* ---------- Mes Notes et forum ---------- */
 .barre-outils { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .filtres { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1293,8 +1278,8 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .pour.p0 { border-color: #9fc9a9; color: #1f6b35; }
 .pour.p2, .pour.p3 { border-color: var(--accent); color: var(--accent); }
 :root[data-theme='sombre'] .pour.p0 { border-color: #3d6b4a; color: #9fd9ae; }
-.menu .onglet-nb, .sous-menu .onglet-nb { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; margin-left: 4px; font-weight: 700; vertical-align: 1px; }
-:root[data-theme='sombre'] .menu .onglet-nb, :root[data-theme='sombre'] .sous-menu a:not(.actif) .onglet-nb { color: #1d2024; }
+.sous-menu .onglet-nb { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; margin-left: 4px; font-weight: 700; vertical-align: 1px; }
+:root[data-theme='sombre'] .tiroir .onglet-nb, :root[data-theme='sombre'] .sous-menu a:not(.actif) .onglet-nb { color: #1d2024; }
 .editeur .ligne-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 @media (max-width: 560px) { .editeur .ligne-2 { grid-template-columns: 1fr; } }
 .editeur select:disabled { opacity: .55; }
@@ -1893,3 +1878,52 @@ a.livre-ligne:hover { background: var(--accent-doux); }
   :root:not([data-theme='clair']) .controle.ok, :root:not([data-theme='clair']) .puce-livre.valide { background: #1e3a24; color: #b9e4c0; }
   :root:not([data-theme='clair']) .controle.ecart, :root:not([data-theme='clair']) .puce-livre.revision { background: #3d2f12; color: #f3d9a2; }
 }
+
+/* ---------- Accueil qui guide (lot J, étape 1, 14 déc. 2026 ; maquette docs/maquettes/accueil-guide.html) ---------- */
+.acc-heros { text-align: center; padding: 10px 0 4px; }
+.acc-heros h1 { margin: 0 0 4px; font-size: 27px; }
+.acc-sous { margin: 0 0 14px; color: var(--discret); }
+.acc-recherche { max-width: 640px; margin: 0 auto; text-align: left; }
+/* La recherche de l'en-tête, déplacée dans l'accueil (accueil.js, placerRecherche) : plus grande, réglages en clair. */
+.acc-recherche .recherche { margin-top: 0; }
+.acc-recherche .recherche input { font-size: 19px; padding-top: 12px; padding-bottom: 12px; border-width: 2px; border-color: var(--accent); }
+.options { flex-wrap: wrap; row-gap: 6px; }
+.options .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; margin-left: -10px; }
+.options .ampoule-titre svg { width: 18px; height: 18px; }
+.acc-recherche .options { justify-content: center; font-size: 15px; }
+.acc-exemples { margin: 12px 0 0; font-size: 14px; color: var(--discret); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.acc-exemples a { padding: 2px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); text-decoration: none; }
+.acc-exemples .ampoule-titre { position: static; transform: none; }
+.acc-apprendre { display: inline-block; margin: 12px auto 0; background: var(--accent-doux); border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+.acc-question { text-align: center; margin: 22px 0 4px; font-size: 22px; }
+.acc-famille h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--discret); margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+.acc-famille h2::after { content: ''; flex: 1; height: 1px; background: var(--bordure); }
+.acc-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+.acc-tuile { display: flex; flex-direction: column; gap: 3px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; padding: 13px 12px;
+  text-decoration: none; color: var(--texte); box-shadow: var(--ombre); transition: transform .12s, border-color .12s; min-height: 108px; text-align: left; font: inherit; cursor: pointer; }
+.acc-tuile:hover, .acc-tuile:focus-visible { transform: translateY(-2px); border-color: var(--accent); }
+.acc-ico { font-size: 32px; line-height: 1; }
+.acc-tuile b { font-size: 17px; line-height: 1.2; }
+.acc-tuile small { color: var(--discret); font-size: 13px; line-height: 1.3; }
+.acc-nb { font-size: 13px; color: var(--accent); font-weight: 700; }
+.acc-nb:empty { display: none; }
+.acc-large { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; min-height: 0; background: var(--accent-doux); border-color: var(--accent); }
+.acc-large small { display: block; margin-top: 2px; }
+.acc-replie { grid-column: 1 / -1; min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; opacity: .85; cursor: default; }
+.acc-replie a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--texte); }
+.acc-replie .acc-ico { font-size: 22px; }
+@media (max-width: 480px) {
+  .acc-tuiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .acc-heros h1 { font-size: 24px; }
+  /* Thème : dans le menu ☰ sur téléphone, pour laisser la place à ☰, au logo, aux flèches et au compte. */
+  #theme { display: none; }
+  .bouton-menu { width: 36px; height: 36px; font-size: 19px; }
+}
+@media (max-width: 400px) { .bouton-menu { width: 32px; height: 32px; font-size: 18px; } }
+/* Pied de page : colonnes Comprendre · Apprendre · Parler (liste unique des services). */
+.pied-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; text-align: left; margin: 0 0 14px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--bordure); }
+.pied-services h3 { margin: 0 0 6px; font-size: 13px; color: var(--discret); text-transform: uppercase; letter-spacing: .05em; }
+.pied-services { font-size: 15px; }
+.pied-services a { display: block; padding: 3px 0; text-decoration: none; }
+@media print { .bouton-menu, .tiroir, .pied-services { display: none !important; } }

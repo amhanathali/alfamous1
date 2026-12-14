@@ -1,4 +1,4 @@
-// Essai de bout en bout (11 déc. 2026) : accueil, « Les plus consultés » : une rubrique à la fois, même vide.
+// Essai de bout en bout (11 déc. 2026) : « Les mots en chiffres » (l'accueil jusqu'au lot J), « Les plus consultés » : une rubrique à la fois, même vide.
 export const titre = 'Les plus consultés : une rubrique à la fois';
 
 export default async function (n) {
@@ -10,7 +10,7 @@ export default async function (n) {
     await pause(1500);
   }
   await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await aller('#/');
+  await aller('#/stats'); // « Les mots en chiffres » (lot J : ce n'est plus l'accueil)
   await attendre("document.querySelector('#palmares [data-palmares]')", 20000);
   const noms = await evaluer("return [...document.querySelectorAll('[data-palmares]')].map((b) => b.textContent).join(' ');");
   verifier('onze rubriques', noms === 'Versets Recherches Lexique Forum Témoignages Articles Livres Audio Vidéo Sites Iqraʾ', noms);

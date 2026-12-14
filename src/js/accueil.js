@@ -1,0 +1,190 @@
+// Accueil qui guide (lot J, étape 1 ; maquette v3 validée le 14 déc. 2026) : salutation, recherche, exemples, « Que veux-tu
+// faire ? » en tuiles par famille ; menu ☰ en tiroir ; pied de page en colonnes. Tuiles, menu et pied viennent de la même
+// liste (services.js). Les nombres des tuiles sont toujours calculés à partir des données (correction C3) : requêtes de
+// comptage Firestore, sans rien afficher tant qu'ils ne sont pas connus ou si le réseau manque.
+import { session, surChangement } from './compte.js';
+import { firebase, avecDelai } from './firebase.js';
+import { echapper } from './commentaires-format.js';
+import { tuilesHtml, menuHtml, piedHtml } from './services.js';
+import { ampouleTitre } from './aides-outils.js';
+import { parcoursTermine } from './apprendre.js';
+import { recherchesRecentes } from './historique.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const pref = {
+  lire(cle, defaut) { try { const v = localStorage.getItem(cle); return v == null ? defaut : v; } catch { return defaut; } },
+  ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch { /* navigation privée */ } },
+};
+const CLE_APPRENDRE_OUVERT = 'accueilApprendreOuvert'; // « rouvrir » la tuile repliée (cet appareil)
+const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
+const membre = () => !!session.utilisateur && session.niveau >= 1;
+
+// ---------- Compteurs des tuiles ----------
+// Gardés une minute pour le même compte (retour à l'accueil sans nouvelles requêtes).
+let comptes = {};
+let comptesDe = { cle: '', quand: 0 };
+const cleCompte = () => `${session.utilisateur?.uid || ''}|${session.niveau}`;
+
+async function calculerComptes() {
+  const { db, F } = await firebase();
+  const col = (c) => F.collection(db, c);
+  const nb = (q) => avecDelai(F.getCountFromServer(q)).then((r) => r.data().count, () => null);
+  const uid = membre() ? session.utilisateur.uid : null;
+  const taches = {
+    lexiqueTotal: nb(F.query(col('commentaires'), F.where('type', '==', 'lexique'), F.where('masque', '==', null))),
+    versetsTotal: nb(F.query(col('interpretations'), F.where('masque', '==', null))),
+  };
+  if (uid) {
+    taches.lexiqueMoi = nb(F.query(col('commentaires'), F.where('type', '==', 'lexique'), F.where('auteurUid', '==', uid)));
+    taches.versetsMoi = nb(F.query(col('interpretations'), F.where('auteurUid', '==', uid)));
+    taches.notes = nb(F.query(col('notes'), F.where('auteurUid', '==', uid)));
+    // Livres de travail : trois au plus, d'identifiant <uid>_1 à <uid>_3 (firestore.rules, monLivre).
+    taches.livres = Promise.all([1, 2, 3].map((i) => avecDelai(F.getDoc(F.doc(db, `livresTravail/${uid}_${i}`))).then((d) => (d.exists() ? 1 : 0), () => null)))
+      .then((l) => (l.every((x) => x == null) ? null : l.reduce((t, x) => t + (x || 0), 0)));
+    // Mes propositions Biblio par type (une seule requête, comme la liste Biblio).
+    taches.biblio = avecDelai(F.getDocs(F.query(col('biblio'), F.where('proposeParUid', '==', uid))))
+      .then((s) => s.docs.map((d) => d.data().type), () => null);
+  }
+  if (session.niveau >= 2) {
+    // À valider : la même file que Contact › À valider (fils en attente, articles, propositions Biblio).
+    taches.valider = Promise.all([
+      nb(F.query(col('notes'), F.where('publie', '==', true), F.where('attente', '==', true))),
+      nb(F.query(col('articles'), F.where('statut', '==', 'attente'))),
+      nb(F.query(col('biblio'), F.where('statut', '==', 'proposee'))),
+    ]).then((l) => (l.some((x) => x == null) ? null : l.reduce((t, x) => t + x, 0)));
+  }
+  const cles = Object.keys(taches);
+  const r = Object.fromEntries((await Promise.all(Object.values(taches))).map((v, i) => [cles[i], v]));
+  const types = r.biblio || null;
+  const parType = (t) => (types ? types.filter((x) => x === t).length : null);
+  return {
+    lexique: { total: r.lexiqueTotal, moi: r.lexiqueMoi },
+    versets: { total: r.versetsTotal, moi: r.versetsMoi },
+    notes: r.notes,
+    livres: r.livres == null && types == null ? null : (r.livres || 0) + (parType('livre') || 0),
+    audio: parType('audio'),
+    video: parType('video'),
+    site: parType('site'),
+    valider: r.valider,
+  };
+}
+
+async function majComptes(zone) {
+  const cle = cleCompte();
+  if (comptesDe.cle !== cle || Date.now() - comptesDe.quand > 60000) {
+    try { comptes = await calculerComptes(); comptesDe = { cle, quand: Date.now() }; } catch { return; }
+  }
+  if (!zone.isConnected || cle !== cleCompte()) return;
+  zone.innerHTML = tuilesHtml(etatTuiles());
+  majMenu();
+}
+
+const etatTuiles = () => ({
+  niveau: session.niveau, connecte: !!session.utilisateur, comptes: comptesDe.cle === cleCompte() ? comptes : {},
+  apprendreFini: parcoursTermine(), apprendreOuvert: pref.lire(CLE_APPRENDRE_OUVERT, '') === '1',
+});
+
+// ---------- Accueil (#/) ----------
+const AIDE_MOT_ENTIER = '<p>Le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p>';
+const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
+const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';
+const EXEMPLES = ['أحد', 'r:كتب', '112:1', 'sabr'];
+
+export function vueAccueil(contenu) {
+  const nom = membre() ? session.nom : '';
+  const recentes = membre() ? recherchesRecentes(2) : [];
+  const sous = recentes.length
+    ? `Reprendre : ${recentes.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join(' · ')}`
+    : 'Lire le Coran mot à mot, et le comprendre ensemble.';
+  const apprendre = !parcoursTermine()
+    ? '<p class="acc-apprendre">Tu ne lis pas encore l\'arabe ? <a href="#/apprendre"><b>🎓 Apprendre à lire</b></a></p>' : '';
+  contenu.innerHTML = `<section class="acc-heros">
+      <h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1>
+      <p class="acc-sous">${sous}</p>
+      <div id="accueil-recherche" class="acc-recherche"></div>
+      <p class="accueil-exemples acc-exemples">Essaie : ${EXEMPLES.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}
+        ${ampouleTitre('Exemples de recherche', AIDE_EXEMPLES)}</p>
+      ${apprendre}
+    </section>
+    <h2 class="acc-question">Que veux-tu faire ?</h2>
+    <div id="accueil-tuiles">${tuilesHtml(etatTuiles())}</div>`;
+  placerRecherche(true);
+  const zone = $('#accueil-tuiles', contenu);
+  zone.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-apprendre-rouvrir]')) return;
+    pref.ecrire(CLE_APPRENDRE_OUVERT, '1');
+    zone.innerHTML = tuilesHtml(etatTuiles());
+  });
+  majComptes(zone);
+}
+
+// La recherche principale (formulaire et réglages de l'en-tête) vient dans l'accueil, sous la salutation ; elle retourne
+// dans l'en-tête sur les autres pages. Les nœuds sont déplacés, pas recopiés : leurs écouteurs restent.
+export function placerRecherche(accueil) {
+  const form = $('#formulaire');
+  const options = $('.options');
+  if (!form || !options) return;
+  const place = accueil ? $('#accueil-recherche') : null;
+  document.documentElement.toggleAttribute('data-accueil', !!place);
+  if (place) { if (form.parentElement !== place) place.append(form, options); return; }
+  const entete = $('.entete');
+  if (form.parentElement !== entete) entete.append(form, options);
+}
+
+// Réglages « Mot entier » et « Mots qui se suivent » : libellés en clair, chacun avec son ampoule.
+function equiperReglages() {
+  const libelle = (id, texte, aide) => {
+    const l = $(`#${id}`)?.closest('label');
+    if (!l || l.dataset.clair) return;
+    l.dataset.clair = '1';
+    l.removeAttribute('title');
+    l.lastChild.textContent = ` ${texte}`;
+    l.insertAdjacentHTML('afterend', ampouleTitre(texte, aide));
+  };
+  libelle('mot-entier', 'Mot entier', AIDE_MOT_ENTIER);
+  libelle('contigus', 'Mots qui se suivent', AIDE_CONTIGUS);
+}
+
+// ---------- Menu ☰ ----------
+let nbContact = 0;
+export function majMenu(nb = nbContact) {
+  nbContact = nb;
+  const zone = $('#menu');
+  if (!zone) return;
+  zone.innerHTML = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
+    comptes: comptesDe.cle === cleCompte() ? comptes : {} });
+  const pastille = $('#bouton-menu .onglet-nb');
+  const total = nbContact + (session.niveau >= 2 && comptesDe.cle === cleCompte() ? comptes.valider || 0 : 0);
+  if (pastille) { pastille.hidden = !total; pastille.textContent = total ? String(total) : ''; }
+}
+
+function ouvrirMenu(ouvrir) {
+  const b = $('#bouton-menu');
+  const t = $('#menu');
+  if (!b || !t) return;
+  t.hidden = !ouvrir;
+  b.setAttribute('aria-expanded', String(ouvrir));
+  b.classList.toggle('actif', ouvrir);
+  if (ouvrir) { majMenu(); (t.querySelector('a.actif') || t.querySelector('a, button'))?.focus({ preventScroll: true }); }
+}
+
+export function initAccueil() {
+  equiperReglages();
+  const pied = $('#pied-services');
+  if (pied) pied.innerHTML = piedHtml();
+  $('#bouton-menu')?.addEventListener('click', (e) => { e.stopPropagation(); ouvrirMenu($('#menu').hidden); });
+  document.addEventListener('click', (e) => {
+    const t = $('#menu');
+    if (!t || t.hidden) return;
+    if (e.target.closest('#menu a, #menu [data-compte]')) { ouvrirMenu(false); return; }
+    if (e.target.closest('[data-theme-basculer]')) { $('#theme')?.click(); return; }
+    if (!t.contains(e.target)) ouvrirMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#menu')?.hidden) { ouvrirMenu(false); $('#bouton-menu')?.focus(); }
+  });
+  window.addEventListener('hashchange', () => ouvrirMenu(false));
+  surChangement(() => { comptesDe = { cle: '', quand: 0 }; majMenu(); });
+  majMenu();
+}
+

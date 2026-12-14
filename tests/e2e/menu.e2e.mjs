@@ -1,136 +1,106 @@
-// Essai de bout en bout : menu (11 déc. 2026, décision de l'auteur) : Loupe · Tafsir · Biblio · « ? » (Notes dans Biblio, Forum
-// dans Aide : 12 déc. 2026), second bandeau de
-// chaque groupe, troisième bandeau pour Iqraʾ ; sur téléphone, rien de caché.
-export const titre = 'Menu à 4 onglets, second bandeau, une seule ligne sur téléphone';
+// Essai de bout en bout : menu ☰ et accueil qui guide (lot J, étape 1, 14 déc. 2026 ; maquette v3 validée,
+// docs/maquettes/accueil-guide.html). Une seule liste (src/js/services.js) donne les tuiles, le menu ☰ et le pied de page ;
+// les nombres des tuiles sont calculés à partir des données ; second bandeau des pages d'une famille gardé (étape 3).
+export const titre = 'Menu ☰ et accueil qui guide : tuiles, compteurs calculés, pied de page, téléphone';
 
 export default async function (n) {
-  const { cmd, evaluer, attendre, capture, pause, verifier, aller, clic } = n;
-
-  const etat = () => evaluer("const c = document.querySelector('.menu-cadre'), m = document.querySelector('#menu'); return JSON.stringify({ g: !c.querySelector('.gauche').hidden, d: !c.querySelector('.droite').hidden, s: Math.round(m.scrollLeft), w: m.scrollWidth, cw: m.clientWidth });");
-  const actifVisible = () => evaluer("const m = document.querySelector('#menu').getBoundingClientRect(), a = document.querySelector('#menu a.actif').getBoundingClientRect(); return a.left >= m.left - 1 && a.right <= m.right + 1;");
+  const { cmd, evaluer, attendre, capture, pause, verifier, aller, clic, connecter } = n;
   const sous = () => evaluer("const s = document.querySelector('#sous-menu'); return s.hidden ? '' : [...s.querySelectorAll('a')].map((a) => (a.classList.contains('actif') ? '*' : '') + a.textContent.trim()).join(' | ');");
-  const hrefGroupe = (g) => evaluer(`return document.querySelector('#menu a[data-groupe="${g}"]').getAttribute('href');`);
+  const tuiles = () => evaluer("return [...document.querySelectorAll('#accueil-tuiles .acc-tuile')].map((t) => t.getAttribute('href') || t.dataset.service || t.dataset.compte).join(' ');");
+  const familles = () => evaluer("return [...document.querySelectorAll('#accueil-tuiles h2')].map((h) => h.textContent.trim()).join(' | ');");
+  const uneLigne = () => evaluer("const r = [...document.querySelectorAll('.entete-haut > *')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()); return Math.max(...r.map((x) => x.top)) - Math.min(...r.map((x) => x.top)) < 12 && document.documentElement.scrollWidth <= innerWidth;");
 
-  await aller('#/');
-  await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
-  await pause(300);
-  const onglets = await evaluer("return [...document.querySelectorAll('#menu a')].map((a) => a.querySelector('.onglet-txt').textContent.trim()).join(' | ');");
-  verifier('menu : Recherche · Tafsir · Biblio · Aide, chacun avec son icône', onglets === 'Recherche | Tafsir | Biblio | Aide' && await evaluer("return [...document.querySelectorAll('#menu a')].every((a) => a.querySelector('.onglet-ic svg'));"), onglets);
-  verifier('loupe : Recherche principale et Recherche par sourate', (await sous()) === '*Recherche principale | Recherche par sourate', await sous());
-  let e = JSON.parse(await etat());
-  verifier('420 px : tout le menu visible, sans flèches', !e.d && !e.g && e.w <= e.cw + 2
-    && await evaluer("const m = document.querySelector('#menu').getBoundingClientRect(); return [...document.querySelectorAll('#menu a')].every((a) => { const r = a.getBoundingClientRect(); return r.left >= m.left - 1 && r.right <= m.right + 1; });"), JSON.stringify(e));
-  await capture('menu1-accueil');
-
-  await clic('#sous-menu a[href="#/sourates"]');
-  await attendre("document.querySelectorAll('.grille-sourates a').length === 114", 10000);
-  verifier('Recherche par sourate : sans le champ principal', (await sous()) === 'Recherche principale | *Recherche par sourate' && await evaluer("return getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
-  verifier('la loupe revient à la recherche principale', (await hrefGroupe('lecture')) === '#/');
-
-  // Biblio et ses pages ; Iqraʾ a son propre bandeau.
-  const sous2 = async () => (await evaluer("const s = document.querySelector('#sous-menu-2'); return s.hidden ? '' : [...s.querySelectorAll('a')].map((a) => (a.classList.contains('actif') ? '*' : '') + a.textContent.trim()).join(' | ');"));
-  await clic('#menu a[data-groupe="biblio"]');
-  await attendre("location.hash === '#/notes'", 10000);
-  verifier('Biblio : huit pages, Notes en tête', (await sous()) === '*Notes | Témoignages | Articles | Livres | Audio | Vidéo | Sites | 🎓 Iqraʾ', await sous());
-  await clic('#sous-menu a[href="#/biblio?type=audio"]');
-  await attendre("document.querySelector('#contenu h1')?.textContent === 'Audio' && document.querySelector('.filtre-biblio')", 15000);
-  verifier('Audio : ressources audio seulement', (await sous()).includes('*Audio') && (await sous2()) === '', await sous());
-  await capture('menu1b-biblio');
-  await clic('#sous-menu a[href="#/apprendre"]');
-  await attendre("document.querySelector('.app-cartes')", 10000);
-  verifier('Iqraʾ : sans champ de recherche, avec son bandeau', (await sous2()) === '*Lire | 🎵 Sons | ⌨️ Clavier | 🎙 Ma voix' && await evaluer("return getComputedStyle(document.querySelector('#formulaire')).display === 'none';"), await sous2());
-  await capture('menu1c-iqra');
-  await clic('#sous-menu-2 a[href="#/clavier"]');
-  await attendre("document.querySelector('#tableau')", 15000);
-  verifier('Clavier parlant : Biblio et Iqraʾ actifs', (await sous2()).includes('*⌨️ Clavier') && (await sous()).includes('*🎓 Iqraʾ'));
-  await aller('#/sons/clavier');
-  await attendre("location.hash === '#/clavier'", 10000);
-  await clic('#sous-menu-2 a[href="#/voix"]');
-  await attendre("document.querySelector('#contenu h1')?.textContent === 'Enregistrer ma voix'", 10000);
-  verifier('Enregistrer ma voix (visiteur) : invité à se connecter', await evaluer("return !!document.querySelector('#contenu [data-compte=\"connexion\"]');"));
-  await aller('#/biblio/proposer?type=audio');
-  verifier('Biblio › proposer : Biblio actif', await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'biblio';"));
-
-  // La page du type reste marquée (11 déc. 2026) : proposer, lire une fiche.
-  verifier('Biblio › proposer un audio : Audio reste marqué', (await sous()).includes('*Audio'), await sous());
-  await aller('#/biblio/nouveau?type=livre');
-  verifier('Biblio › nouveau livre : Livres marqué', (await sous()).includes('*Livres'), await sous());
-  await aller('#/biblio/proposer?type=article');
-  verifier('Biblio › proposer un article : Articles marqué', (await sous()).includes('*Articles'), await sous());
-  await aller('#/biblio/essai-bib-2');
-  await attendre("document.querySelector('.bib-fiche')", 15000);
-  verifier('fiche d\'une vidéo : Vidéo marqué', (await sous()).includes('*Vidéo'), await sous());
-  await aller('#/biblio');
-  verifier('toutes les ressources : aucune page marquée', !(await sous()).includes('*'), await sous());
-
-  // Tafsir : Lexique et Versets
-  await clic('#menu a[data-groupe="tafsir"]');
-  await attendre("location.hash === '#/lexique' && !document.querySelector('#sous-menu').hidden", 10000);
-  verifier('Tafsir → Lexique, second bandeau Lexique · Versets · Mes données', (await sous()) === '*Lexique | Versets | Mes données', await sous());
-  await clic('#sous-menu a[href="#/tafsir/versets"]');
-  await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
-  verifier('Versets : onglet Tafsir actif, flèche ←, champ de recherche caché', (await sous()) === 'Lexique | *Versets | Mes données'
-    && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'tafsir' && !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour') && document.documentElement.dataset.vue === 'autre';"), await sous());
-  await capture('menu2-tafsir');
-  await clic('#sous-menu a[href="#/tafsir/donnees"]');
-  await attendre("document.querySelector('#contenu h1')?.textContent === 'Mes données' && document.querySelector('#mes-donnees .ecrire.connexion')", 15000);
-  verifier('Mes données : troisième page du bandeau', (await sous()) === 'Lexique | Versets | *Mes données' && await evaluer('return document.documentElement.scrollWidth <= innerWidth;'), await sous());
-  await capture('menu2b-donnees');
-  await clic('#sous-menu a[href="#/tafsir/versets"]');
-  await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
-  await aller('#/tafsir');
-  await attendre("location.hash === '#/tafsir/versets' && document.querySelector('#contenu h1')?.textContent === 'Versets'", 10000);
-  verifier('ancienne adresse #/tafsir → #/tafsir/versets', true);
-  await aller('#/tafsir/112:1');
-  await attendre("document.querySelector('#contenu h1')?.textContent === 'Tafsir 112:1'", 15000);
-  verifier('fiche du verset : Versets actif dans le bandeau', (await sous()) === 'Lexique | *Versets | Mes données', await sous());
-
-  // FAQ (13 déc. 2026) : l'ancienne Méthode de Tafsir, dans Aide ; l'ancienne adresse y mène.
-  await aller('#/tafsir/methode');
-  await attendre("location.hash === '#/aide/faq' && document.querySelector('#contenu h1')?.textContent === 'FAQ'", 10000);
-  verifier('FAQ : ancienne adresse de la Méthode redirigée, troisième page de Aide', (await sous()) === 'À propos | Aide | *FAQ | Forum | Contact', await sous());
-
-  await aller('#/apropos');
-  await attendre("document.querySelector('#menu a.actif[data-groupe=\"aide\"]')", 10000);
-  await pause(700);
-  verifier('#/apropos : « ? » actif et visible', await actifVisible(), await etat());
-  verifier('#/apropos : second bandeau À propos · Aide · FAQ · Forum · Contact', (await sous()) === '*À propos | Aide | FAQ | Forum | Contact', await sous());
-  await clic('#sous-menu a[href="#/forum"]');
-  await attendre("location.hash === '#/forum' && document.querySelector('#contenu h1')?.textContent.startsWith('Forum')", 15000);
-  verifier('Forum : dans Aide, avant Contact', (await sous()) === 'À propos | Aide | FAQ | *Forum | Contact'
-    && await evaluer("return document.querySelector('#menu a.actif')?.dataset.groupe === 'aide';"), await sous());
-  await aller('#/apropos');
-  await capture('menu3-apropos');
-
-  // iPhone (390 px) : le menu tient-il sans défiler ? (sinon flèches ‹ › : acceptable, mais on le note)
+  // ---------- Visiteur, téléphone (390 px) ----------
   await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await aller('#/');
-  await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
+  await attendre("document.querySelector('#accueil-tuiles .acc-tuile') && document.querySelector('#accueil-recherche #formulaire')", 15000);
   await pause(500);
-  e = JSON.parse(await etat());
-  const uneLigne = () => evaluer("const t = [...document.querySelectorAll('#menu a')].map((a) => Math.round(a.getBoundingClientRect().top)); return Math.max(...t) - Math.min(...t) < 4;");
-  verifier('390 px : tout le menu visible, sans flèches, sur une seule ligne', !e.d && !e.g && e.w <= e.cw + 2 && await uneLigne(), JSON.stringify(e));
-  await capture('menu4-iphone');
-  // iPhone SE et mini (375 px), connecté ou non, avec la pastille de Contact : une seule ligne aussi.
-  await cmd('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 1, mobile: true });
-  await pause(400);
-  e = JSON.parse(await etat());
-  verifier('375 px : une seule ligne, sans flèches', !e.d && !e.g && e.w <= e.cw + 2 && await uneLigne(), JSON.stringify(e));
-  await capture('menu4-iphone-375');
-  await aller('#/aide/faq');
-  await pause(300);
-  verifier('375 px : bandeau de Aide (avec FAQ) sur une ligne', await evaluer("const t = [...document.querySelectorAll('#sous-menu a')].map((a) => a.getBoundingClientRect().top + a.getBoundingClientRect().height / 2); return Math.max(...t) - Math.min(...t) < 6;"));
-  await capture('menu4b-tafsir-375');
-  // Aucun nom d'onglet coupé ; l'onglet ouvert se détache (fond de la page, trait d'accent en haut).
-  const coupes = await evaluer("return [...document.querySelectorAll('#menu .onglet-txt')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent).join(', ');");
-  verifier('375 px : aucun nom d\'onglet coupé', !coupes, coupes);
-  verifier('onglet ouvert : trait d\'accent en haut', await evaluer("return /inset/.test(getComputedStyle(document.querySelector('#menu a.actif')).boxShadow);"));
+  verifier('accueil : « Bienvenue », la recherche dans l\'accueil (plus dans l\'en-tête)', await evaluer("return /Bienvenue/.test(document.querySelector('.acc-heros h1').textContent) && !!document.querySelector('#accueil-recherche .options #mot-entier');"));
+  verifier('réglages en clair : Mot entier, Mots qui se suivent, chacun avec 💡', await evaluer("const o = document.querySelector('#accueil-recherche .options'); return /Mot entier/.test(o.textContent) && /Mots qui se suivent/.test(o.textContent) && o.querySelectorAll('.ampoule-titre').length === 2;"));
+  verifier('exemples et « Apprendre à lire »', await evaluer("return document.querySelectorAll('.acc-exemples a').length === 4 && !!document.querySelector('.acc-apprendre a[href=\"#/apprendre\"]');"));
+  verifier('visiteur : familles Coran, autres, Apprendre, Écrire moi aussi', (await familles()) === '📖 Lire et explorer le Coran | 📚 Lire ce que d\'autres ont écrit | 🎓 Apprendre | ✍️ Écrire moi aussi', await familles());
+  verifier('visiteur : ni atelier, ni réglages en tuiles ; « Créer mon compte »', !/#\/notes|#\/moi|traductions/.test(await tuiles()) && /inscription/.test(await tuiles()), await tuiles());
+  verifier('visiteur : second bandeau caché sur l\'accueil', (await sous()) === '');
+  verifier('390 px : en-tête sur une ligne, rien ne déborde', await uneLigne());
+  verifier('390 px : tuiles sur deux colonnes', await evaluer("const t = [...document.querySelectorAll('#accueil-tuiles .acc-tuiles')][0].children; return t[0].getBoundingClientRect().top === t[1].getBoundingClientRect().top && t[2].getBoundingClientRect().top > t[0].getBoundingClientRect().top;"));
+  // Compteurs calculés : lexique et versets interprétés (données d'essai).
+  await attendre("/définition/.test(document.querySelector('[data-compte-service=\"lexique\"] .acc-nb')?.textContent || '')", 15000);
+  verifier('compteur du lexique calculé (pas de « dont … à moi » pour un visiteur)', await evaluer("const t = document.querySelector('[data-compte-service=\"lexique\"] .acc-nb').textContent; return /^\\d+ définitions?$/.test(t);"), await evaluer("return document.querySelector('[data-compte-service=\"lexique\"] .acc-nb').textContent;"));
+  await capture('menu1-accueil-visiteur');
 
+  // Menu ☰ : tiroir, « Se connecter » en tête, une seule entrée Discussions, réglages et aide.
+  await clic('#bouton-menu');
+  await pause(300);
+  verifier('☰ ouvre le tiroir', await evaluer("return !document.querySelector('#menu').hidden && document.querySelector('#bouton-menu').getAttribute('aria-expanded') === 'true';"));
+  verifier('tiroir : « Se connecter » en tête', await evaluer("return document.querySelector('#menu').firstElementChild.dataset.compte === 'connexion';"));
+  verifier('tiroir : une seule entrée Discussions, aucune « Forum »', await evaluer("const t = document.querySelector('#menu').textContent; return (t.match(/Discussions/g) || []).length === 1 && !/Forum/.test(t);"));
+  verifier('tiroir : Choisir mes traductions, À propos, Contact ; thème', await evaluer("const m = document.querySelector('#menu'); return !!m.querySelector('a[href=\"#/tafsir/donnees/traductions\"]') && !!m.querySelector('a[href=\"#/apropos\"]') && !!m.querySelector('a[href=\"#/contact\"]') && !!m.querySelector('[data-theme-basculer]');"));
+  verifier('tiroir dans l\'écran (390 px)', await evaluer("const r = document.querySelector('#menu').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth;"));
+  await capture('menu2-tiroir-visiteur');
+  await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
+  verifier('Échap ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden;"));
+  await clic('#bouton-menu');
+  await clic('#menu a[href="#/sourates"]');
+  await attendre("document.querySelectorAll('.grille-sourates a').length === 114", 10000);
+  verifier('un lien du tiroir ouvre la page et ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/sourates';"));
+  verifier('la recherche retourne dans l\'en-tête (cachée sur cette page)', await evaluer("return document.querySelector('#formulaire').parentElement.classList.contains('entete') && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
+  verifier('second bandeau gardé : Recherche par sourate marquée', (await sous()) === 'Recherche principale | *Recherche par sourate', await sous());
+
+  // « Les mots en chiffres » : l'ancien contenu de l'accueil.
+  await aller('#/stats');
+  await attendre("document.querySelector('#stats-racines') && document.querySelector('#contenu h1')", 15000);
+  verifier('« Les mots en chiffres » (#/stats) : titre, plus consultés, statistiques', await evaluer("return /Les mots en chiffres/.test(document.querySelector('#contenu h1').textContent) && !!document.querySelector('#palmares');"));
+
+  // Thème depuis le tiroir (le bouton ◐ de l'en-tête est caché sur téléphone).
+  const theme = await evaluer('return document.documentElement.dataset.theme || "";');
+  await clic('#bouton-menu');
+  await clic('#menu [data-theme-basculer]');
+  verifier('thème changé depuis le tiroir', (await evaluer('return document.documentElement.dataset.theme || "";')) !== theme);
+  await clic('#menu [data-theme-basculer]');
+  await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
+
+  // Pied de page : Comprendre, Apprendre, Parler.
+  verifier('pied de page : Comprendre · Apprendre · Parler', (await evaluer("return [...document.querySelectorAll('#pied-services h3')].map((h) => h.textContent).join(' | ');")) === 'Comprendre | Apprendre | Parler');
+
+  // ---------- Membre ----------
+  await connecter('membre@essai.local');
+  await aller('#/');
+  await attendre("/Bonjour/.test(document.querySelector('.acc-heros h1')?.textContent || '')", 15000);
+  verifier('membre : « Bonjour Membre Essai »', await evaluer("return /Bonjour Membre Essai/.test(document.querySelector('.acc-heros h1').textContent);"));
+  verifier('membre : famille « Mon atelier », sans « Créer mon compte »', /✍️ Mon atelier/.test(await familles()) && !/inscription/.test(await tuiles()), await familles());
+  await attendre("/\\d/.test(document.querySelector('[data-compte-service=\"notes\"] .acc-nb')?.textContent || '')", 15000);
+  verifier('membre : nombre de ses notes calculé', true, await evaluer("return document.querySelector('[data-compte-service=\"notes\"] .acc-nb').textContent;"));
+  // Données d'essai : le membre a proposé une vidéo et un site, aucun audio.
+  verifier('membre : « Mes audios » cachée (vide) ; « Mes vidéos » et « Mes sites » montrées (non vides)', !/type=audio/.test(await tuiles()) && /type=video/.test(await tuiles()) && /type=site/.test(await tuiles()), await tuiles());
+  verifier('membre : réglages pas en tuiles', !/#\/moi|donnees/.test(await tuiles()), await tuiles());
+  verifier('390 px : en-tête du membre sur une ligne', await uneLigne());
+  await capture('menu3-accueil-membre');
+  await clic('#bouton-menu');
+  verifier('tiroir du membre : Mes notes, Ma récitation, Mon compte ; pas À valider ni Membres', await evaluer("const m = document.querySelector('#menu'); return !!m.querySelector('a[href=\"#/notes\"]') && !!m.querySelector('a[href=\"#/tafsir/donnees/recitation\"]') && !!m.querySelector('a[href=\"#/moi\"]') && !m.querySelector('a[href=\"#/contact?onglet=valider\"]') && !m.querySelector('a[href=\"#/membres\"]') && !m.querySelector('[data-compte=\"connexion\"]');"));
+  await capture('menu4-tiroir-membre');
+  await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
+
+  // ---------- Modérateur : tuile À valider → Contact › À valider ----------
+  await connecter('modo@essai.local');
+  await aller('#/');
+  await attendre("document.querySelector('#accueil-tuiles [data-compte-service=\"valider\"]')", 15000);
+  await attendre("document.querySelector('[data-compte-service=\"valider\"] .acc-nb')?.textContent", 15000);
+  verifier('modérateur : tuile « À valider » avec son compte', /en attente/.test(await evaluer("return document.querySelector('[data-compte-service=\"valider\"] .acc-nb').textContent;")));
+  await clic('#accueil-tuiles [data-compte-service="valider"]');
+  await attendre("location.hash === '#/contact?onglet=valider' && document.querySelector('[data-onglet=\"valider\"].actif')", 15000);
+  verifier('À valider : Contact ouvert sur l\'onglet À valider', true);
+
+  // ---------- iPhone mini (375 px) et ordinateur ----------
+  await cmd('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 1, mobile: true });
+  await aller('#/');
+  await attendre("document.querySelector('#accueil-tuiles .acc-tuile')", 15000);
+  await pause(400);
+  verifier('375 px : en-tête sur une ligne, rien ne déborde', await uneLigne());
+  await capture('menu5-iphone-375');
   await cmd('Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, deviceScaleFactor: 1, mobile: false });
   await aller('#/');
-  await attendre("document.querySelector('#menu a[data-groupe=\"aide\"]')", 15000);
-  await pause(500);
-  e = JSON.parse(await etat());
-  verifier('1000 px : tout le menu tient, sans flèches', !e.d && !e.g && e.w <= e.cw + 2, JSON.stringify(e));
-  await capture('menu4-bureau');
+  await attendre("document.querySelector('#accueil-tuiles .acc-tuile')", 15000);
+  await pause(400);
+  verifier('1000 px : bouton ◐ visible dans l\'en-tête', await evaluer("return getComputedStyle(document.querySelector('#theme')).display !== 'none';"));
+  await capture('menu6-bureau');
 }
