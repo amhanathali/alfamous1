@@ -1,6 +1,21 @@
 # Journal des changements
 
 ## [Non publié]
+### Sécurité — Lot F de l'audit : fichiers dans Storage (branche `corrections/lot-f-storage`, 14 déc. 2026)
+- Pièces jointes des notes et fichiers de la Biblio : **liste blanche** de types (PDF, Word, Excel, PowerPoint,
+  LibreOffice, texte, images, audio, vidéo, zip, epub ; type inconnu du navigateur accepté comme fichier à télécharger),
+  la même dans `storage.rules` et dans l'application (`TYPES_FICHIER`, vérifié par `tests/storage-types.test.mjs`).
+  Avant : liste noire, contournable par `text/html; charset=utf-8` ou `application/xml` (constat S5). Message clair
+  dans l'éditeur : « type non accepté (PDF, Word…) ».
+- **Ménage nocturne de Storage** (fonction `menageFichiers`, 4 h 45) : les dossiers de fichiers (notes, Biblio, livres
+  de travail, articles) dont le document n'existe pas, ou appartient à un autre, sont effacés quand leur fichier le
+  plus récent a plus de 3 jours (constat S4 : les règles Storage ne savent pas compter les envois). Efface aussi les
+  images d'une note abandonnée avant son premier enregistrement. Contrôle à la main, en lecture seule par défaut :
+  `npm run menage:stockage -- --projet essai` ; au 14 déc., aucun dossier orphelin sur l'essai ni en production
+  (208 fichiers en production, tous rattachés).
+- Tests : règles (types détournés refusés, types courants acceptés), `tests/menage-stockage.test.mjs`, scénario
+  `notes-coller` (un fichier XML est refusé).
+
 ### Sécurité — Lot E de l'audit : en-têtes de sécurité (branche `corrections/lot-e-entetes`, 14 déc. 2026)
 - Toutes les réponses du site (`firebase.json`, et le serveur local `scripts/servir.mjs`) portent
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` et
