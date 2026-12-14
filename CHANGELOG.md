@@ -1,6 +1,16 @@
 # Journal des changements
 
 ## [Non publié]
+### Corrigé — Lot C de l'audit : fils et champ « attente » (branche `corrections/lot-c-attente`, 14 déc. 2026)
+- Vérifié en lecture seule (`migrer:attente` sans `--ecrire`) : tous les fils publiés portent `attente`, essai (2) et
+  production (7). Aucun fil n'était caché aux visiteurs en ligne.
+- Données d'essai : les fils publiés de `peupler-emulateurs.mjs` et de deux scénarios portent `attente: false` (le
+  visiteur des émulateurs voyait « Fil introuvable »). `importer-articles.mjs` aussi : relancé, il recréait le fil
+  « Commentaires de l'ancienne page Zoom-Coran » sans `attente`, donc caché aux visiteurs.
+- Règle de lecture des fils gardée stricte (`attente == false`), raison écrite dans `firestore.rules` : la liste du
+  Forum des visiteurs filtre sur ce champ. Nouveau test `tests/fils-attente.test.mjs` : tout fil créé publié par un
+  script ou un scénario doit porter `attente`.
+
 ### Corrigé — Lot B de l'audit : fenêtre fermée au changement de page (branche `corrections/lot-b-fenetre`, 14 déc. 2026)
 - La fenêtre commune (`#fenetre`) se ferme quand l'adresse change (lien, ←, geste retour), comme les aides et le
   clavier. Avant, la fenêtre d'une page restait par-dessus les suivantes (constats P2 et E1 de l'audit : enregistreur

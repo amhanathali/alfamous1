@@ -235,7 +235,8 @@ if (mode === 'ecrire') {
     operations.push((lot) => lot.set(fil, {
       auteurUid: uidAuteur, auteurNom: AUTEUR, titre: 'Commentaires de l\'ancienne page Zoom-Coran',
       texte: `Commentaires laissés sur la page « Zoom-Coran » du blog Blogger (${prep.filPage.length}), repris ici lors de l'import du ${new Date().toLocaleDateString('fr-CA')}.`,
-      lien: null, publie: true, creeLe: premier, modifieLe: premier, publieLe: premier, activiteLe: dernier,
+      // attente: false : fil accepté (les visiteurs ne lisent que ceux-là, firestore.rules).
+      lien: null, publie: true, attente: false, creeLe: premier, modifieLe: premier, publieLe: premier, activiteLe: dernier,
       nbReponses: prep.filPage.length, nbReponsesAutrui: prep.filPage.filter((c) => c.auteurNom !== AUTEUR).length, nbVersions: 1, masque: null,
       import: { source: SOURCE, le: ts },
     }));
