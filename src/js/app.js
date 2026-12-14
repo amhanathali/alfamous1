@@ -7,7 +7,7 @@ import {
   declinaisons, statistiquesRacines, repartitionParSourate,
 } from './recherche.js';
 import { NOMS_SOURATES, filtrerSourates } from './sourates.js';
-import { initCompte, surChangement, session } from './compte.js';
+import { initCompte, surChangement, session, fermerFenetre } from './compte.js';
 import { analyserTerme } from './banque-voix-outils.js';
 import { initNotes, routeNotes, menuNotes } from './notes.js';
 import { initCommentaires } from './commentaires.js';
@@ -1146,7 +1146,14 @@ document.addEventListener('interpretation-publiee', async (e) => {
   }
 });
 
-window.addEventListener('hashchange', router);
+// Changement de page : la fenêtre ouverte (#fenetre) se ferme d'abord, comme les aides et le clavier (audit, lot B,
+// 13 déc. 2026 : la fenêtre d'une page restait par-dessus les suivantes après ← ou le geste retour). Seulement sur un
+// vrai changement d'adresse : les appels directs au routeur (connexion, interprétation choisie) ne la ferment pas.
+// Une fenêtre ouverte par la nouvelle page s'ouvre après, dans le routeur.
+window.addEventListener('hashchange', () => {
+  if (document.querySelector('#fenetre')?.open) fermerFenetre();
+  router();
+});
 // Interprétations : textes Tanzil (catégorie Tanzil) et interprétation choisie dans l'en-tête.
 definirSourcesInterpretations({ tanzil: () => tanzilDispo, texteTanzil: (id) => D.traduction(id), 
   // Menu jumeau sous chaque verset : mêmes options, même choix ; la page n'est pas redessinée (la section se fermerait).
