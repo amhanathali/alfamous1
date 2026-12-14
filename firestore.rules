@@ -290,6 +290,17 @@ service cloud.firestore {
 
     // ---------- Avancement d'iqraʾ (étoiles liées au compte, 4 déc. 2026) ----------
     // Document privé, comme l'historique : étapes ouvertes (1 à 4) et meilleur score (0 à 10) de son titulaire.
+    // ---------- Préférences d'affichage d'un compte (lot J, étape 2, 14 déc. 2026) ----------
+    // preferences/{uid} { translitMasquee, majLe } : la translittération est affichée d'office sous chaque verset ;
+    // « Aa » la masque, et ce choix suit le compte (un visiteur : son appareil). Privé : son seul titulaire.
+    match /preferences/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['translitMasquee', 'majLe'])
+        && request.resource.data.translitMasquee is bool
+        && request.resource.data.majLe == request.time;
+    }
+
     match /avancements/{uid} {
       function avancementValide() {
         let d = request.resource.data;

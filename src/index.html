@@ -66,12 +66,14 @@
     </form>
     <!-- Une seule ligne de réglages (gain de place verticale) ; explications et exemples : onglet Aide (#/aide). -->
     <div class="options">
+      <!-- Où chercher (lot J, étape 2) : un seul endroit à la fois ; plus de menu « No Comment » (src/js/app.js). -->
+      <div class="bascule" id="bascule" role="group" aria-label="Où chercher">
+        <button type="button" data-mode="coran" aria-pressed="true">📖 Le Coran</button><button type="button" data-mode="interpretations" aria-pressed="false">💬 Interprétations</button><button type="button" data-mode="traductions" aria-pressed="false">🌍 Traductions</button>
+      </div>
       <!-- Libellés en clair et ampoules : accueil.js (lot J). -->
       <label title="Mot entier : le mot doit être exactement le terme cherché"><input id="mot-entier" type="checkbox"> Mot entier</label>
       <label title="Mots qui se suivent : les termes doivent être côte à côte, dans n'importe quel ordre"><input id="contigus" type="checkbox"> Mots qui se suivent</label>
-      <label class="choix-trad" title="Interprétation montrée sous chaque verset (bouton Interprétations) et cherchée avec le latin : Tanzil (tanzil.net, niveau 1, non vérifiée) ou Alfamous (membres)" hidden>
-        <select id="traduction" aria-label="Interprétation"><option value="">No Comment</option></select>
-      </label>
+
     </div>
     <div id="accueil-suite" class="acc-suite" hidden></div>
   </header>

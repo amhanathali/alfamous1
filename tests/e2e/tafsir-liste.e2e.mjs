@@ -34,9 +34,8 @@ export default async function (n) {
   await attendre("location.hash === '#/tafsir/112:2' && document.querySelector('.fiche-tafsir .interp .interp-mienne')", 15000);
   verifier('fiche : titre « Tafsir 112:2 »', /Tafsir 112:2/.test(await texteDe('#contenu h1')));
   verifier('fiche : une sortie (flèche ← de l’en-tête)', await evaluer("return !!document.querySelector('.nav-hist [data-nav=\"precedent\"]:not(:disabled)') && !document.querySelector('#contenu a.retour');"));
-  await clic('.fiche-tafsir [data-int-prendre]');
-  await attendre("/verset suivant/.test(document.querySelector('.fiche-tafsir .interp-choisie')?.textContent)", 15000);
-  verifier('fiche : un clic sur « Admin Essai » affiche son interprétation', true);
+  await attendre("/Admin Essai/.test(document.querySelector('.fiche-tafsir .interp-noms')?.textContent || '')", 15000);
+  verifier('fiche : « Admin Essai » parmi ceux qui ont interprété', true);
   await attendre(existe(ligneRacine('صمد')), 15000);
   verifier('fiche : racines du verset (الله, صمد)', (await evaluer("return [...document.querySelectorAll('.racines-verset .rv-ligne')].map((x) => x.dataset.racine).join(' ');")) === 'الله صمد');
   verifier('visiteur : pas de bouton Ajouter, invitation à se connecter', !(await evaluer(`return ${existe('.rv-ajouter')} ? 1 : 0;`)) && /Connectez-vous/.test(await texteDe('.racines-verset')));

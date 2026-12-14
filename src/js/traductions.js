@@ -20,8 +20,8 @@ export function reglerTraductions(liste, defaut, active) {
 }
 export const mesTraductions = () => choisies.map((id) => dispo.find((t) => t.id === id)).filter(Boolean);
 
-export const AIDE_TRADUCTIONS = `Choisissez ${TRADUCTIONS_MAX} traductions au plus : ce sont celles que propose le menu de l'en-tête (groupe Tanzil), à côté
-  des interprétations des membres. Elles viennent de <a href="https://tanzil.net/trans/" target="_blank" rel="noopener">tanzil.net</a>,
+export const AIDE_TRADUCTIONS = `Choisissez ${TRADUCTIONS_MAX} traductions au plus : elles apparaissent sous chaque verset, en gris, pour comparer avec
+  les interprétations des membres, et on peut y chercher (🌍 Traductions, sous le champ de recherche). Elles viennent de <a href="https://tanzil.net/trans/" target="_blank" rel="noopener">tanzil.net</a>,
   pour un usage non commercial, et ne sont pas vérifiées. Ce choix vaut sur cet appareil. Pour une autre traduction de Tanzil,
   demandez-la à l'auteur (?&nbsp;›&nbsp;Contact).`;
 

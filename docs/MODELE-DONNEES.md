@@ -187,6 +187,11 @@ Champ facultatif `retirees: [{ q, t }]` (6 déc. 2026, 50 au plus) : recherches 
 antérieure à son retrait est ôtée (`sansRetirees`), pour qu'une autre machine ne la ramène pas ; refaite après, elle
 revient. Copie locale : `historique-retirees:<uid|visiteur>`.
 
+## `preferences/{uid}` — préférences d'affichage d'un membre (lot J, 14 déc. 2026)
+- `translitMasquee` (booléen) : translittération masquée sous les versets (bouton « Aa ») ; `majLe` (heure du serveur).
+- Lecture, écriture et effacement par le titulaire seulement ; aucun autre champ accepté. Effacé avec le compte.
+- Un visiteur garde le même choix sur son appareil (`localStorage.translitMasquee`).
+
 ## `avancements/{uid}` — étoiles d'iqraʾ
 `{ vues: [1…4], score: 0…10 | null, majLe }` : étapes ouvertes et meilleur score d'« Écouter et choisir » (point 3.3,
 4 déc. 2026). Mêmes droits que l'historique : lu, écrit et effacé par son seul titulaire. Le navigateur garde une copie

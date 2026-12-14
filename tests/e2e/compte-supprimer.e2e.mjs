@@ -100,7 +100,7 @@ export default async function (n) {
   await aller('#/q/113%3A5');
   await attendre("document.querySelector('.verset[data-cle=\"113:5\"] .bouton-int')", 15000);
   await clic('.verset[data-cle="113:5"] .bouton-int');
-  await attendre("document.querySelector('.verset[data-cle=\"113:5\"] [data-int-prendre]')", 15000);
+  await attendre("/Jetable/.test(document.querySelector('.verset[data-cle=\"113:5\"] .interp-noms')?.textContent || '')", 15000);
   verifier('sous le verset : son nom', await evaluer("return /Jetable/.test(document.querySelector('.verset[data-cle=\"113:5\"] .interp-noms').textContent);"));
   // Nom réservé à son titulaire ; compte effacé avec tous ses contenus (fonction appelée directement).
   const reserve = `nomsReserves/${encodeURIComponent(nom.toLowerCase())}`;

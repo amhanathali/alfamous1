@@ -1,0 +1,147 @@
+// Sous chaque verset (lot J, étape 2 ; maquette v3 validée le 14 déc. 2026) : deux rangées à la place du menu « No Comment ».
+//  - 💬 Interprétations Alfamous, en premier : une pastille par membre ; s'ouvre d'office la mienne si j'en ai une, sinon
+//    la plus récente (décision 4 ; une ampoule le dit, personne n'est mis en avant). « Modifier · Tout voir » ouvre la
+//    section complète (écrire, historique, racines : interpretations.js).
+//  - 🌍 Traductions (pour comparer), en gris et fermées : mes traductions choisies (3 au plus), « Choisir mes traductions ».
+// Les rangées se remplissent quand le verset approche de l'écran (une requête par verset, comme le compteur d'avant).
+// Après une recherche dans les interprétations ou les traductions, ce qui a été trouvé s'ouvre, surligné.
+import * as D from './donnees.js';
+import { firebase, avecDelai } from './firebase.js';
+import { session, surChangement } from './compte.js';
+import { echapper, enrichir } from './commentaires-format.js';
+import { surlignerDans } from './surligner.js';
+import { ampouleTitre } from './aides-outils.js';
+import { mesTraductions } from './traductions.js';
+import { MES_TRADUCTIONS } from './interpretations-outils.js';
+import { ordonnerInterpretations } from './recherche-textes.js';
+
+const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
+const listes = new Map(); // cle → Promise des interprétations du verset
+const trouvailles = new Map(); // cle → { mode, ids, termes } (dernière recherche)
+
+export const AIDE_INTERPRETATIONS = '<p>La <b>lecture d\'Alfamous</b> : ce que les membres ont compris de ce verset, selon la méthode.</p><p>S\'ouvre d\'office : <b>la tienne</b> si tu en as écrit une, sinon <b>la plus récente</b>. Les autres suivent, de la plus récente à la plus ancienne. Personne n\'est mis en avant.</p>';
+export const AIDE_TRADUCTIONS = '<p>Une <b>traduction</b> n\'est pas la lecture d\'Alfamous : elle sert seulement à comparer. Tu en choisis 3 au plus (tanzil.net, non vérifiées).</p>';
+
+// Recherche faite (app.js) : pour chaque verset trouvé, ce qu'il faut ouvrir et surligner.
+export function noterTrouvailles(resultats, mode, termes) {
+  trouvailles.clear();
+  for (const r of resultats) trouvailles.set(`${r.s}:${r.v}`, { mode, ids: r.trouves?.map((t) => t.id) ?? [], termes });
+}
+export const oublierTrouvailles = () => trouvailles.clear();
+
+export const rangeesHtml = (cle) => `<div class="rangees" data-rangees="${echapper(cle)}"></div>`;
+
+function interpretations(cle) {
+  if (!listes.has(cle)) {
+    listes.set(cle, (async () => {
+      const { db, F } = await firebase();
+      const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'interpretations'), F.where('cle', '==', cle))));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    })().catch((e) => { listes.delete(cle); throw e; }));
+  }
+  return listes.get(cle);
+}
+
+const nomDe = (c) => (c.auteurUid === session.utilisateur?.uid ? 'La mienne' : c.auteurNom || 'Membre');
+const pastille = (attr, id, nom, choisie) => `<button type="button" class="puce-r${choisie ? ' choisie' : ''}" ${attr}="${echapper(id)}" aria-pressed="${choisie}">${echapper(nom)}</button>`;
+
+function surligner(el, termes) { for (const t of termes || []) surlignerDans(el, t); }
+
+async function remplir(zone) {
+  const cle = zone.dataset.rangees;
+  const trouve = trouvailles.get(cle);
+  zone.dataset.pret = '1';
+  zone.innerHTML = `<div class="rangee rangee-int"><div class="rangee-titre">💬 <b>Interprétations Alfamous</b><span class="rangee-nb"></span>${ampouleTitre('Interprétations Alfamous', AIDE_INTERPRETATIONS)}</div>
+      <div class="rangee-corps"><span class="discret">Chargement…</span></div></div>
+    <div class="rangee rangee-trad"><div class="rangee-titre">🌍 Traductions <i>(pour comparer)</i> · <a href="${MES_TRADUCTIONS}">Choisir mes traductions</a>${ampouleTitre('Traductions', AIDE_TRADUCTIONS)}</div>
+      <div class="rangee-corps">${mesTraductions().map((t) => pastille('data-trad-lire', t.id, t.nom, false)).join('') || '<span class="discret">Aucune choisie.</span>'}</div></div>`;
+  // Traduction trouvée par la recherche : ouverte et surlignée.
+  if (trouve?.mode === 'traductions' && trouve.ids[0]) await ouvrirTraduction(zone, trouve.ids[0], trouve.termes);
+  let liste;
+  try { liste = ordonnerInterpretations(await interpretations(cle), session.utilisateur?.uid); }
+  catch { zone.querySelector('.rangee-int .rangee-corps').innerHTML = '<span class="discret">Interprétations indisponibles (réseau ?).</span>'; return; }
+  if (!zone.isConnected) return;
+  dessinerInterpretations(zone, liste, trouve?.mode === 'interpretations' ? trouve : null);
+}
+
+function dessinerInterpretations(zone, liste, trouve) {
+  const corps = zone.querySelector('.rangee-int .rangee-corps');
+  zone.querySelector('.rangee-int .rangee-nb').textContent = liste.length ? ` · ${liste.length}` : '';
+  const membre = !!session.utilisateur && session.niveau >= 1;
+  const mienne = liste.some((c) => c.auteurUid === session.utilisateur?.uid);
+  const ecrire = membre && !mienne ? '<button type="button" class="puce-r ajout" data-rangee-section>＋ la mienne</button>' : '';
+  if (!liste.length) {
+    corps.innerHTML = `<span class="discret">Personne encore.</span>${ecrire}`;
+    return;
+  }
+  const ouverte = (trouve && liste.find((c) => trouve.ids.includes(c.id))) || liste[0];
+  corps.innerHTML = `<div class="rangee-pastilles">${liste.map((c) => pastille('data-int-lire', c.id, nomDe(c), c === ouverte)).join('')}${ecrire}</div><div class="lecture-r"></div>`;
+  zone._liste = liste;
+  montrerInterpretation(zone, ouverte, trouve?.termes);
+}
+
+function montrerInterpretation(zone, c, termes) {
+  const l = zone.querySelector('.rangee-int .lecture-r');
+  if (!l || !c) return;
+  const moi = c.auteurUid === session.utilisateur?.uid;
+  l.innerHTML = `<b>${echapper(nomDe(c))} :</b> <span class="texte-r" dir="auto">${enrichir(c.texte, lienRequete)}</span>
+    <button type="button" class="lien-bouton" data-rangee-section>${moi ? 'Modifier · Tout voir' : 'Tout voir'}</button>`;
+  surligner(l.querySelector('.texte-r'), termes);
+}
+
+async function ouvrirTraduction(zone, id, termes = null) {
+  const rangee = zone.querySelector('.rangee-trad');
+  const b = rangee.querySelector(`[data-trad-lire="${CSS.escape(id)}"]`);
+  const deja = b?.classList.contains('choisie');
+  rangee.querySelectorAll('.puce-r').forEach((x) => { x.classList.remove('choisie'); x.setAttribute('aria-pressed', 'false'); });
+  rangee.querySelector('.lecture-r')?.remove();
+  if (!b || deja) return; // retouchée : refermée
+  b.classList.add('choisie'); b.setAttribute('aria-pressed', 'true');
+  const t = mesTraductions().find((x) => x.id === id);
+  let texte = '';
+  try { texte = (await D.traduction(id)).get(zone.dataset.rangees) || ''; } catch { /* indisponible */ }
+  rangee.querySelector('.lecture-r')?.remove();
+  rangee.insertAdjacentHTML('beforeend', `<div class="lecture-r"><b>${echapper(t?.nom || id)} :</b> <span class="texte-r" dir="auto">${texte ? echapper(texte) : '<span class="discret">Texte indisponible.</span>'}</span></div>`);
+  surligner(rangee.querySelector('.texte-r'), termes);
+  // La dernière traduction lue sert aussi à la copie des versets (selection.js, par app.js).
+  document.dispatchEvent(new CustomEvent('traduction-lue', { detail: { id } }));
+}
+
+const observateur = typeof IntersectionObserver === 'function'
+  ? new IntersectionObserver((entrees) => { for (const e of entrees) if (e.isIntersecting) { observateur.unobserve(e.target); remplir(e.target); } }, { rootMargin: '300px' })
+  : null;
+function surveiller(racine) {
+  racine.querySelectorAll('.rangees:not([data-vu])').forEach((z) => { z.dataset.vu = '1'; if (observateur) observateur.observe(z); else remplir(z); });
+}
+const redessiner = () => document.querySelectorAll('.rangees[data-pret]').forEach(remplir);
+
+export function initRangees(contenu) {
+  surveiller(contenu);
+  new MutationObserver(() => surveiller(contenu)).observe(contenu, { childList: true, subtree: true });
+  contenu.addEventListener('click', (e) => {
+    const zone = e.target.closest('.rangees');
+    if (!zone) return;
+    const i = e.target.closest('[data-int-lire]');
+    if (i) {
+      const c = zone._liste?.find((x) => x.id === i.dataset.intLire);
+      zone.querySelectorAll('[data-int-lire]').forEach((x) => { x.classList.toggle('choisie', x === i); x.setAttribute('aria-pressed', String(x === i)); });
+      montrerInterpretation(zone, c);
+      return;
+    }
+    const t = e.target.closest('[data-trad-lire]');
+    if (t) { ouvrirTraduction(zone, t.dataset.tradLire); return; }
+    // « ＋ la mienne », « Modifier · Tout voir » : la section complète, sous le verset (bouton Interprétations).
+    if (e.target.closest('[data-rangee-section]')) {
+      const b = zone.closest('.verset')?.querySelector('.bouton-int');
+      if (b && b.getAttribute('aria-expanded') !== 'true') b.click();
+      b?.closest('.verset')?.querySelector('.interp')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  });
+  // Une interprétation publiée, modifiée ou masquée : la rangée du verset est relue.
+  document.addEventListener('interpretation-publiee', (e) => {
+    listes.delete(e.detail?.cle);
+    document.querySelectorAll(`.rangees[data-pret][data-rangees="${CSS.escape(e.detail?.cle || '')}"]`).forEach(remplir);
+  });
+  document.addEventListener('traductions-choisies', redessiner);
+  surChangement(() => { listes.clear(); redessiner(); });
+}
