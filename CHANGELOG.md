@@ -1,6 +1,19 @@
 # Journal des changements
 
 ## [Non publié]
+### Ajouté — Audit complet de l'application (branche `audit/complet`, 13 déc. 2026)
+- Boîte de dépôt : « Bug : l'admin ne peut pas supprimer un témoignage anonyme », à traiter dans l'audit complet.
+  Rapport `docs/AUDIT.md` en cinq passes (sécurité et droits, parcours par niveau, code, vitesse et coûts,
+  ergonomie), avec un point d'étape par passe, une synthèse et dix lots de correction proposés (A à J). Rien n'est
+  corrigé dans cette branche.
+- Bug du témoignage : cause trouvée. La page de l'admin lit en liste `temoignages/{id}/prive`, et Firestore refuse
+  cette lecture (règle qui dépend du nom du document). Touche tous les témoignages, signés ou anonymes. Correction : lot A.
+- Essais de bout en bout de l'audit : `audit-pages-visiteur`, `-non-verifie`, `-membre`, `-modo`, `-admin`
+  (30 pages par niveau, messages d'erreur relevés, une capture par page) et `audit-actions` (masquage par le
+  modérateur, suppressions par l'admin, données d'essai remises en place à la fin) ; outils communs dans
+  `tests/e2e/audit/outils.mjs`. Les refus connus sont écrits dans `.e2e-captures/audit-constats.txt` sans faire
+  échouer la suite.
+
 ### Modifié — Vitesse et ancienne application (branche `menage/vitesse-ancienne-app`, 13 déc. 2026)
 - Boîte de dépôt : « Vitesse et ancienne application ». `CLAUDE.md` allégé (règles gardées, historique retiré) et
   complété : début de chantier = boîte de dépôt seulement, reformulation + estimation de durée, voie rapide pour les
