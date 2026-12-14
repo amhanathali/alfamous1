@@ -5,6 +5,7 @@
 // restent dans « Mon compte » (compte.js), pour le propriétaire seulement.
 // Données : profils/{uid} (docs/MODELE-DONNEES.md) ; le nom et la date sont posés par le serveur (changerNom).
 import { firebase, avecDelai } from './firebase.js';
+import { direDans } from './avis.js';
 import { voitLesAttentes } from './validation.js';
 import { compter, compteurHtml } from './clics.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -125,7 +126,7 @@ function confirmerEffacement(contenu, uid, p) {
       fermerFenetre();
       const maj = (await F.getDocFromServer(F.doc(db, `profils/${uid}`))).data();
       dessiner(contenu, uid, maj); chargerContributions(contenu, uid);
-    } catch (err) { f.querySelector('.form-msg').textContent = messageErreur(err); e.target.disabled = false; }
+    } catch (err) { direDans(f, messageErreur(err)); e.target.disabled = false; }
   });
 }
 

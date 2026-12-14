@@ -1,7 +1,7 @@
 // Panneau « Contexte » de l'éditeur d'articles (privé, sert à écrire) et « Dossier pour IA » (docs/ARTICLES.md § 2 et 7).
 // Éléments : versets, racines, lexique, sources, fichiers, discussions du forum, Mes Notes liées, vérification
 // (fait / déduction / hypothèse), interprétations proposées « à valider », recherches Alfamous, articles liés.
-import { avis } from './avis.js';
+import { avis, direDans } from './avis.js';
 import { firebase, avecDelai, stockage } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
@@ -456,8 +456,8 @@ export async function fenetreDossier(d, article) {
   };
   f.querySelectorAll('[data-dossier-remarques], [data-dossier-voisins]').forEach((x) => x.addEventListener('change', relire));
   f.querySelector('[data-dossier="copier"]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(zone.value); f.querySelector('.form-msg').textContent = 'Copié.'; }
-    catch { zone.select(); f.querySelector('.form-msg').textContent = 'Copie refusée par le navigateur : le texte est sélectionné, faites Ctrl+C.'; }
+    try { await navigator.clipboard.writeText(zone.value); direDans(f, 'Copié.'); }
+    catch { zone.select(); direDans(f, 'Copie refusée par le navigateur : le texte est sélectionné, faites Ctrl+C.'); }
   });
   f.querySelector('[data-dossier="telecharger"]').addEventListener('click', () => {
     const a = document.createElement('a');

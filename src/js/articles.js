@@ -5,6 +5,7 @@
 //   #/article/<id>/modifier    éditeur : brouillon privé, versions, publication, retrait
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules, storage.rules.
 import { barreRiche, creerEditeurRiche } from './editeur-riche.js';
+import { direDans } from './avis.js';
 import { firebase, avecDelai, stockage, lireDocs, lireDoc } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
@@ -701,7 +702,7 @@ function confirmerSuppressionArticle(a, apres) {
   f.querySelector('[data-suppr-art]').addEventListener('click', async (ev) => {
     ev.target.disabled = true;
     try { await supprimerArticle(a.id); fermerFenetre(); await apres(); }
-    catch (err) { ev.target.disabled = false; f.querySelector('.form-msg').textContent = messageErreur(err); }
+    catch (err) { ev.target.disabled = false; direDans(f, messageErreur(err)); }
   });
 }
 
@@ -769,11 +770,11 @@ function fenetreVerset(surChoix) {
     e.preventDefault();
     try {
       const refs = await developperRefs(f.ref.value);
-      if (!refs.length) { f.querySelector('.form-msg').textContent = 'Référence inconnue (exemples : 19:26, 2:183-185).'; return; }
+      if (!refs.length) { direDans(f, 'Référence inconnue (exemples : 19:26, 2:183-185).'); return; }
       const blocs = await Promise.all(refs.map(blocVerset));
       fermerFenetre();
       refs.forEach((r, i) => surChoix(r, blocs[i]));
-    } catch (err) { f.querySelector('.form-msg').textContent = messageErreur(err); }
+    } catch (err) { direDans(f, messageErreur(err)); }
   });
 }
 

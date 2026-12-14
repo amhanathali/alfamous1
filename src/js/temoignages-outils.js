@@ -55,3 +55,20 @@ export function ancienContenuEnTexte(html) {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
+
+// Suppression d'un témoignage : chemins des documents à effacer, dans un seul lot (audit, lot A, 13 déc. 2026).
+// numerosVersions : identifiants des documents versions/{n}, lus avant (lisibles par l'auteur et l'admin).
+// Les deux documents privés sont DÉSIGNÉS par leur nom, jamais lus en liste : la règle de lecture de prive/{doc}
+// dépend du nom du document, et Firestore refuse alors toute lecture en liste (bug du 13 déc. : l'admin ne pouvait
+// supprimer aucun témoignage). Effacer un document absent est permis. Utilisé aussi par tests/regles/temoignages.test.mjs.
+// parAuteur : retrait par l'auteur réel (prive/auteur seulement ; prive/texte n'existe que si le témoignage est masqué,
+// et l'auteur ne retire pas un témoignage masqué).
+export function cheminsSuppressionTemoignage(id, numerosVersions, { parAuteur = false } = {}) {
+  const base = `temoignages/${id}`;
+  return [
+    ...numerosVersions.map((n) => `${base}/versions/${n}`),
+    `${base}/prive/auteur`,
+    ...(parAuteur ? [] : [`${base}/prive/texte`]),
+    base,
+  ];
+}

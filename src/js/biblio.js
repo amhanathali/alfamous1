@@ -8,7 +8,7 @@
 //   #/biblio/<id>/modifier    modifier (la personne qui propose tant que non publiée ; modérateurs toujours)
 //   #/biblio/valider          file des modérateurs : propositions, liens signalés morts, fiches masquées
 // Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
-import { avis } from './avis.js';
+import { avis, direDans } from './avis.js';
 import { firebase, avecDelai, stockage } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
@@ -282,9 +282,9 @@ function fenetreMotif(titre, aide, obligatoire, faire) {
   const f = document.querySelector('#fenetre');
   f.querySelector('[data-ok]').addEventListener('click', async (e) => {
     const motif = f.querySelector('[data-motif]').value.trim();
-    if (obligatoire && !motif) { f.querySelector('.form-msg').textContent = 'Le motif est nécessaire.'; return; }
+    if (obligatoire && !motif) { direDans(f, 'Le motif est nécessaire.'); return; }
     e.target.disabled = true;
-    try { await faire(motif); fermerFenetre(); } catch (err) { f.querySelector('.form-msg').textContent = messageErreur(err); e.target.disabled = false; }
+    try { await faire(motif); fermerFenetre(); } catch (err) { direDans(f, messageErreur(err)); e.target.disabled = false; }
   });
 }
 
@@ -327,7 +327,7 @@ async function agir(contenu, r, action) {
         snap.docs.forEach((d) => lot.delete(d.ref));
         await avecDelai(lot.commit());
         fermerFenetre(); await recharger();
-      } catch (e) { f.querySelector('.form-msg').textContent = messageErreur(e); }
+      } catch (e) { direDans(f, messageErreur(e)); }
     });
     return;
   }
@@ -343,7 +343,7 @@ async function agir(contenu, r, action) {
         await supprimerFiche(r, { parProposant });
         fermerFenetre();
         location.hash = pageDe(r.type);
-      } catch (e) { f.querySelector('.form-msg').textContent = messageErreur(e); }
+      } catch (e) { direDans(f, messageErreur(e)); }
     });
   }
 }

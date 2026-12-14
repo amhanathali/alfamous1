@@ -6,7 +6,7 @@
 //                                   (livres-remarques.js, maquette docs/maquettes/livres-remarques.html)
 // Données : livresTravail/{<uid>_<1..3>} + chapitres/{cNNN} (+ versions/, remarques/) ; fichiers : Storage livres/{uid}/{id}/.
 // Fonctions pures : livres-outils.js (découpage), livres-docx.js (export) ; règles : firestore.rules, storage.rules.
-import { avis } from './avis.js';
+import { avis, direDans } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
 import { firebase, avecDelai, stockage } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -817,7 +817,7 @@ function fenetreRegles(livre) {
       await avecDelai(F.updateDoc(F.doc(db, `livresTravail/${livre.id}`), { ...champsLivre(l), modifieLe: F.serverTimestamp() }));
       livre.regles = l.regles; livre.lieCoran = l.lieCoran;
       fermerFenetre(); avis('Règles du livre enregistrées.');
-    } catch (err) { form.querySelector('.form-msg').textContent = messageErreur(err); }
+    } catch (err) { direDans(form, messageErreur(err)); }
   });
 }
 
@@ -1043,7 +1043,7 @@ function fenetreRetirerSection(livre, chapitres, i) {
       fermerFenetre(); avis('Section retirée.');
       const suiv = chapitres[i + 1] || chapitres[i - 1];
       location.hash = `#/biblio/livre/${livre.id}${suiv ? `/${suiv.id}` : ''}`;
-    } catch (err) { document.querySelector('#fenetre .form-msg').textContent = messageErreur(err); e.target.disabled = false; }
+    } catch (err) { direDans(document.querySelector('#fenetre'), messageErreur(err)); e.target.disabled = false; }
   });
 }
 
@@ -1112,7 +1112,7 @@ function fenetreFiche(livre, chapitres) {
       ajuster();
     } else if (b.dataset.fiche === 'reprendre-pres') { form.presentation.value = ficheInitiale(document, null, chapitres).presentation; ajuster(); } else if (b.dataset.fiche === 'copier') {
       const t = ficheEnTexte(livre.titre, lire());
-      try { await navigator.clipboard.writeText(t); form.querySelector('.form-msg').textContent = 'Fiche copiée.'; } catch { form.querySelector('.form-msg').textContent = 'Copie refusée par le navigateur.'; }
+      try { await navigator.clipboard.writeText(t); direDans(form, 'Fiche copiée.'); } catch { direDans(form, 'Copie refusée par le navigateur.'); }
     }
   });
   form.addEventListener('submit', async (e) => {
@@ -1124,7 +1124,7 @@ function fenetreFiche(livre, chapitres) {
       await avecDelai(F.updateDoc(F.doc(db, `livresTravail/${livre.id}`), { ...champsLivre({ ...livre, fiche }), modifieLe: F.serverTimestamp() }));
       livre.fiche = fiche;
       fermerFenetre(); avis('Fiche de publication enregistrée.');
-    } catch (err) { form.querySelector('.form-msg').textContent = messageErreur(err); bouton.disabled = false; }
+    } catch (err) { direDans(form, messageErreur(err)); bouton.disabled = false; }
   });
 }
 
@@ -1223,6 +1223,6 @@ function fenetreSupprimer(livre, chapitres) {
       } catch { /* fichiers orphelins : sans effet */ }
       fermerFenetre(); avis('Livre supprimé.');
       location.hash = '#/biblio?type=livre';
-    } catch (err) { f.querySelector('.form-msg').textContent = messageErreur(err); e.target.disabled = false; }
+    } catch (err) { direDans(f, messageErreur(err)); e.target.disabled = false; }
   });
 }

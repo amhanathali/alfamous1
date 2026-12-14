@@ -5,7 +5,7 @@
 import { estMesDonnees } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDoc, lireDocs } from './firebase.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
-import { avis } from './avis.js';
+import { avis, direDans } from './avis.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, enrichir, dateCourte, initiale, messageErreur, TEXTE_MAX } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
@@ -863,7 +863,7 @@ async function actionFil(contenu, b) {
           if (!r.enAttente) compter(`fil:${filCourant.note.id}`, { force: true }); // message du fil modifié : +1 au fil
           await vueFil(contenu, filCourant.note.id);
           if (r.enAttente) avis(MESSAGE_EN_ATTENTE);
-        } catch (err) { f.querySelector('.form-msg').textContent = messageErreur(err); }
+        } catch (err) { direDans(f, messageErreur(err)); }
       });
       f.texte.focus();
       return;
@@ -946,7 +946,7 @@ export function initNotes(contenu) {
     if (conf) {
       conf.disabled = true;
       try { await supprimerNote(conf.dataset.noteConfirmer); fermerFenetre(); location.hash = '#/notes'; }
-      catch (err) { conf.closest('dialog').querySelector('.form-msg').textContent = messageErreur(err); conf.disabled = false; }
+      catch (err) { direDans(conf.closest('dialog'), messageErreur(err)); conf.disabled = false; }
       return;
     }
     const suppr = e.target.closest('[data-suppr-fil]');
@@ -955,7 +955,7 @@ export function initNotes(contenu) {
       try {
         if (suppr.dataset.supprFil === 'note') { await supprimerNote(filCourant.note.id); fermerFenetre(); location.hash = '#/forum'; }
         else { await supprimerReponse(filCourant.note.id, suppr.dataset.supprFil); fermerFenetre(); vueFil(contenu, filCourant.note.id); }
-      } catch (err) { suppr.closest('dialog').querySelector('.form-msg').textContent = messageErreur(err); suppr.disabled = false; }
+      } catch (err) { direDans(suppr.closest('dialog'), messageErreur(err)); suppr.disabled = false; }
       return;
     }
     const b = e.target.closest('[data-fil-act]');
@@ -979,7 +979,7 @@ export function initNotes(contenu) {
       await avecDelai(lot.commit());
       ouvrirFenetre('<h2>Merci</h2><p>Le signalement a été transmis aux modérateurs.</p><div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>');
     } catch (err) {
-      f.querySelector('.form-msg').textContent = err?.code === 'permission-denied' ? 'Vous avez déjà signalé ce message.' : messageErreur(err);
+      direDans(f, err?.code === 'permission-denied' ? 'Vous avez déjà signalé ce message.' : messageErreur(err));
     }
   });
 }

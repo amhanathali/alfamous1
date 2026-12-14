@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { lotAvecLimite } from './limite.mjs';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, setLogLevel,
+  doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, setLogLevel,
 } from 'firebase/firestore';
+import { cheminsSuppressionTemoignage } from '../../src/js/temoignages-outils.js';
 
 setLogLevel('silent');
 
@@ -207,4 +208,52 @@ test('suppression par l\'admin (modérateur refusé)', async () => {
   b.delete(doc(d, 'temoignages/t1/prive/auteur'));
   b.delete(doc(d, 'temoignages/t1'));
   await assertSucceeds(b.commit());
+});
+
+// Suppression EXACTEMENT comme la page (temoignages.js, action « supprimer » ou « retirer ») : historique lu en
+// liste, puis un lot construit par cheminsSuppressionTemoignage (audit, lot A, 13 déc. 2026).
+async function supprimerCommeLaPage(p, id, parAuteur = false) {
+  const d = db(p);
+  const versions = (await getDocs(collection(d, `temoignages/${id}/versions`))).docs.map((x) => x.id);
+  const b = writeBatch(d);
+  for (const chemin of cheminsSuppressionTemoignage(id, versions, { parAuteur })) b.delete(doc(d, chemin));
+  return b.commit();
+}
+async function restants(chemins) {
+  let r = [];
+  await env.withSecurityRulesDisabled(async (c) => {
+    r = (await Promise.all(chemins.map((ch) => getDoc(doc(c.firestore(), ch)).then((s) => (s.exists() ? ch : null))))).filter(Boolean);
+  });
+  return r;
+}
+
+test('admin, comme la page : témoignage anonyme, signé, masqué, importé sans prive/ — rien ne reste', async () => {
+  await existant('anonyme', true, { nbVersions: 2 });
+  await semer('temoignages/anonyme/versions/1', { titre: 'Ancien', texte: TEXTE, le: T0 });
+  await existant('signe', false);
+  await existant('masque', true, { masque: { par: 'modo', parNom: 'Modo Essai', le: T0 }, titre: '', texte: '' });
+  await semer('temoignages/masque/prive/texte', { titre: 'Mon témoignage', texte: TEXTE });
+  await semer('temoignages/importe', { ...nouveau('membre', true), creeLe: T0 });
+  for (const id of ['anonyme', 'signe', 'masque', 'importe']) await assertSucceeds(supprimerCommeLaPage('admin', id));
+  const r = await restants(['anonyme', 'anonyme/versions/1', 'anonyme/prive/auteur', 'signe', 'signe/prive/auteur',
+    'masque', 'masque/prive/auteur', 'masque/prive/texte', 'importe'].map((x) => `temoignages/${x}`));
+  if (r.length) throw new Error(`documents restants : ${r.join(', ')}`);
+});
+
+test('auteur, comme la page : retrait de son témoignage anonyme avec historique ; modérateur refusé', async () => {
+  await existant('t1', true, { nbVersions: 2 });
+  await semer('temoignages/t1/versions/1', { titre: 'Ancien', texte: TEXTE, le: T0 });
+  await assertFails(supprimerCommeLaPage('modo', 't1'));
+  await assertFails(supprimerCommeLaPage('autre', 't1', true));
+  await assertSucceeds(supprimerCommeLaPage('membre', 't1', true));
+  const r = await restants(['temoignages/t1', 'temoignages/t1/versions/1', 'temoignages/t1/prive/auteur']);
+  if (r.length) throw new Error(`documents restants : ${r.join(', ')}`);
+});
+
+// Piège à ne pas refaire : la règle de lecture de prive/{doc} dépend du nom du document ; une lecture EN LISTE est
+// refusée à tous, admin compris (cause du bug du 13 déc. 2026).
+test('prive/ ne se lit jamais en liste, même par l\'admin', async () => {
+  await existant();
+  await assertFails(getDocs(collection(db('admin'), 'temoignages/t1/prive')));
+  await assertSucceeds(getDoc(doc(db('admin'), 'temoignages/t1/prive/auteur')));
 });

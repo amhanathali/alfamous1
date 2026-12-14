@@ -5,6 +5,7 @@
 // - Écrire dès le niveau 1 ; modifier le sien (historique) ; signaler ; masquer (2+) ; supprimer (3).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
 import { firebase, avecDelai, lireDocs } from './firebase.js';
+import { direDans } from './avis.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
 import { compter as compterClic, compteurHtml } from './clics.js';
 import { session, surChangement, demanderConnexion, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -288,7 +289,7 @@ export function initCommentaires() {
     if (conf) {
       conf.disabled = true;
       try { await supprimer(conf.dataset.id); fermerFenetre(); if (zoneActive) { changement(zoneActive); await charger(zoneActive); } }
-      catch (err) { conf.closest('dialog').querySelector('.form-msg').textContent = messageErreur(err); conf.disabled = false; }
+      catch (err) { direDans(conf.closest('dialog'), messageErreur(err)); conf.disabled = false; }
       return;
     }
     const a = e.target.closest('[data-com-act]');

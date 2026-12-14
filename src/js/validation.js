@@ -3,6 +3,7 @@
 // avec la mention « En attente de validation », et par les visiteurs une fois accepté par un modérateur. Les ajouts des
 // modérateurs et des admins sont acceptés d'office ; une modification d'un contenu accepté ne repasse pas par la validation.
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
+import { direDans } from './avis.js';
 import { echapper } from './commentaires-format.js';
 
 // Un ajout de la personne connectée attend-il une validation ?
@@ -108,7 +109,7 @@ export function lierDecisions(zone, { titre = () => '', apres = () => {}, apresS
       f.querySelector('[data-suppr-ok]').addEventListener('click', async (ev) => {
         ev.target.disabled = true;
         try { await supprimerContenu(type, id); fermerFenetre(); avis('Supprimé définitivement.'); await apresSuppression(); }
-        catch (err) { ev.target.disabled = false; f.querySelector('.form-msg').textContent = messageErreur(err); }
+        catch (err) { ev.target.disabled = false; direDans(f, messageErreur(err)); }
       });
       return;
     }
@@ -125,7 +126,7 @@ export function lierDecisions(zone, { titre = () => '', apres = () => {}, apresS
       if (!motif) return;
       form.querySelector('.danger').disabled = true;
       try { await decider(type, id, 'refuse', motif); fermerFenetre(); avis('Refusé. Son auteur a reçu le motif.'); await apres(); }
-      catch (err) { form.querySelector('.form-msg').textContent = messageErreur(err); form.querySelector('.danger').disabled = false; }
+      catch (err) { direDans(form, messageErreur(err)); form.querySelector('.danger').disabled = false; }
     });
   }));
 }
