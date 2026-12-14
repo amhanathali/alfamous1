@@ -1,6 +1,17 @@
 # Journal des changements
 
 ## [Non publié]
+### Sécurité — Lot E de l'audit : en-têtes de sécurité (branche `corrections/lot-e-entetes`, 14 déc. 2026)
+- Toutes les réponses du site (`firebase.json`, et le serveur local `scripts/servir.mjs`) portent
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` et
+  `Content-Security-Policy: frame-ancestors 'self' https://*.alfamous.ca` : le site ne peut plus être affiché dans un
+  cadre ailleurs que sur alfamous.ca (constat S3 de l'audit).
+- Politique de contenu complète (CSP) posée **en rapport seulement** (`Content-Security-Policy-Report-Only`) : rien
+  n'est bloqué ; le navigateur signale ce qu'elle aurait bloqué. Les scripts en ligne autorisés le sont par empreinte
+  (`scripts/lib/csp.mjs`, calculée sur le texte en fins de ligne LF, comme le navigateur). Passage en mode bloquant
+  plus tard, après observation.
+- Tests : `tests/csp.test.mjs` (empreintes de `firebase.json` à jour avec `index.html` et les pages d'articles) et
+  scénario `csp` (en-têtes présents, aucune violation sur 30 pages, visiteur et membre).
 ### Corrigé — Lot D de l'audit : suppression du compte complète (branche `corrections/lot-d-compte`, 14 déc. 2026)
 - « Supprimer mon compte » efface aussi les **livres de travail** (`livresTravail/<uid>_1..3`, chapitres, historique,
   remarques) et leurs fichiers (Storage `livres/<uid>/`), privés et jusqu'ici oubliés (constat S2 de l'audit).
