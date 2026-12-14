@@ -22,6 +22,7 @@
     "migrer:noms": "node scripts/migrer-noms.mjs",
     "migrer:hors-texte": "node scripts/migrer-hors-texte.mjs",
     "migrer:attente": "node scripts/migrer-attente.mjs",
+    "menage:stockage": "node scripts/menage-stockage.mjs",
     "importer": "node scripts/importer.mjs",
     "importer:articles": "node scripts/importer-articles.mjs",
     "importer:temoignages": "node scripts/importer-temoignages.mjs",

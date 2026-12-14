@@ -105,6 +105,12 @@ test('Storage : l\'auteur envoie images et pièces (avant même la note), dans s
   await assertFails(uploadBytes(ref(st('membre'), 'notes/membre/nouvelle/images/e.pdf'), png, { contentType: 'application/pdf' }));
   await assertFails(uploadBytes(ref(st('membre'), 'notes/membre/nouvelle/fichiers/f.html'), png, { contentType: 'text/html' }));
   await assertFails(uploadBytes(ref(st('membre'), 'notes/membre/nouvelle/fichiers/g.js'), png, { contentType: 'application/javascript' }));
+  // Liste blanche (lot F de l'audit) : les détours d'une liste noire sont refusés, les types courants acceptés.
+  for (const type of ['text/html; charset=utf-8', 'application/xml', 'text/xml', 'image/svg+xml', 'application/x-msdownload', 'text/javascript'])
+    await assertFails(uploadBytes(ref(st('membre'), 'notes/membre/nouvelle/fichiers/x'), png, { contentType: type }), type);
+  for (const type of ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.oasis.opendocument.text',
+    'text/plain', 'audio/mpeg', 'video/mp4', 'application/zip', 'application/octet-stream'])
+    await assertSucceeds(uploadBytes(ref(st('membre'), 'notes/membre/nouvelle/fichiers/y'), png, { contentType: type }), type);
   await assertFails(uploadBytes(ref(st('membre'), 'notes/membre/nouvelle/images/h.png'), new Uint8Array(5 * 1024 * 1024 + 1), { contentType: 'image/png' }));
   await assertFails(uploadBytes(ref(st('membre'), 'notes/membre/nouvelle/fichiers/i.pdf'), new Uint8Array(10 * 1024 * 1024 + 1), { contentType: 'application/pdf' }));
 });

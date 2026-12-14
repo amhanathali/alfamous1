@@ -13,8 +13,14 @@ export const LIMITES_NOTE = {
 export const TYPES_IMAGE = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 // Images que le navigateur sait lire mais que l'on réencode (HEIC de l'iPhone, BMP, TIFF…).
 export const estImage = (type) => /^image\//.test(type || '') && !/svg/.test(type);
-// Pièce jointe refusée par storage.rules : pages web, SVG, JavaScript (ouverts, ils s'exécuteraient).
-export const fichierInterdit = (type) => /^(text\/html|application\/xhtml|image\/svg|.*javascript)/.test(type || '');
+// Pièces jointes (notes) et fichiers de la Biblio : liste blanche, la même que storage.rules (lot F de l'audit, 14 déc.
+// 2026 ; avant : liste noire, contournable par « text/html; charset=utf-8 » ou « application/xml »). PDF, Word, Excel,
+// PowerPoint, LibreOffice, texte, images, audio, vidéo, zip, epub. Type inconnu du navigateur : envoyé comme
+// « application/octet-stream » (téléchargé, jamais affiché), accepté.
+export const MOTIF_TYPES = String.raw`(application/(pdf|msword|rtf|zip|x-zip-compressed|epub\+zip|octet-stream|vnd\.ms-(excel|powerpoint)|vnd\.openxmlformats-officedocument\.[a-z.]+|vnd\.oasis\.opendocument\.[a-z.-]+)|text/(plain|csv|markdown|rtf)|image/(png|jpeg|gif|webp|heic|heif|bmp|tiff)|audio/[a-z0-9.+-]+|video/[a-z0-9.+-]+)`;
+export const TYPES_FICHIER = new RegExp(`^${MOTIF_TYPES}$`);
+export const typeEnvoye = (type) => type || 'application/octet-stream';
+export const fichierInterdit = (type) => !TYPES_FICHIER.test(typeEnvoye(type));
 
 // Chemin Storage d'une adresse de téléchargement Firebase (« …/o/notes%2Fuid%2Fid%2Fimages%2Fa.png?alt=media… »).
 export function cheminDepuisUrl(url) {

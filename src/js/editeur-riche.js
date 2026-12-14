@@ -256,7 +256,7 @@ export function creerEditeurRiche(o) {
     } finally { enCours--; if (zone.isConnected) change(); }
   }
   async function ajouterPiece(fichier, refuses) {
-    if (fichierInterdit(fichier.type)) { refuses.push(`« ${fichier.name} » : pages web, SVG et scripts ne peuvent pas être joints.`); return false; }
+    if (fichierInterdit(fichier.type)) { refuses.push(`« ${fichier.name} » : type non accepté (PDF, Word, Excel, LibreOffice, texte, images, audio, vidéo, zip ou epub).`); return false; }
     enCours++;
     dire(`Envoi de « ${fichier.name} »…`);
     try { return await o.joindre(fichier, refuses); } catch (e) {

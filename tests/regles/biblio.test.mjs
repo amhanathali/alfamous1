@@ -250,6 +250,8 @@ test('Storage : fichier d\'une fiche lu de son auteur ; de tous une fois publié
   await assertFails(envoyer('membre', 'biblio/membre/s1/a.pdf'), 'membre');
   await assertFails(envoyer('modo', 'biblio/admin/s1/a.pdf'), 'dossier d\'un autre');
   await assertFails(envoyer('modo', 'biblio/modo/s1/a.html', 'text/html'), 'HTML');
+  await assertFails(envoyer('modo', 'biblio/modo/s1/b.html', 'text/html; charset=utf-8'), 'HTML avec charset');
+  await assertSucceeds(envoyer('modo', 'biblio/modo/s1/c.epub', 'application/epub+zip'));
   await assertSucceeds(envoyer('modo', 'biblio/modo/s1/a.pdf'));
   await existante('s1', { statut: 'privee', proposeParUid: 'modo', proposeParNom: 'Modo Essai' });
   const lire = (p) => getBytes(ref(st(p), 'biblio/modo/s1/a.pdf'));
