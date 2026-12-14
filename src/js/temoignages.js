@@ -6,6 +6,7 @@
 // Case « Masquer mon nom (publier en Anonyme) » : le document public ne porte alors ni le nom ni le compte ;
 // l'auteur réel est dans temoignages/<id>/prive/auteur (lu par lui seul et l'admin). Règles : firestore.rules.
 import { sansReseau, MESSAGE_GARDE, garderTexte, oublierTexte, retrouverTexte } from './texte-garde.js';
+import { direDans } from './avis.js';
 import { firebase, avecDelai, lireDocs, lireDoc } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
@@ -17,6 +18,7 @@ import { signatureHtml } from './profil-outils.js';
 import { allerAuPassage } from './surligner.js';
 import {
   LIMITES_TEMOIGNAGE, signature, identite, verifierTemoignage, texteEnParagraphes, extrait, surlignerDans,
+  cheminsSuppressionTemoignage,
 } from './temoignages-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 
@@ -172,8 +174,8 @@ async function agir(contenu, t, action) {
     return;
   }
   if (action === 'supprimer' || action === 'retirer') {
-    // Admin : tout ce que contient le témoignage. Auteur (retrait) : historique et prive/auteur, désignés un par un
-    // (les règles n'autorisent pas l'auteur à lister prive/), dans le même lot que le témoignage.
+    // Admin : tout ce que contient le témoignage ; auteur (retrait) : historique et prive/auteur. Un seul lot, les
+    // documents privés désignés par leur nom (cheminsSuppressionTemoignage, temoignages-outils.js).
     const parAuteur = action === 'retirer';
     ouvrirFenetre(parAuteur
       ? `<h2>Retirer votre témoignage ?</h2><p>Il disparaît du site, avec son historique. Ce retrait est <b>définitif</b> :
@@ -185,15 +187,13 @@ async function agir(contenu, t, action) {
     const f = document.querySelector('#fenetre');
     f.querySelector('[data-confirmer]').addEventListener('click', async () => {
       try {
+        const versions = (await avecDelai(F.getDocs(F.collection(db, `temoignages/${t.id}/versions`)))).docs.map((d) => d.id);
         const lot = F.writeBatch(db);
-        (await F.getDocs(F.collection(db, `temoignages/${t.id}/versions`))).docs.forEach((d) => lot.delete(d.ref));
-        if (parAuteur) lot.delete(F.doc(db, `temoignages/${t.id}/prive/auteur`));
-        else (await F.getDocs(F.collection(db, `temoignages/${t.id}/prive`))).docs.forEach((d) => lot.delete(d.ref));
-        lot.delete(ref);
+        for (const chemin of cheminsSuppressionTemoignage(t.id, versions, { parAuteur })) lot.delete(F.doc(db, chemin));
         await avecDelai(lot.commit());
         fermerFenetre();
         location.hash = '#/temoignages';
-      } catch (e) { f.querySelector('.form-msg').textContent = messageErreur(e); }
+      } catch (e) { direDans(f, messageErreur(e)); }
     });
   }
 }

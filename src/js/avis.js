@@ -37,3 +37,12 @@ export function fermerAvis() {
   clearTimeout(minuterie);
   if (boite) boite.hidden = true;
 }
+
+// Message d'une fenêtre ou d'un formulaire (zone .form-msg) ; si la zone n'existe plus (fenêtre fermée, remplacée par
+// une autre, page quittée pendant l'attente du serveur), le message part en avis au lieu d'être perdu dans une erreur
+// JS (audit, lot A, 13 déc. 2026). conteneur : élément qui contient la zone (#fenetre, formulaire, dialog), ou null.
+export function direDans(conteneur, message) {
+  const zone = conteneur?.isConnected ? conteneur.querySelector('.form-msg') : null;
+  if (zone) zone.textContent = message;
+  else if (message) avis(message);
+}

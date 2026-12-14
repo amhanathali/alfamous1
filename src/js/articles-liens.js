@@ -3,6 +3,7 @@
 // - bloc « Articles » dans la fiche d'une entrée du lexique ;
 // - « Ajouter au contexte… » (rédacteurs) : versets choisis, entrée du lexique ou racine → panneau Contexte d'un article.
 import { firebase, avecDelai } from './firebase.js';
+import { direDans } from './avis.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { FAMILLES, signeListe } from './articles-outils.js';
@@ -106,7 +107,7 @@ export async function ajouterAuContexte(ajout) {
       await ecrireContexte(articles.find((a) => a.id === id), ajout, cite);
       fermerFenetre();
       ouvrirFenetre(`<h2>Ajouté</h2><p>Le contexte de l'article est à jour.</p><div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button><a class="btn principal" href="#/article/${encodeURIComponent(id)}/modifier">Ouvrir l'éditeur</a></div>`);
-    } catch (err) { f.querySelector('.form-msg').textContent = messageErreur(err); e.target.disabled = false; }
+    } catch (err) { direDans(f, messageErreur(err)); e.target.disabled = false; }
   });
 }
 

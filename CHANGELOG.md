@@ -1,6 +1,17 @@
 # Journal des changements
 
 ## [Non publié]
+### Corrigé — Lot A de l'audit : suppressions sûres (branche `corrections/lot-a-suppressions`, 13 déc. 2026)
+- **L'admin peut de nouveau supprimer un témoignage** (signé ou anonyme ; boîte de dépôt, 13 déc.). La page lisait
+  `temoignages/{id}/prive` en liste, ce que la règle refuse ; les documents privés sont désormais désignés par leur
+  nom (`cheminsSuppressionTemoignage`, `temoignages-outils.js`), comme pour le retrait par l'auteur. Règles inchangées.
+- Tests de règles qui rejouent la page : `temoignages.test.mjs` (admin et auteur, avec la fonction de la page ;
+  « prive/ ne se lit jamais en liste ») et `suppressions-admin.test.mjs` (commentaires, interprétations, fils et notes,
+  articles, Biblio, messages Contact : mêmes lectures en liste et même lot que chaque module).
+- Message d'une fenêtre jamais perdu : `direDans` (`avis.js`) l'écrit dans la fenêtre si elle est encore là, sinon en
+  avis. Il remplace 32 écritures directes dans 13 modules, qui levaient `TypeError` quand la fenêtre avait changé
+  pendant l'attente du serveur (constat P3 de l'audit).
+
 ### Ajouté — Audit complet de l'application (branche `audit/complet`, 13 déc. 2026)
 - Boîte de dépôt : « Bug : l'admin ne peut pas supprimer un témoignage anonyme », à traiter dans l'audit complet.
   Rapport `docs/AUDIT.md` en cinq passes (sécurité et droits, parcours par niveau, code, vitesse et coûts,

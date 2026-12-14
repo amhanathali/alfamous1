@@ -236,3 +236,9 @@ Un lot = une branche, une PR, essai puis production (règles du dépôt). Ordre 
 | J | **Ergonomie** (après décision de l'auteur) : menu Forum / Contact, libellés ME / MC et « No Comment », annonce de page pour lecteur d'écran. | E2-E5 | 1 à 2 h |
 
 Laissés de côté sauf demande : S6 (App Check), S7, S9, S10, V3, V5, C5, C6, C7, E6-E8.
+
+## Suivi des lots
+
+| Lot | État | PR |
+| --- | --- | --- |
+| A | En production (14 déc. 2026) : S1, C2 (suppressions d'admin), P3 | #120 |

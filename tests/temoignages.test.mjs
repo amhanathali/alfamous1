@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   signature, identite, verifierTemoignage, texteEnParagraphes, extrait, ancienContenuEnTexte, surlignerDans,
+  cheminsSuppressionTemoignage,
 } from '../src/js/temoignages-outils.js';
 import { lireRest, preparerTemoignages, idImporte } from '../scripts/lib/import-temoignages.mjs';
 
@@ -81,4 +82,11 @@ test('surlignerDans : <mark> sur chaque occurrence, sans majuscules, balises et 
   assert.equal(r.textContent, 'La Peur, la peur & moi');
   assert.equal(surlignerDans(r, ''), null);
   assert.equal(surlignerDans(r, 'a.b'), null, 'caractères spéciaux pris à la lettre');
+});
+
+test('suppression : documents privés désignés par leur nom, jamais lus en liste (lot A, 13 déc. 2026)', () => {
+  assert.deepEqual(cheminsSuppressionTemoignage('t1', ['1', '2']), [
+    'temoignages/t1/versions/1', 'temoignages/t1/versions/2', 'temoignages/t1/prive/auteur', 'temoignages/t1/prive/texte', 'temoignages/t1',
+  ]);
+  assert.deepEqual(cheminsSuppressionTemoignage('t1', [], { parAuteur: true }), ['temoignages/t1/prive/auteur', 'temoignages/t1']);
 });

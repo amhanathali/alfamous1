@@ -7,6 +7,7 @@
 //   #/contact/modifier/<id>            modifier son message (tant qu'il n'a aucune réponse)
 // Écritures depuis le navigateur, vérifiées par firestore.rules (messages, brouillonsMessages, lus).
 import { sansReseau, MESSAGE_GARDE, garderTexte, oublierTexte, retrouverTexte } from './texte-garde.js';
+import { direDans } from './avis.js';
 import { firebase, avecDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
@@ -490,7 +491,7 @@ async function vueMessage(contenu, id) {
     const f = e.target;
     const texte = champ(f, 'texte').value.trim();
     const err = verifierReponse(texte);
-    if (err) { f.querySelector('.form-msg').textContent = err; return; }
+    if (err) { direDans(f, err); return; }
     f.querySelector('button').disabled = true;
     try {
       const anonyme = m.anonyme && estMien;
@@ -508,8 +509,8 @@ async function vueMessage(contenu, id) {
       await F.updateDoc(F.doc(db, `lus/${uid}`), { [`vus.${id}`]: F.serverTimestamp() }).catch(() => {});
       return recharger();
     } catch (err2) {
-      f.querySelector('.form-msg').textContent = err2?.code === 'permission-denied'
-        ? 'Réponse refusée : quelqu’un a peut-être répondu entre-temps. Rechargez la page.' : messageErreur(err2);
+      direDans(f, err2?.code === 'permission-denied'
+        ? 'Réponse refusée : quelqu’un a peut-être répondu entre-temps. Rechargez la page.' : messageErreur(err2));
       f.querySelector('button').disabled = false;
     }
   });
@@ -532,8 +533,8 @@ async function vueMessage(contenu, id) {
             e.preventDefault();
             const texte = champ(f, 'texte').value.trim();
             const err = verifierReponse(texte);
-            if (err) { f.querySelector('.form-msg').textContent = err; return; }
-            try { await avecDelai(F.updateDoc(F.doc(db, chemin), { texte, modifieLe: F.serverTimestamp() })); recharger(); } catch (err2) { f.querySelector('.form-msg').textContent = messageErreur(err2); }
+            if (err) { direDans(f, err); return; }
+            try { await avecDelai(F.updateDoc(F.doc(db, chemin), { texte, modifieLe: F.serverTimestamp() })); recharger(); } catch (err2) { direDans(f, messageErreur(err2)); }
           });
           champ(f, 'texte').focus();
           return;
@@ -620,7 +621,7 @@ function fenetreSignalement(db, F, m, rid, apres) {
       await avecDelai(lot.commit());
       fermerFenetre(); apres();
     } catch (err) {
-      f.querySelector('.form-msg').textContent = err?.code === 'permission-denied' ? 'Vous avez déjà signalé ce contenu.' : messageErreur(err);
+      direDans(f, err?.code === 'permission-denied' ? 'Vous avez déjà signalé ce contenu.' : messageErreur(err));
     }
   });
 }

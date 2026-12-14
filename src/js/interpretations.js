@@ -7,6 +7,7 @@
 // - Publier ajoute le membre à l'annuaire « interpretes » (catégorie Alfamous du menu).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
 import { firebase, avecDelai } from './firebase.js';
+import { direDans } from './avis.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, enrichir, dateCourte, initiale, messageErreur, TEXTE_MAX } from './commentaires-format.js';
 import { ajouterLimite } from './limite.js';
@@ -398,7 +399,7 @@ export function initInterpretations(contenu) {
     if (conf) {
       conf.disabled = true;
       try { await supprimer(conf.dataset.id); fermerFenetre(); if (zoneActive) { nombres.delete(zoneActive.dataset.intCle); avertir(zoneActive.dataset.intCle); await charger(zoneActive); } }
-      catch (err) { conf.closest('dialog').querySelector('.form-msg').textContent = messageErreur(err); conf.disabled = false; }
+      catch (err) { direDans(conf.closest('dialog'), messageErreur(err)); conf.disabled = false; }
       return;
     }
     const a = e.target.closest('[data-int-act]');

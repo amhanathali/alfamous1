@@ -8,6 +8,7 @@
 // <details> « Racines du verset », ouvert d'office depuis le 10 déc. 2026 ; chaque racine est repliable et
 // montre, repliée, les noms des membres qui l'ont interprétée.
 import * as D from './donnees.js';
+import { direDans } from './avis.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, enrichir, dateCourte, messageErreur, TEXTE_MAX } from './commentaires-format.js';
 import { signatureHtml } from './profil-outils.js';
@@ -153,7 +154,7 @@ function installer() {
       const d = parId.get(conf.dataset.id);
       conf.disabled = true;
       try { await supprimerCommentaire(conf.dataset.id); avertir(d?.cle); fermerFenetre(); await recharger(zoneActive); }
-      catch (err) { conf.closest('dialog').querySelector('.form-msg').textContent = messageErreur(err); conf.disabled = false; }
+      catch (err) { direDans(conf.closest('dialog'), messageErreur(err)); conf.disabled = false; }
       return;
     }
     const b = e.target.closest('[data-rv-act]');
