@@ -13,7 +13,7 @@ export default async function (n) {
   await aller('#/stats'); // « Les mots en chiffres » (lot J : ce n'est plus l'accueil)
   await attendre("document.querySelector('#palmares [data-palmares]')", 20000);
   const noms = await evaluer("return [...document.querySelectorAll('[data-palmares]')].map((b) => b.textContent).join(' ');");
-  verifier('onze rubriques', noms === 'Versets Recherches Lexique Forum Témoignages Articles Livres Audio Vidéo Sites Iqraʾ', noms);
+  verifier('onze rubriques', noms === 'Versets Recherches Lexique Discussions Témoignages Articles Livres Audio Vidéo Sites Iqraʾ', noms);
   verifier('Versets ouvert seul', /2:255/.test(await texte('#palmares ol')) && await evaluer("return document.querySelectorAll('#palmares ol').length === 1 && document.querySelectorAll('[data-palmares].actif').length === 1;"), await texte('#palmares ol'));
   await capture('p1-versets');
   await clic('[data-palmares="video"]');

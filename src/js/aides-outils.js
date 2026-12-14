@@ -98,7 +98,7 @@ export const AIDES = {
     { plus: '<li>Se combine avec la famille et le libellé choisis ; « Articles plus anciens » complète la liste.</li>' }),
   'filtre-notes': filtre('Filtrer mes notes', 'le titre, le texte et la cible (verset, racine, entrée du lexique) de vos notes',
     { plus: '<li>Vos notes privées ne sont visibles que par vous.</li>' }),
-  'filtre-forum': filtre('Filtrer le forum', 'le titre, le texte, les réponses, l\'auteur et la cible des fils'),
+  'filtre-forum': filtre('Filtrer les discussions', 'le titre, le texte, les réponses, l\'auteur et la cible des discussions'),
   'filtre-biblio': filtre('Filtrer la biblio', 'le titre, les auteurs, le résumé, l\'utilité et les liens (versets, racines, lexique)',
     { plus: '<li>Se combine avec le type et la langue.</li>' }),
   'filtre-temoignages': filtre('Filtrer les témoignages', 'le titre, le texte et la signature des témoignages affichés',
@@ -136,7 +136,7 @@ export const AIDES = {
   },
   note: {
     titre: 'Écrire une note',
-    html: `<p>La note reste <b>privée</b> (visible par vous seul) tant que vous ne la publiez pas au forum.</p>
+    html: `<p>La note reste <b>privée</b> (visible par vous seul) tant que vous ne la publiez pas dans les Discussions.</p>
       <p><b>Collez tout</b> : texte mis en forme, tableaux, images (réduites, rangées avec la note) ; un fichier (PDF, Word…)
       devient une pièce jointe. <b>📎 Joindre</b> sur iPhone pour un fichier de l'app Fichiers. Couleurs et polices ne sont pas
       reprises.</p>${EDITEUR}${RENVOIS}${MENTIONS}`,
@@ -154,7 +154,7 @@ export const AIDES = {
   'message-reponse': {
     titre: 'Répondre au message',
     html: `<ul><li>Aucun courriel n'est envoyé : la réponse attend ses lecteurs dans Contact.</li>
-      <li>Modifiable ou supprimable tant qu'elle est la dernière du fil.</li></ul>${MENTIONS}`,
+      <li>Modifiable ou supprimable tant qu'elle est la dernière de la discussion.</li></ul>${MENTIONS}`,
   },
   temoignage: {
     titre: 'Écrire un témoignage',

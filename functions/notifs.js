@@ -211,7 +211,7 @@ export const notifFil = onDocumentWritten(options('notes/{id}'), garde('fil', as
   const { avant, apres } = donnees(e);
   if (!filVisible(apres)) { if (filVisible(avant)) await retirer(source); return; }
   const texte = (d) => (filVisible(d) ? `${d.titre}\n${d.texte}` : '');
-  const base = { deUid: apres.auteurUid, deNom: apres.auteurNom, ou: `dans le fil « ${titreCourt(apres.titre)} »`, lien: `#/fil/${e.params.id}`, source };
+  const base = { deUid: apres.auteurUid, deNom: apres.auteurNom, ou: `dans la discussion « ${titreCourt(apres.titre)} »`, lien: `#/discussion/${e.params.id}`, source };
   await envoyer(apres.auteurUid, await mentions({ avantTexte: texte(avant), apresTexte: texte(apres), auteurUid: apres.auteurUid, base }));
 }));
 
@@ -221,9 +221,9 @@ export const notifReponseFil = onDocumentWritten(options('notes/{id}/reponses/{r
   if (!estVisible(apres)) { if (avant) await retirer(source); return; }
   const fil = (await db().doc(`notes/${e.params.id}`).get()).data();
   if (!filVisible(fil) || !apres.auteurUid) return;
-  const base = { deUid: apres.auteurUid, deNom: apres.auteurNom, ou: `dans une réponse au fil « ${titreCourt(fil.titre)} »`, lien: `#/fil/${e.params.id}`, source };
+  const base = { deUid: apres.auteurUid, deNom: apres.auteurNom, ou: `dans une réponse à la discussion « ${titreCourt(fil.titre)} »`, lien: `#/discussion/${e.params.id}`, source };
   const liste = await mentions({ avantTexte: estVisible(avant) ? avant.texte : '', apresTexte: apres.texte, auteurUid: apres.auteurUid, base });
-  if (!avant) liste.push({ dest: fil.auteurUid, n: { ...base, type: 'reponse', ou: `à votre fil « ${titreCourt(fil.titre)} »`, extrait: extrait(apres.texte), groupe: `notes/${e.params.id}` } });
+  if (!avant) liste.push({ dest: fil.auteurUid, n: { ...base, type: 'reponse', ou: `à votre discussion « ${titreCourt(fil.titre)} »`, extrait: extrait(apres.texte), groupe: `notes/${e.params.id}` } });
   await envoyer(apres.auteurUid, liste);
 }));
 

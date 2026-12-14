@@ -8,7 +8,7 @@ import { RACINE } from '../navigateur.mjs';
 
 export const PAGES = [
   '#/', '#/sourates', '#/q/112:1', '#/tafsir', '#/lexique', '#/sons', '#/apprendre', '#/clavier', '#/voix',
-  '#/notes', '#/forum', '#/fil/essai-f1', '#/fil/essai-f2', '#/articles', '#/article/essai-le-mot-ahad', '#/article/essai-a3',
+  '#/notes', '#/discussions', '#/discussion/essai-f1', '#/discussion/essai-f2', '#/articles', '#/article/essai-le-mot-ahad', '#/article/essai-a3',
   '#/temoignages', '#/temoignage/essai-tem-1', '#/temoignage/essai-tem-2', '#/biblio', '#/biblio/valider',
   '#/contact', '#/notifications', '#/membres', '#/moi', '#/tafsir/donnees', '#/apropos', '#/aide', '#/aide/faq', '#/stats',
 ];

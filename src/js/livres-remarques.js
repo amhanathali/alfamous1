@@ -453,7 +453,7 @@ export async function equiperRemarques(o) {
       const lignesN = nouvelles.map((x) => `<div class="lu-ligne"><span class="${x.p ? 'ok' : 'non'}">${x.p ? '✔' : '⚠'} ${x.code} → R${n++}</span>${x.type ? ` <span class="type-r t-${x.type}">${TYPES_REMARQUE[x.type]}</span>` : ''}
         — ${x.p ? `sur « ${echapper(t[x.p.bloc].slice(x.p.debut, x.p.fin).slice(0, 80))}${x.p.fin - x.p.debut > 80 ? '…' : ''} » (paragraphe ${x.p.bloc + 1})`
           : x.citation ? `passage introuvable : « ${echapper(x.citation.slice(0, 80))} » — remarque <b>orpheline</b>` : 'aucun passage entre guillemets — remarque <b>orpheline</b>'}</div>`);
-      const lignesR = trouvees.map((x) => (x.r ? `<div class="lu-ligne"><span class="ok">✔ R${x.numero}</span> — 1 réponse ajoutée au fil, signée Claude${x.r.statut === 'resolue' ? ' (remarque résolue)' : ''}</div>`
+      const lignesR = trouvees.map((x) => (x.r ? `<div class="lu-ligne"><span class="ok">✔ R${x.numero}</span> — 1 réponse ajoutée à la discussion, signée Claude${x.r.statut === 'resolue' ? ' (remarque résolue)' : ''}</div>`
         : `<div class="lu-ligne"><span class="non">⚠ R${x.numero}</span> — aucune remarque R${x.numero} dans ce chapitre : ignorée</div>`));
       lu.innerHTML = !champ.value.trim() ? '' : !reps.length && !nouvelles.length ? '<p class="aide">Aucun bloc trouvé (lignes [R1] … ou [N1] « passage » : …).</p>'
         : `${lignesN.length ? `<p class="aide"><b>Nouvelles remarques de Claude</b></p>${lignesN.join('')}` : ''}${lignesR.length ? `<p class="aide"><b>Réponses aux remarques</b></p>${lignesR.join('')}` : ''}`;

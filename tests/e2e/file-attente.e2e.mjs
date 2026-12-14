@@ -18,7 +18,7 @@ export default async function (n) {
   await aller('#/notes');
   await attendre('navigator.serviceWorker.controller', 20000);
   await connecter('membre@essai.local');
-  await naviguer('#/forum'); await naviguer('#/notes');
+  await naviguer('#/discussions'); await naviguer('#/notes');
   await attendre("document.querySelector('.liste-fils') || document.querySelector('#contenu .erreur')", 20000);
   for (const r of RACINES) {
     RACINE = encodeURIComponent(r);

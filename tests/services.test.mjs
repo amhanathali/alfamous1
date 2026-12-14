@@ -87,13 +87,13 @@ test('menu : l\'entrée ouverte est marquée ; pastille Contact', () => {
   assert.match(menuHtml({ ...membre, hash: '#/tafsir/2:255' }), /href="#\/tafsir\/versets"[^>]*class="actif"/);
   assert.doesNotMatch(menuHtml({ ...membre, hash: '#/tafsir/donnees' }), /href="#\/tafsir\/versets"[^>]*class="actif"/);
   assert.match(menuHtml({ ...membre, nbContact: 2 }), /href="#\/contact"[\s\S]*?<span class="onglet-nb">2<\/span>/);
-  assert.ok(estActif(SERVICES.find((s) => s.adr === '#/forum'), '#/fil/abc'));
+  assert.ok(estActif(SERVICES.find((s) => s.adr === '#/discussions'), '#/discussion/abc'));
 });
 
 test('pied de page : Comprendre, Apprendre, Parler', () => {
   const p = piedHtml();
   assert.deepEqual([...p.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ['Comprendre', 'Apprendre', 'Parler']);
-  for (const h of ['#/apropos', '#/aide', '#/aide/faq', '#/apprendre', '#/forum', '#/contact']) assert.ok(liens(p).includes(h), h);
+  for (const h of ['#/apropos', '#/aide', '#/aide/faq', '#/apprendre', '#/discussions', '#/contact']) assert.ok(liens(p).includes(h), h);
   assert.match(p, /Parler<\/h3>[\s\S]*data-partager="@page"[\s\S]*Partager cette page/, 'Partager cette page, colonne Parler');
 });
 
@@ -104,7 +104,7 @@ test('fil d\'Ariane : page ouverte, sous-pages, droits', async () => {
   assert.equal(t('#/'), undefined);
   assert.equal(t('#/q/112%3A1'), undefined);
   assert.equal(t('#/note/abc'), 'Mes notes');
-  assert.equal(t('#/fil/x'), 'Discussions');
+  assert.equal(t('#/discussion/x'), 'Discussions');
   assert.equal(t('#/biblio/xyz'), 'La bibliothèque');
   assert.equal(t('#/biblio?type=livre'), 'Mes livres');
   assert.equal(t('#/biblio?type=livre', 0), 'La bibliothèque', 'visiteur : pas de « Mes livres »');
@@ -115,4 +115,15 @@ test('fil d\'Ariane : page ouverte, sous-pages, droits', async () => {
   assert.match(h, /<a href="#\/">Accueil<\/a> › <button[^>]*data-menu-ouvrir>Mon atelier<\/button> › <span aria-current="page">Mes notes<\/span>/);
   assert.match(arianeHtml('#/note/abc', 1), /<a href="#\/notes">Mes notes<\/a>/);
   assert.equal(arianeHtml('#/', 1), '');
+});
+
+// Lot J, étape 4 : les anciennes adresses du forum renvoient aux Discussions.
+test('anciennes adresses #/forum et #/fil/<id> renvoyées', async () => {
+  const { adresseDiscussions } = await import('../src/js/services.js');
+  assert.equal(adresseDiscussions('#/forum'), '#/discussions');
+  assert.equal(adresseDiscussions('#/forum?cle=112:1'), '#/discussions?cle=112:1');
+  assert.equal(adresseDiscussions('#/fil/abc'), '#/discussion/abc');
+  assert.equal(adresseDiscussions('#/fil/abc?q=peur'), '#/discussion/abc?q=peur');
+  assert.equal(adresseDiscussions('#/discussions'), null);
+  assert.equal(adresseDiscussions('#/forums'), null);
 });

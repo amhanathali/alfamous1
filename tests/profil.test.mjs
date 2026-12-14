@@ -39,9 +39,9 @@ test('extrait, mois et résumé des contributions', () => {
   assert.ok(extraitCourt('x'.repeat(200), 10).endsWith('…'));
   assert.match(moisAnnee(new Date(2026, 10, 15)), /novembre 2026/);
   assert.equal(moisAnnee(null), '');
-  assert.equal(resumeContributions({ commentaires: 1, interpretations: 0, fils: 2, articles: null }), '1 commentaire · 2 fils du forum');
+  assert.equal(resumeContributions({ commentaires: 1, interpretations: 0, fils: 2, articles: null }), '1 commentaire · 2 discussions');
   assert.equal(resumeContributions({ commentaires: 3, interpretations: 1, fils: 1, articles: 2 }),
-    '3 commentaires · 1 interprétation · 1 fil du forum · 2 articles');
+    '3 commentaires · 1 interprétation · 1 discussion · 2 articles');
   assert.equal(resumeContributions({}), '');
 });
 

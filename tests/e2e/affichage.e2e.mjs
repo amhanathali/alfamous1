@@ -18,7 +18,7 @@ export default async function (n) {
   verifier('lecture d\'une sourate : pas de fenêtre (le texte se lit en pleine page)', await evaluer("return getComputedStyle(document.querySelector('#contenu .liste')).maxHeight === 'none';"));
   await evaluer('history.back(); return 1;');
   await attendre("Math.abs(document.querySelector('.grille-sourates')?.scrollTop - 900) < 60", 8000).then(() => verifier('← : la liste reprend sa position', true), async () => verifier('← : la liste reprend sa position', false, JSON.stringify(await evaluer("return { h: location.hash, st: history.state, y: document.querySelector('.grille-sourates')?.scrollTop, vis: document.visibilityState };"))));
-  for (const [hash, sel] of [['#/articles', '.liste-fils'], ['#/lexique', '.liste-lex'], ['#/forum', '.liste-fils'], ['#/tafsir/versets', '.liste-lex']]) {
+  for (const [hash, sel] of [['#/articles', '.liste-fils'], ['#/lexique', '.liste-lex'], ['#/discussions', '.liste-fils'], ['#/tafsir/versets', '.liste-lex']]) {
     await aller(hash);
     await attendre(`document.querySelector('#contenu ${sel} > *')`, 15000);
     verifier(`${hash} : liste limitée, sans débordement`, (await evaluer(`const c = getComputedStyle(document.querySelector('#contenu ${sel}')); return c.overflowY === 'auto' && parseFloat(c.maxHeight) <= 600;`)) && await debord());

@@ -1,6 +1,19 @@
 # Journal des changements
 
 ## [Non publié]
+### Ergonomie — Lot J, étape 4 : Discussions (branche `ergonomie/lot-j-etape4`, 14 déc. 2026)
+- **« Forum » devient « Discussions » partout** (décision 7) : titre, menu, aide, FAQ, Mes notes (« Publier dans les
+  Discussions »), sous les versets (« Discussions : 2 discussions sur 112:1 »), profils (« Discussions »), Mon compte,
+  Membres (colonne Discussions), Contact (À valider), notifications et annonces (« Nouvelle discussion », « à votre
+  discussion »), contexte des articles. Un « fil » s'appelle désormais une « discussion ».
+- **Nouvelles adresses** `#/discussions[?cle=…]` et `#/discussion/<id>` ; les anciennes `#/forum` et `#/fil/<id>`
+  (liens partagés, notifications et annonces déjà enregistrées) y renvoient sans entrée de plus dans l'historique
+  (`adresseDiscussions`, `services.js`) ; `forum.alfamous.ca` ouvre `#/discussions`.
+- Fonctions : liens et phrases des notifications et des annonces (`functions/notifs.js`, `functions/annonces-outils.js`).
+  Les données ne changent pas (collection `notes`, compteurs `fil:<id>`).
+- Empreinte CSP du script de `index.html` mise à jour (`firebase.json`).
+- Tests : `tests/services.test.mjs` (renvois), nouveau scénario e2e `discussions` ; tests et scénarios adaptés.
+
 ### Ergonomie — Lot J, étape 3 : pages « Mes… » au même modèle, plus de bandeaux (branche `ergonomie/lot-j-etape3`, 14 déc. 2026)
 - **Bandeaux de sous-pages supprimés** (`#sous-menu`, `#sous-menu-2` : pages d'un groupe, pages d'Iqraʾ, pages de 👤),
   demande de l'auteur. À leur place, un **fil d'Ariane** commun sous l'en-tête : « Accueil › Famille › Page », tiré de la

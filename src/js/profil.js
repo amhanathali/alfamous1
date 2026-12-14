@@ -171,7 +171,7 @@ async function chargerContributions(contenu, uid) {
   }
   const filsVus = (derniersFils || []).filter((x) => !x.masque);
   if (filsVus.length) {
-    blocs.push(`<h3>Fils du forum</h3><ul class="profil-liste">${filsVus.map((x) => `<li><a href="#/fil/${encodeURIComponent(x.id)}" dir="auto">${echapper(x.titre || 'Sans titre')}</a>
+    blocs.push(`<h3>Discussions</h3><ul class="profil-liste">${filsVus.map((x) => `<li><a href="#/discussion/${encodeURIComponent(x.id)}" dir="auto">${echapper(x.titre || 'Sans titre')}</a>
       <span class="discret">· ${dateCourte(x.publieLe)}${x.nbReponses ? ` · ${x.nbReponses} réponse${x.nbReponses > 1 ? 's' : ''}` : ''}</span></li>`).join('')}</ul>`);
   }
   if (derniersArticles?.length) {

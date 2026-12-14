@@ -182,7 +182,7 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
         <p class="mc-limite">Effacés dans tous les cas : courriel, profil, notes privées, brouillons, historique, notifications, réglages.</p>
         <fieldset class="mc-choix"><legend>Ce que vous avez publié</legend>
           <label class="mc-confirme"><input type="radio" name="contenus" value="garder" checked> <span><b>Le laisser</b>, signé « ${echapper(session.nom)} ». Pour le modifier de nouveau, il faudra recréer un compte avec le même courriel.</span></label>
-          <label class="mc-confirme"><input type="radio" name="contenus" value="effacer"> <span><b>L'effacer aussi</b> : interprétations, commentaires, articles, témoignages, enregistrements. Vos échanges du Forum et de Contact restent, signés de votre nom.</span></label>
+          <label class="mc-confirme"><input type="radio" name="contenus" value="effacer"> <span><b>L'effacer aussi</b> : interprétations, commentaires, articles, témoignages, enregistrements. Vos échanges des Discussions et de Contact restent, signés de votre nom.</span></label>
         </fieldset>
         <fieldset class="mc-choix"><legend>Garder une copie chez vous</legend>
           <div class="tafsir-ligne">${[['versets', 'Versets'], ['lexique', 'Lexique'], ['autres', 'Notes et articles']].map(([g, l]) => `<button type="button" class="btn" data-mc-export="${g}">⤓ ${l}</button>`).join('')}</div>

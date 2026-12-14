@@ -60,7 +60,7 @@ export default async function (n) {
   // Membre : la fenêtre « Publier » explique l'attente de validation (contributions des membres, 13 déc. 2026).
   await attendre("document.querySelector('#fenetre[open] [data-publier-ok]')", 10000);
   await evaluer("document.querySelector('[data-publier-ok]').click(); return 1;");
-  await attendre("/^#\\/fil\\//.test(location.hash) && document.querySelector('.note-riche')", 20000);
+  await attendre("/^#\\/discussion\\//.test(location.hash) && document.querySelector('.note-riche')", 20000);
   const fil = await evaluer(`const c = document.querySelector('.note-riche'); return { b: !!c.querySelector('b'), table: !!c.querySelector('table'), imgs: c.querySelectorAll('img').length,
     renvoi: !!c.querySelector('a[href*="112"]'), piece: !!document.querySelector('.message-fil .pieces a') };`);
   verifier('fil : mise en forme, tableau, 2 images, renvoi 112:2 en lien, pièce jointe', fil.b && fil.table && fil.imgs === 2 && fil.renvoi && fil.piece, JSON.stringify(fil));
@@ -75,7 +75,7 @@ export default async function (n) {
     await F.updateDoc(F.doc(db, 'notes/${idFil}'), { attente: false, validation: { par: auth.currentUser.uid, parNom: nom, le: F.serverTimestamp() } }); return 1;`);
   await evaluer("const m = await import(location.origin + '/js/firebase.js'); const { auth, A } = await m.firebase(); await A.signOut(auth); return 1;");
   await pause(800);
-  await aller(`#/fil/${idFil}`);
+  await aller(`#/discussion/${idFil}`);
   await attendre("document.querySelector('.note-riche img')", 15000);
   const vu = await evaluer(`const i = [...document.querySelectorAll('.note-riche img')]; await Promise.all(i.map((x) => x.decode().catch(() => null))); return i.every((x) => x.naturalWidth > 0);`);
   verifier('visiteur : images du fil publié affichées', vu);
@@ -83,7 +83,7 @@ export default async function (n) {
 
   // Retirer la pièce : fichier effacé de Storage à l'enregistrement.
   await connecter('membre@essai.local');
-  await aller(`#/fil/${idFil}`);
+  await aller(`#/discussion/${idFil}`);
   // Session prête quand le fil montre « Modifier » (sinon l'éditeur renverrait au fil).
   await attendre(`document.querySelector('.message-fil a[href="#/note/${idFil}"]')`, 15000);
   await evaluer(`document.querySelector('.message-fil a[href="#/note/${idFil}"]').click(); return 1;`);

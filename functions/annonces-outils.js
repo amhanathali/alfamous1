@@ -73,7 +73,7 @@ export function contenuAnnonce(type, id, d, genre) {
   const titre = String(d.titre || '').trim() || '(sans titre)';
   const n = genre === 'nouveau' ? 0 : 1;
   if (type === 'notes') {
-    return { objet: `${['Nouveau fil', 'Fil modifié'][n]} : « ${titre} »`, nom: `le fil « ${titre} »`, auteurNom: d.auteurNom || '', lien: `#/fil/${id}`, icone: '💬' };
+    return { objet: `${['Nouvelle discussion', 'Discussion modifiée'][n]} : « ${titre} »`, nom: `la discussion « ${titre} »`, auteurNom: d.auteurNom || '', lien: `#/discussion/${id}`, icone: '💬' };
   }
   if (type === 'articles') {
     return { objet: `${['Nouvel article', 'Article modifié'][n]} : « ${titre} »`, nom: `l'article « ${titre} »`, auteurNom: d.auteurNom || '', lien: `#/article/${encodeURIComponent(d.slug || id)}`, icone: '📰' };

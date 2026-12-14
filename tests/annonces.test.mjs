@@ -64,7 +64,7 @@ test('contenu, identifiant et texte des annonces', () => {
   assert.equal(c.objet, 'Nouvel article : « Le mot ṣabr »');
   assert.equal(c.lien, '#/article/le-mot-sabr');
   assert.equal(contenuAnnonce('articles', 'a1', { titre: 'T' }, 'modifie').objet, 'Article modifié : « T »');
-  assert.equal(contenuAnnonce('notes', 'n1', { titre: 'Q', auteurNom: 'Tiziri' }, 'nouveau').lien, '#/fil/n1');
+  assert.equal(contenuAnnonce('notes', 'n1', { titre: 'Q', auteurNom: 'Tiziri' }, 'nouveau').lien, '#/discussion/n1');
   const b = contenuAnnonce('biblio', 'b1', { titre: 'Les Berbères', type: 'livre', proposeParNom: 'Massinissa' }, 'nouveau');
   assert.equal(b.objet, 'Nouveau livre dans Biblio : « Les Berbères »');
   assert.equal(b.auteurNom, 'Massinissa');
@@ -94,7 +94,7 @@ test('message d\'annonce : public « Membres connectés », signé Alfamous, mod
 
 test('phrase de la notification de modération', () => {
   const c = contenuAnnonce('notes', 'n1', fil(), 'nouveau');
-  assert.equal(phraseDecision(c, 'accepte'), 'a accepté le fil « Question » , désormais visible de tous');
-  assert.equal(phraseDecision(c, 'refuse', 'Texte protégé'), 'a refusé le fil « Question » (motif : Texte protégé)');
-  assert.equal(phraseDecision(c, 'refuse'), 'a refusé le fil « Question »');
+  assert.equal(phraseDecision(c, 'accepte'), 'a accepté la discussion « Question » , désormais visible de tous');
+  assert.equal(phraseDecision(c, 'refuse', 'Texte protégé'), 'a refusé la discussion « Question » (motif : Texte protégé)');
+  assert.equal(phraseDecision(c, 'refuse'), 'a refusé la discussion « Question »');
 });
