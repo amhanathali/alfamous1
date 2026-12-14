@@ -94,4 +94,5 @@ test('pied de page : Comprendre, Apprendre, Parler', () => {
   const p = piedHtml();
   assert.deepEqual([...p.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ['Comprendre', 'Apprendre', 'Parler']);
   for (const h of ['#/apropos', '#/aide', '#/aide/faq', '#/apprendre', '#/forum', '#/contact']) assert.ok(liens(p).includes(h), h);
+  assert.match(p, /Parler<\/h3>[\s\S]*data-partager="@page"[\s\S]*Partager cette page/, 'Partager cette page, colonne Parler');
 });

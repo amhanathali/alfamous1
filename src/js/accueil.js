@@ -98,15 +98,12 @@ export function vueAccueil(contenu) {
     : 'Lire le Coran mot à mot, et le comprendre ensemble.';
   const apprendre = !parcoursTermine()
     ? '<p class="acc-apprendre">Tu ne lis pas encore l\'arabe ? <a href="#/apprendre"><b>🎓 Apprendre à lire</b></a></p>' : '';
-  contenu.innerHTML = `<section class="acc-heros">
-      <h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1>
-      <p class="acc-sous">${sous}</p>
-      <div id="accueil-recherche" class="acc-recherche"></div>
-      <p class="accueil-exemples acc-exemples">Essaie : ${EXEMPLES.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}
-        ${ampouleTitre('Exemples de recherche', AIDE_EXEMPLES)}</p>
-      ${apprendre}
-    </section>
-    <h2 class="acc-question">Que veux-tu faire ?</h2>
+  // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
+  // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
+  $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous">${sous}</p>`;
+  $('#accueil-suite').innerHTML = `<p class="accueil-exemples acc-exemples">Essaie : ${EXEMPLES.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}
+      ${ampouleTitre('Exemples de recherche', AIDE_EXEMPLES)}</p>${apprendre}`;
+  contenu.innerHTML = `<h2 class="acc-question">Que veux-tu faire ?</h2>
     <div id="accueil-tuiles">${tuilesHtml(etatTuiles())}</div>`;
   placerRecherche(true);
   const zone = $('#accueil-tuiles', contenu);
@@ -118,17 +115,10 @@ export function vueAccueil(contenu) {
   majComptes(zone);
 }
 
-// La recherche principale (formulaire et réglages de l'en-tête) vient dans l'accueil, sous la salutation ; elle retourne
-// dans l'en-tête sur les autres pages. Les nœuds sont déplacés, pas recopiés : leurs écouteurs restent.
+// Accueil : salutation et exemples montrés autour de la recherche, en-tête non collé (il défile avec la page).
 export function placerRecherche(accueil) {
-  const form = $('#formulaire');
-  const options = $('.options');
-  if (!form || !options) return;
-  const place = accueil ? $('#accueil-recherche') : null;
-  document.documentElement.toggleAttribute('data-accueil', !!place);
-  if (place) { if (form.parentElement !== place) place.append(form, options); return; }
-  const entete = $('.entete');
-  if (form.parentElement !== entete) entete.append(form, options);
+  document.documentElement.toggleAttribute('data-accueil', !!accueil);
+  for (const id of ['accueil-tete', 'accueil-suite']) { const z = $(`#${id}`); if (z) z.hidden = !accueil; }
 }
 
 // Réglages « Mot entier » et « Mots qui se suivent » : libellés en clair, chacun avec son ampoule.

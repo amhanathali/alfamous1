@@ -40,7 +40,8 @@ export default async function (n) {
   verifier('accueil : icônes hors du texte', !ko.length, ko.join(' ; '));
 
   // Menu des termes dans un champ : sélection → menu sous le champ ; taper → menu caché.
-  await evaluer("const c = document.querySelector('#requete'); c.value = 'le kitab'; c.focus(); c.setSelectionRange(3, 8); c.dispatchEvent(new Event('select', { bubbles: true })); return 1;");
+  // Accueil (lot J) : la recherche est au milieu de la page ; on la ramène en haut de l'écran.
+  await evaluer("const c = document.querySelector('#requete'); scrollTo(0, c.getBoundingClientRect().top + scrollY - 120); c.value = 'le kitab'; c.focus(); c.setSelectionRange(3, 8); c.dispatchEvent(new Event('select', { bubbles: true })); return 1;");
   await attendre("document.querySelector('.menu-terme:not([hidden])')", 5000);
   const menu = await evaluer("return document.querySelector('.menu-terme').textContent;");
   verifier('champ : menu des termes (Écouter, Rechercher, En arabe, Copier)', /kitab/.test(menu) && /Écouter/.test(menu) && /Rechercher/.test(menu) && /arabe/.test(menu) && /Copier/.test(menu), menu);

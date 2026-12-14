@@ -22,7 +22,8 @@ Maquette v3 validée par l'auteur le 14 déc. (`docs/maquettes/accueil-guide.htm
   (pages, adresse #/forum) est l'étape 4.
 - **Les mots en chiffres** (#/stats, tuile) : l'ancien contenu de l'accueil (les plus consultés, statistiques des racines).
 - Tuile **À valider** (modérateurs) : `#/contact?onglet=valider` ouvre Contact sur cet onglet.
-- **Pied de page** en colonnes Comprendre · Apprendre · Parler.
+- **Pied de page** en colonnes Comprendre · Apprendre · Parler ; « Partager cette page » dans la colonne Parler.
+- Accueil : la salutation et les exemples s'affichent autour de la recherche de l'en-tête (qui ne reste pas collé en haut sur l'accueil) ; le formulaire n'est jamais déplacé dans la page (une page qui réécrivait le contenu l'emportait : erreur trouvée par le scénario `mesure-vitesse`).
 - Tests : `tests/services.test.mjs` (droits, réglages hors tuiles, une seule Discussions, aucun nombre écrit en dur) ;
   scénario e2e `menu` réécrit (visiteur, membre, modérateur ; 390, 375 et 1000 px) ; scénarios `apropos`,
   `apprendre-onglet`, `champs-sens`, `sons`, `onglet-moi`, `plus-consultes` adaptés au menu ☰.

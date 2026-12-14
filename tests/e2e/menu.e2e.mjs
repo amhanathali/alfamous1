@@ -13,10 +13,11 @@ export default async function (n) {
   // ---------- Visiteur, téléphone (390 px) ----------
   await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await aller('#/');
-  await attendre("document.querySelector('#accueil-tuiles .acc-tuile') && document.querySelector('#accueil-recherche #formulaire')", 15000);
+  await attendre("document.querySelector('#accueil-tuiles .acc-tuile') && !document.querySelector('#accueil-tete').hidden", 15000);
   await pause(500);
-  verifier('accueil : « Bienvenue », la recherche dans l\'accueil (plus dans l\'en-tête)', await evaluer("return /Bienvenue/.test(document.querySelector('.acc-heros h1').textContent) && !!document.querySelector('#accueil-recherche .options #mot-entier');"));
-  verifier('réglages en clair : Mot entier, Mots qui se suivent, chacun avec 💡', await evaluer("const o = document.querySelector('#accueil-recherche .options'); return /Mot entier/.test(o.textContent) && /Mots qui se suivent/.test(o.textContent) && o.querySelectorAll('.ampoule-titre').length === 2;"));
+  verifier('accueil : « Bienvenue » au-dessus de la recherche, en-tête non collé', await evaluer("return /Bienvenue/.test(document.querySelector('#accueil-tete h1').textContent) && getComputedStyle(document.querySelector('.entete')).position === 'static' && !!(document.querySelector('#accueil-tete').compareDocumentPosition(document.querySelector('#formulaire')) & 4);"));
+  verifier('page réécrite : le champ de recherche reste (pas déplacé dans la page)', await evaluer("const c = document.querySelector('#contenu'); const avant = c.innerHTML; c.innerHTML = ''; const ok = !!document.querySelector('#requete'); c.innerHTML = avant; return ok;"));
+  verifier('réglages en clair : Mot entier, Mots qui se suivent, chacun avec 💡', await evaluer("const o = document.querySelector('.options'); return /Mot entier/.test(o.textContent) && /Mots qui se suivent/.test(o.textContent) && o.querySelectorAll('.ampoule-titre').length === 2;"));
   verifier('exemples et « Apprendre à lire »', await evaluer("return document.querySelectorAll('.acc-exemples a').length === 4 && !!document.querySelector('.acc-apprendre a[href=\"#/apprendre\"]');"));
   verifier('visiteur : familles Coran, autres, Apprendre, Écrire moi aussi', (await familles()) === '📖 Lire et explorer le Coran | 📚 Lire ce que d\'autres ont écrit | 🎓 Apprendre | ✍️ Écrire moi aussi', await familles());
   verifier('visiteur : ni atelier, ni réglages en tuiles ; « Créer mon compte »', !/#\/notes|#\/moi|traductions/.test(await tuiles()) && /inscription/.test(await tuiles()), await tuiles());
@@ -43,7 +44,7 @@ export default async function (n) {
   await clic('#menu a[href="#/sourates"]');
   await attendre("document.querySelectorAll('.grille-sourates a').length === 114", 10000);
   verifier('un lien du tiroir ouvre la page et ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/sourates';"));
-  verifier('la recherche retourne dans l\'en-tête (cachée sur cette page)', await evaluer("return document.querySelector('#formulaire').parentElement.classList.contains('entete') && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
+  verifier('hors de l\'accueil : salutation cachée, en-tête collé, recherche cachée sur cette page', await evaluer("return document.querySelector('#accueil-tete').hidden && getComputedStyle(document.querySelector('.entete')).position === 'sticky' && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
   verifier('second bandeau gardé : Recherche par sourate marquée', (await sous()) === 'Recherche principale | *Recherche par sourate', await sous());
 
   // « Les mots en chiffres » : l'ancien contenu de l'accueil.

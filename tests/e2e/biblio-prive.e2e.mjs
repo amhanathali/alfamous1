@@ -3,9 +3,9 @@ export const titre = 'Biblio : privé puis public ; accueil avec les statistique
 
 export default async function (n) {
   const { evaluer, attendre, capture, pause, verifier, aller, clic, connecter, texte } = n;
-  await aller('#/');
+  await aller('#/stats'); // « Les mots en chiffres » (lot J : ce n'est plus l'accueil)
   await attendre("document.querySelectorAll('#stats-corps tr').length > 1000", 20000);
-  verifier('accueil : racines dans une fenêtre qui défile', await evaluer("const c = document.querySelector('.tableau-cadre'); return c.clientHeight <= 601 && c.scrollHeight > 2000 && document.documentElement.scrollWidth <= innerWidth;"));
+  verifier('Les mots en chiffres : racines dans une fenêtre qui défile', await evaluer("const c = document.querySelector('.tableau-cadre'); return c.clientHeight <= 601 && c.scrollHeight > 2000 && document.documentElement.scrollWidth <= innerWidth;"));
   verifier('en-tête du tableau toujours visible', await evaluer("const c = document.querySelector('.tableau-cadre'); c.scrollTop = 900; await new Promise((r) => setTimeout(r, 100)); return Math.abs(c.querySelector('th').getBoundingClientRect().top - c.getBoundingClientRect().top) < 4;"));
   await evaluer("document.querySelector('.tableau-cadre').scrollIntoView(); return 1;");
   await capture('b1-accueil');

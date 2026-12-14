@@ -50,6 +50,8 @@
     <nav class="sous-menu sous-menu-2" id="sous-menu-2" hidden></nav>
     <!-- Champ principal et réglages : affichés seulement dans Lecture (accueil, recherches, statistiques) ;
          les autres onglets ont leur propre filtre (html[data-vue], posé dans le <head> puis par le routeur). -->
+    <!-- Accueil (lot J) : salutation au-dessus du champ, exemples et « Apprendre à lire » dessous (src/js/accueil.js). -->
+    <div id="accueil-tete" class="acc-heros" hidden></div>
     <form id="formulaire" class="recherche" role="search">
       <div class="champ">
         <input id="requete" type="text" autocomplete="off" spellcheck="false" dir="auto"
@@ -71,6 +73,7 @@
         <select id="traduction" aria-label="Interprétation"><option value="">No Comment</option></select>
       </label>
     </div>
+    <div id="accueil-suite" class="acc-suite" hidden></div>
   </header>
 
   <!-- « Installer Alfamous », sur l'accueil (src/js/installation.js). -->
@@ -91,9 +94,7 @@
     <nav id="pied-services" class="pied-services" aria-label="Pages"></nav>
     Alfamous1 — code sous licence GPL v3 ·
     <a href="https://github.com/amhanathali/alfamous1">source</a> ·
-    <a href="#/apropos">À propos</a> ·
-    <!-- Partager la page ouverte (src/js/partage.js) ; l'accueil revient à partager l'application. -->
-    <button type="button" class="lien-bouton btn-partager" data-partager="@page" title="Partager cette page">Partager cette page</button>
+    <a href="#/apropos">À propos</a>
   </footer>
 
   <script type="module" src="js/app.js"></script>

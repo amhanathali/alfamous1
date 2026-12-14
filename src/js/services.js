@@ -129,6 +129,8 @@ export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 
 // ---------- Pied de page ----------
 const COLONNES = ['Comprendre', 'Apprendre', 'Parler'];
 export function piedHtml() {
+  // « Partager cette page » (la page ouverte ; l'accueil : l'application, partage.js) : dans la colonne Parler.
+  const partager = '<button type="button" class="lien-bouton btn-partager pied-partager" data-partager="@page" title="Partager cette page"><span aria-hidden="true">🔗</span> Partager cette page</button>';
   return COLONNES.map((c) => `<div><h3>${c}</h3>${SERVICES.filter((s) => s.pied === c)
-    .map((s) => `<a href="${s.adr}"><span aria-hidden="true">${s.ico}</span> ${s.titre}</a>`).join('')}</div>`).join('');
+    .map((s) => `<a href="${s.adr}"><span aria-hidden="true">${s.ico}</span> ${s.titre}</a>`).join('')}${c === 'Parler' ? partager : ''}</div>`).join('');
 }
