@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette v2 (archive) — Accueil qui guide (lot J)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/accueil-guide.html).
+     Toutes les classes propres à la maquette commencent par « m- » (pas de conflit avec app.css). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+body { padding-bottom: 40px; }
+.m-bandeau { max-width: 1000px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); }
+.m-bandeau b { color: var(--texte); }
+.m-pastilles { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+.m-pastilles button, .m-pastilles a { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--texte); font: inherit; font-size: 14px; text-decoration: none; }
+.m-pastilles button.m-actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.m-pastilles .m-sep { width: 1px; align-self: stretch; background: var(--bordure); margin: 0 4px; }
+.m-cadre { max-width: 1000px; margin: 0 auto; background: var(--fond); border: 1px solid var(--bordure); border-radius: 14px; overflow: hidden; position: relative; transition: max-width .25s; }
+.m-cadre.m-tel { max-width: 390px; }
+.m-vue[hidden] { display: none; }
+
+/* En-tête */
+.m-entete { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--bordure); position: relative; }
+.m-logo { font-weight: 700; font-size: 19px; color: var(--accent); text-decoration: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.m-logo .ar { font-size: 21px; }
+.m-espace { flex: 1; }
+.m-rond { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--bordure); background: var(--surface); display: grid; place-items: center; font-size: 18px; cursor: pointer; color: var(--texte); }
+.m-rond.m-ouvert { border-color: var(--accent); background: var(--accent-doux); }
+.m-badge { position: absolute; top: -4px; right: -4px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 6px; line-height: 1.4; }
+.m-connexion { border: 1px solid var(--accent); color: var(--accent); background: var(--surface); border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+
+/* Menu ☰ (tiroir) */
+.m-tiroir { position: absolute; top: 61px; left: 0; width: min(330px, 100%); max-height: calc(100% - 61px); overflow: auto; background: var(--surface); border-right: 1px solid var(--bordure); border-bottom: 1px solid var(--bordure); box-shadow: 6px 6px 24px rgba(0,0,0,.18); z-index: 5; padding: 8px 0 14px; border-radius: 0 0 12px 0; }
+.m-tiroir h4 { margin: 12px 16px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--discret); }
+.m-tiroir a { display: flex; align-items: center; gap: 10px; padding: 7px 16px; text-decoration: none; color: var(--texte); }
+.m-tiroir a:hover { background: var(--accent-doux); }
+.m-tiroir a .m-n { margin-left: auto; font-size: 12px; color: var(--accent); font-weight: 700; }
+.m-tiroir .m-src { font-size: 12px; color: var(--discret); margin: 10px 16px 0; border-top: 1px dashed var(--bordure); padding-top: 8px; }
+
+/* Recherche */
+.m-heros { padding: 22px 16px 6px; text-align: center; }
+.m-heros h1 { margin: 0 0 4px; font-size: 27px; }
+.m-heros .m-sous { margin: 0 0 14px; color: var(--discret); }
+.m-cherche { max-width: 640px; margin: 0 auto; }
+.m-champ { display: flex; align-items: center; gap: 6px; background: var(--champ-fond); border: 2px solid var(--champ-bord); border-radius: 999px; padding: 5px 5px 5px 16px; }
+.m-champ input { flex: 1; width: 100%; min-width: 0; border: 0 !important; background: none !important; box-shadow: none !important; font: inherit; font-size: 18px; color: var(--texte); outline: none; padding: 4px 0; }
+.m-champ button { border: 0; background: var(--accent); color: #fff; border-radius: 999px; padding: 9px 16px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.m-bascule { display: inline-flex; flex-wrap: wrap; justify-content: center; margin: 12px auto 0; border: 1px solid var(--bordure); border-radius: 22px; background: var(--surface); padding: 3px; gap: 2px; }
+.m-bascule button { border: 0; background: none; border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 15px; cursor: pointer; color: var(--discret); white-space: nowrap; }
+.m-tel .m-bascule { flex-wrap: nowrap; }
+.m-tel .m-bascule button { padding: 6px 8px; font-size: 13.5px; }
+.m-bascule button.m-actif { background: var(--accent); color: #fff; font-weight: 600; }
+.m-reglages { margin-top: 10px; font-size: 15px; color: var(--discret); display: flex; gap: 6px 14px; justify-content: center; flex-wrap: wrap; align-items: center; }
+.m-reglages label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.m-exemples { margin-top: 10px; font-size: 14px; color: var(--discret); }
+.m-exemples a { display: inline-block; margin: 3px 3px; padding: 2px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); text-decoration: none; }
+.m-apprendre-ligne { margin: 12px auto 0; display: inline-flex; gap: 8px; align-items: center; background: var(--accent-doux); border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+.m-installer { max-width: 640px; margin: 14px auto 0; display: flex; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 8px 12px; font-size: 14px; text-align: left; }
+.m-installer span { flex: 1; }
+.m-installer button { border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 8px; padding: 4px 10px; font: inherit; cursor: pointer; }
+.m-installer button.m-princ { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Ampoules : s'ouvrent au toucher (pas seulement au survol) */
+.m-ampoule { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-doux); font-size: 13px; cursor: pointer; border: 0; padding: 0; vertical-align: middle; }
+.m-bulle { position: absolute; z-index: 6; max-width: 300px; background: var(--surface); color: var(--texte); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px 10px 12px; font-size: 14px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0,0,0,.2); text-align: left; }
+.m-bulle .m-x { float: right; border: 0; background: none; font-size: 16px; cursor: pointer; color: var(--discret); margin: -4px -4px 0 6px; }
+
+/* Tuiles */
+.m-question { text-align: center; margin: 22px 0 4px; font-size: 22px; font-weight: 700; }
+.m-famille { padding: 2px 16px 4px; }
+.m-famille h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--discret); margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
+.m-famille h2::after { content: ''; flex: 1; height: 1px; background: var(--bordure); }
+.m-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+.m-tel .m-tuiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.m-tuile { display: flex; flex-direction: column; gap: 3px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; padding: 13px 12px; text-decoration: none; color: var(--texte); box-shadow: var(--ombre); transition: transform .12s, border-color .12s; position: relative; min-height: 108px; }
+.m-tuile:hover { transform: translateY(-2px); border-color: var(--accent); }
+.m-tuile .m-ico { font-size: 32px; line-height: 1; }
+.m-tuile b { font-size: 17px; line-height: 1.2; }
+.m-tuile small { color: var(--discret); font-size: 13px; line-height: 1.3; }
+.m-tuile .m-nb { font-size: 13px; color: var(--accent); font-weight: 700; }
+.m-tuile.m-large { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; min-height: 0; background: var(--accent-doux); border-color: var(--accent); }
+.m-tuile.m-large .m-ico { font-size: 38px; }
+.m-tuile.m-replie { min-height: 0; flex-direction: row; align-items: center; gap: 10px; grid-column: 1 / -1; opacity: .8; }
+.m-tuile.m-replie .m-ico { font-size: 22px; }
+.m-lien-plus { display: block; text-align: center; margin: 10px 0 0; font-size: 15px; }
+
+/* Pied de page */
+.m-pied { margin-top: 26px; background: var(--surface); border-top: 1px solid var(--bordure); padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; font-size: 15px; }
+.m-pied h3 { margin: 0 0 6px; font-size: 13px; color: var(--discret); text-transform: uppercase; letter-spacing: .05em; }
+.m-pied a { display: block; padding: 3px 0; text-decoration: none; }
+
+/* Pages intérieures */
+.m-page { padding: 14px 16px; }
+.m-ariane { font-size: 14px; color: var(--discret); margin-bottom: 8px; }
+.m-methode { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; font-size: 15px; }
+.m-methode .m-chip { border: 1px solid var(--accent); color: var(--accent); background: var(--surface); border-radius: 999px; padding: 5px 12px; cursor: pointer; font: inherit; font-size: 15px; }
+.m-methode .m-chip.m-actif { background: var(--accent-doux); font-weight: 600; }
+.m-amis { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 10px 12px; margin: 6px 0 12px; font-size: 15px; }
+.m-amis table { border-collapse: collapse; width: 100%; }
+.m-amis td, .m-amis th { padding: 4px 6px; border-bottom: 1px solid var(--bordure); text-align: left; }
+.m-amis .ar { font-size: 21px; }
+.m-verset { background: var(--surface); border: 1px solid var(--bordure); border-radius: 14px; padding: 12px 14px; margin: 12px 0; }
+.m-ref { font-size: 13px; color: var(--accent); font-weight: 700; }
+.m-verset .ar.m-texte { font-size: 29px; text-align: right; margin: 4px 0; line-height: 1.8; }
+.m-rangee { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); }
+.m-rangee-titre { font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.m-rangee-titre b { font-weight: 700; }
+.m-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.m-chipi { border: 1px solid var(--bordure); border-radius: 999px; padding: 4px 12px; font-size: 14px; background: var(--fond); cursor: pointer; color: var(--texte); font-family: inherit; }
+.m-chipi.m-choisie { border-color: var(--accent); background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.m-chipi.m-ajout { border-style: dashed; }
+.m-gris .m-rangee-titre, .m-gris .m-chipi { color: var(--discret); }
+.m-gris .m-chipi.m-choisie { border-color: var(--discret); background: var(--fond); color: var(--texte); font-weight: 600; }
+.m-lecture { margin-top: 8px; background: var(--accent-doux); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
+.m-lecture.m-trad { background: var(--fond); border: 1px solid var(--bordure); color: var(--discret); }
+.m-lecture b { color: var(--accent); }
+.m-trad b { color: var(--texte); }
+.m-variante { border: 1px dashed var(--accent); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 14px; }
+.m-variante .m-etiq { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+.m-mots { display: flex; flex-wrap: wrap; flex-direction: row-reverse; gap: 8px; justify-content: flex-start; margin: 8px 0; }
+.m-mot { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 10px; text-align: center; background: var(--fond); cursor: pointer; }
+.m-mot .ar { font-size: 26px; display: block; line-height: 1.5; }
+.m-mot small { color: var(--discret); font-size: 12px; }
+.m-titre-page { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
+.m-titre-page h1 { margin: 0; font-size: 25px; }
+.m-titre-page .m-ico { font-size: 30px; }
+.m-barre { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.m-barre .m-champ { flex: 1; min-width: 200px; padding: 3px 3px 3px 14px; }
+.m-barre .m-champ input { font-size: 16px; }
+.m-barre .m-champ button { padding: 7px 12px; }
+.m-nouveau { border: 0; background: var(--accent); color: #fff; border-radius: 999px; padding: 9px 15px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.m-mini { display: inline-flex; border: 1px solid var(--bordure); border-radius: 999px; padding: 3px; background: var(--surface); font-size: 14px; }
+.m-mini span { padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.m-mini span.m-actif { background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.m-ligne { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
+.m-ligne .m-meta { font-size: 13px; color: var(--discret); }
+.m-etapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.m-tel .m-etapes { grid-template-columns: 1fr; }
+.m-etape { background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.m-etape .m-num { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.m-etape .m-exemple { font-size: 30px; text-align: center; }
+.m-progres { height: 8px; border-radius: 999px; background: var(--bordure); overflow: hidden; }
+.m-progres i { display: block; height: 100%; background: var(--accent); }
+.m-note { font-size: 14px; color: var(--discret); border-left: 3px solid var(--accent); padding: 4px 10px; margin: 14px 0; }
+
+/* Inventaire et questions */
+.m-inventaire { padding: 14px 16px; font-size: 15px; overflow-x: auto; }
+.m-inventaire table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.m-inventaire th, .m-inventaire td { border-bottom: 1px solid var(--bordure); padding: 6px 8px; text-align: left; vertical-align: top; }
+.m-inventaire th { background: var(--accent-doux); font-size: 14px; }
+.m-ou { font-weight: 600; color: var(--accent); }
+.m-questions { max-width: 1000px; margin: 20px auto; font-size: 15px; padding: 0 16px; }
+.m-questions li { margin: 7px 0; }
+.m-questions .m-fait { color: var(--discret); }
+</style>
+</head>
+<body>
+
+<div class="m-bandeau">
+  <b>Maquette v2 (archive) — accueil qui guide.</b> <a href="accueil-guide.html">→ voir la v3</a> Rien n'est branché. Nouveau dans la v2 : menu ☰ en plus des tuiles
+  (<b>tuiles et menu viennent d'une seule liste</b>, voir vue 3), traductions séparées des interprétations, la méthode (amis, statistiques)
+  dans les résultats, « Apprendre à lire », ampoules au toucher 💡, accueil membre plus court.
+  <div class="m-pastilles" id="vues">
+    <button data-vue="visiteur" class="m-actif">1. Accueil visiteur</button>
+    <button data-vue="membre">2. Accueil membre</button>
+    <button data-vue="menu">3. Menu ☰ ouvert</button>
+    <button data-vue="resultats">4. Résultats</button>
+    <button data-vue="verset">5. Page d'un verset</button>
+    <button data-vue="apprendre">6. Apprendre à lire</button>
+    <button data-vue="notes">7. Une page « Mes… »</button>
+    <button data-vue="inventaire">8. Inventaire</button>
+    <span class="m-sep"></span>
+    <button data-tel class="m-actif">📱 Téléphone (390 px)</button>
+    <a href="accueil-guide-v1.html">← v1</a> <a href="accueil-guide.html">v3 →</a>
+  </div>
+</div>
+
+<div class="m-cadre m-tel" id="cadre">
+
+<!-- ================================================================ 1. ACCUEIL VISITEUR -->
+<section class="m-vue" data-vue="visiteur">
+  <header class="m-entete"><button class="m-rond" data-tiroir="visiteur" title="Menu">☰</button><a class="m-logo" href="#"><span class="ar">ألف</span> Alfamous</a><span class="m-espace"></span><button class="m-connexion">Se connecter</button></header>
+  <div class="m-heros">
+    <h1>Bienvenue 👋</h1>
+    <p class="m-sous">Lire le Coran mot à mot, et le comprendre ensemble.</p>
+    <div class="m-cherche">
+      <div class="m-champ"><input placeholder="Un mot, une racine, un verset…"><button>Chercher</button></div>
+      <div class="m-bascule" data-groupe><button class="m-actif">📖 Le Coran</button><button>💬 Interprétations</button><button>🌍 Traductions</button></div>
+      <div class="m-reglages">
+        <label><input type="checkbox"> Mot entier</label><button class="m-ampoule" data-aide="<b>Mot entier</b> : le mot doit être exactement celui que tu écris. <span class='ar'>أحد</span> ne trouve pas <span class='ar'>أحدكم</span>.">💡</button>
+        <label><input type="checkbox"> Mots qui se suivent</label><button class="m-ampoule" data-aide="<b>Mots qui se suivent</b> : si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n'importe quel ordre.">💡</button>
+      </div>
+      <div class="m-exemples">Essaie : <a href="#">أحد</a><a href="#">une racine : كتب</a><a href="#">112:1</a><a href="#">lumière</a> <button class="m-ampoule" data-aide="<b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:كتب</code>) pour trouver tous les mots qui en viennent : كتاب, يكتب, مكتوب…<br><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>.">💡</button></div>
+      <div class="m-apprendre-ligne">Tu ne lis pas encore l'arabe ? <a href="#" data-aller="apprendre"><b>🎓 Apprendre à lire</b></a></div>
+      <div class="m-installer"><span>📲 Mettre Alfamous sur l'écran d'accueil de ce téléphone ?</span><button>Plus tard</button><button class="m-princ">Installer</button></div>
+    </div>
+  </div>
+  <div class="m-question">Que veux-tu faire ?</div>
+  <div data-tuiles="visiteur"></div>
+  <div data-pied="visiteur"></div>
+</section>
+
+<!-- ================================================================ 2. ACCUEIL MEMBRE -->
+<section class="m-vue" data-vue="membre" hidden>
+  <header class="m-entete"><button class="m-rond" data-tiroir="membre" title="Menu">☰</button><a class="m-logo" href="#"><span class="ar">ألف</span> Alfamous</a><span class="m-espace"></span><span class="m-rond" title="Notifications et messages">🔔<span class="m-badge">3</span></span><span class="m-rond" title="Mon compte">👤</span></header>
+  <div class="m-heros">
+    <h1>Bonjour Amha 👋</h1>
+    <p class="m-sous">Reprendre : <a href="#">ma note « Le mot aḥad »</a> · <a href="#">sourate 112</a></p>
+    <div class="m-cherche">
+      <div class="m-champ"><input placeholder="Un mot, une racine, un verset…"><button>Chercher</button></div>
+      <div class="m-bascule" data-groupe><button class="m-actif">📖 Le Coran</button><button>💬 Interprétations</button><button>🌍 Traductions</button></div>
+      <div class="m-reglages">
+        <label><input type="checkbox"> Mot entier</label><button class="m-ampoule" data-aide="<b>Mot entier</b> : <span class='ar'>أحد</span> ne trouve pas <span class='ar'>أحدكم</span>.">💡</button>
+        <label><input type="checkbox"> Mots qui se suivent</label><button class="m-ampoule" data-aide="<b>Mots qui se suivent</b> : côte à côte dans le verset, dans n'importe quel ordre.">💡</button>
+      </div>
+    </div>
+  </div>
+  <div class="m-question">Que veux-tu faire ?</div>
+  <div data-tuiles="membre"></div>
+  <a class="m-lien-plus" href="#">＋ Proposer à la Biblio (livre, audio, vidéo, site)</a>
+  <p class="m-note" style="margin:14px 16px">Accueil membre : <b>11 tuiles</b> au lieu de 16. Les tuiles vides (Mes audios, Mes vidéos, Mes sites à 0) sont cachées derrière
+    « Proposer à la Biblio » ; elles reviennent seules dès qu'il y a quelque chose dedans. Les réglages (traductions, récitation, mes données) sont dans ☰ et 👤.
+    « Apprendre à lire » est replié : parcours terminé.</p>
+  <div data-pied="membre"></div>
+</section>
+
+<!-- ================================================================ 3. MENU ☰ -->
+<section class="m-vue" data-vue="menu" hidden>
+  <header class="m-entete"><button class="m-rond m-ouvert" title="Menu">☰</button><a class="m-logo" href="#"><span class="ar">ألف</span> Alfamous</a><span class="m-espace"></span><span class="m-rond">🔔<span class="m-badge">3</span></span><span class="m-rond">👤</span></header>
+  <div class="m-page">
+    <div class="m-pastilles" id="roles" style="margin:0 0 10px"><b style="font-size:14px">Menu vu par :</b>
+      <button data-role="visiteur">Visiteur</button><button data-role="membre" class="m-actif">Membre</button><button data-role="modo">Modérateur</button><button data-role="admin">Admin</button></div>
+    <div style="position:relative;min-height:760px;border:1px solid var(--bordure);border-radius:12px;overflow:hidden;background:var(--fond)">
+      <div class="m-tiroir" data-menu style="top:0;max-height:none;position:relative;width:100%;box-shadow:none;border:0"></div>
+    </div>
+    <p class="m-note">Le menu ☰ et les tuiles sont produits par <b>la même liste</b> (dans cette maquette aussi : un tableau JavaScript en bas du fichier).
+      Une page ajoutée à la liste apparaît aux deux endroits, avec les mêmes droits ; on ne peut plus en oublier une. Le menu montre en plus les réglages et l'aide.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 4. RÉSULTATS -->
+<section class="m-vue" data-vue="resultats" hidden>
+  <header class="m-entete"><button class="m-rond" data-tiroir="membre">☰</button><span class="m-rond" title="Accueil">🏠</span><span class="m-espace"></span><span class="m-rond">🔔<span class="m-badge">3</span></span><span class="m-rond">👤</span></header>
+  <div class="m-page">
+    <div class="m-champ"><input value="أحد"><button>Chercher</button></div>
+
+    <div class="m-variante"><span class="m-etiq">Variante 1 — trois positions</span>
+      <div class="m-bascule" data-groupe style="margin-top:6px"><button class="m-actif">📖 Le Coran</button><button>💬 Interprétations</button><button>🌍 Traductions</button></div>
+      <div style="margin-top:4px">On cherche dans <b>un seul</b> endroit à la fois. « Interprétations » = celles des membres d'Alfamous ; « Traductions » = vos 3 traductions Tanzil choisies.</div>
+    </div>
+    <div class="m-variante"><span class="m-etiq">Variante 2 — Coran ou textes, puis deux cases</span>
+      <div class="m-bascule" data-groupe style="margin-top:6px"><button>📖 Le Coran</button><button class="m-actif">📝 Les textes</button></div>
+      <div class="m-reglages" style="justify-content:flex-start"><label><input type="checkbox" checked> 💬 Interprétations Alfamous</label><label><input type="checkbox"> 🌍 Traductions choisies</label></div>
+    </div>
+
+    <div class="m-methode"><b>85 versets</b> ·
+      <button class="m-chip" data-montre="amis">👥 Amis de ce mot</button>
+      <button class="m-chip">🔗 Amis contigus</button>
+      <button class="m-chip">📊 Statistiques</button>
+      <button class="m-ampoule" data-aide="<b>La méthode</b> : un mot s'éclaire par ses voisins. Les <b>amis</b> sont les autres mots de ses versets ; les <b>amis contigus</b> sont collés à lui, juste avant ou juste après. Les <b>statistiques</b> disent où et combien de fois il revient.">💡</button>
+    </div>
+    <div class="m-amis" data-panneau="amis" hidden>
+      <b>Amis de أحد</b> <small style="color:var(--discret)">(exemple)</small>
+      <table><tr><th>Mot</th><th>Versets en commun</th></tr>
+        <tr><td class="ar">الله</td><td>14</td></tr><tr><td class="ar">قل</td><td>9</td></tr><tr><td class="ar">كفوا</td><td>1</td></tr></table>
+    </div>
+
+    <div class="m-verset">
+      <div class="m-ref">112:1 — Al-Ikhlas</div>
+      <div class="ar m-texte" lang="ar">قُلْ هُوَ ٱللَّهُ <mark>أَحَدٌ</mark></div>
+      <div class="m-rangee" data-rangee>
+        <div class="m-rangee-titre">💬 <b>Interprétations Alfamous</b><button class="m-ampoule" data-aide="La <b>lecture d'Alfamous</b> : ce que les membres ont compris de ce verset, selon la méthode. La première est ouverte d'office.">💡</button></div>
+        <div class="m-chips"><button class="m-chipi m-choisie" data-texte="(exemple) Dis : Lui, Dieu, est Un — sans pareil.">Amha NathAli</button><button class="m-chipi" data-texte="(exemple) Dis : Il est Dieu, l'Unique.">Membre Essai</button><button class="m-chipi m-ajout">＋ la mienne</button></div>
+        <div class="m-lecture"><b>Amha NathAli :</b> (exemple) Dis : Lui, Dieu, est Un — sans pareil.</div>
+      </div>
+      <div class="m-rangee m-gris" data-rangee>
+        <div class="m-rangee-titre">🌍 Traductions <i>(pour comparer)</i><button class="m-ampoule" data-aide="Une <b>traduction</b> n'est pas la lecture d'Alfamous : elle sert seulement à comparer. Vous en choisissez 3 au plus dans « Choisir mes traductions ».">💡</button></div>
+        <div class="m-chips"><button class="m-chipi" data-texte="Dis : « Il est Allah, Unique. »">Hamidullah</button><button class="m-chipi" data-texte="(extrait de la traduction choisie)">Traduction 2</button></div>
+      </div>
+    </div>
+
+    <div class="m-verset">
+      <div class="m-ref">2:163 — Al-Baqara</div>
+      <div class="ar m-texte" lang="ar">وَإِلَٰهُكُمْ إِلَٰهٌ وَٰحِدٌ ۖ …</div>
+      <div class="m-rangee"><div class="m-rangee-titre">💬 <b>Interprétations Alfamous</b></div>
+        <div class="m-chips"><span style="font-size:14px;color:var(--discret)">Personne encore.</span><button class="m-chipi m-ajout">＋ la mienne</button></div></div>
+      <div class="m-rangee m-gris" data-rangee><div class="m-rangee-titre">🌍 Traductions <i>(pour comparer)</i></div>
+        <div class="m-chips"><button class="m-chipi" data-texte="(extrait)">Hamidullah</button><button class="m-chipi" data-texte="(extrait)">Traduction 2</button></div></div>
+    </div>
+    <p class="m-note">Plus de menu « No Comment » ni de sélecteur sous chaque verset. Les interprétations Alfamous viennent <b>en premier</b> et la première
+      est ouverte ; les traductions sont en gris, fermées, « pour comparer ».</p>
+  </div>
+</section>
+
+<!-- ================================================================ 5. PAGE D'UN VERSET -->
+<section class="m-vue" data-vue="verset" hidden>
+  <header class="m-entete"><button class="m-rond" data-tiroir="membre">☰</button><span class="m-rond">🏠</span><span class="m-espace"></span><span class="m-rond">🔔<span class="m-badge">3</span></span><span class="m-rond">👤</span></header>
+  <div class="m-page">
+    <div class="m-ariane"><a href="#">Accueil</a> › <a href="#">Sourate 112 — Al-Ikhlas</a> › verset 1 &nbsp; <a href="#">‹ 111:5</a> · <a href="#">112:2 ›</a></div>
+    <div class="m-verset">
+      <div class="m-ref">112:1 <button class="m-chipi" style="margin-left:6px">▶ Écouter</button></div>
+      <div class="ar m-texte" lang="ar">قُلْ هُوَ ٱللَّهُ أَحَدٌ</div>
+      <div style="font-size:14px;color:var(--discret)">Mot à mot — touche un mot pour sa racine, ses amis, ses statistiques :</div>
+      <div class="m-mots"><span class="m-mot"><span class="ar">قُلْ</span><small>dis</small></span><span class="m-mot"><span class="ar">هُوَ</span><small>lui</small></span><span class="m-mot"><span class="ar">ٱللَّهُ</span><small>Dieu</small></span><span class="m-mot"><span class="ar">أَحَدٌ</span><small>un</small></span></div>
+      <div class="m-rangee" data-rangee>
+        <div class="m-rangee-titre">💬 <b>Interprétations Alfamous</b> · 2</div>
+        <div class="m-chips"><button class="m-chipi m-choisie" data-texte="(exemple) Dis : Lui, Dieu, est Un — sans pareil.">Amha NathAli</button><button class="m-chipi" data-texte="(exemple) Dis : Il est Dieu, l'Unique.">Membre Essai</button><button class="m-chipi m-ajout">＋ Écrire la mienne</button></div>
+        <div class="m-lecture"><b>Amha NathAli :</b> (exemple) Dis : Lui, Dieu, est Un — sans pareil. <a href="#">Lire en entier · 3 commentaires</a></div>
+      </div>
+      <div class="m-rangee m-gris" data-rangee>
+        <div class="m-rangee-titre"><span>🌍 Traductions <i>(pour comparer)</i> · <a href="#" style="font-size:13px">Choisir mes traductions</a></span></div>
+        <div class="m-chips"><button class="m-chipi" data-texte="Dis : « Il est Allah, Unique. »">Hamidullah</button><button class="m-chipi" data-texte="(extrait)">Traduction 2</button><button class="m-chipi" data-texte="(extrait)">Traduction 3</button></div>
+      </div>
+      <div class="m-rangee"><div class="m-rangee-titre">📝 <b>Notes et articles liés</b></div>
+        <div class="m-chips"><span class="m-chipi">Note : Le mot aḥad</span><span class="m-chipi">Article : Lettre ou nombre ?</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 6. APPRENDRE À LIRE -->
+<section class="m-vue" data-vue="apprendre" hidden>
+  <header class="m-entete"><button class="m-rond" data-tiroir="visiteur">☰</button><span class="m-rond">🏠</span><span class="m-espace"></span><button class="m-connexion">Se connecter</button></header>
+  <div class="m-page">
+    <div class="m-titre-page"><span class="m-ico">🎓</span><h1>Apprendre à lire</h1><button class="m-ampoule" data-aide="Quatre étapes, dans l'ordre ou non. Touche une lettre ou une syllabe : elle est dite à voix haute. Ta progression est gardée sur cet appareil (et dans ton compte si tu es connecté).">💡</button></div>
+    <p style="margin-top:0">De la lettre au verset, en jouant. Touche, écoute, recommence.</p>
+    <div class="m-etapes">
+      <a class="m-etape" href="#"><span class="m-num">1</span><b>L'alphabet</b><div class="m-exemple ar">ا ب ت ث</div><small>28 lettres, de droite à gauche</small><div class="m-progres"><i style="width:100%"></i></div><small>✓ fini</small></a>
+      <a class="m-etape" href="#"><span class="m-num">2</span><b>Les voyelles</b><div class="m-exemple ar">بَ بِ بُ</div><small>une lettre + une voyelle = une syllabe</small><div class="m-progres"><i style="width:60%"></i></div><small>60 %</small></a>
+      <a class="m-etape" href="#"><span class="m-num">3</span><b>Écouter et choisir</b><div class="m-exemple">👂 ▶</div><small>entends une syllabe, touche la bonne</small><div class="m-progres"><i style="width:0"></i></div><small>pas commencé</small></a>
+      <a class="m-etape" href="#"><span class="m-num">4</span><b>Lire un verset</b><div class="m-exemple ar">بِسْمِ</div><small>chaque mot s'allume quand il est lu</small><div class="m-progres"><i style="width:0"></i></div><small>pas commencé</small></a>
+    </div>
+    <p class="m-note">Aussi : <a href="#">🎵 Sons</a> (la banque des sons) · <a href="#">⌨️ Clavier parlant</a> · <a href="#">🎙 Ma voix</a> (s'enregistrer).
+      Bouton principal : <b>« Continuer : 2. Les voyelles »</b>, là où on s'était arrêté.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 7. PAGE « MES NOTES » -->
+<section class="m-vue" data-vue="notes" hidden>
+  <header class="m-entete"><button class="m-rond" data-tiroir="membre">☰</button><span class="m-rond">🏠</span><span class="m-espace"></span><span class="m-rond">🔔<span class="m-badge">3</span></span><span class="m-rond">👤</span></header>
+  <div class="m-page">
+    <div class="m-ariane"><a href="#">Accueil</a> › Mon atelier › Mes notes</div>
+    <div class="m-titre-page"><span class="m-ico">📝</span><h1>Mes notes</h1><button class="m-ampoule" data-aide="Une note est privée tant que tu ne la publies pas. Publiée, elle devient une <b>discussion</b> du forum.">💡</button></div>
+    <div class="m-barre"><div class="m-champ"><input placeholder="Chercher dans mes notes…"><button>🔍</button></div><button class="m-nouveau">＋ Nouvelle note</button></div>
+    <div class="m-mini" style="margin-bottom:10px"><span class="m-actif">Les miennes · 9</span><span>Toutes les discussions</span></div>
+    <div class="m-ligne"><b>Le mot aḥad</b><div class="m-meta">Privée · modifiée hier · 2 images</div></div>
+    <div class="m-ligne"><b>Racine كتب dans la sourate 2</b><div class="m-meta">Publiée (discussion) · 4 réponses</div></div>
+    <div class="m-ligne"><b>Idée d'article : la lumière</b><div class="m-meta">Privée · 12 déc.</div></div>
+    <p class="m-note">Même forme pour toutes les pages : <b>icône + titre + 💡</b>, <b>une recherche</b>, <b>« ＋ Nouveau »</b>, <b>« Les miens / Tout »</b>.
+      « Mes livres » : <b>« À lire · Mes manuscrits »</b>. Visiteur : même page, titre « Les discussions », sans « Les miennes » ni « ＋ ».</p>
+  </div>
+</section>
+
+<!-- ================================================================ 8. INVENTAIRE -->
+<section class="m-vue" data-vue="inventaire" hidden>
+  <div class="m-inventaire">
+    <h2 style="margin-top:0">Inventaire : chaque service et sa place</h2>
+    <table data-inventaire></table>
+  </div>
+</section>
+</div>
+
+<div class="m-questions">
+  <h3>Questions qui restent à trancher</h3>
+  <ol>
+    <li><b>Recherche</b> : variante 1 (trois positions : Coran / Interprétations / Traductions) ou variante 2 (Coran / Textes + deux cases) ? <i>Ma préférence : 1, plus simple.</i></li>
+    <li><b>Tuile des statistiques</b> : « Les mots en chiffres » ou « Ce qu'on lit le plus » ?</li>
+    <li><b>Bibliothèque</b> : une seule tuile (Livres · Audios · Vidéos · Sites) au lieu de quatre — d'accord ?</li>
+    <li><b>Page d'un verset</b> : quelle interprétation Alfamous s'ouvre d'office ? La mienne si j'en ai une, sinon la plus récente ?</li>
+    <li><b>Apprendre à lire terminé</b> : la tuile se replie toute seule (comme ici), ou un bouton « Replier » ?</li>
+    <li><b>Réglages</b> (traductions, récitation, mes données) : seulement dans ☰ et 👤, plus en tuiles — d'accord ?</li>
+    <li><b>« Discussions »</b> : on renomme aussi « Forum » en « Discussions » partout (pied de page, menu) ?</li>
+  </ol>
+  <p class="m-fait">Déjà tranché (14 déc.) : menu ☰ en plus des tuiles ; tuile « 🎓 Apprendre à lire » ; « Les… » pour le visiteur ; pastille des messages
+    sur la cloche ; « Mes livres » avec « À lire / Mes manuscrits » ; « Choisir mes traductions ».</p>
+</div>
+
+<script>
+// ---------- UNE SEULE LISTE : elle produit les tuiles de l'accueil, le menu ☰ et l'inventaire ----------
+// role : visiteur < membre < modo < admin ; tuile : false = menu seulement ; vide : tuile cachée tant que le compte est à 0.
+const FAMILLES = {
+  coran: '📖 Lire et explorer le Coran', autres: '📚 Lire ce que d\'autres ont écrit', atelier: '✍️ Mon atelier',
+  apprendre: '🎓 Apprendre', modo: '🛡️ Modération', reglages: '⚙️ Mes réglages', aide: '❓ Aide et contact',
+};
+const SERVICES = [
+  { f: 'coran', ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
+  { f: 'coran', ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', nb: '118', nbMoi: 'dont 12 à moi', adr: '#/lexique' },
+  { f: 'coran', ico: '💬', titre: 'Les versets interprétés', desc: 'Ce que les membres ont compris', nb: '342', nbMoi: 'dont 42 à moi', adr: '#/tafsir/versets' },
+  { f: 'coran', ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
+  { f: 'autres', ico: '📰', titre: 'Articles', titreMoi: 'Articles', desc: 'Études et réflexions', nbMoi: '3 à moi', adr: '#/articles' },
+  { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Les questions du forum', adr: '#/forum' },
+  { f: 'autres', ico: '🗣️', titre: 'Témoignages', desc: 'Ce que la lecture a changé', adr: '#/temoignages' },
+  { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio' },
+  { f: 'atelier', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', nb: '9', adr: '#/notes' },
+  { f: 'atelier', role: 'membre', ico: '📕', titre: 'Mes livres', desc: 'À lire · Mes manuscrits', nb: '1', adr: '#/biblio/livres' },
+  { f: 'atelier', role: 'membre', ico: '🎧', titre: 'Mes audios', desc: 'Enregistrements proposés', nb: '0', vide: true, adr: '#/biblio?type=audio' },
+  { f: 'atelier', role: 'membre', ico: '🎬', titre: 'Mes vidéos', desc: 'Vidéos proposées', nb: '0', vide: true, adr: '#/biblio?type=video' },
+  { f: 'atelier', role: 'membre', ico: '🔗', titre: 'Mes sites', desc: 'Liens proposés', nb: '0', vide: true, adr: '#/biblio?type=site' },
+  { f: 'apprendre', ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre', fini: true },
+  { f: 'modo', role: 'modo', ico: '✅', titre: 'À valider', desc: 'Contributions en attente', nb: '2', adr: '#/biblio/valider' },
+  { f: 'modo', role: 'admin', ico: '👥', titre: 'Membres', desc: 'Niveaux et comptes', adr: '#/membres' },
+  { f: 'reglages', tuile: false, ico: '🌍', titre: 'Choisir mes traductions', desc: 'Jusqu\'à 3, pour comparer', adr: '#/tafsir/donnees/traductions' },
+  { f: 'reglages', tuile: false, role: 'membre', ico: '🔊', titre: 'Ma récitation', desc: 'La voix que j\'écoute', adr: '#/tafsir/donnees/recitation' },
+  { f: 'reglages', tuile: false, role: 'membre', ico: '💾', titre: 'Mes données', desc: 'Exporter, importer', adr: '#/tafsir/donnees' },
+  { f: 'reglages', tuile: false, role: 'membre', ico: '👤', titre: 'Mon compte', desc: 'Nom, profil, se déconnecter (aussi : bouton 👤)', adr: '#/moi' },
+  { f: 'reglages', tuile: false, role: 'membre', ico: '🔔', titre: 'Notifications', desc: 'Aussi : la cloche en haut', adr: '#/notifications' },
+  { f: 'aide', tuile: false, ico: '🎵', titre: 'Sons, clavier, ma voix', desc: 'Les outils d\'Iqraʾ', adr: '#/sons', pied: 'Apprendre' },
+  { f: 'aide', tuile: false, ico: '🗨️', titre: 'Forum', desc: '(= Discussions)', adr: '#/forum', pied: 'Parler' },
+  { f: 'aide', tuile: false, ico: '✉️', titre: 'Contact', desc: 'Écrire à l\'équipe', adr: '#/contact', pied: 'Parler' },
+  { f: 'aide', tuile: false, ico: 'ℹ️', titre: 'À propos', desc: '', adr: '#/apropos', pied: 'Comprendre' },
+  { f: 'aide', tuile: false, ico: '❔', titre: 'Aide', desc: '', adr: '#/aide', pied: 'Comprendre' },
+  { f: 'aide', tuile: false, ico: '📖', titre: 'FAQ', desc: '', adr: '#/aide/faq', pied: 'Comprendre' },
+  { f: 'aide', tuile: false, ico: '🧭', titre: 'Méthode de tafsir', desc: '', adr: '#/tafsir/methode', pied: 'Comprendre' },
+];
+const RANG = { visiteur: 0, membre: 1, modo: 2, admin: 3 };
+const permis = (s, role) => RANG[s.role || 'visiteur'] <= RANG[role];
+const connecte = (role) => RANG[role] >= 1;
+
+function tuileHtml(s, role) {
+  const nb = connecte(role) && (s.nb || s.nbMoi) ? `<span class="m-nb">${[s.nb, s.nbMoi].filter(Boolean).join(' · ')}</span>` : (s.nb && !s.role ? `<span class="m-nb">${s.nb}</span>` : '');
+  if (s.fini && connecte(role)) return `<a class="m-tuile m-replie" href="#"><span class="m-ico">${s.ico}</span><span><b>${s.titre}</b> <small>· parcours terminé ✓ · <u>rouvrir</u></small></span></a>`;
+  if (s.fini) return `<a class="m-tuile" href="#" data-aller="apprendre"><span class="m-ico">${s.ico}</span><b>${s.titre}</b><small>${s.desc}</small></a>`;
+  return `<a class="m-tuile" href="#"><span class="m-ico">${s.ico}</span><b>${s.titre}</b>${nb}<small>${s.desc}</small></a>`;
+}
+function tuiles(role) {
+  let html = '';
+  for (const [f, nom] of Object.entries(FAMILLES)) {
+    const liste = SERVICES.filter((s) => s.f === f && s.tuile !== false && permis(s, role) && !(s.vide && s.nb === '0'));
+    if (!liste.length) continue;
+    html += `<div class="m-famille"><h2>${nom}</h2><div class="m-tuiles">${liste.map((s) => tuileHtml(s, role)).join('')}</div></div>`;
+  }
+  if (!connecte(role)) html += `<div class="m-famille"><h2>✍️ Écrire moi aussi</h2><div class="m-tuiles"><a class="m-tuile m-large" href="#"><span class="m-ico">🔑</span><span><b>Créer mon compte, c'est gratuit</b><br><small>Pour garder tes notes, ton lexique, tes interprétations, et les partager si tu veux.</small></span></a></div></div>`;
+  return html;
+}
+function menu(role) {
+  let html = '';
+  for (const [f, nom] of Object.entries(FAMILLES)) {
+    const liste = SERVICES.filter((s) => s.f === f && permis(s, role));
+    if (!liste.length) continue;
+    html += `<h4>${nom}</h4>${liste.map((s) => `<a href="#"><span>${s.ico}</span>${s.titre}${s.nb && connecte(role) && s.nb !== '0' ? `<span class="m-n">${s.nb}</span>` : ''}</a>`).join('')}`;
+  }
+  if (!connecte(role)) html = `<a href="#" style="font-weight:700;color:var(--accent)">🔑 Se connecter / créer un compte</a>` + html;
+  return html + '<div class="m-src">Produit par la même liste que les tuiles.</div>';
+}
+function pied(role) {
+  const cols = {};
+  for (const s of SERVICES.filter((x) => x.pied)) (cols[s.pied] ||= []).push(s);
+  (cols.Apprendre ||= []).unshift({ ico: '🎓', titre: 'Apprendre à lire' });
+  return `<footer class="m-pied">${Object.entries(cols).map(([c, l]) => `<div><h3>${c}</h3>${l.map((s) => `<a href="#">${s.ico} ${s.titre}</a>`).join('')}</div>`).join('')}</footer>`;
+}
+function inventaire() {
+  const qui = (s) => ({ visiteur: 'Tous', membre: 'Membres', modo: 'Modérateurs, admin', admin: 'Admin' })[s.role || 'visiteur'];
+  const ou = (s) => [s.tuile !== false ? 'Tuile' : '', 'Menu ☰', s.pied ? `Pied « ${s.pied} »` : ''].filter(Boolean).join(' · ');
+  return `<tr><th>Service</th><th>Adresse</th><th>Où</th><th>Pour qui</th></tr>` + SERVICES.map((s) => `<tr><td>${s.ico} ${s.titre}${s.vide ? ' <small>(tuile cachée si vide)</small>' : ''}</td><td><code>${s.adr}</code></td><td class="m-ou">${ou(s)}</td><td>${qui(s)}</td></tr>`).join('')
+    + `<tr><td>🔎 Recherche principale (Mot entier, Mots qui se suivent, Coran / Interprétations / Traductions)</td><td><code>#/</code>, <code>#/q/…</code></td><td class="m-ou">Accueil, en haut ; résultats</td><td>Tous</td></tr>`
+    + `<tr><td>📲 Installer l'application</td><td>—</td><td class="m-ou">Bandeau sous la recherche, une fois</td><td>Tous</td></tr>`;
+}
+
+document.querySelectorAll('[data-tuiles]').forEach((z) => { z.innerHTML = tuiles(z.dataset.tuiles); });
+document.querySelectorAll('[data-pied]').forEach((z) => { z.innerHTML = pied(z.dataset.pied); });
+document.querySelector('[data-inventaire]').innerHTML = inventaire();
+const zoneMenu = document.querySelector('[data-menu]');
+zoneMenu.innerHTML = menu('membre');
+document.getElementById('roles').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-role]'); if (!b) return;
+  document.querySelectorAll('#roles [data-role]').forEach((x) => x.classList.toggle('m-actif', x === b));
+  zoneMenu.innerHTML = menu(b.dataset.role);
+});
+
+// ---------- Vues, téléphone ----------
+const montrer = (v) => {
+  document.querySelectorAll('#vues [data-vue]').forEach((x) => x.classList.toggle('m-actif', x.dataset.vue === v));
+  document.querySelectorAll('.m-vue').forEach((x) => { x.hidden = x.dataset.vue !== v; });
+  fermerTout();
+};
+document.getElementById('vues').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-tel')) { document.getElementById('cadre').classList.toggle('m-tel'); b.classList.toggle('m-actif'); return; }
+  montrer(b.dataset.vue);
+});
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-aller]'); if (a) { e.preventDefault(); montrer(a.dataset.aller); } });
+
+// ---------- Groupes à choix unique (bascules, chips) ----------
+document.querySelectorAll('[data-groupe]').forEach((g) => g.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  g.querySelectorAll('button').forEach((x) => x.classList.toggle('m-actif', x === b));
+}));
+document.querySelectorAll('[data-rangee]').forEach((r) => r.addEventListener('click', (e) => {
+  const c = e.target.closest('.m-chipi'); if (!c || c.classList.contains('m-ajout') || !c.dataset.texte) return;
+  const deja = c.classList.contains('m-choisie');
+  r.querySelectorAll('.m-chipi').forEach((x) => x.classList.remove('m-choisie'));
+  let l = r.querySelector('.m-lecture');
+  if (deja && r.classList.contains('m-gris')) { l?.remove(); return; }
+  c.classList.add('m-choisie');
+  if (!l) { l = document.createElement('div'); l.className = 'm-lecture' + (r.classList.contains('m-gris') ? ' m-trad' : ''); r.append(l); }
+  l.innerHTML = `<b>${c.textContent} :</b> ${c.dataset.texte}`;
+}));
+document.querySelectorAll('[data-montre]').forEach((b) => b.addEventListener('click', () => {
+  const p = document.querySelector(`[data-panneau="${b.dataset.montre}"]`); p.hidden = !p.hidden; b.classList.toggle('m-actif', !p.hidden);
+}));
+
+// ---------- Menu ☰ en tiroir, dans chaque vue ----------
+function fermerTout() { document.querySelectorAll('.m-tiroir:not([data-menu]), .m-bulle').forEach((x) => x.remove()); document.querySelectorAll('[data-tiroir].m-ouvert').forEach((x) => x.classList.remove('m-ouvert')); }
+document.querySelectorAll('[data-tiroir]').forEach((b) => b.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const ouvert = b.classList.contains('m-ouvert'); fermerTout(); if (ouvert) return;
+  b.classList.add('m-ouvert');
+  const t = document.createElement('nav'); t.className = 'm-tiroir'; t.innerHTML = menu(b.dataset.tiroir);
+  b.closest('.m-vue').append(t);
+}));
+
+// ---------- Ampoules : au toucher, une bulle (avec ×) ; un autre toucher la ferme ----------
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('.m-ampoule');
+  if (!a) { if (!e.target.closest('.m-bulle, .m-tiroir')) fermerTout(); return; }
+  e.stopPropagation();
+  const deja = a.dataset.ouverte === '1'; fermerTout(); document.querySelectorAll('.m-ampoule').forEach((x) => { x.dataset.ouverte = ''; });
+  if (deja) return;
+  a.dataset.ouverte = '1';
+  const cadre = document.getElementById('cadre').getBoundingClientRect(), r = a.getBoundingClientRect();
+  const bulle = document.createElement('div'); bulle.className = 'm-bulle'; bulle.innerHTML = `<button class="m-x" aria-label="Fermer">×</button>${a.dataset.aide}`;
+  document.getElementById('cadre').append(bulle);
+  const gauche = Math.max(8, Math.min(r.left - cadre.left - 140, cadre.width - bulle.offsetWidth - 8));
+  bulle.style.left = `${gauche}px`; bulle.style.top = `${r.bottom - cadre.top + 6}px`;
+  bulle.querySelector('.m-x').onclick = () => { bulle.remove(); a.dataset.ouverte = ''; };
+});
+
+// Adresse …#visiteur, #menu, #resultats… : ouvre cette vue (captures) ; #large : vue ordinateur.
+const [v, large] = location.hash.slice(1).split('-');
+if (v && document.querySelector(`.m-vue[data-vue="${v}"]`)) montrer(v);
+if (large === 'large' || v === 'large') { document.getElementById('cadre').classList.remove('m-tel'); document.querySelector('[data-tel]').classList.remove('m-actif'); }
+</script>
+</body>
+</html>
