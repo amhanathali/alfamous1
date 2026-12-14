@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Phase 4 : import des commentaires de l'ancienne application (versets et lexique) dans Firestore.
+// Historique : import fait lors de la bascule (25 nov. 2026) ; gardé pour mémoire, à ne plus lancer en production.
 //
 // Source : exports CSV du classeur Lexique-Coran, posés dans un dossier (par défaut import/, jamais dans Git) :
 //   « Lexique-Coran - Versets1.csv » et « Lexique-Coran - Lexique1.csv ».

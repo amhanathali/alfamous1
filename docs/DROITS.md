@@ -73,7 +73,7 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 - Commentaires Alfamous, lexique et forum sont reliés (un fil peut porter sur un verset, une racine ou une
   expression du lexique, ou rester libre) mais ne sont pas fusionnés.
 
-## Import des membres de l'ancienne application
+## Import des membres de l'ancienne application (historique, bascule du 25 nov. 2026)
 Ancien niveau 0 ou 1 → 1 ; 2 → 2 ; 3 → 3 (l'ancien 0 désignait un membre inscrit, le nouveau 0 un visiteur).
 
 ## Changer un niveau

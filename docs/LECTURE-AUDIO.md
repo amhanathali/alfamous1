@@ -1,5 +1,7 @@
 # Écouter et suivre la lecture — cadrage (25 nov. 2026)
 
+> Historique : l'ancienne application et `alfamous-amha` sont hors service ; Alfamous1 lit EveryAyah (PR n° 82).
+
 Chantier : reprendre de l'ancienne application la fonction « écouter et suivre la lecture », avec une interface
 adaptée à Alfamous1. Branche `lecture/ecouter-suivre`. Maquette : `docs/maquettes/lecteur.html`.
 Le 25 nov., l'auteur a demandé de coder l'essentiel (§ 4) avec EveryAyah sur `alfamous-essai` : c'est fait sur cette
