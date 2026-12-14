@@ -443,7 +443,7 @@ async function vueMotsTextes(termes, mode) {
   } else {
     const mes = mesTraductions();
     if (!mes.length) {
-      contenu.innerHTML = `<p class="message">Aucune traduction choisie. <a href="${MES_TRADUCTIONS}">Choisir mes traductions</a> (3 au plus).</p>`;
+      contenu.innerHTML = `<p class="message">Aucune traduction choisie. <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir mes traductions</a> (3 au plus).</p>`;
       return;
     }
     const cartes = await Promise.all(mes.map(async (t) => ({ id: t.id, carte: await D.traduction(t.id).catch(() => null) })));

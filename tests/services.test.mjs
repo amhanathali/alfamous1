@@ -127,3 +127,15 @@ test('anciennes adresses #/forum et #/fil/<id> renvoyées', async () => {
   assert.equal(adresseDiscussions('#/discussions'), null);
   assert.equal(adresseDiscussions('#/forums'), null);
 });
+
+// Menu ☰ en sections dépliables (14 déc. 2026) : seule la famille de la page ouverte est dépliée.
+test('menu ☰ : une section dépliable par famille, celle de la page ouverte dépliée', () => {
+  const m = menuHtml({ niveau: 1, connecte: true, hash: '#/notes' });
+  const ouvertes = [...m.matchAll(/<details class="tiroir-famille" data-famille="(\w+)" open>/g)].map((x) => x[1]);
+  assert.deepEqual(ouvertes, ['atelier']);
+  assert.equal((m.match(/<details class="tiroir-famille"/g) || []).length, 6, 'membre : six familles (sans Modération)');
+  assert.deepEqual([...menuHtml({ niveau: 1, connecte: true, hash: '#/' }).matchAll(/ open>/g)], [], 'accueil : tout replié');
+  assert.match(menuHtml({ niveau: 1, connecte: true, hash: '#/', ouvertes: ['aide'] }), /data-famille="aide" open>/, 'section ouverte par la personne gardée');
+  // Section repliée : le total de ses pastilles sur son titre.
+  assert.match(menuHtml({ niveau: 1, connecte: true, hash: '#/', nbContact: 2 }), /data-famille="aide"><summary>.*?<span class="onglet-nb tiroir-nb-famille">2<\/span><\/summary>/);
+});

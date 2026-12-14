@@ -112,17 +112,27 @@ function tuileHtml(s, { comptes, apprendreFini, apprendreOuvert }) {
 
 // ---------- Menu ☰ ----------
 // Même liste que les tuiles ; en plus, les réglages et l'aide. Visiteur : « Se connecter » en tête.
-export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {} } = {}) {
+// Une section dépliable par famille (14 déc. 2026, demande de l'auteur : le menu était trop long) : celle de la page
+// ouverte est dépliée, ainsi que celles que la personne a ouvertes pendant la visite (ouvertes) ; une section repliée
+// montre le total de ses pastilles (messages non lus, ajouts à valider).
+export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {}, ouvertes = [] } = {}) {
   let html = connecte ? '' : '<button type="button" class="tiroir-connexion" data-compte="connexion">🔑 Se connecter / créer un compte</button>';
   for (const [f, nom] of Object.entries(FAMILLES)) {
     const liste = SERVICES.filter((s) => s.f === f && permis(s, niveau));
     if (!liste.length) continue;
-    html += `<h4>${nom}</h4>${liste.map((s) => {
+    let total = 0;
+    let ici = false;
+    const liens = liste.map((s) => {
       const actif = estActif(s, hash);
+      if (actif) ici = true;
       const nb = s.contact && nbContact ? nbContact : s.compte === 'valider' && comptes.valider ? comptes.valider : 0;
+      total += nb;
       return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico${s.ico === '🎓' ? ' emoji-sombre' : ''}" aria-hidden="true">${s.ico}</span>`
         + `<span class="tiroir-txt">${s.titre}</span>${nb ? `<span class="onglet-nb">${nombre(nb)}</span>` : ''}</a>`;
-    }).join('')}`;
+    }).join('');
+    const ouverte = ici || ouvertes.includes(f);
+    html += `<details class="tiroir-famille" data-famille="${f}"${ouverte ? ' open' : ''}><summary><span class="tiroir-txt">${nom}</span>`
+      + `${total ? `<span class="onglet-nb tiroir-nb-famille">${nombre(total)}</span>` : ''}</summary>${liens}</details>`;
   }
   return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
 }

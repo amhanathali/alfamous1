@@ -137,12 +137,14 @@ function equiperReglages() {
 
 // ---------- Menu ☰ ----------
 let nbContact = 0;
+// Sections du menu ☰ dépliées par la personne : gardées pendant la visite (le menu est redessiné à chaque page).
+const famillesOuvertes = new Set();
 export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
   if (!zone) return;
   zone.innerHTML = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
-    comptes: comptesDe.cle === cleCompte() ? comptes : {} });
+    comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouvertes: [...famillesOuvertes] });
   const ariane = $('#ariane');
   if (ariane) { const html = arianeHtml(location.hash, session.niveau); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');
@@ -157,7 +159,14 @@ function ouvrirMenu(ouvrir) {
   t.hidden = !ouvrir;
   b.setAttribute('aria-expanded', String(ouvrir));
   b.classList.toggle('actif', ouvrir);
-  if (ouvrir) { majMenu(); (t.querySelector('a.actif') || t.querySelector('a, button'))?.focus({ preventScroll: true }); }
+  if (ouvrir) {
+    majMenu();
+    // Juste sous le bouton ☰, quelle que soit la hauteur de l'en-tête (sur l'accueil, salutation et recherche le font
+    // très haut : le tiroir s'ouvrait sous tout ce bloc, loin du bouton, parfois hors de l'écran ; 14 déc. 2026).
+    const repere = t.offsetParent?.getBoundingClientRect().top ?? 0;
+    t.style.top = `${Math.round(b.getBoundingClientRect().bottom - repere + 6)}px`;
+    (t.querySelector('a.actif') || t.querySelector('summary, a, button'))?.focus({ preventScroll: true });
+  }
 }
 
 export function initAccueil() {
@@ -165,6 +174,12 @@ export function initAccueil() {
   const pied = $('#pied-services');
   if (pied) pied.innerHTML = piedHtml();
   $('#bouton-menu')?.addEventListener('click', (e) => { e.stopPropagation(); ouvrirMenu($('#menu').hidden); });
+  // Section du menu dépliée ou repliée : retenue (l'événement « toggle » ne remonte pas : écoute en capture).
+  $('#menu')?.addEventListener('toggle', (e) => {
+    const d = e.target.closest?.('details[data-famille]');
+    if (!d) return;
+    if (d.open) famillesOuvertes.add(d.dataset.famille); else famillesOuvertes.delete(d.dataset.famille);
+  }, true);
   // Fil d'Ariane : la famille ouvre le menu ☰ (toutes les pages de la famille y sont).
   $('#ariane')?.addEventListener('click', (e) => { if (e.target.closest('[data-menu-ouvrir]')) { e.stopPropagation(); ouvrirMenu(true); } });
   document.addEventListener('click', (e) => {
