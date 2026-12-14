@@ -15,8 +15,10 @@ const CAPTURES = join(RACINE, '.e2e-captures');
 const DELAI = 180_000; // un scénario bloqué au-delà : échec, on passe au suivant
 
 const filtres = process.argv.slice(2);
+// Scénarios d'audit (audit-*, docs/AUDIT.md) : environ 5 min, lancés seulement s'ils sont nommés
+// (npm run test:e2e -- audit-), pour ne pas allonger la suite complète de chaque chantier.
 const scenarios = readdirSync(DOSSIER).filter((f) => f.endsWith('.e2e.mjs')).map((f) => f.replace(/\.e2e\.mjs$/, ''))
-  .filter((nom) => !filtres.length || filtres.some((x) => nom.includes(x))).sort();
+  .filter((nom) => (filtres.length ? filtres.some((x) => nom.includes(x)) : !nom.startsWith('audit-'))).sort();
 if (!scenarios.length) { console.error(`Aucun scénario ne correspond à : ${filtres.join(' ')}`); process.exit(1); }
 
 console.log('Données d\'essai dans les émulateurs…');

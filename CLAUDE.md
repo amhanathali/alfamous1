@@ -27,10 +27,14 @@ seulement, jamais modifiée depuis ce dépôt.
 1. **Début** : lire seulement la « Boîte de dépôt » Notion (entrées actives) et, en cas de doute d'aiguillage,
    « Qui fait quoi ». Jamais les archives, sauf besoin. Reformuler la demande et donner une estimation de durée.
 2. **Pendant** : tests ciblés (le fichier de test concerné). **Voie rapide** pour une petite correction (une règle, un
-   libellé, un style) : tests ciblés seulement, suite complète une fois avant la mise sur l'essai.
-3. **Avant l'essai** : `npm test`, `npm run test:regles`, `npm run test:e2e` si l'interface change ; pousser, ouvrir la
-   PR, `deployerAlfamous1.bat </dev/null` (branche modifiée le plus récemment), dire à l'auteur quoi essayer.
-4. **Essai bon** : fusionner la PR, puis `printf 'PROD\n' | ./deployerAlfamous1.bat prod` (toujours `main`).
+   libellé, un style) : tests ciblés seulement jusqu'à l'essai.
+3. **Avant l'essai** : `npm test`, `npm run test:regles` ; si l'interface change, seulement les scénarios e2e des
+   onglets touchés (`npm run test:e2e -- <noms>`, nouveau scénario compris). Pousser, ouvrir la PR,
+   `deployerAlfamous1.bat </dev/null` (branche modifiée le plus récemment), dire à l'auteur quoi essayer.
+   **Aussitôt après**, lancer en fond la suite complète `npm run test:e2e` (environ 18 min) pendant que l'auteur essaie
+   (accord de l'auteur, 13 déc. 2026).
+4. **Essai bon** : suite complète réussie (sinon corriger, remettre sur l'essai, ne pas fusionner) ; fusionner la PR,
+   puis `printf 'PROD\n' | ./deployerAlfamous1.bat prod` (toujours `main`).
    Migration de données éventuelle juste après chaque mise en ligne (essai puis prod).
 5. **Fin** : entrée de la boîte passée à « Fait » et déplacée dans « Archives — Boîte de dépôt » ; une ligne courte
    (2 lignes au plus) au journal du hub Notion « Alfamous.ca — application (hub) ». Le détail reste dans la PR et le
