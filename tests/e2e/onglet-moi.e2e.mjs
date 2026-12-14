@@ -13,7 +13,6 @@ export default async function (n) {
   await aller('#/');
   await attendre("document.querySelector('#compte [data-compte=\"connexion\"]')", 15000);
   verifier('visiteur : « Se connecter » en haut, pas de 👤', !(await evaluer(`return !!document.querySelector('${bouton}');`)));
-  const ongletsVisiteur = await evaluer("return document.querySelectorAll('#menu > a').length;");
 
   // Membre : 👤 à la place de « Se connecter » ; en-tête sur une ligne ; menu inchangé.
   await connecter('membre@essai.local');
@@ -21,8 +20,7 @@ export default async function (n) {
   verifier('membre : 👤 à la place de « Se connecter »', !(await evaluer("return !!document.querySelector('#compte [data-compte=\"connexion\"]');")));
   verifier('membre : en-tête sans nom, statut ni « Se déconnecter »', await evaluer("const c = document.querySelector('#compte').cloneNode(true); c.querySelectorAll('.onglet-nb').forEach((e) => e.remove()); return c.textContent.trim() === '' && !document.querySelector('.entete [data-compte=\"deconnexion\"]');"));
   verifier('membre : pas de « ! » (nom choisi, courriel vérifié)', !(await evaluer(`return !!document.querySelector('${bouton} .onglet-nb');`)));
-  const nb = await evaluer("return document.querySelectorAll('#menu > a').length;");
-  verifier('menu inchangé (pas d\'onglet 👤)', nb === ongletsVisiteur && !(await evaluer("return !!document.querySelector('#menu a[data-groupe=\"moi\"]');")), `${ongletsVisiteur} → ${nb}`);
+  verifier('menu ☰ : Mon compte dans « Mes réglages »', await evaluer("return !!document.querySelector('#menu a[href=\"#/moi\"]');"));
   const h = await hautEntete();
   verifier('en-tête sur une ligne (420 px)', h <= 60, `${h} px`);
   verifier('Communauté : plus de Membres', !(await evaluer("return !!document.querySelector('#sous-menu a[href=\"#/membres\"]');")));
@@ -35,7 +33,7 @@ export default async function (n) {
   verifier('Mon compte : Nom/courriel/mot de passe, Qui suis-je, Se déconnecter (pas Membres)', await evaluer(`const c = document.querySelector('.moi-carte');
     return !!c.querySelector('[data-compte="moncompte"]') && !!c.querySelector('a[href^="#/profil/"]') && !!c.querySelector('[data-compte="deconnexion"]') && !c.querySelector('a[href="#/membres"]');`));
   verifier('Se déconnecter : sur la ligne du nom', await evaluer("const a = document.querySelector('.moi-nom b').getBoundingClientRect(), b = document.querySelector('.moi-nom [data-compte=\"deconnexion\"]').getBoundingClientRect(); return b.left > a.left && b.top < a.bottom && b.bottom > a.top;"));
-  verifier('👤 actif en haut, aucun onglet du menu actif', await evaluer(`return document.querySelector('${bouton}').classList.contains('actif') && !document.querySelector('#menu a.actif');`));
+  verifier('👤 actif en haut ; dans ☰, Mon compte marqué', await evaluer(`return document.querySelector('${bouton}').classList.contains('actif') && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/moi';`));
   await capture('moi1-membre');
   await clic('.moi-carte [data-compte="moncompte"]');
   await attendre("document.querySelector('#fenetre[open] h2')?.textContent === 'Mon compte'", 8000);

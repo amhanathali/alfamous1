@@ -69,6 +69,8 @@ const CLE_VISITEUR = 'sonsApprendre';
 const cleAvancement = () => (session.utilisateur ? `${CLE_VISITEUR}:${session.utilisateur.uid}` : CLE_VISITEUR);
 // Compte : sa copie et celle du visiteur de ce navigateur (qui la rejoindra à la synchronisation).
 const avancement = () => fusionnerAvancements(pref.lire(cleAvancement(), {}), session.utilisateur ? pref.lire(CLE_VISITEUR, {}) : {});
+// Parcours terminé (toutes les étoiles gagnées) : la tuile de l'accueil se replie seule (lot J, décision 5).
+export const parcoursTermine = () => { const a = avancement(); return ETAPES.reduce((t, e) => t + etoiles(e.n, a), 0) >= MAX_ETOILES; };
 let attenteAvancement = null;
 function enregistrerAvancement(a) {
   pref.ecrire(cleAvancement(), a);

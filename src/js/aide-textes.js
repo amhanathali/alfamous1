@@ -169,8 +169,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>
       <p class="exemples-aide">Exemples de saisie : ${ex('2:255')} ${ex('2:255-257')} ${ex('p 50')} ${ex('رحم', true)} ${ex('رحم غفر', true)} ${ex('رحمن رحيم', true)} ${ex('r:كتب')} ${ex('sabr')}</p>`],
       ['Réglages sous le champ', `<ul>
-        <li><b>ME</b> (mot entier) : le mot doit être exactement le terme, et pas seulement le contenir.</li>
-        <li><b>MC</b> (mots contigus) : les termes doivent se suivre (dans n'importe quel ordre).</li>
+        <li><b>Mot entier</b> : le mot doit être exactement le terme, et pas seulement le contenir.</li>
+        <li><b>Mots qui se suivent</b> : les termes doivent se suivre (dans n'importe quel ordre).</li>
         <li><b>Interprétation</b> (menu déroulant, « No Comment » par défaut) : une interprétation à montrer sous chaque
           verset (bouton <b>Interprétations</b>) et à chercher avec le latin. Deux catégories : <b>Tanzil</b> (tes traductions de
           tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Mes données</a>) et <b>Alfamous</b>

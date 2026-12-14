@@ -20,6 +20,7 @@ import { creerPanneau, normaliserContexte, contexteDeNote, fenetreDossier } from
 import { FAMILLES } from './articles-outils.js';
 import { installerEditeurNote, htmlNote, piecesHtml, effacerFichiersNote } from './notes-riches.js';
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, confirmerPublication, boutonsDecision, lierDecisions } from './validation.js';
+import { majMenu } from './accueil.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const NOTE_MAX = 20000;
@@ -159,18 +160,9 @@ export function menuNotes() {
     const p = pagesDe(g).find((x) => x.re.test(h));
     if (p) { groupeOuvert = cle; pageOuverte = p; derniere[cle] = p.href; } else if (g.re?.test(h)) groupeOuvert = cle;
   }
-  const contenuOnglet = (icone, texte, nb = '') => `<span class="onglet-ic">${icone}</span><span class="onglet-txt">${texte}</span>${nb}`;
-  const onglet = (cle) => {
-    const g = GROUPES[cle];
-    const nb = cle === 'aide' ? nbHtml() : '';
-    const titre = cle === 'aide' && nbContact ? `${g.aide} — ${nbContact} message${nbContact > 1 ? 's' : ''} non lu${nbContact > 1 ? 's' : ''}` : g.aide;
-    const classes = ['onglet', groupeOuvert === cle ? 'actif' : ''].filter(Boolean).join(' ');
-    // Dernière page du groupe si elle y est encore (autre compte, niveau changé), sinon la première.
-    const hrefs = pagesVisibles(g).map((p) => p.href);
-    const lien = !g.fixe && hrefs.includes(derniere[cle]) ? derniere[cle] : hrefs[0];
-    return `<a href="${lien}" data-groupe="${cle}" class="${classes}" title="${titre}"${groupeOuvert === cle ? ' aria-current="true"' : ''}>${contenuOnglet(g.icone, g.titre, nb)}</a>`;
-  };
-  zone.innerHTML = groupesVisibles().filter(([, g]) => !g?.horsMenu).map(([cle]) => onglet(cle)).join('');
+  // Menu ☰ (lot J, 14 déc. 2026) : le tiroir remplace la rangée d'onglets ; il vient de la liste unique des services
+  // (services.js, accueil.js). Les groupes ci-dessus ne donnent plus que le second bandeau et l'état du bouton 👤.
+  majMenu(nbContact);
   // Bouton 👤 de l'en-tête (compte.js) : actif sur Mon compte, Qui suis-je et Membres.
   // (Notifications : c'est la cloche qui s'allume, notifications.js.)
   document.querySelector('#compte .compte-moi')?.classList.toggle('actif', groupeOuvert === 'moi' && h !== '#/notifications');
@@ -185,46 +177,10 @@ export function menuNotes() {
       zoneB.setAttribute('aria-label', pages ? aide : '');
       zoneB.innerHTML = (pages || []).map((p) => `<a href="${p.href}"${marque(p.href === ouverte?.href)}${p.aide ? ` title="${p.aide}" aria-label="${p.aide}"` : ''}${p.href === '#/contact' ? titreNb() : ''}>${p.nom}${p.href === '#/contact' ? nbHtml() : ''}</a>`).join('');
     };
-    bandeau(sous, g ? pagesVisibles(g) : null, pageOuverte, g?.aide);
+    const accueil = /^#?\/?$/.test(h);
+    bandeau(sous, g && !accueil ? pagesVisibles(g) : null, pageOuverte, g?.aide);
     bandeau(document.querySelector('#sous-menu-2'), pageOuverte?.sous, pageOuverte?.sous?.find((p) => p.re.test(h)), 'Iqraʾ');
   }
-  majDefilementMenu(true);
-}
-
-// Menu plus large que l'écran : flèches ‹ › et fondu là où des onglets sont cachés ; l'onglet ouvert est ramené en vue ;
-// la molette fait défiler de côté (ordinateur).
-let menuPret = false;
-function majDefilementMenu(ramener = false) {
-  const menu = document.querySelector('#menu');
-  const cadre = menu?.closest('.menu-cadre');
-  if (!cadre) return;
-  if (!menuPret) {
-    menuPret = true;
-    menu.addEventListener('scroll', () => majDefilementMenu(), { passive: true });
-    window.addEventListener('resize', () => majDefilementMenu(true));
-    menu.addEventListener('wheel', (e) => {
-      if (menu.scrollWidth <= menu.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      menu.scrollLeft += e.deltaY;
-    }, { passive: false });
-    cadre.querySelectorAll('[data-menu-defiler]').forEach((b) => b.addEventListener('click', () => {
-      menu.scrollLeft += Number(b.dataset.menuDefiler) * menu.clientWidth * 0.7;
-    }));
-  }
-  if (ramener) {
-    const a = menu.querySelector('a.actif');
-    if (a) {
-      const g = a.offsetLeft - menu.offsetLeft;
-      if (g < menu.scrollLeft + 30) menu.scrollLeft = Math.max(0, g - 30);
-      else if (g + a.offsetWidth > menu.scrollLeft + menu.clientWidth - 30) menu.scrollLeft = g + a.offsetWidth - menu.clientWidth + 30;
-    }
-  }
-  const gauche = menu.scrollLeft > 2;
-  const droite = menu.scrollLeft + menu.clientWidth < menu.scrollWidth - 2;
-  cadre.classList.toggle('suite-gauche', gauche);
-  cadre.classList.toggle('suite-droite', droite);
-  cadre.querySelector('.gauche').hidden = !gauche;
-  cadre.querySelector('.droite').hidden = !droite;
 }
 
 // ---------- Routage ----------

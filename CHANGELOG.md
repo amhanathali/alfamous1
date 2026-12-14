@@ -1,6 +1,33 @@
 # Journal des changements
 
 ## [Non publié]
+### Ergonomie — Lot J, étape 1 : accueil qui guide, menu ☰, pied de page (branche `ergonomie/lot-j-accueil`, 14 déc. 2026)
+Maquette v3 validée par l'auteur le 14 déc. (`docs/maquettes/accueil-guide.html`, v1 et v2 gardées).
+- **Une seule liste des services** (`src/js/services.js`) produit les tuiles de l'accueil, le menu ☰ et le pied de
+  page, avec les droits actuels (visiteur, membre, modérateur, admin). Une page ajoutée à la liste apparaît partout.
+- **Menu ☰** en tiroir à la place de la rangée d'onglets Recherche · Tafsir · Biblio · Aide : familles « Lire et
+  explorer le Coran », « Lire ce que d'autres ont écrit », « Mon atelier », « Apprendre », « Modération », « Mes
+  réglages », « Aide et contact » ; « Se connecter » en tête pour un visiteur ; l'entrée ouverte est marquée ; pastille
+  des messages non lus de Contact (et, pour un modérateur, des ajouts à valider). Le thème clair / sombre y est aussi ;
+  sur téléphone, le bouton ◐ de l'en-tête laisse la place à ☰. Le second bandeau des pages d'une famille reste (étape 3).
+- **Accueil (#/)** : « Bienvenue » ou « Bonjour <nom> » (avec « Reprendre » : ses dernières recherches), la recherche
+  principale au centre, « Mot entier » et « Mots qui se suivent » en clair (chacun avec 💡 ; plus de « ME » / « MC »),
+  exemples, « Apprendre à lire », puis « Que veux-tu faire ? » en tuiles par famille ; « Créer mon compte » pour un
+  visiteur. Réglages (traductions, récitation, mes données) dans ☰ et 👤 seulement.
+- **Nombres toujours calculés** (correction C3) : définitions du lexique et interprétations de versets (« dont N à
+  moi »), mes notes, mes livres, mes propositions Biblio par type, ajouts à valider ; requêtes de comptage Firestore,
+  rien d'affiché tant que le nombre n'est pas connu. « Mes audios / vidéos / sites » : tuile cachée tant qu'elle est vide.
+- « Apprendre à lire » terminé (toutes les étoiles) : la tuile se replie seule, avec « rouvrir » (décision 5).
+- « Forum » s'appelle **Discussions** dans la tuile, le menu et le pied (une seule entrée, C2) ; le renommage complet
+  (pages, adresse #/forum) est l'étape 4.
+- **Les mots en chiffres** (#/stats, tuile) : l'ancien contenu de l'accueil (les plus consultés, statistiques des racines).
+- Tuile **À valider** (modérateurs) : `#/contact?onglet=valider` ouvre Contact sur cet onglet.
+- **Pied de page** en colonnes Comprendre · Apprendre · Parler ; « Partager cette page » dans la colonne Parler.
+- Accueil : la salutation et les exemples s'affichent autour de la recherche de l'en-tête (qui ne reste pas collé en haut sur l'accueil) ; le formulaire n'est jamais déplacé dans la page (une page qui réécrivait le contenu l'emportait : erreur trouvée par le scénario `mesure-vitesse`).
+- Tests : `tests/services.test.mjs` (droits, réglages hors tuiles, une seule Discussions, aucun nombre écrit en dur) ;
+  scénario e2e `menu` réécrit (visiteur, membre, modérateur ; 390, 375 et 1000 px) ; scénarios `apropos`,
+  `apprendre-onglet`, `champs-sens`, `sons`, `onglet-moi`, `plus-consultes` adaptés au menu ☰.
+
 ### Sécurité — Lot F de l'audit : fichiers dans Storage (branche `corrections/lot-f-storage`, 14 déc. 2026)
 - Pièces jointes des notes et fichiers de la Biblio : **liste blanche** de types (PDF, Word, Excel, PowerPoint,
   LibreOffice, texte, images, audio, vidéo, zip, epub ; type inconnu du navigateur accepté comme fichier à télécharger),

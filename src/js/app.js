@@ -59,6 +59,7 @@ import { ampouleTitre } from './aides-outils.js';
 import { initPartage, boutonPartagerApp } from './partage.js';
 import { rubriquesAide, methodeHtml, carteMenuHtml } from './aide-textes.js';
 import { initSite } from './site.js';
+import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const contenu = $('#contenu');
@@ -244,10 +245,10 @@ fiche.addEventListener('click', (e) => { if (e.target.closest('a')) fiche.hidden
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fiche.hidden = true; });
 
 // ---------- Vues simples ----------
-// Recherche principale (#/) : le champ de l'en-tête, des exemples, « Les plus consultés » et les statistiques des racines
-// (11 déc. 2026 ; l'ancienne page #/stats est la même).
-async function vueAccueil() {
-  contenu.innerHTML = `<p class="aide">Exemples de recherche :</p>
+// « Les mots en chiffres » (#/stats) : « Les plus consultés » et les statistiques des racines. C'était l'accueil jusqu'au
+// lot J (14 déc. 2026) ; l'accueil (#/) guide désormais par tuiles (accueil.js).
+async function vueStats() {
+  contenu.innerHTML = `<div class="titre"><h1>📊 Les mots en chiffres</h1>${ampouleTitre('Les mots en chiffres', '<p>Ce qu\'on lit le plus sur Alfamous, puis les racines du Coran : combien de fois chacune revient, et dans combien de versets. Tout est calculé à partir des données.</p>')}</div>
     <div class="accueil-exemples">${['2:255', '19', 'p 50', 'رحم', 'رحمن رحيم', 'r:كتب', 'sabr'].map((q) => `<a class="btn" href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}
       <a class="btn" href="#/sourates">Les 114 sourates</a></div>
     <section class="panneau palmares" id="palmares" hidden></section>
@@ -869,7 +870,7 @@ function message(html) { contenu.innerHTML = `<p class="message">${html}</p>`; }
 
 // ---------- Routage (#/q/…, #/stats) ----------
 // « lecture » : accueil, recherches (#/q/…) et statistiques ; « autre » : onglets qui ont leur propre filtre.
-function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|membres|moi$|notifications$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
+function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|membres|moi$|notifications$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
 // Garde de navigation (8 déc. 2026, retour de l'auteur, chantier D) : une page lente (ex. un article) qui finit de
 // charger après un changement d'onglet écrivait encore dans #contenu, par-dessus la page demandée, puis son erreur
 // (« Service injoignable ») et son retour en haut. Chaque onglet reçoit désormais sa propre zone (.vue-page) : quand on
@@ -890,6 +891,7 @@ async function router() {
   fiche.hidden = true;
   // Champ principal et réglages visibles seulement dans Lecture (même calcul que dans index.html).
   document.documentElement.dataset.vue = vueDuLien(location.hash);
+  placerRecherche(false); // la recherche retourne dans l'en-tête ; l'accueil la reprend (accueil.js)
   menuNotes();
   // Mes Notes et forum (#/notes, #/note/…, #/forum, #/fil/…)
   if (/^#\/(notes|note\/|forum|fil\/)/.test(location.hash)) {
@@ -934,7 +936,7 @@ async function router() {
     return;
   }
   // Contact (#/contact, #/contact/nouveau, #/contact/message/<id>, #/contact/modifier/<id>)
-  if (/^#\/contact(\/|$)/.test(location.hash)) {
+  if (/^#\/contact(\/|$|\?)/.test(location.hash)) {
     $('#requete').value = ''; majChamp();
     try { await routeContact(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
@@ -996,7 +998,7 @@ async function router() {
   }
   if (location.hash === '#/apropos') { $('#requete').value = ''; majChamp(); document.title = 'À propos — Alfamous'; vueAPropos(); window.scrollTo(0, 0); return; }
   if (location.hash === '#/aide') { $('#requete').value = ''; majChamp(); document.title = 'Aide — Alfamous'; vueAide(); window.scrollTo(0, 0); return; }
-  if (location.hash === '#/stats') { $('#requete').value = ''; majChamp(); document.title = 'Statistiques — Alfamous'; return vueAccueil().catch((e) => { if (actuelle()) erreur(e); }); }
+  if (location.hash === '#/stats') { $('#requete').value = ''; majChamp(); document.title = 'Les mots en chiffres — Alfamous'; return vueStats().catch((e) => { if (actuelle()) erreur(e); }); }
   // « ?v=2:255 » : verset cible (clic sur un mot d'exemple) : la liste des résultats défile jusqu'à lui.
   const m = location.hash.match(/^#\/q\/([^?]*)(?:\?v=(\d{1,3}:\d{1,3}))?$/);
   const q = m ? decodeURIComponent(m[1]).trim() : '';
@@ -1004,7 +1006,7 @@ async function router() {
   $('#requete').value = q;
   majChamp();
   try {
-    if (!q) { document.title = "Alfamous — l'atelier du codex"; return await vueAccueil(); }
+    if (!q) { document.title = "Alfamous — l'atelier du codex"; return vueAccueilGuide(contenu); }
     document.title = `${q} — Alfamous`;
     if (sansHistorique) sansHistorique = false; else noterRecherche(q);
     const r = analyserRequete(q, new Set(Object.keys(await D.racines())));
@@ -1190,6 +1192,7 @@ initSelectionVoix();
 initMembres(contenu);
 initMentions();
 initSite();
+initAccueil();
 initHistorique({ lexique: clesLexique });
 initSelection({ traduction: () => traductionActive });
 initArticlesLiens(contenu);
@@ -1203,9 +1206,10 @@ initLecteur({ contenu, naviguer: (hash) => { if (location.hash === hash) return;
 surChangement(() => {
   menuNotes();
   remplirMenu(); // « (vous) » à côté de son nom dans la catégorie Alfamous
-  if (/^#\/(notes|note\/|forum|fil\/|lexique(\/|$)|sons\/|membres$|moi$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$)|profil\/|voix$)/.test(location.hash)) router();
+  // Accueil (#/) : salutation et tuiles du compte (lot J).
+  if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|lexique(\/|$)|sons\/|membres$|moi$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
   // Messages non lus de Contact (pastille de l'onglet) ; la page Contact les compte elle-même.
-  if (!/^#\/contact(\/|$)/.test(location.hash)) compterNonLus();
+  if (!/^#\/contact(\/|$|\?)/.test(location.hash)) compterNonLus();
 });
 Promise.all([
   initTraductions(),

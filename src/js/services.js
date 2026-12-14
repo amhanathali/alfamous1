@@ -1,0 +1,136 @@
+// Liste unique des services (lot J, accueil qui guide ; maquette v3 validée le 14 déc. 2026, docs/maquettes/accueil-guide.html).
+// Une seule liste produit les tuiles de l'accueil, le menu ☰ et le pied de page : une page ajoutée ici apparaît partout,
+// avec les mêmes droits ; on ne peut plus en oublier une. Fonctions pures (sans DOM ni Firebase) : tests/services.test.mjs.
+//
+// Champs d'un service :
+//   f       famille (FAMILLES) ;  ico, titre, desc  ce que montrent la tuile et le menu ;  adr  l'adresse ouverte ;
+//   role    qui le voit : visiteur (défaut) < membre < modo < admin, d'après le niveau du compte (docs/DROITS.md) ;
+//   tuile   false : dans le menu seulement (réglages, aide) ;
+//   compte  clé du compteur calculé par l'accueil (accueil.js) : jamais de nombre écrit ici (correction C3) ;
+//   vide    tuile cachée tant que son compteur est à 0 (ou pas encore connu) ; le menu la garde ;
+//   pied    colonne du pied de page (Comprendre, Apprendre, Parler) ;
+//   actif   expression qui marque l'entrée du menu ouverte (sinon : l'adresse exacte).
+import { echapper } from './commentaires-format.js';
+
+export const FAMILLES = {
+  coran: '📖 Lire et explorer le Coran',
+  autres: '📚 Lire ce que d\'autres ont écrit',
+  atelier: '✍️ Mon atelier',
+  apprendre: '🎓 Apprendre',
+  modo: '🛡️ Modération',
+  reglages: '⚙️ Mes réglages',
+  aide: '❓ Aide et contact',
+};
+
+export const SERVICES = [
+  { f: 'coran', ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
+  { f: 'coran', ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', adr: '#/lexique', compte: 'lexique', actif: /^#\/lexique(\/|$)/ },
+  { f: 'coran', ico: '💬', titre: 'Les versets interprétés', desc: 'Ce que les membres ont compris', adr: '#/tafsir/versets', compte: 'versets',
+    actif: /^#\/tafsir(?!\/donnees)(\/|$)/ },
+  { f: 'coran', ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
+  { f: 'autres', ico: '📰', titre: 'Articles', desc: 'Études et réflexions', adr: '#/articles', actif: /^#\/articles?(\/|$|\?)/ },
+  // « Forum » devient « Discussions » (décision 7) ; l'adresse #/forum change à l'étape 4 (renvoi de l'ancienne).
+  { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/forum', pied: 'Parler', actif: /^#\/(forum|fil)(\/|$|\?)/ },
+  { f: 'autres', ico: '🗣️', titre: 'Témoignages', desc: 'Ce que la lecture a changé', adr: '#/temoignages', actif: /^#\/temoignages?(\/|$|\?)/ },
+  { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', actif: /^#\/biblio$/ },
+  { f: 'atelier', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },
+  { f: 'atelier', role: 'membre', ico: '📕', titre: 'Mes livres', desc: 'À lire · Mes manuscrits', adr: '#/biblio?type=livre', compte: 'livres',
+    actif: /^#\/biblio(\?type=livre|\/livre\/)/ },
+  { f: 'atelier', role: 'membre', ico: '🎧', titre: 'Mes audios', desc: 'Enregistrements proposés', adr: '#/biblio?type=audio', compte: 'audio', vide: true },
+  { f: 'atelier', role: 'membre', ico: '🎬', titre: 'Mes vidéos', desc: 'Vidéos proposées', adr: '#/biblio?type=video', compte: 'video', vide: true },
+  { f: 'atelier', role: 'membre', ico: '🔗', titre: 'Mes sites', desc: 'Liens proposés', adr: '#/biblio?type=site', compte: 'site', vide: true },
+  { f: 'apprendre', ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre', pied: 'Apprendre', apprendre: true,
+    actif: /^#\/apprendre(\/|$|\?)/ },
+  { f: 'apprendre', tuile: false, ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', pied: 'Apprendre', actif: /^#\/sons(\/|$)/ },
+  { f: 'apprendre', tuile: false, ico: '⌨️', titre: 'Clavier parlant', desc: 'Chaque touche dite à voix haute', adr: '#/clavier', pied: 'Apprendre' },
+  { f: 'apprendre', tuile: false, ico: '🎙', titre: 'Ma voix', desc: 'S\'enregistrer', adr: '#/voix' },
+  { f: 'modo', role: 'modo', ico: '✅', titre: 'À valider', desc: 'Contributions en attente', adr: '#/contact?onglet=valider', compte: 'valider',
+    actif: /^#\/contact\?onglet=valider$/ },
+  { f: 'modo', role: 'admin', ico: '👥', titre: 'Membres', desc: 'Niveaux et comptes', adr: '#/membres' },
+  { f: 'reglages', tuile: false, ico: '🌍', titre: 'Choisir mes traductions', desc: 'Jusqu\'à 3, pour comparer', adr: '#/tafsir/donnees/traductions' },
+  { f: 'reglages', tuile: false, role: 'membre', ico: '🔊', titre: 'Ma récitation', desc: 'La voix que j\'écoute', adr: '#/tafsir/donnees/recitation' },
+  { f: 'reglages', tuile: false, role: 'membre', ico: '💾', titre: 'Mes données', desc: 'Exporter, importer', adr: '#/tafsir/donnees' },
+  { f: 'reglages', tuile: false, role: 'membre', ico: '👤', titre: 'Mon compte', desc: 'Nom, profil, se déconnecter', adr: '#/moi' },
+  { f: 'reglages', tuile: false, role: 'membre', ico: '🔔', titre: 'Notifications', desc: 'Aussi : la cloche en haut', adr: '#/notifications' },
+  { f: 'aide', tuile: false, ico: 'ℹ️', titre: 'À propos', desc: '', adr: '#/apropos', pied: 'Comprendre' },
+  { f: 'aide', tuile: false, ico: '❔', titre: 'Aide', desc: '', adr: '#/aide', pied: 'Comprendre' },
+  { f: 'aide', tuile: false, ico: '📖', titre: 'FAQ', desc: 'Méthode, « Je veux… », questions', adr: '#/aide/faq', pied: 'Comprendre' },
+  { f: 'aide', tuile: false, ico: '✉️', titre: 'Contact', desc: 'Écrire à l\'équipe', adr: '#/contact', pied: 'Parler', contact: true,
+    actif: /^#\/contact(\/|$|\?(?!onglet=valider))/ },
+];
+
+// Niveaux du compte (docs/DROITS.md) : 0 visiteur (ou courriel non vérifié), 1 membre, 2 modérateur, 3 admin.
+export const NIVEAU_ROLE = { visiteur: 0, membre: 1, modo: 2, admin: 3 };
+export const permis = (s, niveau) => (NIVEAU_ROLE[s.role || 'visiteur'] ?? 99) <= (niveau || 0);
+
+// Entrée ouverte : son expression, sinon l'adresse exacte.
+export const estActif = (s, hash) => (s.actif ? s.actif.test(hash) : s.adr === hash);
+
+const nombre = (n) => Number(n).toLocaleString('fr-CA');
+const pluriel = (n, mot) => `${nombre(n)} ${mot}${n > 1 ? 's' : ''}`;
+// Texte du compteur d'une tuile, toujours calculé (accueil.js) ; rien tant que le nombre n'est pas connu.
+export function texteCompte(cle, c) {
+  if (c == null) return '';
+  if (cle === 'lexique' || cle === 'versets') {
+    if (c.total == null) return '';
+    const mot = cle === 'lexique' ? 'définition' : 'interprétation';
+    return [pluriel(c.total, mot), c.moi ? `dont ${nombre(c.moi)} à moi` : ''].filter(Boolean).join(' · ');
+  }
+  if (cle === 'valider') return c ? `${nombre(c)} en attente` : 'rien en attente';
+  return c ? nombre(c) : '';
+}
+
+// ---------- Tuiles de l'accueil ----------
+// etat : { niveau, connecte, comptes: { clé: valeur }, apprendreFini, apprendreOuvert }
+export function tuilesHtml({ niveau = 0, connecte = false, comptes = {}, apprendreFini = false, apprendreOuvert = false } = {}) {
+  let html = '';
+  for (const [f, nom] of Object.entries(FAMILLES)) {
+    const liste = SERVICES.filter((s) => s.f === f && s.tuile !== false && permis(s, niveau) && !(s.vide && !(comptes[s.compte] > 0)));
+    if (!liste.length) continue;
+    html += `<section class="acc-famille"><h2>${nom}</h2><div class="acc-tuiles">${liste.map((s) => tuileHtml(s, { comptes, apprendreFini, apprendreOuvert })).join('')}</div></section>`;
+  }
+  if (!connecte) {
+    html += `<section class="acc-famille"><h2>✍️ Écrire moi aussi</h2><div class="acc-tuiles">
+      <button type="button" class="acc-tuile acc-large" data-compte="inscription"><span class="acc-ico" aria-hidden="true">🔑</span>
+        <span><b>Créer mon compte, c'est gratuit</b><small>Pour garder tes notes, ton lexique, tes interprétations, et les partager si tu veux.</small></span></button>
+    </div></section>`;
+  }
+  return html;
+}
+
+function tuileHtml(s, { comptes, apprendreFini, apprendreOuvert }) {
+  // « Apprendre à lire » terminé (toutes les étoiles) : la tuile se replie seule, « rouvrir » la redéploie (décision 5).
+  if (s.apprendre && apprendreFini && !apprendreOuvert) {
+    return `<div class="acc-tuile acc-replie" data-service="${s.adr}"><a href="${s.adr}"><span class="acc-ico" aria-hidden="true">${s.ico}</span><b>${s.titre}</b></a>
+      <small>· parcours terminé ✓ · <button type="button" class="lien-bouton" data-apprendre-rouvrir>rouvrir</button></small></div>`;
+  }
+  const nb = s.compte ? texteCompte(s.compte, comptes[s.compte]) : '';
+  return `<a class="acc-tuile" href="${s.adr}" data-service="${s.adr}"${s.compte ? ` data-compte-service="${s.compte}"` : ''}><span class="acc-ico" aria-hidden="true">${s.ico}</span><b>${s.titre}</b>`
+    + `<span class="acc-nb">${echapper(nb)}</span><small>${s.desc}</small></a>`;
+}
+
+// ---------- Menu ☰ ----------
+// Même liste que les tuiles ; en plus, les réglages et l'aide. Visiteur : « Se connecter » en tête.
+export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {} } = {}) {
+  let html = connecte ? '' : '<button type="button" class="tiroir-connexion" data-compte="connexion">🔑 Se connecter / créer un compte</button>';
+  for (const [f, nom] of Object.entries(FAMILLES)) {
+    const liste = SERVICES.filter((s) => s.f === f && permis(s, niveau));
+    if (!liste.length) continue;
+    html += `<h4>${nom}</h4>${liste.map((s) => {
+      const actif = estActif(s, hash);
+      const nb = s.contact && nbContact ? nbContact : s.compte === 'valider' && comptes.valider ? comptes.valider : 0;
+      return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico" aria-hidden="true">${s.ico}</span>`
+        + `<span class="tiroir-txt">${s.titre}</span>${nb ? `<span class="onglet-nb">${nombre(nb)}</span>` : ''}</a>`;
+    }).join('')}`;
+  }
+  return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
+}
+
+// ---------- Pied de page ----------
+const COLONNES = ['Comprendre', 'Apprendre', 'Parler'];
+export function piedHtml() {
+  // « Partager cette page » (la page ouverte ; l'accueil : l'application, partage.js) : dans la colonne Parler.
+  const partager = '<button type="button" class="lien-bouton btn-partager pied-partager" data-partager="@page" title="Partager cette page"><span aria-hidden="true">🔗</span> Partager cette page</button>';
+  return COLONNES.map((c) => `<div><h3>${c}</h3>${SERVICES.filter((s) => s.pied === c)
+    .map((s) => `<a href="${s.adr}"><span aria-hidden="true">${s.ico}</span> ${s.titre}</a>`).join('')}${c === 'Parler' ? partager : ''}</div>`).join('');
+}
