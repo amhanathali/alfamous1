@@ -12,7 +12,8 @@
   (30 pages par niveau, messages d'erreur relevés, une capture par page) et `audit-actions` (masquage par le
   modérateur, suppressions par l'admin, données d'essai remises en place à la fin) ; outils communs dans
   `tests/e2e/audit/outils.mjs`. Les refus connus sont écrits dans `.e2e-captures/audit-constats.txt` sans faire
-  échouer la suite.
+  échouer la suite. Ils ne font pas partie de la suite complète (environ 5 min de moins à chaque chantier) :
+  `npm run test:e2e -- audit-` les lance.
 
 ### Modifié — Vitesse et ancienne application (branche `menage/vitesse-ancienne-app`, 13 déc. 2026)
 - Boîte de dépôt : « Vitesse et ancienne application ». `CLAUDE.md` allégé (règles gardées, historique retiré) et

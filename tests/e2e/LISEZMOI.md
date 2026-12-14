@@ -5,8 +5,9 @@ visiteur : il clique, tape, enregistre sa voix (faux micro), et vérifie ce qui 
 sauf mention contraire.
 
 ```
-npm run test:e2e              tous les scénarios (2 à 3 minutes)
+npm run test:e2e              tous les scénarios, sauf ceux d'audit (environ 18 min, mesuré le 13 déc. 2026)
 npm run test:e2e -- menu      les scénarios dont le nom contient « menu »
+npm run test:e2e -- audit-    les scénarios d'audit (docs/AUDIT.md), exclus de la suite complète (environ 5 min)
 ```
 
 - Émulateurs neufs à chaque lancement (projet `demo-alfamous1` : rien ne part vers l'essai ni la production), peuplés

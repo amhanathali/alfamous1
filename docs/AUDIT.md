@@ -103,7 +103,7 @@ peuplés par `npm run emulateurs:peupler`, vraies Cloud Functions) :
 - `audit-actions` : le modérateur masque puis démasque un témoignage ; l'admin supprime, par la voie de
   l'application, deux témoignages (anonyme et signé), un fil avec réponses, une note privée d'un membre, un article
   publié et un brouillon d'un autre, deux fiches Biblio. Les données d'essai sont remises en place à la fin.
-- Lancement : `npm run test:e2e -- audit-` ; constats dans `.e2e-captures/audit-constats.txt`. Les refus connus sont
+- Lancement : `npm run test:e2e -- audit-` (exclus de la suite complète, environ 5 min) ; constats dans `.e2e-captures/audit-constats.txt`. Les refus connus sont
   relevés comme constats sans faire échouer la suite : ces scénarios restent utiles après les corrections.
 
 Résultats (150 pages ouvertes, 5 niveaux) : **aucune erreur JS** sur les pages ; aucun refus de droits inattendu
