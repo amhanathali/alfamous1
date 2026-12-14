@@ -241,4 +241,4 @@ Laissés de côté sauf demande : S6 (App Check), S7, S9, S10, V3, V5, C5, C6, C
 
 | Lot | État | PR |
 | --- | --- | --- |
-| A | Fait sur la branche (13 déc. 2026) : S1, C2 (suppressions d'admin), P3 | à venir |
+| A | En production (14 déc. 2026) : S1, C2 (suppressions d'admin), P3 | #120 |
