@@ -11,6 +11,7 @@ import { firebase, avecRelance } from './firebase.js';
 import { echapper } from './commentaires-format.js';
 import { AIDE_RECITATION, corpsRecitation, remplirRecitation } from './recitation.js';
 import { AIDE_TRADUCTIONS, corpsTraductions } from './traductions.js';
+import { titreService } from './services.js';
 
 // Casque : la récitation que l'on écoute.
 const ANCRES = { [MA_RECITATION]: '#donnees-recitation', [MES_TRADUCTIONS]: '#donnees-traductions' };
@@ -50,7 +51,7 @@ export async function vueDonnees(contenu) {
   const mien = ++jeton;
   document.title = 'Mes données — Tafsir — Alfamous';
   const peutImporter = !!session.utilisateur && session.niveau >= 1;
-  contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>Mes données</h1>${ampouleTitre('Mes données', `Exporter vos
+  contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>${titreService('#/tafsir/donnees')}</h1>${ampouleTitre('Mes données', `Exporter vos
       interprétations dans un fichier texte, et les importer depuis un tel fichier ; elles sont signées de votre nom. Si vous n'en avez
       pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demandez-les à l'auteur. Plus bas, <b>Mes traductions</b> : celles qu'on lit sous chaque verset, pour comparer ; <b>Ma récitation</b> : celle que vous voulez écouter.`)}<span class="resume">export, import, traductions et récitation</span></div>
     ${invitation()}

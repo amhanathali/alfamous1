@@ -60,6 +60,7 @@ import { initPartage, boutonPartagerApp } from './partage.js';
 import { rubriquesAide, methodeHtml, carteMenuHtml } from './aide-textes.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
+import { titreService } from './services.js';
 import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
 import { chercherDansTextes, reunirTraductions, modeValide, MODES } from './recherche-textes.js';
 import { motAMotHtml } from './mot-a-mot.js';
@@ -283,7 +284,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fiche.hidd
 // « Les mots en chiffres » (#/stats) : « Les plus consultés » et les statistiques des racines. C'était l'accueil jusqu'au
 // lot J (14 déc. 2026) ; l'accueil (#/) guide désormais par tuiles (accueil.js).
 async function vueStats() {
-  contenu.innerHTML = `<div class="titre"><h1>📊 Les mots en chiffres</h1>${ampouleTitre('Les mots en chiffres', '<p>Ce qu\'on lit le plus sur Alfamous, puis les racines du Coran : combien de fois chacune revient, et dans combien de versets. Tout est calculé à partir des données.</p>')}</div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/stats')}</h1>${ampouleTitre('Les mots en chiffres', '<p>Ce qu\'on lit le plus sur Alfamous, puis les racines du Coran : combien de fois chacune revient, et dans combien de versets. Tout est calculé à partir des données.</p>')}</div>
     <div class="accueil-exemples">${['2:255', '19', 'p 50', 'رحم', 'رحمن رحيم', 'r:كتب', 'sabr'].map((q) => `<a class="btn" href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}
       <a class="btn" href="#/sourates">Les 114 sourates</a></div>
     <section class="panneau palmares" id="palmares" hidden></section>
@@ -297,7 +298,7 @@ async function vueSourates() {
   const liste = await D.sourates();
   // Les explications et exemples de saisie sont dans l'onglet Aide (#/aide) : cette page montre les sourates,
   // avec un champ pour les filtrer (numéro, nom en lettres latines ou en arabe).
-  contenu.innerHTML = `<div class="filtre-sourates-ligne">
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/sourates')}</h1></div><div class="filtre-sourates-ligne">
       <input class="filtre-sourates" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-sourates"
         placeholder="Chercher une sourate…" aria-label="Chercher une sourate (numéro ou nom)">
     </div>
@@ -633,7 +634,7 @@ function lierSommaire() {
 // FAQ (#/aide/faq, 13 déc. 2026) : l'ancienne page Méthode de Tafsir (#/tafsir/methode, qui y mène toujours).
 function vueMethode() {
   document.title = 'FAQ — Aide — Alfamous';
-  contenu.innerHTML = `<div class="titre"><h1>FAQ</h1><span class="resume">foire aux questions</span></div>${methodeHtml()}`;
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide/faq')}</h1><span class="resume">foire aux questions</span></div>${methodeHtml()}`;
   lierSommaire();
 }
 
@@ -642,7 +643,7 @@ function vueMethode() {
 function vueVoix() {
   document.title = 'Enregistrer ma voix — iqraʾ — Alfamous';
   const membre = session.utilisateur && session.niveau >= 1;
-  contenu.innerHTML = `<div class="titre"><h1>Enregistrer ma voix</h1>${ampouleTitre('Enregistrer ma voix', `Votre voix rejoint la banque des <a href="#/sons">sons</a> : les 196 syllabes, les mots du Coran, ou ce que vous voulez (mode Libre). Chaque enregistrement dure 10 secondes au plus, il est public et signé de votre nom.`)}</div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/voix', 'Enregistrer ma voix')}</h1>${ampouleTitre('Enregistrer ma voix', `Votre voix rejoint la banque des <a href="#/sons">sons</a> : les 196 syllabes, les mots du Coran, ou ce que vous voulez (mode Libre). Chaque enregistrement dure 10 secondes au plus, il est public et signé de votre nom.`)}</div>
     ${membre
     ? '<p><button type="button" class="btn principal" data-sons="serie">🎙 Ouvrir l\'enregistreur</button></p>'
     : session.utilisateur
@@ -656,7 +657,7 @@ function vueVoix() {
 function vueAide() {
   const rubriques = rubriquesAide({ courriel: COURRIEL_CONTACT });
   const profil = session.utilisateur ? `#/profil/${encodeURIComponent(session.utilisateur.uid)}` : '#/moi';
-  contenu.innerHTML = `<div class="titre"><h1>Aide</h1><span class="resume">une rubrique par entrée du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide')}</h1><span class="resume">une rubrique par entrée du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
     <section class="carte-cadre" aria-labelledby="carte-titre"><h2 id="carte-titre" class="carte-titre">Carte du menu</h2>${carteMenuHtml(profil)}</section>
     <nav class="aide-sommaire" aria-label="Sommaire de l'aide">${rubriques.map((r) => `<div><a href="#/aide" data-aide-vers="${r.id}"><span aria-hidden="true">${r.icone}</span> ${r.titre}</a>
       <span class="aide-sous">${r.sous.map(([t], k) => `<a href="#/aide" data-aide-vers="${r.id}-${k}">${t}</a>`).join(' · ')}</span></div>`).join('')}</nav>
@@ -676,7 +677,7 @@ const VERSETS_CHOKR_KOFR = ['2:152', '5:89', '14:7', '27:40', '31:12', '39:7', '
 function vueAPropos() {
   const verset = (ref, ar, fr) => `<figure class="apropos-verset"><blockquote lang="ar" dir="rtl">${ar}</blockquote>
       <figcaption>« ${fr} » (<a href="${lienRequete(ref)}">${ref}</a>)</figcaption></figure>`;
-  contenu.innerHTML = `<div class="titre"><h1>À propos d'Alfamous</h1><span class="resume">l'atelier du codex</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/apropos', 'À propos d\'Alfamous')}</h1><span class="resume">l'atelier du codex</span></div>
     <div class="aide-page apropos">
       <p class="apropos-mot"><bdi lang="ar">شُكْر</bdi> <span class="discret">chokr</span> ≠ <bdi lang="ar">كُفْر</bdi> <span class="discret">kofr</span></p>
       <h2>Le mot maître : chokr et kofr</h2>

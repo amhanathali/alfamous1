@@ -12,6 +12,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { estInstallee } from './hors-ligne.js';
 import { CLES_PUSH } from './push-cles.js';
 import { ampouleTitre } from './aides-outils.js';
+import { titreService } from './services.js';
 
 const LISTE_MAX = 100;
 let nonLues = 0;
@@ -99,11 +100,11 @@ function dessinerListe() {
 export async function routeNotifications(contenu) {
   document.title = 'Notifications — Alfamous';
   if (!session.utilisateur) {
-    contenu.innerHTML = `<div class="titre"><h1>Notifications</h1></div>
+    contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notifications')}</h1></div>
       <p class="message">Connectez-vous pour voir vos notifications. <button type="button" class="btn principal" data-compte="connexion">Se connecter</button></p>`;
     return;
   }
-  contenu.innerHTML = `<div class="titre"><h1>Notifications</h1>${ampouleTitre('Notifications', 'Vous êtes prévenu quand un membre vous mentionne (@votre nom), répond à votre fil du forum ou à votre message de Contact, ou commente votre article ou une entrée du lexique que vous avez interprétée. Un toucher ouvre l\'endroit exact et marque la notification comme lue. Un contenu masqué ou supprimé retire sa notification. Gardées 30 jours. Réglages : Mon compte › Notifications.')}<span class="resume" id="notif-resume"></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notifications')}</h1>${ampouleTitre('Notifications', 'Vous êtes prévenu quand un membre vous mentionne (@votre nom), répond à votre fil du forum ou à votre message de Contact, ou commente votre article ou une entrée du lexique que vous avez interprétée. Un toucher ouvre l\'endroit exact et marque la notification comme lue. Un contenu masqué ou supprimé retire sa notification. Gardées 30 jours. Réglages : Mon compte › Notifications.')}<span class="resume" id="notif-resume"></span></div>
     <div id="notif-zone"><p class="aide">Chargement…</p></div>`;
   try { await lireListe(); } catch (e) {
     const z = contenu.querySelector('#notif-zone');

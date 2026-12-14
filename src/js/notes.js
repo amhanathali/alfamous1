@@ -2,7 +2,6 @@
 // Une note est privée (Mes Notes) ; « Publier » en fait un fil du forum, lisible par tous.
 // Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/forum[?cle=112:1], #/fil/<id>
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
-import { estMesDonnees } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDoc, lireDocs } from './firebase.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
 import { avis, direDans } from './avis.js';
@@ -11,6 +10,8 @@ import { echapper, enrichir, dateCourte, initiale, messageErreur, TEXTE_MAX } fr
 import { compteFiltre } from './aides.js';
 import { ajouterLimite } from './limite.js';
 import { signatureHtml } from './profil-outils.js';
+import { ampouleTitre } from './aides-outils.js';
+import { titreService } from './services.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
 import { plages, surlignerDans, allerAuPassage, extrait, avecTerme } from './surligner.js';
@@ -56,131 +57,16 @@ export function pastilleContact(n) {
   menuNotes();
 }
 
-// Menu (11 déc. 2026, décision de l'auteur) : Loupe (Recherche principale, Recherche par sourate) · Tafsir (Lexique, Versets,
-// Mes données, Méthode) · Biblio (Notes, Témoignages, Articles, Livres, Audio, Vidéo, Sites, Iqraʾ) · ? (À propos, Aide, Forum,
-// Contact) ; Notes et Forum déplacés le 12 déc. 2026. L'onglet d'un groupe mène à la dernière page ouverte du groupe (sa première page au départ), sauf la loupe, toujours
-// à la recherche principale ; un second bandeau (#sous-menu) montre les pages du groupe, un troisième (#sous-menu-2) celles d'Iqraʾ.
-const ICONE_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
-// Onglets de l'en-tête (11 déc. 2026, demande de l'auteur) : de vrais onglets, chacun avec une icône et son nom.
-const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
-const ICONE_TAFSIR = svg('<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>');
-const ICONE_BIBLIO = svg('<path d="M4 4h3.5v16H4zM9.5 4H13v16H9.5zM14.8 5.2l3.4-.9 3.4 15.4-3.4.9z"/>');
-const ICONE_AIDE = svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8M12 17.2v.1"/>');
-// Biblio : la page du type reste marquée en proposant, en créant, en lisant ou en modifiant une ressource de ce type
-// (11 déc. 2026). Le type d'une fiche n'est connu qu'une fois lue : biblio.js l'annonce (« biblio-type »).
-let typeFiche = { chemin: '', type: '' };
-document.addEventListener('biblio-type', (e) => { typeFiche = { chemin: location.hash.split('?')[0], type: e.detail }; menuNotes(); });
-function typeBiblioDe(h) {
-  const [chemin, qs] = h.split('?');
-  if (!/^#\/biblio(\/|$)/.test(chemin)) return '';
-  if (chemin === typeFiche.chemin) return typeFiche.type;
-  return /^#\/biblio(\/(proposer|nouveau))?$/.test(chemin) ? new URLSearchParams(qs || '').get('type') : '';
-}
-const typeBiblio = (type, nom) => ({ href: `#/biblio?type=${type}`, nom, re: { test: (h) => typeBiblioDe(h) === type } });
-const GROUPES = {
-  lecture: {
-    titre: 'Recherche', aide: 'Recherche', icone: ICONE_LOUPE, fixe: true,
-    // Recherches, statistiques : sans adresse propre dans le bandeau, la recherche principale reste marquée.
-    pages: [
-      { href: '#/', nom: 'Recherche principale', re: /^(#\/?|#\/q\/.*|#\/stats)?$/ },
-      { href: '#/sourates', nom: 'Recherche par sourate', re: /^#\/sourates$/ },
-    ],
-  },
-  tafsir: {
-    titre: 'Tafsir', icone: ICONE_TAFSIR, aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets) ; Mes données',
-    pages: [
-      { href: '#/lexique', nom: 'Lexique', re: /^#\/lexique(\/|$)/ },
-      { href: '#/tafsir/versets', nom: 'Versets', re: /^#\/tafsir(?!\/donnees)(\/|$)/ },
-      { href: '#/tafsir/donnees', nom: 'Mes données', re: { test: estMesDonnees } },
-    ],
-  },
-  // Notes, première page de Biblio, et Forum dans Aide avant Contact (12 déc. 2026, décision de l'auteur).
-  biblio: {
-    titre: 'Biblio', icone: ICONE_BIBLIO, aide: "Biblio : notes, témoignages, articles, livres, audio, vidéo, sites et Iqraʾ",
-    re: /^#\/biblio(\/|$|\?)/, // toutes les ressources, file de validation : groupe ouvert, sans page marquée
-    pages: [
-      { href: '#/notes', nom: 'Notes', aide: 'Mes notes et brouillons (connecté)', re: /^#\/notes?(\/|$)/ },
-      { href: '#/temoignages', nom: 'Témoignages', re: /^#\/temoignages?(\/|$|\?)/ },
-      { href: '#/articles', nom: 'Articles', re: { test: (h) => /^#\/articles?(\/|$|\?)/.test(h) || typeBiblioDe(h) === 'article' } },
-      typeBiblio('livre', 'Livres'), typeBiblio('audio', 'Audio'), typeBiblio('video', 'Vidéo'), typeBiblio('site', 'Sites'),
-      { href: '#/apprendre', nom: '<span class="emoji-sombre" aria-hidden="true">🎓</span> Iqraʾ', re: /^#\/(apprendre(\/|$|\?)|sons(\/|$)|clavier$|voix$)/,
-        sous: [
-          { href: '#/apprendre', nom: 'Lire', re: /^#\/apprendre(\/|$|\?)/ },
-          { href: '#/sons', nom: '🎵 Sons', re: /^#\/sons(\/|$)/ },
-          { href: '#/clavier', nom: '⌨️ Clavier', aide: 'Clavier parlant', re: /^#\/clavier$/ },
-          { href: '#/voix', nom: '🎙 Ma voix', aide: 'Enregistrer ma voix', re: /^#\/voix$/ },
-        ] },
-    ],
-  },
-  aide: {
-    titre: 'Aide', icone: ICONE_AIDE, aide: 'À propos, Aide, FAQ, Forum et Contact',
-    pages: [
-      { href: '#/apropos', nom: 'À propos', re: /^#\/apropos$/ },
-      { href: '#/aide', nom: 'Aide', re: /^#\/aide$/ },
-      // FAQ (13 déc. 2026) : l'ancienne page Méthode de Tafsir (méthode, « Je veux… », questions fréquentes).
-      { href: '#/aide/faq', nom: 'FAQ', aide: 'FAQ : méthode de Tafsir, « Je veux… », questions fréquentes', re: /^#\/aide\/faq$/ },
-      { href: '#/forum', nom: 'Forum', re: /^#\/(forum|fil)(\/|$|\?)/ },
-      { href: '#/contact', nom: 'Contact', re: /^#\/contact(\/|$|\?)/ },
-    ],
-  },
-  // 👤 Moi (6 déc. 2026) : membres connectés seulement. Mon compte (nom, statut, se déconnecter : moi.js), Qui suis-je
-  // (son propre profil), Membres (admin, venu de Communauté). Pages calculées : le profil dépend du compte.
-  // Pas d'onglet dans le menu (horsMenu) : on l'ouvre par le bouton 👤 de l'en-tête, à la place de « Se connecter »
-  // (compte.js) ; ce groupe donne le second bandeau et l'état actif du bouton.
-  moi: {
-    titre: 'Moi', aide: 'Mon compte : nom, statut, profil public (Qui suis-je), se déconnecter', connecte: true, horsMenu: true,
-    pages: () => {
-      const profil = `#/profil/${encodeURIComponent(session.utilisateur?.uid ?? '')}`;
-      return [
-        { href: '#/moi', nom: 'Mon compte', re: /^#\/moi$/ },
-        { href: profil, nom: 'Qui suis-je', re: { test: (h) => h.split('?')[0] === profil } },
-        { href: '#/notifications', nom: 'Notifications', re: /^#\/notifications$/ },
-        { href: '#/membres', nom: 'Membres', re: /^#\/membres/, admin: true },
-      ];
-    },
-  },
-};
-const pagesDe = (g) => (typeof g.pages === 'function' ? g.pages() : g.pages);
-// Groupes montrés : 👤 seulement pour un membre connecté.
-const groupesVisibles = () => Object.entries(GROUPES).filter(([, g]) => !g?.connecte || !!session.utilisateur);
-// Dernière page ouverte de chaque groupe (pendant la visite) ; au départ, la première du groupe.
-const derniere = {};
-const nbHtml = () => (nbContact ? `<span class="onglet-nb">${nbContact}</span>` : '');
-const titreNb = () => (nbContact ? ` title="${nbContact} message${nbContact > 1 ? 's' : ''} non lu${nbContact > 1 ? 's' : ''}"` : '');
-// Pages montrées dans le second bandeau (Membres : admin seulement).
-const pagesVisibles = (g) => pagesDe(g).filter((p) => !p.admin || session.niveau >= 3);
-
+// Menu (lot J, 14 déc. 2026) : le tiroir ☰ et le fil d'Ariane viennent de la liste unique des services (services.js,
+// accueil.js). Les anciens bandeaux de sous-pages (#sous-menu, #sous-menu-2) sont supprimés (étape 3). Il ne reste ici
+// que l'état du bouton 👤 de l'en-tête (compte.js) : actif sur Mon compte, son profil (Qui suis-je) et Membres.
+// (Notifications : c'est la cloche qui s'allume, notifications.js.)
 export function menuNotes() {
-  const zone = document.querySelector('#menu');
-  if (!zone) return;
   const h = location.hash;
-  let groupeOuvert = null;
-  let pageOuverte = null;
-  for (const [cle, g] of groupesVisibles()) {
-    const p = pagesDe(g).find((x) => x.re.test(h));
-    if (p) { groupeOuvert = cle; pageOuverte = p; derniere[cle] = p.href; } else if (g.re?.test(h)) groupeOuvert = cle;
-  }
-  // Menu ☰ (lot J, 14 déc. 2026) : le tiroir remplace la rangée d'onglets ; il vient de la liste unique des services
-  // (services.js, accueil.js). Les groupes ci-dessus ne donnent plus que le second bandeau et l'état du bouton 👤.
   majMenu(nbContact);
-  // Bouton 👤 de l'en-tête (compte.js) : actif sur Mon compte, Qui suis-je et Membres.
-  // (Notifications : c'est la cloche qui s'allume, notifications.js.)
-  document.querySelector('#compte .compte-moi')?.classList.toggle('actif', groupeOuvert === 'moi' && h !== '#/notifications');
-  // Second bandeau : les pages du groupe ouvert.
-  const sous = document.querySelector('#sous-menu');
-  if (sous) {
-    const g = GROUPES[groupeOuvert];
-    const marque = (actif) => (actif ? ' class="actif" aria-current="page"' : '');
-    const bandeau = (zoneB, pages, ouverte, aide) => {
-      if (!zoneB) return;
-      zoneB.hidden = !pages;
-      zoneB.setAttribute('aria-label', pages ? aide : '');
-      zoneB.innerHTML = (pages || []).map((p) => `<a href="${p.href}"${marque(p.href === ouverte?.href)}${p.aide ? ` title="${p.aide}" aria-label="${p.aide}"` : ''}${p.href === '#/contact' ? titreNb() : ''}>${p.nom}${p.href === '#/contact' ? nbHtml() : ''}</a>`).join('');
-    };
-    const accueil = /^#?\/?$/.test(h);
-    bandeau(sous, g && !accueil ? pagesVisibles(g) : null, pageOuverte, g?.aide);
-    bandeau(document.querySelector('#sous-menu-2'), pageOuverte?.sous, pageOuverte?.sous?.find((p) => p.re.test(h)), 'Iqraʾ');
-  }
+  const profil = `#/profil/${encodeURIComponent(session.utilisateur?.uid ?? '')}`;
+  const moi = !!session.utilisateur && (/^#\/moi$/.test(h) || h.split('?')[0] === profil || /^#\/membres/.test(h));
+  document.querySelector('#compte .compte-moi')?.classList.toggle('actif', moi);
 }
 
 // ---------- Routage ----------
@@ -238,9 +124,9 @@ async function vueMesNotes(contenu) {
       zone.querySelectorAll('.fil-titre, .fil-meta').forEach((el) => surlignerDans(el, t));
     };
     const dessiner = () => {
-      contenu.innerHTML = `<div class="titre"><h1>Notes</h1><span class="resume"></span></div>
+      contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que vous ne la publiez pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
         <div class="barre-outils">
-          <div class="filtres">${[['toutes', 'Toutes'], ['privees', 'Privées'], ['publiees', 'Publiées au forum']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}</div>
+          <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/forum">Toutes les discussions</a></div>
           <a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-notes" type="search" dir="auto" autocomplete="off" spellcheck="false"

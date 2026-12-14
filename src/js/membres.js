@@ -9,6 +9,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { plages, surlignerDans } from './surligner.js';
 import { compteFiltre } from './aides.js';
 import { avis } from './avis.js';
+import { titreService } from './services.js';
 
 const NIVEAUX = ['0 · bloqué', '1 · membre', '2 · modérateur', '3 · admin'];
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -67,7 +68,7 @@ function dessinerListe(contenu) {
 function dessiner(contenu) {
   const { membres, journal, journalNoms = [] } = donnees;
   const n = (k) => membres.filter((m) => m.niveau === k && m.verifie).length;
-  contenu.innerHTML = `<div class="titre"><h1>Membres</h1>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/membres')}</h1>
       <span class="resume">${pluriel(membres.length, 'inscrit')} · ${pluriel(n(3), 'admin')} · ${pluriel(n(2), 'modérateur')} · ${pluriel(membres.filter((m) => m.everyayah).length, 'lecteur')} EveryAyah · plus récents en premier</span></div>
     <div class="barre-outils">
       <input id="filtre-membres" class="art-recherche" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-membres" placeholder="Filtrer les membres…" value="${echapper(saisie)}" aria-label="Filtrer les membres">

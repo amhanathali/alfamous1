@@ -1,11 +1,12 @@
 // Essai de bout en bout : menu ☰ et accueil qui guide (lot J, étape 1, 14 déc. 2026 ; maquette v3 validée,
 // docs/maquettes/accueil-guide.html). Une seule liste (src/js/services.js) donne les tuiles, le menu ☰ et le pied de page ;
-// les nombres des tuiles sont calculés à partir des données ; second bandeau des pages d'une famille gardé (étape 3).
+// les nombres des tuiles sont calculés à partir des données ; bandeaux de sous-pages remplacés par le fil d'Ariane (étape 3).
 export const titre = 'Menu ☰ et accueil qui guide : tuiles, compteurs calculés, pied de page, téléphone';
 
 export default async function (n) {
   const { cmd, evaluer, attendre, capture, pause, verifier, aller, clic, connecter } = n;
-  const sous = () => evaluer("const s = document.querySelector('#sous-menu'); return s.hidden ? '' : [...s.querySelectorAll('a')].map((a) => (a.classList.contains('actif') ? '*' : '') + a.textContent.trim()).join(' | ');");
+  // Fil d'Ariane (lot J, étape 3 : remplace le second bandeau) : son texte, vide quand il est caché.
+  const sous = () => evaluer("const s = document.querySelector('#ariane'); return s.hidden ? '' : s.textContent.replace(/\\s+/g, ' ').trim();");
   const tuiles = () => evaluer("return [...document.querySelectorAll('#accueil-tuiles .acc-tuile')].map((t) => t.getAttribute('href') || t.dataset.service || t.dataset.compte).join(' ');");
   const familles = () => evaluer("return [...document.querySelectorAll('#accueil-tuiles h2')].map((h) => h.textContent.trim()).join(' | ');");
   const uneLigne = () => evaluer("const r = [...document.querySelectorAll('.entete-haut > *')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()); return Math.max(...r.map((x) => x.top)) - Math.min(...r.map((x) => x.top)) < 12 && document.documentElement.scrollWidth <= innerWidth;");
@@ -21,7 +22,7 @@ export default async function (n) {
   verifier('exemples et « Apprendre à lire »', await evaluer("return document.querySelectorAll('.acc-exemples a').length === 4 && !!document.querySelector('.acc-apprendre a[href=\"#/apprendre\"]');"));
   verifier('visiteur : familles Coran, autres, Apprendre, Écrire moi aussi', (await familles()) === '📖 Lire et explorer le Coran | 📚 Lire ce que d\'autres ont écrit | 🎓 Apprendre | ✍️ Écrire moi aussi', await familles());
   verifier('visiteur : ni atelier, ni réglages en tuiles ; « Créer mon compte »', !/#\/notes|#\/moi|traductions/.test(await tuiles()) && /inscription/.test(await tuiles()), await tuiles());
-  verifier('visiteur : second bandeau caché sur l\'accueil', (await sous()) === '');
+  verifier('visiteur : pas de fil d\'Ariane sur l\'accueil, plus de bandeau', (await sous()) === '' && !(await evaluer("return !!document.querySelector('#sous-menu, #sous-menu-2');")));
   verifier('390 px : en-tête sur une ligne, rien ne déborde', await uneLigne());
   verifier('390 px : tuiles sur deux colonnes', await evaluer("const t = [...document.querySelectorAll('#accueil-tuiles .acc-tuiles')][0].children; return t[0].getBoundingClientRect().top === t[1].getBoundingClientRect().top && t[2].getBoundingClientRect().top > t[0].getBoundingClientRect().top;"));
   // Compteurs calculés : lexique et versets interprétés (données d'essai).
@@ -45,7 +46,10 @@ export default async function (n) {
   await attendre("document.querySelectorAll('.grille-sourates a').length === 114", 10000);
   verifier('un lien du tiroir ouvre la page et ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/sourates';"));
   verifier('hors de l\'accueil : salutation cachée, en-tête collé, recherche cachée sur cette page', await evaluer("return document.querySelector('#accueil-tete').hidden && getComputedStyle(document.querySelector('.entete')).position === 'sticky' && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
-  verifier('second bandeau gardé : Recherche par sourate marquée', (await sous()) === 'Recherche principale | *Recherche par sourate', await sous());
+  verifier('fil d\'Ariane : Accueil › Lire et explorer le Coran › Les sourates', (await sous()) === 'Accueil › Lire et explorer le Coran › Les sourates', await sous());
+  await clic('#ariane [data-menu-ouvrir]');
+  verifier('fil d\'Ariane : la famille ouvre le menu ☰', await evaluer("return !document.querySelector('#menu').hidden;"));
+  await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
 
   // « Les mots en chiffres » : l'ancien contenu de l'accueil.
   await aller('#/stats');

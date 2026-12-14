@@ -24,14 +24,14 @@ export default async function (n) {
   await pause(300);
   await vers('#/lexique');
   verifier('changement d\'onglet : l\'ancienne page disparaît tout de suite', await evaluer("return !document.querySelector('#contenu .art-page');"));
-  await attendre("/Lexique/.test(document.querySelector('#contenu h1')?.textContent || '')", 30000);
+  await attendre("/lexique/i.test(document.querySelector('#contenu h1')?.textContent || '')", 30000);
   // Laisser à la requête de l'article le temps d'aboutir (ou d'échouer) : elle ne doit plus rien afficher.
   await pause(9000);
   const etat = JSON.parse(await evaluer(`return JSON.stringify({
     h: location.hash, h1: document.querySelector('#contenu h1')?.textContent || '',
     article: !!document.querySelector('#contenu .art-page'), erreur: document.querySelector('#contenu .erreur')?.textContent || '',
     pages: document.querySelectorAll('#contenu > .vue-page').length });`));
-  verifier('Lexique affiché, sans l\'article en retard ni son erreur', etat.h === '#/lexique' && /Lexique/.test(etat.h1) && !etat.article && !etat.erreur, JSON.stringify(etat));
+  verifier('Lexique affiché, sans l\'article en retard ni son erreur', etat.h === '#/lexique' && /lexique/i.test(etat.h1) && !etat.article && !etat.erreur, JSON.stringify(etat));
   verifier("le chargement de l'article a bien été retardé", retards > 0, String(retards));
   verifier('une seule zone de page dans #contenu', etat.pages <= 1, JSON.stringify(etat));
   await capture('lente1-lexique');

@@ -23,6 +23,7 @@ import {
   LIMITES_MESSAGE, POUR, AIDE_POUR, AIDE_ANONYME, ONGLETS, ONGLET_SIGNALES, ONGLET_VALIDER, signature, verifierMessage, verifierReponse,
   estNonLu, dansOnglet, messageModifiable, reponseModifiable, parActivite, texteFiltre,
 } from './messages-outils.js';
+import { titreService } from './services.js';
 
 export const COURRIEL_CONTACT = 'contact@alfamous.ca';
 // Champ d'un formulaire par son nom (elements.namedItem : partout, même hors navigateur).
@@ -182,7 +183,7 @@ async function vueListe(contenu) {
         <button class="btn" data-compte="inscription">Créer un compte</button></p>`
     : !membre() ? `<p class="message">Vérifiez d'abord le courriel de votre compte pour écrire et répondre.
         <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>` : '';
-  contenu.innerHTML = `<div class="titre"><h1>Contact</h1>${bienvenue()}<span class="resume">messagerie d'Alfamous · aucun courriel envoyé</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/contact')}</h1>${bienvenue()}<span class="resume">messagerie d'Alfamous · aucun courriel envoyé</span></div>
     ${courrielDirect()}${invitation}
     <div class="barre-msg"><input class="art-recherche filtre-contact" type="search" dir="auto" autocomplete="off" spellcheck="false"
       data-aide="filtre-contact" placeholder="Filtrer les messages…" value="${echapper(filtreTexte)}" aria-label="Filtrer les messages">${ecrire}</div>

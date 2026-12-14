@@ -24,6 +24,7 @@ import {
 import { nomFichierAuteur, refusFichier, blocExporter, messageExport, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
 import { estArabe } from './arabe.js';
 import { surlignerDans, allerAuPassage, extrait as extraitAutour, avecTerme, plier } from './surligner.js';
+import { titreService } from './services.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 export const lienEntree = (cle) => `#/lexique/${encodeURIComponent(cle)}`;
@@ -113,7 +114,7 @@ async function vueListe(contenu) {
   const nouvelle = session.niveau >= 1 ? '<button type="button" class="btn principal" data-lex="nouvelle">+ Nouvelle entrée</button>'
     : session.utilisateur ? '' : '<button type="button" class="lien-bouton" data-compte="connexion">Se connecter pour ajouter une entrée</button>';
 
-  contenu.innerHTML = `<div class="titre"><h1>Lexique</h1>${ampouleTitre('Lexique', AMPOULE)}<span class="resume">${pluriel(toutes.length, 'entrée')} · ${pluriel(nbDefs, 'interprétation')} · racines et expressions</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/lexique')}</h1>${ampouleTitre('Lexique', AMPOULE)}<span class="resume">${pluriel(toutes.length, 'entrée')} · ${pluriel(nbDefs, 'interprétation')} · racines et expressions</span></div>
     <div class="bloc tafsir-bloc tafsir-liste-bloc"><h2>Entrées interprétées <small id="lex-resume"></small></h2>
       <div class="tafsir-ligne">
         <label>Auteur <select id="lex-filtre-auteur">${uid ? opt('moi', 'Mes entrées') : ''}${opt('tous', 'Tous les auteurs')}

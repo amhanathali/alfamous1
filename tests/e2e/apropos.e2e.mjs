@@ -12,7 +12,7 @@ export default async function (n) {
   await clic('#bouton-menu');
   await clic('#menu a[href="#/apropos"]');
   await attendre("document.querySelector('.apropos-sources')", 10000);
-  verifier('À propos marqué (menu ☰ fermé, second bandeau)', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/apropos' && document.querySelector('#sous-menu a[href=\"#/apropos\"]').classList.contains('actif');"));
+  verifier('À propos marqué (menu ☰ fermé, fil d\'Ariane)', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/apropos' && document.querySelector('#ariane [aria-current]')?.textContent === 'À propos';"));
   const src = await texte('.apropos-sources');
   verifier('sources : Tanzil, récitateur, EveryAyah, polices, voix, membres', ['Tanzil', 'Muhammad Ayyoub', 'EveryAyah', 'Amiri', 'Voix des membres', 'Les membres'].every((m) => src.includes(m)));
   await attendre("!document.querySelector('#apropos-voix').textContent.includes('…')", 15000);
