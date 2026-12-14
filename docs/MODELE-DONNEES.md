@@ -120,6 +120,9 @@ Une note est **privée** (`publie: false`, lue par son auteur seulement) ; « Pu
 | `publieLe` | horodatage \| null | Publication |
 | `activiteLe` | horodatage | Dernière activité (création, publication, réponse) : tri du forum |
 | `nbReponses`, `nbReponsesAutrui` | entier | Réponses (toutes / d'autres membres que l'auteur : bloque la dépublication) |
+| `attente` | booléen | Fil publié (13 déc. 2026) : `true` tant qu'un modérateur n'a pas accepté le fil d'un membre (lu par les membres connectés, pas par les visiteurs), `false` sinon ; fils d'avant : `npm run migrer:attente` |
+| `validation` | `{ par, parNom, le }` | Acceptation par un modérateur |
+| `refus` | `{ motif, par, parNom, le }` \| null | Refus motivé : le fil est redevenu privé ; effacé quand l'auteur le republie |
 | `nbVersions` | entier | Historique du fil publié |
 | `masque` | `{ par, parNom, le }` \| null | Masquage par un modérateur |
 
@@ -295,7 +298,9 @@ Rédacteurs = niveau ≥ 2 ; un modérateur modifie ses articles, l'admin tous. 
 ### `articles/{id}` — partie publique
 `{ titre, slug, famille, libelles, resume, image, corps, statut, auteurUid, auteurNom, creeLe, modifieLe, publieLe,
 republieLe, versets, sourates, racines, lexique, sources, liens, nbVersions }` (+ `import` pour les articles importés
-de Blogger, écrit par le script). `statut` : `brouillon` (jamais publié) · `publie` · `retire`. `famille` : `racines`,
+de Blogger, écrit par le script). `statut` : `brouillon` (jamais publié) · `attente` (article d'un membre publié, lu par les membres connectés jusqu'à
+l'acceptation d'un modérateur, 13 déc. 2026) · `publie` · `retire`. Acceptation : `validation { par, parNom, le }` ;
+refus : `statut` `retire` et `refus { motif, par, parNom, le }`, effacé à la publication suivante. `famille` : `racines`,
 `critiques`, `identite`, `reflexions`. Limites : titre 200, résumé 500, 10 libellés, corps 300 000 caractères,
 300 versets. Lecture : tous si publié, rédacteurs sinon (les listes publiques filtrent `statut == 'publie'`).
 
@@ -390,6 +395,7 @@ Aucun courriel n'est envoyé : les messages et leurs réponses restent dans l'ap
 | `retiree` | texte \| null | Numéro de la dernière réponse supprimée (preuve, pour les règles, que les compteurs suivent une suppression) |
 | `nbSignalements` | entier | Signalements non examinés (onglet Signalés des modérateurs) |
 | `masque` | objet \| null | `{ par, parNom, le }` si un modérateur l'a masqué |
+| `annonce` | objet | Annonce « Alfamous » écrite par le serveur (functions/annonces.js, 13 déc. 2026) : `{ type, id, genre, nb, lien, icone, source }` ; `a` = 1, `auteurNom` « Alfamous », identifiant `annonce~<type>~<id>~nouveau` ou `~<AAAA-MM-JJ>` (modifications du jour) ; effacée si le contenu est retiré, refusé ou masqué, et après 60 jours |
 
 Sous-collections :
 - `reponsesMessage/{n}` (n = 1, 2, 3…) : `{ auteurUid, auteurNom, anonyme, parAuteur, texte, creeLe, modifieLe, masque }` ;

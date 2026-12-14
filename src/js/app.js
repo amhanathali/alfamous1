@@ -550,9 +550,10 @@ function lierSommaire() {
     cible?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }));
 }
+// FAQ (#/aide/faq, 13 déc. 2026) : l'ancienne page Méthode de Tafsir (#/tafsir/methode, qui y mène toujours).
 function vueMethode() {
-  document.title = 'Méthode — Tafsir — Alfamous';
-  contenu.innerHTML = `<div class="titre"><h1>Méthode de Tafsir</h1></div>${methodeHtml()}`;
+  document.title = 'FAQ — Aide — Alfamous';
+  contenu.innerHTML = `<div class="titre"><h1>FAQ</h1><span class="resume">foire aux questions</span></div>${methodeHtml()}`;
   lierSommaire();
 }
 
@@ -575,7 +576,7 @@ function vueVoix() {
 function vueAide() {
   const rubriques = rubriquesAide({ courriel: COURRIEL_CONTACT });
   const profil = session.utilisateur ? `#/profil/${encodeURIComponent(session.utilisateur.uid)}` : '#/moi';
-  contenu.innerHTML = `<div class="titre"><h1>Aide</h1><span class="resume">une rubrique par entrée du menu · <a href="#/tafsir/methode">Méthode et questions fréquentes</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>Aide</h1><span class="resume">une rubrique par entrée du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
     <section class="carte-cadre" aria-labelledby="carte-titre"><h2 id="carte-titre" class="carte-titre">Carte du menu</h2>${carteMenuHtml(profil)}</section>
     <nav class="aide-sommaire" aria-label="Sommaire de l'aide">${rubriques.map((r) => `<div><a href="#/aide" data-aide-vers="${r.id}"><span aria-hidden="true">${r.icone}</span> ${r.titre}</a>
       <span class="aide-sous">${r.sous.map(([t], k) => `<a href="#/aide" data-aide-vers="${r.id}-${k}">${t}</a>`).join(' · ')}</span></div>`).join('')}</nav>
@@ -970,7 +971,9 @@ async function router() {
     try { await routeLexique(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
-  if (location.hash === '#/tafsir/methode') {
+  // Ancienne adresse de la Méthode (liens partagés, favoris) : la FAQ de l'Aide.
+  if (location.hash === '#/tafsir/methode') { location.replace('#/aide/faq'); return; }
+  if (location.hash === '#/aide/faq') {
     $('#requete').value = ''; majChamp(); vueMethode(); window.scrollTo(0, 0);
     return;
   }

@@ -48,14 +48,16 @@ const existante = (extra = {}) => ({
   lien: { type: 'verset', cle: '112:1' }, publie: false, creeLe: T0, modifieLe: T0, publieLe: null, activiteLe: T0,
   nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null, ...extra,
 });
-const publiee = (extra = {}) => existante({ publie: true, publieLe: T0, ...extra });
+// Fil accepté (attente: false, comme les fils d'avant le 13 déc. 2026 après npm run migrer:attente).
+const publiee = (extra = {}) => existante({ publie: true, publieLe: T0, attente: false, ...extra });
 // Nouvelle note (écrite par le client).
 const nouvelle = (extra = {}) => {
   const publie = extra.publie ?? false;
   return {
     auteurUid: 'membre', auteurNom: 'Membre Essai', titre: '', texte: 'Ma note', lien: null, publie,
     creeLe: serverTimestamp(), modifieLe: serverTimestamp(), activiteLe: serverTimestamp(),
-    publieLe: publie ? serverTimestamp() : null, nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null, ...extra,
+    publieLe: publie ? serverTimestamp() : null, nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null,
+    ...(publie ? { attente: true } : {}), ...extra, // fil d'un membre : en attente de validation
   };
 };
 
@@ -97,7 +99,10 @@ test('note privée : lue par son auteur seulement ; fil publié : lu par tous', 
 test('requêtes : forum (publiés) pour tous, Mes Notes pour l\'auteur', async () => {
   await semer('notes/p', existante());
   await semer('notes/f', publiee());
-  await assertSucceeds(getDocs(query(collection(db(), 'notes'), where('publie', '==', true), orderBy('activiteLe', 'desc'))));
+  // Visiteur : les fils acceptés seulement (attente == false) ; membre connecté : tous les fils publiés.
+  await assertSucceeds(getDocs(query(collection(db(), 'notes'), where('publie', '==', true), where('attente', '==', false), orderBy('activiteLe', 'desc'))));
+  await assertFails(getDocs(query(collection(db(), 'notes'), where('publie', '==', true), orderBy('activiteLe', 'desc'))));
+  await assertSucceeds(getDocs(query(collection(db('autre'), 'notes'), where('publie', '==', true), orderBy('activiteLe', 'desc'))));
   await assertSucceeds(getDocs(query(collection(db('membre'), 'notes'), where('auteurUid', '==', 'membre'))));
   await assertFails(getDocs(query(collection(db('autre'), 'notes'), where('auteurUid', '==', 'membre'))));
   await assertFails(getDocs(collection(db(), 'notes')));
@@ -130,7 +135,7 @@ test('note privée : modifiée et supprimée librement par son auteur', async ()
 test('publier puis dépublier tant que personne d\'autre n\'a répondu', async () => {
   await semer('notes/p', existante({ titre: '' }));
   const d = db('membre');
-  const pub = { publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp() };
+  const pub = { publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), attente: true };
   await assertFails(updateDoc(doc(d, 'notes/p'), pub), 'publier sans titre');
   await assertSucceeds(updateDoc(doc(d, 'notes/p'), { ...pub, titre: 'Mon fil' }));
   await assertFails(deleteDoc(doc(d, 'notes/p')), 'supprimer un fil publié');

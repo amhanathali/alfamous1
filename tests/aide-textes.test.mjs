@@ -38,7 +38,7 @@ test('Carte du menu : groupes dans l\'ordre, liens internes, Qui suis-je selon l
   assert.deepEqual(CARTE_MENU.map((n) => n.nom), ['🔍 Recherche', 'Tafsir', 'Biblio', 'Aide', '👤 Moi']);
   const liens = liensCarte();
   assert.ok(liens.every((l) => l.startsWith('#/') || l === '@profil'), liens.join(' '));
-  for (const l of ['#/tafsir/methode', '#/tafsir/donnees', '#/voix', '#/contact', '#/membres']) assert.ok(liens.includes(l), l);
+  for (const l of ['#/aide/faq', '#/tafsir/donnees', '#/voix', '#/contact', '#/membres']) assert.ok(liens.includes(l), l);
   const h = carteMenuHtml('#/profil/abc');
   assert.ok(h.includes('href="#/profil/abc"') && !h.includes('@profil'));
   assert.equal((h.match(/<a /g) || []).length, liens.length);

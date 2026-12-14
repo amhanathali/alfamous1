@@ -53,6 +53,8 @@ export const ONGLETS = [
   ['nonlus', 'Non lus'], ['reception', 'Réception'], ['envois', 'Envois'], ['repondus', 'Répondus'], ['tous', 'Tous'],
 ];
 export const ONGLET_SIGNALES = ['signales', 'Signalés'];
+// Modérateurs : ajouts des membres en attente de validation (contact.js, 13 déc. 2026) ; aucun message n'y est rangé.
+export const ONGLET_VALIDER = ['valider', 'À valider'];
 export function dansOnglet(onglet, m, { lus, mien }) {
   const a = mien(m);
   switch (onglet) {
@@ -62,6 +64,7 @@ export function dansOnglet(onglet, m, { lus, mien }) {
     case 'envois': return a;
     case 'repondus': return !m.brouillon && m.nbReponses > 0;
     case 'signales': return !m.brouillon && m.nbSignalements > 0;
+    case 'valider': return false;
     default: return true;
   }
 }

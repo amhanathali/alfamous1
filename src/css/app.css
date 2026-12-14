@@ -480,6 +480,14 @@ a.btn { text-decoration: none; display: inline-block; }
 .lien-cible .ar { font-size: 16px; }
 .etat { font-size: 11px; border-radius: 999px; padding: 0 7px; font-weight: 600; }
 .etat.prive { background: var(--fond); border: 1px solid var(--bordure); color: var(--discret); }
+/* Contributions des membres (13 déc. 2026) : ajout en attente de validation, refus, décisions des modérateurs. */
+.pastille-attente { display: inline-block; font-size: 12px; font-weight: 600; color: #8a5a00; background: #fff3d6; border: 1px solid #e8c770; border-radius: 999px; padding: 0 8px; margin-left: 6px; white-space: nowrap; }
+:root[data-theme='sombre'] .pastille-attente { color: #f2cf7a; background: #3a2e10; border-color: #6b5520; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .pastille-attente { color: #f2cf7a; background: #3a2e10; border-color: #6b5520; } }
+.encadre-refus { border-left: 3px solid #b00020; background: var(--surface); padding: 6px 10px; border-radius: 0 8px 8px 0; font-size: 14px; margin: 8px 0; }
+.decision-modo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.attente-ligne { border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); padding: 10px 12px; margin: 8px 0; }
+.attente-ligne h3 { margin: 0 0 4px; font-size: 16px; }
 .etat.publie { background: #e3f1e6; color: #1f6b35; }
 :root[data-theme='sombre'] .etat.publie { background: #1f3b27; color: #9fd9ae; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .etat.publie { background: #1f3b27; color: #9fd9ae; } }

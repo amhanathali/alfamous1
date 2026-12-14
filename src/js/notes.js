@@ -19,6 +19,7 @@ import { barreRiche } from './editeur-riche.js';
 import { creerPanneau, normaliserContexte, contexteDeNote, fenetreDossier } from './articles-contexte.js';
 import { FAMILLES } from './articles-outils.js';
 import { installerEditeurNote, htmlNote, piecesHtml, effacerFichiersNote } from './notes-riches.js';
+import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, confirmerPublication, boutonsDecision, lierDecisions } from './validation.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const NOTE_MAX = 20000;
@@ -64,7 +65,6 @@ const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false
 const ICONE_TAFSIR = svg('<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>');
 const ICONE_BIBLIO = svg('<path d="M4 4h3.5v16H4zM9.5 4H13v16H9.5zM14.8 5.2l3.4-.9 3.4 15.4-3.4.9z"/>');
 const ICONE_AIDE = svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8M12 17.2v.1"/>');
-const ICONE_METHODE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg>';
 // Biblio : la page du type reste marquée en proposant, en créant, en lisant ou en modifiant une ressource de ce type
 // (11 déc. 2026). Le type d'une fiche n'est connu qu'une fois lue : biblio.js l'annonce (« biblio-type »).
 let typeFiche = { chemin: '', type: '' };
@@ -86,12 +86,11 @@ const GROUPES = {
     ],
   },
   tafsir: {
-    titre: 'Tafsir', icone: ICONE_TAFSIR, aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets) ; Mes données ; Méthode',
+    titre: 'Tafsir', icone: ICONE_TAFSIR, aide: 'Tafsir : interprétations des racines et expressions (Lexique) et des versets (Versets) ; Mes données',
     pages: [
       { href: '#/lexique', nom: 'Lexique', re: /^#\/lexique(\/|$)/ },
-      { href: '#/tafsir/versets', nom: 'Versets', re: /^#\/tafsir(?!\/(donnees|methode))(\/|$)/ },
+      { href: '#/tafsir/versets', nom: 'Versets', re: /^#\/tafsir(?!\/donnees)(\/|$)/ },
       { href: '#/tafsir/donnees', nom: 'Mes données', re: { test: estMesDonnees } },
-      { href: '#/tafsir/methode', nom: `<span class="sm-icone">${ICONE_METHODE}</span><span class="sm-texte">Méthode</span>`, aide: 'Méthode de Tafsir', re: /^#\/tafsir\/methode$/ },
     ],
   },
   // Notes, première page de Biblio, et Forum dans Aide avant Contact (12 déc. 2026, décision de l'auteur).
@@ -113,10 +112,12 @@ const GROUPES = {
     ],
   },
   aide: {
-    titre: 'Aide', icone: ICONE_AIDE, aide: 'À propos, Aide, Forum et Contact',
+    titre: 'Aide', icone: ICONE_AIDE, aide: 'À propos, Aide, FAQ, Forum et Contact',
     pages: [
       { href: '#/apropos', nom: 'À propos', re: /^#\/apropos$/ },
       { href: '#/aide', nom: 'Aide', re: /^#\/aide$/ },
+      // FAQ (13 déc. 2026) : l'ancienne page Méthode de Tafsir (méthode, « Je veux… », questions fréquentes).
+      { href: '#/aide/faq', nom: 'FAQ', aide: 'FAQ : méthode de Tafsir, « Je veux… », questions fréquentes', re: /^#\/aide\/faq$/ },
       { href: '#/forum', nom: 'Forum', re: /^#\/(forum|fil)(\/|$|\?)/ },
       { href: '#/contact', nom: 'Contact', re: /^#\/contact(\/|$|\?)/ },
     ],
@@ -346,7 +347,8 @@ async function vueEditeur(contenu, id, params) {
     <div class="atelier">
     <form class="editeur" id="editeur">
       <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée au forum' : 'privée'}</span>
-        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span>${n.publie ? `<a href="#/fil/${n.id}">voir le fil</a>` : ''}</div>
+        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span>${n.publie ? `<a href="#/fil/${n.id}">voir le fil</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
+      ${!n.publie ? encadreRefus(n.refus) : ''}
       <label>Titre ${n.publie ? '(obligatoire pour un fil)' : '(facultatif tant que la note est privée)'}
         <input type="text" name="titre" maxlength="${TITRE_MAX}" value="${echapper(n.titre)}" placeholder="Ex. : Le mot « aḥad » dans 112:1"></label>
       <label>Porte sur</label>
@@ -370,7 +372,7 @@ async function vueEditeur(contenu, id, params) {
         </div>
         <div class="gauche">
           <button type="button" class="btn" data-note="dossier" title="Claude, GPT, Gemini, etc. : note et contexte en texte structuré, versets copiés des données">Dossier pour IA</button>
-          ${session.niveau >= 2 ? '<button type="button" class="btn" data-note="article" title="Crée un brouillon d\'article avec le texte et le contexte ; la note reste">Transformer en article</button>' : ''}
+          <button type="button" class="btn" data-note="article" title="Crée un brouillon d'article avec le texte et le contexte ; la note reste">Transformer en article</button>
         </div>
         <div class="droite">
           <button type="submit" class="btn" data-note="enregistrer">Enregistrer</button>
@@ -462,13 +464,15 @@ async function vueEditeur(contenu, id, params) {
         const publier = action === 'publier' || n.publie;
         const err = verifier(d, publier);
         if (err) { msg.textContent = err; return; }
+        // Fil d'un membre : en attente de validation (validation.js) ; la fenêtre dit qui le lira et quand.
+        if (action === 'publier' && !n.publie && !(await confirmerPublication({ quoi: 'votre fil', titre: d.titre }))) return;
         if (!n.id) {
           const ref = F.doc(db, `notes/${idNote}`);
           const lot = F.writeBatch(db);
           lot.set(ref, {
             auteurUid: session.utilisateur.uid, auteurNom: session.nom, ...d, publie: publier,
             creeLe: ts, modifieLe: ts, activiteLe: ts, publieLe: publier ? ts : null,
-            nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null,
+            nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null, ...(publier ? { attente: ajoutEnAttente() } : {}),
           });
           ajouterContexte(lot, db, F, ref.id);
           await ajouterLimite(lot, db, F, session);
@@ -481,7 +485,7 @@ async function vueEditeur(contenu, id, params) {
         }
         if (!n.publie && action === 'publier') {
           const lot = F.writeBatch(db);
-          lot.update(F.doc(db, `notes/${n.id}`), { ...d, publie: true, publieLe: ts, activiteLe: ts, modifieLe: ts });
+          lot.update(F.doc(db, `notes/${n.id}`), { ...d, publie: true, publieLe: ts, activiteLe: ts, modifieLe: ts, attente: ajoutEnAttente(), ...(n.refus ? { refus: null } : {}) });
           ajouterContexte(lot, db, F, n.id);
           const r = await envoyer(lot, quoi(n.id, d, 'Publication au forum'));
           oublierCopie();
@@ -542,7 +546,7 @@ async function vueEditeur(contenu, id, params) {
       }
     } catch (e) { msg.textContent = messageErreur(e); }
   }
-  // « Transformer en article » (niveau 2 et plus) : brouillon d'article, la note reste intacte.
+  // « Transformer en article » (tout membre vérifié depuis le 13 déc. 2026) : brouillon d'article, la note reste intacte.
   function transformer(d) {
     if (editeur.contientEnvoi()) { msg.textContent = 'Envoi d\'une image ou d\'un fichier en cours : attendez la fin.'; return; }
     if (!n.id) { msg.textContent = 'Enregistrez d\'abord la note.'; return; }
@@ -575,7 +579,7 @@ async function vueEditeur(contenu, id, params) {
 }
 
 // Suppression d'une note et de tout ce qu'elle contient (réponses et historiques).
-async function supprimerNote(id) {
+export async function supprimerNote(id) {
   const { db, F } = await firebase();
   const auteurUid = (await F.getDoc(F.doc(db, `notes/${id}`)).catch(() => null))?.data()?.auteurUid;
   const lot = F.writeBatch(db);
@@ -601,7 +605,9 @@ async function vueForum(contenu, cle) {
   contenu.innerHTML = '<p class="message">Chargement du forum…</p>';
   try {
     const { db, F } = await firebase();
-    const q = F.query(F.collection(db, 'notes'), F.where('publie', '==', true), F.orderBy('activiteLe', 'desc'), F.limit(200));
+    // Visiteur : les fils acceptés seulement (règles : attente == false) ; membre connecté : tous, en attente compris.
+    const q = F.query(F.collection(db, 'notes'), F.where('publie', '==', true), ...(voitLesAttentes() ? [] : [F.where('attente', '==', false)]),
+      F.orderBy('activiteLe', 'desc'), F.limit(200));
     const fils = (await lireDocs(q)).docs.map((d) => ({ id: d.id, ...d.data() }));
     forumAffiche = fils;
     // Réponses des fils (pour le filtre) : lues fil par fil au premier terme tapé, puis gardées pendant la visite
@@ -659,7 +665,7 @@ async function vueForum(contenu, cle) {
         return `<a class="fil-ligne${n.masque ? ' masque' : ''}" href="${avecTerme(`#/fil/${n.id}`, t)}">
             <div><div class="fil-titre">${echapper(titreAffiche(n))}</div>
               ${ext ? `<div class="fil-extrait" dir="auto">${ext}</div>` : ''}
-              <div class="fil-meta"><span>${echapper(n.auteurNom)}</span>${puceLien(n.lien, false)}<span>publié le ${dateCourte(n.publieLe)}</span>${n.masque ? '' : compteurHtml(`fil:${n.id}`)}</div></div>
+              <div class="fil-meta"><span>${echapper(n.auteurNom)}</span>${pastilleAttente(n.attente)}${puceLien(n.lien, false)}<span>publié le ${dateCourte(n.publieLe)}</span>${n.masque ? '' : compteurHtml(`fil:${n.id}`)}</div></div>
             <div class="fil-droite"><b>${n.nbReponses}</b>${n.nbReponses > 1 ? 'réponses' : 'réponse'}<br>activité ${dateCourte(n.activiteLe)}</div></a>`;
       }).join('') || `<p class="vide">${t ? 'Aucun fil ne correspond.' : 'Aucun fil pour l\'instant.'}</p>`;
       zone.querySelectorAll('.fil-titre, .fil-extrait, .fil-meta').forEach((el) => surlignerDans(el, t));
@@ -752,8 +758,9 @@ async function vueFil(contenu, id, q = '') {
   contenu.innerHTML = `
     ${note.horsLigne ? '<p class="aide hors-ligne-copie">Hors connexion : fil gardé sur cet appareil.</p>' : ''}
     <div class="fil-tete">
-      <div class="fil-meta">${puceLien(note.lien)}${!note.publie ? '<span class="etat prive">note privée</span>' : ''}${note.publie && !note.masque ? `${compteurHtml(`fil:${id}`)}${boutonPartager({ titre, cible: `#/fil/${id}`, classe: 'lien-bouton' })}` : ''}</div>
+      <div class="fil-meta">${puceLien(note.lien)}${!note.publie ? '<span class="etat prive">note privée</span>' : ''}${pastilleAttente(note.publie && note.attente)}${note.publie && !note.masque ? `${compteurHtml(`fil:${id}`)}${boutonPartager({ titre, cible: `#/fil/${id}`, classe: 'lien-bouton' })}` : ''}</div>
       <h1>${echapper(titre)}</h1>${cite}
+      ${note.publie && note.attente && session.niveau >= 2 ? boutonsDecision('notes', id) : ''}
       ${blocMessage(note, { tete: true, note })}
     </div>
     <div class="reponses">
@@ -769,6 +776,7 @@ async function vueFil(contenu, id, q = '') {
               <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`}
     </div>`;
   contenu.querySelector('#repondre')?.addEventListener('submit', (e) => { e.preventDefault(); repondre(contenu, e.target); });
+  lierDecisions(contenu, { titre: () => titre, apres: () => routeNotes(contenu), apresSuppression: () => { location.hash = '#/forum'; } });
   // Journal des clics : une ouverture par session (l'auteur compte aussi).
   if (note.publie && !note.masque) compter(`fil:${id}`);
   // Terme venu du filtre du forum : surligné dans le titre et les messages ; on descend jusqu'au premier passage.
@@ -919,7 +927,8 @@ export async function ligneForum(zone, cle, type = 'verset') {
   try {
     const { db, F } = await firebase();
     const col = F.collection(db, 'notes');
-    const nbFils = (await avecDelai(F.getCountFromServer(F.query(col, F.where('publie', '==', true), F.where('lien.type', '==', type), F.where('lien.cle', '==', cle))))).data().count;
+    const nbFils = (await avecDelai(F.getCountFromServer(F.query(col, F.where('publie', '==', true), ...(voitLesAttentes() ? [] : [F.where('attente', '==', false)]),
+      F.where('lien.type', '==', type), F.where('lien.cle', '==', cle))))).data().count;
     let nbMiennes = 0;
     if (session.utilisateur && session.niveau >= 1) {
       nbMiennes = (await F.getCountFromServer(F.query(col, F.where('auteurUid', '==', session.utilisateur.uid), F.where('publie', '==', false), F.where('lien.cle', '==', cle))).catch(() => null))?.data().count || 0;

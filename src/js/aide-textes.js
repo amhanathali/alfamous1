@@ -19,7 +19,6 @@ export const CARTE_MENU = [
     { nom: 'Lexique', href: '#/lexique' },
     { nom: 'Versets', href: '#/tafsir/versets' },
     { nom: 'Mes données', href: '#/tafsir/donnees' },
-    { nom: 'Méthode', href: '#/tafsir/methode' },
   ] },
   { nom: 'Biblio', href: '#/biblio', enfants: [
     { nom: 'Notes', href: '#/notes' },
@@ -39,6 +38,7 @@ export const CARTE_MENU = [
   { nom: 'Aide', href: '#/apropos', enfants: [
     { nom: 'À propos', href: '#/apropos' },
     { nom: 'Aide', href: '#/aide' },
+    { nom: 'FAQ', href: '#/aide/faq' },
     { nom: 'Forum', href: '#/forum' },
     { nom: 'Contact', href: '#/contact' },
   ] },
@@ -138,8 +138,8 @@ export const FAQ = [
 ];
 
 export function methodeHtml() {
-  return `<nav class="methode-sommaire" aria-label="Sommaire"><a href="#/tafsir/methode" data-aide-vers="methode">Méthode</a> ·
-      <a href="#/tafsir/methode" data-aide-vers="jeveux">Je veux…</a> · <a href="#/tafsir/methode" data-aide-vers="faq">Questions fréquentes</a></nav>
+  return `<nav class="methode-sommaire" aria-label="Sommaire"><a href="#/aide/faq" data-aide-vers="methode">Méthode de Tafsir</a> ·
+      <a href="#/aide/faq" data-aide-vers="jeveux">Je veux…</a> · <a href="#/aide/faq" data-aide-vers="faq">Questions fréquentes</a></nav>
     <section class="bloc corps-art" id="aide-methode">${METHODE}</section>
     <section id="aide-jeveux"><h2>Je veux…</h2>
       <table class="je-veux"><thead><tr><th>Je veux…</th><th>Marche à suivre</th></tr></thead>
@@ -258,7 +258,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier doit porter <b>ton nom exact</b>.</li>
       </ul>`],
       ['Méthode', `<ul>
-        <li>La page <a href="#/tafsir/methode">Méthode</a> : comment chercher le sens d'un mot dans ses occurrences, en six étapes ;
+        <li>La page <a href="#/aide/faq">FAQ › Méthode de Tafsir</a> : comment chercher le sens d'un mot dans ses occurrences, en six étapes ;
           « Je veux… », la marche à suivre pour chaque besoin (interpréter, proposer, témoigner…) ; et les questions fréquentes.</li>
       </ul>`],
     ] },
@@ -435,7 +435,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Aide', `<ul>
         <li>Cette page : la <b>carte du menu</b> en tête (chaque nom ouvre sa page), puis une rubrique par entrée du menu, dans son
           ordre. Le sommaire fait défiler sans changer d'adresse. Pour la façon de travailler, vois la
-          <a href="#/tafsir/methode">Méthode</a> et ses questions fréquentes.</li>
+          <a href="#/aide/faq">FAQ</a> : méthode de Tafsir et questions fréquentes.</li>
       </ul>`],
       ['Forum', `<ul>
         <li>Le <a href="#/forum">Forum</a> réunit les notes publiées : chacune est un <b>fil</b> lisible par tous, auquel les membres

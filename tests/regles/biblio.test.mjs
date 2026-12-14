@@ -68,12 +68,13 @@ const decider = (p, id, statut, motifRefus = '') => updateDoc(doc(db(p), `biblio
   { statut, motifRefus, valideParNom: PROFILS[p].name, valideLe: serverTimestamp() });
 
 // ---------- Lecture ----------
-test('fiche publiée lue par tous ; proposée lue seulement par la personne qui propose et les modérateurs', async () => {
+// Depuis le 13 déc. 2026 (contributions des membres) : une proposition en attente est lue par les membres connectés.
+test('fiche publiée lue par tous ; proposée lue par les membres connectés, pas par les visiteurs', async () => {
   await existante('pub', { statut: 'publiee' });
   await existante('prop');
   for (const p of [null, 'autre', 'membre']) await assertSucceeds(getDoc(doc(db(p), 'biblio/pub')));
-  for (const p of ['membre', 'modo', 'admin']) await assertSucceeds(getDoc(doc(db(p), 'biblio/prop')));
-  for (const p of [null, 'autre']) await assertFails(getDoc(doc(db(p), 'biblio/prop')));
+  for (const p of ['membre', 'autre', 'modo', 'admin']) await assertSucceeds(getDoc(doc(db(p), 'biblio/prop')));
+  await assertFails(getDoc(doc(db(null), 'biblio/prop')));
 });
 
 test('requêtes : publiées pour tous, les siennes pour un membre, tout pour un modérateur', async () => {
@@ -82,7 +83,8 @@ test('requêtes : publiées pour tous, les siennes pour un membre, tout pour un 
   await assertSucceeds(getDocs(query(collection(db(null), 'biblio'), where('statut', '==', 'publiee'))));
   await assertSucceeds(getDocs(query(collection(db('membre'), 'biblio'), where('proposeParUid', '==', 'membre'))));
   await assertSucceeds(getDocs(query(collection(db('modo'), 'biblio'), where('statut', '==', 'proposee'))));
-  await assertFails(getDocs(query(collection(db('autre'), 'biblio'), where('statut', '==', 'proposee'))));
+  await assertSucceeds(getDocs(query(collection(db('autre'), 'biblio'), where('statut', '==', 'proposee'))));
+  await assertFails(getDocs(query(collection(db(null), 'biblio'), where('statut', '==', 'proposee'))));
   await assertFails(getDocs(collection(db(null), 'biblio')));
 });
 

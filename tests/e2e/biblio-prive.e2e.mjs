@@ -16,7 +16,8 @@ export default async function (n) {
   await connecter();
   await aller('#/articles');
   await attendre("document.querySelector('[data-visible=\"prives\"]')", 15000);
-  verifier('membre : Tous · Publics · Privés, « Proposer un lien », pas de « Nouvel article »', await evaluer("return !!document.querySelector('a[href=\"#/biblio/proposer?type=article\"]') && !document.querySelector('a[href=\"#/articles/nouveau\"]');"));
+  // Depuis le 13 déc. 2026, tout membre vérifié écrit des articles (contributions des membres).
+  verifier('membre : Tous · Publics · Privés, « Proposer un lien », « Nouvel article »', await evaluer("return !!document.querySelector('a[href=\"#/biblio/proposer?type=article\"]') && !!document.querySelector('a[href=\"#/articles/nouveau\"]');"));
   await capture('b2-articles-membre');
   await aller('#/biblio/proposer?type=site');
   await attendre("document.querySelector('#editeur-bib')", 15000);
