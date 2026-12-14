@@ -59,6 +59,8 @@ test('images : réduction à 1600 px, envoi tel quel si possible', () => {
 test('pièces jointes : types interdits, noms, tailles, icônes', () => {
   assert.ok(fichierInterdit('text/html') && fichierInterdit('image/svg+xml') && fichierInterdit('application/javascript'));
   assert.ok(!fichierInterdit('application/pdf') && !fichierInterdit(''));
+  assert.ok(fichierInterdit('text/html; charset=utf-8') && fichierInterdit('application/xml') && fichierInterdit('text/xml'));
+  assert.ok(!fichierInterdit('application/vnd.openxmlformats-officedocument.wordprocessingml.document') && !fichierInterdit('audio/x-m4a'));
   assert.equal(nomStockage('Lisān al-ʿArab (tome 1).pdf', 36 ** 3), '1000-Lisan_al-_Arab_tome_1_.pdf');
   assert.equal(tailleLisible(48 * 1024), '48 Ko');
   assert.equal(tailleLisible(1.25 * 1024 * 1024), '1,3 Mo');

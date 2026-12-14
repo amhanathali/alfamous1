@@ -56,7 +56,12 @@ service firebase.storage {
     // Images et pièces jointes des notes (coller tout le presse-papiers, 8 déc. 2026) : notes/{uid}/{note}/images|fichiers/.
     // Lues par l'auteur, ou par tous quand la note est publiée au forum ; écrites et effacées par l'auteur seulement
     // (la note peut ne pas encore exister : son identifiant est choisi à l'ouverture de l'éditeur) ; l'admin efface.
-    // Images : png, jpeg, gif, webp, 5 Mo au plus. Fichiers : 10 Mo au plus, ni HTML, ni SVG, ni JavaScript.
+    // Images : png, jpeg, gif, webp, 5 Mo au plus. Fichiers : 10 Mo au plus, types de typeAccepte().
+    // Types acceptés pour les pièces jointes des notes et les fichiers de la Biblio : liste blanche, la même que
+    // TYPES_FICHIER (src/js/notes-riches-outils.js, vérifié par tests/storage-types.test.mjs ; lot F de l'audit).
+    function typeAccepte() {
+      return request.resource.contentType.matches('(application/(pdf|msword|rtf|zip|x-zip-compressed|epub\\+zip|octet-stream|vnd\\.ms-(excel|powerpoint)|vnd\\.openxmlformats-officedocument\\.[a-z.]+|vnd\\.oasis\\.opendocument\\.[a-z.-]+)|text/(plain|csv|markdown|rtf)|image/(png|jpeg|gif|webp|heic|heif|bmp|tiff)|audio/[a-z0-9.+-]+|video/[a-z0-9.+-]+)');
+    }
     function noteDe(note) {
       let fiche = firestore.get(/databases/(default)/documents/notes/$(note));
       return fiche == null ? { 'publie': false, 'auteurUid': '', 'masque': null } : fiche.data;
@@ -79,12 +84,12 @@ service firebase.storage {
       allow read: if noteLisible(uid, note);
       allow create: if niveau() >= 1 && request.auth.uid == uid
         && request.resource.size < 10 * 1024 * 1024
-        && !request.resource.contentType.matches('(text/html|application/xhtml.*|image/svg.*|.*javascript.*)');
+        && typeAccepte();
       allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
     }
 
     // Biblio : fichier d'une fiche créée (livre, audio, vidéo, 11 déc. 2026) : biblio/{uid}/{fiche}/. Lu par son auteur, par
-    // tous quand la fiche est publiée, par les modérateurs si elle n'est pas privée. 100 Mo au plus, ni HTML, ni SVG, ni JavaScript.
+    // tous quand la fiche est publiée, par les modérateurs si elle n'est pas privée. 100 Mo au plus, types de typeAccepte().
     function ficheBib(id) {
       let fiche = firestore.get(/databases/(default)/documents/biblio/$(id));
       return fiche == null ? { 'statut': 'privee', 'proposeParUid': '' } : fiche.data;
@@ -99,7 +104,7 @@ service firebase.storage {
       allow read: if (request.auth != null && request.auth.uid == uid) || ficheBibLisible(uid, id);
       allow create: if niveau() >= 2 && request.auth.uid == uid
         && request.resource.size < 100 * 1024 * 1024
-        && !request.resource.contentType.matches('(text/html|application/xhtml.*|image/svg.*|.*javascript.*)');
+        && typeAccepte();
       allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
     }
 

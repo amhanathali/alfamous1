@@ -46,10 +46,13 @@ export default async function (n) {
   await coller(`dt.items.add(new File([new Uint8Array([37, 80, 68, 70, 45])], 'Lisan-ahad.pdf', { type: 'application/pdf' }));`);
   await attendre("/Lisan-ahad\\.pdf/.test(document.querySelector('.pieces-note')?.textContent || '')", 20000);
   verifier('PDF collé : pièce jointe listée', /1 fichier joint/.test(await texteDe('#editeur .form-msg')));
-  // 4. Un fichier HTML : refusé avec un message.
+  // 4. Un fichier HTML, puis un XML (accepté par la liste noire d'avant le lot F) : refusés avec un message.
   await coller(`dt.items.add(new File(['<p>x</p>'], 'page.html', { type: 'text/html' }));`);
-  await attendre("/ne peuvent pas être joints/.test(document.querySelector('#editeur .form-msg').textContent)", 10000);
+  await attendre("/page\\.html » : type non accepté/.test(document.querySelector('#editeur .form-msg').textContent)", 10000);
   verifier('fichier HTML : refusé, message clair', true);
+  await coller(`dt.items.add(new File(['<a/>'], 'donnees.xml', { type: 'application/xml' }));`);
+  await attendre("/donnees\\.xml » : type non accepté/.test(document.querySelector('#editeur .form-msg').textContent)", 10000);
+  verifier('fichier XML : refusé (liste blanche)', true);
   await capture('notes1-editeur');
 
   // Enregistrer puis publier.
