@@ -71,12 +71,25 @@ export async function vueDonnees(contenu) {
 }
 
 // ---------- Autres contenus (avant de supprimer son compte : compte.js) ----------
-// Un fichier HTML lisible hors d'Alfamous : notes (privées ou publiées), articles, témoignages signés. Renvoie leur nombre.
+// Un fichier HTML lisible hors d'Alfamous : notes (privées ou publiées), articles (brouillons compris), témoignages
+// signés et anonymes. Renvoie leur nombre.
+// Audit, lot D (14 déc. 2026) : un membre (niveau 1) lit tous ses articles (firestore.rules, proprioArticle) ; le filtre
+// « publié » ne reste que pour un compte de niveau 0. Témoignages anonymes : le document public ne porte pas le compte,
+// l'auteur réel est dans prive/auteur, lisible par lui seul ; on le lit pour chaque témoignage anonyme (collection courte).
 export async function telechargerAutres(uid, nom) {
   const { db, F } = await firebase();
   const lire = async (c, ...conditions) => (await avecRelance(() => F.getDocsFromServer(F.query(F.collection(db, c), F.where('auteurUid', '==', uid), ...conditions)))).docs.map((d) => d.data());
-  const [notes, articles, temoignages] = await Promise.all([lire('notes'),
-    lire('articles', ...(session.niveau >= 2 ? [] : [F.where('statut', '==', 'publie')])), lire('temoignages')]);
+  const anonymesDeMoi = async () => {
+    const anonymes = (await avecRelance(() => F.getDocsFromServer(F.query(F.collection(db, 'temoignages'), F.where('anonyme', '==', true))))).docs;
+    const miens = await Promise.all(anonymes.map(async (d) => {
+      const p = await F.getDocFromServer(F.doc(db, `temoignages/${d.id}/prive/auteur`)).catch(() => null); // pas le mien : refusé
+      return p?.data()?.auteurUid === uid ? { ...d.data(), titre: `${d.data().titre || 'Sans titre'} (publié en Anonyme)` } : null;
+    }));
+    return miens.filter(Boolean);
+  };
+  const [notes, articles, signes, anonymes] = await Promise.all([lire('notes'),
+    lire('articles', ...(session.niveau >= 1 ? [] : [F.where('statut', '==', 'publie')])), lire('temoignages'), anonymesDeMoi()]);
+  const temoignages = [...signes, ...anonymes];
   const n = notes.length + articles.length + temoignages.length;
   if (!n) return 0;
   const bloc = (titre, liste, corps) => (liste.length ? `<h1>${titre}</h1>${liste.map((d) => `<article><h2>${echapper(d.titre || 'Sans titre')}</h2>${corps(d) || `<p style="white-space:pre-wrap" dir="auto">${echapper(d.texte || '')}</p>`}</article><hr>`).join('')}` : '');

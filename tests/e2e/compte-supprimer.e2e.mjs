@@ -32,6 +32,11 @@ export default async function (n) {
     [`brouillonsMessages/sup-${k}`]: { auteurUid: uid, objet: 'x', texte: 'x' },
     [`temoignages/sup-${k}`]: { titre: 'T', texte: 'x'.repeat(50), anonyme: true, auteurUid: null, auteurNom: '', creeLe: le, modifieLe: null, nbVersions: 1, masque: null },
     [`temoignages/sup-${k}/prive/auteur`]: signe,
+    // Livre de travail (privé) : effacé avec le compte, sous-collections comprises (audit, lot D, 14 déc. 2026).
+    [`livresTravail/${uid}_1`]: { uid, titre: 'Livre', nbChapitres: 1, creeLe: le, modifieLe: le },
+    [`livresTravail/${uid}_1/chapitres/c001`]: { uid, ordre: 0, titre: 'Chapitre', travail: '<p>x</p>' },
+    [`livresTravail/${uid}_1/chapitres/c001/versions/v1`]: { travail: '<p>avant</p>', mots: 1, quand: le },
+    [`livresTravail/${uid}_1/chapitres/c001/remarques/r1`]: { uid, numero: 1, texte: 'Remarque' },
   };
   for (const [chemin, d] of Object.entries(ecrits)) await db.doc(chemin).set(d);
   const lire = async (chemin) => (await db.doc(chemin).get()).data();
@@ -85,6 +90,9 @@ export default async function (n) {
   await capture('sup2-fin');
 
   for (const c of [`profils/${uid}`, `nomsMembres/${uid}`, `historiques/${uid}`, `notes/sup-p-${k}`, `notes/sup-f-${k}/atelier/contexte`, `brouillonsMessages/sup-${k}`]) verifier(`effacé : ${c.split('/')[0]}`, !(await lire(c)));
+  for (const c of [`livresTravail/${uid}_1`, `livresTravail/${uid}_1/chapitres/c001`, `livresTravail/${uid}_1/chapitres/c001/versions/v1`, `livresTravail/${uid}_1/chapitres/c001/remarques/r1`]) {
+    verifier(`effacé : livre de travail (${c.split('/').slice(2).join('/') || 'livre'})`, !(await lire(c)));
+  }
   for (const c of [`interpretations/113-5_${uid}`, `notes/sup-f-${k}`, `notes/sup-f-${k}/reponses/1`]) verifier(`gardé, signé de son nom : ${c.split('/')[0]}`, (await lire(c))?.auteurNom === nom);
   verifier('annuaire des interprètes : son nom', (await lire(`interpretes/${uid}`))?.nom === nom);
   const t = await lire(`temoignages/sup-${k}`);

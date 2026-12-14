@@ -1,5 +1,5 @@
 // Suppression de son compte par un membre (Cloud Function supprimerCompte, 10 déc. 2026).
-// Décision de l'auteur (revue le 10 déc. 2026) : tout ce qui est privé est effacé ; les contenus publiés restent, signés du
+// Décision de l'auteur (revue le 10 déc. 2026) : tout ce qui est privé est effacé (livres de travail compris) ; les contenus publiés restent, signés du
 // nom du membre (docs/DROITS.md), sauf s'il choisit d'effacer aussi ses interprétations, articles, témoignages et
 // enregistrements (la fenêtre lui fait d'abord exporter ses données). Forum et Contact restent dans les deux cas : d'autres
 // y ont répondu. Son nom reste réservé (nomsReserves) : lui seul, avec le même courriel vérifié, peut le reprendre, et retrouve alors ses contenus
@@ -81,6 +81,11 @@ export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer =
 
   await ecrits.close();
   await Promise.all(taches); // un échec d'écriture arrête tout : le compte n'est pas effacé
+
+  // Livres de travail (privés, Biblio › Livres) : livresTravail/<uid>_1..3 avec chapitres, versions et remarques, et
+  // leurs fichiers (Storage livres/<uid>/ : source Word ou PDF, images). Oubliés jusqu'au 14 déc. 2026 (audit, lot D).
+  for (const n of [1, 2, 3]) await db.recursiveDelete(db.doc(`livresTravail/${uid}_${n}`));
+  await compartiment().deleteFiles({ prefix: `livres/${uid}/` });
 
   // Données personnelles, sous-collections comprises.
   for (const c of ['recitationsPerso', 'notifications', 'reglagesNotifs', 'limites', 'limitesNotifs', 'historiques', 'avancements', 'lus', 'nomsHistorique', 'nomsMembres', 'profils']) {
