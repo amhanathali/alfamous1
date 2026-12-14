@@ -1,6 +1,14 @@
 # Journal des changements
 
 ## [Non publié]
+### Modifié — Vitesse et ancienne application (branche `menage/vitesse-ancienne-app`, 13 déc. 2026)
+- Boîte de dépôt : « Vitesse et ancienne application ». `CLAUDE.md` allégé (règles gardées, historique retiré) et
+  complété : début de chantier = boîte de dépôt seulement, reformulation + estimation de durée, voie rapide pour les
+  petites corrections, journal Notion en une ligne courte, entrée close déplacée dans les archives de la boîte.
+- Références à l'ancienne application marquées « historique » (README, `docs/LECTURE-AUDIO.md`, `docs/DROITS.md`,
+  scripts d'import). Rien de supprimé : les mentions d'origine dans le code (règles de recherche, translittération)
+  restent exactes ; `importer-temoignages.mjs` sert encore au peuplement des émulateurs.
+
 ### Ajouté — Contributions des membres vérifiés, validation, annonces dans Contact, Aide › FAQ (branche `membres/contributions`, 13 déc. 2026)
 - Boîte de dépôt : « Droits des membres, notifications, modération, FAQ ». Décisions de l'auteur (13 déc.) : un ajout en
   attente est visible des membres connectés (caché aux seuls visiteurs) ; une modification d'un contenu accepté ne repasse

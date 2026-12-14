@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Import des témoignages de l'ancienne application Alfamous (projet alfamous-amha, collection temoignages).
+// Historique : import fait lors de la bascule. Sert encore à `npm run emulateurs:peupler` (témoignages réels dans les
+// émulateurs) ; si le projet alfamous-amha est supprimé, ce peuplement s'en passe (seuls les témoignages d'essai restent).
 //
 // L'ancienne collection est lue publiquement (API REST de Firestore, sans clé) et JAMAIS modifiée.
 // Copie locale (jamais dans Git, import/ est ignoré) : import/temoignages/anciens.json.
