@@ -19,6 +19,8 @@
   fiche du mot au toucher ; l'explication dans l'ampoule 💡).
 - Règles Firestore : `preferences/{uid}` (lecture et écriture par le titulaire seulement, forme fixe) ; effacée avec
   le compte (`functions/suppression.js`). Textes d'aide mis à jour (bascule, rangées, Aa).
+- **Gloses du mot à mot nettoyées** (`donnees/mots`, 76 sourates, 1483 gloses, liste validée par l'auteur le 14 déc.) :
+  guillemets isolés retirés (ex. « "Il est » de هُوَ en 112:1), « » et parenthèses déséquilibrés retirés, espaces.
 - Correction : la classe des pastilles des rangées ne reprend plus celle des remarques des Livres (`.puce-r`).
 - Tests : `tests/recherche-textes.test.mjs`, `tests/regles/preferences.test.mjs` ; nouveau scénario e2e `page-verset` ;
   scénarios `interpretations` et `mes-traductions` réécrits, `compte-supprimer` et `tafsir-liste` adaptés.
