@@ -14,6 +14,8 @@
   `tests/e2e/audit/outils.mjs`. Les refus connus sont écrits dans `.e2e-captures/audit-constats.txt` sans faire
   échouer la suite. Ils ne font pas partie de la suite complète (environ 5 min de moins à chaque chantier) :
   `npm run test:e2e -- audit-` les lance.
+- `CLAUDE.md` (accord de l'auteur, 13 déc.) : avant l'essai, seulement les scénarios e2e des onglets touchés ; la
+  suite complète tourne en fond pendant que l'auteur essaie, et doit réussir avant la fusion et la production.
 
 ### Modifié — Vitesse et ancienne application (branche `menage/vitesse-ancienne-app`, 13 déc. 2026)
 - Boîte de dépôt : « Vitesse et ancienne application ». `CLAUDE.md` allégé (règles gardées, historique retiré) et
