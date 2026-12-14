@@ -1,6 +1,13 @@
 # Journal des changements
 
 ## [Non publié]
+### Corrigé — Lot B de l'audit : fenêtre fermée au changement de page (branche `corrections/lot-b-fenetre`, 14 déc. 2026)
+- La fenêtre commune (`#fenetre`) se ferme quand l'adresse change (lien, ←, geste retour), comme les aides et le
+  clavier. Avant, la fenêtre d'une page restait par-dessus les suivantes (constats P2 et E1 de l'audit : enregistreur
+  de voix encore affiché sur Statistiques). Les appels du routeur sans changement d'adresse (connexion, case ME,
+  interprétation choisie) ne la ferment pas : la fenêtre d'inscription reste ouverte à la connexion.
+- Essai de bout en bout `fenetre-navigation` (échoue sans la correction, vérifié).
+
 ### Corrigé — Lot A de l'audit : suppressions sûres (branche `corrections/lot-a-suppressions`, 13 déc. 2026)
 - **L'admin peut de nouveau supprimer un témoignage** (signé ou anonyme ; boîte de dépôt, 13 déc.). La page lisait
   `temoignages/{id}/prive` en liste, ce que la règle refuse ; les documents privés sont désormais désignés par leur
