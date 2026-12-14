@@ -29,8 +29,9 @@ export const SERVICES = [
     actif: /^#\/tafsir(?!\/donnees)(\/|$)/ },
   { f: 'coran', ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
   { f: 'autres', ico: '📰', titre: 'Articles', desc: 'Études et réflexions', adr: '#/articles', actif: /^#\/articles?(\/|$|\?)/ },
-  // « Forum » devient « Discussions » (décision 7) ; l'adresse #/forum change à l'étape 4 (renvoi de l'ancienne).
-  { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/forum', pied: 'Parler', actif: /^#\/(forum|fil)(\/|$|\?)/ },
+  // « Forum » devient « Discussions » (décision 7) ; adresses #/discussions et #/discussion/<id> (étape 4), les anciennes
+  // #/forum et #/fil/<id> y renvoient (adresseDiscussions, plus bas).
+  { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/discussions', pied: 'Parler', actif: /^#\/discussions?(\/|$|\?)/ },
   { f: 'autres', ico: '🗣️', titre: 'Témoignages', desc: 'Ce que la lecture a changé', adr: '#/temoignages', actif: /^#\/temoignages?(\/|$|\?)/ },
   { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', actif: /^#\/biblio$/ },
   { f: 'atelier', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },
@@ -124,6 +125,15 @@ export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 
     }).join('')}`;
   }
   return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
+}
+
+// Lot J, étape 4 : « Forum » devient « Discussions ». Les anciennes adresses (liens partagés, notifications et annonces
+// déjà enregistrées) renvoient aux nouvelles, sans laisser de trace dans l'historique.
+export function adresseDiscussions(h) {
+  const m = /^#\/forum(\?.*)?$/.exec(h);
+  if (m) return `#/discussions${m[1] || ''}`;
+  const f = /^#\/fil\/(.+)$/.exec(h);
+  return f ? `#/discussion/${f[1]}` : null;
 }
 
 // ---------- Fil d'Ariane (lot J, étape 3) ----------

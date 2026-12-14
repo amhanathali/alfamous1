@@ -39,7 +39,7 @@ export const CARTE_MENU = [
     { nom: 'À propos', href: '#/apropos' },
     { nom: 'Aide', href: '#/aide' },
     { nom: 'FAQ', href: '#/aide/faq' },
-    { nom: 'Forum', href: '#/forum' },
+    { nom: 'Discussions', href: '#/discussions' },
     { nom: 'Contact', href: '#/contact' },
   ] },
   { nom: '👤 Moi', href: '#/moi', enfants: [
@@ -88,12 +88,12 @@ export const JE_VEUX = [
     interprétation par verset et par membre.`],
   ['réfléchir avant d\'écrire', `<a href="#/notes">Notes</a> › nouvelle note › ajoute au Contexte les versets, racines et sources ›
     garde-la privée tant que tu cherches.`],
-  ['ouvrir une discussion', `<a href="#/notes">Notes</a> › ta note › Publier au forum : elle devient un fil du
-    <a href="#/forum">Forum</a>. Tu peux la dépublier tant que personne n'a répondu.`],
+  ['ouvrir une discussion', `<a href="#/notes">Notes</a> › ta note › Publier dans les Discussions : elle devient une
+    <a href="#/discussions">discussion</a>. Tu peux la dépublier tant que personne n'a répondu.`],
   ['écrire un article (modérateur)', `<a href="#/articles">Biblio › Articles</a> › Nouvel article, ou, depuis une note mûre,
     « Transformer en article » › complète le Contexte › Dossier pour IA (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.`],
   ['proposer un article (membre)', `Écris-le dans une <a href="#/notes">note</a> avec son Contexte, puis publie-la au
-    <a href="#/forum">Forum</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article
+    <a href="#/discussions">Discussions</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article
     déjà paru sur un autre site : <a href="#/articles">Biblio › Articles</a> › Proposer un lien.`],
   ['proposer un livre, un audio, une vidéo, un site', `<a href="#/biblio">Biblio</a> › Proposer un lien : résumé d'au moins
     300 caractères, accès gratuit et légal. Un modérateur publie. Ajouter un fichier (livre, audio, vidéo) est réservé aux
@@ -207,7 +207,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>La <a href="#/">recherche principale</a> montre « Les plus consultés » et les statistiques des racines (occurrences de chaque racine).</li>
         <li><b>Œil et nombre</b> (ex. <i>1,2 k</i>) : combien de fois chaque objet a été consulté. Un verset compte quand on le demande par sa
           référence (2:255, ou une plage de 10 versets au plus), qu'on clique sa référence dans une liste, qu'on ouvre ses interprétations ou
-          qu'on clique un de ses mots ; aussi les recherches, les entrées du lexique, les articles, les fils du forum, les témoignages,
+          qu'on clique un de ses mots ; aussi les recherches, les entrées du lexique, les articles, les discussions, les témoignages,
           les ressources de la Biblio, les profils et chaque commentaire ou interprétation affiché. Une personne compte une fois par visite
           du site (visiteurs et auteurs compris) ; chaque modification enregistrée compte en plus. Le nombre exact s'affiche au survol.</li>
       </ul>`],
@@ -265,7 +265,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Mes Notes', `<ul>
         <li>La page <a href="#/notes">Notes</a> (connecté) garde tes notes <b>privées</b>, liées si tu veux à un verset, une racine,
           une entrée du lexique ou un article.</li>
-        <li>« Publier au forum » fait d'une note un <b>fil</b> du <a href="#/forum">Forum</a> (voir Aide).</li>
+        <li>« Publier dans les Discussions » fait d'une note une <b>discussion</b> (<a href="#/discussions">Discussions</a>, voir Aide).</li>
       </ul>`],
       ['Coller et joindre', `<ul>
         <li><b>Colle tout</b> dans une note : texte mis en forme (gras, listes, titres, liens), tableaux, images (réduites à 1600 px,
@@ -426,7 +426,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           qui s'ouvre ; la fiche d'un mot a aussi 🔊 🎙 sur le mot et sur chacune de ses syllabes.</li>
       </ul>`],
     ] },
-    { id: 'aide', icone: '❓', titre: 'Aide (À propos, Aide, Forum, Contact)', sous: [
+    { id: 'aide', icone: '❓', titre: 'Aide (À propos, Aide, Discussions, Contact)', sous: [
       ['À propos', `<ul>
         <li>La page <a href="#/apropos">À propos</a> : le mot maître (chokr et kofr), la mission d'Alfamous, comment y prendre part,
           installer l'application et lire sans réseau, sources et remerciements.</li>
@@ -436,8 +436,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           ordre. Le sommaire fait défiler sans changer d'adresse. Pour la façon de travailler, vois la
           <a href="#/aide/faq">FAQ</a> : méthode de Tafsir et questions fréquentes.</li>
       </ul>`],
-      ['Forum', `<ul>
-        <li>Le <a href="#/forum">Forum</a> réunit les notes publiées : chacune est un <b>fil</b> lisible par tous, auquel les membres
+      ['Discussions', `<ul>
+        <li>Les <a href="#/discussions">Discussions</a> réunissent les notes publiées : chacune est une <b>discussion</b> lisible par tous, auquel les membres
           répondent. Tu peux dépublier ton fil tant qu'il n'a pas de réponse d'un autre membre.</li>
       </ul>`],
       ['Contact', `<ul>
@@ -448,7 +448,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           s'adresse à tous les visiteurs ; seul l'administrateur voit son auteur.</li>
         <li>Onglets : <b>Non lus</b> (un message redevient non lu à chaque nouvelle réponse, jusqu'à ce que tu l'ouvres),
           Réception, Envois (tes messages et brouillons), Répondus, Tous. Le nombre de non lus s'affiche sur l'onglet <b>Aide</b> du menu, et sur Contact.</li>
-        <li>Modifier ou supprimer ton message tant que personne n'a répondu ; ta réponse, tant qu'elle est la dernière du fil.
+        <li>Modifier ou supprimer ton message tant que personne n'a répondu ; ta réponse, tant qu'elle est la dernière de la discussion.
           « Signaler » prévient les modérateurs (onglet Signalés), qui peuvent masquer ; l'administrateur peut supprimer.</li>
         <li>Pour écrire par courriel, hors de l'application : <a href="mailto:${courriel}">${courriel}</a>.</li>
       </ul>`],
@@ -472,7 +472,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>`],
       ['Notifications', `<ul>
         <li>La <b>cloche 🔔</b>, en haut à droite, montre le nombre de notifications non lues ; elle ouvre la page
-          <a href="#/notifications">Notifications</a>. Tu y es prévenu d'une mention, d'une réponse à ton fil ou à ton message, d'un
+          <a href="#/notifications">Notifications</a>. Tu y es prévenu d'une mention, d'une réponse à ta discussion ou à ton message, d'un
           commentaire sur ton article ou ta racine, et, si tu le veux, d'une nouvelle interprétation. Un clic ouvre le contenu et
           marque la notification comme lue ; « Tout marquer comme lu » vide la cloche. Les notifications de plus de 30 jours s'effacent.</li>
         <li><b>Réglages</b> (Mon compte › Notifications) : choisir les types voulus ou tout couper, et activer les notifications

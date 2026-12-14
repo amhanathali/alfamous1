@@ -10,7 +10,7 @@ test('Aide : une rubrique par entrée du menu, dans l\'ordre du menu', () => {
   assert.deepEqual(r.map((x) => x.id), ['recherche', 'tafsir', 'biblio', 'aide', 'moi', 'outils']);
   assert.deepEqual(r.find((x) => x.id === 'tafsir').sous.map(([t]) => t), ['Lexique', 'Versets', 'Mes données', 'Méthode']);
   assert.deepEqual(r.find((x) => x.id === 'biblio').sous.map(([t]) => t).slice(0, 4), ['Mes Notes', 'Coller et joindre', 'Contexte et Dossier pour IA', 'Témoignages']);
-  assert.deepEqual(r.find((x) => x.id === 'aide').sous.map(([t]) => t), ['À propos', 'Aide', 'Forum', 'Contact']);
+  assert.deepEqual(r.find((x) => x.id === 'aide').sous.map(([t]) => t), ['À propos', 'Aide', 'Discussions', 'Contact']);
   assert.ok(r.every((x) => x.sous.length && x.sous.every(([t, h]) => t && h.length > 40)));
 });
 

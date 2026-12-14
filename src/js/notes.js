@@ -1,6 +1,7 @@
 // Mes Notes et forum (maquette validée le 23 nov. 2026 : docs/maquettes/notes-forum.html).
 // Une note est privée (Mes Notes) ; « Publier » en fait un fil du forum, lisible par tous.
-// Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/forum[?cle=112:1], #/fil/<id>
+// Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/discussions[?cle=112:1], #/discussion/<id>
+// (lot J, étape 4 : « Forum » devient « Discussions » ; les anciennes adresses #/forum et #/fil/<id> y renvoient, app.js).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
 import { firebase, avecDelai, lireDoc, lireDocs } from './firebase.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
@@ -46,7 +47,7 @@ function puceLien(l, cliquable = true) {
   return balise(`#/lexique/${encodeURIComponent(l.cle)}`, `lexique <span class="ar" lang="ar">${echapper(l.cle)}</span>`);
 }
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-const titreAffiche = (n) => (n.masque ? 'Fil masqué par un modérateur' : n.titre || 'Sans titre');
+const titreAffiche = (n) => (n.masque ? 'Discussion masquée par un modérateur' : n.titre || 'Sans titre');
 const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e))}</p>`;
 
 // Nombre de messages non lus de Contact (src/js/contact.js), affiché sur l'onglet.
@@ -76,18 +77,18 @@ export async function routeNotes(contenu) {
   const params = new URLSearchParams(qs || '');
   menuNotes();
   if (chemin === '#/notes') { document.title = 'Notes — Alfamous'; await vueMesNotes(contenu); return true; }
-  if (chemin === '#/forum') { document.title = 'Forum — Alfamous'; await vueForum(contenu, params.get('cle')); return true; }
+  if (chemin === '#/discussions') { document.title = 'Discussions — Alfamous'; await vueForum(contenu, params.get('cle')); return true; }
   let m = chemin.match(/^#\/note\/(.+)$/);
   if (m) { document.title = 'Note — Alfamous'; await vueEditeur(contenu, decodeURIComponent(m[1]), params); return true; }
-  m = chemin.match(/^#\/fil\/(.+)$/);
-  if (m) { document.title = 'Forum — Alfamous'; await vueFil(contenu, decodeURIComponent(m[1]), params.get('q') || ''); return true; }
+  m = chemin.match(/^#\/discussion\/(.+)$/);
+  if (m) { document.title = 'Discussion — Alfamous'; await vueFil(contenu, decodeURIComponent(m[1]), params.get('q') || ''); return true; }
   return false;
 }
 
 // ---------- Mes Notes ----------
 async function vueMesNotes(contenu) {
   if (!session.utilisateur) {
-    contenu.innerHTML = `<p class="message">Connectez-vous pour utiliser Notes : vos notes privées, que vous pouvez publier sur le forum.<br>
+    contenu.innerHTML = `<p class="message">Connectez-vous pour utiliser Notes : vos notes privées, que vous pouvez publier dans les Discussions.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
       <button class="btn" data-compte="inscription">Créer un compte</button></p>`;
     return;
@@ -116,7 +117,7 @@ async function vueMesNotes(contenu) {
         // Extrait : début du texte, ou passage trouvé quand le terme n'est pas dans le titre.
         const ext = t && !plages(n.titre || '', t).length ? extrait(n.texte, 160, t) : `${n.texte.slice(0, 90)}${n.texte.length > 90 ? '…' : ''}`;
         return `<a class="fil-ligne" href="#/note/${n.id}">
-            <div><div class="fil-titre">${echapper(n.masque ? 'Fil masqué par un modérateur' : n.titre || 'Sans titre')}</div>
+            <div><div class="fil-titre">${echapper(n.masque ? 'Discussion masquée par un modérateur' : n.titre || 'Sans titre')}</div>
               <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée' : 'privée'}</span>${n.enAttente ? '<span class="en-attente">⏳ en attente d’envoi</span>' : ''}${puceLien(n.lien, false)}
                 <span class="extrait" dir="auto">${echapper(ext)}</span></div></div>
             <div class="fil-droite">modifiée le<b>${dateCourte(n.modifieLe)}</b>${n.publie ? pluriel(n.nbReponses, 'réponse') : ''}</div></a>`;
@@ -126,7 +127,7 @@ async function vueMesNotes(contenu) {
     const dessiner = () => {
       contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que vous ne la publiez pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
         <div class="barre-outils">
-          <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/forum">Toutes les discussions</a></div>
+          <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
           <a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-notes" type="search" dir="auto" autocomplete="off" spellcheck="false"
@@ -160,8 +161,8 @@ async function vueEditeur(contenu, id, params) {
       const snap = await lireDoc(F.doc(db, `notes/${id}`));
       if (!snap.exists()) { contenu.innerHTML = '<p class="message">Note introuvable. <a href="#/notes">Mes Notes</a></p>'; return; }
       n = { id, ...snap.data() };
-      if (n.auteurUid !== session.utilisateur.uid) { location.hash = `#/fil/${id}`; return; }
-      if (n.masque) { contenu.innerHTML = '<p class="message">Ce fil a été masqué par un modérateur : il ne peut plus être modifié.</p>'; return; }
+      if (n.auteurUid !== session.utilisateur.uid) { location.hash = `#/discussion/${id}`; return; }
+      if (n.masque) { contenu.innerHTML = '<p class="message">Cette discussion a été masquée par un modérateur : il ne peut plus être modifié.</p>'; return; }
     } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
   }
   // Contexte (privé, même si la note est publiée). Illisible (réseau) : panneau caché, rien n'est écrasé.
@@ -188,10 +189,10 @@ async function vueEditeur(contenu, id, params) {
     ${proposerCopie ? `<div class="bandeau-local">Une copie plus récente (${new Date(copie.t).toLocaleString('fr-CA')}) de ${n.id ? 'cette note' : 'votre nouvelle note'} est gardée sur cet appareil. <button class="btn" type="button" data-copie="reprendre">La reprendre</button> <button class="lien-bouton" type="button" data-copie="ignorer">L'ignorer</button></div>` : ''}
     <div class="atelier">
     <form class="editeur" id="editeur">
-      <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée au forum' : 'privée'}</span>
-        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span>${n.publie ? `<a href="#/fil/${n.id}">voir le fil</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
+      <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée dans les Discussions' : 'privée'}</span>
+        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span>${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
       ${!n.publie ? encadreRefus(n.refus) : ''}
-      <label>Titre ${n.publie ? '(obligatoire pour un fil)' : '(facultatif tant que la note est privée)'}
+      <label>Titre ${n.publie ? '(obligatoire pour une discussion)' : '(facultatif tant que la note est privée)'}
         <input type="text" name="titre" maxlength="${TITRE_MAX}" value="${echapper(n.titre)}" placeholder="Ex. : Le mot « aḥad » dans 112:1"></label>
       <label>Porte sur</label>
       <div class="ligne-lien">
@@ -210,7 +211,7 @@ async function vueEditeur(contenu, id, params) {
       <div class="editeur-bas">
         <div class="gauche">
           ${!n.publie && n.id ? '<button type="button" class="btn" data-note="supprimer">Supprimer</button>' : ''}
-          ${n.publie ? `<button type="button" class="btn" data-note="depublier" ${peutDepublier ? '' : 'disabled data-desactive title="Impossible : le fil a des réponses d\'autres membres"'}>Dépublier</button>` : ''}
+          ${n.publie ? `<button type="button" class="btn" data-note="depublier" ${peutDepublier ? '' : 'disabled data-desactive title="Impossible : la discussion a des réponses d\'autres membres"'}>Dépublier</button>` : ''}
         </div>
         <div class="gauche">
           <button type="button" class="btn" data-note="dossier" title="Claude, GPT, Gemini, etc. : note et contexte en texte structuré, versets copiés des données">Dossier pour IA</button>
@@ -218,13 +219,13 @@ async function vueEditeur(contenu, id, params) {
         </div>
         <div class="droite">
           <button type="submit" class="btn" data-note="enregistrer">Enregistrer</button>
-          ${!n.publie ? '<button type="button" class="btn principal" data-note="publier">Publier au forum</button>' : ''}
+          ${!n.publie ? '<button type="button" class="btn principal" data-note="publier">Publier dans les Discussions</button>' : ''}
         </div>
       </div>
       <p class="aide-pub">${n.publie
-        ? (peutDepublier ? 'Dépublier : le fil redevient une note privée (possible tant qu\'aucun autre membre n\'y a répondu). Chaque modification est gardée dans l\'historique.'
-          : 'Ce fil a des réponses d\'autres membres : vous pouvez le modifier (historique conservé), pas le dépublier ni le supprimer.')
-        : `Publier : la note devient un fil du forum, lisible par tous et signé « ${echapper(session.nom)} ».`}</p>
+        ? (peutDepublier ? 'Dépublier : la discussion redevient une note privée (possible tant qu\'aucun autre membre n\'y a répondu). Chaque modification est gardée dans l\'historique.'
+          : 'Cette discussion a des réponses d\'autres membres : vous pouvez la modifier (historique conservé), pas la dépublier ni la supprimer.')
+        : `Publier : la note devient une discussion, lisible par tous et signé « ${echapper(session.nom)} ».`}</p>
       <p class="form-msg" role="alert"></p>
     </form>
     <aside class="contexte" aria-label="Contexte"></aside>
@@ -282,7 +283,7 @@ async function vueEditeur(contenu, id, params) {
     if (!d.texte) return 'Le texte est vide.';
     if (d.texte.length > NOTE_MAX) return `Texte trop long : ${d.texte.length.toLocaleString('fr-CA')} caractères (${NOTE_MAX.toLocaleString('fr-CA')} au plus).`;
     if (d.html.length > 300000) return 'Mise en forme trop lourde : retirez une partie du texte collé.';
-    if (publier && !d.titre) return 'Un titre est nécessaire pour publier au forum.';
+    if (publier && !d.titre) return 'Un titre est nécessaire pour publier dans les Discussions.';
     if (d.lien?.type === 'verset' && !/^\d{1,3}:\d{1,3}$/.test(d.lien.cle)) return 'Verset attendu sous la forme 112:1.';
     if (d.lien && !d.lien.cle) return 'Indiquez ce sur quoi porte la note, ou choisissez « Rien ».';
     return '';
@@ -307,7 +308,7 @@ async function vueEditeur(contenu, id, params) {
         const err = verifier(d, publier);
         if (err) { msg.textContent = err; return; }
         // Fil d'un membre : en attente de validation (validation.js) ; la fenêtre dit qui le lira et quand.
-        if (action === 'publier' && !n.publie && !(await confirmerPublication({ quoi: 'votre fil', titre: d.titre }))) return;
+        if (action === 'publier' && !n.publie && !(await confirmerPublication({ quoi: 'votre discussion', titre: d.titre }))) return;
         if (!n.id) {
           const ref = F.doc(db, `notes/${idNote}`);
           const lot = F.writeBatch(db);
@@ -318,10 +319,10 @@ async function vueEditeur(contenu, id, params) {
           });
           ajouterContexte(lot, db, F, ref.id);
           await ajouterLimite(lot, db, F, session);
-          const r = await envoyer(lot, quoi(ref.id, d, publier ? 'Publication au forum' : 'Nouvelle note'));
+          const r = await envoyer(lot, quoi(ref.id, d, publier ? 'Publication dans les Discussions' : 'Nouvelle note'));
           oublierCopie();
           if (!r.enAttente) await editeur.apresEnregistrement(d);
-          location.hash = publier ? `#/fil/${ref.id}` : `#/note/${ref.id}`;
+          location.hash = publier ? `#/discussion/${ref.id}` : `#/note/${ref.id}`;
           if (r.enAttente) avis(MESSAGE_EN_ATTENTE);
           return;
         }
@@ -329,10 +330,10 @@ async function vueEditeur(contenu, id, params) {
           const lot = F.writeBatch(db);
           lot.update(F.doc(db, `notes/${n.id}`), { ...d, publie: true, publieLe: ts, activiteLe: ts, modifieLe: ts, attente: ajoutEnAttente(), ...(n.refus ? { refus: null } : {}) });
           ajouterContexte(lot, db, F, n.id);
-          const r = await envoyer(lot, quoi(n.id, d, 'Publication au forum'));
+          const r = await envoyer(lot, quoi(n.id, d, 'Publication dans les Discussions'));
           oublierCopie();
           if (!r.enAttente) await editeur.apresEnregistrement(d);
-          location.hash = `#/fil/${n.id}`;
+          location.hash = `#/discussion/${n.id}`;
           if (r.enAttente) avis(MESSAGE_EN_ATTENTE);
           return;
         }
@@ -363,7 +364,7 @@ async function vueEditeur(contenu, id, params) {
           });
           lot.update(F.doc(db, `notes/${n.id}`), { ...d, modifieLe: ts, nbVersions: n.nbVersions + 1 });
           ajouterContexte(lot, db, F, n.id);
-          enAttente = (await envoyer(lot, quoi(n.id, d, 'Fil modifié'))).enAttente;
+          enAttente = (await envoyer(lot, quoi(n.id, d, 'Discussion modifiée'))).enAttente;
           if (!enAttente) await editeur.apresEnregistrement(d);
           if (!enAttente) compter(`fil:${n.id}`, { force: true }); // fil modifié : +1 (journal des clics)
         }
@@ -377,7 +378,7 @@ async function vueEditeur(contenu, id, params) {
         lot.update(F.doc(db, `notes/${n.id}`), { publie: false, publieLe: null });
         await envoyer(lot, { ...quoi(n.id, d, 'Dépublication'), texte: null });
         await vueEditeur(contenu, n.id, params);
-        const m2 = contenu.querySelector('.form-msg'); m2.style.color = 'var(--discret)'; m2.textContent = 'Le fil est redevenu une note privée.';
+        const m2 = contenu.querySelector('.form-msg'); m2.style.color = 'var(--discret)'; m2.textContent = 'La discussion est redevenue une note privée.';
         return;
       }
       if (action === 'supprimer') {
@@ -395,7 +396,7 @@ async function vueEditeur(contenu, id, params) {
     if (!d.texte) { msg.textContent = 'Le texte est vide.'; return; }
     ouvrirFenetre(`<h2>Transformer en article</h2>
       <p>Un brouillon d'article est créé avec le texte, les images et le contexte de la note. La note ne change pas ; le brouillon la garde dans ses « Notes liées ».</p>
-      <p class="aide"><b>Attention :</b> un brouillon d'article peut être lu par les autres rédacteurs (modérateurs, admin), contexte compris. Votre note, elle, reste ${n.publie ? 'publiée au forum' : 'privée'}.</p>
+      <p class="aide"><b>Attention :</b> un brouillon d'article peut être lu par les autres rédacteurs (modérateurs, admin), contexte compris. Votre note, elle, reste ${n.publie ? 'publiée dans les Discussions' : 'privée'}.</p>
       <label>Famille <select name="famille">${Object.entries(FAMILLES).map(([k, t]) => `<option value="${k}">${echapper(t)}</option>`).join('')}</select></label>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-article-ok>Créer le brouillon</button></div>`);
@@ -444,7 +445,7 @@ export async function supprimerNote(id) {
 
 // ---------- Forum ----------
 async function vueForum(contenu, cle) {
-  contenu.innerHTML = '<p class="message">Chargement du forum…</p>';
+  contenu.innerHTML = '<p class="message">Chargement des discussions…</p>';
   try {
     const { db, F } = await firebase();
     // Visiteur : les fils acceptés seulement (règles : attente == false) ; membre connecté : tous, en attente compris.
@@ -493,7 +494,7 @@ async function vueForum(contenu, cle) {
       else if (filtreForum === 'libre') liste = liste.filter((n) => !n.lien);
       liste = liste.filter((n) => trouve(n, t));
       compteFiltre(contenu.querySelector('.filtre-forum'), liste.length, total);
-      contenu.querySelector('.titre .resume').textContent = `${pluriel(total, 'fil')} · par dernière activité${enCours ? ' · recherche dans les réponses…' : ''}`;
+      contenu.querySelector('.titre .resume').textContent = `${pluriel(total, 'discussion')} · par dernière activité${enCours ? ' · recherche dans les réponses…' : ''}`;
       zone.innerHTML = liste.map((n) => {
         // Terme absent du titre : un extrait montre le passage trouvé, dans le texte du fil ou dans une réponse.
         let ext = '';
@@ -504,24 +505,24 @@ async function vueForum(contenu, cle) {
             if (r) ext = `<span class="fil-reponse">↪ ${echapper(r.auteurNom)} :</span> ${echapper(extrait(r.texte, 140, t))}`;
           }
         }
-        return `<a class="fil-ligne${n.masque ? ' masque' : ''}" href="${avecTerme(`#/fil/${n.id}`, t)}">
+        return `<a class="fil-ligne${n.masque ? ' masque' : ''}" href="${avecTerme(`#/discussion/${n.id}`, t)}">
             <div><div class="fil-titre">${echapper(titreAffiche(n))}</div>
               ${ext ? `<div class="fil-extrait" dir="auto">${ext}</div>` : ''}
               <div class="fil-meta"><span>${echapper(n.auteurNom)}</span>${pastilleAttente(n.attente)}${puceLien(n.lien, false)}<span>publié le ${dateCourte(n.publieLe)}</span>${n.masque ? '' : compteurHtml(`fil:${n.id}`)}</div></div>
             <div class="fil-droite"><b>${n.nbReponses}</b>${n.nbReponses > 1 ? 'réponses' : 'réponse'}<br>activité ${dateCourte(n.activiteLe)}</div></a>`;
-      }).join('') || `<p class="vide">${t ? 'Aucun fil ne correspond.' : 'Aucun fil pour l\'instant.'}</p>`;
+      }).join('') || `<p class="vide">${t ? 'Aucune discussion ne correspond.' : 'Aucune discussion pour l\'instant.'}</p>`;
       zone.querySelectorAll('.fil-titre, .fil-extrait, .fil-meta').forEach((el) => surlignerDans(el, t));
     };
     const dessiner = () => {
-      contenu.innerHTML = `<div class="titre"><h1>Forum${cle ? ` · ${echapper(cle)}` : ''}</h1><span class="resume"></span></div>
+      contenu.innerHTML = `<div class="titre"><h1>${titreService('#/discussions')}${cle ? ` · ${echapper(cle)}` : ''}</h1><span class="resume"></span></div>
         <div class="barre-outils">
-          ${cle ? `<a href="#/forum">← Tous les fils</a>` : `<div class="filtres">${[['tous', 'Tous'], ['verset', 'Sur un verset'], ['racine', 'Racine ou lexique'], ['libre', 'Libres']]
+          ${cle ? `<a href="#/discussions">← Toutes les discussions</a>` : `<div class="filtres">${[['tous', 'Tous'], ['verset', 'Sur un verset'], ['racine', 'Racine ou lexique'], ['libre', 'Libres']]
             .map(([k, l]) => `<button data-filtre-forum="${k}" class="${filtreForum === k ? 'actif' : ''}">${l}</button>`).join('')}</div>`}
-          ${session.niveau >= 1 ? `<a class="btn principal" href="#/note/nouvelle${cle && /^\d+:\d+$/.test(cle) ? `?type=verset&cle=${cle}` : ''}">+ Nouveau fil</a>`
+          ${session.niveau >= 1 ? `<a class="btn principal" href="#/note/nouvelle${cle && /^\d+:\d+$/.test(cle) ? `?type=verset&cle=${cle}` : ''}">+ Nouvelle discussion</a>`
             : '<button class="lien-bouton" data-compte="connexion">Se connecter pour publier ou répondre</button>'}
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-forum" type="search" dir="auto" autocomplete="off" spellcheck="false"
-          data-aide="filtre-forum" placeholder="Filtrer le forum…" value="${echapper(filtreTexteForum)}" aria-label="Filtrer les fils du forum"></div>
+          data-aide="filtre-forum" placeholder="Filtrer les discussions…" value="${echapper(filtreTexteForum)}" aria-label="Filtrer les discussions"></div>
         <div class="liste-fils"></div>`;
       contenu.querySelectorAll('[data-filtre-forum]').forEach((b) => b.addEventListener('click', () => { filtreForum = b.dataset.filtreForum; dessiner(); }));
       contenu.querySelector('.filtre-forum').addEventListener('input', (e) => { filtreTexteForum = e.target.value; dessinerListe(); });
@@ -559,11 +560,11 @@ function blocMessage(m, { tete, note }) {
   if (m.nbVersions > 1 && (!m.masque || n >= 2)) acts.push(`<button data-fil-act="historique" data-cible="${tete ? 'note' : m.id}">Historique (${m.nbVersions} versions)</button>`);
   if (mien && !m.masque && n >= 1) acts.push(tete ? `<a href="#/note/${note.id}">Modifier</a>` : `<button data-fil-act="modifier" data-cible="${m.id}">Modifier</button>`);
   if (n === 1 && !mien && !m.masque) acts.push(`<button data-fil-act="signaler" data-cible="${tete ? 'note' : m.id}">Signaler</button>`);
-  if (n >= 2) acts.push(`<button data-fil-act="${m.masque ? 'demasquer' : 'masquer'}" data-cible="${tete ? 'note' : m.id}">${m.masque ? 'Démasquer' : tete ? 'Masquer le fil' : 'Masquer'}</button>`);
-  if (n >= 3) acts.push(`<button class="danger" data-fil-act="supprimer" data-cible="${tete ? 'note' : m.id}">${tete ? 'Supprimer le fil' : 'Supprimer définitivement'}</button>`);
+  if (n >= 2) acts.push(`<button data-fil-act="${m.masque ? 'demasquer' : 'masquer'}" data-cible="${tete ? 'note' : m.id}">${m.masque ? 'Démasquer' : tete ? 'Masquer la discussion' : 'Masquer'}</button>`);
+  if (n >= 3) acts.push(`<button class="danger" data-fil-act="supprimer" data-cible="${tete ? 'note' : m.id}">${tete ? 'Supprimer la discussion' : 'Supprimer définitivement'}</button>`);
   if (n >= 2 && m.signalements) acts.push(`<span class="signal">⚑ ${pluriel(m.signalements, 'signalement')}</span>`);
   let corps;
-  if (m.masque && n < 2) corps = `<p class="com-texte placeholder">${tete ? 'Fil masqué par un modérateur.' : 'Message masqué par un modérateur.'}</p>`;
+  if (m.masque && n < 2) corps = `<p class="com-texte placeholder">${tete ? 'Discussion masquée par un modérateur.' : 'Message masqué par un modérateur.'}</p>`;
   else if (m.masque) corps = `<p class="com-texte barre">${enrichir(m.prive?.texte ?? '', lienRequete)}</p>
       <span class="bandeau-masque">Masqué par ${echapper(m.masque.parNom)} le ${dateCourte(m.masque.le)}</span>`;
   else corps = tete ? `${htmlNote(assainirNotes, m)}${piecesHtml(m.pieces)}` : `<p class="com-texte">${enrichir(m.texte, lienRequete)}</p>`;
@@ -575,14 +576,14 @@ function blocMessage(m, { tete, note }) {
 }
 
 async function vueFil(contenu, id, q = '') {
-  contenu.innerHTML = '<p class="message">Chargement du fil…</p>';
+  contenu.innerHTML = '<p class="message">Chargement de la discussion…</p>';
   assainirNotes ||= await assainisseur().catch(() => null); // notes riches ; à défaut, le texte simple
   let donnees;
   try { donnees = await chargerFil(id); } catch (e) {
-    contenu.innerHTML = e?.code === 'permission-denied' ? '<p class="message">Fil introuvable (supprimé, ou redevenu une note privée). <a href="#/forum">Forum</a></p>' : erreurHtml(e);
+    contenu.innerHTML = e?.code === 'permission-denied' ? '<p class="message">Discussion introuvable (supprimée, ou redevenue une note privée). <a href="#/discussions">Discussions</a></p>' : erreurHtml(e);
     return;
   }
-  if (!donnees) { contenu.innerHTML = '<p class="message">Fil introuvable (supprimé, ou redevenu une note privée). <a href="#/forum">Forum</a></p>'; return; }
+  if (!donnees) { contenu.innerHTML = '<p class="message">Discussion introuvable (supprimée, ou redevenue une note privée). <a href="#/discussions">Discussions</a></p>'; return; }
   filCourant = donnees;
   const { note, reponses } = donnees;
   let cite = '';
@@ -595,12 +596,12 @@ async function vueFil(contenu, id, q = '') {
     } catch { /* citation facultative */ }
   }
   const titre = note.masque && session.niveau >= 2 ? `${note.prive?.titre ?? ''} (masqué)` : titreAffiche(note);
-  document.title = `${titre} — Forum Alfamous`;
+  document.title = `${titre} — Discussions Alfamous`;
   const peutRepondre = note.publie && !note.masque;
   contenu.innerHTML = `
-    ${note.horsLigne ? '<p class="aide hors-ligne-copie">Hors connexion : fil gardé sur cet appareil.</p>' : ''}
+    ${note.horsLigne ? '<p class="aide hors-ligne-copie">Hors connexion : discussion gardée sur cet appareil.</p>' : ''}
     <div class="fil-tete">
-      <div class="fil-meta">${puceLien(note.lien)}${!note.publie ? '<span class="etat prive">note privée</span>' : ''}${pastilleAttente(note.publie && note.attente)}${note.publie && !note.masque ? `${compteurHtml(`fil:${id}`)}${boutonPartager({ titre, cible: `#/fil/${id}`, classe: 'lien-bouton' })}` : ''}</div>
+      <div class="fil-meta">${puceLien(note.lien)}${!note.publie ? '<span class="etat prive">note privée</span>' : ''}${pastilleAttente(note.publie && note.attente)}${note.publie && !note.masque ? `${compteurHtml(`fil:${id}`)}${boutonPartager({ titre, cible: `#/discussion/${id}`, classe: 'lien-bouton' })}` : ''}</div>
       <h1>${echapper(titre)}</h1>${cite}
       ${note.publie && note.attente && session.niveau >= 2 ? boutonsDecision('notes', id) : ''}
       ${blocMessage(note, { tete: true, note })}
@@ -618,7 +619,7 @@ async function vueFil(contenu, id, q = '') {
               <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`}
     </div>`;
   contenu.querySelector('#repondre')?.addEventListener('submit', (e) => { e.preventDefault(); repondre(contenu, e.target); });
-  lierDecisions(contenu, { titre: () => titre, apres: () => routeNotes(contenu), apresSuppression: () => { location.hash = '#/forum'; } });
+  lierDecisions(contenu, { titre: () => titre, apres: () => routeNotes(contenu), apresSuppression: () => { location.hash = '#/discussions'; } });
   // Journal des clics : une ouverture par session (l'auteur compte aussi).
   if (note.publie && !note.masque) compter(`fil:${id}`);
   // Terme venu du filtre du forum : surligné dans le titre et les messages ; on descend jusqu'au premier passage.
@@ -701,7 +702,7 @@ async function actionFil(contenu, b) {
           const lot = F.writeBatch(db);
           lot.set(F.doc(db, `${base}/versions/${m.nbVersions}`), { texte: m.texte, le: m.modifieLe ?? m.creeLe });
           lot.update(F.doc(db, base), { texte, modifieLe: ts, nbVersions: m.nbVersions + 1 });
-          const r = await envoyer(lot, { genre: 'note', libelle: `Réponse modifiée : ${titreAffiche(filCourant.note)}`, lien: `#/fil/${filCourant.note.id}`, chemin: base, texte });
+          const r = await envoyer(lot, { genre: 'note', libelle: `Réponse modifiée : ${titreAffiche(filCourant.note)}`, lien: `#/discussion/${filCourant.note.id}`, chemin: base, texte });
           if (!r.enAttente) compter(`fil:${filCourant.note.id}`, { force: true }); // message du fil modifié : +1 au fil
           await vueFil(contenu, filCourant.note.id);
           if (r.enAttente) avis(MESSAGE_EN_ATTENTE);
@@ -711,7 +712,7 @@ async function actionFil(contenu, b) {
       return;
     }
     case 'signaler':
-      ouvrirFenetre(`<h2>Signaler ${tete ? 'ce fil' : 'ce message'}</h2>
+      ouvrirFenetre(`<h2>Signaler ${tete ? 'cette discussion' : 'ce message'}</h2>
         <p>Le signalement va aux modérateurs, qui décident de le masquer ou non. L'auteur n'est pas prévenu.</p>
         <form data-signal-fil="${b.dataset.cible}"><label>Motif (facultatif)<textarea name="motif" maxlength="500" rows="3"></textarea></label>
         <p class="form-msg" role="alert"></p>
@@ -743,7 +744,7 @@ async function actionFil(contenu, b) {
     }
     case 'supprimer':
       ouvrirFenetre(`<h2>Supprimer définitivement ?</h2>
-        <p>${tete ? 'Le fil, toutes ses réponses et leurs historiques seront effacés.' : `Le message de <b>${echapper(m.auteurNom)}</b> et son historique seront effacés.`} Cette action ne peut pas être annulée.</p>
+        <p>${tete ? 'La discussion, toutes ses réponses et leurs historiques seront effacés.' : `Le message de <b>${echapper(m.auteurNom)}</b> et son historique seront effacés.`} Cette action ne peut pas être annulée.</p>
         <p class="aide">Pour le retirer de façon réversible, utilisez plutôt « Masquer ».</p><p class="form-msg" role="alert"></p>
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
         <button type="button" class="btn danger-plein" data-suppr-fil="${b.dataset.cible}">Supprimer</button></div>`);
@@ -775,7 +776,7 @@ export async function ligneForum(zone, cle, type = 'verset') {
     if (session.utilisateur && session.niveau >= 1) {
       nbMiennes = (await F.getCountFromServer(F.query(col, F.where('auteurUid', '==', session.utilisateur.uid), F.where('publie', '==', false), F.where('lien.cle', '==', cle))).catch(() => null))?.data().count || 0;
     }
-    zone.innerHTML = `<span>Forum : ${nbFils ? `<a href="#/forum?cle=${encodeURIComponent(cle)}">${pluriel(nbFils, 'fil')} sur ${quoi}</a>` : `aucun fil sur ${quoi}`}</span>
+    zone.innerHTML = `<span>Discussions : ${nbFils ? `<a href="#/discussions?cle=${encodeURIComponent(cle)}">${pluriel(nbFils, 'discussion')} sur ${quoi}</a>` : `aucune discussion sur ${quoi}`}</span>
       ${session.niveau >= 1 ? `<a href="#/note/nouvelle?type=${type}&cle=${encodeURIComponent(cle)}">+ Ouvrir une discussion sur ${quoi}</a>` : ''}
       ${nbMiennes ? `<a class="mes-notes-verset" href="#/notes">Mes notes sur ${surQuoi} : ${nbMiennes}</a>` : ''}`;
   } catch { zone.innerHTML = ''; }
@@ -795,7 +796,7 @@ export function initNotes(contenu) {
     if (suppr) {
       suppr.disabled = true;
       try {
-        if (suppr.dataset.supprFil === 'note') { await supprimerNote(filCourant.note.id); fermerFenetre(); location.hash = '#/forum'; }
+        if (suppr.dataset.supprFil === 'note') { await supprimerNote(filCourant.note.id); fermerFenetre(); location.hash = '#/discussions'; }
         else { await supprimerReponse(filCourant.note.id, suppr.dataset.supprFil); fermerFenetre(); vueFil(contenu, filCourant.note.id); }
       } catch (err) { direDans(suppr.closest('dialog'), messageErreur(err)); suppr.disabled = false; }
       return;

@@ -60,7 +60,7 @@ import { initPartage, boutonPartagerApp } from './partage.js';
 import { rubriquesAide, methodeHtml, carteMenuHtml } from './aide-textes.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
-import { titreService } from './services.js';
+import { titreService, adresseDiscussions } from './services.js';
 import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
 import { chercherDansTextes, reunirTraductions, modeValide, MODES } from './recherche-textes.js';
 import { motAMotHtml } from './mot-a-mot.js';
@@ -596,7 +596,7 @@ async function afficherPalmares(zone) {
     ['versets', 'Versets', lignes(p?.versets, (x) => ({ href: lienRequete(x.cle.slice(7)), texte: x.cle.slice(7) })), true],
     ['recherches', 'Recherches', lignes(p?.recherches, (x) => ({ href: lienRequete(requeteDeCle(x.cle)), texte: requeteDeCle(x.cle) })), true],
     ['lexique', 'Lexique', lignes(p?.lexique, (x) => ({ href: `#/lexique/${encodeURIComponent(x.cle.slice(8))}`, texte: x.cle.slice(8) })), true],
-    ['forum', 'Forum', titrees(p?.fils, 'fil')],
+    ['forum', 'Discussions', titrees(p?.fils, 'discussion')],
     ['temoignages', 'Témoignages', titrees(p?.temoignages, 'temoignage')],
     ['articles', 'Articles', [...titrees(p?.articles, 'article'), ...biblio('article')].sort((a, b) => b.n - a.n).slice(0, 10)],
     ['livres', 'Livres', biblio('livre')], ['audio', 'Audio', biblio('audio')], ['video', 'Vidéo', biblio('video')], ['sites', 'Sites', biblio('site')],
@@ -738,7 +738,7 @@ function vueAPropos() {
           License, servies par Google Fonts.</li>
         <li><b>Voix des membres</b> (banque de voix des <a href="#/sons">sons</a>) : <span id="apropos-voix" class="discret">…</span></li>
         <li><b>Les membres</b> : interprétations du <a href="#/lexique">lexique</a>, commentaires, <a href="#/articles">articles</a>,
-          <a href="#/forum">forum</a> et <a href="#/temoignages">témoignages</a>, chacun signé de son auteur.</li>
+          <a href="#/discussions">discussions</a> et <a href="#/temoignages">témoignages</a>, chacun signé de son auteur.</li>
       </ul>
       <p class="discret">Code ouvert (licence GPL v3) : <a href="https://github.com/amhanathali/alfamous1">source</a> ·
         <a href="#/aide">Aide</a> · <a href="#/contact">Contact</a></p>
@@ -950,7 +950,7 @@ function message(html) { contenu.innerHTML = `<p class="message">${html}</p>`; }
 
 // ---------- Routage (#/q/…, #/stats) ----------
 // « lecture » : accueil, recherches (#/q/…) et statistiques ; « autre » : onglets qui ont leur propre filtre.
-function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|membres|moi$|notifications$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
+function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|discussions|discussion\/|membres|moi$|notifications$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
 // Garde de navigation (8 déc. 2026, retour de l'auteur, chantier D) : une page lente (ex. un article) qui finit de
 // charger après un changement d'onglet écrivait encore dans #contenu, par-dessus la page demandée, puis son erreur
 // (« Service injoignable ») et son retour en haut. Chaque onglet reçoit désormais sa propre zone (.vue-page) : quand on
@@ -966,6 +966,8 @@ function nouvellePage() {
   return page;
 }
 async function router() {
+  const ancienne = adresseDiscussions(location.hash);
+  if (ancienne) { history.replaceState(history.state, '', ancienne); }
   const nav = ++navigation;
   const actuelle = () => nav === navigation;
   fiche.hidden = true;
@@ -973,8 +975,8 @@ async function router() {
   document.documentElement.dataset.vue = vueDuLien(location.hash);
   placerRecherche(false); // la recherche retourne dans l'en-tête ; l'accueil la reprend (accueil.js)
   menuNotes();
-  // Mes Notes et forum (#/notes, #/note/…, #/forum, #/fil/…)
-  if (/^#\/(notes|note\/|forum|fil\/)/.test(location.hash)) {
+  // Mes Notes et Discussions (#/notes, #/note/…, #/discussions, #/discussion/… ; anciennes #/forum, #/fil/… renvoyées)
+  if (/^#\/(notes|note\/|forum|fil\/|discussions|discussion\/)/.test(location.hash)) {
     $('#requete').value = ''; majChamp();
     try { await routeNotes(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
@@ -1228,7 +1230,7 @@ surChangement(() => {
   menuNotes();
   lireTranslitCompte(); // « Aa » : le choix du compte
   // Accueil (#/) : salutation et tuiles du compte (lot J).
-  if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|lexique(\/|$)|sons\/|membres$|moi$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
+  if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|discussions|discussion\/|lexique(\/|$)|sons\/|membres$|moi$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
   // Messages non lus de Contact (pastille de l'onglet) ; la page Contact les compte elle-même.
   if (!/^#\/contact(\/|$|\?)/.test(location.hash)) compterNonLus();
 });

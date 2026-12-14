@@ -95,9 +95,9 @@ export function creerPanneau(o) {
         <div class="ctx-ajout ctx-source"><input type="text" data-s-titre placeholder="Titre"><input type="text" data-s-url placeholder="https://… (facultatif)"><input type="text" data-s-note placeholder="Note (facultative)"><button type="button" class="btn" data-ajout-ok="sources">Ajouter</button></div>
         <p><button type="button" class="btn" data-choisir="biblio">+ Depuis Biblio…</button> <span class="petit">ressources publiées ; leur résumé passe dans le Dossier pour IA</span></p>`)}
       ${section('fichiers', 'Fichiers', x.fichiers.length, x.fichiers.map((f, i) => `<div class="ctx-item"><div>📄 <a href="#" data-ouvrir-f="${i}">${echapper(f.nom)}</a> <span class="petit">${Math.ceil((f.taille || 0) / 1024)} Ko · privé</span></div></div>`).join('') || vide('Les fichiers importés (Word…) sont rangés ici.'))}
-      ${section('fils', 'Discussions du forum', fils.length, `
-        ${fils.map((f) => `<div class="ctx-item"><div><a href="#/fil/${encodeURIComponent(f.id)}" target="_blank">${echapper(f.titre)}</a> ${f.auto ? '<span class="petit">lié à l\'article</span>' : ''}</div><div class="actions">${f.auto ? '' : retirer('fils', x.fils.findIndex((g) => g.id === f.id))}</div></div>`).join('') || vide('Aucun fil. Depuis un fil, copiez son adresse ici.')}
-        <div class="ctx-ajout"><input type="text" data-ajout="fils" placeholder="adresse ou identifiant du fil"><button type="button" class="btn" data-ajout-ok="fils">Ajouter</button></div>`)}
+      ${section('fils', 'Discussions', fils.length, `
+        ${fils.map((f) => `<div class="ctx-item"><div><a href="#/discussion/${encodeURIComponent(f.id)}" target="_blank">${echapper(f.titre)}</a> ${f.auto ? '<span class="petit">lié à l\'article</span>' : ''}</div><div class="actions">${f.auto ? '' : retirer('fils', x.fils.findIndex((g) => g.id === f.id))}</div></div>`).join('') || vide('Aucun fil. Depuis un fil, copiez son adresse ici.')}
+        <div class="ctx-ajout"><input type="text" data-ajout="fils" placeholder="adresse ou identifiant de la discussion"><button type="button" class="btn" data-ajout-ok="fils">Ajouter</button></div>`)}
       ${section('notes', 'Notes liées', x.notes.length, `
         ${x.notes.map((n, i) => `<div class="ctx-item"><div><a href="#/note/${encodeURIComponent(n.id)}" target="_blank">${echapper(n.titre)}</a> <span class="petit">privée</span></div><div class="actions">${retirer('notes', i)}</div></div>`).join('') || vide('Aucune note.')}
         <p><button type="button" class="btn" data-choisir="notes">Choisir parmi mes notes…</button></p>`)}
@@ -131,14 +131,14 @@ export function creerPanneau(o) {
       if (!k) return;
       if (!x[liste].includes(k)) x[liste].push(k);
     } else if (liste === 'fils') {
-      const id = (val.match(/fil\/([\w-]+)/) || [null, val])[1];
-      if (!/^[\w-]{1,64}$/.test(id || '')) return refuser('Adresse du fil (…#/fil/identifiant) ou identifiant');
+      const id = (val.match(/(?:fil|discussion)\/([\w-]+)/) || [null, val])[1];
+      if (!/^[\w-]{1,64}$/.test(id || '')) return refuser('Adresse de la discussion (…#/discussion/identifiant) ou identifiant');
       try {
         const { db, F } = await firebase();
         const s = await avecDelai(F.getDoc(F.doc(db, `notes/${id}`)));
-        if (!s.exists() || !s.data().publie) return refuser('Fil introuvable');
+        if (!s.exists() || !s.data().publie) return refuser('Discussion introuvable');
         if (!x.fils.some((f) => f.id === id)) x.fils.push({ id, titre: s.data().titre || 'Sans titre' });
-      } catch { return refuser('Fil introuvable'); }
+      } catch { return refuser('Discussion introuvable'); }
     } else if (liste === 'verification') {
       if (!val) return;
       x.verification.push({ type: panneau.querySelector('[data-verif-type]').value, texte: val.slice(0, 500), verifie: false });
@@ -170,7 +170,7 @@ export function creerPanneau(o) {
         items = await ressourcesPourContexte();
       } else if (liste === 'notes') {
         const q = F.query(F.collection(db, 'notes'), F.where('auteurUid', '==', session.utilisateur.uid), F.orderBy('modifieLe', 'desc'), F.limit(80));
-        items = (await avecDelai(F.getDocsFromServer(q))).docs.map((d) => ({ id: d.id, titre: d.data().titre || texteBrut(d.data().texte).slice(0, 60) || 'Sans titre', info: d.data().publie ? 'fil publié' : 'privée' }));
+        items = (await avecDelai(F.getDocsFromServer(q))).docs.map((d) => ({ id: d.id, titre: d.data().titre || texteBrut(d.data().texte).slice(0, 60) || 'Sans titre', info: d.data().publie ? 'discussion publiée' : 'privée' }));
       } else {
         const q = F.query(F.collection(db, 'articles'), F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc'), F.limit(120));
         items = (await avecDelai(F.getDocsFromServer(q))).docs.filter((d) => d.id !== o.article()?.id)
@@ -420,7 +420,7 @@ export async function construireDossier(d, article) {
         catch { L.push('', `### ${n.titre}`, '(introuvable)'); }
       }
     }
-    if (x.fils.length) { L.push('', '## Discussions du forum liées'); for (const f of x.fils) L.push(`- ${f.titre} (fil ${f.id})`); }
+    if (x.fils.length) { L.push('', '## Discussions liées'); for (const f of x.fils) L.push(`- ${f.titre} (discussion ${f.id})`); }
     if (x.liens.length) {
       L.push('', '## Articles liés (cohérence avec ce qui est déjà publié)');
       for (const l of x.liens) {

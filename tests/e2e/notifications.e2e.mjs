@@ -68,7 +68,7 @@ export default async function (n) {
   await attendreDoc(`reponse~notes~${fil}`);
   await reponse(91, 'Deuxième réponse de la série.');
   const rep = await attendreDoc(`reponse~notes~${fil}`, (d) => d?.nb === 2);
-  verifier('réponses : regroupées (« 2 nouvelles réponses à votre fil »)', rep?.nb === 2 && /^2 nouvelles réponses à votre fil/.test(rep.phrase) && rep.deNom === '', rep?.phrase);
+  verifier('réponses : regroupées (« 2 nouvelles réponses à votre discussion »)', rep?.nb === 2 && /^2 nouvelles réponses à votre discussion/.test(rep.phrase) && rep.deNom === '', rep?.phrase);
   await pause(1000);
   const attendu = String(await nonLuesServeur());
   await attendre(`document.querySelector('#compte .cloche .onglet-nb:not([hidden])')?.textContent === ${JSON.stringify(attendu)}`, 15000);
@@ -78,7 +78,7 @@ export default async function (n) {
   await clic('#compte .cloche');
   await attendre(`location.hash === '#/notifications' && document.querySelectorAll('.notif-liste .notif').length === ${attendu}`, 15000);
   const textes = await evaluer("return [...document.querySelectorAll('.notif .quoi')].map((q) => q.textContent.trim()).join(' | ');");
-  verifier('page : réponses regroupées et mention, non lues', /2 nouvelles réponses à votre fil/.test(textes) && /Admin Essai vous a mentionné dans un commentaire sur 2:255/.test(textes)
+  verifier('page : réponses regroupées et mention, non lues', /2 nouvelles réponses à votre discussion/.test(textes) && /Admin Essai vous a mentionné dans un commentaire sur 2:255/.test(textes)
     && (await evaluer("return document.querySelectorAll('.notif.non-lue').length;")) === Number(attendu), textes);
   verifier('page : extrait de la mention, Notifications marqué (fil d\'Ariane)', /rapprochement entre kursī/.test(await evaluer("return document.querySelector('.notif-liste').textContent;"))
     && await evaluer("return document.querySelector('#ariane [aria-current]')?.textContent === 'Notifications';"));

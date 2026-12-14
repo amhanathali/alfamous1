@@ -104,7 +104,7 @@ export async function routeNotifications(contenu) {
       <p class="message">Connectez-vous pour voir vos notifications. <button type="button" class="btn principal" data-compte="connexion">Se connecter</button></p>`;
     return;
   }
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notifications')}</h1>${ampouleTitre('Notifications', 'Vous êtes prévenu quand un membre vous mentionne (@votre nom), répond à votre fil du forum ou à votre message de Contact, ou commente votre article ou une entrée du lexique que vous avez interprétée. Un toucher ouvre l\'endroit exact et marque la notification comme lue. Un contenu masqué ou supprimé retire sa notification. Gardées 30 jours. Réglages : Mon compte › Notifications.')}<span class="resume" id="notif-resume"></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notifications')}</h1>${ampouleTitre('Notifications', 'Vous êtes prévenu quand un membre vous mentionne (@votre nom), répond à votre discussion ou à votre message de Contact, ou commente votre article ou une entrée du lexique que vous avez interprétée. Un toucher ouvre l\'endroit exact et marque la notification comme lue. Un contenu masqué ou supprimé retire sa notification. Gardées 30 jours. Réglages : Mon compte › Notifications.')}<span class="resume" id="notif-resume"></span></div>
     <div id="notif-zone"><p class="aide">Chargement…</p></div>`;
   try { await lireListe(); } catch (e) {
     const z = contenu.querySelector('#notif-zone');
@@ -136,11 +136,11 @@ document.addEventListener('click', (e) => {
 
 // ---------- Mon compte › 🔔 Notifications ----------
 const TYPES = [
-  ['mention', 'on me mentionne (@mon nom)', 'commentaire, interprétation, fil ou réponse du forum, message de Contact, témoignage, article, présentation « Qui suis-je »'],
-  ['reponse', 'on répond à mon fil du forum ou à mon message de Contact', ''],
+  ['mention', 'on me mentionne (@mon nom)', 'commentaire, interprétation, discussion ou réponse, message de Contact, témoignage, article, présentation « Qui suis-je »'],
+  ['reponse', 'on répond à ma discussion ou à mon message de Contact', ''],
   ['commentaire', 'on commente mon article ou une entrée du lexique que j\'ai interprétée', ''],
   ['interpretation', 'on interprète un verset que j\'ai aussi interprété', ''],
-  ['moderation', 'un modérateur accepte ou refuse un de mes ajouts', 'fil du forum, article, fiche Biblio en attente de validation'],
+  ['moderation', 'un modérateur accepte ou refuse un de mes ajouts', 'discussion, article, fiche Biblio en attente de validation'],
 ];
 const DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, moderation: true, tout: false };
 const CLE_APPAREIL = 'alfamous-push-appareil';

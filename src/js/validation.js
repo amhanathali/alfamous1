@@ -78,7 +78,7 @@ export async function supprimerContenu(type, id) {
   throw new Error(`Type inconnu : ${type}`);
 }
 const QUOI_SUPPRIME = {
-  notes: 'Le fil, ses réponses et leurs historiques',
+  notes: 'La discussion, ses réponses et leurs historiques',
   articles: 'L\'article, son historique, ses fichiers, son adresse et ses commentaires',
   biblio: 'La fiche et son historique',
 };

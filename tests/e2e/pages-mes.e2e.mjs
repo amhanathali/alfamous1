@@ -16,7 +16,7 @@ export default async function (n) {
   await attendre("document.querySelector('.filtre-notes')", 15000);
   verifier('Mes notes : icône + titre + 💡', (await h1()) === '📝Mes notes' && await evaluer("return !!document.querySelector('#contenu .titre .ampoule-titre');"), await h1());
   verifier('Mes notes : recherche, ＋ Nouvelle note, « Les miennes », « Toutes les discussions »', await evaluer(
-    "return !!document.querySelector('.filtre-notes') && !!document.querySelector('a[href=\"#/note/nouvelle\"]') && /Les miennes/.test(document.querySelector('[data-filtre-notes=\"toutes\"]').textContent) && !!document.querySelector('.filtres a[href=\"#/forum\"]');"));
+    "return !!document.querySelector('.filtre-notes') && !!document.querySelector('a[href=\"#/note/nouvelle\"]') && /Les miennes/.test(document.querySelector('[data-filtre-notes=\"toutes\"]').textContent) && !!document.querySelector('.filtres a[href=\"#/discussions\"]');"));
   verifier('fil d\'Ariane : Accueil › Mon atelier › Mes notes', (await ariane()) === 'Accueil › Mon atelier › Mes notes', await ariane());
   verifier('plus aucun bandeau de sous-pages', !(await evaluer("return !!document.querySelector('#sous-menu, #sous-menu-2, .sous-menu');")));
   verifier('rien ne dépasse à 390 px', await evaluer('return document.documentElement.scrollWidth <= innerWidth;'));

@@ -97,7 +97,7 @@ export default async function (n) {
   await clic('[data-note="article"]');
   verifier('transformer : la note doit d’abord être enregistrée', /Enregistrez d'abord/.test(await texte('#editeur .form-msg')), await texte('#editeur .form-msg'));
   await clic('[data-note="publier"]');
-  await attendre("/^#\\/fil\\//.test(location.hash) && document.querySelector('.note-riche')", 20000);
+  await attendre("/^#\\/discussion\\//.test(location.hash) && document.querySelector('.note-riche')", 20000);
   const id = await evaluer("return location.hash.split('/')[2];");
   const lisible = () => evaluer(`const m = await import(location.origin + '/js/firebase.js'); const { db, F } = await m.firebase(); try { return (await F.getDocFromServer(F.doc(db, 'notes/${id}/atelier/contexte'))).exists(); } catch { return false; }`);
   verifier('contexte enregistré, lu par l’auteur', await lisible());
@@ -109,7 +109,7 @@ export default async function (n) {
   await pause(800);
 
   // ---------- Dossier et article ----------
-  await evaluer(`location.hash = '#/fil/${id}'; return 1;`);
+  await evaluer(`location.hash = '#/discussion/${id}'; return 1;`);
   await attendre(`document.querySelector('.message-fil a[href="#/note/${id}"]')`, 15000);
   await evaluer(`document.querySelector('.message-fil a[href="#/note/${id}"]').click(); return 1;`);
   await attendre("document.querySelector('#editeur[data-pret]') && document.querySelector('aside.contexte .ctx-item .ref')", 15000);

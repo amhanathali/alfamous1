@@ -44,8 +44,8 @@ export default async function (n) {
     /membres connectés/.test(await evaluer("return document.querySelector('#fenetre').textContent;")) && /visiteurs non connectés/.test(await evaluer("return document.querySelector('#fenetre').textContent;")));
   await capture('contrib-1-fenetre');
   await evaluer("document.querySelector('[data-publier-ok]').click(); return 1;");
-  await attendre("location.hash.startsWith('#/fil/')", 20000);
-  const idFil = (await evaluer('return location.hash;')).slice('#/fil/'.length);
+  await attendre("location.hash.startsWith('#/discussion/')", 20000);
+  const idFil = (await evaluer('return location.hash;')).slice('#/discussion/'.length);
   const fil = (await db.doc(`notes/${idFil}`).get()).data();
   verifier('fil du membre : publié, en attente', fil?.publie === true && fil.attente === true, JSON.stringify({ publie: fil?.publie, attente: fil?.attente }));
   await attendre("document.querySelector('.fil-tete .pastille-attente')", 15000);
@@ -53,21 +53,21 @@ export default async function (n) {
 
   // 2. Annonce « Alfamous » dans Contact (Cloud Function), vue par les membres.
   const annonce = await attendreQue(async () => (await db.doc(`messages/annonce~notes~${idFil}~nouveau`).get()).data());
-  verifier('annonce écrite par le serveur : à tous les membres, signée Alfamous', annonce?.a === 1 && annonce.auteurNom === 'Alfamous' && annonce.objet.includes(titreFil) && annonce.annonce?.lien === `#/fil/${idFil}`,
+  verifier('annonce écrite par le serveur : à tous les membres, signée Alfamous', annonce?.a === 1 && annonce.auteurNom === 'Alfamous' && annonce.objet.includes(titreFil) && annonce.annonce?.lien === `#/discussion/${idFil}`,
     JSON.stringify(annonce && { a: annonce.a, objet: annonce.objet }));
   await aller('#/contact');
-  await attendre(`[...document.querySelectorAll('.fil-ligne.annonce')].some((a) => a.getAttribute('href') === '#/fil/${idFil}')`, 15000);
+  await attendre(`[...document.querySelectorAll('.fil-ligne.annonce')].some((a) => a.getAttribute('href') === '#/discussion/${idFil}')`, 15000);
   verifier('Contact : l\'annonce mène au fil', true);
   await capture('contrib-2-contact');
 
   // 3. Visiteur : ni dans le forum, ni par l'adresse du fil.
   await deconnecter();
   await pause(800);
-  await aller('#/forum');
+  await aller('#/discussions');
   await attendre("document.querySelector('.liste-fils')", 15000);
   await pause(800);
   verifier('visiteur : le fil en attente n\'est pas dans le forum', !(await evaluer(`return document.querySelector('.liste-fils').textContent.includes(${JSON.stringify(titreFil)});`)));
-  await aller(`#/fil/${idFil}`);
+  await aller(`#/discussion/${idFil}`);
   await pause(2500);
   verifier('visiteur : le fil en attente ne s\'ouvre pas par son adresse', !(await evaluer(`return (document.querySelector('#contenu h1')?.textContent || '').includes(${JSON.stringify(titreFil)});`)));
 
@@ -85,12 +85,12 @@ export default async function (n) {
   const accepte = await attendreQue(async () => { const d = (await db.doc(`notes/${idFil}`).get()).data(); return d?.attente === false ? d : null; }, 15000);
   verifier('accepté : attente levée, décision signée du modérateur', accepte?.validation?.parNom === 'Modo Essai', JSON.stringify(accepte?.validation));
   const notifOk = await attendreQue(async () => (await db.doc(`notifications/${membre}/recues/moderation~notes~${idFil}`).get()).data());
-  verifier('notification au membre : fil accepté', notifOk?.type === 'moderation' && /a accepté le fil/.test(notifOk.phrase), notifOk?.phrase);
+  verifier('notification au membre : fil accepté', notifOk?.type === 'moderation' && /a accepté la discussion/.test(notifOk.phrase), notifOk?.phrase);
 
   // 5. Visiteur : le fil accepté est lisible.
   await deconnecter();
   await pause(800);
-  await aller(`#/fil/${idFil}`);
+  await aller(`#/discussion/${idFil}`);
   await attendre(`(document.querySelector('#contenu h1')?.textContent || '').includes(${JSON.stringify(titreFil)})`, 15000);
   verifier('visiteur : le fil accepté se lit, sans mention d\'attente', !(await evaluer("return !!document.querySelector('.fil-tete .pastille-attente');")));
 

@@ -59,7 +59,7 @@ export default async function (n) {
 
   // 4. Autres listes : compteur présent.
   for (const [hash, sel, nom] of [['#/articles', '.art-recherche', 'articles'], ['#/biblio', '.filtre-biblio', 'biblio'],
-    ['#/temoignages', '.art-recherche', 'témoignages'], ['#/forum', '.filtre-forum', 'forum'], ['#/contact', '.filtre-contact', 'contact']]) {
+    ['#/temoignages', '.art-recherche', 'témoignages'], ['#/discussions', '.filtre-forum', 'discussions'], ['#/contact', '.filtre-contact', 'contact']]) {
     await aller(hash);
     try { await attendre(sel, 8000); } catch { console.log('   page :', (await evaluer('return document.body.innerText.slice(0, 400);')).replace(/\s+/g, ' ')); }
     await pause(800);

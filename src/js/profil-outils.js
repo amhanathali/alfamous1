@@ -51,7 +51,7 @@ export function resumeContributions({ commentaires, interpretations, fils, artic
   return [
     commentaires ? p(commentaires, 'commentaire', 'commentaires') : '',
     interpretations ? p(interpretations, 'interprétation', 'interprétations') : '',
-    fils ? p(fils, 'fil du forum', 'fils du forum') : '',
+    fils ? p(fils, 'discussion', 'discussions') : '',
     articles ? p(articles, 'article', 'articles') : '',
   ].filter(Boolean).join(' · ');
 }

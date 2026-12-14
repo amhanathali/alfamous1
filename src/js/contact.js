@@ -149,8 +149,8 @@ const LIBELLE_BIBLIO = { article: 'lien vers un article', livre: 'livre', audio:
 function htmlFileValider() {
   if (!fileValider?.length) return '<p class="vide">Rien à valider : aucun ajout de membre n\'attend.</p>';
   return fileValider.map((x) => {
-    const lien = x.genre === 'notes' ? `#/fil/${x.id}` : x.genre === 'articles' ? `#/article/${encodeURIComponent(x.slug || x.id)}` : `#/biblio/${x.id}`;
-    const quoi = x.genre === 'notes' ? 'Fil du forum' : x.genre === 'articles' ? 'Article' : `Biblio · ${LIBELLE_BIBLIO[x.type] || x.type}`;
+    const lien = x.genre === 'notes' ? `#/discussion/${x.id}` : x.genre === 'articles' ? `#/article/${encodeURIComponent(x.slug || x.id)}` : `#/biblio/${x.id}`;
+    const quoi = x.genre === 'notes' ? 'Discussion' : x.genre === 'articles' ? 'Article' : `Biblio · ${LIBELLE_BIBLIO[x.type] || x.type}`;
     const auteur = x.genre === 'biblio' ? x.proposeParNom : x.auteurNom;
     return `<div class="attente-ligne" data-titre="${echapper(x.titre || '')}"><h3 dir="auto">${echapper(x.titre || '(sans titre)')}</h3>
       <div class="fil-meta"><span>${echapper(quoi)}</span><span>${echapper(auteur || '')}</span>
