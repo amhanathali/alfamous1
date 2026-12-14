@@ -245,4 +245,4 @@ Laissés de côté sauf demande : S6 (App Check), S7, S9, S10, V3, V5, C5, C6, C
 | B | En production (14 déc. 2026) : P2, E1 | #121 |
 | C | En production (14 déc. 2026) : C3, P4 — production déjà migrée ; règle gardée stricte (raison dans firestore.rules) | #122 |
 | D | En production (14 déc. 2026) : S2, S8 (+ articles non publiés d'un membre absents de l'export) | #123 |
-| E | Sur l'essai (14 déc. 2026) : S4 — en-têtes ; CSP en rapport seulement | — |
+| E | Sur l'essai (14 déc. 2026) : S3 — en-têtes ; CSP en rapport seulement | #124 |

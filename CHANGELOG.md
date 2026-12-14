@@ -5,7 +5,7 @@
 - Toutes les réponses du site (`firebase.json`, et le serveur local `scripts/servir.mjs`) portent
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` et
   `Content-Security-Policy: frame-ancestors 'self' https://*.alfamous.ca` : le site ne peut plus être affiché dans un
-  cadre ailleurs que sur alfamous.ca (constat S4 de l'audit).
+  cadre ailleurs que sur alfamous.ca (constat S3 de l'audit).
 - Politique de contenu complète (CSP) posée **en rapport seulement** (`Content-Security-Policy-Report-Only`) : rien
   n'est bloqué ; le navigateur signale ce qu'elle aurait bloqué. Les scripts en ligne autorisés le sont par empreinte
   (`scripts/lib/csp.mjs`, calculée sur le texte en fins de ligne LF, comme le navigateur). Passage en mode bloquant
