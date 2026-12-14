@@ -3,10 +3,11 @@
 // Un membre publie un fil (fenêtre « Publier ») → en attente, mention visible des membres, annonce « Alfamous » dans
 // Contact ; un visiteur ne le voit pas ; le modérateur l'accepte dans Contact › À valider → visible du visiteur,
 // notification « moderation » au membre. Un article d'un membre (niveau 1) en attente est refusé avec motif → retiré,
-// annonce effacée, motif notifié ; « + Nouvel article » proposé au membre.
+// annonce effacée, motif notifié ; « + Nouvel article » proposé au membre. L'admin (seul) supprime un fil depuis
+// À valider et l'article refusé depuis sa page (versions, adresse et commentaires compris).
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 export const titre = 'Contributions : fil et article d\'un membre en attente, annonce Contact, À valider, acceptation, refus';
 
@@ -78,6 +79,7 @@ export default async function (n) {
   await evaluer("document.querySelector('[data-onglet=valider]').click(); return 1;");
   await attendre(`document.querySelector('.decision-modo[data-decision-id=${JSON.stringify(idFil)}]')`, 15000);
   verifier('À valider : le fil du membre y est, avec Accepter / Refuser', true);
+  verifier('À valider : pas de « Supprimer… » pour un modérateur', !(await evaluer("return !!document.querySelector('[data-decision=supprimer]');")));
   await capture('contrib-3-a-valider');
   await evaluer(`document.querySelector('.decision-modo[data-decision-id=${JSON.stringify(idFil)}] [data-decision=accepte]').click(); return 1;`);
   const accepte = await attendreQue(async () => { const d = (await db.doc(`notes/${idFil}`).get()).data(); return d?.attente === false ? d : null; }, 15000);
@@ -133,7 +135,48 @@ export default async function (n) {
   verifier('notification au membre : refus avec motif', /a refusé l'article/.test(notifRefus?.phrase || '') && /Citez vos sources/.test(notifRefus?.phrase || ''), notifRefus?.phrase);
   await capture('contrib-4-refus');
 
-  // 7. FAQ : l'ancienne adresse de la Méthode mène à Aide › FAQ.
+  // 7. Admin : supprimer un fil en attente depuis À valider, puis l'article refusé depuis sa page.
+  const idFil2 = `contrib-fil2-${k}`;
+  const le = Timestamp.now();
+  await db.doc(`notes/${idFil2}`).set({ titre: `Fil à effacer ${k}`, texte: 'Indésirable', auteurUid: membre, auteurNom: 'Membre Essai',
+    publie: true, attente: true, publieLe: le, activiteLe: le, creeLe: le, nbReponses: 0, masque: null });
+  await db.doc(`notes/${idFil2}/versions/1`).set({ texte: 'Indésirable', le });
+  const idCom = `com-${k}`;
+  await db.doc(`commentaires/${idCom}`).set({ type: 'article', cle: idArt, auteurUid: membre, auteurNom: 'Membre Essai', texte: 'Commentaire',
+    creeLe: le, modifieLe: null, nbVersions: 1, masque: null });
+  await db.doc(`commentaires/${idCom}/versions/1`).set({ texte: 'Commentaire', le });
+  await connecter('admin@essai.local');
+  await pause(1000);
+  await aller('#/contact');
+  await attendre("document.querySelector('[data-onglet=valider]')", 15000);
+  await evaluer("document.querySelector('[data-onglet=valider]').click(); return 1;");
+  const boutonSuppr = `.decision-modo[data-decision-id=${JSON.stringify(idFil2)}] [data-decision=supprimer]`;
+  await attendre(`document.querySelector(${JSON.stringify(boutonSuppr)})`, 15000);
+  verifier('À valider (admin) : « Supprimer… » à côté d\'Accepter et Refuser', true);
+  await evaluer(`document.querySelector(${JSON.stringify(boutonSuppr)}).click(); return 1;`);
+  await attendre("document.querySelector('#fenetre[open] [data-suppr-ok]')", 10000);
+  await capture('contrib-5-supprimer');
+  await evaluer("document.querySelector('#fenetre [data-suppr-ok]').click(); return 1;");
+  const filParti = await attendreQue(async () => !(await db.doc(`notes/${idFil2}`).get()).exists
+    && (await db.collection(`notes/${idFil2}/versions`).get()).empty, 15000);
+  verifier('admin : fil supprimé avec son historique', filParti);
+  await attendre(`!document.querySelector(${JSON.stringify(boutonSuppr)})`, 15000);
+  verifier('À valider : la ligne supprimée disparaît', true);
+
+  await aller(`#/article/${idArt}`);
+  await attendre("document.querySelector('[data-supprimer-art]')", 15000);
+  await evaluer("document.querySelector('[data-supprimer-art]').click(); return 1;");
+  await attendre("document.querySelector('#fenetre[open] [data-suppr-art]')", 10000);
+  await evaluer("document.querySelector('#fenetre [data-suppr-art]').click(); return 1;");
+  const artParti = await attendreQue(async () => !(await db.doc(`articles/${idArt}`).get()).exists, 15000);
+  verifier('admin : article supprimé', artParti);
+  const restes = { versions: (await db.collection(`articles/${idArt}/versions`).get()).size, slug: (await db.doc(`slugs/${slug}`).get()).exists,
+    com: (await db.doc(`commentaires/${idCom}`).get()).exists, comVersions: (await db.collection(`commentaires/${idCom}/versions`).get()).size };
+  verifier('article supprimé : versions, adresse et commentaires effacés', !restes.versions && !restes.slug && !restes.com && !restes.comVersions, JSON.stringify(restes));
+  await attendre("location.hash === '#/articles'", 10000);
+  verifier('après la suppression : retour à la liste des articles', true);
+
+  // 8. FAQ : l'ancienne adresse de la Méthode mène à Aide › FAQ.
   await aller('#/tafsir/methode');
   await attendre("location.hash === '#/aide/faq' && document.querySelector('#contenu h1')?.textContent === 'FAQ'", 10000);
   verifier('FAQ : #/tafsir/methode → #/aide/faq', true);

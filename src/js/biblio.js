@@ -340,17 +340,25 @@ async function agir(contenu, r, action) {
     const f = document.querySelector('#fenetre');
     f.querySelector('[data-confirmer]').addEventListener('click', async () => {
       try {
-        const lot = F.writeBatch(db);
-        (await F.getDocs(F.collection(db, `biblio/${r.id}/versions`))).docs.forEach((d) => lot.delete(d.ref));
-        if (!parProposant) (await F.getDocs(F.collection(db, `biblio/${r.id}/signalements`))).docs.forEach((d) => lot.delete(d.ref));
-        lot.delete(F.doc(db, `biblio/${r.id}`));
-        await avecDelai(lot.commit());
-        if (r.fichier) await effacerFichier(r.fichier);
+        await supprimerFiche(r, { parProposant });
         fermerFenetre();
         location.hash = pageDe(r.type);
       } catch (e) { f.querySelector('.form-msg').textContent = messageErreur(e); }
     });
   }
+}
+
+// Supprimer une fiche et son historique (admin ; le proposant, tant qu'elle n'est pas publiée) ; ses signalements
+// aussi pour l'admin. r : la fiche, ou son identifiant (file « À valider » de Contact).
+export async function supprimerFiche(r, { parProposant = false } = {}) {
+  const { db, F } = await firebase();
+  if (typeof r === 'string') r = { id: r, ...(await avecDelai(F.getDoc(F.doc(db, `biblio/${r}`)))).data() };
+  const lot = F.writeBatch(db);
+  (await F.getDocs(F.collection(db, `biblio/${r.id}/versions`))).docs.forEach((d) => lot.delete(d.ref));
+  if (!parProposant) (await F.getDocs(F.collection(db, `biblio/${r.id}/signalements`))).docs.forEach((d) => lot.delete(d.ref));
+  lot.delete(F.doc(db, `biblio/${r.id}`));
+  await avecDelai(lot.commit());
+  if (r.fichier) await effacerFichier(r.fichier);
 }
 
 // Menu : page du type marquée (notes.js).

@@ -26,6 +26,7 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Publier une note dans le forum (fil d'un membre : en attente de validation, lu par les membres connectés) ; répondre à un fil publié | — | ✓ | ✓ | ✓ |
 | Lire un ajout en attente de validation (fil, article, proposition Biblio) | — | ✓ | ✓ | ✓ |
 | Accepter ou refuser (motif) un ajout en attente : Contact › À valider, ou sur sa page | — | — | ✓ | ✓ |
+| Supprimer définitivement un ajout en attente (fil, article, fiche Biblio) depuis Contact › À valider ou sa page | — | — | — | ✓ |
 | Dépublier son fil (seulement s'il n'a encore aucune réponse d'autrui) | — | ✓ | ✓ | ✓ |
 | Signaler un commentaire aux modérateurs (une fois, pas le sien) | — | ✓ | ✓ | ✓ |
 | Masquer un contenu d'autrui (réversible) | — | — | ✓ | ✓ |

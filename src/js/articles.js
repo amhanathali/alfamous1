@@ -201,7 +201,8 @@ async function vueLecture(contenu, cle, q = '') {
       ${a.statut === 'attente' && session.niveau >= 2 ? boutonsDecision('articles', a.id) : ''}
       ${proprio(a) && a.statut === 'retire' ? encadreRefus(a.refus) : ''}
       ${proprio(a) || (redacteur() && session.niveau >= 2) ? `<p class="actions-art">${proprio(a) ? `<a class="btn principal" href="#/article/${encodeURIComponent(a.id)}/modifier">Modifier</a>` : '<span class="aide">Article d\'un autre rédacteur : lecture seule.</span>'}
-        ${a.nbVersions ? `<button class="btn" type="button" data-historique>Historique (${a.nbVersions} version${a.nbVersions > 1 ? 's' : ''})</button>` : ''}</p>` : ''}
+        ${a.nbVersions ? `<button class="btn" type="button" data-historique>Historique (${a.nbVersions} version${a.nbVersions > 1 ? 's' : ''})</button>` : ''}
+        ${session.niveau >= 3 ? '<button class="btn danger" type="button" data-supprimer-art>Supprimer définitivement</button>' : ''}</p>` : ''}
       ${imageOk(a.image) && !String(a.corps || '').includes(echapper(a.image)) ? `<img class="couverture" src="${echapper(a.image)}" alt="">` : ''}
       <div class="corps-art">${a.statut === 'brouillon' ? '<p class="aide">Article privé : le texte de travail est dans l\'éditeur.</p>' : assainir(a.corps)}</div>
       ${(a.versets || []).length ? `<div class="pied-art"><span>Versets cités :</span>${a.versets.map((r) => `<a class="lien-cible" href="${lienRequete(r)}">${echapper(r)}</a>`).join('')}</div>` : ''}
@@ -218,9 +219,10 @@ async function vueLecture(contenu, cle, q = '') {
   const premierCorps = surlignerDans(contenu.querySelector('.corps-art'), q);
   if (!premierHaut) allerAuPassage(premierCorps);
   if (enLigne(a)) afficherCommentaires(contenu.querySelector('.commentaires'));
-  lierDecisions(contenu, { titre: () => a.titre, apres: () => vueLecture(contenu, cle, q) });
+  lierDecisions(contenu, { titre: () => a.titre, apres: () => vueLecture(contenu, cle, q), apresSuppression: () => { location.hash = '#/articles'; } });
   if ((a.liens || []).length) articlesLies(contenu.querySelector('[data-lies]'), a.liens);
   contenu.querySelector('[data-historique]')?.addEventListener('click', () => fenetreHistorique(a, null));
+  contenu.querySelector('[data-supprimer-art]')?.addEventListener('click', () => confirmerSuppressionArticle(a, () => { location.hash = '#/articles'; }));
 }
 
 // Articles liés (choisis dans le panneau Contexte) : seuls les publiés sont affichés.
@@ -656,6 +658,50 @@ async function vueEditeur(contenu, id) {
       }
       if (act === 'version') { const n = await enregistrerVersion(); msg.style.color = 'var(--discret)'; msg.textContent = `Version ${n} enregistrée.`; }
     } catch (err) { msg.textContent = messageErreur(err); } finally { occupe(false); }
+  });
+}
+
+// ---------- Supprimer définitivement un article (admin, 13 déc. 2026) ----------
+// Ordre imposé par les règles : les fichiers Storage d'abord (storage.rules lit la fiche pour reconnaître l'admin),
+// puis les commentaires de l'article (avec leur historique), enfin en un lot : versions, atelier, adresse réservée
+// (slugs) et l'article. Les annonces « Alfamous » de Contact sont effacées par la fonction annonceArticle.
+// Les fils du forum liés à l'article appartiennent à leurs auteurs : ils restent. La page publique statique
+// (blog) disparaît à la prochaine mise en ligne.
+export async function supprimerArticle(id) {
+  const { db, F } = await firebase();
+  const art = (await avecDelai(F.getDoc(F.doc(db, `articles/${id}`)))).data();
+  if (!art) return;
+  const { st, S } = await stockage();
+  for (const dossier of ['images', 'fichiers']) {
+    const liste = await S.listAll(S.ref(st, `articles/${id}/${dossier}`)).catch(() => ({ items: [] }));
+    await Promise.all(liste.items.map((r) => S.deleteObject(r).catch(() => null)));
+  }
+  const coms = await avecDelai(F.getDocs(F.query(F.collection(db, 'commentaires'),
+    F.where('type', '==', 'article'), F.where('cle', '==', id))));
+  const { supprimerCommentaire } = await import('./commentaires.js');
+  for (const c of coms.docs) await supprimerCommentaire(c.id);
+  const lot = F.writeBatch(db);
+  for (const sous of ['versions', 'atelier']) {
+    (await F.getDocs(F.collection(db, `articles/${id}/${sous}`))).docs.forEach((d) => lot.delete(d.ref));
+  }
+  if (art.slug) lot.delete(F.doc(db, `slugs/${art.slug}`));
+  lot.delete(F.doc(db, `articles/${id}`));
+  await avecDelai(lot.commit());
+}
+
+// Fenêtre de confirmation commune (page de l'article) ; apres() : suite une fois supprimé.
+function confirmerSuppressionArticle(a, apres) {
+  ouvrirFenetre(`<h2>Supprimer « ${echapper(a.titre || 'Sans titre')} » ?</h2>
+    <p>L'article, son historique, ses images et fichiers, son adresse et ses commentaires sont effacés définitivement.
+      Cette action ne peut pas être annulée.</p>
+    <p class="aide">Pour le retirer de façon réversible, utilisez plutôt « Rendre privé » dans l'éditeur.</p><p class="form-msg" role="alert"></p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
+    <button type="button" class="btn danger-plein" data-suppr-art>Supprimer</button></div>`);
+  const f = document.querySelector('#fenetre');
+  f.querySelector('[data-suppr-art]').addEventListener('click', async (ev) => {
+    ev.target.disabled = true;
+    try { await supprimerArticle(a.id); fermerFenetre(); await apres(); }
+    catch (err) { ev.target.disabled = false; f.querySelector('.form-msg').textContent = messageErreur(err); }
   });
 }
 

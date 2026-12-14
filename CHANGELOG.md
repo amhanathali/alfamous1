@@ -23,6 +23,11 @@
 - **Aide › FAQ** : la page Méthode de Tafsir quitte le sous-menu Tafsir et devient « FAQ » dans Aide (`#/aide/faq`), avec son
   sommaire Méthode de Tafsir · Je veux… · Questions fréquentes ; l'ancienne adresse `#/tafsir/methode` y mène ; carte du
   menu et liens de l'Aide à jour.
+- **Suppression par l'admin** (demande de l'auteur, 13 déc.) : « Supprimer… » à côté d'Accepter et Refuser (Contact ›
+  À valider, page d'un fil ou d'un article), réservé à l'admin, sans motif envoyé ; « Supprimer définitivement » sur la page
+  de tout article (il n'existait pas) : fichiers Storage, commentaires et leur historique, versions, atelier, adresse
+  réservée et article ; l'annonce de Contact s'efface d'elle-même ; les fils liés à l'article restent à leurs auteurs.
+  Suppression des fiches Biblio regroupée dans `supprimerFiche` ; e2e contributions : 7 vérifications de plus.
 - Règles Firestore et Storage (`attente`, `validation`, `refus`, statut `attente`, images d'articles au niveau 1, fichiers des
   notes en attente cachés aux visiteurs) ; index (notes publie + attente ; messages auteurNom + activiteLe).
 - **Migration** : `npm run migrer:attente` marque les fils publiés avant ce chantier comme acceptés (sinon les visiteurs ne

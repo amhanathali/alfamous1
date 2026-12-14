@@ -66,10 +66,25 @@ async function decider(type, id, decision, motif = '') {
 export const boutonsDecision = (type, id) => `<div class="decision-modo" data-decision-type="${type}" data-decision-id="${echapper(id)}">
   <span class="aide">En attente de validation :</span>
   <button type="button" class="btn principal" data-decision="accepte">${LIBELLE_ACCEPTER[type]}</button>
-  <button type="button" class="btn danger" data-decision="refuse">Refuser…</button></div>`;
+  <button type="button" class="btn danger" data-decision="refuse">Refuser…</button>
+  ${(session.niveau ?? 0) >= 3 ? '<button type="button" class="btn danger" data-decision="supprimer" title="Admin : effacer définitivement, sans motif envoyé">Supprimer…</button>' : ''}</div>`;
 
-// Branche les boutons de décision d'une zone. titre(el) : titre du contenu (fenêtre de refus) ; apres() : redessiner.
-export function lierDecisions(zone, { titre = () => '', apres = () => {} } = {}) {
+// Suppression définitive (admin seulement, firestore.rules) : la fonction du module du contenu, chargée à la demande.
+export async function supprimerContenu(type, id) {
+  if (type === 'notes') return (await import('./notes.js')).supprimerNote(id);
+  if (type === 'articles') return (await import('./articles.js')).supprimerArticle(id);
+  if (type === 'biblio') return (await import('./biblio.js')).supprimerFiche(id);
+  throw new Error(`Type inconnu : ${type}`);
+}
+const QUOI_SUPPRIME = {
+  notes: 'Le fil, ses réponses et leurs historiques',
+  articles: 'L\'article, son historique, ses fichiers, son adresse et ses commentaires',
+  biblio: 'La fiche et son historique',
+};
+
+// Branche les boutons de décision d'une zone. titre(el) : titre du contenu (fenêtre de refus) ; apres() : redessiner ;
+// apresSuppression() : suite d'une suppression (page du contenu : revenir à la liste), apres() par défaut.
+export function lierDecisions(zone, { titre = () => '', apres = () => {}, apresSuppression = apres } = {}) {
   zone.querySelectorAll('.decision-modo').forEach((bloc) => bloc.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-decision]');
     if (!b) return;
@@ -83,6 +98,20 @@ export function lierDecisions(zone, { titre = () => '', apres = () => {} } = {})
       return;
     }
     const t = titre(bloc);
+    if (b.dataset.decision === 'supprimer') {
+      ouvrirFenetre(`<h2>Supprimer${t ? ` « ${echapper(t)} »` : ''} ?</h2>
+        <p>${QUOI_SUPPRIME[type]} sont effacés définitivement. Son auteur n'est pas prévenu. Cette action ne peut pas être annulée.</p>
+        <p class="aide">Pour lui laisser une chance de corriger, utilisez plutôt « Refuser… » avec un motif.</p><p class="form-msg" role="alert"></p>
+        <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
+        <button type="button" class="btn danger-plein" data-suppr-ok>Supprimer</button></div>`);
+      const f = document.querySelector('#fenetre');
+      f.querySelector('[data-suppr-ok]').addEventListener('click', async (ev) => {
+        ev.target.disabled = true;
+        try { await supprimerContenu(type, id); fermerFenetre(); avis('Supprimé définitivement.'); await apresSuppression(); }
+        catch (err) { ev.target.disabled = false; f.querySelector('.form-msg').textContent = messageErreur(err); }
+      });
+      return;
+    }
     ouvrirFenetre(`<h2>Refuser${t ? ` « ${echapper(t)} »` : ''}</h2><form class="form-refus">
       <label>Motif <small>(envoyé à l'auteur dans ses notifications)</small><textarea name="motif" rows="3" maxlength="500" required></textarea></label>
       <p class="aide">${type === 'biblio' ? 'La proposition est refusée : son auteur peut la corriger, elle redevient alors une proposition.'

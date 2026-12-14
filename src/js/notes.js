@@ -579,7 +579,7 @@ async function vueEditeur(contenu, id, params) {
 }
 
 // Suppression d'une note et de tout ce qu'elle contient (réponses et historiques).
-async function supprimerNote(id) {
+export async function supprimerNote(id) {
   const { db, F } = await firebase();
   const auteurUid = (await F.getDoc(F.doc(db, `notes/${id}`)).catch(() => null))?.data()?.auteurUid;
   const lot = F.writeBatch(db);
@@ -776,7 +776,7 @@ async function vueFil(contenu, id, q = '') {
               <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`}
     </div>`;
   contenu.querySelector('#repondre')?.addEventListener('submit', (e) => { e.preventDefault(); repondre(contenu, e.target); });
-  lierDecisions(contenu, { titre: () => titre, apres: () => routeNotes(contenu) });
+  lierDecisions(contenu, { titre: () => titre, apres: () => routeNotes(contenu), apresSuppression: () => { location.hash = '#/forum'; } });
   // Journal des clics : une ouverture par session (l'auteur compte aussi).
   if (note.publie && !note.masque) compter(`fil:${id}`);
   // Terme venu du filtre du forum : surligné dans le titre et les messages ; on descend jusqu'au premier passage.
