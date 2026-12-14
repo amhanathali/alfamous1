@@ -64,7 +64,7 @@ export default async function (n) {
   await capture('c2-ampoule-sons');
   await evaluer("document.body.click(); return 1;");
   await verifierPage('#/lexique', "document.querySelector('#filtre-lexique')", 'Lexique');
-  await verifierPage('#/tafsir/versets', "document.querySelector('#contenu h1')?.textContent === 'Versets'", 'Versets');
+  await verifierPage('#/tafsir/versets', "/Les versets interprétés/.test(document.querySelector('#contenu h1')?.textContent || '')", 'Versets');
   verifier('Versets : ampoule au titre, plus d\'introduction', await evaluer("return !!document.querySelector('.titre .ampoule-titre') && !document.querySelector('.tafsir-intro');"));
   await verifierPage('#/biblio', "document.querySelector('.filtre-biblio')", 'Biblio');
   await verifierPage('#/temoignages', "document.querySelector('#contenu h1')", 'Témoignages');
@@ -94,10 +94,10 @@ export default async function (n) {
   await evaluer("const t = document.querySelector('.form-message textarea'); t.value = 'Bonjour,\\nبسم الله الرحمن الرحيم\\nla suite en français'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
   await capture('c4-lignes');
 
-  // Thème sombre : le 🎓 du menu a son halo.
+  // Thème sombre : le 🎓 du titre d'Iqraʾ a son halo.
   await evaluer("document.documentElement.dataset.theme = 'sombre'; return 1;");
   await aller('#/apprendre');
-  await attendre("document.querySelector('#sous-menu .emoji-sombre')", 10000);
-  verifier('thème sombre : halo clair sur 🎓', await evaluer("return getComputedStyle(document.querySelector('#sous-menu .emoji-sombre')).filter.includes('drop-shadow');"));
+  await attendre("document.querySelector('#contenu .emoji-sombre')", 10000);
+  verifier('thème sombre : halo clair sur 🎓', await evaluer("return getComputedStyle(document.querySelector('#contenu .emoji-sombre')).filter.includes('drop-shadow');"));
   await capture('c5-sombre');
 }

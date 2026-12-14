@@ -18,6 +18,7 @@ import { voixParSyllabe, jouer, arreterVoix, cleVoix } from './banque-voix.js';
 import { LETTRES_FR } from './sons-donnees.js';
 import { ampouleTitre } from './aides-outils.js';
 import { avis } from './avis.js';
+import { titreService } from './services.js';
 
 const pref = {
   lire(cle, defaut) { try { const v = localStorage.getItem(cle); return v == null ? defaut : JSON.parse(v); } catch { return defaut; } },
@@ -228,7 +229,7 @@ export async function vueClavierParlant(contenu) {
   contenu.innerHTML = '<p class="message">Chargement…</p>';
   index = await D.syllabes().catch(() => { avis('Exemples du Coran indisponibles pour l’instant (réseau ?) : les fiches s’affichent sans exemples.', { cle: 'syllabes-indisponibles' }); return null; });
   contenu.innerHTML = `
-    <div class="titre"><h1>Clavier parlant</h1>${ampouleTitre('Clavier parlant', `<b>Muet</b> : saisie libre, avec la conversion arabe ⇄ latin. <b>Parlant</b> : une lettre (arabe, française, kabyle ou tifinagh) insère sa fiche sur une nouvelle ligne et dit son nom. <b>Lire</b> part du curseur et surligne chaque syllabe dite.`)}</div>
+    <div class="titre"><h1>${titreService('#/clavier')}</h1>${ampouleTitre('Clavier parlant', `<b>Muet</b> : saisie libre, avec la conversion arabe ⇄ latin. <b>Parlant</b> : une lettre (arabe, française, kabyle ou tifinagh) insère sa fiche sur une nouvelle ligne et dit son nom. <b>Lire</b> part du curseur et surligne chaque syllabe dite.`)}</div>
     <div class="cp-barre">
       <button type="button" class="btn cp-mode" data-cp="mode" aria-pressed="false"></button>
       <button type="button" class="btn principal" data-cp="lire"></button>

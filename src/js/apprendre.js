@@ -114,7 +114,7 @@ function vueAccueil(contenu) {
   const a = avancement();
   const total = ETAPES.reduce((t, e) => t + etoiles(e.n, a), 0);
   contenu.innerHTML = `<div class="app-accueil">
-    <div class="titre"><h1>🎓 Iqraʾ</h1>${ampouleTitre('Iqraʾ', `Quatre étapes, à faire dans l'ordre ou non. Touchez une lettre ou une syllabe : elle est dite à voix haute.`)}<span class="resume">lire l'arabe du Coran, de la lettre au verset</span></div>
+    <div class="titre"><h1><span class="emoji-sombre" aria-hidden="true">🎓</span> Iqraʾ</h1>${ampouleTitre('Iqraʾ', `Quatre étapes, à faire dans l'ordre ou non. Touchez une lettre ou une syllabe : elle est dite à voix haute.`)}<span class="resume">lire l'arabe du Coran, de la lettre au verset</span></div>
     <p class="app-total">${rangEtoiles(total, MAX_ETOILES)} <span class="discret">${total ? `${total} étoile${total > 1 ? 's' : ''} gagnée${total > 1 ? 's' : ''}` : 'Ouvrez une étape pour gagner une étoile.'}</span></p>
     <div class="app-cartes">${ETAPES.map((e) => {
       const max = e.n === 3 ? 3 : 1;

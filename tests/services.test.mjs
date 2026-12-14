@@ -96,3 +96,23 @@ test('pied de page : Comprendre, Apprendre, Parler', () => {
   for (const h of ['#/apropos', '#/aide', '#/aide/faq', '#/apprendre', '#/forum', '#/contact']) assert.ok(liens(p).includes(h), h);
   assert.match(p, /Parler<\/h3>[\s\S]*data-partager="@page"[\s\S]*Partager cette page/, 'Partager cette page, colonne Parler');
 });
+
+// Lot J, étape 3 : le fil d'Ariane remplace les bandeaux de sous-pages.
+test('fil d\'Ariane : page ouverte, sous-pages, droits', async () => {
+  const { serviceOuvert, arianeHtml } = await import('../src/js/services.js');
+  const t = (h, n = 3) => serviceOuvert(h, n)?.titre;
+  assert.equal(t('#/'), undefined);
+  assert.equal(t('#/q/112%3A1'), undefined);
+  assert.equal(t('#/note/abc'), 'Mes notes');
+  assert.equal(t('#/fil/x'), 'Discussions');
+  assert.equal(t('#/biblio/xyz'), 'La bibliothèque');
+  assert.equal(t('#/biblio?type=livre'), 'Mes livres');
+  assert.equal(t('#/biblio?type=livre', 0), 'La bibliothèque', 'visiteur : pas de « Mes livres »');
+  assert.equal(t('#/tafsir/donnees/recitation'), 'Ma récitation');
+  assert.equal(t('#/contact?onglet=valider'), 'À valider');
+  assert.equal(t('#/contact?onglet=valider', 1), 'Contact', 'membre : À valider réservé aux modérateurs');
+  const h = arianeHtml('#/notes', 1);
+  assert.match(h, /<a href="#\/">Accueil<\/a> › <button[^>]*data-menu-ouvrir>Mon atelier<\/button> › <span aria-current="page">Mes notes<\/span>/);
+  assert.match(arianeHtml('#/note/abc', 1), /<a href="#\/notes">Mes notes<\/a>/);
+  assert.equal(arianeHtml('#/', 1), '');
+});

@@ -4,6 +4,7 @@
 // Mon compte · Qui suis-je · Membres (admin, déplacé de Communauté) ; notes.js.
 import { session, NOMS_NIVEAUX } from './compte.js';
 import { echapper } from './commentaires-format.js';
+import { titreService } from './services.js';
 
 export const estRouteMoi = (hash) => hash === '#/moi';
 
@@ -11,13 +12,13 @@ export function routeMoi(contenu) {
   document.title = 'Mon compte — Alfamous';
   const u = session.utilisateur;
   if (!u) {
-    contenu.innerHTML = `<div class="titre"><h1>Mon compte</h1></div>
+    contenu.innerHTML = `<div class="titre"><h1>${titreService('#/moi')}</h1></div>
       <p class="message">Vous n'êtes pas connecté. <button type="button" class="btn principal" data-compte="connexion">Se connecter</button></p>`;
     return;
   }
   const n = session.niveau;
   const statut = NOMS_NIVEAUX[n] || `niveau ${n}`;
-  contenu.innerHTML = `<div class="titre"><h1>Mon compte</h1></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/moi')}</h1></div>
     <section class="moi-carte">
       <p class="moi-nom"><b>${echapper(session.nom || '(sans nom)')}</b> <span class="badge-niveau" title="Statut">${echapper(statut)}</span><button type="button" class="btn" data-compte="deconnexion">Se déconnecter</button></p>
       <p class="moi-courriel">${echapper(u.email || '')}</p>

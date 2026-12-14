@@ -168,8 +168,8 @@ test('pages : plus de paragraphes d\'introduction sous les titres, ni de « Bien
   for (const f of ['app.js', 'apprendre.js', 'biblio.js', 'clavier-parlant.js', 'contact.js', 'sons.js', 'tafsir.js', 'temoignages.js']) {
     const t = lire(f);
     assert.ok(!/class="(sons-intro|app-bienvenue|tafsir-intro|aide tafsir-intro)"|<details class="bienvenue"/.test(t), f);
-    assert.ok(!/<div class="titre"><h1>[^<]*<\/h1>[^\n]*<\/div>\r?\n\s*<p class="aide">/.test(t), `${f} : descriptif sous le titre`);
+    assert.ok(!/<div class="titre"><h1>[^\n]*?<\/h1>[^\n]*<\/div>\r?\n\s*<p class="aide">/.test(t), `${f} : descriptif sous le titre`);
   }
   assert.equal((lire('apprendre.js').match(/ampouleTitre\(/g) || []).length, 5);
-  assert.ok(/<h1>Contact<\/h1>\$\{bienvenue\(\)\}/.test(lire('contact.js')));
+  assert.ok(/<h1>\$\{titreService\('#\/contact'\)\}<\/h1>\$\{bienvenue\(\)\}/.test(lire('contact.js')));
 });

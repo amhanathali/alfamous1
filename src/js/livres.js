@@ -64,14 +64,14 @@ async function mesLivres() {
 export async function sectionMesLivres(zone) {
   if (!zone) return;
   if (!membre()) {
-    zone.innerHTML = session.utilisateur ? '' : '<div class="mes-livres"><h2>📘 Mes livres</h2><p class="aide">Membre ? <button class="lien-bouton" type="button" data-compte="connexion">Connecte-toi</button> pour importer un livre (Word) et le travailler chapitre par chapitre.</p></div>';
+    zone.innerHTML = session.utilisateur ? '' : '<div class="mes-livres"><h2>📘 Mes manuscrits</h2><p class="aide">Membre ? <button class="lien-bouton" type="button" data-compte="connexion">Connecte-toi</button> pour importer un livre (Word) et le travailler chapitre par chapitre.</p></div>';
     return;
   }
-  zone.innerHTML = '<div class="mes-livres"><h2>📘 Mes livres <span class="prive">— privés : toi seul les vois</span></h2><p class="aide">Chargement…</p></div>';
+  zone.innerHTML = '<div class="mes-livres"><h2>📘 Mes manuscrits <span class="prive">— privés : toi seul les vois</span></h2><p class="aide">Chargement…</p></div>';
   let livres;
   try { livres = await mesLivres(); } catch (e) { zone.querySelector('.aide').outerHTML = erreurHtml(e); return; }
   const plein = livres.length >= LIMITES_LIVRES.livres;
-  zone.innerHTML = `<div class="mes-livres"><h2>📘 Mes livres <span class="prive">— privés : toi seul les vois</span></h2>
+  zone.innerHTML = `<div class="mes-livres"><h2>📘 Mes manuscrits <span class="prive">— privés : toi seul les vois</span></h2>
     ${livres.map((l) => `<a class="livre-ligne" href="#/biblio/livre/${l.id}"><span class="t">${echapper(l.titre)}</span>
       <span class="puce-livre">${pluriel(l.nbChapitres || 0, 'chapitre')}</span>${l.lieCoran ? '<span class="puce-livre">Lié au Coran</span>' : ''}
       ${l.remarquesOuvertes ? `<span class="compte-remarques" title="Remarques ouvertes">💬 ${pluriel(l.remarquesOuvertes, 'remarque ouverte', 'remarques ouvertes')}</span>` : ''}

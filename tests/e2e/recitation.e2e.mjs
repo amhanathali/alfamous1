@@ -107,7 +107,7 @@ export default async function (n) {
   verifier('membre sans source : texte de base (Mon compte)', /si vous êtes membre, vous pouvez indiquer votre propre récitation/.test(m2), m2);
   await evaluer("document.querySelector('#lecteur [data-compte=\"recitation\"]').click(); return 1;");
   await attendre("document.querySelector('#donnees-recitation [data-rc=\"racine\"] [data-rc-choisir=\"fichiers\"]')", 10000);
-  verifier('« Ouvrir Ma récitation » ouvre Tafsir › Mes données › Ma récitation', await evaluer("return location.hash === '#/tafsir/donnees/recitation' && !!document.querySelector('#donnees-recitation h2 svg.icone-lecteur') && document.querySelector('#sous-menu a.actif')?.textContent === 'Mes données';"));
+  verifier('« Ouvrir Ma récitation » ouvre Ma récitation (fil d\'Ariane)', await evaluer("return location.hash === '#/tafsir/donnees/recitation' && !!document.querySelector('#donnees-recitation h2 svg.icone-lecteur') && document.querySelector('#ariane [aria-current]')?.textContent === 'Ma récitation';"));
   verifier('fenêtre de lecture fermée', await evaluer("return document.querySelector('#lecteur').hidden;"));
   await capture('r2-ma-recitation');
   // Bouton « Choisir des fichiers… » = champ de fichier lui-même (iPhone) : présent (pas display:none) et message dès le toucher.

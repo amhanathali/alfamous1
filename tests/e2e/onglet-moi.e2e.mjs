@@ -5,7 +5,8 @@ export const titre = 'Bouton 👤 en haut : Mon compte, Qui suis-je, Membres ; e
 
 export default async function (n) {
   const { evaluer, attendre, capture, pause, verifier, aller, clic, connecter } = n;
-  const sous = () => evaluer("const s = document.querySelector('#sous-menu'); return s.hidden ? '' : [...s.querySelectorAll('a')].map((a) => (a.classList.contains('actif') ? '*' : '') + a.textContent.trim()).join(' | ');");
+  // Fil d'Ariane (lot J, étape 3 : remplace le second bandeau) : son texte, vide quand il est caché.
+  const sous = () => evaluer("const s = document.querySelector('#ariane'); return s.hidden ? '' : s.textContent.replace(/\\s+/g, ' ').trim();");
   const hautEntete = () => evaluer("return Math.round(document.querySelector('.entete-haut').getBoundingClientRect().height);");
   const bouton = '#compte a.compte-moi';
 
@@ -23,11 +24,11 @@ export default async function (n) {
   verifier('menu ☰ : Mon compte dans « Mes réglages »', await evaluer("return !!document.querySelector('#menu a[href=\"#/moi\"]');"));
   const h = await hautEntete();
   verifier('en-tête sur une ligne (420 px)', h <= 60, `${h} px`);
-  verifier('Communauté : plus de Membres', !(await evaluer("return !!document.querySelector('#sous-menu a[href=\"#/membres\"]');")));
+  verifier('plus de second bandeau', !(await evaluer("return !!document.querySelector('#sous-menu');")));
 
   await clic(bouton);
   await attendre("location.hash === '#/moi' && document.querySelector('.moi-carte')", 10000);
-  verifier('👤 → Mon compte : second bandeau Mon compte · Qui suis-je · Notifications', (await sous()) === '*Mon compte | Qui suis-je | Notifications', await sous());
+  verifier('👤 → Mon compte : fil d\'Ariane Accueil › Mes réglages › Mon compte', (await sous()) === 'Accueil › Mes réglages › Mon compte', await sous());
   const carte = await evaluer("return document.querySelector('.moi-carte').innerText;");
   verifier('Mon compte : nom, statut « membre », courriel', /membre/.test(carte) && /membre@essai\.local/.test(carte), carte);
   verifier('Mon compte : Nom/courriel/mot de passe, Qui suis-je, Se déconnecter (pas Membres)', await evaluer(`const c = document.querySelector('.moi-carte');
@@ -39,10 +40,10 @@ export default async function (n) {
   await attendre("document.querySelector('#fenetre[open] h2')?.textContent === 'Mon compte'", 8000);
   verifier('Nom, courriel, mot de passe → fenêtre Mon compte', true);
   await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
-  await clic('#sous-menu a:nth-child(2)');
-  await attendre("location.hash.startsWith('#/profil/') && document.querySelector('#sous-menu a.actif')", 10000);
-  verifier('Qui suis-je : son profil, actif dans le second bandeau, 👤 actif', (await sous()) === 'Mon compte | *Qui suis-je | Notifications'
-    && await evaluer(`return document.querySelector('${bouton}').classList.contains('actif');`), await sous());
+  await clic('.moi-carte a[href^="#/profil/"]');
+  await attendre("location.hash.startsWith('#/profil/')", 10000);
+  await pause(300);
+  verifier('Qui suis-je : son profil, 👤 actif', await evaluer(`return document.querySelector('${bouton}').classList.contains('actif');`));
   await aller('#/');
   await pause(500);
   verifier('accueil : 👤 n\'est plus actif', !(await evaluer(`return document.querySelector('${bouton}').classList.contains('actif');`)));
@@ -56,13 +57,14 @@ export default async function (n) {
   await pause(500);
   verifier('#/moi déconnecté : invitation à se connecter', await evaluer("return !!document.querySelector('#contenu [data-compte=\"connexion\"]');"));
 
-  // Admin : Membres dans le second bandeau de 👤 ; statut « admin ».
+  // Admin : bouton Membres dans Mon compte ; statut « admin ».
   await connecter('admin@essai.local');
-  await attendre("document.querySelector('.moi-carte') && document.querySelector('#sous-menu a[href=\"#/membres\"]')", 15000);
-  verifier('admin : Mon compte · Qui suis-je · Notifications · Membres', (await sous()) === '*Mon compte | Qui suis-je | Notifications | Membres', await sous());
+  await attendre("document.querySelector('.moi-carte a[href=\"#/membres\"]')", 15000);
   verifier('admin : statut « admin » et bouton Membres', await evaluer("return /admin/.test(document.querySelector('.moi-carte .badge-niveau').textContent) && !!document.querySelector('.moi-carte a[href=\"#/membres\"]');"));
-  await clic('#sous-menu a[href="#/membres"]');
-  await attendre("location.hash === '#/membres' && document.querySelector('#sous-menu a.actif[href=\"#/membres\"]')", 10000);
+  await clic('.moi-carte a[href="#/membres"]');
+  await attendre("location.hash === '#/membres'", 10000);
+  await pause(300);
+  verifier('Membres : fil d\'Ariane Accueil › Modération › Membres', (await sous()) === 'Accueil › Modération › Membres', await sous());
   verifier('Membres : 👤 actif en haut', await evaluer(`return document.querySelector('${bouton}').classList.contains('actif');`));
   await capture('moi2-admin');
 }

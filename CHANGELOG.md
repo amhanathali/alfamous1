@@ -1,6 +1,24 @@
 # Journal des changements
 
 ## [Non publié]
+### Ergonomie — Lot J, étape 3 : pages « Mes… » au même modèle, plus de bandeaux (branche `ergonomie/lot-j-etape3`, 14 déc. 2026)
+- **Bandeaux de sous-pages supprimés** (`#sous-menu`, `#sous-menu-2` : pages d'un groupe, pages d'Iqraʾ, pages de 👤),
+  demande de l'auteur. À leur place, un **fil d'Ariane** commun sous l'en-tête : « Accueil › Famille › Page », tiré de la
+  liste unique des services (`serviceOuvert`, `arianeHtml` dans `services.js`) ; une sous-page (une note, une fiche de
+  la bibliothèque, une étape d'Apprendre) remonte à son service, qui devient un lien ; la famille ouvre le menu ☰.
+  Rien sur l'accueil ni sur les résultats (la page d'un verset a son propre fil).
+- **Même tête pour les pages** (maquette v3, vue 7) : icône + titre de la liste des services (+ 💡) — Mes notes, Mes
+  livres, Le lexique, Les versets interprétés, Les sourates, Articles, Témoignages, Les sons, Clavier parlant, Contact,
+  Mon compte, Notifications, Mes données, Membres, Les mots en chiffres, Aide, FAQ, À propos.
+- **Mes notes** : 💡 (privée tant qu'elle n'est pas publiée ; publiée, elle devient une discussion), filtres « Les
+  miennes · Privées · Publiées » et lien « Toutes les discussions ».
+- **Mes livres** (membre) : deux onglets, « Mes manuscrits » (livres de travail, ouvert d'abord) et « À lire » (la
+  bibliothèque des livres) ; « Mes audios / vidéos / sites » pour un membre. Filtres « Tout · Les miens · Publics ».
+- Mon compte garde ses liens Qui suis-je et Membres (admin) ; Les sons, Clavier parlant et Ma voix sont dans ☰ (Apprendre).
+- Tests : `tests/services.test.mjs` (fil d'Ariane, droits) ; nouveau scénario e2e `pages-mes` ; scénarios `menu`,
+  `onglet-moi`, `aide`, `apprendre-onglet`, `apropos`, `champs-sens`, `clavier-parlant`, `enregistreur`,
+  `notifications`, `recitation`, `sons`, `navigation-lente`, `contributions` adaptés.
+
 ### Ergonomie — Lot J, étape 2 : résultats et page d'un verset (branche `ergonomie/lot-j-accueil`, 14 déc. 2026)
 - **Bascule sous le champ** : 📖 Le Coran (par défaut) · 💬 Interprétations · 🌍 Traductions. La recherche latine en
   mode Coran ne cherche plus que dans la translittération ; les deux autres modes cherchent dans les interprétations des

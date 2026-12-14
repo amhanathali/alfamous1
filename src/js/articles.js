@@ -24,6 +24,7 @@ import { surlignerDans, allerAuPassage, avecTerme, plages, extrait } from './sur
 import { articlesProposes, ligne as ligneBiblio, trouve as trouveBiblio } from './biblio.js';
 import { creerPanneau, normaliserContexte, developperRefs, verset, fenetreDossier } from './articles-contexte.js';
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, boutonsDecision, lierDecisions } from './validation.js';
+import { titreService } from './services.js';
 
 const PAR_PAGE = 30;
 let filtreVisible = 'tous'; // tous | publics | prives, gardé pendant la visite
@@ -143,7 +144,7 @@ async function vueListe(contenu, params) {
     const libs = [...new Set([...LIBELLES_CONNUS, ...publies.flatMap((a) => a.libelles || [])])];
     contenu.innerHTML = `
       ${horsLigne ? bandeauHorsLigne() : ''}
-      <div class="titre"><h1>Articles</h1><span class="resume">${famille ? echapper(FAMILLES[famille]) : 'toutes les familles'}${libelle ? ` · « ${echapper(libelle)} »` : ''} · les plus récents d'abord</span></div>
+      <div class="titre"><h1>${titreService('#/articles')}</h1><span class="resume">${famille ? echapper(FAMILLES[famille]) : 'toutes les familles'}${libelle ? ` · « ${echapper(libelle)} »` : ''} · les plus récents d'abord</span></div>
       <div class="barre-outils">
         <div class="filtres">${[['', 'Toutes'], ...Object.entries(FAMILLES)].map(([k, t]) => `<a class="filtre${famille === k ? ' actif' : ''}" href="${lienFiltre(k, libelle)}">${echapper(t)}</a>`).join('')}</div>
         <div class="gauche">${redacteur() ? '<a class="btn principal" href="#/articles/nouveau">+ Nouvel article</a>' : ''}

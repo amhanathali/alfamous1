@@ -119,12 +119,43 @@ export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 
     html += `<h4>${nom}</h4>${liste.map((s) => {
       const actif = estActif(s, hash);
       const nb = s.contact && nbContact ? nbContact : s.compte === 'valider' && comptes.valider ? comptes.valider : 0;
-      return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico" aria-hidden="true">${s.ico}</span>`
+      return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico${s.ico === '🎓' ? ' emoji-sombre' : ''}" aria-hidden="true">${s.ico}</span>`
         + `<span class="tiroir-txt">${s.titre}</span>${nb ? `<span class="onglet-nb">${nombre(nb)}</span>` : ''}</a>`;
     }).join('')}`;
   }
   return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
 }
+
+// ---------- Fil d'Ariane (lot J, étape 3) ----------
+// Remplace les bandeaux de sous-pages (#sous-menu, #sous-menu-2) : « Accueil › Famille › Page ». La page ouverte vient de
+// la même liste ; une sous-page (une note, une fiche de la bibliothèque, une étape d'Apprendre…) remonte à son service.
+const PARENTS = [
+  [/^#\/biblio(\/|\?|$)/, '#/biblio'],
+  [/^#\/tafsir\/donnees(\/|$)/, '#/tafsir/donnees'],
+  [/^#\/contact(\/|\?|$)/, '#/contact'], // ex. « À valider » ouvert par un membre : Contact
+];
+export function serviceOuvert(hash = '', niveau = 0) {
+  const h = String(hash);
+  if (/^#?\/?$/.test(h) || /^#\/q\//.test(h)) return null; // accueil, résultats : pas de fil commun
+  const vus = SERVICES.filter((s) => permis(s, niveau));
+  const s = vus.find((x) => estActif(x, h)) || vus.find((x) => x.adr === h.split('&')[0]);
+  if (s) return s;
+  const p = PARENTS.find(([re]) => re.test(h));
+  return p?.[1] ? vus.find((x) => x.adr === p[1]) || null : null;
+}
+const sansEmoji = (t) => t.replace(/^\S+\s+/, '');
+export function arianeHtml(hash = '', niveau = 0) {
+  const s = serviceOuvert(hash, niveau);
+  if (!s) return '';
+  const page = s.adr === hash ? `<span aria-current="page">${s.titre}</span>` : `<a href="${s.adr}">${s.titre}</a>`;
+  return `<a href="#/">Accueil</a> › <button type="button" class="lien-bouton" data-menu-ouvrir>${sansEmoji(FAMILLES[s.f])}</button> › ${page}`;
+}
+
+// Tête commune des pages (maquette v3, vue 7) : icône + titre + 💡 (l'ampoule est ajoutée par la page, aides-outils.js).
+export const titreService = (adr, titre) => {
+  const s = SERVICES.find((x) => x.adr === adr);
+  return `<span class="ico-page" aria-hidden="true">${s?.ico ?? ''}</span>${titre ?? s?.titre ?? ''}`;
+};
 
 // ---------- Pied de page ----------
 const COLONNES = ['Comprendre', 'Apprendre', 'Parler'];

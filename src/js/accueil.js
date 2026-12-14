@@ -5,7 +5,7 @@
 import { session, surChangement } from './compte.js';
 import { firebase, avecDelai } from './firebase.js';
 import { echapper } from './commentaires-format.js';
-import { tuilesHtml, menuHtml, piedHtml } from './services.js';
+import { tuilesHtml, menuHtml, piedHtml, arianeHtml } from './services.js';
 import { ampouleTitre } from './aides-outils.js';
 import { parcoursTermine } from './apprendre.js';
 import { recherchesRecentes } from './historique.js';
@@ -143,6 +143,8 @@ export function majMenu(nb = nbContact) {
   if (!zone) return;
   zone.innerHTML = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
     comptes: comptesDe.cle === cleCompte() ? comptes : {} });
+  const ariane = $('#ariane');
+  if (ariane) { const html = arianeHtml(location.hash, session.niveau); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');
   const total = nbContact + (session.niveau >= 2 && comptesDe.cle === cleCompte() ? comptes.valider || 0 : 0);
   if (pastille) { pastille.hidden = !total; pastille.textContent = total ? String(total) : ''; }
@@ -163,6 +165,8 @@ export function initAccueil() {
   const pied = $('#pied-services');
   if (pied) pied.innerHTML = piedHtml();
   $('#bouton-menu')?.addEventListener('click', (e) => { e.stopPropagation(); ouvrirMenu($('#menu').hidden); });
+  // Fil d'Ariane : la famille ouvre le menu ☰ (toutes les pages de la famille y sont).
+  $('#ariane')?.addEventListener('click', (e) => { if (e.target.closest('[data-menu-ouvrir]')) { e.stopPropagation(); ouvrirMenu(true); } });
   document.addEventListener('click', (e) => {
     const t = $('#menu');
     if (!t || t.hidden) return;

@@ -11,7 +11,7 @@ export default async function (n) {
 
   await attendre("document.querySelectorAll('.son-carte').length > 0", 15000);
   verifier('liste : 35 cartes', (await evaluer("return document.querySelectorAll('.son-carte').length;")) === 35);
-  verifier('menu : Les sons marqué dans ☰, Sons actif dans le bandeau d\'Iqraʾ', await evaluer("return !!document.querySelector('#menu a.actif[href=\"#/sons\"]') && !!document.querySelector('#sous-menu-2 a.actif[href=\"#/sons\"]');"));
+  verifier('menu : Les sons marqué dans ☰ et dans le fil d\'Ariane', await evaluer("return !!document.querySelector('#menu a.actif[href=\"#/sons\"]') && document.querySelector('#ariane [aria-current]')?.textContent === 'Les sons';"));
   verifier('liste : pas de défilement horizontal', (await largeur()) <= 420, `${await largeur()} px`);
   verifier('liste : champ de recherche principal caché', await evaluer("return document.documentElement.dataset.vue === 'autre';"));
   await capture('1-liste');

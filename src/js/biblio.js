@@ -25,6 +25,7 @@ import {
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
+import { titreService } from './services.js';
 import { voitLesAttentes, pastilleAttente } from './validation.js';
 
 const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e))}</p>`;
@@ -35,6 +36,8 @@ let filtreTexte = '';
 let filtreType = '';
 let filtreLangue = '';
 let filtreVisible = 'tous'; // tous | publics | prives
+// Mes livres (lot J, étape 3 ; maquette v3) : deux onglets, « Mes manuscrits » (livres de travail, livres.js) et « À lire ».
+let ongletLivres = 'manuscrits';
 
 export async function routeBiblio(contenu) {
   const [chemin, qs] = location.hash.split('?');
@@ -146,17 +149,23 @@ async function vueListe(contenu) {
     compteFiltre(contenu.querySelector('.filtre-biblio'), vus.length, base.length);
     const zone = contenu.querySelector('.liste-fils');
     zone.innerHTML = vus.map((r) => ligne(r, t)).join('')
-      || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien de privé pour l\'instant.' : 'Aucune ressource pour l\'instant : proposez la première !'}</p>`;
+      || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien à vous pour l\'instant.' : 'Aucune ressource pour l\'instant : proposez la première !'}</p>`;
     zone.querySelectorAll('.art-titre, .art-resume, .art-meta').forEach((el) => surlignerDans(el, t));
   };
   const types = [['', 'Tout'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])];
-  contenu.innerHTML = `<div class="titre"><h1>${noms?.page ?? 'Biblio'}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous créez ou proposez reste <b>privé</b> tant que ce n'est pas rendu public ; la proposition d'un membre est d'abord validée par un modérateur.`)}<span class="resume"></span></div>
+  // Tête commune (maquette v3, vue 7) : icône + titre + 💡. Un membre voit « Mes livres », « Mes audios »… (ses tuiles).
+  const adrType = filtreType ? `#/biblio?type=${filtreType}` : '#/biblio';
+  const titre = membre && filtreType && filtreType !== 'article' ? titreService(adrType) : titreService(filtreType ? adrType : '#/biblio', noms?.page ?? 'La bibliothèque');
+  const livresMembre = filtreType === 'livre' && membre;
+  contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous créez ou proposez reste <b>privé</b> tant que ce n'est pas rendu public ; la proposition d'un membre est d'abord validée par un modérateur.`)}<span class="resume"></span></div>
     ${attente ? `<p class="bib-attente">Modération : <b>${pluriel(attente, 'proposition')}</b> en attente — <a href="#/biblio/valider">voir la file</a></p>`
       : session.niveau >= 2 ? '<p class="aide"><a href="#/biblio/valider">File de validation</a> (aucune proposition en attente).</p>' : ''}
+    ${livresMembre ? `<div class="filtres onglets-livres" role="group" aria-label="Mes livres">${[['manuscrits', 'Mes manuscrits'], ['alire', 'À lire']].map(([k, l]) => `<button type="button" data-livres-onglet="${k}" aria-pressed="${ongletLivres === k}" class="${ongletLivres === k ? 'actif' : ''}">${l}</button>`).join('')}</div>` : ''}
     ${filtreType === 'livre' ? '<div class="mes-livres-zone"></div>' : ''}
+    <div class="bib-a-lire">
     <div class="barre-outils">
       ${noms ? '' : `<div class="filtres">${types.map(([k, l]) => `<button type="button" data-type="${k}" class="${filtreType === k ? 'actif' : ''}">${l}</button>`).join('')}</div>`}
-      ${membre ? `<div class="filtres">${[['tous', 'Tous'], ['publics', 'Publics'], ['prives', 'Privés']].map(([k, l]) => `<button type="button" data-visible="${k}">${l}</button>`).join('')}</div>` : ''}
+      ${membre ? `<div class="filtres">${[['tous', 'Tout'], ['prives', 'Les miens'], ['publics', 'Publics']].map(([k, l]) => `<button type="button" data-visible="${k}">${l}</button>`).join('')}</div>` : ''}
       ${membre ? `<div class="gauche">${noms?.nouveau && session.niveau >= 2 ? `<a class="btn principal" href="#/biblio/nouveau?type=${filtreType}">+ ${noms.nouveau}</a>` : ''}<a class="btn${noms?.nouveau && session.niveau >= 2 ? '' : ' principal'}" href="#/biblio/proposer${filtreType ? `?type=${filtreType}` : ''}">Proposer un lien</a></div>`
         : session.utilisateur ? '<span class="aide">Vérifiez votre courriel pour proposer.</span>'
           : '<button class="lien-bouton" type="button" data-compte="connexion">Se connecter pour proposer</button>'}
@@ -167,7 +176,16 @@ async function vueListe(contenu) {
       <select class="choix-langue" aria-label="Langue"><option value="">Toutes langues</option>
         ${Object.entries(LANGUES_BIBLIO).map(([k, l]) => `<option value="${k}"${filtreLangue === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
     </div>
-    <div class="liste-fils"></div>`;
+    <div class="liste-fils"></div></div>`;
+  // Mes livres : un onglet à la fois (visiteur : tout, les manuscrits l'invitent à se connecter).
+  const montrerOnglet = () => {
+    if (!livresMembre) return;
+    contenu.querySelector('.mes-livres-zone').hidden = ongletLivres !== 'manuscrits';
+    contenu.querySelector('.bib-a-lire').hidden = ongletLivres !== 'alire';
+    contenu.querySelectorAll('[data-livres-onglet]').forEach((b) => { const a = b.dataset.livresOnglet === ongletLivres; b.classList.toggle('actif', a); b.setAttribute('aria-pressed', String(a)); });
+  };
+  contenu.querySelectorAll('[data-livres-onglet]').forEach((b) => b.addEventListener('click', () => { ongletLivres = b.dataset.livresOnglet; montrerOnglet(); }));
+  montrerOnglet();
   contenu.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
     location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
   }));

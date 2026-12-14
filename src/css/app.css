@@ -431,18 +431,6 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 /* Thème sombre : les émojis sombres (🎓, coiffe noire) reçoivent un halo clair pour rester visibles. */
 :root[data-theme='sombre'] .emoji-sombre { filter: drop-shadow(0 0 1px #f3e5d6) drop-shadow(0 0 1px #f3e5d6); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .emoji-sombre { filter: drop-shadow(0 0 1px #f3e5d6) drop-shadow(0 0 1px #f3e5d6); } }
-/* Second bandeau : les pages du groupe ouvert (Communauté, ?), en pastilles sous le menu. */
-.sous-menu { display: flex; flex-wrap: wrap; gap: 6px; max-width: 920px; margin: 8px auto 0; padding: 0 2px; }
-.sous-menu[hidden] { display: none; }
-.sous-menu a { padding: 3px 12px; border: 1px solid var(--bordure); border-radius: 999px; text-decoration: none; color: var(--discret); background: var(--surface); font-size: 14px; white-space: nowrap; }
-.sous-menu a:hover { color: var(--texte); border-color: var(--accent); }
-.sous-menu a.actif { color: var(--surface); background: var(--accent); border-color: var(--accent); font-weight: 600; }
-.sous-menu a.actif .onglet-nb { background: var(--surface); color: var(--accent); }
-/* Bandeau d'Iqraʾ, sous celui de Biblio : pastilles plus discrètes. Méthode (Tafsir) : icône seule si la place manque. */
-.sous-menu-2 a { font-size: 13px; padding: 2px 10px; }
-.sm-icone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; vertical-align: -3px; }
-@media (min-width: 400px) { .sm-icone { display: none; } }
-@media (max-width: 399px) { .sm-texte { display: none; } }
 /* ---------- Mes Notes et forum ---------- */
 .barre-outils { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .filtres { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1278,8 +1266,7 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .pour.p0 { border-color: #9fc9a9; color: #1f6b35; }
 .pour.p2, .pour.p3 { border-color: var(--accent); color: var(--accent); }
 :root[data-theme='sombre'] .pour.p0 { border-color: #3d6b4a; color: #9fd9ae; }
-.sous-menu .onglet-nb { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; margin-left: 4px; font-weight: 700; vertical-align: 1px; }
-:root[data-theme='sombre'] .tiroir .onglet-nb, :root[data-theme='sombre'] .sous-menu a:not(.actif) .onglet-nb { color: #1d2024; }
+:root[data-theme='sombre'] .tiroir .onglet-nb { color: #1d2024; }
 .editeur .ligne-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 @media (max-width: 560px) { .editeur .ligne-2 { grid-template-columns: 1fr; } }
 .editeur select:disabled { opacity: .55; }
@@ -1968,3 +1955,13 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .mam-racine { font-size: 13px; color: var(--accent); }
 .ariane { font-size: 14px; color: var(--discret); margin: -6px 0 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .ariane-voisins { margin-left: auto; }
+/* Fil d'Ariane commun (lot J, étape 3), sous l'en-tête, à la place des bandeaux de sous-pages. */
+.ariane-page { max-width: 920px; margin: 8px auto 0; padding: 0 2px; align-items: center; gap: 4px 6px; font-size: 13px; }
+.ariane-page[hidden] { display: none; }
+.ariane-page a, .ariane-page .lien-bouton { color: var(--discret); font-size: 13px; }
+.ariane-page [aria-current] { color: var(--texte); font-weight: 600; }
+/* Tête commune des pages : icône + titre + 💡 (maquette v3, vue 7). */
+.ico-page { margin-right: 8px; }
+/* Mes notes : lien « Toutes les discussions » au bout des filtres ; Mes livres : onglets Mes manuscrits · À lire (lot J, étape 3). */
+.filtres .lien-filtre { align-self: center; font-size: 14px; margin-left: 6px; color: var(--accent); }
+.onglets-livres { margin: 6px 0 10px; }

@@ -178,7 +178,7 @@ export default async function (n) {
 
   // 8. FAQ : l'ancienne adresse de la Méthode mène à Aide › FAQ.
   await aller('#/tafsir/methode');
-  await attendre("location.hash === '#/aide/faq' && document.querySelector('#contenu h1')?.textContent === 'FAQ'", 10000);
+  await attendre("location.hash === '#/aide/faq' && /FAQ/.test(document.querySelector('#contenu h1')?.textContent || '')", 10000);
   verifier('FAQ : #/tafsir/methode → #/aide/faq', true);
   await deconnecter();
 }

@@ -5,13 +5,14 @@ export const titre = "Onglet Apprendre (🎓)";
 export default async function (n) {
   const { evaluer, attendre, capture, verifier, aller, clic, texte } = n;
 
-  // Menu ☰ (lot J) : plus d'onglet Biblio ; le second bandeau de Biblio reste sur ses pages (ici Témoignages).
+  // Menu ☰ (lot J) : plus de bandeaux de sous-pages (étape 3) ; Apprendre à lire s'ouvre par le menu.
   await aller('#/temoignages');
-  await attendre("document.querySelector('#sous-menu a[href=\"#/apprendre\"]')", 15000);
-  verifier('second bandeau de Biblio : 🎓 Iqraʾ en dernier', await evaluer("const a = [...document.querySelectorAll('#sous-menu a')].at(-1); return a.getAttribute('href') === '#/apprendre' && a.textContent.includes('🎓');"));
-  await clic('#sous-menu a[href="#/apprendre"]');
+  await attendre("document.querySelector('#ariane:not([hidden])')", 15000);
+  verifier('plus de second bandeau ; fil d\'Ariane « Accueil › Lire ce que d\'autres ont écrit › Témoignages »', await evaluer("return !document.querySelector('#sous-menu') && /Accueil › Lire ce que d'autres ont écrit › Témoignages/.test(document.querySelector('#ariane').textContent);"));
+  await clic('#bouton-menu');
+  await clic('#menu a[href="#/apprendre"]');
   await attendre("document.querySelectorAll('.app-accueil .app-carte').length === 4", 10000);
-  verifier('onglet actif, loupe inactive, pas de champ de recherche', await evaluer("return document.querySelector('#sous-menu a[href=\"#/apprendre\"]').classList.contains('actif') && !!document.querySelector('#menu a.actif[href=\"#/apprendre\"]') && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
+  verifier('entrée du menu marquée, pas de champ de recherche', await evaluer("return !!document.querySelector('#menu a.actif[href=\"#/apprendre\"]') && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
   verifier('accueil : 4 cartes illustrées, étoiles 0 / 6', await evaluer("return document.querySelectorAll('.app-carte .app-image').length === 4 && document.querySelector('.app-total .app-etoiles').getAttribute('aria-label') === '0 étoile sur 6';"));
   verifier('titre de page (Iqraʾ)', (await evaluer('return document.title;')) === 'Iqraʾ — Alfamous', await evaluer('return document.title;'));
   await capture('a1-accueil');

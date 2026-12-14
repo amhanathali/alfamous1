@@ -80,8 +80,8 @@ export default async function (n) {
   const textes = await evaluer("return [...document.querySelectorAll('.notif .quoi')].map((q) => q.textContent.trim()).join(' | ');");
   verifier('page : réponses regroupées et mention, non lues', /2 nouvelles réponses à votre fil/.test(textes) && /Admin Essai vous a mentionné dans un commentaire sur 2:255/.test(textes)
     && (await evaluer("return document.querySelectorAll('.notif.non-lue').length;")) === Number(attendu), textes);
-  verifier('page : extrait de la mention, bandeau 👤 avec Notifications actif', /rapprochement entre kursī/.test(await evaluer("return document.querySelector('.notif-liste').textContent;"))
-    && await evaluer("return document.querySelector('#sous-menu a.actif')?.textContent === 'Notifications';"));
+  verifier('page : extrait de la mention, Notifications marqué (fil d\'Ariane)', /rapprochement entre kursī/.test(await evaluer("return document.querySelector('.notif-liste').textContent;"))
+    && await evaluer("return document.querySelector('#ariane [aria-current]')?.textContent === 'Notifications';"));
   await capture('n2-page');
   await clic('.notif[href="#/tafsir/2:255"]');
   await attendre("location.hash === '#/tafsir/2:255'", 10000);
