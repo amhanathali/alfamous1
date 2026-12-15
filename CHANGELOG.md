@@ -1,6 +1,9 @@
 # Journal des changements
 
 ## [Non publié]
+### En-tête ordinateur (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Logo en haut à gauche ; « Menu ▾ » au centre (ouvre le menu complet) ; à droite, « Se connecter » en orange fluo, ou l'icône de profil une fois connecté.
+- Bouton de thème clair/sombre retiré (menu et en-tête) ; le thème suit le réglage de l'appareil.
 ### Fond clair en verre (branche `ergonomie/mode-menu`, 15 déc. 2026)
 - Fond derrière tout le site en thème clair : dégradés crème, pêche, bleu pâle et lavande, avec un grain léger (CSS seul). Absent en thème sombre.
 ### Barre de recherche en carte blanche (branche `ergonomie/mode-menu`, 15 déc. 2026)

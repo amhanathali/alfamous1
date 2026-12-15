@@ -1145,14 +1145,6 @@ for (const [id, cle] of [['mot-entier', 'motEntier'], ['contigus', 'contigus']])
   $(`#${id}`).checked = preferences.lire(cle, '0') === '1';
   $(`#${id}`).addEventListener('change', (e) => { preferences.ecrire(cle, e.target.checked ? '1' : '0'); router(); });
 }
-$('#theme').addEventListener('click', () => {
-  const sombre = document.documentElement.dataset.theme
-    ? document.documentElement.dataset.theme === 'sombre'
-    : matchMedia('(prefers-color-scheme: dark)').matches;
-  const nouveau = sombre ? 'clair' : 'sombre';
-  document.documentElement.dataset.theme = nouveau;
-  preferences.ecrire('theme', nouveau);
-});
 
 // Traductions de tanzil.net déployées (Mes traductions, rangées sous les versets). Plus de menu « No Comment » (lot J,
 // étape 2, 14 déc. 2026) : la dernière traduction lue dans une rangée sert à la copie des versets (selection.js).

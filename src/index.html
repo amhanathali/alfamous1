@@ -31,7 +31,7 @@
   <header class="entete">
     <div class="entete-haut">
       <!-- Menu ☰ (lot J, 14 déc. 2026) : tiroir produit par la liste unique des services (src/js/services.js, accueil.js). -->
-      <button type="button" id="bouton-menu" class="bouton-menu" aria-expanded="false" aria-controls="menu" title="Menu" aria-label="Menu">☰<span class="onglet-nb" hidden></span></button>
+      <button type="button" id="bouton-menu" class="bouton-menu" aria-expanded="false" aria-controls="menu" title="Menu" aria-label="Menu"><span class="menu-icone" aria-hidden="true">☰</span><span class="menu-texte">Menu <span aria-hidden="true">▾</span></span><span class="onglet-nb" hidden></span></button>
       <a class="logo" href="#/"><img class="logo-image" src="img/logo.png" alt="" width="40" height="40"><span>Alfamous<span class="logo-sous">l'atelier du codex</span></span></a>
       <div class="entete-actions">
         <!-- Page précédente, suivante, actualiser : src/js/navigation.js (l'application installée n'a pas ceux du navigateur). -->
@@ -41,7 +41,6 @@
           <button type="button" data-nav="actualiser" title="Actualiser la page (et prendre la nouvelle version d'Alfamous s'il y en a une)" aria-label="Actualiser">⟳</button>
         </span>
         <span id="compte" class="compte"></span>
-        <button id="theme" class="bouton-icone" type="button" title="Thème clair ou sombre" aria-label="Changer de thème">◐</button>
       </div>
     </div>
     <nav class="tiroir" id="menu" aria-label="Menu" hidden></nav>
