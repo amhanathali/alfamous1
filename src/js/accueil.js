@@ -95,32 +95,6 @@ const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte �
 const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';
 const EXEMPLES = ['أحد', 'كتب', 'صبر', 'r:كتب', '112:1'];
 
-// Essais dans le champ : chaque exemple s'écrit lettre par lettre dans le texte d'aide, puis change toutes les 3 s.
-// Le texte s'arrête dès qu'on tape (le champ n'est plus vide) ; seulement sur l'accueil.
-const TEXTE_CHAMP = 'Verset, page, mot ou racine…';
-function demarrerEssais() {
-  const champ = $('#requete');
-  if (!champ) return;
-  let idx = 0;
-  const attendre = (ms) => setTimeout(suivant, ms);
-  function suivant() {
-    if (!document.documentElement.hasAttribute('data-accueil')) return attendre(1000);
-    if (champ.value) { champ.placeholder = TEXTE_CHAMP; return attendre(1000); }
-    const q = EXEMPLES[idx % EXEMPLES.length];
-    idx++;
-    let i = 0;
-    const lettre = () => {
-      if (champ.value || !document.documentElement.hasAttribute('data-accueil')) { champ.placeholder = TEXTE_CHAMP; return attendre(3000); }
-      i++;
-      champ.placeholder = q.slice(0, i);
-      if (i < q.length) setTimeout(lettre, 110);
-      else attendre(3000);
-    };
-    lettre();
-  }
-  suivant();
-}
-
 export function vueAccueil(contenu) {
   const nom = membre() ? session.nom : '';
   const recentes = membre() ? recherchesRecentes(2) : [];
@@ -132,6 +106,7 @@ export function vueAccueil(contenu) {
   // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
   // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
   $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous">${sous}</p>`;
+  $('#exemples-barre').innerHTML = `<span class="exemples-titre">Essaie :</span><div class="exemples-piste">${EXEMPLES.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}</div>`;
   $('#accueil-suite').innerHTML = apprendre;
   contenu.innerHTML = `<h2 class="acc-question">Que veux-tu faire ?</h2>
     <div id="accueil-tuiles">${tuilesHtml(etatTuiles())}</div>`;
@@ -148,7 +123,7 @@ export function vueAccueil(contenu) {
 // Accueil : salutation et exemples montrés autour de la recherche, en-tête non collé (il défile avec la page).
 export function placerRecherche(accueil) {
   document.documentElement.toggleAttribute('data-accueil', !!accueil);
-  for (const id of ['accueil-tete', 'accueil-suite']) { const z = $(`#${id}`); if (z) z.hidden = !accueil; }
+  for (const id of ['accueil-tete', 'accueil-suite', 'exemples-barre']) { const z = $(`#${id}`); if (z) z.hidden = !accueil; }
 }
 
 // Réglages « Mot entier » et « Mots qui se suivent » : libellés en clair, chacun avec son ampoule.
@@ -220,7 +195,6 @@ function ouvrirMenu(ouvrir) {
 
 export function initAccueil() {
   equiperReglages();
-  demarrerEssais();
   const pied = $('#pied-services');
   if (pied) pied.innerHTML = piedHtml();
   $('#bouton-menu')?.addEventListener('click', (e) => { e.stopPropagation(); ouvrirMenu($('#menu').hidden); });
