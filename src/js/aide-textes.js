@@ -169,7 +169,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>
       <p class="exemples-aide">Exemples de saisie : ${ex('2:255')} ${ex('2:255-257')} ${ex('p 50')} ${ex('رحم', true)} ${ex('رحم غفر', true)} ${ex('رحمن رحيم', true)} ${ex('r:كتب')} ${ex('sabr')}</p>`],
       ['Réglages sous le champ', `<ul>
-        <li><b>Mot entier</b> : le mot doit être exactement le terme, et pas seulement le contenir.</li>
+        <li><b>Mots entiers</b> : le mot doit être exactement le terme, et pas seulement le contenir.</li>
         <li><b>Mots qui se suivent</b> : les termes doivent se suivre (dans n'importe quel ordre).</li>
         <li>Sous chaque verset : la <b>translittération</b> (« Aa » la masque ou la montre, pour tous les versets), puis les
           <b>interprétations Alfamous</b> (la tienne s'ouvre d'office, sinon la plus récente) et les <b>traductions</b> pour comparer

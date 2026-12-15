@@ -380,7 +380,7 @@ function modeTexte() {
 function aideContigus(nbSansContigus) {
   if (!nbSansContigus) return 'Aucun verset ne correspond.';
   return `Aucun verset où ces termes <b>se suivent</b>. ${pluriel(nbSansContigus, 'verset')} les contien${nbSansContigus > 1 ? 'nent' : 't'} tous à des places différentes :
-    <button class="lien-bouton" data-sans-contigus>décocher « Mots qui se suivent »</button>.`;
+    <button class="lien-bouton" data-sans-contigus>décocher « qui se suivent »</button>.`;
 }
 contenu.addEventListener('click', (e) => {
   if (!e.target.closest('[data-sans-contigus]')) return;

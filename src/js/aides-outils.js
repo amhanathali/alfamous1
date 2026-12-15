@@ -49,7 +49,7 @@ export const AIDES = {
         <li>Plusieurs termes (espace ou <code>+</code>) : les versets contiennent <b>tous</b> les termes.</li>
         <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي non tapées sont ignorées.</li>
         <li>Sous le champ : 📖 <b>Le Coran</b> (arabe et translittération), 💬 <b>Interprétations</b> des membres ou 🌍 <b>Traductions</b> choisies, un seul à la fois.</li>
-        <li><b>Mot entier</b> et <b>Mots qui se suivent</b> : cases sous le champ.</li>
+        <li>Mots <b>entiers</b> et mots <b>qui se suivent</b> : cases sous le champ.</li>
       </ul>`,
   },
   'filtre-sourates': {

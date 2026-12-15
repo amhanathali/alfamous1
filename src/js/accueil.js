@@ -126,16 +126,16 @@ export function placerRecherche(accueil) {
 
 // Réglages « Mot entier » et « Mots qui se suivent » : libellés en clair, chacun avec son ampoule.
 function equiperReglages() {
-  const libelle = (id, texte, aide) => {
+  const libelle = (id, texte, titre, aide) => {
     const l = $(`#${id}`)?.closest('label');
     if (!l || l.dataset.clair) return;
     l.dataset.clair = '1';
     l.removeAttribute('title');
     l.lastChild.textContent = ` ${texte}`;
-    l.insertAdjacentHTML('afterend', ampouleTitre(texte, aide));
+    l.insertAdjacentHTML('afterend', ampouleTitre(titre, aide));
   };
-  libelle('mot-entier', 'Mots entiers', AIDE_MOT_ENTIER);
-  libelle('contigus', 'Mots qui se suivent', AIDE_CONTIGUS);
+  libelle('mot-entier', 'entiers', 'Mots entiers', AIDE_MOT_ENTIER);
+  libelle('contigus', 'qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
   const bascule = $('#bascule');
   if (bascule && !bascule.dataset.clair) {
     bascule.dataset.clair = '1';
