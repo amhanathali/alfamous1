@@ -2152,3 +2152,9 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .45); color: #0f3b3a; border-color: rgba(255, 255, 255, .75); }
 .barre-recherche > label:has(input:checked) { color: #0f2a5c; }
 .barre-recherche .survol-aide { background: rgba(255, 255, 255, .96); color: #0f3b3a; border-color: rgba(15, 59, 58, .15); }
+
+/* Icônes de la barre de recherche en verre dépoli (comme « Les interprétations ») ; choix = contour noir, sans bleu. */
+.recherche .bouton-aide, .recherche .bouton-clavier, .barre-recherche .bouton-chercher { background: rgba(255, 255, 255, .45); -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); border: 1px solid rgba(255, 255, 255, .75); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 3px 10px rgba(20, 110, 110, .12); color: #0f3b3a; }
+.recherche .bouton-aide, .recherche .bouton-clavier { border-radius: 50%; }
+.barre-recherche .bouton-chercher svg { stroke: #0f3b3a; }
+.barre-recherche > label:has(input:checked) { background: rgba(255, 255, 255, .45); border: 2px solid #111; color: #0f3b3a; box-shadow: none; }
