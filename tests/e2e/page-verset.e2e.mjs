@@ -1,6 +1,6 @@
 // Essai de bout en bout (lot J, étape 2, 14 déc. 2026) : translittération d'office sous chaque verset, « Aa » la masque
 // (choix gardé : appareil pour un visiteur, compte pour un membre) ; page d'un verset (fil d'Ariane, voisins, aide mot à
-// mot établie par Amha NathAli avec son ampoule) ; bascule 📖 / 💬 / 🌍 sous le champ de recherche.
+// mot établie par Amghar Azemni avec son ampoule) ; bascule 📖 / 💬 / 🌍 sous le champ de recherche.
 export const titre = 'Page d\'un verset : translittération et « Aa », fil d\'Ariane, aide mot à mot, bascule de recherche';
 
 export default async function (n) {
@@ -25,8 +25,8 @@ export default async function (n) {
   verifier('fil d\'Ariane : Accueil › Sourate 112 › verset 1, voisin suivant 112:2', await evaluer(
     "const a = document.querySelector('#contenu nav.ariane'); return !!a && /Accueil/.test(a.textContent) && /Sourate 112/.test(a.textContent) && /verset 1/.test(a.textContent) && !!a.querySelector('a[href*=\"112%3A2\"], a[href*=\"112:2\"]');"),
     await evaluer("return document.querySelector('#contenu nav.ariane')?.innerHTML || '';"));
-  verifier('aide mot à mot : libellé « établie par Amha NathAli » et ampoule', await evaluer(
-    `const m = document.querySelector('${carte} .mam'); return /Aide mot à mot — établie par Amha NathAli/.test(m.textContent) && /pas le sens du verset/.test(m.querySelector('template.ampoule-contenu').innerHTML);`));
+  verifier('aide mot à mot : libellé « établie par Amghar Azemni » et ampoule', await evaluer(
+    `const m = document.querySelector('${carte} .mam'); return /Aide mot à mot — établie par Amghar Azemni/.test(m.textContent) && /pas le sens du verset/.test(m.querySelector('template.ampoule-contenu').innerHTML);`));
   verifier('aide mot à mot : un bouton par mot (4)', (await evaluer(`return document.querySelectorAll('${carte} .mam-mot').length;`)) === 4);
   verifier('translittération affichée d\'office', await trVisible());
   verifier('rien ne dépasse à 390 px', await evaluer('return document.documentElement.scrollWidth <= innerWidth;'));

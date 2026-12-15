@@ -42,6 +42,11 @@ export default async function (n) {
   verifier('tiroir : familles repliées sur l\'accueil, menu court (une ligne par famille)', await evaluer("const d = [...document.querySelectorAll('#menu details.tiroir-famille')]; return d.length >= 4 && d.every((x) => !x.open) && document.querySelector('#menu').scrollHeight <= document.querySelector('#menu').clientHeight + 2;"));
   await clic('#menu details[data-famille="aide"] > summary');
   verifier('toucher une famille la déplie', await evaluer("return document.querySelector('#menu details[data-famille=\"aide\"]').open && !!document.querySelector('#menu details[data-famille=\"aide\"] a[href=\"#/apropos\"]').offsetParent;"));
+  verifier('titre de famille distinct des commandes : bandeau en capitales, commandes décalées à droite', await evaluer("const s = document.querySelector('#menu details[data-famille=\"aide\"] > summary'), a = document.querySelector('#menu a[href=\"#/apropos\"]'); return getComputedStyle(s).textTransform === 'uppercase' && a.getBoundingClientRect().left >= s.getBoundingClientRect().left + 20;"));
+  await clic('#menu details[data-famille="coran"] > summary');
+  await pause(200);
+  verifier('une seule section ouverte : Coran ouverte, Aide refermée', await evaluer("const o = [...document.querySelectorAll('#menu details[open]')].map((d) => d.dataset.famille); return o.length === 1 && o[0] === 'coran';"),
+    await evaluer("return [...document.querySelectorAll('#menu details[open]')].map((d) => d.dataset.famille).join(' ');"));
   await capture('menu2-tiroir-visiteur');
   await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
   verifier('Échap ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden;"));

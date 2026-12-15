@@ -137,14 +137,15 @@ function equiperReglages() {
 
 // ---------- Menu ☰ ----------
 let nbContact = 0;
-// Sections du menu ☰ dépliées par la personne : gardées pendant la visite (le menu est redessiné à chaque page).
-const famillesOuvertes = new Set();
+// Section du menu ☰ choisie par la personne (une seule ouverte à la fois) : gardée pendant la visite, le menu étant
+// redessiné à chaque page ; null = celle de la page ouverte, '' = toutes repliées.
+let familleOuverte = null;
 export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
   if (!zone) return;
   zone.innerHTML = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
-    comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouvertes: [...famillesOuvertes] });
+    comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouverte: familleOuverte });
   const ariane = $('#ariane');
   if (ariane) { const html = arianeHtml(location.hash, session.niveau); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');
@@ -174,11 +175,15 @@ export function initAccueil() {
   const pied = $('#pied-services');
   if (pied) pied.innerHTML = piedHtml();
   $('#bouton-menu')?.addEventListener('click', (e) => { e.stopPropagation(); ouvrirMenu($('#menu').hidden); });
-  // Section du menu dépliée ou repliée : retenue (l'événement « toggle » ne remonte pas : écoute en capture).
+  // Section dépliée : les autres se replient (une seule ouverte ; « name » le fait déjà dans les navigateurs récents) ;
+  // le choix est retenu. L'événement « toggle » ne remonte pas : écoute en capture.
   $('#menu')?.addEventListener('toggle', (e) => {
     const d = e.target.closest?.('details[data-famille]');
     if (!d) return;
-    if (d.open) famillesOuvertes.add(d.dataset.famille); else famillesOuvertes.delete(d.dataset.famille);
+    if (d.open) {
+      familleOuverte = d.dataset.famille;
+      $('#menu').querySelectorAll('details[data-famille][open]').forEach((x) => { if (x !== d) x.open = false; });
+    } else if (familleOuverte === d.dataset.famille || !$('#menu').querySelector('details[data-famille][open]')) familleOuverte = '';
   }, true);
   // Fil d'Ariane : la famille ouvre le menu ☰ (toutes les pages de la famille y sont).
   $('#ariane')?.addEventListener('click', (e) => { if (e.target.closest('[data-menu-ouvrir]')) { e.stopPropagation(); ouvrirMenu(true); } });
@@ -192,7 +197,8 @@ export function initAccueil() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('#menu')?.hidden) { ouvrirMenu(false); $('#bouton-menu')?.focus(); }
   });
-  window.addEventListener('hashchange', () => ouvrirMenu(false));
+  // Nouvelle page : le menu se refermera, et se rouvrira sur la famille de cette page.
+  window.addEventListener('hashchange', () => { familleOuverte = null; ouvrirMenu(false); });
   surChangement(() => { comptesDe = { cle: '', quand: 0 }; majMenu(); });
   majMenu();
 }
