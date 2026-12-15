@@ -1,6 +1,9 @@
 # Journal des changements
 
 ## [Non publié]
+### Barre du haut format ordinateur (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- À partir de 900 px : logo à gauche, pages principales au centre, « Tout le menu » ouvre le tiroir ☰ (☰ caché).
+  Profil 👤 en haut à droite, aussi quand on n'est pas connecté. Téléphone inchangé.
 ### Choix de l'espace en menu (branche `ergonomie/mode-menu`, 15 déc. 2026)
 - Sous la recherche, « Je recherche des mots ☐ entiers ☐ qui se suivent » reste sur une seule ligne ; à la suite, « dans »
   suivi d'un bouton « 📖 Le Coran ▾ » (le nom de l'espace choisi). Le menu s'ouvre au-dessus du bouton, comme celui des

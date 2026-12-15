@@ -42,7 +42,8 @@ function dessinerEntete() {
   const zone = $('#compte');
   if (!session.pret) { zone.innerHTML = ''; return; }
   if (!session.utilisateur) {
-    zone.innerHTML = '<button type="button" class="lien-bouton" data-compte="connexion">Se connecter</button>';
+    // Pas connecté : une icône de profil (en haut à droite) qui ouvre la connexion.
+    zone.innerHTML = `<button type="button" class="bouton-icone compte-moi" data-compte="connexion" title="Se connecter" aria-label="Se connecter">${ICONE_MOI}</button>`;
     return;
   }
   // Connecté : à la place de « Se connecter », le bouton 👤 vers la page Mon compte (#/moi, moi.js, 6 déc. 2026) qui

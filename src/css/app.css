@@ -414,6 +414,17 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
   font-weight: 700; line-height: 16px; min-width: 16px; padding: 0 4px; }
 .bouton-menu .onglet-nb[hidden] { display: none; }
 .entete-haut .logo { margin-right: auto; }
+/* Barre du haut centrée (ordinateur, à partir de 900 px). Sur téléphone, rien ne change. */
+.entete-centre { display: none; }
+@media (min-width: 900px) {
+  .entete-haut { max-width: 1180px; padding: 0 16px; }
+  #bouton-menu { display: none; }
+  .entete-haut .logo { margin-right: 0; }
+  .entete-centre { display: flex; flex: 1; justify-content: center; align-items: center; gap: 2px; flex-wrap: nowrap; }
+  .entete-centre a, .menu-tout { padding: 8px 12px; border-radius: 8px; color: var(--texte); text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .entete-centre a:hover, .entete-centre a:focus-visible, .menu-tout:hover, .menu-tout:focus-visible { background: var(--accent-doux); color: var(--accent); outline: none; }
+  .menu-tout { border: 1px solid var(--bordure); background: var(--surface); cursor: pointer; font: inherit; font-size: 15px; margin-left: 6px; }
+}
 .tiroir { position: absolute; left: max(8px, calc(50% - 460px)); top: calc(100% + 4px); z-index: 20; width: min(340px, calc(100vw - 16px));
   max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; background: var(--surface);
   border: 1px solid var(--bordure); border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .22); padding: 6px 8px 10px; }
