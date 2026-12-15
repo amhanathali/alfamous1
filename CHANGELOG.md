@@ -3,6 +3,8 @@
 ## [Non publié]
 ### Libellés de la recherche et pied de page (branche `ergonomie/libelles-recherche-pied`, 15 déc. 2026)
 - Réglages : « Je recherche des mots ☐ entiers ☐ qui se suivent ».
+- **Troisième espace « 🌳 Le lexique »** : la recherche de l'accueil montre la liste de la page Lexique, filtrée par le
+  terme, tous les auteurs (clé, texte ou auteur) ; les deux cases y sont grisées. La page Lexique garde ses réglages.
 - Pied de page : lien « À propos » en double retiré (il reste dans la colonne Comprendre) ; dernière ligne :
   « Alfamous1 · Projet libre sous licence GPL v3 · Accéder au code source (GitHub) ».
 ### Recherche en deux espaces, réglages en phrase (branche `ergonomie/recherche-deux-espaces`, 15 déc. 2026)

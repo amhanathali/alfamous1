@@ -53,6 +53,7 @@ test('interprétations : la mienne d\'abord, puis la plus récente ; masquées e
 test('mode inconnu → Le Coran', () => {
   assert.equal(modeValide('traductions'), 'interpretations');
   assert.equal(modeValide('interpretations'), 'interpretations');
+  assert.equal(modeValide('lexique'), 'lexique');
   assert.equal(modeValide('x'), 'coran');
 });
 

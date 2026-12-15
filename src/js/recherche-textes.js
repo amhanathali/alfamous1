@@ -7,6 +7,7 @@ import { calculerAwy, normaliserArabe, normaliserLatin, estArabe } from './arabe
 export const MODES = {
   coran: { ico: '📖', nom: 'Le Coran' },
   interpretations: { ico: '💬', nom: 'Les interprétations' },
+  lexique: { ico: '🌳', nom: 'Le lexique' }, // même recherche que la page Lexique, tous les auteurs (lexique.js)
 };
 // L'ancien espace « Traductions » (préférence gardée sur l'appareil) est fondu dans « Les interprétations ».
 export const modeValide = (m) => (m === 'traductions' ? 'interpretations' : MODES[m] ? m : 'coran');
