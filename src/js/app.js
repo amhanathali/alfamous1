@@ -105,6 +105,7 @@ function majBascule() {
   $('#mode-nom').textContent = document.querySelector(`#modes-menu [data-mode="${m}"]`).textContent;
   // Le lexique se cherche comme dans sa page : « entiers » et « qui se suivent » n'y servent pas, donc grisés.
   for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = m === 'lexique';
+  $('#filtres-bouton').disabled = m === 'lexique';
 }
 // Translittération (réponse 1 de l'auteur) : affichée d'office sous chaque verset ; « Aa » la masque. Choix gardé :
 // appareil pour un visiteur, compte pour un membre (preferences/{uid}).
@@ -1231,6 +1232,13 @@ $('#modes-menu')?.addEventListener('click', (e) => {
   choisirMode(b.dataset.mode);
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('#bascule') && !$('#modes-menu').hidden) ouvrirModes(false); });
+// Filtres « entiers » / « qui se suivent » : un bouton qui ouvre les deux coches.
+function ouvrirFiltres(ouvrir) {
+  $('#filtres-menu').hidden = !ouvrir;
+  $('#filtres-bouton').setAttribute('aria-expanded', String(ouvrir));
+}
+$('#filtres-bouton')?.addEventListener('click', () => ouvrirFiltres($('#filtres-menu').hidden));
+document.addEventListener('click', (e) => { if (!e.target.closest('#filtres') && !$('#filtres-menu').hidden) ouvrirFiltres(false); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('#modes-menu').hidden) { ouvrirModes(false); $('#mode-bouton').focus(); }
 });

@@ -78,8 +78,14 @@
             <button type="button" role="menuitemradio" data-mode="lexique" aria-checked="false">🌳 Le lexique</button>
           </div>
         </div>
-        <label><input id="mot-entier" type="checkbox"> entiers</label>
-        <label><input id="contigus" type="checkbox"> qui se suivent</label>
+        <!-- Filtres « entiers » et « qui se suivent » : un bouton qui ouvre les deux coches (même style que le Coran). -->
+        <div class="choix-mode" id="filtres">
+          <button type="button" id="filtres-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="filtres-menu">Filtres <span aria-hidden="true">▾</span></button>
+          <div id="filtres-menu" class="modes-menu filtres-menu" role="group" aria-label="Filtres de mots" hidden>
+            <label><input id="mot-entier" type="checkbox"> entiers</label>
+            <label><input id="contigus" type="checkbox"> qui se suivent</label>
+          </div>
+        </div>
       </div>
     </div>
     <div id="accueil-suite" class="acc-suite" hidden></div>

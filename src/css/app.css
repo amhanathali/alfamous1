@@ -1948,10 +1948,12 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 @media (min-width: 560px) { .phrase-ligne { flex-wrap: nowrap; } }
 /* Filtres « entiers » et « qui se suivent » : capsules au même style que le choix d'espace (.mode-bouton). */
 .phrase-ligne > label { position: relative; display: inline-flex; align-items: center; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 999px; padding: 3px 11px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.phrase-ligne > label input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
-.phrase-ligne > label:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); }
-.phrase-ligne > label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.phrase-ligne > label:has(input:disabled) { opacity: .45; cursor: default; }
+.filtres-menu { min-width: 200px; }
+.filtres-menu label { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--texte); white-space: nowrap; }
+.filtres-menu label:hover { background: var(--accent-doux); }
+.filtres-menu label:has(input:disabled) { opacity: .45; cursor: default; }
+.filtres-menu input { accent-color: var(--accent); }
+#filtres-bouton:disabled { opacity: .45; cursor: default; }
 .phrase-mot { font-style: italic; }
 .rangees { margin-top: 8px; }
 .rangee { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); }
