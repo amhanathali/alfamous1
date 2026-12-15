@@ -1224,8 +1224,6 @@ function ouvrirModes(ouvrir) {
   if (ouvrir) $('#modes-menu [aria-checked="true"]')?.focus();
 }
 $('#mode-bouton')?.addEventListener('click', () => ouvrirModes($('#modes-menu').hidden));
-// Ordinateur : « Tout le menu » ouvre le tiroir ☰ (même menu que sur téléphone).
-$('#menu-tout')?.addEventListener('click', () => $('#bouton-menu')?.click());
 $('#modes-menu')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-mode]');
   if (!b) return;
