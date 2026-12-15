@@ -62,8 +62,13 @@
       <button type="submit" class="bouton-chercher" aria-label="Chercher" title="Chercher">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
       </button>
-      <!-- Espace de recherche : en bas de la barre, comme le choix de modèle de Claude (menu qui s'ouvre vers le haut). -->
-      <div class="barre-bas">
+    </form>
+    <!-- Réglages en phrase encadrée (15 déc. 2026) : « Je recherche des mots ☐ entiers ☐ qui se suivent dans [espace ▾] ».
+         L'espace (📖 / 💬 / 🌳) se choisit dans un menu qui s'ouvre au-dessus du bouton, comme celui de Claude.
+         Libellés en clair et ampoules : accueil.js ; menu : app.js. -->
+    <div class="options cadre-phrase">
+      <div class="phrase-ligne">
+        <!-- Espace de recherche : sur la même ligne que la phrase, menu qui s'ouvre vers le haut (comme le modèle de Claude). -->
         <div class="choix-mode" id="bascule">
           <button type="button" id="mode-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="modes-menu"><span id="mode-nom">📖 Le Coran</span> <span aria-hidden="true">▾</span></button>
           <div id="modes-menu" class="modes-menu" role="menu" aria-label="Rechercher dans" hidden>
@@ -72,13 +77,6 @@
             <button type="button" role="menuitemradio" data-mode="lexique" aria-checked="false">🌳 Le lexique</button>
           </div>
         </div>
-      </div>
-    </form>
-    <!-- Réglages en phrase encadrée (15 déc. 2026) : « Je recherche des mots ☐ entiers ☐ qui se suivent dans [espace ▾] ».
-         L'espace (📖 / 💬 / 🌳) se choisit dans un menu qui s'ouvre au-dessus du bouton, comme celui de Claude.
-         Libellés en clair et ampoules : accueil.js ; menu : app.js. -->
-    <div class="options cadre-phrase">
-      <div class="phrase-ligne">
         <span class="phrase-mot">Je recherche des mots</span>
         <label><input id="mot-entier" type="checkbox"> entiers</label>
         <label><input id="contigus" type="checkbox"> qui se suivent</label>
