@@ -91,12 +91,21 @@ Import fait lors de la bascule (25 nov. 2026) ; l'ancienne application est hors 
    le jour de la bascule, avec l'accord de l'auteur.
 
 ## Déployer (sur le PC)
-**Double-cliquer sur deployerAlfamous1.bat** (site d'essai), ou `deployerAlfamous1.bat prod` (production, confirmation
-« PROD » demandée). Arrêter d'abord les émulateurs d'ESSAI_LOCAL.bat (les tests des règles en lancent d'autres).
-Le script met le code à jour (branche `main`, `git pull --ff-only`), lance `npm test` et `npm run test:regles`,
-construit `dist/` avec les pages publiques des articles (clé de service `%USERPROFILE%\cles\alfamous-essai.json` ou
-`alfamous-atelier.json`, hors dépôt), puis déploie le site, les règles et index Firestore, les règles Storage et les
-Cloud Functions (`functions/`) :
+**Double-cliquer sur deployerAlfamous1.bat** : un menu demande où (essai ou production, avec confirmation « PROD ») et
+quoi mettre en ligne. Sans menu : `deployerAlfamous1.bat essai|prod|<branche> [quoi]` (sans `quoi` : complet).
+
+| Quoi | Mis en ligne | Quand |
+|---|---|---|
+| `site` | site (Hosting) | pages, styles, textes : le plus rapide |
+| `site-regles` | site, règles et index Firestore, règles Storage | `firestore.rules`, `firestore.indexes.json` ou `storage.rules` ont changé |
+| `complet` | tout, Cloud Functions comprises | `functions/` a changé aussi, ou en cas de doute |
+| `regles` | règles et index seulement | |
+| `fonctions` | Cloud Functions seulement | |
+
+Le script met le code à jour (essai : la branche modifiée le plus récemment sur GitHub ; production : `main`), lance
+`npm test`, et `npm run test:regles` si les règles sont mises en ligne. Avec le site, il construit `dist/` et les pages
+publiques des articles (clé de service `%USERPROFILE%\cles\alfamous-essai.json` ou `alfamous-atelier.json`, hors
+dépôt). À la main, l'équivalent du déploiement complet :
 ```bat
 npm run traductions      &REM facultatif, une fois : télécharge les commentaires traditionnels (tanzil.net)
 npx firebase deploy --only hosting,firestore,functions,storage --project essai

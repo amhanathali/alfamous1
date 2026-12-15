@@ -30,7 +30,7 @@ seulement, jamais modifiée depuis ce dépôt.
    libellé, un style) : tests ciblés seulement jusqu'à l'essai.
 3. **Avant l'essai** : `npm test`, `npm run test:regles` ; si l'interface change, seulement les scénarios e2e des
    onglets touchés (`npm run test:e2e -- <noms>`, nouveau scénario compris). Pousser, ouvrir la PR,
-   `deployerAlfamous1.bat </dev/null` (branche modifiée le plus récemment), dire à l'auteur quoi essayer.
+   `deployerAlfamous1.bat essai complet </dev/null` (branche modifiée le plus récemment), dire à l'auteur quoi essayer.
    **Aussitôt après**, lancer en fond la suite complète `npm run test:e2e` (environ 18 min) pendant que l'auteur essaie
    (accord de l'auteur, 13 déc. 2026).
 4. **Essai bon** : suite complète réussie (sinon corriger, remettre sur l'essai, ne pas fusionner) ; fusionner la PR,
