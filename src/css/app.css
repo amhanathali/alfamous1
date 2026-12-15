@@ -2051,3 +2051,19 @@ body::before {
   .entete-actions { grid-column: 3; grid-row: 1; justify-self: end; }
   .tiroir { left: 50%; transform: translateX(-50%); }
 }
+
+/* Menu au centre de l'en-tête (ordinateur) : familles dépliées, écrites en colonnes ; barre pleine largeur. */
+.menu-centre { display: none; }
+@media (min-width: 900px) {
+  .entete-haut { max-width: none; padding: 0 8px; }
+  #bouton-menu { display: none; }
+  .menu-centre { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 30px; margin: 10px 0 0; padding: 10px 0 2px; border-top: 1px solid var(--bordure); }
+  .menu-centre .tiroir-famille { min-width: 150px; }
+  .menu-centre summary { list-style: none; pointer-events: none; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--discret); padding: 2px 0 4px; }
+  .menu-centre summary::-webkit-details-marker { display: none; }
+  .menu-centre .tiroir-commandes { display: flex; flex-direction: column; gap: 1px; }
+  .menu-centre .tiroir-connexion, .menu-centre .tiroir-ico, .menu-centre .tiroir-nb-famille { display: none; }
+  .menu-centre a { display: block; padding: 3px 0; font-size: 14.5px; color: var(--texte); text-decoration: none; }
+  .menu-centre a:hover, .menu-centre a:focus-visible { color: var(--accent); outline: none; }
+  .menu-centre a.actif { color: var(--accent); font-weight: 700; }
+}

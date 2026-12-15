@@ -155,8 +155,13 @@ export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
   if (!zone) return;
-  zone.innerHTML = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
+  const html = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
     comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouverte: familleOuverte });
+  zone.innerHTML = html;
+  // Ordinateur : même menu, toutes les familles dépliées au centre de l'en-tête (sans « name » : une seule
+  // famille ouverte à la fois ne vaut plus là).
+  const centre = $('#menu-centre');
+  if (centre) centre.innerHTML = html.replace(/ name="menu-familles"( open)?/g, ' open');
   const ariane = $('#ariane');
   if (ariane) { const html = arianeHtml(location.hash, session.niveau); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');

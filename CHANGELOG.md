@@ -1,6 +1,9 @@
 # Journal des changements
 
 ## [Non publié]
+### Menu écrit au centre de l'en-tête (ordinateur, branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Les familles du menu sont dépliées au centre de l'en-tête, sans clic ; le bouton « Menu » est retiré sur ordinateur.
+- La barre du haut prend toute la largeur : logo à gauche de l'écran, connexion ou profil à droite.
 ### En-tête ordinateur (branche `ergonomie/mode-menu`, 15 déc. 2026)
 - Logo en haut à gauche ; « Menu ▾ » au centre (ouvre le menu complet) ; à droite, « Se connecter » en orange fluo, ou l'icône de profil une fois connecté.
 - Bouton de thème clair/sombre retiré (menu et en-tête) ; le thème suit le réglage de l'appareil.
