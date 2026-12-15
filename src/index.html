@@ -68,6 +68,7 @@
          Libellés en clair et ampoules : accueil.js ; menu : app.js. -->
     <div class="options cadre-phrase">
       <div class="phrase-ligne">
+        <span class="phrase-mot">Je recherche des mots</span>
         <!-- Espace de recherche : sur la même ligne que la phrase, menu qui s'ouvre vers le haut (comme le modèle de Claude). -->
         <div class="choix-mode" id="bascule">
           <button type="button" id="mode-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="modes-menu"><span id="mode-nom">📖 Le Coran</span> <span aria-hidden="true">▾</span></button>
@@ -77,7 +78,6 @@
             <button type="button" role="menuitemradio" data-mode="lexique" aria-checked="false">🌳 Le lexique</button>
           </div>
         </div>
-        <span class="phrase-mot">Je recherche des mots</span>
         <label><input id="mot-entier" type="checkbox"> entiers</label>
         <label><input id="contigus" type="checkbox"> qui se suivent</label>
       </div>
