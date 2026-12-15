@@ -161,7 +161,13 @@ export function majMenu(nb = nbContact) {
   // Ordinateur : même menu, toutes les familles dépliées au centre de l'en-tête (sans « name » : une seule
   // famille ouverte à la fois ne vaut plus là).
   const centre = $('#menu-centre');
-  if (centre) centre.innerHTML = html.replace(/ name="menu-familles"( open)?/g, ' open');
+  // Familles fermées : bouton au centre, sous-menu au survol (CSS). Les « détails » deviennent de simples blocs
+  // (un « détails » fermé ne peut pas s'ouvrir au survol).
+  if (centre) {
+    centre.innerHTML = html.replace(/ name="menu-familles"( open)?/g, '')
+      .replace(/<details /g, '<div class="menu-famille-bloc" ').replace(/<\/details>/g, '</div>')
+      .replace(/<summary>/g, '<span class="menu-famille-titre" tabindex="0">').replace(/<\/summary>/g, '</span>');
+  }
   const ariane = $('#ariane');
   if (ariane) { const html = arianeHtml(location.hash, session.niveau); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');
