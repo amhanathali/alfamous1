@@ -1946,7 +1946,11 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .phrase-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 /* Une seule ligne : capsule d'espace + phrase (retour à la ligne seulement sur téléphone étroit). */
 @media (min-width: 560px) { .phrase-ligne { flex-wrap: nowrap; } }
-.phrase-ligne > label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; cursor: pointer; white-space: nowrap; color: var(--texte); }
+/* Filtres « entiers » et « qui se suivent » : capsules au même style que le choix d'espace (.mode-bouton). */
+.phrase-ligne > label { position: relative; display: inline-flex; align-items: center; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 999px; padding: 3px 11px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.phrase-ligne > label input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.phrase-ligne > label:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); }
+.phrase-ligne > label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .phrase-ligne > label:has(input:disabled) { opacity: .45; cursor: default; }
 .phrase-mot { font-style: italic; }
 .rangees { margin-top: 8px; }
