@@ -134,7 +134,8 @@ function equiperReglages() {
     l.dataset.clair = '1';
     l.removeAttribute('title');
     l.lastChild.textContent = ` ${texte}`;
-    l.insertAdjacentHTML('afterend', ampouleTitre(titre, aide));
+    // Aide : une bulle qui apparaît après 2 à 3 s de survol du bouton (CSS), sans ampoule à côté.
+    l.insertAdjacentHTML('beforeend', `<span class="survol-aide" role="tooltip" aria-label="${titre}">${aide}</span>`);
   };
   libelle('mot-entier', 'entiers', 'Mots entiers', AIDE_MOT_ENTIER);
   libelle('contigus', 'qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);

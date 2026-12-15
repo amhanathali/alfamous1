@@ -2122,3 +2122,12 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 @media (min-width: 900px) {
   .acc-question { margin-top: 44px; margin-bottom: 14px; }
 }
+
+/* Cases « entiers » et « qui se suivent » : bouton seul (sans case visible), contour gras quand il est choisi ;
+   l'aide apparaît après 2,5 s de survol. */
+.barre-recherche > label { position: relative; }
+.barre-recherche > label input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.barre-recherche > label:has(input:checked) { border: 2px solid #2d2a26; padding: 4px 11px; }
+.barre-recherche .survol-aide { position: absolute; left: 0; top: calc(100% + 8px); z-index: 40; width: max-content; max-width: 280px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .92); border: 1px solid rgba(60, 60, 60, .15); box-shadow: 0 10px 28px rgba(0, 0, 0, .12); font-size: 13.5px; font-weight: 400; line-height: 1.45; color: var(--texte); white-space: normal; text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility .25s ease; }
+.barre-recherche .survol-aide p { margin: 0; }
+.barre-recherche > label:hover .survol-aide { opacity: 1; visibility: visible; transition-delay: 2.5s; }
