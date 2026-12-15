@@ -2110,3 +2110,10 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Familles du menu en gris neutre (plus de brun-orange autour). */
 .menu-famille-titre { color: #2d2a26; border-color: rgba(60, 60, 60, .16); }
 .menu-famille-bloc:hover .menu-famille-titre, .menu-famille-bloc:focus-within .menu-famille-titre { background: rgba(255, 255, 255, .7); }
+
+/* Plus d'orange autour : cases cochées, bouton Se connecter en verre neutre. */
+.barre-recherche > label:has(input:checked) { background: rgba(255, 255, 255, .6); border-color: rgba(60, 60, 60, .4); }
+.barre-recherche > label input { accent-color: #3a3a3a; }
+.bouton-connexion { background: rgba(255, 255, 255, .55); color: #2d2a26; border: 1px solid rgba(60, 60, 60, .18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 4px 14px rgba(0, 0, 0, .06); }
+.bouton-connexion:hover { background: rgba(255, 255, 255, .8); }
+.bouton-connexion:focus-visible { outline-color: #3a3a3a; }
