@@ -39,7 +39,9 @@ function git(...a) {
   return execFileSync('git', a, { encoding: 'utf8' }).trim();
 }
 function gitOuVide(...a) {
-  try { return git(...a); } catch { return ''; }
+  try {
+    return execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch { return ''; }
 }
 function lancer(commande, a, env = {}) {
   const r = spawnSync(commande, a, { stdio: 'inherit', shell: true, env: { ...process.env, ...env } });
