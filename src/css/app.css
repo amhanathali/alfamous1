@@ -2178,3 +2178,16 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Barre de recherche : fond pêche avec halos blancs (image de référence). */
 .recherche { background: radial-gradient(70% 90% at 100% 28%, rgba(255, 255, 255, .95), transparent 62%), radial-gradient(70% 95% at 0% 72%, rgba(255, 255, 255, .92), transparent 62%), linear-gradient(180deg, #f8e6cf 0%, #f7e4cb 50%, #f8e3c9 100%); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 32px rgba(150, 100, 50, .14); }
+
+/* Barre de recherche : dégradé vert lumineux (haut droite) vers le noir, avec grain (image de référence). Textes clairs. */
+.recherche { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(90% 110% at 100% 0%, rgba(150, 255, 110, .95), transparent 60%), linear-gradient(180deg, #2f9a1e 0%, #14500f 40%, #050a04 80%, #000 100%); background-color: #000; border-color: rgba(120, 255, 90, .25); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 10px 32px rgba(30, 120, 20, .3); }
+.recherche input#requete { color: #f4fff0; }
+.recherche input#requete::placeholder { color: rgba(240, 255, 235, .6); }
+.recherche .bouton-aide, .recherche .bouton-clavier { color: #e8ffe0; }
+.barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .12); color: #f4fff0; border-color: rgba(255, 255, 255, .3); }
+.barre-recherche > label:has(input:checked) { color: #f4fff0; border-color: #f4fff0; }
+.barre-recherche .bouton-chercher { background: rgba(255, 255, 255, .18); color: #f4fff0; }
+.barre-recherche .bouton-chercher svg { stroke: #f4fff0; }
+.exemples-titre { color: #f4fff0; }
+.exemples-piste a { background: rgba(255, 255, 255, .12); color: #f4fff0; border-color: rgba(255, 255, 255, .3); }
+.exemples-piste a:hover, .exemples-piste a:focus-visible { background: rgba(255, 255, 255, .25); }
