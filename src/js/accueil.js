@@ -138,10 +138,11 @@ function equiperReglages() {
   };
   libelle('mot-entier', 'entiers', 'Mots entiers', AIDE_MOT_ENTIER);
   libelle('contigus', 'qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
-  const bascule = $('#bascule');
-  if (bascule && !bascule.dataset.clair) {
-    bascule.dataset.clair = '1';
-    bascule.insertAdjacentHTML('afterend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
+  // L'ampoule de l'espace est dans le menu, à côté de son titre (et non à l'extérieur).
+  const titreMenu = $('#modes-menu .filtres-titre');
+  if (titreMenu && !titreMenu.dataset.clair) {
+    titreMenu.dataset.clair = '1';
+    titreMenu.insertAdjacentHTML('beforeend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
   }
 }
 

@@ -1957,6 +1957,9 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .filtre-ligne > label:has(input:disabled) { cursor: default; }
 .filtres-menu input { accent-color: var(--accent); }
 #filtres-bouton:disabled { opacity: .45; cursor: default; }
+/* Ampoules dans les menus : dans la mise en page du menu (et non positionnées sur la barre). */
+.modes-menu .bouton-aide, .filtre-ligne .bouton-aide { position: static; transform: none; right: auto; top: auto; width: 26px; height: 26px; flex: none; padding: 0; display: grid; place-items: center; justify-content: center; margin: 0; background: transparent; }
+.filtres-titre .bouton-aide { display: inline-grid; vertical-align: middle; margin-left: 4px; }
 .phrase-mot { font-style: italic; }
 .rangees { margin-top: 8px; }
 .rangee { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); }
