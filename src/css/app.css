@@ -99,7 +99,8 @@ select { background: var(--surface); border: 1px solid var(--bordure); border-ra
 @media print { .nav-hist, .pied-nav { display: none !important; } }
 .bouton-icone { background: none; border: 1px solid var(--bordure); border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: 18px; }
 
-.recherche { display: flex; gap: 8px; margin-top: 12px; }
+.recherche { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.recherche .barre-bas { flex-basis: 100%; display: flex; justify-content: flex-start; margin-top: -2px; }
 .recherche .champ { flex: 1; min-width: 0; position: relative; display: flex; }
 .recherche input {
   flex: 1; min-width: 0; font-size: 18px; padding: 10px 76px 10px 14px; border-radius: 10px;
