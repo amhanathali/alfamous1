@@ -1,6 +1,13 @@
 # Journal des changements
 
 ## [Non publié]
+### Menu de déploiement (branche `outils/menu-deploiement`, 15 déc. 2026)
+- `deployerAlfamous1.bat` en double-clic demande **où** (essai, production) et **quoi** mettre en ligne : site seulement,
+  site + règles, complet, règles seulement, Cloud Functions seulement. Entrée deux fois : essai, site seulement.
+- Seules les étapes utiles au choix sont faites : tests des règles avec les règles, installation de `functions/` avec
+  les Cloud Functions, construction avec le site. `npm test` et la confirmation « PROD » restent toujours.
+- Sans menu : `deployerAlfamous1.bat essai|prod|<branche> [site|site-regles|regles|fonctions|complet]` ; sans le second
+  mot, complet comme avant.
 ### Libellés de la recherche et pied de page (branche `ergonomie/libelles-recherche-pied`, 15 déc. 2026)
 - Réglages : « Je recherche des mots ☐ entiers ☐ qui se suivent ».
 - **Troisième espace « 🌳 Le lexique »** : la recherche de l'accueil montre la liste de la page Lexique, filtrée par le
