@@ -2191,3 +2191,10 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .exemples-titre { color: #f4fff0; }
 .exemples-piste a { background: rgba(255, 255, 255, .12); color: #f4fff0; border-color: rgba(255, 255, 255, .3); }
 .exemples-piste a:hover, .exemples-piste a:focus-visible { background: rgba(255, 255, 255, .25); }
+
+/* Accueil : « Bienvenue » à gauche en Georgia, sous-titre en petit en dessous, même largeur que la barre de recherche. */
+@media (min-width: 900px) {
+  #accueil-tete { max-width: 780px; margin: 0 auto; text-align: left; }
+  #accueil-tete h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 400; margin: 0 0 6px; }
+  #accueil-tete .acc-sous { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; margin: 0; }
+}
