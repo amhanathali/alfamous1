@@ -23,9 +23,18 @@ export const AIDE_INTERPRETATIONS = '<p>La <b>lecture d\'Alfamous</b> : ce que l
 export const AIDE_TRADUCTIONS = '<p>Une <b>traduction</b> n\'est pas la lecture d\'Alfamous : elle sert seulement à comparer. Tu en choisis 3 au plus (tanzil.net, non vérifiées).</p>';
 
 // Recherche faite (app.js) : pour chaque verset trouvé, ce qu'il faut ouvrir et surligner.
-export function noterTrouvailles(resultats, mode, termes) {
+// Recherche « Les interprétations » : chaque trouvaille dit sa source (« trad » = traduction choisie, sinon
+// interprétation d'un membre) ; la puce correspondante s'ouvre, surlignée, dans la bonne rangée.
+export function noterTrouvailles(resultats, termes) {
   trouvailles.clear();
-  for (const r of resultats) trouvailles.set(`${r.s}:${r.v}`, { mode, ids: r.trouves?.map((t) => t.id) ?? [], termes });
+  for (const r of resultats) {
+    const t = r.trouves || [];
+    trouvailles.set(`${r.s}:${r.v}`, {
+      ids: t.filter((x) => x.source !== 'trad').map((x) => x.id),
+      trads: t.filter((x) => x.source === 'trad').map((x) => x.id),
+      termes,
+    });
+  }
 }
 export const oublierTrouvailles = () => trouvailles.clear();
 
@@ -56,12 +65,12 @@ async function remplir(zone) {
     <div class="rangee rangee-trad"><div class="rangee-titre">🌍 Traductions <i>(pour comparer)</i> · <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir mes traductions</a>${ampouleTitre('Traductions', AIDE_TRADUCTIONS)}</div>
       <div class="rangee-corps">${mesTraductions().map((t) => pastille('data-trad-lire', t.id, t.nom, false)).join('') || '<span class="discret">Aucune choisie.</span>'}</div></div>`;
   // Traduction trouvée par la recherche : ouverte et surlignée.
-  if (trouve?.mode === 'traductions' && trouve.ids[0]) await ouvrirTraduction(zone, trouve.ids[0], trouve.termes);
+  if (trouve?.trads[0]) await ouvrirTraduction(zone, trouve.trads[0], trouve.termes);
   let liste;
   try { liste = ordonnerInterpretations(await interpretations(cle), session.utilisateur?.uid); }
   catch { zone.querySelector('.rangee-int .rangee-corps').innerHTML = '<span class="discret">Interprétations indisponibles (réseau ?).</span>'; return; }
   if (!zone.isConnected) return;
-  dessinerInterpretations(zone, liste, trouve?.mode === 'interpretations' ? trouve : null);
+  dessinerInterpretations(zone, liste, trouve?.ids.length ? trouve : null);
 }
 
 function dessinerInterpretations(zone, liste, trouve) {

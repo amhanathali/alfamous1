@@ -63,16 +63,20 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
       </button>
     </form>
-    <!-- Une seule ligne de réglages (gain de place verticale) ; explications et exemples : onglet Aide (#/aide). -->
-    <div class="options">
-      <!-- Où chercher (lot J, étape 2) : un seul endroit à la fois ; plus de menu « No Comment » (src/js/app.js). -->
-      <div class="bascule" id="bascule" role="group" aria-label="Où chercher">
-        <button type="button" data-mode="coran" aria-pressed="true">📖 Le Coran</button><button type="button" data-mode="interpretations" aria-pressed="false">💬 Interprétations</button><button type="button" data-mode="traductions" aria-pressed="false">🌍 Traductions</button>
+    <!-- Réglages en phrase encadrée (15 déc. 2026) : « Je recherche des ☐ Mots entiers ☐ Mots qui se suivent / dans
+         (Le Coran) (Les interprétations) ». Libellés en clair et ampoules : accueil.js ; bascule : app.js. -->
+    <div class="options cadre-phrase">
+      <div class="phrase-ligne">
+        <span class="phrase-mot">Je recherche des</span>
+        <label><input id="mot-entier" type="checkbox"> Mots entiers</label>
+        <label><input id="contigus" type="checkbox"> Mots qui se suivent</label>
       </div>
-      <!-- Libellés en clair et ampoules : accueil.js (lot J). -->
-      <label title="Mot entier : le mot doit être exactement le terme cherché"><input id="mot-entier" type="checkbox"> Mot entier</label>
-      <label title="Mots qui se suivent : les termes doivent être côte à côte, dans n'importe quel ordre"><input id="contigus" type="checkbox"> Mots qui se suivent</label>
-
+      <div class="phrase-ligne">
+        <span class="phrase-mot">dans</span>
+        <div class="bascule" id="bascule" role="group" aria-label="Rechercher dans">
+          <button type="button" data-mode="coran" aria-pressed="true">📖 Le Coran</button><button type="button" data-mode="interpretations" aria-pressed="false">💬 Les interprétations</button>
+        </div>
+      </div>
     </div>
     <div id="accueil-suite" class="acc-suite" hidden></div>
   </header>

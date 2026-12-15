@@ -1,15 +1,15 @@
-// Recherche en trois positions (lot J, étape 2, décision 1 du 14 déc. 2026) : 📖 Le Coran / 💬 Interprétations /
-// 🌍 Traductions. On cherche dans un seul endroit à la fois. Ce module cherche dans des textes rangés par verset :
-// les interprétations des membres, ou les traductions choisies (3 au plus). Fonctions pures : tests/recherche-textes.test.mjs.
+// Recherche en deux espaces (15 déc. 2026, après le lot J) : 📖 Le Coran / 💬 Les interprétations. « Les
+// interprétations » réunit celles des membres d'Alfamous et les traductions Tanzil choisies (3 au plus). Ce module
+// cherche dans des textes rangés par verset. Fonctions pures : tests/recherche-textes.test.mjs.
 import { correspondre } from './recherche.js';
 import { calculerAwy, normaliserArabe, normaliserLatin, estArabe } from './arabe.js';
 
 export const MODES = {
   coran: { ico: '📖', nom: 'Le Coran' },
-  interpretations: { ico: '💬', nom: 'Interprétations' },
-  traductions: { ico: '🌍', nom: 'Traductions' },
+  interpretations: { ico: '💬', nom: 'Les interprétations' },
 };
-export const modeValide = (m) => (MODES[m] ? m : 'coran');
+// L'ancien espace « Traductions » (préférence gardée sur l'appareil) est fondu dans « Les interprétations ».
+export const modeValide = (m) => (m === 'traductions' ? 'interpretations' : MODES[m] ? m : 'coran');
 
 // Ordre du texte : sourate, puis verset.
 const ordre = (a, b) => a.s - b.s || a.v - b.v;
@@ -31,23 +31,30 @@ export function chercherDansTextes(textes, termesBruts, { motEntier = false, con
     for (const x of liste || []) {
       if (!x?.texte) continue;
       const positions = correspondre(String(x.texte).split(/\s+/).map(normaliser), termes, egal, { contigus });
-      if (positions) trouves.push({ id: x.id, positions });
+      if (positions) trouves.push(x.source ? { id: x.id, source: x.source, positions } : { id: x.id, positions });
     }
     if (trouves.length) resultats.push({ s, v, trouves });
   }
   return resultats.sort(ordre);
 }
 
-// Traductions choisies → Map « s:v » → [{ id, texte }] (une entrée par traduction qui a ce verset).
-export function reunirTraductions(cartes) {
+// Traductions choisies → Map « s:v » → [{ id, texte, source? }] (une entrée par traduction qui a ce verset).
+export function reunirTraductions(cartes, source = null) {
   const r = new Map();
   for (const { id, carte } of cartes) {
     for (const [cle, texte] of carte || []) {
       if (!texte) continue;
       if (!r.has(cle)) r.set(cle, []);
-      r.get(cle).push({ id, texte });
+      r.get(cle).push(source ? { id, texte, source } : { id, texte });
     }
   }
+  return r;
+}
+
+// Plusieurs Map « s:v » → [...] réunies en une seule (interprétations des membres + traductions choisies).
+export function fusionnerTextes(...cartes) {
+  const r = new Map();
+  for (const c of cartes) for (const [cle, l] of c || []) r.set(cle, [...(r.get(cle) || []), ...(l || [])]);
   return r;
 }
 

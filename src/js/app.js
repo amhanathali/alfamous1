@@ -62,7 +62,7 @@ import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
 import { titreService, adresseDiscussions } from './services.js';
 import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
-import { chercherDansTextes, reunirTraductions, modeValide, MODES } from './recherche-textes.js';
+import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES } from './recherche-textes.js';
 import { motAMotHtml } from './mot-a-mot.js';
 import { idInterpretation, MES_TRADUCTIONS } from './interpretations-outils.js';
 
@@ -97,7 +97,7 @@ const options = () => ({
   motEntier: $('#mot-entier').checked,
   contigus: $('#contigus').checked,
 });
-// Où chercher (lot J, étape 2, décision 1) : 📖 Le Coran / 💬 Interprétations / 🌍 Traductions, gardé sur l'appareil.
+// Où chercher (15 déc. 2026) : 📖 Le Coran / 💬 Les interprétations (membres + traductions choisies), gardé sur l'appareil.
 const modeRecherche = () => modeValide(preferences.lire('rechercheMode', 'coran'));
 function majBascule() {
   const m = modeRecherche();
@@ -399,11 +399,11 @@ function blocRepartition(resultats) {
 }
 
 // ---------- Recherche de mots ----------
-// Trois positions (lot J, étape 2) : 📖 le texte arabe et sa translittération ; 💬 les interprétations des membres ;
-// 🌍 mes traductions choisies (3 au plus). Un seul endroit à la fois.
+// Deux espaces (15 déc. 2026) : 📖 le texte arabe et sa translittération ; 💬 les interprétations des membres et mes
+// traductions choisies (3 au plus), réunies. Un seul espace à la fois.
 async function vueMots(termes, langue) {
   const mode = modeRecherche();
-  if (mode !== 'coran') return vueMotsTextes(termes, mode);
+  if (mode !== 'coran') return vueMotsTextes(termes);
   oublierTrouvailles();
   message('Recherche dans les 6 236 versets…');
   const o = options();
@@ -429,36 +429,30 @@ async function vueMots(termes, langue) {
   });
 }
 const titreTermes = (termes, langue) => termes.map((t) => (langue === 'ar' ? `<span class="ar" lang="ar">${echapper(t)}</span>` : `« ${echapper(t)} »`)).join(' <span class="plus-terme">+</span> ');
-const aideAutresModes = () => 'Aucun verset ne correspond. Essaie de chercher dans les <button class="lien-bouton" data-mode-aller="interpretations">💬 Interprétations</button> ou dans les <button class="lien-bouton" data-mode-aller="traductions">🌍 Traductions</button>.';
+const aideAutresModes = () => 'Aucun verset ne correspond. Essaie de chercher dans <button class="lien-bouton" data-mode-aller="interpretations">💬 Les interprétations</button> (membres et traductions).';
 
-async function vueMotsTextes(termes, mode) {
-  message(mode === 'interpretations' ? 'Recherche dans les interprétations des membres…' : 'Recherche dans mes traductions…');
+// « Les interprétations » : celles des membres d'Alfamous + mes traductions Tanzil choisies (3 au plus), réunies.
+async function vueMotsTextes(termes) {
+  message('Recherche dans les interprétations et mes traductions…');
   const o = options();
-  let textes;
-  let ou;
-  if (mode === 'interpretations') {
-    const tous = await textesInterpretations();
-    textes = new Map([...tous].map(([cle, l]) => [cle, l.map((x) => ({ id: idInterpretation(cle, x.uid), texte: x.texte }))]));
-    ou = 'interprétations des membres';
-  } else {
-    const mes = mesTraductions();
-    if (!mes.length) {
-      contenu.innerHTML = `<p class="message">Aucune traduction choisie. <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir mes traductions</a> (3 au plus).</p>`;
-      return;
-    }
-    const cartes = await Promise.all(mes.map(async (t) => ({ id: t.id, carte: await D.traduction(t.id).catch(() => null) })));
-    textes = reunirTraductions(cartes);
-    ou = `mes traductions (${mes.map((t) => echapper(t.nom)).join(', ')})`;
-  }
+  const mes = mesTraductions();
+  const [tous, cartes] = await Promise.all([
+    textesInterpretations(),
+    Promise.all(mes.map(async (t) => ({ id: t.id, carte: await D.traduction(t.id).catch(() => null) }))),
+  ]);
+  const membres = new Map([...tous].map(([cle, l]) => [cle, l.map((x) => ({ id: idInterpretation(cle, x.uid), texte: x.texte }))]));
+  const textes = fusionnerTextes(membres, reunirTraductions(cartes, 'trad'));
+  const ou = `interprétations des membres${mes.length ? ` et mes traductions (${mes.map((t) => echapper(t.nom)).join(', ')})` : ''}`;
+  const sansTrad = mes.length ? '' : ` <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir mes traductions</a> pour y chercher aussi.`;
   const resultats = chercherDansTextes(textes, termes, { motEntier: o.motEntier, contigus: o.contigus });
   const sans = o.contigus && !resultats.length ? chercherDansTextes(textes, termes, { motEntier: o.motEntier }).length : 0;
-  noterTrouvailles(resultats, mode, termes);
+  noterTrouvailles(resultats, termes);
   const langue = estArabe(termes.join(' ')) ? 'ar' : 'latin';
   await afficherVersets(resultats, {
     titre: `<h1>${titreTermes(termes, langue)}</h1>`,
-    resume: `${pluriel(resultats.length, 'verset')} · ${MODES[mode].ico} ${ou} · ${modeTexte()}`,
+    resume: `${pluriel(resultats.length, 'verset')} · ${MODES.interpretations.ico} ${ou} · ${modeTexte()}${sansTrad}`,
     surligner: false,
-    vide: o.contigus ? aideContigus(sans) : `Aucun verset ne correspond dans les ${MODES[mode].nom.toLowerCase()}. <button class="lien-bouton" data-mode-aller="coran">📖 Chercher dans le Coran</button>`,
+    vide: o.contigus ? aideContigus(sans) : `Aucun verset ne correspond dans les interprétations.${sansTrad} <button class="lien-bouton" data-mode-aller="coran">📖 Chercher dans le Coran</button>`,
   });
 }
 contenu.addEventListener('click', (e) => {

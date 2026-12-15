@@ -1939,8 +1939,12 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 :root[data-theme='sombre'] .bascule button[aria-pressed='true'] { color: #1d2024; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .bascule button[aria-pressed='true'] { color: #1d2024; } }
 @media (max-width: 420px) { .bascule button { padding: 6px 7px; font-size: 13.5px; } }
-.options > .bascule { order: -1; }
-:root:not([data-accueil]) .bascule { justify-content: flex-start; width: fit-content; flex-basis: auto; }
+/* Réglages en phrase encadrée (15 déc. 2026) : deux lignes qui se lisent comme une phrase. */
+.options.cadre-phrase { flex-direction: column; align-items: stretch; gap: 8px; border: 1px solid var(--bordure); border-radius: 12px; padding: 8px 12px; background: var(--surface); }
+.phrase-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.phrase-ligne > label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; cursor: pointer; white-space: nowrap; color: var(--texte); }
+.phrase-mot { font-style: italic; }
+.phrase-ligne .bascule { flex: 0 1 auto; width: fit-content; justify-content: flex-start; background: none; }
 .rangees { margin-top: 8px; }
 .rangee { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); }
 .rangee-titre { font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
