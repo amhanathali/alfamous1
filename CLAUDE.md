@@ -1,45 +1,50 @@
-# Alfamous1 — règles de travail (obligatoires)
+# Alfamous1 — consignes pour Claude
 
-Application « atelier du codex » (alfamous.ca). Dépôt `amhanathali/alfamous1`.
-L'ancienne application (dépôt `amhanathali/alfamous`, projet Firebase `alfamous-amha`) est hors service : historique
-seulement, jamais modifiée depuis ce dépôt.
+Application « atelier du codex » (alfamous.ca). Dépôt `amhanathali/alfamous1`. Projet en français (réponses, commentaires du code).
+L'ancienne application (dépôt `amhanathali/alfamous`, projet `alfamous-amha`) est hors service : jamais modifiée depuis ici.
 
-## Projets Firebase
-- `alfamous-essai` : essai (alias `essai`, par défaut) — https://alfamous-essai.web.app
-- `alfamous-atelier` : production (alias `prod`).
-- Région des données : `northamerica-northeast1` (Montréal).
+## Ce que l'auteur demande, et ce que je fais
+- **Une demande de modification** : je trouve les fichiers concernés, je modifie, je fais tourner `npm run apercu` (aperçu
+  local : F5 pour voir), puis les tests ciblés en arrière-plan. Je dis en une phrase ce que j'ai changé.
+- **« Publie »** : je mets la version validée sur l'essai (`npm run publier`). Je ne fais que ce qui a changé.
+- **« Publie en production »** : `npm run publier -- prod`. Possible seulement si la version est passée sur l'essai.
+- **« Reviens à la version d'avant »** : voir la section Retour arrière.
+- Je gère moi-même branches, commits, pull requests et étiquettes de version. L'auteur n'a pas de commande Git à taper.
 
 ## Règles
-1. Fusion d'une PR dans `main`, mise en ligne sur l'essai et en production : **ne jamais demander de confirmation**
-   (accord permanent de l'auteur). Ne pas fusionner une PR que l'auteur n'a pas encore essayée.
-2. Une branche par chantier, puis PR vers `main`. Branche poussée : mise à jour par `git merge main`, jamais de rebase
-   ni de poussée forcée.
-3. Aucun secret dans Git (clés de compte de service, `.env`, mots de passe SMTP). `src/config/*.json` n'est pas un secret.
-4. Règles Firestore et Storage fermées par défaut ; toute ouverture est testée avec l'émulateur.
-5. Les traductions de tanzil.net ne sont jamais commitées (`donnees/traductions/`).
-6. Les données éditoriales vivent dans Firestore, pas dans le dépôt. `fTabVersets1.js` et `fTabLexique1.js` intouchables.
-7. Expliquer chaque changement ; tenir `CHANGELOG.md` à jour. Projet en français (réponses, commentaires du code).
-8. Une conversation = un chantier ; un seul chantier à la fois sur l'essai.
-9. Émulateurs ou serveur local qui occupent les ports : `npm run fermer:emulateurs` (`--voir` pour vérifier), jamais
-   un `taskkill` général.
+1. **Fusion et mise en production sans confirmation** (accord permanent de l'auteur). Ne pas fusionner une PR que l'auteur n'a pas encore essayée sur l'essai.
+2. **Une branche par chantier**, puis pull request vers `main`. Branche déjà poussée : mise à jour par `git merge main`, jamais de rebase ni de poussée forcée.
+3. **Aucun secret dans Git** (clés de compte de service, `.env`, mots de passe SMTP). Les clés restent dans `%USERPROFILE%\cles\` ou dans les secrets GitHub. `src/config/*.json` n'est pas un secret.
+4. **Règles Firestore et Storage fermées par défaut** ; toute ouverture est testée avec l'émulateur (`npm run test:regles`).
+5. **Les traductions de tanzil.net ne sont jamais commitées** (`donnees/traductions/`).
+6. **Les données éditoriales vivent dans Firestore**, pas dans le dépôt. `fTabVersets1.js` et `fTabLexique1.js` sont intouchables.
+7. Chaque changement est expliqué dans `CHANGELOG.md`, tenu à jour.
+8. **Un seul chantier à la fois** sur l'essai.
+9. **Émulateurs ou serveur qui occupent les ports** : `npm run fermer:emulateurs`, jamais un `taskkill` général.
+10. **Protéger les données publiques** : les pages des articles ne sont jamais publiées sans leur clé (`publier` le refuse en production).
 
-## Déroulement d'un chantier
-1. **Début** : lire seulement la « Boîte de dépôt » Notion (entrées actives) et, en cas de doute d'aiguillage,
-   « Qui fait quoi ». Jamais les archives, sauf besoin. Reformuler la demande et donner une estimation de durée.
-2. **Pendant** : tests ciblés (le fichier de test concerné). **Voie rapide** pour une petite correction (une règle, un
-   libellé, un style) : tests ciblés seulement jusqu'à l'essai.
-3. **Avant l'essai** : `npm test`, `npm run test:regles` ; si l'interface change, seulement les scénarios e2e des
-   onglets touchés (`npm run test:e2e -- <noms>`, nouveau scénario compris). Pousser, ouvrir la PR,
-   `deployerAlfamous1.bat </dev/null` (branche modifiée le plus récemment), dire à l'auteur quoi essayer.
-   **Aussitôt après**, lancer en fond la suite complète `npm run test:e2e` (environ 18 min) pendant que l'auteur essaie
-   (accord de l'auteur, 13 déc. 2026).
-4. **Essai bon** : suite complète réussie (sinon corriger, remettre sur l'essai, ne pas fusionner) ; fusionner la PR,
-   puis `printf 'PROD\n' | ./deployerAlfamous1.bat prod` (toujours `main`).
-   Migration de données éventuelle juste après chaque mise en ligne (essai puis prod).
-5. **Fin** : entrée de la boîte passée à « Fait » et déplacée dans « Archives — Boîte de dépôt » ; une ligne courte
-   (2 lignes au plus) au journal du hub Notion « Alfamous.ca — application (hub) ». Le détail reste dans la PR et le
-   CHANGELOG. Dans Notion, ne rien modifier d'autre sans accord de l'auteur.
+## Vérifications automatiques
+- `npm test` et `npm run test:regles` : lancés par `npm run publier` avant chaque mise en ligne (une seule fois par version).
+- GitHub (`.github/workflows/`) : tests à chaque pull request ; aperçu en ligne de chaque PR qui touche au site.
+- La suite complète de bout en bout (`npm run test:e2e`, environ 18 min) se lance en arrière-plan après une mise en ligne sur l'essai ;
+  si l'interface n'a pas changé, seulement les scénarios des onglets touchés (`npm run test:e2e -- <noms>`).
 
-## Aiguillage claude.ai ⇄ Claude Code
-Selon la page Notion « Qui fait quoi » : à moi → traiter ; à claude.ai → rédiger le prompt (modèle de la page), le
-déposer dans la boîte (« À faire ») et le donner à l'auteur ; mixte → ma part + le prompt ; doute → une seule question.
+## Ce que `npm run publier` met en ligne
+Seuls les composants touchés par les changements depuis la dernière mise en ligne de la cible :
+- `src/`, `donnees/`, scripts de construction : **site** (Hosting) ;
+- `firestore.rules`, `firestore.indexes.json` : **règles et index Firestore** ;
+- `storage.rules`, `stockage-cors.json` : **Storage** ;
+- `functions/` : **fonctions** ;
+- documentation, tests, GitHub : rien.
+
+Les dépendances ne sont réinstallées que si `package-lock.json` a changé. Le site n'est reconstruit que si Hosting est concerné.
+
+## Retour arrière
+Chaque mise en ligne réussie pose une étiquette Git `deploye-essai-<date>` ou `deploye-prod-<date>`.
+Pour revenir à une version : dire « Reviens à la version deploye-prod-<date> ». Je crée une branche à partir de cette étiquette
+(`git switch -c retour/<date> <étiquette>`) et je lance `npm run publier -- prod --retour` : seuls les composants qui diffèrent de la
+production actuelle sont remis en ligne. L'historique n'est jamais réécrit.
+
+## Éditer ce fichier
+Court et précis : une règle par ligne. Ajouter une règle seulement quand un oubli a déjà coûté quelque chose.
+Les procédures détaillées sont dans `docs/` et dans les en-têtes des scripts.

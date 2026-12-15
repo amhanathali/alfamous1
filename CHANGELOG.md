@@ -1,6 +1,19 @@
 # Journal des changements
 
 ## [Non publié]
+### Processus simplifié (branche `processus/simple`, 15 déc. 2026)
+- **`npm run publier`** : met en ligne la version validée sur l'essai, en ne déployant que les composants touchés
+  (site, règles et index Firestore, Storage, fonctions). Dépendances réinstallées seulement si le verrou a changé ;
+  site reconstruit seulement s'il a changé ; tests une seule fois par version.
+- **`npm run publier -- prod`** : production, seulement une version déjà passée sur l'essai. Refusé si les pages
+  d'articles ne peuvent pas être construites (elles disparaîtraient). **`--simuler`** montre ce qui partirait, sans rien faire.
+- **Retour arrière** : chaque mise en ligne pose une étiquette `deploye-<cible>-<date>` ; `npm run publier -- prod --retour`
+  remet une ancienne version (voir CLAUDE.md).
+- **`npm run apercu`** : alias de l'aperçu local (`servir`), rechargé par F5.
+- **Aperçu en ligne par pull request** (`.github/workflows/apercu.yml`) : seulement si le site change. Nécessite le secret
+  `FIREBASE_SERVICE_ACCOUNT_ALFAMOUS_ESSAI`.
+- **CLAUDE.md réécrit** : court ; Notion n'est plus obligatoire dans le déroulement.
+- Tests : `tests/composants.test.mjs` (détection des composants).
 ### Libellés de la recherche et pied de page (branche `ergonomie/libelles-recherche-pied`, 15 déc. 2026)
 - Réglages : « Je recherche des mots ☐ entiers ☐ qui se suivent ».
 - **Troisième espace « 🌳 Le lexique »** : la recherche de l'accueil montre la liste de la page Lexique, filtrée par le
