@@ -1,6 +1,8 @@
 # Journal des changements
 
 ## [Non publié]
+### Fond clair en verre (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Fond derrière tout le site en thème clair : dégradés crème, pêche, bleu pâle et lavande, avec un grain léger (CSS seul). Absent en thème sombre.
 ### Barre de recherche en carte blanche (branche `ergonomie/mode-menu`, 15 déc. 2026)
 - Comme la référence : champ en haut ; en bas, le choix d'espace (📖 Le Coran ▾), les cases « entiers » et « qui se suivent » côte à côte (plus de menu Filtres), et le bouton Chercher à droite.
 ### Bouton « Se connecter » orange (branche `ergonomie/mode-menu`, 15 déc. 2026)

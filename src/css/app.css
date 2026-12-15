@@ -2020,3 +2020,19 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .barre-recherche .bouton-aide.ampoule { position: static; transform: none; right: auto; top: auto; width: 26px; height: 26px; }
 .barre-recherche .bouton-chercher { margin-left: auto; }
 .barre-recherche .choix-mode .mode-bouton { border-radius: 999px; }
+
+/* Fond clair en verre (15 déc. 2026) : dégradés doux et grain très léger, derrière tout le site.
+   Absent en thème sombre. Tout en CSS : net en 4K comme en petit écran. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.35  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(60vmax 60vmax at 10% 16%, rgba(247, 196, 150, .55), transparent 62%),
+    radial-gradient(56vmax 56vmax at 90% 20%, rgba(170, 204, 238, .50), transparent 62%),
+    radial-gradient(62vmax 52vmax at 72% 92%, rgba(216, 200, 238, .45), transparent 64%),
+    radial-gradient(46vmax 46vmax at 14% 90%, rgba(252, 218, 172, .42), transparent 62%),
+    radial-gradient(40vmax 40vmax at 50% 50%, rgba(255, 255, 255, .55), transparent 70%),
+    linear-gradient(160deg, #fbf8f2 0%, #f4eee5 52%, #eef2f7 100%);
+}
+:root[data-theme='sombre'] body::before { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) body::before { display: none; } }
