@@ -165,7 +165,9 @@ export function majMenu(nb = nbContact) {
   // Familles fermées : bouton au centre, sous-menu au survol (CSS). Les « détails » deviennent de simples blocs
   // (un « détails » fermé ne peut pas s'ouvrir au survol).
   if (centre) {
-    centre.innerHTML = html.replace(/ name="menu-familles"( open)?/g, '')
+    // Le bouton « Thème » du tiroir ☰ n'a pas sa place dans le menu central (le bouton ◐ est dans l'en-tête).
+    centre.innerHTML = html.replace(/<button type="button" class="tiroir-theme"[^>]*>[^<]*<\/button>/, '')
+      .replace(/ name="menu-familles"( open)?/g, '')
       .replace(/<details /g, '<div class="menu-famille-bloc" ').replace(/<\/details>/g, '</div>')
       .replace(/<summary>/g, '<span class="menu-famille-titre" tabindex="0">').replace(/<\/summary>/g, '</span>');
   }

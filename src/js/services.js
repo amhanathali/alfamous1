@@ -137,7 +137,7 @@ export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 
   }
   const choisie = ouverte ?? sections.find((x) => x.ici)?.f ?? '';
   html += sections.map((x) => `${x.debut}${x.f === choisie ? ' open' : ''}${x.fin}`).join('');
-  return html;
+  return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
 }
 
 // Lot J, étape 4 : « Forum » devient « Discussions ». Les anciennes adresses (liens partagés, notifications et annonces

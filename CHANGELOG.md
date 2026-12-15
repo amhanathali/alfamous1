@@ -15,7 +15,10 @@
 - Filtres : rangée centrée en bas de la barre de recherche, avec le mot « Filtrer » à gauche de l'icône ; boutons en liquid glass.
 - Carte de recherche : fond bois (texture fournie par l'auteur, `src/img/bois-recherche.png`) à la place du ciel bleu.
 - Bouton Chercher : rond jaune, flèche noire (plus lisible sur le jaune).
+- Thème clair ou sombre rétabli : bouton ◐ dans l'en-tête (ordinateur) et « Thème clair ou sombre » dans le menu ☰ (téléphone) ; le choix est gardé. Sans choix, le thème suit le système. Les nouveaux éléments (carte, filtres, essais) ont leur version sombre. Sur téléphone, le bouton ◐ est dans l'en-tête, à droite de « Se connecter » ; sur très petit écran (400 px et moins), « Se connecter » devient une icône de personne et la ligne « l'atelier du codex » est cachée pour gagner la place.
 - Filtres : plus de bouton (ni fond, ni arrondi) : texte, case et ampoule ; au survol, seulement un contour noir carré.
+- Recherche : le bouton ▶ Écouter ne capte plus les clics des autres boutons du champ (effacer, clavier, ampoule, chercher) ; sa zone de clic reste autour de lui.
+- Affichage adapté aux écrans : en-tête sans débordement de 280 px à 1920 px (familles du menu sur une ligne centrée sous le logo sur ordinateur ; « Se connecter » en icône dès 480 px ; logo seul sous 340 px) ; le bouton Thème n'apparaît plus dans le menu central.
 - Fond de page : retrait des deux halos orangés (pêche) ; la rangée « Essaie » descend dans la carte, texte foncé.
 
 ### Menu écrit au centre de l'en-tête (ordinateur, branche `ergonomie/mode-menu`, 15 déc. 2026)

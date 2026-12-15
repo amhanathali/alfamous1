@@ -1924,11 +1924,24 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 @media (max-width: 480px) {
   .acc-tuiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .acc-heros h1 { font-size: 24px; }
-  /* Thème : dans le menu ☰ sur téléphone, pour laisser la place à ☰, au logo, aux flèches et au compte. */
-  #theme { display: none; }
+  /* Thème clair/sombre à droite de « Se connecter » : place gagnée en réduisant un peu les flèches et le bouton de connexion. */
+  #theme { display: inline-grid; place-items: center; width: 30px; height: 30px; font-size: 15px; flex: none; }
+  .entete-actions { gap: 4px; }
+  .entete-actions button[data-nav] { width: 28px; height: 28px; }
+  .entete-actions .bouton-connexion { padding: 7px 9px !important; font-size: 14px !important; }
   .bouton-menu { width: 36px; height: 36px; font-size: 19px; }
 }
-@media (max-width: 400px) { .bouton-menu { width: 32px; height: 32px; font-size: 18px; } }
+@media (max-width: 480px) {
+  .bouton-menu { width: 32px; height: 32px; font-size: 18px; }
+  .logo-sous { display: none; }
+  /* « Se connecter » devient une icône de personne ; le texte reste pour les lecteurs d'écran. */
+  .entete-actions .bouton-connexion { width: 34px; height: 30px; padding: 0 !important; justify-content: center; }
+  .entete-actions .bouton-connexion span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .entete-actions .bouton-connexion svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+}
+/* Très petits écrans (340 px et moins) : seule l'icône du logo reste, pour que l'en-tête tienne. */
+@media (max-width: 340px) { .entete-haut .logo > span { display: none; } }
+
 /* Pied de page : colonnes Comprendre · Apprendre · Parler (liste unique des services). */
 .pied-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; text-align: left; margin: 0 0 14px; padding-bottom: 12px;
   border-bottom: 1px solid var(--bordure); }
@@ -2041,7 +2054,7 @@ body::before {
 .bouton-connexion:hover { background: #f08326; }
 .bouton-connexion:focus-visible { outline: 2px solid #e8720c; outline-offset: 2px; }
 @media (min-width: 900px) {
-  .entete-haut { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; max-width: 1180px; gap: 12px; }
+  .entete-haut { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; max-width: 1180px; gap: 12px; }
   .entete-haut .logo { grid-column: 1; grid-row: 1; justify-self: start; margin-right: 0; }
   #bouton-menu { grid-column: 2; grid-row: 1; justify-self: center; width: auto; height: auto; padding: 8px 18px; border-radius: 999px; font-size: 15px; font-weight: 600; gap: 6px; }
   #bouton-menu .menu-icone { display: none; }
@@ -2084,7 +2097,9 @@ body::before {
 .bouton-connexion { background: rgba(255, 138, 40, .55); color: #3b1600; border: 1px solid rgba(255, 255, 255, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 18px rgba(232, 114, 12, .28); -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%); }
 .bouton-connexion:hover { background: rgba(255, 150, 60, .68); }
 @media (min-width: 900px) {
-  .menu-centre { grid-column: 2; grid-row: 1; justify-self: center; display: flex; flex-wrap: nowrap; gap: 8px; margin: 0; padding: 0; border-top: 0; }
+  /* Familles du menu : sur une ligne à part, sous le logo et les boutons, centrées ; elles passent à la ligne si besoin. */
+  .entete-haut { grid-template-rows: auto auto; }
+  .menu-centre { grid-column: 1 / -1; grid-row: 2; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; gap: 6px 14px; margin: 0; padding: 0; border-top: 0; }
   .menu-famille-titre { background: rgba(255, 255, 255, .3); border: 1px solid rgba(255, 255, 255, .6); color: #7a3a10; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 4px 14px rgba(120, 60, 20, .10); -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%); }
   .menu-famille-bloc:hover .menu-famille-titre, .menu-famille-bloc:focus-within .menu-famille-titre { background: rgba(255, 255, 255, .5); }
   .menu-centre .tiroir-commandes { background: rgba(255, 255, 255, .45); border: 1px solid rgba(255, 255, 255, .65); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 12px 32px rgba(120, 60, 20, .16); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
@@ -2251,6 +2266,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   transform: none !important; margin: 0 !important; flex: none;
 }
 .recherche .champ > .ecouter-champ { order: 1; }
+/* Relatif (pas statique) : sa zone de clic (.ecouter::after) reste autour du bouton, pas sur tout le champ. */
+.recherche .champ > .ecouter-champ { position: relative !important; }
 .recherche .champ > .effacer { order: 1; }
 .recherche .champ > .bouton-aide.ampoule { order: 2; }
 .recherche .champ > .bouton-clavier { order: 3; }
@@ -2358,3 +2375,43 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .barre-recherche > label::before { border-radius: 0 !important; }
 /* Survol : seulement le contour noir, carré. */
 .barre-recherche > label:hover:not(:has(input:disabled)) { border: 2px solid #111 !important; border-radius: 0 !important; padding: 3px 7px !important; }
+
+/* Thème nuit : mêmes éléments en sombre. Réglage manuel (#theme : data-theme="sombre") ou, sans réglage, le système. */
+:root[data-theme='sombre'] .recherche-ciel { background: linear-gradient(180deg, #2a2e35 0%, #1b1e23 100%) !important; box-shadow: 0 16px 40px rgba(0, 0, 0, .45) !important; }
+:root[data-theme='sombre'] .recherche-ciel > .recherche { background: rgba(255, 255, 255, .06) !important; }
+:root[data-theme='sombre'] .recherche .champ { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); }
+:root[data-theme='sombre'] .recherche input#requete { color: #f2f2f2; }
+:root[data-theme='sombre'] .recherche input#requete::placeholder { color: rgba(255, 255, 255, .55); }
+:root[data-theme='sombre'] .recherche .icone-loupe { stroke: #f2f2f2; }
+:root[data-theme='sombre'] .recherche .champ .bouton-aide,
+:root[data-theme='sombre'] .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .12); color: #eee; }
+:root[data-theme='sombre'] .barre-recherche > .filtrer-titre { color: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > .icone-filtres { stroke: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > .icone-filtres circle { fill: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > label,
+:root[data-theme='sombre'] .barre-recherche .mode-bouton { color: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > label::before { background-color: transparent; border-color: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > label:has(input:checked)::before { background-color: #f2f2f2; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3 4.8 8.8 9.8 3.2' fill='none' stroke='%231b1b1b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:root[data-theme='sombre'] .barre-recherche > label:hover:not(:has(input:disabled)) { border-color: #f2f2f2 !important; }
+:root[data-theme='sombre'] .exemples-titre { color: #e8e8e8 !important; }
+:root[data-theme='sombre'] .exemples-piste a { color: #f2f2f2 !important; background: rgba(255, 255, 255, .1) !important; border-color: rgba(255, 255, 255, .25) !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) .recherche-ciel { background: linear-gradient(180deg, #2a2e35 0%, #1b1e23 100%) !important; box-shadow: 0 16px 40px rgba(0, 0, 0, .45) !important; }
+  :root:not([data-theme='clair']) .recherche-ciel > .recherche { background: rgba(255, 255, 255, .06) !important; }
+  :root:not([data-theme='clair']) .recherche .champ { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); }
+  :root:not([data-theme='clair']) .recherche input#requete { color: #f2f2f2; }
+  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: rgba(255, 255, 255, .55); }
+  :root:not([data-theme='clair']) .recherche .icone-loupe { stroke: #f2f2f2; }
+  :root:not([data-theme='clair']) .recherche .champ .bouton-aide,
+  :root:not([data-theme='clair']) .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .12); color: #eee; }
+  :root:not([data-theme='clair']) .barre-recherche > .filtrer-titre { color: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > .icone-filtres { stroke: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > .icone-filtres circle { fill: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > label,
+  :root:not([data-theme='clair']) .barre-recherche .mode-bouton { color: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > label::before { background-color: transparent; border-color: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > label:has(input:checked)::before { background-color: #f2f2f2; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3 4.8 8.8 9.8 3.2' fill='none' stroke='%231b1b1b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  :root:not([data-theme='clair']) .barre-recherche > label:hover:not(:has(input:disabled)) { border-color: #f2f2f2 !important; }
+  :root:not([data-theme='clair']) .exemples-titre { color: #e8e8e8 !important; }
+  :root:not([data-theme='clair']) .exemples-piste a { color: #f2f2f2 !important; background: rgba(255, 255, 255, .1) !important; border-color: rgba(255, 255, 255, .25) !important; }
+}
