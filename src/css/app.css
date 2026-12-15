@@ -2134,3 +2134,12 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Bouton choisi : verre bleu flouté (liquid glass), contour gras. */
 .barre-recherche > label:has(input:checked) { background: linear-gradient(135deg, rgba(150, 190, 255, .55), rgba(60, 110, 230, .42)); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); border: 2px solid rgba(31, 79, 184, .8); color: #0f2a5c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 6px 18px rgba(60, 110, 220, .25); }
+
+/* Barre de recherche en noir (verre sombre) ; textes et boutons en clair. */
+.recherche { background: rgba(14, 16, 20, .84); border-color: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 32px rgba(0, 0, 0, .28); }
+.recherche input#requete { color: #f2f2f2; }
+.recherche input#requete::placeholder { color: rgba(255, 255, 255, .5); }
+.recherche .bouton-aide, .recherche .bouton-clavier { color: rgba(255, 255, 255, .6); }
+.barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .08); color: #eaeaea; border-color: rgba(255, 255, 255, .18); }
+.barre-recherche > label:has(input:checked) { color: #e6f0ff; }
+.barre-recherche .survol-aide { background: rgba(20, 22, 26, .95); color: #f2f2f2; border-color: rgba(255, 255, 255, .12); }
