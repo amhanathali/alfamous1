@@ -15,7 +15,7 @@ import { initInterpretations, boutonInterpretations, textesInterpretations } fro
 import { sourceDe } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDocs, reglageConnexion, CLE_REGLAGE, REGLAGE_DEFAUT } from './firebase.js';
 import { avis } from './avis.js';
-import { routeLexique, initLexique, encadreLexique, clesLexique } from './lexique.js';
+import { routeLexique, chercherDansLexique, initLexique, encadreLexique, clesLexique } from './lexique.js';
 import { routeTafsir, definirRenduVerset } from './tafsir.js';
 import { vueDonnees } from './mes-donnees.js';
 import { estMesDonnees } from './interpretations-outils.js';
@@ -97,11 +97,13 @@ const options = () => ({
   motEntier: $('#mot-entier').checked,
   contigus: $('#contigus').checked,
 });
-// Où chercher (15 déc. 2026) : 📖 Le Coran / 💬 Les interprétations (membres + traductions choisies), gardé sur l'appareil.
+// Où chercher (15 déc. 2026) : 📖 Le Coran / 💬 Les interprétations (membres + traductions choisies) / 🌳 Le lexique, gardé sur l'appareil.
 const modeRecherche = () => modeValide(preferences.lire('rechercheMode', 'coran'));
 function majBascule() {
   const m = modeRecherche();
   document.querySelectorAll('#bascule [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  // Le lexique se cherche comme dans sa page : « entiers » et « qui se suivent » n'y servent pas, donc grisés.
+  for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = m === 'lexique';
 }
 // Translittération (réponse 1 de l'auteur) : affichée d'office sous chaque verset ; « Aa » la masque. Choix gardé :
 // appareil pour un visiteur, compte pour un membre (preferences/{uid}).
@@ -380,7 +382,7 @@ function modeTexte() {
 function aideContigus(nbSansContigus) {
   if (!nbSansContigus) return 'Aucun verset ne correspond.';
   return `Aucun verset où ces termes <b>se suivent</b>. ${pluriel(nbSansContigus, 'verset')} les contien${nbSansContigus > 1 ? 'nent' : 't'} tous à des places différentes :
-    <button class="lien-bouton" data-sans-contigus>décocher « Mots qui se suivent »</button>.`;
+    <button class="lien-bouton" data-sans-contigus>décocher « qui se suivent »</button>.`;
 }
 contenu.addEventListener('click', (e) => {
   if (!e.target.closest('[data-sans-contigus]')) return;
@@ -1091,6 +1093,8 @@ async function router() {
     if (r.type === 'versets') return await vueSourate(r.sourate, r.de, r.a);
     if (r.type === 'sourate') return await vueSourate(r.sourate);
     if (r.type === 'page') return await vuePage(r.page);
+    // « Le lexique » : mots ou racines, cherchés comme dans la page Lexique (« r: » et « m: » n'y ont pas de sens).
+    if (modeRecherche() === 'lexique' && r.termes) return await chercherDansLexique(nouvellePage(), r.termes.join(' '));
     if (r.type === 'racines') return await vueRacines(r.termes);
     if (r.type === 'mots') return await vueMots(r.termes, r.langue);
   } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) { window.scrollTo(0, 0); if (versetCible) allerAuVerset(versetCible); } }

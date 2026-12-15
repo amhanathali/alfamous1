@@ -16,7 +16,7 @@ export default async function (n) {
 
   // Bascule sous le champ : 📖 Le Coran par défaut ; plus de menu de traduction.
   await attendre("document.querySelector('#bascule')", 15000);
-  verifier('bascule : deux boutons, 📖 Le Coran marqué', (await evaluer("return [...document.querySelectorAll('#bascule button')].map((b) => (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + b.dataset.mode).join(' ');")) === '*coran interpretations');
+  verifier('bascule : trois boutons, 📖 Le Coran marqué', (await evaluer("return [...document.querySelectorAll('#bascule button')].map((b) => (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + b.dataset.mode).join(' ');")) === '*coran interpretations lexique');
   verifier('plus de menu « No Comment »', !(await evaluer("return !!document.querySelector('#traduction');")));
 
   // Page d'un verset.

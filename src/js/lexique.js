@@ -99,11 +99,20 @@ const AMPOULE = `Pour interpréter un mot, une racine ou une expression : <b>+ N
   version reste dans l'historique). Une interprétation vide marque l'entrée « à étudier ». Cliquez sur une entrée pour ouvrir sa
   fiche : ses interprétations, ses occurrences, les articles liés et les racines proches.`;
 
-async function vueListe(contenu) {
+// Recherche principale « dans Le lexique » (#/q/…) : la même liste, avec le terme cherché déjà dans le filtre et tous
+// les auteurs. Les réglages de la page Lexique sont mis de côté et retrouvés à la prochaine ouverture de la page.
+let reglagesPage = null;
+export async function chercherDansLexique(contenu, terme) {
+  reglagesPage ??= { filtre, saisie, choixAuteur };
+  filtre = 'toutes'; saisie = terme; choixAuteur = 'tous';
+  await vueListe(contenu, () => contenu.isConnected);
+}
+
+async function vueListe(contenu, encoreLa = estListe) {
   contenu.innerHTML = '<p class="message">Chargement du lexique…</p>';
   const [defs, racines] = await Promise.all([toutesLesDefinitions(), D.racines()]);
   // Page quittée pendant le chargement (ex. Tafsir, voisin dans le second bandeau) : ne pas l'écraser.
-  if (!estListe()) return;
+  if (!encoreLa()) return;
   const uid = session.utilisateur?.uid;
   const toutes = grouperEntrees(defs);
   const nbDefs = defs.filter((d) => !d.masque).length;
@@ -573,6 +582,7 @@ export async function routeLexique(contenu) {
   const q = new URLSearchParams(qs || '').get('q') || '';
   const m = chemin.match(/^#\/lexique(?:\/(.*))?$/);
   if (!m) return false;
+  if (reglagesPage) { ({ filtre, saisie, choixAuteur } = reglagesPage); reglagesPage = null; }
   try {
     const saisir = new URLSearchParams(qs || '').has('saisir');
     if (m[1] && saisir) location.replace(lienEntree(normaliserCle(decodeURIComponent(m[1]))));
