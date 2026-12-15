@@ -1,6 +1,23 @@
 # Journal des changements
 
 ## [Non publié]
+### Zone de saisie en verre givré (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Dans la barre de recherche sur le ciel, la zone où l'on écrit est une vitre givrée (liquid glass) ; le ciel reste visible autour.
+- Le bouton Chercher passe dans la vitre, tout à droite ; l'icône clavier est à sa gauche, puis l'ampoule.
+- Fond de la barre : vagues lentes (60 s par cycle) qui montent de bas-droite vers haut-gauche, sous le verre givré.
+- Boutons « Essaie » : verre givré plus fort, pour mieux les lire.
+- Bouton Chercher : rond bleu avec une flèche blanche, à la place de la loupe noire.
+- Barre de recherche : effet liquid glass (bord lumineux, reflet en biais, léger flou du fond) ; le ciel reste en fond.
+- Icônes : loupe à gauche de la saisie ; curseurs de filtres noirs à gauche du choix d'espace.
+- Réglages : « mots entiers » et « mots qui se suivent », avec leur ampoule explicative ; contour noir épais au survol ; case à cocher visible dans chaque bouton (noire quand le réglage est actif).
+- Barre de recherche : verre flou façon « Blur » (référence) ; le ciel est mis dans une carte (`.recherche-ciel`) sous le formulaire, pour qu'il soit flouté.
+- Accueil : titre « Bienvenue 👋 » en Georgia, centré ; sous-titre centré : « Libérez le texte des interprétations contradictoires : explorez la logique interne du Coran expliqué par le Coran. ».
+- Filtres : rangée centrée en bas de la barre de recherche, avec le mot « Filtrer » à gauche de l'icône ; boutons en liquid glass.
+- Carte de recherche : fond bois (texture fournie par l'auteur, `src/img/bois-recherche.png`) à la place du ciel bleu.
+- Bouton Chercher : rond jaune, flèche noire (plus lisible sur le jaune).
+- Filtres : plus de bouton (ni fond, ni arrondi) : texte, case et ampoule ; au survol, seulement un contour noir carré.
+- Fond de page : retrait des deux halos orangés (pêche) ; la rangée « Essaie » descend dans la carte, texte foncé.
+
 ### Menu écrit au centre de l'en-tête (ordinateur, branche `ergonomie/mode-menu`, 15 déc. 2026)
 - Les familles du menu sont dépliées au centre de l'en-tête, sans clic ; le bouton « Menu » est retiré sur ordinateur.
 - La barre du haut prend toute la largeur : logo à gauche de l'écran, connexion ou profil à droite.

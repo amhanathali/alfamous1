@@ -52,17 +52,28 @@
          les autres onglets ont leur propre filtre (html[data-vue], posé dans le <head> puis par le routeur). -->
     <!-- Accueil (lot J) : salutation au-dessus du champ, exemples et « Apprendre à lire » dessous (src/js/accueil.js). -->
     <div id="accueil-tete" class="acc-heros" hidden></div>
+    <!-- Carte du ciel (fond) ; le formulaire, en verre flou, la recouvre et floute le ciel (src/css/app.css). -->
+    <div class="recherche-ciel">
     <form id="formulaire" class="recherche" role="search">
       <div class="champ">
+        <!-- Loupe à gauche de la saisie (décorative ; le bouton Chercher est à droite). -->
+        <svg class="icone-loupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
         <input id="requete" type="text" autocomplete="off" spellcheck="false" dir="auto"
           placeholder="Verset, page, mot ou racine…" aria-label="Rechercher">
         <!-- ▶ Écouter : visible quand la saisie désigne un verset, une plage, une sourate ou une page (src/js/lecteur.js). -->
         <button id="ecouter-champ" type="button" class="ecouter ecouter-champ" hidden></button>
         <button id="effacer" type="button" class="effacer" title="Effacer" aria-label="Effacer la recherche" hidden>×</button>
+        <!-- Bouton Chercher : dans la vitre, tout à droite (ampoule et clavier à sa gauche, rangés en CSS). -->
+        <button type="submit" class="bouton-chercher" aria-label="Chercher" title="Chercher">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
       <!-- Barre du bas (comme la référence) : espace de recherche, les deux cases côte à côte, bouton Chercher à droite.
            L'espace se choisit dans un menu qui s'ouvre vers le haut ; libellés et ampoules : accueil.js ; menu : app.js. -->
       <div class="barre-recherche">
+        <!-- Mot « Filtrer » à gauche de l'icône de filtres (curseurs), noire, puis le choix d'espace. -->
+        <span class="filtrer-titre">Filtrer</span>
+        <svg class="icone-filtres" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h9M16 7h5M3 17h5M12 17h9"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
         <div class="choix-mode" id="bascule">
           <button type="button" id="mode-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="modes-menu"><span id="mode-nom">📖 Le Coran</span> <span aria-hidden="true">▾</span></button>
           <div id="modes-menu" class="modes-menu" role="menu" aria-label="Rechercher dans" hidden>
@@ -74,13 +85,11 @@
         </div>
         <label><input id="mot-entier" type="checkbox"> entiers</label>
         <label><input id="contigus" type="checkbox"> qui se suivent</label>
-        <button type="submit" class="bouton-chercher" aria-label="Chercher" title="Chercher">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
-        </button>
       </div>
       <!-- Exemples de recherche : rangée qui glisse horizontalement, dans la barre (rempli par vueAccueil, accueil.js). -->
       <div id="exemples-barre" class="exemples-barre" hidden></div>
     </form>
+    </div>
     <div id="accueil-suite" class="acc-suite" hidden></div>
   </header>
 

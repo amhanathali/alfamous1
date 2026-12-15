@@ -100,7 +100,7 @@ export function vueAccueil(contenu) {
   const recentes = membre() ? recherchesRecentes(2) : [];
   const sous = recentes.length
     ? `Reprendre : ${recentes.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join(' · ')}`
-    : 'Lire le Coran mot à mot, et le comprendre ensemble.';
+    : 'Libérez le texte des interprétations contradictoires : explorez la logique interne du Coran expliqué par le Coran.';
   const apprendre = !parcoursTermine()
     ? '<p class="acc-apprendre">Tu ne lis pas encore l\'arabe ? <a href="#/apprendre"><b>🎓 Apprendre à lire</b></a></p>' : '';
   // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
@@ -134,11 +134,11 @@ function equiperReglages() {
     l.dataset.clair = '1';
     l.removeAttribute('title');
     l.lastChild.textContent = ` ${texte}`;
-    // Aide : une bulle qui apparaît après 2 à 3 s de survol du bouton (CSS), sans ampoule à côté.
-    l.insertAdjacentHTML('beforeend', `<span class="survol-aide" role="tooltip" aria-label="${titre}">${aide}</span>`);
+    // Aide : une ampoule à côté du libellé (comme les autres réglages), qui explique le choix au clic.
+    l.insertAdjacentHTML('beforeend', ampouleTitre(titre, aide));
   };
-  libelle('mot-entier', 'entiers', 'Mots entiers', AIDE_MOT_ENTIER);
-  libelle('contigus', 'qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
+  libelle('mot-entier', 'mots entiers', 'Mots entiers', AIDE_MOT_ENTIER);
+  libelle('contigus', 'mots qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
   // L'ampoule de l'espace est dans le menu, à côté de son titre (et non à l'extérieur).
   const titreMenu = $('#modes-menu .filtres-titre');
   if (titreMenu && !titreMenu.dataset.clair) {

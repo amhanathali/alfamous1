@@ -2027,10 +2027,8 @@ body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.35  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
-    radial-gradient(60vmax 60vmax at 10% 16%, rgba(247, 196, 150, .55), transparent 62%),
     radial-gradient(56vmax 56vmax at 90% 20%, rgba(170, 204, 238, .50), transparent 62%),
     radial-gradient(62vmax 52vmax at 72% 92%, rgba(216, 200, 238, .45), transparent 64%),
-    radial-gradient(46vmax 46vmax at 14% 90%, rgba(252, 218, 172, .42), transparent 62%),
     radial-gradient(40vmax 40vmax at 50% 50%, rgba(255, 255, 255, .55), transparent 70%),
     linear-gradient(160deg, #fbf8f2 0%, #f4eee5 52%, #eef2f7 100%);
 }
@@ -2227,3 +2225,136 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .barre-recherche > label, .barre-recherche .mode-bouton, .barre-recherche .bouton-aide { box-shadow: none; }
 /* Barre de recherche : image du ciel en fond (demande de l'auteur). */
 .recherche { background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .05)), url("../img/fond-recherche.png") center / cover no-repeat; border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, .10); }
+
+/* Zone de saisie intérieure en verre givré (liquid glass) : elle est posée sur le ciel,
+   la saisie, le bouton d'écoute, Effacer et les ampoules restent à l'intérieur. */
+.recherche .champ {
+  background: rgba(255, 255, 255, .28);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 4px 16px rgba(20, 60, 120, .10);
+}
+.recherche .champ:focus-within { border-color: rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .38); }
+.recherche input#requete { background: transparent; color: #1b1b1b; }
+.recherche input#requete::placeholder { color: rgba(40, 40, 40, .6); }
+.recherche .champ .bouton-aide, .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .55); color: #333; }
+
+/* Rangée dans la vitre, de gauche à droite : saisie, écouter, effacer, ampoule, clavier, Chercher (tout à droite). */
+.recherche .champ { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 0; min-height: 52px; }
+:root .recherche .champ > input#requete { flex: 1 1 auto; min-width: 0; padding: 10px 8px 10px 14px !important; }
+.recherche .champ > .ecouter-champ, .recherche .champ > .effacer,
+.recherche .champ > .bouton-aide.ampoule, .recherche .champ > .bouton-clavier,
+.recherche .champ > .bouton-chercher {
+  position: static !important; top: auto !important; right: auto !important; left: auto !important;
+  transform: none !important; margin: 0 !important; flex: none;
+}
+.recherche .champ > .ecouter-champ { order: 1; }
+.recherche .champ > .effacer { order: 1; }
+.recherche .champ > .bouton-aide.ampoule { order: 2; }
+.recherche .champ > .bouton-clavier { order: 3; }
+.recherche .champ > .bouton-chercher { order: 4; width: 40px; height: 40px; border-radius: 50%; }
+.recherche .champ > .bouton-chercher { background: radial-gradient(circle at 35% 30%, #fff1a8 0%, #ffd23f 55%, #f0b400 100%); color: #1b1b1b; border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 3px 10px rgba(220, 160, 0, .35); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.recherche .champ > .bouton-chercher svg { width: 20px; height: 20px; fill: none; stroke: #1b1b1b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-accueil] .recherche .champ > .bouton-chercher { width: 40px; height: 40px; }
+
+/* Fond de la barre : vagues lentes qui montent de bas-droite vers haut-gauche (sous le verre givré).
+   Calque derrière le contenu ; le motif fait exactement une période (400 × 240 px) : boucle sans saut. */
+.recherche { position: relative; isolation: isolate; }
+.recherche-ciel::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='240' viewBox='0 0 400 240'%3E%3Cpath fill='%23fff' fill-opacity='.28' d='M0 120 C100 70 200 170 300 120 S400 70 400 120 V240 H0Z'/%3E%3Cpath fill='%23fff' fill-opacity='.18' d='M0 175 C120 125 220 225 320 175 S400 135 400 175 V240 H0Z'/%3E%3Cpath fill='%23fff' fill-opacity='.12' d='M0 40 C90 0 190 80 290 40 S400 10 400 40 V240 H0Z'/%3E%3C/svg%3E");
+  background-size: 400px 240px;
+  animation: vagues-recherche 60s linear infinite;
+}
+@keyframes vagues-recherche { from { background-position: 400px 240px; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .recherche::before { animation: none; } }
+
+/* Essaie : verre givré plus fort, pour mieux lire les boutons sur le ciel. */
+.exemples-piste a {
+  background: rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: blur(22px) saturate(200%);
+  backdrop-filter: blur(22px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 3px 12px rgba(20, 60, 120, .12);
+  color: #0b2e2d;
+  font-weight: 600;
+}
+.exemples-piste a:hover, .exemples-piste a:focus-visible { background: rgba(255, 255, 255, .8); }
+/* Rangée « Essaie » plus bas dans la carte, et texte foncé lisible sur le ciel. */
+.exemples-barre { margin-top: 26px; justify-content: center; }
+.exemples-barre .exemples-piste { flex: 0 1 auto; justify-content: center; max-width: 100%; }
+.exemples-titre { color: #0b2e2d !important; opacity: 1 !important; font-weight: 600; }
+.exemples-piste a { color: #0b2e2d !important; }
+
+/* Mots entiers / mots qui se suivent : ampoule dans le bouton, contour noir épais au survol. */
+.barre-recherche > label .bouton-aide.ampoule { position: static !important; transform: none !important; width: 20px; height: 20px; margin: 0 0 0 2px; padding: 0; flex: none; display: inline-grid; place-items: center; vertical-align: middle; }
+.barre-recherche > label:hover:not(:has(input:disabled)) { border: 2px solid #111 !important; box-shadow: none !important; }
+/* Coche visible dans le bouton (la case du HTML reste cachée ; le clic sur le bouton la change). */
+.barre-recherche > label::before {
+  content: ""; flex: none; width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid #111; border-radius: 4px; background: #fff;
+}
+.barre-recherche > label:has(input:checked)::before {
+  background-color: #111;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3 4.8 8.8 9.8 3.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 12px 12px; background-position: center; background-repeat: no-repeat;
+}
+
+/* Accueil : titre en Georgia, centré au milieu, sous-titre centré dessous. */
+#accueil-tete, #accueil-tete h1, #accueil-tete .acc-sous { text-align: center; }
+#accueil-tete h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; margin-left: auto; margin-right: auto; }
+#accueil-tete .acc-sous { font-family: Georgia, 'Times New Roman', serif; }
+
+/* Icônes : loupe dans la saisie (à gauche de « Verset… »), curseurs de filtres noirs à gauche du choix d'espace. */
+.recherche .champ > .icone-loupe { order: 0; flex: none; width: 18px; height: 18px; margin: 0 0 0 14px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; }
+.recherche .champ > input#requete { padding-left: 10px !important; }
+.barre-recherche > .icone-filtres { flex: none; width: 22px; height: 22px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; margin-right: 2px; }
+.barre-recherche > .icone-filtres circle { fill: #111; stroke: none; }
+/* Rangée des filtres centrée en bas de la barre : « Filtrer », icône, espace, mots entiers, mots qui se suivent. */
+.barre-recherche { justify-content: center; }
+.barre-recherche > .filtrer-titre { flex: none; font-size: 14px; font-weight: 700; color: #111; margin-right: -2px; }
+/* Boutons des filtres (Le Coran, mots entiers, mots qui se suivent) en liquid glass : fond translucide, flou, bord clair, reflet. */
+.barre-recherche > label, .barre-recherche .mode-bouton {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, .06) 55%, rgba(120, 90, 50, .04) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%) brightness(1.02);
+  backdrop-filter: blur(14px) saturate(160%) brightness(1.02);
+  border: 1px solid rgba(255, 255, 255, .7); color: #111;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(120, 90, 50, .12), 0 2px 8px rgba(120, 90, 50, .14);
+}
+
+/* Barre de recherche en liquid glass, façon Apple : bord lumineux, reflet en biais, légère réfraction du fond.
+   Le ciel reste le fond de la barre ; le reflet et le bord donnent l'effet de verre. */
+/* Carte du ciel (fond) : le ciel est dans ce bloc, pas dans le formulaire, pour pouvoir être flouté. */
+:root[data-accueil] .recherche-ciel { max-width: 640px; }
+@media (min-width: 900px) { :root[data-accueil] .recherche-ciel { max-width: 780px; } }
+.recherche-ciel {
+  position: relative; isolation: isolate; max-width: 920px; margin: 12px auto 0; border-radius: 24px;
+  /* Fond bois (texture fournie par l'auteur, src/img/bois-recherche.png, 77 × 127 px, répétée à 2×). */
+  background: url("../img/bois-recherche.png") 0 0 / 154px 254px repeat;
+  box-shadow: 0 16px 40px rgba(90, 55, 25, .28);
+}
+/* Verre flou (façon « Blur » de la référence) : il floute le ciel derrière lui, teinte laiteuse, bord clair. */
+.recherche-ciel > .recherche {
+  max-width: none !important; margin: 0 !important;
+  background: rgba(255, 255, 255, .2) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, .55); border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 0 0 1px rgba(255, 255, 255, .15);
+}
+.recherche::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .06) 36%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .22) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .4), inset 0 -20px 32px -22px rgba(255, 255, 255, .7);
+}
+
+/* Filtres : pas de bouton (ni fond, ni bord, ni arrondi) : texte, case à cocher et ampoule seulement. */
+.barre-recherche > label, .barre-recherche .mode-bouton {
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 4px 8px !important;
+}
+.barre-recherche > label:has(input:checked) { background: none !important; border: 0 !important; box-shadow: none !important; }
+.barre-recherche > label::before { border-radius: 0 !important; }
+/* Survol : seulement le contour noir, carré. */
+.barre-recherche > label:hover:not(:has(input:disabled)) { border: 2px solid #111 !important; border-radius: 0 !important; padding: 3px 7px !important; }
