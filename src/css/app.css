@@ -2214,3 +2214,7 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .barre-recherche > label:has(input:checked) { background: #ffffff; color: #111; border: 2px solid #111; box-shadow: none; }
 .barre-recherche .bouton-chercher { background: #222; color: #fff; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .barre-recherche .bouton-chercher svg { stroke: #fff; }
+
+/* Menus : coins arrondis mais plus rectangulaires (plus de pastilles). */
+.menu-famille-titre, .menu-accueil { border-radius: 10px; }
+.menu-centre .tiroir-commandes, .modes-menu, .tiroir { border-radius: 14px; }
