@@ -2092,3 +2092,6 @@ body::before {
   .menu-centre .tiroir-commandes { background: rgba(255, 255, 255, .45); border: 1px solid rgba(255, 255, 255, .65); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 12px 32px rgba(120, 60, 20, .16); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
   .menu-centre a:hover { background: rgba(255, 255, 255, .55); }
 }
+
+/* Ligne fine sous l'en-tête : 1 px, extrémités qui s'estompent. */
+.entete::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--bordure) 12%, var(--bordure) 88%, transparent); }
