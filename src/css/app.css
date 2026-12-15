@@ -2201,3 +2201,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Bienvenue : 20 px d'espace en haut. */
 #accueil-tete { padding-top: 20px; }
+
+/* Barre de recherche : image de fond (prairie et ciel) à la place du vert (demande de l'auteur). */
+.recherche { background: linear-gradient(180deg, rgba(0, 0, 0, .08), rgba(0, 0, 0, .18)), url("../img/fond-recherche.png") center / cover no-repeat; }
