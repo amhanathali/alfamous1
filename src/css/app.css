@@ -2198,3 +2198,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   #accueil-tete h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 400; margin: 0 0 6px; }
   #accueil-tete .acc-sous { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; margin: 0; }
 }
+
+/* Bienvenue : 20 px d'espace en haut. */
+#accueil-tete { padding-top: 20px; }
