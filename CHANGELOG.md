@@ -1,6 +1,16 @@
 # Journal des changements
 
 ## [Non publié]
+### Recherche en deux espaces, réglages en phrase (branche `ergonomie/recherche-deux-espaces`, 15 déc. 2026)
+- **Deux espaces au lieu de trois** : « 📖 Le Coran » et « 💬 Les interprétations ». Les interprétations réunissent
+  celles des membres d'Alfamous et les traductions Tanzil choisies (3 au plus) ; l'ancien choix « 🌍 Traductions »
+  gardé sur l'appareil devient « Les interprétations ». Sous chaque verset trouvé, le texte qui contient le mot
+  (interprétation ou traduction) s'ouvre, surligné, dans sa rangée.
+- **Réglages en phrase encadrée** : « Je recherche des ☐ Mots entiers ☐ Mots qui se suivent / dans (Le Coran)
+  (Les interprétations) », avec une ampoule 💡 par réglage (nouvelle ampoule « Rechercher dans »).
+- **Mot arabe qui est aussi une racine** (ex. أحد) : avec « Mots entiers » cochée, ou dans « Les interprétations », il
+  est cherché comme mot (mêmes règles que « m: » : lettres faibles absentes de la recherche ignorées, mot entier, mots
+  qui se suivent) et non plus comme racine ; « r: » force toujours la racine.
 ### Corrections après le lot J (branche `correctif/traductions-fenetre-rtl`, 14 déc. 2026, demandes de l'auteur)
 - **« Choisir mes traductions »** sous un verset (et dans la recherche 🌍 sans traduction choisie) ouvre une **fenêtre**
   (× et « Fermer ») au lieu d'emmener sur la page Mes traductions : on reste sur le verset, la rangée se refait.
