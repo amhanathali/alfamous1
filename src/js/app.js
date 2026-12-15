@@ -1085,7 +1085,9 @@ async function router() {
     if (!q) { document.title = "Alfamous — l'atelier du codex"; return vueAccueilGuide(contenu); }
     document.title = `${q} — Alfamous`;
     if (sansHistorique) sansHistorique = false; else noterRecherche(q);
-    const r = analyserRequete(q, new Set(Object.keys(await D.racines())));
+    // « Mots entiers » ou « Les interprétations » : un mot arabe qui est aussi une racine est cherché comme mot (« m: »).
+    const r = analyserRequete(q, new Set(Object.keys(await D.racines())),
+      { motsSeulement: options().motEntier || modeRecherche() !== 'coran' });
     if (r.type === 'versets') return await vueSourate(r.sourate, r.de, r.a);
     if (r.type === 'sourate') return await vueSourate(r.sourate);
     if (r.type === 'page') return await vuePage(r.page);

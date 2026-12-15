@@ -90,3 +90,10 @@ test('amis, déclinaisons, statistiques', () => {
   assert.equal(st.racines.reduce((t, x) => t + x.n, 0), st.total);
   assert.equal(repartitionParSourate(chercherRacines(texte, ['رحم'])).reduce((t, x) => t + x.n, 0), 339);
 });
+
+test('motsSeulement : une racine connue sans « r: » est cherchée comme mot (Mots entiers, interprétations)', () => {
+  const racines = new Set(['أحد']);
+  assert.equal(analyserRequete('أحد', racines).type, 'racines');
+  assert.deepEqual(analyserRequete('أحد', racines, { motsSeulement: true }), { type: 'mots', termes: ['أحد'], langue: 'ar' });
+  assert.equal(analyserRequete('r:أحد', racines, { motsSeulement: true }).type, 'racines');
+});

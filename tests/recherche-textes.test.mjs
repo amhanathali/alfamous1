@@ -55,3 +55,10 @@ test('mode inconnu → Le Coran', () => {
   assert.equal(modeValide('interpretations'), 'interpretations');
   assert.equal(modeValide('x'), 'coran');
 });
+
+test('interprétations en arabe : mêmes règles que « m: » (lettres faibles absentes ignorées, mot entier)', () => {
+  const textes = new Map([['112:1', [{ id: 'a', texte: 'قل هو الله أحد' }]], ['2:1', [{ id: 'b', texte: 'أحدكم هنا' }]]]);
+  assert.deepEqual(chercherDansTextes(textes, ['أحد']).map((r) => r.s), [2, 112]);
+  assert.deepEqual(chercherDansTextes(textes, ['أحد'], { motEntier: true }).map((r) => r.s), [112]);
+  assert.deepEqual(chercherDansTextes(textes, ['الله', 'أحد'], { contigus: true }).map((r) => r.s), [112]);
+});

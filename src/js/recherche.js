@@ -14,7 +14,9 @@ import { normaliserArabe, normaliserLatin, estArabe, aDesVoyelles, calculerAwy }
 //   m:رحم                    mot(s) forcé(s)
 //   رحم علم                  racines si tous les termes sont des racines connues, sinon mots
 //   sabr                     mots en lettres latines (translittération ou traduction)
-export function analyserRequete(brute, racinesConnues = null) {
+// motsSeulement : la requête arabe sans « r: » est toujours cherchée comme mot(s), comme « m: » (case « Mots entiers »
+// cochée, ou espace « Les interprétations » ; 15 déc. 2026 : أحد en mots entiers trouvait toute la racine).
+export function analyserRequete(brute, racinesConnues = null, { motsSeulement = false } = {}) {
   const q = (brute || '').trim();
   if (!q) return { type: 'vide' };
   let m = q.match(/^(\d{1,3})\s*[:.,]\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?$/);
@@ -32,7 +34,7 @@ export function analyserRequete(brute, racinesConnues = null) {
 
   const t = termes(q);
   if (estArabe(q)) {
-    if (racinesConnues && !aDesVoyelles(q) && t.every((x) => racinesConnues.has(x))) return { type: 'racines', termes: t };
+    if (racinesConnues && !motsSeulement && !aDesVoyelles(q) && t.every((x) => racinesConnues.has(x))) return { type: 'racines', termes: t };
     return { type: 'mots', termes: t, langue: 'ar' };
   }
   return { type: 'mots', termes: t, langue: 'latin' };
