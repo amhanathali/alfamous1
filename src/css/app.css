@@ -2175,4 +2175,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .exemples-piste a:hover, .exemples-piste a:focus-visible { background: rgba(255, 255, 255, .75); outline: none; }
 
 /* Fond de référence (15 déc. 2026) : pêche doux, halos blancs à droite en haut et à gauche au milieu. */
-body::before { background: radial-gradient(45vmax 45vmax at 100% 28%, rgba(255, 255, 255, .95), transparent 62%), radial-gradient(50vmax 50vmax at 0% 72%, rgba(255, 255, 255, .92), transparent 62%), linear-gradient(180deg, #f8e6cf 0%, #f7e4cb 50%, #f8e3c9 100%); }
+body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
+/* Barre de recherche : fond pêche avec halos blancs (image de référence). */
+.recherche { background: radial-gradient(70% 90% at 100% 28%, rgba(255, 255, 255, .95), transparent 62%), radial-gradient(70% 95% at 0% 72%, rgba(255, 255, 255, .92), transparent 62%), linear-gradient(180deg, #f8e6cf 0%, #f7e4cb 50%, #f8e3c9 100%); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 32px rgba(150, 100, 50, .14); }
