@@ -2198,3 +2198,10 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   #accueil-tete h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 400; margin: 0 0 6px; }
   #accueil-tete .acc-sous { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; margin: 0; }
 }
+
+/* Accueil (ordinateur) : « Bienvenue » en grand, à gauche de la page ; la barre de recherche reste au milieu. */
+@media (min-width: 900px) {
+  #accueil-tete { max-width: none; margin: 0; padding: 8px 24px 0; text-align: left; }
+  #accueil-tete h1 { font-size: 64px; line-height: 1.05; margin: 0 0 8px; }
+  #accueil-tete .acc-sous { font-size: 18px; }
+}
