@@ -2117,3 +2117,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .bouton-connexion { background: rgba(255, 255, 255, .55); color: #2d2a26; border: 1px solid rgba(60, 60, 60, .18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 4px 14px rgba(0, 0, 0, .06); }
 .bouton-connexion:hover { background: rgba(255, 255, 255, .8); }
 .bouton-connexion:focus-visible { outline-color: #3a3a3a; }
+
+/* Espace entre la recherche et « Que veux-tu faire ? » (ordinateur). */
+@media (min-width: 900px) {
+  .acc-question { margin-top: 44px; margin-bottom: 14px; }
+}
