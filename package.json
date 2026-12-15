@@ -12,6 +12,8 @@
     "syllabes": "node scripts/construire-syllabes.mjs",
     "construire": "node scripts/construire.mjs",
     "servir": "node scripts/servir.mjs",
+    "apercu": "node scripts/servir.mjs",
+    "publier": "node scripts/publier.mjs",
     "servir:dist": "node scripts/servir.mjs --dist",
     "emulateurs": "node scripts/emulateurs.mjs",
     "emulateurs:peupler": "node scripts/peupler-emulateurs.mjs",
