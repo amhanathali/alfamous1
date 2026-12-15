@@ -2106,3 +2106,7 @@ body::before {
 
 /* Fond blanc légèrement crème (15 déc. 2026) : remplace les dégradés colorés. */
 body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
+
+/* Familles du menu en gris neutre (plus de brun-orange autour). */
+.menu-famille-titre { color: #2d2a26; border-color: rgba(60, 60, 60, .16); }
+.menu-famille-bloc:hover .menu-famille-titre, .menu-famille-bloc:focus-within .menu-famille-titre { background: rgba(255, 255, 255, .7); }
