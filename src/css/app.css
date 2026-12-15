@@ -2131,3 +2131,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .barre-recherche .survol-aide { position: absolute; left: 0; top: calc(100% + 8px); z-index: 40; width: max-content; max-width: 280px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .92); border: 1px solid rgba(60, 60, 60, .15); box-shadow: 0 10px 28px rgba(0, 0, 0, .12); font-size: 13.5px; font-weight: 400; line-height: 1.45; color: var(--texte); white-space: normal; text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility .25s ease; }
 .barre-recherche .survol-aide p { margin: 0; }
 .barre-recherche > label:hover .survol-aide { opacity: 1; visibility: visible; transition-delay: 2.5s; }
+
+/* Bouton choisi : verre bleu flouté (liquid glass), contour gras. */
+.barre-recherche > label:has(input:checked) { background: linear-gradient(135deg, rgba(150, 190, 255, .55), rgba(60, 110, 230, .42)); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); border: 2px solid rgba(31, 79, 184, .8); color: #0f2a5c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 6px 18px rgba(60, 110, 220, .25); }
