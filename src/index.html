@@ -59,16 +59,9 @@
         <button id="ecouter-champ" type="button" class="ecouter ecouter-champ" hidden></button>
         <button id="effacer" type="button" class="effacer" title="Effacer" aria-label="Effacer la recherche" hidden>×</button>
       </div>
-      <button type="submit" class="bouton-chercher" aria-label="Chercher" title="Chercher">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
-      </button>
-    </form>
-    <!-- Réglages en phrase encadrée (15 déc. 2026) : « Je recherche des mots ☐ entiers ☐ qui se suivent dans [espace ▾] ».
-         L'espace (📖 / 💬 / 🌳) se choisit dans un menu qui s'ouvre au-dessus du bouton, comme celui de Claude.
-         Libellés en clair et ampoules : accueil.js ; menu : app.js. -->
-    <div class="options cadre-phrase">
-      <div class="phrase-ligne">
-        <!-- Espace de recherche : sur la même ligne que la phrase, menu qui s'ouvre vers le haut (comme le modèle de Claude). -->
+      <!-- Barre du bas (comme la référence) : espace de recherche, les deux cases côte à côte, bouton Chercher à droite.
+           L'espace se choisit dans un menu qui s'ouvre vers le haut ; libellés et ampoules : accueil.js ; menu : app.js. -->
+      <div class="barre-recherche">
         <div class="choix-mode" id="bascule">
           <button type="button" id="mode-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="modes-menu"><span id="mode-nom">📖 Le Coran</span> <span aria-hidden="true">▾</span></button>
           <div id="modes-menu" class="modes-menu" role="menu" aria-label="Rechercher dans" hidden>
@@ -78,17 +71,13 @@
             <button type="button" role="menuitemradio" data-mode="lexique" aria-checked="false">🌳 Le lexique</button>
           </div>
         </div>
-        <!-- Filtres « entiers » et « qui se suivent » : un bouton qui ouvre les deux coches (même style que le Coran). -->
-        <div class="choix-mode" id="filtres">
-          <button type="button" id="filtres-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="filtres-menu">Filtres <span aria-hidden="true">▾</span></button>
-          <div id="filtres-menu" class="modes-menu filtres-menu" role="group" aria-label="Filtres de mots" hidden>
-            <p class="filtres-titre">Je recherche des mots</p>
-            <div class="filtre-ligne"><label><input id="mot-entier" type="checkbox"> entiers</label></div>
-            <div class="filtre-ligne"><label><input id="contigus" type="checkbox"> qui se suivent</label></div>
-          </div>
-        </div>
+        <label><input id="mot-entier" type="checkbox"> entiers</label>
+        <label><input id="contigus" type="checkbox"> qui se suivent</label>
+        <button type="submit" class="bouton-chercher" aria-label="Chercher" title="Chercher">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
+        </button>
       </div>
-    </div>
+    </form>
     <div id="accueil-suite" class="acc-suite" hidden></div>
   </header>
 

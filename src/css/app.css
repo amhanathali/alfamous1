@@ -2006,3 +2006,17 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .onglets-livres { margin: 6px 0 10px; }
 /* Texte écrit de droite à gauche dans une rangée (traduction arabe…) : sur sa ligne, aligné à droite (14 déc. 2026). */
 .lecture-r .texte-rtl { display: block; text-align: right; direction: rtl; font-size: 18px; line-height: 1.9; margin-top: 4px; }
+
+/* Barre de recherche (15 déc. 2026) : carte blanche comme la référence ; champ en haut, espace, cases et bouton en bas. */
+.recherche { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 12px; padding: 12px 14px 10px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; box-shadow: 0 6px 22px rgba(0, 0, 0, .07); }
+.recherche .champ { width: 100%; }
+.recherche input#requete { border: 0; background: transparent; box-shadow: none; padding: 8px 104px 8px 4px; font-size: 18px; }
+.recherche input#requete:focus { outline: none; }
+.barre-recherche { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.barre-recherche > label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.barre-recherche > label input { accent-color: var(--accent); margin: 0; }
+.barre-recherche > label:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); }
+.barre-recherche > label:has(input:disabled) { opacity: .45; cursor: default; }
+.barre-recherche .bouton-aide.ampoule { position: static; transform: none; right: auto; top: auto; width: 26px; height: 26px; }
+.barre-recherche .bouton-chercher { margin-left: auto; }
+.barre-recherche .choix-mode .mode-bouton { border-radius: 999px; }

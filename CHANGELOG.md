@@ -1,6 +1,8 @@
 # Journal des changements
 
 ## [Non publié]
+### Barre de recherche en carte blanche (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Comme la référence : champ en haut ; en bas, le choix d'espace (📖 Le Coran ▾), les cases « entiers » et « qui se suivent » côte à côte (plus de menu Filtres), et le bouton Chercher à droite.
 ### Bouton « Se connecter » orange (branche `ergonomie/mode-menu`, 15 déc. 2026)
 - Visiteur : bouton orange « Se connecter » avec l'icône de profil, en haut à droite (remplace le lien).
 ### Choix de l'espace en menu (branche `ergonomie/mode-menu`, 15 déc. 2026)
