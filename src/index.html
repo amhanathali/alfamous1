@@ -68,7 +68,6 @@
          Libellés en clair et ampoules : accueil.js ; menu : app.js. -->
     <div class="options cadre-phrase">
       <div class="phrase-ligne">
-        <span class="phrase-mot">Je recherche des mots</span>
         <!-- Espace de recherche : sur la même ligne que la phrase, menu qui s'ouvre vers le haut (comme le modèle de Claude). -->
         <div class="choix-mode" id="bascule">
           <button type="button" id="mode-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="modes-menu"><span id="mode-nom">📖 Le Coran</span> <span aria-hidden="true">▾</span></button>
@@ -82,8 +81,9 @@
         <div class="choix-mode" id="filtres">
           <button type="button" id="filtres-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="filtres-menu">Filtres <span aria-hidden="true">▾</span></button>
           <div id="filtres-menu" class="modes-menu filtres-menu" role="group" aria-label="Filtres de mots" hidden>
-            <label><input id="mot-entier" type="checkbox"> entiers</label>
-            <label><input id="contigus" type="checkbox"> qui se suivent</label>
+            <p class="filtres-titre">Je recherche des mots</p>
+            <div class="filtre-ligne"><label><input id="mot-entier" type="checkbox"> entiers</label></div>
+            <div class="filtre-ligne"><label><input id="contigus" type="checkbox"> qui se suivent</label></div>
           </div>
         </div>
       </div>
