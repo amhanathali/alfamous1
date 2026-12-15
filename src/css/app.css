@@ -2173,3 +2173,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .exemples-piste::-webkit-scrollbar { display: none; }
 .exemples-piste a { flex: none; scroll-snap-align: start; padding: 5px 14px; border-radius: 999px; background: rgba(255, 255, 255, .45); -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); border: 1px solid rgba(255, 255, 255, .75); color: #0f3b3a; font-size: 14px; text-decoration: none; white-space: nowrap; }
 .exemples-piste a:hover, .exemples-piste a:focus-visible { background: rgba(255, 255, 255, .75); outline: none; }
+
+/* Fond de référence (15 déc. 2026) : pêche doux, halos blancs à droite en haut et à gauche au milieu. */
+body::before { background: radial-gradient(45vmax 45vmax at 100% 28%, rgba(255, 255, 255, .95), transparent 62%), radial-gradient(50vmax 50vmax at 0% 72%, rgba(255, 255, 255, .92), transparent 62%), linear-gradient(180deg, #f8e6cf 0%, #f7e4cb 50%, #f8e3c9 100%); }
