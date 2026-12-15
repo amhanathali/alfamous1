@@ -164,7 +164,11 @@ export function majMenu(nb = nbContact) {
   // Familles fermées : bouton au centre, sous-menu au survol (CSS). Les « détails » deviennent de simples blocs
   // (un « détails » fermé ne peut pas s'ouvrir au survol).
   if (centre) {
-    centre.innerHTML = html.replace(/ name="menu-familles"( open)?/g, '')
+    // Barre verticale (ordinateur) : Accueil, puis les familles utiles ; « Mes réglages » et « Aide et contact » restent
+    // dans le menu ☰ (sur téléphone) et dans le pied de page.
+    const accueil = `<a href="#/" class="menu-accueil${location.hash === '' || location.hash === '#/' ? ' actif' : ''}"><span class="tiroir-txt">Accueil</span></a>`;
+    const sansReglages = html.replace(/<details class="tiroir-famille" data-famille="(reglages|aide)"[\s\S]*?<\/details>/g, '');
+    centre.innerHTML = accueil + sansReglages.replace(/ name="menu-familles"( open)?/g, '')
       .replace(/<details /g, '<div class="menu-famille-bloc" ').replace(/<\/details>/g, '</div>')
       .replace(/<summary>/g, '<span class="menu-famille-titre" tabindex="0">').replace(/<\/summary>/g, '</span>');
   }
