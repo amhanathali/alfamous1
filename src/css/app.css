@@ -2218,3 +2218,12 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Menus : coins arrondis mais plus rectangulaires (plus de pastilles). */
 .menu-famille-titre, .menu-accueil { border-radius: 10px; }
 .menu-centre .tiroir-commandes, .modes-menu, .tiroir { border-radius: 14px; }
+
+/* Menus rectangulaires, sans ombre ni reflet ; survol : le menu touché s'allume, les autres s'estompent. */
+.menu-famille-titre, .menu-accueil, .menu-centre .tiroir-commandes, .modes-menu, .tiroir { border-radius: 4px; box-shadow: none; }
+.menu-famille-titre, .menu-accueil { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.menu-centre:has(.menu-famille-bloc:hover) .menu-famille-bloc:not(:hover) > .menu-famille-titre { opacity: .4; filter: grayscale(1); }
+.menu-famille-bloc:hover > .menu-famille-titre { background: #ffffff; color: #111; border-color: #111; }
+.barre-recherche > label, .barre-recherche .mode-bouton, .barre-recherche .bouton-aide { box-shadow: none; }
+/* Barre de recherche : image du ciel en fond (demande de l'auteur). */
+.recherche { background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .05)), url("../img/fond-recherche.png") center / cover no-repeat; border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, .10); }
