@@ -1,6 +1,21 @@
 # Journal des changements
 
 ## [Non publié]
+### Corrections après le lot J (branche `correctif/traductions-fenetre-rtl`, 14 déc. 2026, demandes de l'auteur)
+- **« Choisir mes traductions »** sous un verset (et dans la recherche 🌍 sans traduction choisie) ouvre une **fenêtre**
+  (× et « Fermer ») au lieu d'emmener sur la page Mes traductions : on reste sur le verset, la rangée se refait.
+- **Traduction en arabe** (et tout texte écrit de droite à gauche) dans les rangées : sur sa propre ligne, alignée à
+  droite, en police arabe.
+- **Menu ☰ en sections dépliables** : une section par famille ; celle de la page ouverte est dépliée, les autres
+  repliées (avec le total de leurs pastilles) ; une section ouverte par la personne le reste pendant la visite.
+- **Menu ☰ sur l'accueil** : il s'ouvrait sous toute la zone de recherche, loin du bouton, parfois hors de l'écran ;
+  il s'ouvre maintenant juste sous ☰ (l'en-tête de l'accueil reste le repère du tiroir).
+- **Menu ☰ (15 déc.)** : une seule section ouverte à la fois ; titres de familles en bandeaux (capitales, fond teinté,
+  flèche), commandes décalées vers la droite sous un filet ; à chaque nouvelle page, la section de cette page s'ouvre.
+- **Aide mot à mot** : attribution corrigée par l'auteur (15 déc.) : « Aide mot à mot — établie par Amghar Azemni »
+  (libellé et ampoule).
+- Tests : `tests/services.test.mjs` (sections du menu) ; scénarios `menu`, `mes-traductions`, `apropos` complétés.
+
 ### Ergonomie — Lot J, étape 4 : Discussions (branche `ergonomie/lot-j-etape4`, 14 déc. 2026)
 - **« Forum » devient « Discussions » partout** (décision 7) : titre, menu, aide, FAQ, Mes notes (« Publier dans les
   Discussions »), sous les versets (« Discussions : 2 discussions sur 112:1 »), profils (« Discussions »), Mon compte,

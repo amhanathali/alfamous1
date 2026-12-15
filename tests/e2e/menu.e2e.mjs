@@ -16,7 +16,7 @@ export default async function (n) {
   await aller('#/');
   await attendre("document.querySelector('#accueil-tuiles .acc-tuile') && !document.querySelector('#accueil-tete').hidden", 15000);
   await pause(500);
-  verifier('accueil : « Bienvenue » au-dessus de la recherche, en-tête non collé', await evaluer("return /Bienvenue/.test(document.querySelector('#accueil-tete h1').textContent) && getComputedStyle(document.querySelector('.entete')).position === 'static' && !!(document.querySelector('#accueil-tete').compareDocumentPosition(document.querySelector('#formulaire')) & 4);"));
+  verifier('accueil : « Bienvenue » au-dessus de la recherche, en-tête non collé', await evaluer("return /Bienvenue/.test(document.querySelector('#accueil-tete h1').textContent) && getComputedStyle(document.querySelector('.entete')).position === 'relative' && !!(document.querySelector('#accueil-tete').compareDocumentPosition(document.querySelector('#formulaire')) & 4);"));
   verifier('page réécrite : le champ de recherche reste (pas déplacé dans la page)', await evaluer("const c = document.querySelector('#contenu'); const avant = c.innerHTML; c.innerHTML = ''; const ok = !!document.querySelector('#requete'); c.innerHTML = avant; return ok;"));
   verifier('réglages en clair : Mot entier, Mots qui se suivent, chacun avec 💡', await evaluer("const o = document.querySelector('.options'); return /Mot entier/.test(o.textContent) && /Mots qui se suivent/.test(o.textContent) && o.querySelectorAll('.ampoule-titre').length === 2;"));
   verifier('exemples et « Apprendre à lire »', await evaluer("return document.querySelectorAll('.acc-exemples a').length === 4 && !!document.querySelector('.acc-apprendre a[href=\"#/apprendre\"]');"));
@@ -34,10 +34,19 @@ export default async function (n) {
   await clic('#bouton-menu');
   await pause(300);
   verifier('☰ ouvre le tiroir', await evaluer("return !document.querySelector('#menu').hidden && document.querySelector('#bouton-menu').getAttribute('aria-expanded') === 'true';"));
+  verifier('accueil : le tiroir s\'ouvre sous ☰, visible à l\'écran, par-dessus la page', await evaluer("const r = document.querySelector('#menu').getBoundingClientRect(), b = document.querySelector('#bouton-menu').getBoundingClientRect(); const x = r.left + 20, y = r.top + 20; return r.top >= b.bottom - 2 && r.top < innerHeight / 2 && document.querySelector('#menu').contains(document.elementFromPoint(x, y));"), await evaluer("const r = document.querySelector('#menu').getBoundingClientRect(), b = document.querySelector('#bouton-menu').getBoundingClientRect(); const e = document.elementFromPoint(r.left + 20, r.top + 20); return JSON.stringify({ r: [r.top, r.left, r.height], b: b.bottom, h: innerHeight, e: e?.className + ' ' + e?.tagName, z: getComputedStyle(document.querySelector('.entete')).zIndex, p: getComputedStyle(document.querySelector('.entete')).position });"));
   verifier('tiroir : « Se connecter » en tête', await evaluer("return document.querySelector('#menu').firstElementChild.dataset.compte === 'connexion';"));
   verifier('tiroir : une seule entrée Discussions, aucune « Forum »', await evaluer("const t = document.querySelector('#menu').textContent; return (t.match(/Discussions/g) || []).length === 1 && !/Forum/.test(t);"));
   verifier('tiroir : Choisir mes traductions, À propos, Contact ; thème', await evaluer("const m = document.querySelector('#menu'); return !!m.querySelector('a[href=\"#/tafsir/donnees/traductions\"]') && !!m.querySelector('a[href=\"#/apropos\"]') && !!m.querySelector('a[href=\"#/contact\"]') && !!m.querySelector('[data-theme-basculer]');"));
   verifier('tiroir dans l\'écran (390 px)', await evaluer("const r = document.querySelector('#menu').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth;"));
+  verifier('tiroir : familles repliées sur l\'accueil, menu court (une ligne par famille)', await evaluer("const d = [...document.querySelectorAll('#menu details.tiroir-famille')]; return d.length >= 4 && d.every((x) => !x.open) && document.querySelector('#menu').scrollHeight <= document.querySelector('#menu').clientHeight + 2;"));
+  await clic('#menu details[data-famille="aide"] > summary');
+  verifier('toucher une famille la déplie', await evaluer("return document.querySelector('#menu details[data-famille=\"aide\"]').open && !!document.querySelector('#menu details[data-famille=\"aide\"] a[href=\"#/apropos\"]').offsetParent;"));
+  verifier('titre de famille distinct des commandes : bandeau en capitales, commandes décalées à droite', await evaluer("const s = document.querySelector('#menu details[data-famille=\"aide\"] > summary'), a = document.querySelector('#menu a[href=\"#/apropos\"]'); return getComputedStyle(s).textTransform === 'uppercase' && a.getBoundingClientRect().left >= s.getBoundingClientRect().left + 20;"));
+  await clic('#menu details[data-famille="coran"] > summary');
+  await pause(200);
+  verifier('une seule section ouverte : Coran ouverte, Aide refermée', await evaluer("const o = [...document.querySelectorAll('#menu details[open]')].map((d) => d.dataset.famille); return o.length === 1 && o[0] === 'coran';"),
+    await evaluer("return [...document.querySelectorAll('#menu details[open]')].map((d) => d.dataset.famille).join(' ');"));
   await capture('menu2-tiroir-visiteur');
   await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
   verifier('Échap ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden;"));

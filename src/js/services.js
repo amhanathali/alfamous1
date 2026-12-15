@@ -112,18 +112,31 @@ function tuileHtml(s, { comptes, apprendreFini, apprendreOuvert }) {
 
 // ---------- Menu ☰ ----------
 // Même liste que les tuiles ; en plus, les réglages et l'aide. Visiteur : « Se connecter » en tête.
-export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {} } = {}) {
+// Une section dépliable par famille (14 déc. 2026, demande de l'auteur : le menu était trop long), une seule ouverte à
+// la fois (15 déc.) : celle que la personne a ouverte (ouverte : clé de la famille, '' = toutes repliées), sinon celle
+// de la page ouverte. Une section repliée montre le total de ses pastilles (messages non lus, ajouts à valider).
+export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {}, ouverte = null } = {}) {
   let html = connecte ? '' : '<button type="button" class="tiroir-connexion" data-compte="connexion">🔑 Se connecter / créer un compte</button>';
+  const sections = [];
   for (const [f, nom] of Object.entries(FAMILLES)) {
     const liste = SERVICES.filter((s) => s.f === f && permis(s, niveau));
     if (!liste.length) continue;
-    html += `<h4>${nom}</h4>${liste.map((s) => {
+    let total = 0;
+    let ici = false;
+    const liens = liste.map((s) => {
       const actif = estActif(s, hash);
+      if (actif) ici = true;
       const nb = s.contact && nbContact ? nbContact : s.compte === 'valider' && comptes.valider ? comptes.valider : 0;
+      total += nb;
       return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico${s.ico === '🎓' ? ' emoji-sombre' : ''}" aria-hidden="true">${s.ico}</span>`
         + `<span class="tiroir-txt">${s.titre}</span>${nb ? `<span class="onglet-nb">${nombre(nb)}</span>` : ''}</a>`;
-    }).join('')}`;
+    }).join('');
+    sections.push({ f, ici, debut: `<details class="tiroir-famille" data-famille="${f}" name="menu-familles"`,
+      fin: `><summary><span class="tiroir-txt">${nom}</span>${total ? `<span class="onglet-nb tiroir-nb-famille">${nombre(total)}</span>` : ''}</summary>`
+        + `<div class="tiroir-commandes">${liens}</div></details>` });
   }
+  const choisie = ouverte ?? sections.find((x) => x.ici)?.f ?? '';
+  html += sections.map((x) => `${x.debut}${x.f === choisie ? ' open' : ''}${x.fin}`).join('');
   return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
 }
 

@@ -127,3 +127,19 @@ test('anciennes adresses #/forum et #/fil/<id> renvoyées', async () => {
   assert.equal(adresseDiscussions('#/discussions'), null);
   assert.equal(adresseDiscussions('#/forums'), null);
 });
+
+// Menu ☰ en sections dépliables (14 déc. 2026) : seule la famille de la page ouverte est dépliée.
+test('menu ☰ : une section dépliable par famille, celle de la page ouverte dépliée', () => {
+  const m = menuHtml({ niveau: 1, connecte: true, hash: '#/notes' });
+  const ouvertes = [...m.matchAll(/<details class="tiroir-famille" data-famille="(\w+)" name="menu-familles" open>/g)].map((x) => x[1]);
+  assert.deepEqual(ouvertes, ['atelier']);
+  assert.equal((m.match(/<details class="tiroir-famille"/g) || []).length, 6, 'membre : six familles (sans Modération)');
+  assert.deepEqual([...menuHtml({ niveau: 1, connecte: true, hash: '#/' }).matchAll(/ open>/g)], [], 'accueil : tout replié');
+  // Une seule ouverte : celle que la personne a choisie l'emporte sur celle de la page ; '' = toutes repliées.
+  const choix = menuHtml({ niveau: 1, connecte: true, hash: '#/notes', ouverte: 'aide' });
+  assert.deepEqual([...choix.matchAll(/data-famille="(\w+)" name="menu-familles" open>/g)].map((x) => x[1]), ['aide']);
+  assert.doesNotMatch(menuHtml({ niveau: 1, connecte: true, hash: '#/notes', ouverte: '' }), / open>/);
+  assert.match(choix, /<details class="tiroir-famille" data-famille="atelier" name="menu-familles"><summary>/, 'même nom : exclusives dans le navigateur');
+  // Section repliée : le total de ses pastilles sur son titre.
+  assert.match(menuHtml({ niveau: 1, connecte: true, hash: '#/', nbContact: 2 }), /data-famille="aide" name="menu-familles"><summary>.*?<span class="onglet-nb tiroir-nb-famille">2<\/span><\/summary>/);
+});

@@ -39,4 +39,20 @@ export default async function (n) {
   await clic('.verset[data-cle="112:1"] [data-trad-lire="ar.muyassar"]');
   verifier('second clic : la traduction se referme', !(await evaluer("return !!document.querySelector('.verset[data-cle=\"112:1\"] .rangee-trad .lecture-r');")));
   await capture('t2-rangee');
+  // Ouverte, une traduction arabe va sur sa ligne, alignée à droite (14 déc. 2026).
+  await clic('.verset[data-cle="112:1"] [data-trad-lire="ar.muyassar"]');
+  await attendre("document.querySelector('.verset[data-cle=\"112:1\"] .rangee-trad .texte-rtl')", 15000);
+  verifier('traduction arabe : sur sa ligne, alignée à droite', await evaluer("const t = document.querySelector('.verset[data-cle=\"112:1\"] .rangee-trad .texte-rtl'); const s = getComputedStyle(t); return s.display === 'block' && s.textAlign === 'right' && s.direction === 'rtl';"));
+  await evaluer("document.querySelector('.verset[data-cle=\"112:1\"] .rangee-trad').scrollIntoView({ block: 'center' }); return 1;");
+  await capture('t3-arabe');
+  // « Choisir mes traductions » sous le verset : une fenêtre (× et Fermer), on reste sur le verset.
+  await clic('.verset[data-cle="112:1"] [data-choisir-traductions]');
+  await attendre("document.querySelector('#fenetre[open] [data-trad-choix]')", 5000);
+  verifier('fenêtre : les 16 traductions, × et Fermer, adresse inchangée', await evaluer("const f = document.querySelector('#fenetre[open]'); return f.querySelectorAll('[data-trad-choix]').length === 16 && !!f.querySelector('.fermer[data-fermer]') && !!f.querySelector('.fenetre-bas [data-fermer]') && location.hash === '#/q/112%3A1';"));
+  await clic('#fenetre [data-trad-choix="en.yusufali"]');
+  await attendre("document.querySelector('#fenetre [data-traductions] b')?.textContent === '3 sur 3' || document.querySelector('#fenetre [data-traductions] b')?.textContent === '2 sur 3'", 5000);
+  await capture('t4-fenetre');
+  await clic('#fenetre .fenetre-bas [data-fermer]');
+  await pause(500);
+  verifier('Fermer : retour au verset, rangée refaite', await evaluer("return !document.querySelector('#fenetre[open]') && location.hash === '#/q/112%3A1' && !!document.querySelector('.verset[data-cle=\"112:1\"] .rangee-trad');"));
 }

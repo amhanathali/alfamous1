@@ -1,12 +1,12 @@
 // Aide mot à mot de la page d'un verset (lot J, étape 2 ; correction C1 et réponse 2 de l'auteur, 14 déc. 2026).
-// Libellé : « Aide mot à mot — établie par Amha NathAli » ; le reste dans l'ampoule. Les gloses viennent des données du
+// Libellé (attribution corrigée par l'auteur le 15 déc. 2026) : « Aide mot à mot — établie par Amghar Azemni » ; le reste dans l'ampoule. Les gloses viennent des données du
 // dépôt (donnees/mots : [translittération, racine, mot arabe, glose]) ; rien n'est inventé : un verset sans mot à mot
 // complet n'en montre pas. Chaque mot se touche : sa fiche (racine, amis, statistiques ; app.js, ouvrirFiche).
 import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 
-export const LIBELLE_MOT_A_MOT = 'Aide mot à mot — établie par Amha NathAli';
-export const AIDE_MOT_A_MOT = '<p>Ce mot à mot vient des données d\'Alfamous (<code>donnees/mots</code>), établi par Amha NathAli.</p><p>C\'est déjà une interprétation : une première lecture pour travailler, pas le sens du verset.</p><p>Touche un mot : sa racine, ses amis, ses statistiques.</p>';
+export const LIBELLE_MOT_A_MOT = 'Aide mot à mot — établie par Amghar Azemni';
+export const AIDE_MOT_A_MOT = '<p>Ce mot à mot vient des données d\'Alfamous (<code>donnees/mots</code>), établi par Amghar Azemni.</p><p>C\'est déjà une interprétation : une première lecture pour travailler, pas le sens du verset.</p><p>Touche un mot : sa racine, ses amis, ses statistiques.</p>';
 
 // mots : [[tr, racine, ar, glose], …] ; nbMots : nombre de mots du texte arabe (le mot à mot doit les couvrir tous).
 export function motAMotHtml(s, v, mots, nbMots) {

@@ -7,11 +7,11 @@
 // Après une recherche dans les interprétations ou les traductions, ce qui a été trouvé s'ouvre, surligné.
 import * as D from './donnees.js';
 import { firebase, avecDelai } from './firebase.js';
-import { session, surChangement } from './compte.js';
+import { session, surChangement, ouvrirFenetre } from './compte.js';
 import { echapper, enrichir } from './commentaires-format.js';
 import { surlignerDans } from './surligner.js';
 import { ampouleTitre } from './aides-outils.js';
-import { mesTraductions } from './traductions.js';
+import { mesTraductions, corpsTraductions } from './traductions.js';
 import { MES_TRADUCTIONS } from './interpretations-outils.js';
 import { ordonnerInterpretations } from './recherche-textes.js';
 
@@ -53,7 +53,7 @@ async function remplir(zone) {
   zone.dataset.pret = '1';
   zone.innerHTML = `<div class="rangee rangee-int"><div class="rangee-titre">💬 <b>Interprétations Alfamous</b><span class="rangee-nb"></span>${ampouleTitre('Interprétations Alfamous', AIDE_INTERPRETATIONS)}</div>
       <div class="rangee-corps"><span class="discret">Chargement…</span></div></div>
-    <div class="rangee rangee-trad"><div class="rangee-titre">🌍 Traductions <i>(pour comparer)</i> · <a href="${MES_TRADUCTIONS}">Choisir mes traductions</a>${ampouleTitre('Traductions', AIDE_TRADUCTIONS)}</div>
+    <div class="rangee rangee-trad"><div class="rangee-titre">🌍 Traductions <i>(pour comparer)</i> · <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir mes traductions</a>${ampouleTitre('Traductions', AIDE_TRADUCTIONS)}</div>
       <div class="rangee-corps">${mesTraductions().map((t) => pastille('data-trad-lire', t.id, t.nom, false)).join('') || '<span class="discret">Aucune choisie.</span>'}</div></div>`;
   // Traduction trouvée par la recherche : ouverte et surlignée.
   if (trouve?.mode === 'traductions' && trouve.ids[0]) await ouvrirTraduction(zone, trouve.ids[0], trouve.termes);
@@ -80,11 +80,29 @@ function dessinerInterpretations(zone, liste, trouve) {
   montrerInterpretation(zone, ouverte, trouve?.termes);
 }
 
+// Texte écrit de droite à gauche (arabe, persan, ourdou…) : sur sa propre ligne, aligné à droite (demande de l'auteur,
+// 14 déc. 2026 : une traduction arabe ne doit pas commencer à gauche, derrière le nom).
+const DROITE_A_GAUCHE = /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
+export const ecritADroite = (texte) => DROITE_A_GAUCHE.test(String(texte || ''));
+const texteHtml = (texte, html) => (ecritADroite(texte)
+  ? `<span class="texte-r texte-rtl" dir="rtl" lang="ar">${html}</span>`
+  : `<span class="texte-r" dir="auto">${html}</span>`);
+
+// « Choisir mes traductions » : une fenêtre (× et Fermer), on reste sur le verset (demande de l'auteur, 14 déc. 2026).
+function fenetreTraductions() {
+  ouvrirFenetre(`<h2>Choisir mes traductions</h2><p class="aide">3 au plus, pour comparer avec les interprétations (tanzil.net, non vérifiées).</p>
+    <div data-traductions>${corpsTraductions()}</div>
+    <div class="fenetre-bas"><button type="button" class="btn principal" data-fermer>Fermer</button></div>`);
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-choisir-traductions]')) { e.preventDefault(); fenetreTraductions(); }
+});
+
 function montrerInterpretation(zone, c, termes) {
   const l = zone.querySelector('.rangee-int .lecture-r');
   if (!l || !c) return;
   const moi = c.auteurUid === session.utilisateur?.uid;
-  l.innerHTML = `<b>${echapper(nomDe(c))} :</b> <span class="texte-r" dir="auto">${enrichir(c.texte, lienRequete)}</span>
+  l.innerHTML = `<b>${echapper(nomDe(c))} :</b> ${texteHtml(c.texte, enrichir(c.texte, lienRequete))}
     <button type="button" class="lien-bouton" data-rangee-section>${moi ? 'Modifier · Tout voir' : 'Tout voir'}</button>`;
   surligner(l.querySelector('.texte-r'), termes);
 }
@@ -101,7 +119,7 @@ async function ouvrirTraduction(zone, id, termes = null) {
   let texte = '';
   try { texte = (await D.traduction(id)).get(zone.dataset.rangees) || ''; } catch { /* indisponible */ }
   rangee.querySelector('.lecture-r')?.remove();
-  rangee.insertAdjacentHTML('beforeend', `<div class="lecture-r"><b>${echapper(t?.nom || id)} :</b> <span class="texte-r" dir="auto">${texte ? echapper(texte) : '<span class="discret">Texte indisponible.</span>'}</span></div>`);
+  rangee.insertAdjacentHTML('beforeend', `<div class="lecture-r"><b>${echapper(t?.nom || id)} :</b> ${texte ? texteHtml(texte, echapper(texte)) : '<span class="texte-r discret">Texte indisponible.</span>'}</div>`);
   surligner(rangee.querySelector('.texte-r'), termes);
   // La dernière traduction lue sert aussi à la copie des versets (selection.js, par app.js).
   document.dispatchEvent(new CustomEvent('traduction-lue', { detail: { id } }));

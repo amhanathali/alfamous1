@@ -137,12 +137,15 @@ function equiperReglages() {
 
 // ---------- Menu ☰ ----------
 let nbContact = 0;
+// Section du menu ☰ choisie par la personne (une seule ouverte à la fois) : gardée pendant la visite, le menu étant
+// redessiné à chaque page ; null = celle de la page ouverte, '' = toutes repliées.
+let familleOuverte = null;
 export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
   if (!zone) return;
   zone.innerHTML = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
-    comptes: comptesDe.cle === cleCompte() ? comptes : {} });
+    comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouverte: familleOuverte });
   const ariane = $('#ariane');
   if (ariane) { const html = arianeHtml(location.hash, session.niveau); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');
@@ -157,7 +160,14 @@ function ouvrirMenu(ouvrir) {
   t.hidden = !ouvrir;
   b.setAttribute('aria-expanded', String(ouvrir));
   b.classList.toggle('actif', ouvrir);
-  if (ouvrir) { majMenu(); (t.querySelector('a.actif') || t.querySelector('a, button'))?.focus({ preventScroll: true }); }
+  if (ouvrir) {
+    majMenu();
+    // Juste sous le bouton ☰, quelle que soit la hauteur de l'en-tête (sur l'accueil, salutation et recherche le font
+    // très haut : le tiroir s'ouvrait sous tout ce bloc, loin du bouton, parfois hors de l'écran ; 14 déc. 2026).
+    const repere = t.offsetParent?.getBoundingClientRect().top ?? 0;
+    t.style.top = `${Math.round(b.getBoundingClientRect().bottom - repere + 6)}px`;
+    (t.querySelector('a.actif') || t.querySelector('summary, a, button'))?.focus({ preventScroll: true });
+  }
 }
 
 export function initAccueil() {
@@ -165,6 +175,16 @@ export function initAccueil() {
   const pied = $('#pied-services');
   if (pied) pied.innerHTML = piedHtml();
   $('#bouton-menu')?.addEventListener('click', (e) => { e.stopPropagation(); ouvrirMenu($('#menu').hidden); });
+  // Section dépliée : les autres se replient (une seule ouverte ; « name » le fait déjà dans les navigateurs récents) ;
+  // le choix est retenu. L'événement « toggle » ne remonte pas : écoute en capture.
+  $('#menu')?.addEventListener('toggle', (e) => {
+    const d = e.target.closest?.('details[data-famille]');
+    if (!d) return;
+    if (d.open) {
+      familleOuverte = d.dataset.famille;
+      $('#menu').querySelectorAll('details[data-famille][open]').forEach((x) => { if (x !== d) x.open = false; });
+    } else if (familleOuverte === d.dataset.famille || !$('#menu').querySelector('details[data-famille][open]')) familleOuverte = '';
+  }, true);
   // Fil d'Ariane : la famille ouvre le menu ☰ (toutes les pages de la famille y sont).
   $('#ariane')?.addEventListener('click', (e) => { if (e.target.closest('[data-menu-ouvrir]')) { e.stopPropagation(); ouvrirMenu(true); } });
   document.addEventListener('click', (e) => {
@@ -177,7 +197,8 @@ export function initAccueil() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('#menu')?.hidden) { ouvrirMenu(false); $('#bouton-menu')?.focus(); }
   });
-  window.addEventListener('hashchange', () => ouvrirMenu(false));
+  // Nouvelle page : le menu se refermera, et se rouvrira sur la famille de cette page.
+  window.addEventListener('hashchange', () => { familleOuverte = null; ouvrirMenu(false); });
   surChangement(() => { comptesDe = { cle: '', quand: 0 }; majMenu(); });
   majMenu();
 }
