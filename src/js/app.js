@@ -101,7 +101,8 @@ const options = () => ({
 const modeRecherche = () => modeValide(preferences.lire('rechercheMode', 'coran'));
 function majBascule() {
   const m = modeRecherche();
-  document.querySelectorAll('#bascule [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  document.querySelectorAll('#modes-menu [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
+  $('#mode-nom').textContent = document.querySelector(`#modes-menu [data-mode="${m}"]`).textContent;
   // Le lexique se cherche comme dans sa page : « entiers » et « qui se suivent » n'y servent pas, donc grisés.
   for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = m === 'lexique';
 }
@@ -1215,7 +1216,24 @@ initAccueil();
 initRangees(contenu);
 appliquerTranslit();
 majBascule();
-document.querySelector('#bascule')?.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) choisirMode(b.dataset.mode); });
+// Menu des espaces (📖 / 💬 / 🌳) sous « dans » : s'ouvre au bouton, se ferme au choix, en dehors ou avec Échap.
+function ouvrirModes(ouvrir) {
+  $('#modes-menu').hidden = !ouvrir;
+  $('#mode-bouton').setAttribute('aria-expanded', String(ouvrir));
+  if (ouvrir) $('#modes-menu [aria-checked="true"]')?.focus();
+}
+$('#mode-bouton')?.addEventListener('click', () => ouvrirModes($('#modes-menu').hidden));
+$('#modes-menu')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mode]');
+  if (!b) return;
+  ouvrirModes(false);
+  $('#mode-bouton').focus();
+  choisirMode(b.dataset.mode);
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('#bascule') && !$('#modes-menu').hidden) ouvrirModes(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#modes-menu').hidden) { ouvrirModes(false); $('#mode-bouton').focus(); }
+});
 initHistorique({ lexique: clesLexique });
 initSelection({ traduction: () => traductionActive });
 initArticlesLiens(contenu);

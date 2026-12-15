@@ -63,18 +63,22 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
       </button>
     </form>
-    <!-- Réglages en phrase encadrée (15 déc. 2026) : « Je recherche des mots ☐ entiers ☐ qui se suivent / dans
-         (Le Coran) (Les interprétations) (Le lexique) ». Libellés en clair et ampoules : accueil.js ; bascule : app.js. -->
+    <!-- Réglages en phrase encadrée (15 déc. 2026) : « Je recherche des mots ☐ entiers ☐ qui se suivent dans [espace ▾] ».
+         L'espace (📖 / 💬 / 🌳) se choisit dans un menu qui s'ouvre au-dessus du bouton, comme celui de Claude.
+         Libellés en clair et ampoules : accueil.js ; menu : app.js. -->
     <div class="options cadre-phrase">
       <div class="phrase-ligne">
         <span class="phrase-mot">Je recherche des mots</span>
         <label><input id="mot-entier" type="checkbox"> entiers</label>
         <label><input id="contigus" type="checkbox"> qui se suivent</label>
-      </div>
-      <div class="phrase-ligne">
-        <span class="phrase-mot">dans</span>
-        <div class="bascule" id="bascule" role="group" aria-label="Rechercher dans">
-          <button type="button" data-mode="coran" aria-pressed="true">📖 Le Coran</button><button type="button" data-mode="interpretations" aria-pressed="false">💬 Les interprétations</button><button type="button" data-mode="lexique" aria-pressed="false">🌳 Le lexique</button>
+        <div class="choix-mode" id="bascule">
+          <span class="phrase-mot">dans</span>
+          <button type="button" id="mode-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="modes-menu"><span id="mode-nom">📖 Le Coran</span> <span aria-hidden="true">▾</span></button>
+          <div id="modes-menu" class="modes-menu" role="menu" aria-label="Rechercher dans" hidden>
+            <button type="button" role="menuitemradio" data-mode="coran" aria-checked="true">📖 Le Coran</button>
+            <button type="button" role="menuitemradio" data-mode="interpretations" aria-checked="false">💬 Les interprétations</button>
+            <button type="button" role="menuitemradio" data-mode="lexique" aria-checked="false">🌳 Le lexique</button>
+          </div>
         </div>
       </div>
     </div>

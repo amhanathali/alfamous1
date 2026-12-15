@@ -48,7 +48,7 @@ export const AIDES = {
         <li>Verset : <code>3:1</code> ou <code>3.1</code> ; plusieurs versets : <code>3:1-2</code> ou <code>3.1-2</code>.</li>
         <li>Plusieurs termes (espace ou <code>+</code>) : les versets contiennent <b>tous</b> les termes.</li>
         <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي non tapées sont ignorées.</li>
-        <li>Sous le champ : 📖 <b>Le Coran</b> (arabe et translittération), 💬 <b>Les interprétations</b> (membres et traductions choisies) ou 🌳 <b>Le lexique</b> (tous les auteurs), un seul à la fois.</li>
+        <li>Sous le champ, après « dans » : un bouton qui ouvre le choix entre 📖 <b>Le Coran</b> (arabe et translittération), 💬 <b>Les interprétations</b> (membres et traductions choisies) et 🌳 <b>Le lexique</b> (tous les auteurs), un seul à la fois.</li>
         <li>Mots <b>entiers</b> et mots <b>qui se suivent</b> : cases sous le champ.</li>
       </ul>`,
   },

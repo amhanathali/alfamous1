@@ -57,15 +57,17 @@ export default async function (n) {
   // Recherche 💬 Interprétations : le verset trouvé, l'interprétation qui contient le mot ouverte et surlignée.
   await pause(500);
   await aller('#/');
-  await clic('#bascule [data-mode="interpretations"]');
+  await clic('#mode-bouton');
+  await clic('#modes-menu [data-mode="interpretations"]');
   await aller('#/q/semblable');
   await attendre(`document.querySelector('${carte} .rangee-int .lecture-r mark')`, 15000);
   verifier('recherche dans les interprétations : Admin Essai ouverte, « semblable » surligné', /Admin Essai/.test(await rangee('.lecture-r'))
     && /semblable/i.test(await rangee('.lecture-r mark')), await rangee('.lecture-r'));
-  verifier('bascule : 💬 Interprétations marquée', await evaluer("return document.querySelector('#bascule [aria-pressed=\"true\"]').dataset.mode === 'interpretations';"));
+  verifier('menu : 💬 Interprétations coché', await evaluer("return document.querySelector('#modes-menu [aria-checked=\"true\"]').dataset.mode === 'interpretations';"));
   await capture('interp3-recherche');
   // 📖 Le Coran : « semblable » n'est pas dans la translittération.
-  await clic('#bascule [data-mode="coran"]');
+  await clic('#mode-bouton');
+  await clic('#modes-menu [data-mode="coran"]');
   await attendre("document.querySelector('#contenu [data-mode-aller=\"interpretations\"]')", 15000);
   verifier('📖 Le Coran : rien, proposition de chercher ailleurs', true);
 }

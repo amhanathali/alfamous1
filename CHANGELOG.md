@@ -1,6 +1,13 @@
 # Journal des changements
 
 ## [Non publié]
+### Choix de l'espace en menu (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Sous la recherche, « Je recherche des mots ☐ entiers ☐ qui se suivent » reste sur une seule ligne ; à la suite, « dans »
+  suivi d'un bouton « 📖 Le Coran ▾ » (le nom de l'espace choisi). Le menu s'ouvre au-dessus du bouton, comme celui des
+  modèles de Claude : 📖 Le Coran, 💬 Les interprétations, 🌳 Le lexique, celui qui est choisi coché. Échap ou un clic
+  ailleurs le ferme.
+- Remplace les trois boutons en ligne (plus de place prise). Logique de recherche inchangée ; les cases restent grisées
+  pour « Le lexique ».
 ### Libellés de la recherche et pied de page (branche `ergonomie/libelles-recherche-pied`, 15 déc. 2026)
 - Réglages : « Je recherche des mots ☐ entiers ☐ qui se suivent ».
 - **Troisième espace « 🌳 Le lexique »** : la recherche de l'accueil montre la liste de la page Lexique, filtrée par le

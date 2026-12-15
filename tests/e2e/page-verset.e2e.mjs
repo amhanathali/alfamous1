@@ -14,9 +14,11 @@ export default async function (n) {
   await cmd('Page.reload');
   await pause(1500);
 
-  // Bascule sous le champ : 📖 Le Coran par défaut ; plus de menu de traduction.
-  await attendre("document.querySelector('#bascule')", 15000);
-  verifier('bascule : trois boutons, 📖 Le Coran marqué', (await evaluer("return [...document.querySelectorAll('#bascule button')].map((b) => (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + b.dataset.mode).join(' ');")) === '*coran interpretations lexique');
+  // Choix de l'espace sous le champ (« dans 📖 Le Coran ▾ ») : 📖 Le Coran par défaut ; plus de menu de traduction.
+  await attendre("document.querySelector('#mode-bouton')", 15000);
+  await clic('#mode-bouton');
+  verifier('menu des espaces : trois choix, 📖 Le Coran coché', (await evaluer("return [...document.querySelectorAll('#modes-menu button')].map((b) => (b.getAttribute('aria-checked') === 'true' ? '*' : '') + b.dataset.mode).join(' ');")) === '*coran interpretations lexique');
+  await clic('#modes-menu [data-mode="coran"]');
   verifier('plus de menu « No Comment »', !(await evaluer("return !!document.querySelector('#traduction');")));
 
   // Page d'un verset.
