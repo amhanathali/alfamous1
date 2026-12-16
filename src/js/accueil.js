@@ -93,7 +93,6 @@ menu ☰ › Choisir mes traductions). Sous chaque verset trouvé, le texte qui 
 ce que tu écris. Les cases « entiers » et « qui se suivent » n'y servent pas.</p>`;
 const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
 const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';
-const EXEMPLES = ['أحد', 'كتب', 'صبر', 'r:كتب', '112:1'];
 
 export function vueAccueil(contenu) {
   const nom = membre() ? session.nom : '';
@@ -106,7 +105,6 @@ export function vueAccueil(contenu) {
   // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
   // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
   $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous">${sous}</p>`;
-  $('#exemples-barre').innerHTML = `<span class="exemples-titre">Essaie :</span><div class="exemples-piste">${EXEMPLES.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}</div>`;
   $('#accueil-suite').innerHTML = apprendre;
   contenu.innerHTML = `<h2 class="acc-question">Que veux-tu faire ?</h2>
     <div id="accueil-tuiles">${tuilesHtml(etatTuiles())}</div>`;
@@ -123,7 +121,7 @@ export function vueAccueil(contenu) {
 // Accueil : salutation et exemples montrés autour de la recherche, en-tête non collé (il défile avec la page).
 export function placerRecherche(accueil) {
   document.documentElement.toggleAttribute('data-accueil', !!accueil);
-  for (const id of ['accueil-tete', 'accueil-suite', 'exemples-barre']) { const z = $(`#${id}`); if (z) z.hidden = !accueil; }
+  for (const id of ['accueil-tete', 'accueil-suite']) { const z = $(`#${id}`); if (z) z.hidden = !accueil; }
 }
 
 // Réglages « Mot entier » et « Mots qui se suivent » : libellés en clair, chacun avec son ampoule.

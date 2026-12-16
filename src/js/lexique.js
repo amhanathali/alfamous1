@@ -436,6 +436,7 @@ async function vueEntree(contenu, cleBrute, q = '') {
         <div id="lex-suggestions" class="historique lex-suggestions" role="listbox" hidden></div>`
     : `<h1 class="entree-cle" dir="auto"><span class="${estArabe(cle) ? 'ar' : ''}" lang="${estArabe(cle) ? 'ar' : 'fr'}">${echapper(cle)}</span></h1>`;
   contenu.innerHTML = `
+    ${saisir ? '<h1 class="lex-page-titre">Le lexique du Coran</h1>' : ''}
     <section class="entree-tete">
       <div class="entree-haut">
         <div class="lex-titre">${titre}<p class="aide lex-cle-etat" data-cle-etat role="status"></p></div>
@@ -454,7 +455,7 @@ async function vueEntree(contenu, cleBrute, q = '') {
     if (!k) {
       tete.innerHTML = ''; fiche.innerHTML = '';
       contenu.querySelector('[data-lex="copier-lien"]').hidden = true;
-      etat.textContent = 'Indiquez d\'abord la clé : la fiche de l\'entrée s\'affiche dessous, avec le champ pour écrire.';
+      etat.textContent = '';
       return;
     }
     let defs = [];

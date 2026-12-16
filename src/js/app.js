@@ -1128,6 +1128,8 @@ function erreur(e) { console.error(e); message(`<span class="erreur">Erreur : ${
 function majChamp() {
   const c = $('#requete');
   $('#effacer').hidden = !c.value;
+  // « Lancer la recherche » n'apparaît que s'il y a une saisie (comme « Réciter » dans lecteur.js).
+  $('#formulaire .bouton-chercher').hidden = !c.value.trim();
   c.dispatchEvent(new Event('requete-changee'));
 }
 const champ = $('#requete');

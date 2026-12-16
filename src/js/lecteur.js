@@ -289,7 +289,7 @@ function initEcouteChamp(sourates) {
   const champ = document.getElementById('requete');
   const bouton = document.getElementById('ecouter-champ');
   if (!champ || !bouton) return;
-  bouton.innerHTML = ICONE_LIRE;
+  bouton.innerHTML = `${ICONE_LIRE}<span>Réciter</span>`;
   let jeton = 0;
   const maj = async () => {
     const n = ++jeton;

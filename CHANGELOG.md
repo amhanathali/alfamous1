@@ -1,6 +1,10 @@
 # Journal des changements
 
 ## [Non publié]
+### Mise en ligne en un double-clic (PUBLIER.bat)
+- `PUBLIER.bat` demande 1 (essai) ou 2 (PROD) ; PROD demande la confirmation « PROD ». Il lance `npm run publier`, qui choisit seul ce qui part (site, règles, fonctions).
+- Recherche : « Lancer la recherche » n'apparaît que s'il y a une saisie ; la ligne de séparation est après les filtres.
+
 ### Zone de saisie en verre givré (branche `ergonomie/mode-menu`, 15 déc. 2026)
 - Dans la barre de recherche sur le ciel, la zone où l'on écrit est une vitre givrée (liquid glass) ; le ciel reste visible autour.
 - Le bouton Chercher passe dans la vitre, tout à droite ; l'icône clavier est à sa gauche, puis l'ampoule.
@@ -19,6 +23,10 @@
 - Filtres : plus de bouton (ni fond, ni arrondi) : texte, case et ampoule ; au survol, seulement un contour noir carré.
 - Recherche : le bouton ▶ Écouter ne capte plus les clics des autres boutons du champ (effacer, clavier, ampoule, chercher) ; sa zone de clic reste autour de lui.
 - Affichage adapté aux écrans : en-tête sans débordement de 280 px à 1920 px (familles du menu sur une ligne centrée sous le logo sur ordinateur ; « Se connecter » en icône dès 480 px ; logo seul sous 340 px) ; le bouton Thème n'apparaît plus dans le menu central.
+- Lexique : titre de page « Le lexique du Coran » au-dessus de la saisie de la clé ; suppression de la phrase d'aide « Indiquez d'abord la clé… ».
+- En-tête opaque (fond de la page) au lieu de transparent, pour que le contenu ne passe plus dessous ; carte de recherche masquée sur toutes les pages hors Lecture (y compris son conteneur).
+- Liste des recherches récentes : opaque, posée au-dessus des filtres et des exemples (ils ne passent plus par-dessus).
+- Recherche : rangée « Essaie » supprimée ; ligne de séparation après la rangée des filtres, au-dessus de la rangée du bas ; en bas de la carte, « Réciter » (▶, seulement quand la saisie désigne un passage) à gauche et « Lancer la recherche » (flèche jaune, avec son libellé) à droite, seulement quand la saisie n'est pas vide ; la loupe de la saisie reste à gauche.
 - Fond de page : retrait des deux halos orangés (pêche) ; la rangée « Essaie » descend dans la carte, texte foncé.
 
 ### Menu écrit au centre de l'en-tête (ordinateur, branche `ergonomie/mode-menu`, 15 déc. 2026)
