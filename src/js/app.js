@@ -343,10 +343,12 @@ function modeTexte() {
 }
 
 // Si « Mots contigus » ne donne rien, on indique combien de versets contiennent tous les termes.
-function aideContigus(nbSansContigus) {
-  if (!nbSansContigus) return 'Aucun verset ne correspond.';
+// Mots qui se suivent sans résultat : on propose de décocher, puis les autres modes (16 déc. 2026).
+function aideContigus(nbSansContigus, actuel) {
+  const autres = `Essaie de chercher dans ${boutonsAutresModes(actuel)}.`;
+  if (!nbSansContigus) return `Aucun verset ne correspond. ${autres}`;
   return `Aucun verset où ces termes <b>se suivent</b>. ${pluriel(nbSansContigus, 'verset')} les contien${nbSansContigus > 1 ? 'nent' : 't'} tous à des places différentes :
-    <button class="lien-bouton" data-sans-contigus>décocher « qui se suivent »</button>.`;
+    <button class="lien-bouton" data-sans-contigus>décocher « qui se suivent »</button>. ${autres}`;
 }
 contenu.addEventListener('click', (e) => {
   if (!e.target.closest('[data-sans-contigus]')) return;
@@ -391,7 +393,7 @@ async function vueMots(termes, langue) {
     titre: `<h1>${titreTermes(termes, langue)}</h1>`,
     resume: `${pluriel(occ, 'mot')} surligné${occ > 1 ? 's' : ''} dans ${pluriel(resultats.length, 'verset')} · ${ou} · ${modeTexte()}${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
     avant: blocRepartition(resultats),
-    vide: o.contigus ? aideContigus(sans) : aideAutresModes('coran'),
+    vide: o.contigus ? aideContigus(sans, 'coran') : aideAutresModes('coran'),
   });
 }
 const titreTermes = (termes, langue) => termes.map((t) => (langue === 'ar' ? `<span class="ar" lang="ar">${echapper(t)}</span>` : `« ${echapper(t)} »`)).join(' <span class="plus-terme">+</span> ');
@@ -419,7 +421,7 @@ async function vueMotsTextes(termes) {
     titre: `<h1>${titreTermes(termes, langue)}</h1>`,
     resume: `${pluriel(resultats.length, 'verset')} · ${MODES.interpretations.ico} ${ou} · ${modeTexte()}${sansTrad}`,
     surligner: false,
-    vide: o.contigus ? aideContigus(sans) : `Aucun verset ne correspond dans les interprétations.${sansTrad} Chercher dans ${boutonsAutresModes('interpretations')}.`,
+    vide: o.contigus ? aideContigus(sans, 'interpretations') : `Aucun verset ne correspond dans les interprétations.${sansTrad} Chercher dans ${boutonsAutresModes('interpretations')}.`,
   });
 }
 contenu.addEventListener('click', (e) => {
@@ -448,7 +450,7 @@ async function vueRacines(termes) {
   const cleR = resultats.length ? cleRecherche({ type: 'racines', termes }) : null;
   if (cleR) compter(cleR);
   await afficherVersets(resultats, {
-    vide: contigus ? aideContigus(sans) : undefined,
+    vide: contigus ? aideContigus(sans, 'coran') : undefined,
     titre: `<h1 lang="ar" class="ar">${termes.map((r) => `<a class="lien-racine-titre" href="${lienRequete(`r:${r}`)}">${echapper(r)}</a>`).join(' <span class="plus-terme">+</span> ')}</h1>`,
     resume: `racines · ${pluriel(resultats.length, 'verset')} contenant toutes ces racines${contigus ? ' (contiguës)' : ''} · <a href="${lienRequete(`m:${termes.join(' ')}`)}">chercher comme mots</a>${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
     avant: blocRepartition(resultats),
