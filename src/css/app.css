@@ -1320,13 +1320,15 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .son-mots.charge .son-mot-zone { opacity: .5; }
 /* Menu des termes (16 déc. 2026) : pilule horizontale au-dessus de la sélection ; les options défilent, « ‹ » et « › » restent fixes. */
 .menu-terme { position: fixed; z-index: 1000; max-width: min(94vw, 420px); }
-.menu-terme-barre { display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+/* Inversé par rapport au thème : clair sur fond sombre, sombre sur fond clair (les variables --texte et --fond s'échangent). */
+.menu-terme-barre { display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--texte); border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
 .menu-terme-defile { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: min(74vw, 340px); scroll-behavior: smooth; }
 .menu-terme-defile::-webkit-scrollbar { display: none; }
-.menu-terme-defile button { flex: none; border: 0; background: transparent; color: var(--texte); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 38px; white-space: nowrap; }
+.menu-terme-defile button { flex: none; border: 0; background: transparent; color: var(--fond); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 38px; white-space: nowrap; }
 .menu-terme-fleche { flex: none; border: 0; background: var(--fond); color: var(--texte); border-radius: 50%; width: 34px; height: 34px; font-size: 20px; line-height: 1; cursor: pointer; }
 .menu-terme-fleche:disabled { opacity: .3; cursor: default; }
-.menu-terme button:hover, .menu-terme button:focus-visible { border-color: var(--accent); outline: none; }
+.menu-terme button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.menu-terme-defile button:hover { background: var(--discret); }
 .menu-terme [hidden] { display: none !important; }
 .verset.cible { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }
 .fiche-mot-tete { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
