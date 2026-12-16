@@ -219,7 +219,7 @@ async function vueFiche(contenu, id, q = '') {
   const actions = [];
   if (r.statut === 'privee' && mienne(r)) actions.push(`<button class="btn principal" type="button" data-bib="rendre-public">${verbePublic()}</button>`);
   if (n >= 1 && r.statut === 'publiee' && r.url) actions.push(monSignal ? '<span class="aide">Lien mort signalé : merci.</span>' : '<button class="btn" type="button" data-bib="signaler">Signaler un lien mort</button>');
-  if (r.id === 'traductions-tanzil') actions.push('<a class="btn principal" href="#/tafsir/donnees/traductions">Choisir mes traductions</a>');
+  if (r.id === 'traductions-tanzil') actions.push('<a class="btn principal" href="#/tafsir/donnees/traductions">Choisir</a>');
   if (peutModifier(r)) actions.push(`<a class="btn" href="#/biblio/${r.id}/modifier">Modifier</a>`);
   if (r.nbVersions > 1) actions.push(`<button class="btn" type="button" data-bib="historique">Historique (${r.nbVersions} versions)</button>`);
   if (n >= 2 && ['proposee', 'masquee'].includes(r.statut)) actions.push(`<button class="btn principal" type="button" data-bib="publier">${r.statut === 'masquee' ? 'Republier' : 'Publier'}</button>`);

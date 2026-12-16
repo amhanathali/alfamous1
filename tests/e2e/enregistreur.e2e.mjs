@@ -79,6 +79,7 @@ export default async function (n) {
   await evaluer("location.hash = '#/apprendre/4'; return 1;");
   await attendre("document.querySelector('.app-mot .ar')", 15000);
   await evaluer("const u = document.querySelectorAll('.app-mot .ar')[1]; const r = document.createRange(); r.selectNodeContents(u); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return 1;");
+  // Menu à barre défilable (16 déc. 2026) : « Enregistrer » y est, les flèches ‹ › font défiler.
   await attendre("document.querySelector('.menu-terme:not([hidden]) [data-menu-act=\"enregistrer\"]')", 5000);
   await clic('.menu-terme [data-menu-act="enregistrer"]');
   await ouverte();

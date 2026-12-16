@@ -53,11 +53,11 @@ export async function vueDonnees(contenu) {
   const peutImporter = !!session.utilisateur && session.niveau >= 1;
   contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>${titreService('#/tafsir/donnees')}</h1>${ampouleTitre('Mes données', `Exporter vos
       interprétations dans un fichier texte, et les importer depuis un tel fichier ; elles sont signées de votre nom. Si vous n'en avez
-      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demandez-les à l'auteur. Plus bas, <b>Mes traductions</b> : celles qu'on lit sous chaque verset, pour comparer ; <b>Ma récitation</b> : celle que vous voulez écouter.`)}<span class="resume">export, import, traductions et récitation</span></div>
+      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demandez-les à l'auteur. Plus bas, <b>Interprétations Tanzil</b> : celles qu'on lit sous chaque verset, pour comparer ; <b>Ma récitation</b> : celle que vous voulez écouter.`)}<span class="resume">export, import, traductions et récitation</span></div>
     ${invitation()}
     ${!session.utilisateur ? '' : GENRES.map((g) => `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-${g.id}"><h2>${g.titre}${ampouleTitre(`${g.titre} : format du fichier`, g.aide)}</h2>
       <div data-genre="${g.id}"><p class="aide">Chargement…</p></div></div>`).join('')}
-    <div class="bloc tafsir-bloc donnees-bloc" id="donnees-traductions"><h2><span>Mes traductions</span>${ampouleTitre('Mes traductions', AIDE_TRADUCTIONS)}</h2><div data-traductions>${corpsTraductions()}</div></div>
+    <div class="bloc tafsir-bloc donnees-bloc" id="donnees-traductions"><h2><span>Interprétations Tanzil</span>${ampouleTitre('Interprétations Tanzil', AIDE_TRADUCTIONS)}</h2><div data-traductions>${corpsTraductions()}</div></div>
     ${!session.utilisateur ? '' : `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-recitation"><h2><span>${ICONE_LECTEUR}Ma récitation</span>${ampouleTitre('Ma récitation', AIDE_RECITATION)}</h2>${corpsRecitation()}</div>`}</div>`;
   const allerAuBloc = () => { if (mien === jeton && ANCRES[location.hash]) contenu.querySelector(ANCRES[location.hash])?.scrollIntoView({ block: 'start' }); };
   if (!session.utilisateur) { allerAuBloc(); return; }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alfamous — nettoyage local</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 48px auto; padding: 0 20px; line-height: 1.5; color: #1f2328; background: #f7f4ee; }
+  h1 { font-size: 22px; }
+  .etat { margin: 16px 0; padding: 12px 14px; border-radius: 10px; background: #fff; border: 1px solid #e3ddd2; }
+  .ok { color: #1e6b33; }
+  .echec { color: #a11d1d; }
+  a.bouton { display: inline-block; margin-top: 16px; padding: 8px 16px; border-radius: 8px; background: #8a4b16; color: #fff; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>Nettoyage local d'Alfamous</h1>
+<p>Cette page retire le service worker (la copie de l'application gardée par le navigateur) et vide ses caches sur
+   <b>localhost</b>. Elle ne touche ni à vos données ni au site en ligne. Sans cela, l'ancien CSS peut rester affiché.</p>
+<div class="etat" id="etat">Nettoyage en cours…</div>
+<a class="bouton" href="/" id="retour" hidden>Ouvrir Alfamous</a>
+<script>
+  const etat = document.getElementById('etat');
+  const retour = document.getElementById('retour');
+  const afficher = (texte, classe) => { etat.textContent = texte; etat.className = 'etat ' + (classe || ''); retour.hidden = false; };
+  (async () => {
+    if (!['localhost', '127.0.0.1'].includes(location.hostname)) {
+      afficher('Cette page sert seulement en local (localhost). Rien n’a été modifié.', 'echec');
+      return;
+    }
+    try {
+      let retires = 0;
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const r of regs) { if (await r.unregister()) retires++; }
+      }
+      let caches_ = 0;
+      if ('caches' in window) {
+        for (const nom of await caches.keys()) { if (await caches.delete(nom)) caches_++; }
+      }
+      afficher(`Terminé : ${retires} service worker retiré(s), ${caches_} cache(s) vidé(s). Ouvrez Alfamous ci-dessous ; si l'ancien affichage persiste, faites Ctrl+Maj+R.`, 'ok');
+    } catch (err) {
+      afficher('Échec du nettoyage : ' + err.message, 'echec');
+    }
+  })();
+</script>
+</body>
+</html>

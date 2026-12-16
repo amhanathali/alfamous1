@@ -1,6 +1,55 @@
 # Journal des changements
 
 ## [Non publié]
+### Champ de recherche d'accueil : contraste (16 déc. 2026)
+- En thème sombre, le cadre n'est plus gris clair : les vagues blanches du ciel et le reflet du verre sont atténués, et le champ est un peu plus sombre.
+- Le sélecteur « Le Coran / Les interprétations / Le lexique » s'ouvre vers le bas, juste sous son bouton (il était coupé en haut de l'écran).
+- Bouton « Lancer la recherche » : plus jaune, il prend le style de la puce (`.ref`, comme « 2:85 ») : couleur d'accent sur fond d'accent doux, en clair comme en sombre. Les suggestions « Essaie » prennent le même style.
+- L'ampoule de « Je recherche des mots dans » est placée après le sélecteur (Le Coran ▾), et non plus dans le menu qui s'ouvre dessous (`src/js/accueil.js`).
+- En thème sombre, le cadre bois est atténué par un voile sombre (le contenu n'est pas assombri).
+- Le bloc de recherche d'accueil a un seul rendu, celui du thème clair (cadre bois, champ crème, texte foncé), dans les deux modes. Le bloc final de `app.css` annule les règles sombres de ce bloc.
+- Textes lisibles dans les deux thèmes : saisie, placeholder, loupe, « Filtrer », « Le Coran », « mots entiers », « mots qui se suivent » (les filtres désactivés gardent une couleur lisible au lieu d'une opacité de 0,45).
+- Bloc final de `src/css/app.css` (fin du fichier) ; le reste des règles n'a pas été retiré.
+
+### Nettoyage local du service worker (16 déc. 2026)
+- Nouvelle page `src/nettoyer-local.html` (à ouvrir sur http://localhost:5050/nettoyer-local.html) : elle retire le service worker et vide les caches du navigateur, en local seulement. Elle n'est pas copiée dans `dist/` (`scripts/construire.mjs`), donc jamais en ligne.
+- Sert quand un ancien CSS reste affiché sur localhost (listes de suggestions, menus) malgré une correction.
+
+### Fenêtres à hauteur d'écran (16 déc. 2026)
+- Toute fenêtre (`.fenetre`) tient dans l'écran : sa hauteur est limitée (32 px de marge, 46 rem au plus) et son contenu défile. Les boutons du bas restent visibles (`.fenetre-bas` collé en bas) ; sur iPhone, la marge de sécurité est respectée.
+- Les pages de résultats ne changent pas : c'est la page qui défile.
+- Le × des fenêtres reste visible en haut à droite pendant le défilement (cercle plus marqué).
+- Le × du champ de recherche principal est plus visible (texte foncé, cercle de fond, taille 22 px).
+
+### Lecture : la voix suit la langue du texte (16 déc. 2026)
+- Écouter une sélection (ou un mot) reconnaît la langue du texte : arabe, français ou anglais (`src/js/langue-texte.js`, testé). La voix de l'appareil est prise dans son répertoire pour cette langue (le Clavier parlant garde le choix de voix par langue).
+- Un texte mêlé (phrase française avec une citation arabe) est découpé par langue : chaque morceau est lu avec sa voix, dans l'ordre.
+- Par défaut, un texte latin sans indice est lu en français. Les langues sans voix sur l'appareil restent muettes ou mal prononcées (le message « Aucune voix » s'affiche).
+
+### Popups au thème inverse (16 déc. 2026)
+- La fiche d'un mot, les fenêtres et les infobulles prennent le thème inverse de la page, comme le menu des termes : popup sombre sur page claire, clair sur page sombre.
+- Les listes de sélection (`option`) prennent les mêmes couleurs que la fenêtre ou la bulle où elles se trouvent.
+- Les listes de suggestions (sous le champ de recherche et le champ des clés du lexique), les suggestions de mentions et le menu « Je recherche des mots dans » prennent aussi le thème inverse.
+
+### Menu des termes en barre sur téléphone (16 déc. 2026)
+- Sur téléphone (écran tactile), le menu des termes s'affiche en barre horizontale au-dessus de la sélection, comme le menu natif. Le menu natif du système est écarté : la sélection est retirée quand le menu s'ouvre.
+- Toutes les options sont sur une seule ligne qui défile horizontalement ; « ‹ » et « › » restent fixes aux deux bouts et font défiler d'un cran. Un toucher ailleurs ferme le menu.
+- Sur ordinateur, le menu reste près de la sélection, avec la même barre défilable.
+- Ordre des options pour un mot : 📋 Copier (le plus utilisé), 🔍 expression tronquée (12 caractères), 🔍 racine du mot (son texte arabe, lu dans les données), 🔊 Écouter, 📄 Fiche de « mot ». Viennent ensuite, quand ils s'appliquent, En arabe, Fiche du son et Enregistrer (membres).
+
+### Local : interprétations visibles avec les émulateurs (16 déc. 2026)
+- En local (émulateurs), Firestore garde sa copie en mémoire au lieu de la copie IndexedDB du navigateur, qui bloquait les lectures (les interprétations restaient « indisponibles »). La production ne change pas.
+
+### Affichage des versets : sections pliables (16 déc. 2026)
+- Translittération : une section « Translittération » sous le verset, fermée par défaut. Le bouton « Aa » et le réglage global (appareil et compte) sont retirés.
+- Aide mot à mot : section pliable, fermée par défaut ; chaque mot occupe sa propre ligne.
+- Rangées sous le verset : « Interprétations Alfamous » et « Interprétations Tanzil » sont pliables, fermées par défaut ; un clic ne déplie ou ne plie que sa section. Une trouvaille de recherche déplie la section concernée.
+- « Interprétations Alfamous » affiche le nombre d'interprétations dans son titre (0 compris) ; « Interprétations Tanzil » affiche le nombre de traductions choisies.
+- « Articles » sous le verset : section pliable fermée d'office, comme les interprétations ; son titre affiche le nombre d'articles, et chaque article est une pastille. Les pastilles Tanzil et Alfamous se comportent pareil : une pastille ouverte se referme en la retouchant.
+- « Tout voir » retiré de l'interprétation affichée (les racines faisaient double emploi avec le mot à mot) ; « Modifier » reste pour sa propre interprétation.
+- Libellés : « Traductions (pour comparer) » devient « Interprétations Tanzil » ; « Choisir mes traductions » devient « Choisir » ; « Mes traductions » devient « Interprétations Tanzil » dans Mes données, le menu Réglages et l'aide.
+- Test de bout en bout `tests/e2e/page-verset.e2e.mjs` réécrit pour ces sections (non lancé).
+
 ### Menu ☰ partout, sans onglets (ordinateur comme téléphone)
 - Sur ordinateur, le menu est le seul ☰ (rond, à gauche, avant le logo) ; il ouvre le même tiroir que sur téléphone, à gauche sous le bouton.
 - Les familles en onglets au centre de l'en-tête sont masquées (`.menu-centre`). Le contenu du menu ne change pas.

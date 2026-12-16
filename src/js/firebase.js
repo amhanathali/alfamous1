@@ -49,7 +49,8 @@ async function initialiser() {
   // lisible sans réseau (lireDocs, lireDoc ci-dessous) ; plusieurs onglets ouverts partagent la copie. Navigateur
   // qui la refuse (navigation privée…) : Firestore sans copie, comme avant.
   const options = {
-    localCache: r.cache === 'aucune' ? F.memoryLocalCache()
+    // En local (émulateurs), copie en mémoire : la copie IndexedDB du navigateur bloquait les lectures (16 déc. 2026).
+    localCache: (r.cache === 'aucune' || LOCAL) ? F.memoryLocalCache()
       : F.persistentLocalCache({ tabManager: r.cache === 'un' ? F.persistentSingleTabManager({ forceOwnership: true }) : F.persistentMultipleTabManager() }),
   };
   if (r.canal === 'interrogation') options.experimentalForceLongPolling = true;

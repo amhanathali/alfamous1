@@ -22,7 +22,7 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(RACINE, 'dist');
 
 rmSync(DIST, { recursive: true, force: true });
-cpSync(join(RACINE, 'src'), DIST, { recursive: true, filter: (f) => !f.startsWith(join(RACINE, 'src', 'config')) });
+cpSync(join(RACINE, 'src'), DIST, { recursive: true, filter: (f) => !f.startsWith(join(RACINE, 'src', 'config')) && !f.endsWith('nettoyer-local.html') });
 
 const D = join(DIST, 'donnees');
 mkdirSync(join(D, 'traductions'), { recursive: true });

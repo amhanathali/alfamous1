@@ -65,6 +65,8 @@ input:not([type]), input[type='text'], input[type='search'], textarea, [contente
 [contenteditable='true'] :is(p, div, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre):not([dir]),
 .note-riche :is(p, div, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre):not([dir]) { unicode-bidi: plaintext; text-align: start; }
 select { background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 8px; }
+/* Liste des choix : mêmes couleurs que la fenêtre ou la bulle où elle se trouve (thème inverse, 16 déc. 2026). */
+select option, select optgroup { background: var(--surface); color: var(--texte); }
 /* Page précédente, suivante, actualiser (src/js/navigation.js) : un seul bloc, pour laisser la place au compte. */
 /* Plus grands et plus visibles (12 déc. 2026, demande de l'auteur). */
 .nav-hist { display: inline-flex; border: 1px solid var(--bordure); border-radius: 20px; overflow: hidden; flex: none; }
@@ -107,8 +109,8 @@ select { background: var(--surface); border: 1px solid var(--bordure); border-ra
 }
 .recherche .effacer {
   position: absolute; padding: 0; right: 38px; top: 50%; transform: translateY(-50%);
-  width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent;
-  color: var(--discret); font-weight: 400; font-size: 20px; line-height: 1; cursor: pointer;
+  width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--bordure);
+  color: var(--texte); font-weight: 600; font-size: 22px; line-height: 1; cursor: pointer; /* bien visible (16 déc. 2026) */
 }
 .recherche .effacer:hover { color: var(--accent); }
 .options select { max-width: 280px; }
@@ -320,10 +322,16 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .fenetre {
   border: 1px solid var(--bordure); border-radius: 14px; padding: 18px 20px; width: min(520px, calc(100% - 24px));
   background: var(--surface); color: var(--texte); box-shadow: 0 8px 30px rgba(0, 0, 0, .25);
+  /* Hauteur limitée à l'écran (16 déc. 2026) : la fenêtre défile au lieu de dépasser ; les boutons du bas restent visibles. */
+  max-height: min(calc(100vh - 32px), 46rem); max-height: min(calc(100dvh - 32px), 46rem);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
 }
+.fenetre .fenetre-bas { position: sticky; bottom: 0; background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
 .fenetre::backdrop { background: rgba(0, 0, 0, .35); }
 .fenetre h2 { margin: 0 0 10px; font-size: 20px; }
-.fenetre .fermer { position: absolute; top: 8px; right: 12px; background: none; border: 0; font-size: 22px; cursor: pointer; color: var(--discret); }
+/* × toujours visible : collé en haut à droite de la fenêtre qui défile (16 déc. 2026). */
+.fenetre .fermer { position: sticky; top: 0; float: right; z-index: 2; margin: -4px -6px 0 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--bordure); font-size: 22px; line-height: 1; cursor: pointer; color: var(--texte); }
+.fenetre .fermer:hover, .fenetre .fermer:focus-visible { background: var(--accent-doux); color: var(--accent); }
 .fenetre label { display: block; font-size: 14px; color: var(--discret); margin: 8px 0; }
 .fenetre input, .fenetre textarea {
   display: block; width: 100%; margin-top: 4px; font-size: 16px; padding: 8px 10px; border-radius: 8px;
@@ -944,8 +952,7 @@ main:has(.atelier) { max-width: 1180px; }
 .fenetre .choix input[type=radio], .fenetre .choix input[type=checkbox] { display: inline-block; width: auto; margin: 0; }
 .editeur .cite input, .contexte input[type=checkbox] { width: auto; display: inline-block; margin: 0; }
 /* Articles sous les versets, choix d'un article */
-.ligne-articles { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--discret); }
-.ligne-articles a { font-weight: 600; }
+.ligne-articles > .rangee-corps { margin-top: 6px; }
 .liste-choix { border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 10px; }
 .liste-choix .choix { padding: 4px 0; border-bottom: 1px dashed var(--bordure); margin: 0; }
 .liste-choix .choix:last-child { border-bottom: 0; }
@@ -1066,10 +1073,8 @@ body:has(> .clavier-ar:not([hidden])) .lecteur.reduit { z-index: 100000; bottom:
 @media print { .lecteur, .ecouter { display: none !important; } }
 
 /* ---------- Translittération par verset, résultats latins, commentaire traditionnel avec les commentaires ---------- */
-/* Translittération d'office (lot J, étape 2) ; « Aa » la masque pour tous les versets, sauf celle où le mot cherché est surligné. */
-article.verset > .tr { display: block; text-align: right; direction: ltr; }
-:root[data-tr-masquee] article.verset:not(.tr-trouve) > .tr { display: none; }
-.bouton-aa { font: 600 12px/1 var(--latin); width: auto !important; padding: 0 7px !important; }
+/* Translittération : section pliable sous chaque verset (16 déc. 2026 ; le bouton « Aa » est retiré). */
+.verset .tr { display: block; text-align: right; direction: ltr; }
 .bouton-tr {
   position: relative; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--bordure);
   background: var(--surface); color: var(--discret); cursor: pointer; display: inline-grid; place-items: center; flex: none;
@@ -1321,10 +1326,34 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .son-mots .son-mot-actions { grid-area: actions; display: flex; justify-content: center; align-items: center; gap: 6px; }
 .son-mots .btn { min-width: 40px; min-height: 40px; }
 .son-mots.charge .son-mot-zone { opacity: .5; }
-.menu-terme { position: fixed; z-index: 1000; display: flex; flex-wrap: wrap; gap: 4px; max-width: min(360px, calc(100vw - 16px)); padding: 6px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
-.menu-terme-titre { flex-basis: 100%; font-size: 13px; color: var(--discret); padding: 0 4px 2px; }
-.menu-terme button { border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; min-height: 36px; }
-.menu-terme button:hover, .menu-terme button:focus-visible { border-color: var(--accent); }
+/* Menu des termes (16 déc. 2026) : pilule horizontale au-dessus de la sélection ; les options défilent, « ‹ » et « › » restent fixes. */
+.menu-terme { position: fixed; z-index: 1000; max-width: min(94vw, 420px); }
+/* Inversé par rapport au thème : clair sur fond sombre, sombre sur fond clair (les variables --texte et --fond s'échangent). */
+.menu-terme-barre { display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--texte); border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+.menu-terme-defile { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: min(74vw, 340px); scroll-behavior: smooth; }
+.menu-terme-defile::-webkit-scrollbar { display: none; }
+.menu-terme-defile button { flex: none; border: 0; background: transparent; color: var(--fond); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 38px; white-space: nowrap; }
+.menu-terme-fleche { flex: none; border: 0; background: var(--fond); color: var(--texte); border-radius: 50%; width: 34px; height: 34px; font-size: 20px; line-height: 1; cursor: pointer; }
+.menu-terme-fleche:disabled { opacity: .3; cursor: default; }
+.menu-terme button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.menu-terme-defile button:hover { background: var(--discret); }
+.menu-terme [hidden] { display: none !important; }
+/* Popups (fiche d'un mot, fenêtres, infobulles) : thème inverse de la page, comme le menu des termes (16 déc. 2026).
+   Page claire → popup sombre ; page sombre → popup clair. L'accent reste le brun, lisible sur les deux. */
+.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu {
+  --fond: #15171a; --surface: #1d2024; --texte: #e8e6e1; --discret: #a3a8b0; --bordure: #30343a;
+  --accent: #8a4b16; --accent-doux: #3a2b1d; --champ-fond: #282d33; --champ-bord: #8d939c; --ombre: none; color-scheme: dark;
+}
+:root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) {
+  --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
+  --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) {
+    --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
+    --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
+  }
+}
 .verset.cible { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }
 .fiche-mot-tete { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fiche-mot-tete .ar { font-size: 32px; }
@@ -1984,8 +2013,16 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .rangee-titre { font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rangee-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
 .rangee-titre .ampoule-titre svg { width: 17px; height: 17px; }
-.rangee-corps, .rangee-pastilles { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.rangee-int .rangee-corps { display: block; }
+/* Sections pliables (16 déc. 2026) : fermées par défaut ; le titre (summary) ouvre ou plie sa seule section. */
+.sec, .rangee { margin-top: 8px; }
+.sec > summary, .rangee > summary { cursor: pointer; list-style: none; }
+.sec > summary::-webkit-details-marker, .rangee > summary::-webkit-details-marker { display: none; }
+.sec > summary::before, .rangee > summary::before { content: '▾'; color: var(--discret); font-size: 12px; transition: transform .15s; }
+.sec:not([open]) > summary::before, .rangee:not([open]) > summary::before { transform: rotate(-90deg); }
+.sec-titre { font-size: 13px; color: var(--discret); display: flex; align-items: center; gap: 6px; }
+.sec-tr > .tr { margin: 4px 0 0; }
+.rangee-corps { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lecture-r:empty { display: none; }
 .puce-r { border: 1px solid var(--bordure); border-radius: 999px; padding: 4px 12px; font-size: 14px; background: var(--fond); cursor: pointer; color: var(--texte); }
 .puce-r.choisie { border-color: var(--accent); background: var(--accent-doux); color: var(--accent); font-weight: 600; }
 .puce-r.ajout { border-style: dashed; }
@@ -1997,13 +2034,14 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .rangee-trad .lecture-r { background: var(--fond); border: 1px solid var(--bordure); color: var(--discret); }
 .rangee-trad .lecture-r > b { color: var(--texte); }
 .mam { margin-top: 8px; }
-.mam-titre { font-size: 13px; color: var(--discret); display: flex; align-items: center; gap: 6px; }
 .mam-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
-.mam-mots { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.mam-mot { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 10px; text-align: center; background: var(--fond); cursor: pointer; color: var(--texte); display: flex; flex-direction: column; align-items: center; }
+/* Un mot par ligne : arabe à droite, puis translittération, glose et racine. */
+.mam-mots { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.mam-mot { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 12px; text-align: start; background: var(--fond); cursor: pointer; color: var(--texte); display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; }
 .mam-mot:hover, .mam-mot:focus-visible { border-color: var(--accent); }
-.mam-mot .ar { font-size: 26px; line-height: 1.5; }
-.mam-mot i, .mam-mot small { font-size: 12px; color: var(--discret); }
+.mam-mot .ar { font-size: 24px; line-height: 1.5; min-width: 3em; text-align: center; }
+.mam-mot i { font-size: 13px; color: var(--discret); min-width: 6em; }
+.mam-mot small { font-size: 13px; color: var(--discret); flex: 1; }
 .mam-racine { font-size: 13px; color: var(--accent); }
 .ariane { font-size: 14px; color: var(--discret); margin: -6px 0 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .ariane-voisins { margin-left: auto; }
@@ -2456,3 +2494,114 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   .entete-actions { margin-left: auto; justify-self: auto !important; }
   .tiroir { left: 8px !important; right: auto; transform: none !important; }
 }
+
+/* Champ de recherche d'accueil : contraste lisible dans les deux thèmes (16 déc. 2026).
+   Bloc final : il remplace les couleurs posées plus haut pour un fond clair. En sombre, les vagues blanches du
+   ciel et le reflet du verre étaient trop forts (cadre gris clair) : ils sont atténués ; les textes deviennent clairs. */
+.recherche input#requete { font-size: 18px; }
+.recherche input#requete::placeholder { color: #4a3a28; opacity: 1; }
+.recherche input#requete { color: #1b1305; }
+.recherche .champ > .icone-loupe { stroke: #1b1305; }
+.barre-recherche > .filtrer-titre, .barre-recherche > .icone-filtres { color: #1b1305; stroke: #1b1305; }
+.barre-recherche > .icone-filtres circle { fill: #1b1305; }
+.barre-recherche > label, .barre-recherche .mode-bouton { color: #1b1305; }
+.barre-recherche > label:has(input:disabled) { opacity: 1; color: #7a6a52; }
+.barre-recherche > label:has(input:disabled) .bouton-aide { opacity: .6; }
+
+:root[data-theme='sombre'] .recherche-ciel::before { opacity: .15; }
+:root[data-theme='sombre'] .recherche::after { background: linear-gradient(160deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, 0) 60%); }
+:root[data-theme='sombre'] .recherche input#requete { color: #f5f5f5; }
+:root[data-theme='sombre'] .recherche input#requete::placeholder { color: rgba(255, 255, 255, .72); }
+:root[data-theme='sombre'] .recherche .champ > .icone-loupe { stroke: #f5f5f5; }
+:root[data-theme='sombre'] .barre-recherche > .filtrer-titre, :root[data-theme='sombre'] .barre-recherche > .icone-filtres { color: #f5f5f5; stroke: #f5f5f5; }
+:root[data-theme='sombre'] .barre-recherche > .icone-filtres circle { fill: #f5f5f5; }
+:root[data-theme='sombre'] .barre-recherche > label, :root[data-theme='sombre'] .barre-recherche .mode-bouton { color: #f5f5f5; }
+:root[data-theme='sombre'] .barre-recherche > label:has(input:disabled) { color: rgba(245, 245, 245, .6); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) .recherche-ciel::before { opacity: .15; }
+  :root:not([data-theme='clair']) .recherche::after { background: linear-gradient(160deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, 0) 60%); }
+  :root:not([data-theme='clair']) .recherche input#requete { color: #f5f5f5; }
+  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: rgba(255, 255, 255, .72); }
+  :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #f5f5f5; }
+  :root:not([data-theme='clair']) .barre-recherche > .filtrer-titre, :root:not([data-theme='clair']) .barre-recherche > .icone-filtres { color: #f5f5f5; stroke: #f5f5f5; }
+  :root:not([data-theme='clair']) .barre-recherche > .icone-filtres circle { fill: #f5f5f5; }
+  :root:not([data-theme='clair']) .barre-recherche > label, :root:not([data-theme='clair']) .barre-recherche .mode-bouton { color: #f5f5f5; }
+  :root:not([data-theme='clair']) .barre-recherche > label:has(input:disabled) { color: rgba(245, 245, 245, .6); }
+}
+:root[data-theme='sombre'] .recherche .champ { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .18); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .recherche .champ { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .18); } }
+
+/* Champ de saisie en thème sombre : apparence du thème clair (fond clair, texte foncé), le reste reste sombre (16 déc. 2026). */
+:root[data-theme='sombre'] .recherche .champ { background: #f4ebe0; border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 16px rgba(0, 0, 0, .25); }
+:root[data-theme='sombre'] .recherche .champ:focus-within { background: #fbf6ef; border-color: #ffffff; }
+:root[data-theme='sombre'] .recherche input#requete { color: #1b1305; }
+:root[data-theme='sombre'] .recherche input#requete::placeholder { color: #4a3a28; }
+:root[data-theme='sombre'] .recherche .champ > .icone-loupe { stroke: #1b1305; }
+:root[data-theme='sombre'] .recherche .champ .bouton-aide, :root[data-theme='sombre'] .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .6); color: #333; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) .recherche .champ { background: #f4ebe0; border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 16px rgba(0, 0, 0, .25); }
+  :root:not([data-theme='clair']) .recherche .champ:focus-within { background: #fbf6ef; border-color: #ffffff; }
+  :root:not([data-theme='clair']) .recherche input#requete { color: #1b1305; }
+  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: #4a3a28; }
+  :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #1b1305; }
+  :root:not([data-theme='clair']) .recherche .champ .bouton-aide, :root:not([data-theme='clair']) .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .6); color: #333; }
+}
+
+/* Bloc de recherche d'accueil : un seul rendu, celui du thème clair, dans les deux modes (16 déc. 2026).
+   Ce bloc annule les règles sombres posées plus haut (mêmes sélecteurs, placé après). */
+:root[data-theme='sombre'] .recherche-ciel, :root:not([data-theme='clair']) .recherche-ciel {
+  background: url("../img/bois-recherche.png") 0 0 / 154px 254px repeat !important; box-shadow: 0 16px 40px rgba(90, 55, 25, .28) !important;
+}
+:root[data-theme='sombre'] .recherche-ciel > .recherche, :root:not([data-theme='clair']) .recherche-ciel > .recherche {
+  background: rgba(255, 255, 255, .2) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 0 0 1px rgba(255, 255, 255, .15) !important;
+}
+:root[data-theme='sombre'] .recherche-ciel::before, :root:not([data-theme='clair']) .recherche-ciel::before { opacity: 1; }
+:root[data-theme='sombre'] .recherche::after, :root:not([data-theme='clair']) .recherche::after {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .06) 36%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .22) 100%);
+}
+:root[data-theme='sombre'] .recherche .champ, :root:not([data-theme='clair']) .recherche .champ {
+  background: rgba(255, 255, 255, .28); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 4px 16px rgba(20, 60, 120, .10);
+}
+:root[data-theme='sombre'] .recherche .champ:focus-within, :root:not([data-theme='clair']) .recherche .champ:focus-within { background: rgba(255, 255, 255, .38); border-color: rgba(255, 255, 255, .95); }
+:root[data-theme='sombre'] .recherche input#requete, :root:not([data-theme='clair']) .recherche input#requete { color: #1b1305; }
+:root[data-theme='sombre'] .recherche input#requete::placeholder, :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: #4a3a28; }
+:root[data-theme='sombre'] .recherche .icone-loupe, :root:not([data-theme='clair']) .recherche .icone-loupe,
+:root[data-theme='sombre'] .recherche .champ > .icone-loupe, :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #1b1305; }
+:root[data-theme='sombre'] .recherche .champ .bouton-aide, :root[data-theme='sombre'] .recherche .champ .bouton-clavier,
+:root:not([data-theme='clair']) .recherche .champ .bouton-aide, :root:not([data-theme='clair']) .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .55); color: #333; }
+:root[data-theme='sombre'] .barre-recherche > .filtrer-titre, :root[data-theme='sombre'] .barre-recherche > .icone-filtres,
+:root:not([data-theme='clair']) .barre-recherche > .filtrer-titre, :root:not([data-theme='clair']) .barre-recherche > .icone-filtres { color: #1b1305; stroke: #1b1305; }
+:root[data-theme='sombre'] .barre-recherche > .icone-filtres circle, :root:not([data-theme='clair']) .barre-recherche > .icone-filtres circle { fill: #1b1305; }
+:root[data-theme='sombre'] .barre-recherche > label, :root[data-theme='sombre'] .barre-recherche .mode-bouton,
+:root:not([data-theme='clair']) .barre-recherche > label, :root:not([data-theme='clair']) .barre-recherche .mode-bouton { color: #1b1305; }
+:root[data-theme='sombre'] .barre-recherche > label:has(input:disabled), :root:not([data-theme='clair']) .barre-recherche > label:has(input:disabled) { color: #7a6a52; }
+:root[data-theme='sombre'] .barre-recherche > label::before, :root:not([data-theme='clair']) .barre-recherche > label::before { background-color: #fff; border-color: #111; }
+:root[data-theme='sombre'] .barre-recherche > label:has(input:checked)::before, :root:not([data-theme='clair']) .barre-recherche > label:has(input:checked)::before {
+  background-color: #111; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3 4.8 8.8 9.8 3.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme='sombre'] .barre-recherche > label:hover:not(:has(input:disabled)), :root:not([data-theme='clair']) .barre-recherche > label:hover:not(:has(input:disabled)) { border-color: #111 !important; }
+:root[data-theme='sombre'] .exemples-piste a, :root:not([data-theme='clair']) .exemples-piste a { color: #0b2e2d !important; background: rgba(255, 255, 255, .55) !important; border-color: rgba(255, 255, 255, .9) !important; }
+
+/* Sélecteur « Le Coran / interprétations / lexique » : s'ouvre vers le bas, juste sous le bouton (16 déc. 2026).
+   Avant, il s'ouvrait vers le haut et était coupé en haut de l'écran. */
+.modes-menu { top: calc(100% + 6px); bottom: auto; }
+
+/* Thème sombre : le cadre bois reste le même, un voile sombre atténue sa clarté (le contenu n'est pas assombri). */
+:root[data-theme='sombre'] .recherche-ciel, :root:not([data-theme='clair']) .recherche-ciel {
+  background: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .3)), url("../img/bois-recherche.png") 0 0 / 154px 254px repeat !important;
+}
+
+/* Standard « puce » des liens et boutons cliquables de la recherche (16 déc. 2026) : même style que la référence
+   « 2:85 » (.ref) — texte couleur d'accent sur fond d'accent doux, en pilule. Les variables suivent le thème clair ou
+   sombre. Remplace le bouton jaune « Lancer la recherche » ; les suggestions « Essaie » prennent le même style. */
+.recherche .champ > .bouton-chercher, .rangee-bas .bouton-chercher, .barre-recherche .bouton-chercher {
+  background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; font-weight: 600;
+}
+.recherche .champ > .bouton-chercher svg, .rangee-bas .bouton-chercher svg, .barre-recherche .bouton-chercher svg { stroke: currentColor; }
+.exemples-piste a, .exemples-piste a:hover, .exemples-piste a:focus-visible {
+  background: var(--accent-doux) !important; color: var(--accent) !important; border-color: transparent !important; font-weight: 600;
+}
+:root[data-theme='sombre'] .recherche .bouton-chercher, :root:not([data-theme='clair']) .recherche .bouton-chercher { color: var(--accent); }
+:root[data-theme='sombre'] .recherche .champ > .bouton-chercher svg, :root:not([data-theme='clair']) .recherche .champ > .bouton-chercher svg { stroke: currentColor; }

@@ -88,7 +88,7 @@ const etatTuiles = () => ({
 const AIDE_MOT_ENTIER = '<p>Le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p>';
 const AIDE_ESPACES = `<p><b>📖 Le Coran</b> : le texte arabe des 6 236 versets et sa translittération.</p>
 <p><b>💬 Les interprétations</b> : celles des membres d'Alfamous et les traductions de Tanzil que tu as choisies (3 au plus,
-menu ☰ › Choisir mes traductions). Sous chaque verset trouvé, le texte qui contient le mot s'ouvre, surligné.</p>
+menu ☰ › Interprétations Tanzil). Sous chaque verset trouvé, le texte qui contient le mot s'ouvre, surligné.</p>
 <p><b>🌳 Le lexique</b> : comme dans la page Lexique, chez tous les auteurs : le nom de l'entrée, son texte ou son auteur contient
 ce que tu écris. Les cases « entiers » et « qui se suivent » n'y servent pas.</p>`;
 const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
@@ -137,11 +137,11 @@ function equiperReglages() {
   };
   libelle('mot-entier', 'mots entiers', 'Mots entiers', AIDE_MOT_ENTIER);
   libelle('contigus', 'mots qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
-  // L'ampoule de l'espace est dans le menu, à côté de son titre (et non à l'extérieur).
-  const titreMenu = $('#modes-menu .filtres-titre');
-  if (titreMenu && !titreMenu.dataset.clair) {
-    titreMenu.dataset.clair = '1';
-    titreMenu.insertAdjacentHTML('beforeend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
+  // L'ampoule de l'espace est juste après le bouton de choix (Le Coran ▾), en dehors du menu qui s'ouvre dessous.
+  const boutonEspace = $('#mode-bouton');
+  if (boutonEspace && !boutonEspace.dataset.clair) {
+    boutonEspace.dataset.clair = '1';
+    boutonEspace.insertAdjacentHTML('afterend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
   }
 }
 

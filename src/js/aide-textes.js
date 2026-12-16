@@ -106,7 +106,7 @@ export const JE_VEUX = [
   ['enregistrer ma voix', `<a href="#/voix">Biblio › Iqraʾ › Ma voix</a> : 10 secondes, public, signé.`],
   ['écouter la récitation', `<a href="#/tafsir/donnees/recitation">Tafsir › Mes données › Ma récitation</a> : indique tes
     fichiers ou ton lien.`],
-  ['choisir mes traductions', `<a href="#/tafsir/donnees/traductions">Tafsir › Mes données › Mes traductions</a> : trois au plus,
+  ['choisir mes traductions', `<a href="#/tafsir/donnees/traductions">Tafsir › Mes données › Interprétations Tanzil</a> : trois au plus,
     proposées dans le menu des interprétations.`],
   ['garder une copie de mon travail', `<a href="#/tafsir/donnees">Tafsir › Mes données</a> › Exporter (Lexique, Versets).
     L'import reprend le même fichier.`],
@@ -173,7 +173,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Mots qui se suivent</b> : les termes doivent se suivre (dans n'importe quel ordre).</li>
         <li>Sous chaque verset : la <b>translittération</b> (« Aa » la masque ou la montre, pour tous les versets), puis les
           <b>interprétations Alfamous</b> (la tienne s'ouvre d'office, sinon la plus récente) et les <b>traductions</b> pour comparer
-          (tes traductions de tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Mes traductions</a>).</li>
+          (tes traductions de tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Interprétations Tanzil</a>).</li>
       </ul>`],
       ['Les mots d\'un verset', `<ul>
         <li><b>Un clic</b> sur un mot d'un verset ouvre sa fiche (racine, lecture, sens, syllabes, 🔊 🎙, « Chercher ce mot »).</li>
@@ -247,7 +247,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>`],
       ['Mes données', `<ul>
         <li>La page <a href="#/tafsir/donnees">Mes données</a> réunit tes traductions, ta récitation, l'export et l'import.</li>
-        <li><b>Mes traductions</b> : trois traductions de tanzil.net au plus, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>
+        <li><b>Interprétations Tanzil</b> : trois traductions de tanzil.net au plus, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>
         <li><b>Ma récitation</b> : tes fichiers ou ton lien (voir « Écouter le Coran » dans Recherche).</li>
         <li><b>Exporter</b> (connecté) : tes interprétations dans un fichier texte qui porte ton nom (« Amha Nathali - Versets.txt »,
           « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
