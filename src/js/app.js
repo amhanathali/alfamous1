@@ -106,41 +106,8 @@ function majBascule() {
   // Le lexique se cherche comme dans sa page : « entiers » et « qui se suivent » n'y servent pas, donc grisés.
   for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = m === 'lexique';
 }
-// Translittération (réponse 1 de l'auteur) : affichée d'office sous chaque verset ; « Aa » la masque. Choix gardé :
-// appareil pour un visiteur, compte pour un membre (preferences/{uid}).
-const translitMasquee = () => preferences.lire('translitMasquee', '0') === '1';
-function appliquerTranslit() { document.documentElement.toggleAttribute('data-tr-masquee', translitMasquee()); }
-async function changerTranslit(masquee) {
-  preferences.ecrire('translitMasquee', masquee ? '1' : '0');
-  appliquerTranslit();
-  document.querySelectorAll('[data-tr]').forEach((b) => majBoutonTr(b));
-  const uid = session.utilisateur?.uid;
-  if (!uid) return;
-  try {
-    const { db, F } = await firebase();
-    await avecDelai(F.setDoc(F.doc(db, `preferences/${uid}`), { translitMasquee: masquee, majLe: F.serverTimestamp() }));
-  } catch (e) { console.warn('Préférence non gardée dans le compte :', e?.code || e); }
-}
-async function lireTranslitCompte() {
-  const uid = session.utilisateur?.uid;
-  if (!uid) return;
-  try {
-    const { db, F } = await firebase();
-    const d = await avecDelai(F.getDoc(F.doc(db, `preferences/${uid}`)));
-    if (d.exists() && typeof d.data().translitMasquee === 'boolean' && uid === session.utilisateur?.uid) {
-      preferences.ecrire('translitMasquee', d.data().translitMasquee ? '1' : '0');
-      appliquerTranslit();
-      document.querySelectorAll('[data-tr]').forEach((b) => majBoutonTr(b));
-    }
-  } catch { /* hors ligne : le choix de l'appareil */ }
-}
-function majBoutonTr(b) {
-  const visible = !translitMasquee() || b.closest('.verset')?.classList.contains('tr-trouve');
-  b.setAttribute('aria-pressed', String(visible));
-  b.setAttribute('aria-label', `${visible ? 'Masquer' : 'Afficher'} la translittération (tous les versets)`);
-  b.title = visible ? 'Masquer la translittération' : 'Afficher la translittération';
-}
-const ICONE_TR = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 18 8.5 6 13 18M5.7 14h5.6M15 18v-6.5a2.5 2.5 0 0 1 5 0V18M15 14.5h5"/></svg>';
+// Translittération : une section pliable sous chaque verset (ouverte d'office, fermée ou ouverte localement) ; plus de
+// bouton « Aa » ni de réglage global (chantier affichage des versets, 16 déc. 2026).
 
 // ---------- Liste de versets ----------
 // items : [{ s, v, positions?, positionsTrad?, nbInterpretations?, latin? }]
@@ -198,22 +165,16 @@ function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = f
   const ar = surlignerMots(x.ar, pos, (i) => (cliquable ? ` tabindex="0" data-ref="${s}:${x.v}:${i}"` : ''));
   const trTrouve = !!(resultat?.latin && pos);
   const cle = `${s}:${x.v}`;
-  return `<article class="verset${contexte ? ' contexte' : ''}${trTrouve ? ' tr-trouve' : ''}" data-cle="${cle}">
-    <div class="verset-entete"><span class="ref-groupe"><a class="ref" href="${lienRequete(cle)}">${cle}</a>${boutonEcouter(s, x.v)}<button type="button" class="bouton-tr bouton-aa" data-tr aria-pressed="${!translitMasquee() || trTrouve}" aria-label="Masquer ou afficher la translittération (tous les versets)" title="Translittération">Aa</button><a class="bouton-tr bouton-mam" href="#/apprendre/4?v=${cle}&lire=mots" title="Lire mot à mot (Apprendre)" aria-label="Lire le verset ${cle} mot à mot"><span class="emoji-sombre" aria-hidden="true">🎓</span></a></span><span class="verset-infos">${compteurHtml(`verset:${cle}`)}<span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${caseChoisir(cle)}</span></div>
+  return `<article class="verset${contexte ? ' contexte' : ''}" data-cle="${cle}">
+    <div class="verset-entete"><span class="ref-groupe"><a class="ref" href="${lienRequete(cle)}">${cle}</a>${boutonEcouter(s, x.v)}<a class="bouton-tr bouton-mam" href="#/apprendre/4?v=${cle}&lire=mots" title="Lire mot à mot (Apprendre)" aria-label="Lire le verset ${cle} mot à mot"><span class="emoji-sombre" aria-hidden="true">🎓</span></a></span><span class="verset-infos">${compteurHtml(`verset:${cle}`)}<span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${caseChoisir(cle)}</span></div>
     <p class="ar" lang="ar">${ar}</p>
-    <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p>
+    <details class="sec sec-tr" data-sec="tr" open><summary class="sec-titre">Translittération</summary>
+      <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p></details>
     ${motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : ''}
     ${rangeesHtml(cle)}
     <div class="verset-pied">${nbVersets.length ? boutonsVoisins(s, x.v) : '<span></span>'}<span class="pied-boutons">${boutonInterpretations(cle)}</span></div>
   </article>`;
 }
-
-// « Aa » : masquer ou afficher la translittération de tous les versets (choix gardé).
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tr]');
-  if (!b) return;
-  changerTranslit(!translitMasquee());
-});
 
 // Afficher le verset précédent ou suivant juste au-dessus ou au-dessous de la carte.
 contenu.addEventListener('click', async (e) => {
@@ -445,8 +406,8 @@ async function vueMotsTextes(termes) {
   ]);
   const membres = new Map([...tous].map(([cle, l]) => [cle, l.map((x) => ({ id: idInterpretation(cle, x.uid), texte: x.texte }))]));
   const textes = fusionnerTextes(membres, reunirTraductions(cartes, 'trad'));
-  const ou = `interprétations des membres${mes.length ? ` et mes traductions (${mes.map((t) => echapper(t.nom)).join(', ')})` : ''}`;
-  const sansTrad = mes.length ? '' : ` <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir mes traductions</a> pour y chercher aussi.`;
+  const ou = `interprétations des membres${mes.length ? ` et interprétations Tanzil (${mes.map((t) => echapper(t.nom)).join(', ')})` : ''}`;
+  const sansTrad = mes.length ? '' : ` <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir</a> pour y chercher aussi.`;
   const resultats = chercherDansTextes(textes, termes, { motEntier: o.motEntier, contigus: o.contigus });
   const sans = o.contigus && !resultats.length ? chercherDansTextes(textes, termes, { motEntier: o.motEntier }).length : 0;
   noterTrouvailles(resultats, termes);
@@ -1217,7 +1178,6 @@ initMentions();
 initSite();
 initAccueil();
 initRangees(contenu);
-appliquerTranslit();
 majBascule();
 // Menu des espaces (📖 / 💬 / 🌳) sous « dans » : s'ouvre au bouton, se ferme au choix, en dehors ou avec Échap.
 function ouvrirModes(ouvrir) {
@@ -1249,7 +1209,6 @@ initLecteur({ contenu, naviguer: (hash) => { if (location.hash === hash) return;
 // Connexion ou déconnexion : menu à jour ; Mes Notes et forum redessinés.
 surChangement(() => {
   menuNotes();
-  lireTranslitCompte(); // « Aa » : le choix du compte
   // Accueil (#/) : salutation et tuiles du compte (lot J).
   if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|discussions|discussion\/|lexique(\/|$)|sons\/|membres$|moi$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
   // Messages non lus de Contact (pastille de l'onglet) ; la page Contact les compte elle-même.

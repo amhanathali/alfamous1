@@ -1,8 +1,9 @@
-// Sous chaque verset (lot J, étape 2 ; maquette v3 validée le 14 déc. 2026) : deux rangées à la place du menu « No Comment ».
+// Sous chaque verset (lot J, étape 2 ; maquette v3 validée le 14 déc. 2026) : deux sections pliables à la place du menu « No Comment ».
 //  - 💬 Interprétations Alfamous, en premier : une pastille par membre ; s'ouvre d'office la mienne si j'en ai une, sinon
-//    la plus récente (décision 4 ; une ampoule le dit, personne n'est mis en avant). « Modifier · Tout voir » ouvre la
-//    section complète (écrire, historique, racines : interpretations.js).
-//  - 🌍 Traductions (pour comparer), en gris et fermées : mes traductions choisies (3 au plus), « Choisir mes traductions ».
+//    la plus récente (décision 4 ; une ampoule le dit, personne n'est mis en avant). « Modifier » ouvre la section complète
+//    (écrire, historique, racines : interpretations.js) quand c'est la mienne.
+//  - 🌍 Interprétations Tanzil : mes traductions choisies (3 au plus), même présentation que les pastilles d'auteurs ; « Choisir ».
+// 16 déc. 2026 : toutes les sections sont ouvertes d'office ; un clic sur un titre ne plie que sa section (balise <details>).
 // Les rangées se remplissent quand le verset approche de l'écran (une requête par verset, comme le compteur d'avant).
 // Après une recherche dans les interprétations ou les traductions, ce qui a été trouvé s'ouvre, surligné.
 import * as D from './donnees.js';
@@ -20,7 +21,7 @@ const listes = new Map(); // cle → Promise des interprétations du verset
 const trouvailles = new Map(); // cle → { mode, ids, termes } (dernière recherche)
 
 export const AIDE_INTERPRETATIONS = '<p>La <b>lecture d\'Alfamous</b> : ce que les membres ont compris de ce verset, selon la méthode.</p><p>S\'ouvre d\'office : <b>la tienne</b> si tu en as écrit une, sinon <b>la plus récente</b>. Les autres suivent, de la plus récente à la plus ancienne. Personne n\'est mis en avant.</p>';
-export const AIDE_TRADUCTIONS = '<p>Une <b>traduction</b> n\'est pas la lecture d\'Alfamous : elle sert seulement à comparer. Tu en choisis 3 au plus (tanzil.net, non vérifiées).</p>';
+export const AIDE_TRADUCTIONS = '<p>Une <b>interprétation Tanzil</b> n\'est pas la lecture d\'Alfamous : elle sert seulement à comparer. Tu en choisis 3 au plus (tanzil.net, non vérifiées).</p>';
 
 // Recherche faite (app.js) : pour chaque verset trouvé, ce qu'il faut ouvrir et surligner.
 // Recherche « Les interprétations » : chaque trouvaille dit sa source (« trad » = traduction choisie, sinon
@@ -60,10 +61,13 @@ async function remplir(zone) {
   const cle = zone.dataset.rangees;
   const trouve = trouvailles.get(cle);
   zone.dataset.pret = '1';
-  zone.innerHTML = `<div class="rangee rangee-int"><div class="rangee-titre">💬 <b>Interprétations Alfamous</b><span class="rangee-nb"></span>${ampouleTitre('Interprétations Alfamous', AIDE_INTERPRETATIONS)}</div>
-      <div class="rangee-corps"><span class="discret">Chargement…</span></div></div>
-    <div class="rangee rangee-trad"><div class="rangee-titre">🌍 Traductions <i>(pour comparer)</i> · <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir mes traductions</a>${ampouleTitre('Traductions', AIDE_TRADUCTIONS)}</div>
-      <div class="rangee-corps">${mesTraductions().map((t) => pastille('data-trad-lire', t.id, t.nom, false)).join('') || '<span class="discret">Aucune choisie.</span>'}</div></div>`;
+  // Une section repliée par l'utilisatrice le reste quand la rangée est refaite.
+  const repliees = new Set([...zone.querySelectorAll('details[data-sec]')].filter((d) => !d.open).map((d) => d.dataset.sec));
+  zone.innerHTML = `<details class="rangee rangee-int" data-sec="int" open><summary class="rangee-titre">💬 <b>Interprétations Alfamous</b><span class="rangee-nb"></span>${ampouleTitre('Interprétations Alfamous', AIDE_INTERPRETATIONS)}</summary>
+      <div class="rangee-corps"><span class="discret">Chargement…</span></div></details>
+    <details class="rangee rangee-trad" data-sec="trad" open><summary class="rangee-titre">🌍 <b>Interprétations Tanzil</b>${ampouleTitre('Interprétations Tanzil', AIDE_TRADUCTIONS)}</summary>
+      <div class="rangee-corps">${mesTraductions().map((t) => pastille('data-trad-lire', t.id, t.nom, false)).join('')}<a class="puce-r ajout" href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir</a></div></details>`;
+  zone.querySelectorAll('details[data-sec]').forEach((d) => { d.open = !repliees.has(d.dataset.sec); });
   // Traduction trouvée par la recherche : ouverte et surlignée.
   if (trouve?.trads[0]) await ouvrirTraduction(zone, trouve.trads[0], trouve.termes);
   let liste;
@@ -84,27 +88,29 @@ function dessinerInterpretations(zone, liste, trouve) {
     return;
   }
   const ouverte = (trouve && liste.find((c) => trouve.ids.includes(c.id))) || liste[0];
-  corps.innerHTML = `<div class="rangee-pastilles">${liste.map((c) => pastille('data-int-lire', c.id, nomDe(c), c === ouverte)).join('')}${ecrire}</div><div class="lecture-r"></div>`;
+  corps.innerHTML = `${liste.map((c) => pastille('data-int-lire', c.id, nomDe(c), c === ouverte)).join('')}${ecrire}<div class="lecture-r"></div>`;
   zone._liste = liste;
   montrerInterpretation(zone, ouverte, trouve?.termes);
 }
 
 // Texte écrit de droite à gauche (arabe, persan, ourdou…) : sur sa propre ligne, aligné à droite (demande de l'auteur,
 // 14 déc. 2026 : une traduction arabe ne doit pas commencer à gauche, derrière le nom).
-const DROITE_A_GAUCHE = /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
+const DROITE_A_GAUCHE = /^[^\p{L}]*[֐-ࣿיִ-﷿ﹰ-﻿]/u;
 export const ecritADroite = (texte) => DROITE_A_GAUCHE.test(String(texte || ''));
 const texteHtml = (texte, html) => (ecritADroite(texte)
   ? `<span class="texte-r texte-rtl" dir="rtl" lang="ar">${html}</span>`
   : `<span class="texte-r" dir="auto">${html}</span>`);
 
-// « Choisir mes traductions » : une fenêtre (× et Fermer), on reste sur le verset (demande de l'auteur, 14 déc. 2026).
+// « Choisir » : une fenêtre (× et Fermer), on reste sur le verset (demande de l'auteur, 14 déc. 2026).
 function fenetreTraductions() {
-  ouvrirFenetre(`<h2>Choisir mes traductions</h2><p class="aide">3 au plus, pour comparer avec les interprétations (tanzil.net, non vérifiées).</p>
+  ouvrirFenetre(`<h2>Interprétations Tanzil</h2><p class="aide">3 au plus, pour comparer avec les interprétations (tanzil.net, non vérifiées).</p>
     <div data-traductions>${corpsTraductions()}</div>
     <div class="fenetre-bas"><button type="button" class="btn principal" data-fermer>Fermer</button></div>`);
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-choisir-traductions]')) { e.preventDefault(); fenetreTraductions(); }
+  // L'ampoule d'un titre pliable ouvre son aide sans plier la section.
+  if (e.target.closest('summary [data-ampoule]')) e.preventDefault();
 });
 
 function montrerInterpretation(zone, c, termes) {
@@ -112,24 +118,24 @@ function montrerInterpretation(zone, c, termes) {
   if (!l || !c) return;
   const moi = c.auteurUid === session.utilisateur?.uid;
   l.innerHTML = `<b>${echapper(nomDe(c))} :</b> ${texteHtml(c.texte, enrichir(c.texte, lienRequete))}
-    <button type="button" class="lien-bouton" data-rangee-section>${moi ? 'Modifier · Tout voir' : 'Tout voir'}</button>`;
+    ${moi ? '<button type="button" class="lien-bouton" data-rangee-section>Modifier</button>' : ''}`;
   surligner(l.querySelector('.texte-r'), termes);
 }
 
 async function ouvrirTraduction(zone, id, termes = null) {
-  const rangee = zone.querySelector('.rangee-trad');
-  const b = rangee.querySelector(`[data-trad-lire="${CSS.escape(id)}"]`);
+  const corps = zone.querySelector('.rangee-trad .rangee-corps');
+  const b = corps.querySelector(`[data-trad-lire="${CSS.escape(id)}"]`);
   const deja = b?.classList.contains('choisie');
-  rangee.querySelectorAll('.puce-r').forEach((x) => { x.classList.remove('choisie'); x.setAttribute('aria-pressed', 'false'); });
-  rangee.querySelector('.lecture-r')?.remove();
+  corps.querySelectorAll('[data-trad-lire]').forEach((x) => { x.classList.remove('choisie'); x.setAttribute('aria-pressed', 'false'); });
+  corps.querySelector('.lecture-r')?.remove();
   if (!b || deja) return; // retouchée : refermée
   b.classList.add('choisie'); b.setAttribute('aria-pressed', 'true');
   const t = mesTraductions().find((x) => x.id === id);
   let texte = '';
   try { texte = (await D.traduction(id)).get(zone.dataset.rangees) || ''; } catch { /* indisponible */ }
-  rangee.querySelector('.lecture-r')?.remove();
-  rangee.insertAdjacentHTML('beforeend', `<div class="lecture-r"><b>${echapper(t?.nom || id)} :</b> ${texte ? texteHtml(texte, echapper(texte)) : '<span class="texte-r discret">Texte indisponible.</span>'}</div>`);
-  surligner(rangee.querySelector('.texte-r'), termes);
+  corps.querySelector('.lecture-r')?.remove();
+  corps.insertAdjacentHTML('beforeend', `<div class="lecture-r"><b>${echapper(t?.nom || id)} :</b> ${texte ? texteHtml(texte, echapper(texte)) : '<span class="texte-r discret">Texte indisponible.</span>'}</div>`);
+  surligner(corps.querySelector('.texte-r'), termes);
   // La dernière traduction lue sert aussi à la copie des versets (selection.js, par app.js).
   document.dispatchEvent(new CustomEvent('traduction-lue', { detail: { id } }));
 }
@@ -150,14 +156,18 @@ export function initRangees(contenu) {
     if (!zone) return;
     const i = e.target.closest('[data-int-lire]');
     if (i) {
+      // Une pastille ouverte se referme en la retouchant, comme une traduction Tanzil.
+      const deja = i.classList.contains('choisie');
+      zone.querySelectorAll('[data-int-lire]').forEach((x) => { x.classList.remove('choisie'); x.setAttribute('aria-pressed', 'false'); });
+      if (deja) { zone.querySelector('.rangee-int .lecture-r').innerHTML = ''; return; }
       const c = zone._liste?.find((x) => x.id === i.dataset.intLire);
-      zone.querySelectorAll('[data-int-lire]').forEach((x) => { x.classList.toggle('choisie', x === i); x.setAttribute('aria-pressed', String(x === i)); });
+      i.classList.add('choisie'); i.setAttribute('aria-pressed', 'true');
       montrerInterpretation(zone, c);
       return;
     }
     const t = e.target.closest('[data-trad-lire]');
     if (t) { ouvrirTraduction(zone, t.dataset.tradLire); return; }
-    // « ＋ la mienne », « Modifier · Tout voir » : la section complète, sous le verset (bouton Interprétations).
+    // « ＋ la mienne », « Modifier » : la section complète, sous le verset (bouton Interprétations).
     if (e.target.closest('[data-rangee-section]')) {
       const b = zone.closest('.verset')?.querySelector('.bouton-int');
       if (b && b.getAttribute('aria-expanded') !== 'true') b.click();

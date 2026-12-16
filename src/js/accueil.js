@@ -88,7 +88,7 @@ const etatTuiles = () => ({
 const AIDE_MOT_ENTIER = '<p>Le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p>';
 const AIDE_ESPACES = `<p><b>📖 Le Coran</b> : le texte arabe des 6 236 versets et sa translittération.</p>
 <p><b>💬 Les interprétations</b> : celles des membres d'Alfamous et les traductions de Tanzil que tu as choisies (3 au plus,
-menu ☰ › Choisir mes traductions). Sous chaque verset trouvé, le texte qui contient le mot s'ouvre, surligné.</p>
+menu ☰ › Interprétations Tanzil). Sous chaque verset trouvé, le texte qui contient le mot s'ouvre, surligné.</p>
 <p><b>🌳 Le lexique</b> : comme dans la page Lexique, chez tous les auteurs : le nom de l'entrée, son texte ou son auteur contient
 ce que tu écris. Les cases « entiers » et « qui se suivent » n'y servent pas.</p>`;
 const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';

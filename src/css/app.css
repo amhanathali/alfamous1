@@ -1066,10 +1066,8 @@ body:has(> .clavier-ar:not([hidden])) .lecteur.reduit { z-index: 100000; bottom:
 @media print { .lecteur, .ecouter { display: none !important; } }
 
 /* ---------- Translittération par verset, résultats latins, commentaire traditionnel avec les commentaires ---------- */
-/* Translittération d'office (lot J, étape 2) ; « Aa » la masque pour tous les versets, sauf celle où le mot cherché est surligné. */
-article.verset > .tr { display: block; text-align: right; direction: ltr; }
-:root[data-tr-masquee] article.verset:not(.tr-trouve) > .tr { display: none; }
-.bouton-aa { font: 600 12px/1 var(--latin); width: auto !important; padding: 0 7px !important; }
+/* Translittération : section pliable sous chaque verset (16 déc. 2026 ; le bouton « Aa » est retiré). */
+.verset .tr { display: block; text-align: right; direction: ltr; }
 .bouton-tr {
   position: relative; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--bordure);
   background: var(--surface); color: var(--discret); cursor: pointer; display: inline-grid; place-items: center; flex: none;
@@ -1984,8 +1982,16 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .rangee-titre { font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rangee-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
 .rangee-titre .ampoule-titre svg { width: 17px; height: 17px; }
-.rangee-corps, .rangee-pastilles { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.rangee-int .rangee-corps { display: block; }
+/* Sections pliables (16 déc. 2026) : toutes ouvertes d'office ; le titre (summary) plie sa seule section. */
+.sec, .rangee { margin-top: 8px; }
+.sec > summary, .rangee > summary { cursor: pointer; list-style: none; }
+.sec > summary::-webkit-details-marker, .rangee > summary::-webkit-details-marker { display: none; }
+.sec > summary::before, .rangee > summary::before { content: '▾'; color: var(--discret); font-size: 12px; transition: transform .15s; }
+.sec:not([open]) > summary::before, .rangee:not([open]) > summary::before { transform: rotate(-90deg); }
+.sec-titre { font-size: 13px; color: var(--discret); display: flex; align-items: center; gap: 6px; }
+.sec-tr > .tr { margin: 4px 0 0; }
+.rangee-corps { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lecture-r:empty { display: none; }
 .puce-r { border: 1px solid var(--bordure); border-radius: 999px; padding: 4px 12px; font-size: 14px; background: var(--fond); cursor: pointer; color: var(--texte); }
 .puce-r.choisie { border-color: var(--accent); background: var(--accent-doux); color: var(--accent); font-weight: 600; }
 .puce-r.ajout { border-style: dashed; }
@@ -1997,13 +2003,14 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .rangee-trad .lecture-r { background: var(--fond); border: 1px solid var(--bordure); color: var(--discret); }
 .rangee-trad .lecture-r > b { color: var(--texte); }
 .mam { margin-top: 8px; }
-.mam-titre { font-size: 13px; color: var(--discret); display: flex; align-items: center; gap: 6px; }
 .mam-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
-.mam-mots { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.mam-mot { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 10px; text-align: center; background: var(--fond); cursor: pointer; color: var(--texte); display: flex; flex-direction: column; align-items: center; }
+/* Un mot par ligne : arabe à droite, puis translittération, glose et racine. */
+.mam-mots { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.mam-mot { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 12px; text-align: start; background: var(--fond); cursor: pointer; color: var(--texte); display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; }
 .mam-mot:hover, .mam-mot:focus-visible { border-color: var(--accent); }
-.mam-mot .ar { font-size: 26px; line-height: 1.5; }
-.mam-mot i, .mam-mot small { font-size: 12px; color: var(--discret); }
+.mam-mot .ar { font-size: 24px; line-height: 1.5; min-width: 3em; text-align: center; }
+.mam-mot i { font-size: 13px; color: var(--discret); min-width: 6em; }
+.mam-mot small { font-size: 13px; color: var(--discret); flex: 1; }
 .mam-racine { font-size: 13px; color: var(--accent); }
 .ariane { font-size: 14px; color: var(--discret); margin: -6px 0 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .ariane-voisins { margin-left: auto; }

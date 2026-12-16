@@ -1,6 +1,14 @@
 # Journal des changements
 
 ## [Non publié]
+### Affichage des versets : sections pliables (16 déc. 2026)
+- Translittération : une section « Translittération » sous le verset, ouverte d'office. Le bouton « Aa » et le réglage global (appareil et compte) sont retirés.
+- Aide mot à mot : section pliable, ouverte d'office ; chaque mot occupe sa propre ligne.
+- Rangées sous le verset : « Interprétations Alfamous » et « Interprétations Tanzil » sont pliables ; un clic ne plie que sa section. Les pastilles Tanzil et Alfamous se comportent pareil : une pastille ouverte se referme en la retouchant.
+- « Tout voir » retiré de l'interprétation affichée (les racines faisaient double emploi avec le mot à mot) ; « Modifier » reste pour sa propre interprétation.
+- Libellés : « Traductions (pour comparer) » devient « Interprétations Tanzil » ; « Choisir mes traductions » devient « Choisir » ; « Mes traductions » devient « Interprétations Tanzil » dans Mes données, le menu Réglages et l'aide.
+- Test de bout en bout `tests/e2e/page-verset.e2e.mjs` réécrit pour ces sections (non lancé).
+
 ### Menu ☰ partout, sans onglets (ordinateur comme téléphone)
 - Sur ordinateur, le menu est le seul ☰ (rond, à gauche, avant le logo) ; il ouvre le même tiroir que sur téléphone, à gauche sous le bouton.
 - Les familles en onglets au centre de l'en-tête sont masquées (`.menu-centre`). Le contenu du menu ne change pas.
