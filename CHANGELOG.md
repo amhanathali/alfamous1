@@ -5,6 +5,7 @@
 - Sur téléphone (écran tactile), le menu des termes s'affiche en barre horizontale au-dessus de la sélection, comme le menu natif. Le menu natif du système est écarté : la sélection est retirée quand le menu s'ouvre.
 - Toutes les options sont sur une seule ligne qui défile horizontalement ; « ‹ » et « › » restent fixes aux deux bouts et font défiler d'un cran. Un toucher ailleurs ferme le menu.
 - Sur ordinateur, le menu reste près de la sélection, avec la même barre défilable.
+- Ordre des options pour un mot : 📋 Copier (le plus utilisé), 🔍 expression tronquée (12 caractères), 🔍 racine du mot (son texte arabe, lu dans les données), 🔊 Écouter, 📄 Fiche de « mot ». Viennent ensuite, quand ils s'appliquent, En arabe, Fiche du son et Enregistrer (membres).
 
 ### Local : interprétations visibles avec les émulateurs (16 déc. 2026)
 - En local (émulateurs), Firestore garde sa copie en mémoire au lieu de la copie IndexedDB du navigateur, qui bloquait les lectures (les interprétations restaient « indisponibles »). La production ne change pas.

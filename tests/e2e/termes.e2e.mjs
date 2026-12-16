@@ -64,7 +64,7 @@ export default async function (n) {
   await evaluer("const ms = document.querySelectorAll('.verset[data-cle=\"1:1\"] .mot[data-ref]'); const r = document.createRange(); r.setStartBefore(ms[0]); r.setEndAfter(ms[1]); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return 1;");
   await attendre("document.querySelector('.menu-terme:not([hidden])')", 5000);
   const libs = await evaluer("return [...document.querySelectorAll('.menu-terme [data-menu-act]')].map((b) => b.textContent).join(' | ');");
-  verifier('plusieurs mots : « Rechercher ces mots », sans fiche ni racine', /Rechercher ces mots/.test(libs) && !/Fiche du mot|Racine/.test(libs), libs);
+  verifier('plusieurs mots : loupe + expression, sans fiche ni racine', /🔍/.test(libs) && !/Fiche de|Racine/.test(libs), libs);
   await capture('c3-plusieurs');
   await clic('.menu-terme [data-menu-act="chercher"]');
   await attendre("location.hash.includes('?v=1:1')", 5000);

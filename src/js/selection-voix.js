@@ -137,6 +137,8 @@ function montrerMenu(texte, { sel = null, champ = null }) {
     <button type="button" class="menu-terme-fleche" data-menu-defiler="1" aria-label="Défiler vers la droite">›</button></div>`;
   menu.hidden = false;
   majFleches();
+  // La racine du mot s'écrit sur le bouton « loupe + racine » dès qu'elle est lue.
+  if (ref) racineDe(ref).then((r) => { const b = menu?.querySelector('[data-menu-act="racine"]'); if (r && b && courant?.ref === ref) b.textContent = `🔍 ${r}`; }).catch(() => {});
   premierPlan(menu, champ || document.body); // dans la fenêtre du champ s'il y en a une
   ancre = champ ? champ.getBoundingClientRect() : sel.getRangeAt(0).getBoundingClientRect();
   placer();
@@ -161,11 +163,16 @@ async function agir(act) {
   } else if (act === 'chercher-ar') location.hash = lienRequete(versArabeRecherche(texte));
   else if (act === 'fiche') document.dispatchEvent(new CustomEvent('fiche-mot', { detail: { ref } }));
   else if (act === 'racine') {
-    const [s, v, i] = ref.split(':').map(Number);
-    const [m, t] = await Promise.all([D.mots(s), D.texte(s)]);
-    const racine = t.versets.find((x) => x.v === v)?.racines[i] || m.versets[v]?.[i]?.[1];
+    const racine = await racineDe(ref);
     if (racine) location.hash = lienRequete(`r:${racine}`, ref);
   }
+}
+
+// La racine d'un mot de verset (« s:v:i ») ; null si elle n'est pas connue.
+async function racineDe(ref) {
+  const [s, v, i] = ref.split(':').map(Number);
+  const [m, t] = await Promise.all([D.mots(s), D.texte(s)]);
+  return t.versets.find((x) => x.v === v)?.racines[i] || m.versets[v]?.[i]?.[1] || null;
 }
 
 export function initSelectionVoix() {
