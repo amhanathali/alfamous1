@@ -1318,14 +1318,14 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .son-mots .son-mot-actions { grid-area: actions; display: flex; justify-content: center; align-items: center; gap: 6px; }
 .son-mots .btn { min-width: 40px; min-height: 40px; }
 .son-mots.charge .son-mot-zone { opacity: .5; }
-/* Menu des termes (16 déc. 2026) : barre horizontale en pilule au-dessus de la sélection, « › » ouvre la liste verticale. */
-.menu-terme { position: fixed; z-index: 1000; display: flex; flex-direction: column; align-items: center; max-width: min(94vw, 420px); }
-.menu-terme-barre { display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
-.menu-terme-barre button { border: 0; background: transparent; color: var(--texte); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 38px; white-space: nowrap; }
-.menu-terme-plus { font-size: 20px !important; line-height: 1; min-width: 38px; background: var(--fond) !important; }
-.menu-terme-liste { display: flex; flex-direction: column; gap: 4px; width: min(300px, 90vw); margin-top: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
-.menu-terme-titre { font-size: 13px; color: var(--discret); padding: 0 4px 2px; }
-.menu-terme-liste button { border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 15px; text-align: start; cursor: pointer; min-height: 40px; }
+/* Menu des termes (16 déc. 2026) : pilule horizontale au-dessus de la sélection ; les options défilent, « ‹ » et « › » restent fixes. */
+.menu-terme { position: fixed; z-index: 1000; max-width: min(94vw, 420px); }
+.menu-terme-barre { display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+.menu-terme-defile { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: min(74vw, 340px); scroll-behavior: smooth; }
+.menu-terme-defile::-webkit-scrollbar { display: none; }
+.menu-terme-defile button { flex: none; border: 0; background: transparent; color: var(--texte); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 38px; white-space: nowrap; }
+.menu-terme-fleche { flex: none; border: 0; background: var(--fond); color: var(--texte); border-radius: 50%; width: 34px; height: 34px; font-size: 20px; line-height: 1; cursor: pointer; }
+.menu-terme-fleche:disabled { opacity: .3; cursor: default; }
 .menu-terme button:hover, .menu-terme button:focus-visible { border-color: var(--accent); outline: none; }
 .menu-terme [hidden] { display: none !important; }
 .verset.cible { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }

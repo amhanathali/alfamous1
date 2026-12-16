@@ -3,8 +3,8 @@
 ## [Non publié]
 ### Menu des termes en barre sur téléphone (16 déc. 2026)
 - Sur téléphone (écran tactile), le menu des termes s'affiche en barre horizontale au-dessus de la sélection, comme le menu natif. Le menu natif du système est écarté : la sélection est retirée quand le menu s'ouvre.
-- Trois commandes sur la barre, puis « › » ouvre la liste verticale de toutes les options. Un toucher ailleurs ferme le menu.
-- Sur ordinateur, le menu reste près de la sélection, avec la liste verticale au besoin.
+- Toutes les options sont sur une seule ligne qui défile horizontalement ; « ‹ » et « › » restent fixes aux deux bouts et font défiler d'un cran. Un toucher ailleurs ferme le menu.
+- Sur ordinateur, le menu reste près de la sélection, avec la même barre défilable.
 
 ### Local : interprétations visibles avec les émulateurs (16 déc. 2026)
 - En local (émulateurs), Firestore garde sa copie en mémoire au lieu de la copie IndexedDB du navigateur, qui bloquait les lectures (les interprétations restaient « indisponibles »). La production ne change pas.

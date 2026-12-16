@@ -42,6 +42,15 @@ let capture = false; // sélection retirée sur téléphone (menu natif écarté
 
 function cacher() { if (menu) menu.hidden = true; capture = false; }
 
+// Flèches « ‹ » « › » : désactivées quand la barre est déjà à son bord.
+function majFleches() {
+  const defile = menu?.querySelector('.menu-terme-defile');
+  if (!defile) return;
+  const max = defile.scrollWidth - defile.clientWidth;
+  menu.querySelector('[data-menu-defiler="-1"]').disabled = defile.scrollLeft <= 1;
+  menu.querySelector('[data-menu-defiler="1"]').disabled = defile.scrollLeft >= max - 1;
+}
+
 // Au-dessus de la sélection (comme le menu natif du téléphone), sinon dessous ; centré, dans l'écran.
 function placer() {
   if (!menu || !ancre) return;
@@ -109,25 +118,25 @@ function montrerMenu(texte, { sel = null, champ = null }) {
     menu.setAttribute('role', 'menu');
     menu.addEventListener('mousedown', (e) => e.preventDefault()); // garder la sélection
     menu.addEventListener('click', (e) => {
-      // « › » : la liste verticale de toutes les options (s'ouvre et se referme sur place).
-      const plus = e.target.closest('[data-menu-plus]');
-      if (plus) {
-        const liste = menu.querySelector('.menu-terme-liste');
-        liste.hidden = !liste.hidden;
-        plus.setAttribute('aria-expanded', String(!liste.hidden));
-        placer();
+      // « ‹ » et « › » fixes : font défiler la barre d'options d'un cran.
+      const fleche = e.target.closest('[data-menu-defiler]');
+      if (fleche) {
+        const defile = menu.querySelector('.menu-terme-defile');
+        defile.scrollBy({ left: Number(fleche.dataset.menuDefiler) * 140, behavior: 'smooth' });
         return;
       }
       const b = e.target.closest('[data-menu-act]');
       if (b) agir(b.dataset.menuAct);
     });
   }
-  // Barre horizontale : les trois premières options, puis « › » (toutes, en liste verticale) s'il y en a davantage.
+  // Barre horizontale : toutes les options, défilables ; « ‹ » et « › » fixes aux deux bouts.
   const bouton = (c) => `<button type="button" role="menuitem" data-menu-act="${c.act}">${echapper(c.libelle)}</button>`;
-  menu.innerHTML = `<div class="menu-terme-barre">${commandes.slice(0, 3).map(bouton).join('')}${commandes.length > 3
-    ? '<button type="button" class="menu-terme-plus" data-menu-plus aria-expanded="false" aria-label="Toutes les options" title="Toutes les options">›</button>' : ''}</div>
-    <div class="menu-terme-liste" hidden><span class="menu-terme-titre" dir="auto">${echapper(texte.length > 24 ? `${texte.slice(0, 24)}…` : texte)}</span>${commandes.map(bouton).join('')}</div>`;
+  menu.innerHTML = `<div class="menu-terme-barre">
+    <button type="button" class="menu-terme-fleche" data-menu-defiler="-1" aria-label="Défiler vers la gauche">‹</button>
+    <div class="menu-terme-defile">${commandes.map(bouton).join('')}</div>
+    <button type="button" class="menu-terme-fleche" data-menu-defiler="1" aria-label="Défiler vers la droite">›</button></div>`;
   menu.hidden = false;
+  majFleches();
   premierPlan(menu, champ || document.body); // dans la fenêtre du champ s'il y en a une
   ancre = champ ? champ.getBoundingClientRect() : sel.getRangeAt(0).getBoundingClientRect();
   placer();
@@ -166,6 +175,8 @@ export function initSelectionVoix() {
   // On tape dans le champ : la sélection sert à écrire, le menu se cache.
   document.addEventListener('input', () => { clearTimeout(minuterie); cacher(); }, true);
   window.addEventListener('hashchange', cacher);
+  // Défilement de la barre : les flèches se mettent à jour.
+  document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('menu-terme-defile')) majFleches(); }, true);
   // Toucher ailleurs que dans le menu : il se ferme.
   document.addEventListener('pointerdown', (e) => { if (menu && !menu.hidden && !menu.contains(e.target)) cacher(); }, true);
   window.addEventListener('scroll', cacher, { passive: true });
