@@ -2,7 +2,7 @@
 
 ## [Non publié]
 ### Tests en local en un double-clic (TESTS_LOCAUX.bat)
-- `TESTS_LOCAUX.bat` lance les émulateurs Firebase (fenêtre à part), attend, ouvre http://localhost:5050 et lance le serveur du site.
+- `TESTS_LOCAUX.bat` lance les émulateurs Firebase (fenêtre à part), attend, crée les comptes et données d'essai (`emulateurs:peupler`), ouvre http://localhost:5050 et lance le serveur du site.
 
 ### Mise en ligne en un double-clic (PUBLIER.bat)
 - `PUBLIER.bat` demande 1 (essai) ou 2 (PROD) ; PROD demande la confirmation « PROD ». Il lance `npm run publier`, qui choisit seul ce qui part (site, règles, fonctions).
