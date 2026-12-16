@@ -2445,3 +2445,14 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .rangee-bas .ecouter-champ:focus-visible, .rangee-bas .bouton-chercher:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
 :root[data-theme='sombre'] .rangee-bas .ecouter-champ { color: #f2f2f2; background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .rangee-bas .ecouter-champ { color: #f2f2f2; background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); } }
+
+/* Menu : partout comme sur iPhone (☰ seul, à gauche, qui ouvre le tiroir). Plus d'onglets de familles au centre de l'en-tête. */
+.menu-centre { display: none !important; }
+@media (min-width: 900px) {
+  .entete-haut { display: flex !important; grid-template-columns: none !important; grid-template-rows: none !important; align-items: center; gap: 12px; }
+  #bouton-menu { display: flex !important; grid-column: auto !important; grid-row: auto !important; justify-self: auto !important; width: 40px !important; height: 40px !important; padding: 0 !important; border-radius: 50% !important; font-size: 21px !important; gap: 0 !important; }
+  #bouton-menu .menu-icone { display: inline !important; }
+  #bouton-menu .menu-texte { display: none !important; }
+  .entete-actions { margin-left: auto; justify-self: auto !important; }
+  .tiroir { left: 8px !important; right: auto; transform: none !important; }
+}

@@ -1,6 +1,10 @@
 # Journal des changements
 
 ## [Non publié]
+### Menu ☰ partout, sans onglets (ordinateur comme téléphone)
+- Sur ordinateur, le menu est le seul ☰ (rond, à gauche, avant le logo) ; il ouvre le même tiroir que sur téléphone, à gauche sous le bouton.
+- Les familles en onglets au centre de l'en-tête sont masquées (`.menu-centre`). Le contenu du menu ne change pas.
+
 ### Tests en local en un double-clic (TESTS_LOCAUX.bat)
 - `TESTS_LOCAUX.bat` lance les émulateurs Firebase (fenêtre à part), attend, crée les comptes et données d'essai (`emulateurs:peupler`), ouvre http://localhost:5050 et lance le serveur du site.
 
