@@ -32,6 +32,8 @@ import { routeProfil, estRouteProfil } from './profil.js';
 import { routeMoi, estRouteMoi } from './moi.js';
 import { initNotifications, routeNotifications } from './notifications.js';
 import { initNavigation } from './navigation.js';
+import { initRechercheRepliable } from './recherche-repliable.js';
+import { initAutresRecherche } from './autres-recherche.js';
 import { initMentions } from './mentions.js';
 import { routeArticles } from './articles.js';
 import { routeTemoignages } from './temoignages.js';
@@ -389,11 +391,14 @@ async function vueMots(termes, langue) {
     titre: `<h1>${titreTermes(termes, langue)}</h1>`,
     resume: `${pluriel(occ, 'mot')} surligné${occ > 1 ? 's' : ''} dans ${pluriel(resultats.length, 'verset')} · ${ou} · ${modeTexte()}${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
     avant: blocRepartition(resultats),
-    vide: o.contigus ? aideContigus(sans) : langue === 'ar' ? undefined : aideAutresModes(),
+    vide: o.contigus ? aideContigus(sans) : langue === 'ar' ? undefined : aideAutresModes('coran'),
   });
 }
 const titreTermes = (termes, langue) => termes.map((t) => (langue === 'ar' ? `<span class="ar" lang="ar">${echapper(t)}</span>` : `« ${echapper(t)} »`)).join(' <span class="plus-terme">+</span> ');
-const aideAutresModes = () => 'Aucun verset ne correspond. Essaie de chercher dans <button class="lien-bouton" data-mode-aller="interpretations">💬 Les interprétations</button> (membres et traductions).';
+// Quand rien ne se trouve dans le mode choisi : un bouton par autre mode (Coran, interprétations, lexique).
+const boutonsAutresModes = (actuel) => Object.entries(MODES).filter(([m]) => m !== actuel)
+  .map(([m, x]) => `<button class="lien-bouton" data-mode-aller="${m}">${x.ico} ${x.nom}</button>`).join(' ou ');
+const aideAutresModes = (actuel) => `Aucun verset ne correspond. Essaie de chercher dans ${boutonsAutresModes(actuel)}.`;
 
 // « Les interprétations » : celles des membres d'Alfamous + mes traductions Tanzil choisies (3 au plus), réunies.
 async function vueMotsTextes(termes) {
@@ -416,7 +421,7 @@ async function vueMotsTextes(termes) {
     titre: `<h1>${titreTermes(termes, langue)}</h1>`,
     resume: `${pluriel(resultats.length, 'verset')} · ${MODES.interpretations.ico} ${ou} · ${modeTexte()}${sansTrad}`,
     surligner: false,
-    vide: o.contigus ? aideContigus(sans) : `Aucun verset ne correspond dans les interprétations.${sansTrad} <button class="lien-bouton" data-mode-aller="coran">📖 Chercher dans le Coran</button>`,
+    vide: o.contigus ? aideContigus(sans) : `Aucun verset ne correspond dans les interprétations.${sansTrad} Chercher dans ${boutonsAutresModes('interpretations')}.`,
   });
 }
 contenu.addEventListener('click', (e) => {
@@ -1156,6 +1161,8 @@ definirRenduVerset(async (s, v) => {
   return x ? carteVerset(s, x, m?.versets[v], null) : '';
 });
 initNavigation();
+initRechercheRepliable();
+initAutresRecherche();
 initHorsLigne();
 initInstallation();
 initPartage();

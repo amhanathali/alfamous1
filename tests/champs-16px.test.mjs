@@ -73,7 +73,8 @@ test('le zoom n\'est pas bloqué', () => {
   assert.doesNotMatch(html, /maximum-scale|user-scalable\s*=\s*(no|0)/i);
 });
 
-test('bouton de recherche : nom accessible « Lancer la recherche »', () => {
-  assert.match(html, /<button type="submit" class="bouton-chercher" aria-label="Lancer la recherche"/);
+test('bouton loupe du champ : nom accessible « Autres recherches », popup relié', () => {
+  assert.match(html, /<button type="button" id="bouton-autres" class="bouton-autres"[^>]*aria-label="Autres recherches"/);
+  assert.match(html, /<nav id="autres-recherche" class="tiroir tiroir-autres" aria-label="Autres recherches" hidden>/);
   assert.match(html, /<svg[^>]*aria-hidden="true"/);
 });

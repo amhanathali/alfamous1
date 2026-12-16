@@ -48,18 +48,19 @@ export const AIDES = {
         <li>Verset : <code>3:1</code> ou <code>3.1</code> ; plusieurs versets : <code>3:1-2</code> ou <code>3.1-2</code>.</li>
         <li>Plusieurs termes (espace ou <code>+</code>) : les versets contiennent <b>tous</b> les termes.</li>
         <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي non tapées sont ignorées.</li>
-        <li>Sous le champ, après « dans » : un bouton qui ouvre le choix entre 📖 <b>Le Coran</b> (arabe et translittération), 💬 <b>Les interprétations</b> (membres et traductions choisies) et 🌳 <b>Le lexique</b> (tous les auteurs), un seul à la fois.</li>
-        <li>Mots <b>entiers</b> et mots <b>qui se suivent</b> : cases sous le champ.</li>
+        <li>Après « Filtrer », un bouton choisit <b>où</b> chercher : 📖 <b>Le Coran</b>, 💬 <b>Les interprétations</b> (membres et tes traductions Tanzil) ou 🌳 <b>Le lexique</b>. Si rien ne se trouve, la page propose les deux autres.</li>
+        <li>Entrée, ou la flèche → dans le champ, lance la recherche. <b>Réciter</b> lit un passage ; la <b>loupe …</b> ouvre les autres recherches, la <b>roue …</b> tes réglages.</li>
+        <li>Mots <b>entiers</b> et mots <b>qui se suivent</b> : cases sous le champ (grisées pour Le lexique).</li>
       </ul>`,
   },
   'filtre-sourates': {
     titre: 'Chercher une sourate',
     html: `<ul><li>Par numéro (<code>18</code>), par nom en lettres latines (<code>kahf</code>, <code>kawthar</code> ou <code>kawtar</code>)
       ou en arabe (<span lang="ar">الكهف</span>, <span lang="ar">كهف</span>).</li>
-      <li><b>Entrée</b> ouvre la première sourate affichée.</li>${COMPTEUR}</ul>`,
+      <li><b>Entrée</b> ouvre la première sourate affichée.</li><li>Une saisie faite dans la recherche principale (loupe …) arrive ici.</li>${COMPTEUR}</ul>`,
   },
   'filtre-lexique': filtre('Filtrer le lexique', 'les clés et le texte des interprétations',
-    { plus: '<li>Se combine avec les boutons Racines du Coran et Expressions.</li>' }),
+    { plus: '<li>Se combine avec les boutons Racines du Coran et Expressions.</li><li>Une saisie faite dans la recherche principale (loupe …) arrive ici.</li>' }),
   'filtre-tafsir': filtre('Filtrer les versets interprétés', 'le nom de la sourate, les noms des auteurs et le texte des interprétations',
     { plus: '<li>Un nombre seul (<code>2</code>) garde une sourate ; <code>2:255</code> ou <code>2.255</code>, un verset.</li><li>Se combine avec le menu Auteur.</li>' }),
   serie: {

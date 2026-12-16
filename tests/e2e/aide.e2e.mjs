@@ -41,10 +41,10 @@ export default async function (n) {
   const nb = await evaluer("return [document.querySelectorAll('.aide-rubrique').length, document.querySelectorAll('.aide-rubrique h3').length, document.querySelectorAll('.aide-sommaire [data-aide-vers]').length];");
   verifier('Aide : 6 rubriques (une par entrée du menu), sous-rubriques, sommaire', nb[0] === 6 && nb[1] >= 30 && nb[2] === nb[0] + nb[1], nb.join(' / '));
   verifier('Aide : ordre du menu', (await evaluer("return [...document.querySelectorAll('.aide-rubrique')].map((s) => s.id).join(' ');")) === 'aide-recherche aide-tafsir aide-biblio aide-aide aide-moi aide-outils');
-  verifier('Aide : réflexion « De la lettre au texte » dans Biblio › Iqraʾ › Sons', /proton/.test(await evaluer("let t = '', el = [...document.querySelectorAll('#aide-biblio h3')].find((h) => h.textContent === 'Iqraʾ › Sons').nextElementSibling; while (el && el.tagName !== 'H3') { t += el.textContent; el = el.nextElementSibling; } return t;")));
+  verifier('Aide : réflexion « De la lettre au texte » dans Apprendre › Les sons', /proton/.test(await evaluer("let t = '', el = [...document.querySelectorAll('#aide-biblio h3')].find((h) => h.textContent === 'Apprendre › Les sons').nextElementSibling; while (el && el.tagName !== 'H3') { t += el.textContent; el = el.nextElementSibling; } return t;")));
   verifier('Aide : tutoiement', !/\b(vous|votre)\b/i.test(await evaluer("return document.querySelector('.aide-page').innerText;")));
   const carte = await evaluer("const c = document.querySelector('.carte-menu'); return c ? [c.querySelectorAll('a').length, c.scrollWidth > c.clientWidth, !!c.querySelector('a[href=\"#/aide/faq\"]')] : null;");
-  verifier('carte du menu en tête : 31 liens, défile dans son cadre à 390 px, FAQ', carte && carte[0] === 31 && carte[1] && carte[2], JSON.stringify(carte));
+  verifier('carte du menu en tête : 35 liens, défile dans son cadre à 390 px, FAQ', carte && carte[0] === 35 && carte[1] && carte[2], JSON.stringify(carte));
   await evaluer("document.querySelector('.aide-sommaire a[data-aide-vers=\"biblio-5\"]').scrollIntoView({ block: 'center' }); return 1;");
   await pause(300);
   await cliquer('.aide-sommaire a[data-aide-vers="biblio-5"]');
