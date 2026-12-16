@@ -3,7 +3,8 @@
 //    la plus récente (décision 4 ; une ampoule le dit, personne n'est mis en avant). « Modifier » ouvre la section complète
 //    (écrire, historique, racines : interpretations.js) quand c'est la mienne.
 //  - 🌍 Interprétations Tanzil : mes traductions choisies (3 au plus), même présentation que les pastilles d'auteurs ; « Choisir ».
-// 16 déc. 2026 : toutes les sections sont ouvertes d'office ; un clic sur un titre ne plie que sa section (balise <details>).
+// 16 déc. 2026 : toutes les sections sont fermées par défaut ; un clic sur un titre n'ouvre ou ne plie que sa section (balise <details>).
+// Le titre « Interprétations Alfamous » affiche le nombre d'interprétations, section fermée comme ouverte.
 // Les rangées se remplissent quand le verset approche de l'écran (une requête par verset, comme le compteur d'avant).
 // Après une recherche dans les interprétations ou les traductions, ce qui a été trouvé s'ouvre, surligné.
 import * as D from './donnees.js';
@@ -61,13 +62,16 @@ async function remplir(zone) {
   const cle = zone.dataset.rangees;
   const trouve = trouvailles.get(cle);
   zone.dataset.pret = '1';
-  // Une section repliée par l'utilisatrice le reste quand la rangée est refaite.
-  const repliees = new Set([...zone.querySelectorAll('details[data-sec]')].filter((d) => !d.open).map((d) => d.dataset.sec));
-  zone.innerHTML = `<details class="rangee rangee-int" data-sec="int" open><summary class="rangee-titre">💬 <b>Interprétations Alfamous</b><span class="rangee-nb"></span>${ampouleTitre('Interprétations Alfamous', AIDE_INTERPRETATIONS)}</summary>
+  // Une section dépliée par l'utilisateur le reste quand la rangée est refaite.
+  const depliees = new Set([...zone.querySelectorAll('details[data-sec]')].filter((d) => d.open).map((d) => d.dataset.sec));
+  zone.innerHTML = `<details class="rangee rangee-int" data-sec="int"><summary class="rangee-titre">💬 <b>Interprétations Alfamous</b><span class="rangee-nb"></span>${ampouleTitre('Interprétations Alfamous', AIDE_INTERPRETATIONS)}</summary>
       <div class="rangee-corps"><span class="discret">Chargement…</span></div></details>
-    <details class="rangee rangee-trad" data-sec="trad" open><summary class="rangee-titre">🌍 <b>Interprétations Tanzil</b>${ampouleTitre('Interprétations Tanzil', AIDE_TRADUCTIONS)}</summary>
+    <details class="rangee rangee-trad" data-sec="trad"><summary class="rangee-titre">🌍 <b>Interprétations Tanzil</b>${ampouleTitre('Interprétations Tanzil', AIDE_TRADUCTIONS)}</summary>
       <div class="rangee-corps">${mesTraductions().map((t) => pastille('data-trad-lire', t.id, t.nom, false)).join('')}<a class="puce-r ajout" href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir</a></div></details>`;
-  zone.querySelectorAll('details[data-sec]').forEach((d) => { d.open = !repliees.has(d.dataset.sec); });
+  zone.querySelectorAll('details[data-sec]').forEach((d) => { d.open = depliees.has(d.dataset.sec); });
+  // Une trouvaille de la recherche déplie sa section, pour qu'on la voie.
+  if (trouve?.trads[0]) zone.querySelector('.rangee-trad').open = true;
+  if (trouve?.ids.length) zone.querySelector('.rangee-int').open = true;
   // Traduction trouvée par la recherche : ouverte et surlignée.
   if (trouve?.trads[0]) await ouvrirTraduction(zone, trouve.trads[0], trouve.termes);
   let liste;
@@ -79,7 +83,8 @@ async function remplir(zone) {
 
 function dessinerInterpretations(zone, liste, trouve) {
   const corps = zone.querySelector('.rangee-int .rangee-corps');
-  zone.querySelector('.rangee-int .rangee-nb').textContent = liste.length ? ` · ${liste.length}` : '';
+  // Nombre d'interprétations, visible même section fermée (0 compris).
+  zone.querySelector('.rangee-int .rangee-nb').textContent = ` · ${liste.length}`;
   const membre = !!session.utilisateur && session.niveau >= 1;
   const mienne = liste.some((c) => c.auteurUid === session.utilisateur?.uid);
   const ecrire = membre && !mienne ? '<button type="button" class="puce-r ajout" data-rangee-section>＋ la mienne</button>' : '';

@@ -1982,7 +1982,7 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .rangee-titre { font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rangee-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
 .rangee-titre .ampoule-titre svg { width: 17px; height: 17px; }
-/* Sections pliables (16 déc. 2026) : toutes ouvertes d'office ; le titre (summary) plie sa seule section. */
+/* Sections pliables (16 déc. 2026) : fermées par défaut ; le titre (summary) ouvre ou plie sa seule section. */
 .sec, .rangee { margin-top: 8px; }
 .sec > summary, .rangee > summary { cursor: pointer; list-style: none; }
 .sec > summary::-webkit-details-marker, .rangee > summary::-webkit-details-marker { display: none; }

@@ -168,7 +168,7 @@ function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = f
   return `<article class="verset${contexte ? ' contexte' : ''}" data-cle="${cle}">
     <div class="verset-entete"><span class="ref-groupe"><a class="ref" href="${lienRequete(cle)}">${cle}</a>${boutonEcouter(s, x.v)}<a class="bouton-tr bouton-mam" href="#/apprendre/4?v=${cle}&lire=mots" title="Lire mot à mot (Apprendre)" aria-label="Lire le verset ${cle} mot à mot"><span class="emoji-sombre" aria-hidden="true">🎓</span></a></span><span class="verset-infos">${compteurHtml(`verset:${cle}`)}<span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${caseChoisir(cle)}</span></div>
     <p class="ar" lang="ar">${ar}</p>
-    <details class="sec sec-tr" data-sec="tr" open><summary class="sec-titre">Translittération</summary>
+    <details class="sec sec-tr" data-sec="tr"><summary class="sec-titre">Translittération</summary>
       <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p></details>
     ${motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : ''}
     ${rangeesHtml(cle)}

@@ -2,9 +2,10 @@
 
 ## [Non publié]
 ### Affichage des versets : sections pliables (16 déc. 2026)
-- Translittération : une section « Translittération » sous le verset, ouverte d'office. Le bouton « Aa » et le réglage global (appareil et compte) sont retirés.
-- Aide mot à mot : section pliable, ouverte d'office ; chaque mot occupe sa propre ligne.
-- Rangées sous le verset : « Interprétations Alfamous » et « Interprétations Tanzil » sont pliables ; un clic ne plie que sa section. Les pastilles Tanzil et Alfamous se comportent pareil : une pastille ouverte se referme en la retouchant.
+- Translittération : une section « Translittération » sous le verset, fermée par défaut. Le bouton « Aa » et le réglage global (appareil et compte) sont retirés.
+- Aide mot à mot : section pliable, fermée par défaut ; chaque mot occupe sa propre ligne.
+- Rangées sous le verset : « Interprétations Alfamous » et « Interprétations Tanzil » sont pliables, fermées par défaut ; un clic ne déplie ou ne plie que sa section. Une trouvaille de recherche déplie la section concernée.
+- « Interprétations Alfamous » affiche le nombre d'interprétations dans son titre (0 compris). Les pastilles Tanzil et Alfamous se comportent pareil : une pastille ouverte se referme en la retouchant.
 - « Tout voir » retiré de l'interprétation affichée (les racines faisaient double emploi avec le mot à mot) ; « Modifier » reste pour sa propre interprétation.
 - Libellés : « Traductions (pour comparer) » devient « Interprétations Tanzil » ; « Choisir mes traductions » devient « Choisir » ; « Mes traductions » devient « Interprétations Tanzil » dans Mes données, le menu Réglages et l'aide.
 - Test de bout en bout `tests/e2e/page-verset.e2e.mjs` réécrit pour ces sections (non lancé).

@@ -26,10 +26,13 @@ export default async function (n) {
   verifier('fil d\'Ariane : Accueil › Sourate 112 › verset 1, voisin suivant 112:2', await evaluer(
     "const a = document.querySelector('#contenu nav.ariane'); return !!a && /Accueil/.test(a.textContent) && /Sourate 112/.test(a.textContent) && /verset 1/.test(a.textContent) && !!a.querySelector('a[href*=\"112%3A2\"], a[href*=\"112:2\"]');"),
     await evaluer("return document.querySelector('#contenu nav.ariane')?.innerHTML || '';"));
-  verifier('aide mot à mot : section pliable, libellé « établie par Amghar Azemni » et ampoule', await evaluer(
-    `const m = document.querySelector('${carte} details.sec-mam'); return !!m && m.open && /Aide mot à mot — établie par Amghar Azemni/.test(m.querySelector('summary').textContent) && /pas le sens du verset/.test(m.querySelector('template.ampoule-contenu').innerHTML);`));
-  verifier('aide mot à mot : un mot par ligne (4 lignes, en colonne)', await evaluer(`const mots = [...document.querySelectorAll('${carte} .mam-mot')]; return mots.length === 4 && mots.every((b) => b.getBoundingClientRect().width > 200) && mots[1].getBoundingClientRect().top > mots[0].getBoundingClientRect().top;`));
-  verifier('translittération : section pliable, ouverte d\'office, sans bouton « Aa »', (await trVisible()) && !(await evaluer(`return !!document.querySelector('[data-tr], .bouton-aa');`)));
+  verifier('aide mot à mot : section pliable, fermée par défaut, libellé « établie par Amghar Azemni » et ampoule', await evaluer(
+    `const m = document.querySelector('${carte} details.sec-mam'); return !!m && !m.open && /Aide mot à mot — établie par Amghar Azemni/.test(m.querySelector('summary').textContent) && /pas le sens du verset/.test(m.querySelector('template.ampoule-contenu').innerHTML);`));
+  verifier('translittération : section pliable, fermée par défaut, sans bouton « Aa »', !(await trVisible()) && !(await evaluer(`return !!document.querySelector('[data-tr], .bouton-aa');`)));
+  await clic(`${carte} details.sec-mam > summary`);
+  verifier('aide mot à mot dépliée : un mot par ligne (4 lignes, en colonne)', await evaluer(`const mots = [...document.querySelectorAll('${carte} .mam-mot')]; return mots.length === 4 && mots.every((b) => b.getBoundingClientRect().width > 200) && mots[1].getBoundingClientRect().top > mots[0].getBoundingClientRect().top;`));
+  await clic(`${carte} .sec-tr > summary`);
+  verifier('translittération dépliée au clic', await trVisible());
   verifier('rien ne dépasse à 390 px', await evaluer('return document.documentElement.scrollWidth <= innerWidth;'));
   await capture('pv1-verset');
   await clic(`${carte} .mam-mot`);
@@ -42,7 +45,7 @@ export default async function (n) {
   verifier('translittération pliée (ce verset seulement)', !(await trVisible()) && (await evaluer(`return document.querySelector('${carte} details.sec-tr').open === false;`)));
   await aller('#/q/112%3A1-4');
   await attendre("document.querySelector('.verset[data-cle=\"112:4\"] .sec-tr > .tr')", 15000);
-  verifier('les autres versets restent dépliés', await trVisible('.verset[data-cle="112:4"]'));
+  verifier('les autres versets ne bougent pas (translittération fermée chez eux)', !(await trVisible('.verset[data-cle="112:4"]')));
   verifier('plusieurs versets : pas d\'aide mot à mot ni de fil d\'Ariane', !(await evaluer("return !!document.querySelector('#contenu .mam-mot, #contenu nav.ariane');")));
   await capture('pv2-plusieurs');
   // Remise à l'état de départ : dépliée.
