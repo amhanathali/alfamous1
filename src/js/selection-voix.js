@@ -34,7 +34,8 @@ export async function ecouterTerme(terme, langue = null) {
       if (a) { await jouer(a); return; }
     } catch { /* voix des membres injoignables : voix de l'appareil */ }
   }
-  dire(terme, lg);
+  // Sans langue imposée : un texte mêlé est lu morceau par morceau, chacun dans sa langue.
+  dire(terme, langue || null);
 }
 export const enregistrerTerme = (terme, apres = null) => fenetreEnregistrer({ syllabe: terme, apres });
 

@@ -18,7 +18,7 @@ import { voixParSyllabe, jouer, arreterVoix, cleVoix } from './banque-voix.js';
 import { LETTRES_FR } from './sons-donnees.js';
 import { ampouleTitre } from './aides-outils.js';
 import { avis } from './avis.js';
-import { langueDuTexte } from './langue-texte.js';
+import { langueDuTexte, segmentsLangue } from './langue-texte.js';
 import { titreService } from './services.js';
 
 const pref = {
@@ -52,8 +52,14 @@ function voixDe(langue) {
 // Dit un texte ; la promesse se résout à la fin (ou après un délai, si la voix ne prévient pas).
 // suivi (facultatif) : { surDebut(), surMot(charIndex) } — la lecture mot à mot d'Apprendre suit ainsi la voix.
 export function dire(texte, langue, suivi = {}) {
-  // Sans langue (ou « auto ») : la langue est reconnue dans le texte, la voix de l'appareil est choisie en conséquence.
-  const lg = !langue || langue === 'auto' ? langueDuTexte(texte) : langue;
+  // Sans langue (ou « auto ») : la langue est reconnue dans le texte, morceau par morceau (16 déc. 2026 : une citation
+  // arabe au milieu d'une phrase française est lue en arabe), puis la voix de l'appareil est choisie en conséquence.
+  if (!langue || langue === 'auto') {
+    const morceaux = segmentsLangue(texte);
+    if (morceaux.length > 1) return morceaux.reduce((avant, m) => avant.then(() => dire(m.texte, m.langue)), Promise.resolve());
+    if (morceaux.length === 1) langue = morceaux[0].langue;
+  }
+  const lg = langue || 'fr';
   const p = parole();
   const vitesse = pref.lire('sonsVitesse', 1);
   const delai = Math.round((900 + [...texte].length * 260) / vitesse);

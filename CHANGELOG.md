@@ -3,6 +3,7 @@
 ## [Non publié]
 ### Lecture : la voix suit la langue du texte (16 déc. 2026)
 - Écouter une sélection (ou un mot) reconnaît la langue du texte : arabe, français ou anglais (`src/js/langue-texte.js`, testé). La voix de l'appareil est prise dans son répertoire pour cette langue (le Clavier parlant garde le choix de voix par langue).
+- Un texte mêlé (phrase française avec une citation arabe) est découpé par langue : chaque morceau est lu avec sa voix, dans l'ordre.
 - Par défaut, un texte latin sans indice est lu en français. Les langues sans voix sur l'appareil restent muettes ou mal prononcées (le message « Aucune voix » s'affiche).
 
 ### Popups au thème inverse (16 déc. 2026)
