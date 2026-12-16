@@ -66,7 +66,7 @@ async function remplir(zone) {
   const depliees = new Set([...zone.querySelectorAll('details[data-sec]')].filter((d) => d.open).map((d) => d.dataset.sec));
   zone.innerHTML = `<details class="rangee rangee-int" data-sec="int"><summary class="rangee-titre">💬 <b>Interprétations Alfamous</b><span class="rangee-nb"></span>${ampouleTitre('Interprétations Alfamous', AIDE_INTERPRETATIONS)}</summary>
       <div class="rangee-corps"><span class="discret">Chargement…</span></div></details>
-    <details class="rangee rangee-trad" data-sec="trad"><summary class="rangee-titre">🌍 <b>Interprétations Tanzil</b>${ampouleTitre('Interprétations Tanzil', AIDE_TRADUCTIONS)}</summary>
+    <details class="rangee rangee-trad" data-sec="trad"><summary class="rangee-titre">🌍 <b>Interprétations Tanzil</b><span class="rangee-nb"> · ${mesTraductions().length}</span>${ampouleTitre('Interprétations Tanzil', AIDE_TRADUCTIONS)}</summary>
       <div class="rangee-corps">${mesTraductions().map((t) => pastille('data-trad-lire', t.id, t.nom, false)).join('')}<a class="puce-r ajout" href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir</a></div></details>`;
   zone.querySelectorAll('details[data-sec]').forEach((d) => { d.open = depliees.has(d.dataset.sec); });
   // Une trouvaille de la recherche déplie sa section, pour qu'on la voie.

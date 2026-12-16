@@ -944,8 +944,7 @@ main:has(.atelier) { max-width: 1180px; }
 .fenetre .choix input[type=radio], .fenetre .choix input[type=checkbox] { display: inline-block; width: auto; margin: 0; }
 .editeur .cite input, .contexte input[type=checkbox] { width: auto; display: inline-block; margin: 0; }
 /* Articles sous les versets, choix d'un article */
-.ligne-articles { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--discret); }
-.ligne-articles a { font-weight: 600; }
+.ligne-articles > .rangee-corps { margin-top: 6px; }
 .liste-choix { border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 10px; }
 .liste-choix .choix { padding: 4px 0; border-bottom: 1px dashed var(--bordure); margin: 0; }
 .liste-choix .choix:last-child { border-bottom: 0; }
