@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Aucun résultat : la proposition « Chercher dans … » apparaît dans les trois modes et pour un mot arabe aussi. Dans « Le lexique » (recherche principale), elle propose 📖 Le Coran ou 💬 Les interprétations ; le filtre interne de la page Lexique ne la montre pas. Helper partagé `boutonsAutresModes` dans `src/js/recherche-textes.js`.
 - Cohérence de l'Aide, des bulles et de la FAQ avec l'interface actuelle (16 déc. 2026) : la carte du menu est tirée de la liste unique des services (`services.js`), donc elle suit le menu ; les noms de menu dans les textes sont ceux du menu (« Lire et explorer le Coran », « Mes réglages », « Apprendre › Ma voix »…) ; « Mes données » passe sous « Mes réglages et mon compte » ; Recherche principale : modes Le Coran / Les interprétations (avec tes traductions Tanzil) / Le lexique, flèche → dans le champ, loupe … (autres recherches), roue … (réglages), transmission vers Lexique et Sourates, bascule vers les deux autres modes si rien ne se trouve ; translittération sans bouton « Aa » ; « ? » du champ de recherche et flèches de l'en-tête remplacés dans l'aide. Bulles des ampoules « Comment chercher » et « Filtrer le lexique » / « Chercher une sourate » mises à jour. `aide-textes.js`, `aides-outils.js`, `tests/aide-textes.test.mjs`, `tests/e2e/aide.e2e.mjs` (35 liens de carte).
 ### Champ de recherche d'accueil : contraste (16 déc. 2026)
 - En thème sombre, le cadre n'est plus gris clair : les vagues blanches du ciel et le reflet du verre sont atténués, et le champ est un peu plus sombre.

@@ -64,7 +64,7 @@ import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
 import { titreService, adresseDiscussions } from './services.js';
 import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
-import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES } from './recherche-textes.js';
+import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES, boutonsAutresModes } from './recherche-textes.js';
 import { motAMotHtml } from './mot-a-mot.js';
 import { idInterpretation, MES_TRADUCTIONS } from './interpretations-outils.js';
 
@@ -391,13 +391,11 @@ async function vueMots(termes, langue) {
     titre: `<h1>${titreTermes(termes, langue)}</h1>`,
     resume: `${pluriel(occ, 'mot')} surligné${occ > 1 ? 's' : ''} dans ${pluriel(resultats.length, 'verset')} · ${ou} · ${modeTexte()}${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
     avant: blocRepartition(resultats),
-    vide: o.contigus ? aideContigus(sans) : langue === 'ar' ? undefined : aideAutresModes('coran'),
+    vide: o.contigus ? aideContigus(sans) : aideAutresModes('coran'),
   });
 }
 const titreTermes = (termes, langue) => termes.map((t) => (langue === 'ar' ? `<span class="ar" lang="ar">${echapper(t)}</span>` : `« ${echapper(t)} »`)).join(' <span class="plus-terme">+</span> ');
 // Quand rien ne se trouve dans le mode choisi : un bouton par autre mode (Coran, interprétations, lexique).
-const boutonsAutresModes = (actuel) => Object.entries(MODES).filter(([m]) => m !== actuel)
-  .map(([m, x]) => `<button class="lien-bouton" data-mode-aller="${m}">${x.ico} ${x.nom}</button>`).join(' ou ');
 const aideAutresModes = (actuel) => `Aucun verset ne correspond. Essaie de chercher dans ${boutonsAutresModes(actuel)}.`;
 
 // « Les interprétations » : celles des membres d'Alfamous + mes traductions Tanzil choisies (3 au plus), réunies.
