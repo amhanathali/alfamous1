@@ -2494,3 +2494,100 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   .entete-actions { margin-left: auto; justify-self: auto !important; }
   .tiroir { left: 8px !important; right: auto; transform: none !important; }
 }
+
+/* Champ de recherche d'accueil : contraste lisible dans les deux thèmes (16 déc. 2026).
+   Bloc final : il remplace les couleurs posées plus haut pour un fond clair. En sombre, les vagues blanches du
+   ciel et le reflet du verre étaient trop forts (cadre gris clair) : ils sont atténués ; les textes deviennent clairs. */
+.recherche input#requete { font-size: 18px; }
+.recherche input#requete::placeholder { color: #4a3a28; opacity: 1; }
+.recherche input#requete { color: #1b1305; }
+.recherche .champ > .icone-loupe { stroke: #1b1305; }
+.barre-recherche > .filtrer-titre, .barre-recherche > .icone-filtres { color: #1b1305; stroke: #1b1305; }
+.barre-recherche > .icone-filtres circle { fill: #1b1305; }
+.barre-recherche > label, .barre-recherche .mode-bouton { color: #1b1305; }
+.barre-recherche > label:has(input:disabled) { opacity: 1; color: #7a6a52; }
+.barre-recherche > label:has(input:disabled) .bouton-aide { opacity: .6; }
+
+:root[data-theme='sombre'] .recherche-ciel::before { opacity: .15; }
+:root[data-theme='sombre'] .recherche::after { background: linear-gradient(160deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, 0) 60%); }
+:root[data-theme='sombre'] .recherche input#requete { color: #f5f5f5; }
+:root[data-theme='sombre'] .recherche input#requete::placeholder { color: rgba(255, 255, 255, .72); }
+:root[data-theme='sombre'] .recherche .champ > .icone-loupe { stroke: #f5f5f5; }
+:root[data-theme='sombre'] .barre-recherche > .filtrer-titre, :root[data-theme='sombre'] .barre-recherche > .icone-filtres { color: #f5f5f5; stroke: #f5f5f5; }
+:root[data-theme='sombre'] .barre-recherche > .icone-filtres circle { fill: #f5f5f5; }
+:root[data-theme='sombre'] .barre-recherche > label, :root[data-theme='sombre'] .barre-recherche .mode-bouton { color: #f5f5f5; }
+:root[data-theme='sombre'] .barre-recherche > label:has(input:disabled) { color: rgba(245, 245, 245, .6); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) .recherche-ciel::before { opacity: .15; }
+  :root:not([data-theme='clair']) .recherche::after { background: linear-gradient(160deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, 0) 60%); }
+  :root:not([data-theme='clair']) .recherche input#requete { color: #f5f5f5; }
+  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: rgba(255, 255, 255, .72); }
+  :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #f5f5f5; }
+  :root:not([data-theme='clair']) .barre-recherche > .filtrer-titre, :root:not([data-theme='clair']) .barre-recherche > .icone-filtres { color: #f5f5f5; stroke: #f5f5f5; }
+  :root:not([data-theme='clair']) .barre-recherche > .icone-filtres circle { fill: #f5f5f5; }
+  :root:not([data-theme='clair']) .barre-recherche > label, :root:not([data-theme='clair']) .barre-recherche .mode-bouton { color: #f5f5f5; }
+  :root:not([data-theme='clair']) .barre-recherche > label:has(input:disabled) { color: rgba(245, 245, 245, .6); }
+}
+:root[data-theme='sombre'] .recherche .champ { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .18); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .recherche .champ { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .18); } }
+
+/* Champ de saisie en thème sombre : apparence du thème clair (fond clair, texte foncé), le reste reste sombre (16 déc. 2026). */
+:root[data-theme='sombre'] .recherche .champ { background: #f4ebe0; border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 16px rgba(0, 0, 0, .25); }
+:root[data-theme='sombre'] .recherche .champ:focus-within { background: #fbf6ef; border-color: #ffffff; }
+:root[data-theme='sombre'] .recherche input#requete { color: #1b1305; }
+:root[data-theme='sombre'] .recherche input#requete::placeholder { color: #4a3a28; }
+:root[data-theme='sombre'] .recherche .champ > .icone-loupe { stroke: #1b1305; }
+:root[data-theme='sombre'] .recherche .champ .bouton-aide, :root[data-theme='sombre'] .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .6); color: #333; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) .recherche .champ { background: #f4ebe0; border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 16px rgba(0, 0, 0, .25); }
+  :root:not([data-theme='clair']) .recherche .champ:focus-within { background: #fbf6ef; border-color: #ffffff; }
+  :root:not([data-theme='clair']) .recherche input#requete { color: #1b1305; }
+  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: #4a3a28; }
+  :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #1b1305; }
+  :root:not([data-theme='clair']) .recherche .champ .bouton-aide, :root:not([data-theme='clair']) .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .6); color: #333; }
+}
+
+/* Bloc de recherche d'accueil : un seul rendu, celui du thème clair, dans les deux modes (16 déc. 2026).
+   Ce bloc annule les règles sombres posées plus haut (mêmes sélecteurs, placé après). */
+:root[data-theme='sombre'] .recherche-ciel, :root:not([data-theme='clair']) .recherche-ciel {
+  background: url("../img/bois-recherche.png") 0 0 / 154px 254px repeat !important; box-shadow: 0 16px 40px rgba(90, 55, 25, .28) !important;
+}
+:root[data-theme='sombre'] .recherche-ciel > .recherche, :root:not([data-theme='clair']) .recherche-ciel > .recherche {
+  background: rgba(255, 255, 255, .2) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 0 0 1px rgba(255, 255, 255, .15) !important;
+}
+:root[data-theme='sombre'] .recherche-ciel::before, :root:not([data-theme='clair']) .recherche-ciel::before { opacity: 1; }
+:root[data-theme='sombre'] .recherche::after, :root:not([data-theme='clair']) .recherche::after {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .06) 36%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .22) 100%);
+}
+:root[data-theme='sombre'] .recherche .champ, :root:not([data-theme='clair']) .recherche .champ {
+  background: rgba(255, 255, 255, .28); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 4px 16px rgba(20, 60, 120, .10);
+}
+:root[data-theme='sombre'] .recherche .champ:focus-within, :root:not([data-theme='clair']) .recherche .champ:focus-within { background: rgba(255, 255, 255, .38); border-color: rgba(255, 255, 255, .95); }
+:root[data-theme='sombre'] .recherche input#requete, :root:not([data-theme='clair']) .recherche input#requete { color: #1b1305; }
+:root[data-theme='sombre'] .recherche input#requete::placeholder, :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: #4a3a28; }
+:root[data-theme='sombre'] .recherche .icone-loupe, :root:not([data-theme='clair']) .recherche .icone-loupe,
+:root[data-theme='sombre'] .recherche .champ > .icone-loupe, :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #1b1305; }
+:root[data-theme='sombre'] .recherche .champ .bouton-aide, :root[data-theme='sombre'] .recherche .champ .bouton-clavier,
+:root:not([data-theme='clair']) .recherche .champ .bouton-aide, :root:not([data-theme='clair']) .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .55); color: #333; }
+:root[data-theme='sombre'] .barre-recherche > .filtrer-titre, :root[data-theme='sombre'] .barre-recherche > .icone-filtres,
+:root:not([data-theme='clair']) .barre-recherche > .filtrer-titre, :root:not([data-theme='clair']) .barre-recherche > .icone-filtres { color: #1b1305; stroke: #1b1305; }
+:root[data-theme='sombre'] .barre-recherche > .icone-filtres circle, :root:not([data-theme='clair']) .barre-recherche > .icone-filtres circle { fill: #1b1305; }
+:root[data-theme='sombre'] .barre-recherche > label, :root[data-theme='sombre'] .barre-recherche .mode-bouton,
+:root:not([data-theme='clair']) .barre-recherche > label, :root:not([data-theme='clair']) .barre-recherche .mode-bouton { color: #1b1305; }
+:root[data-theme='sombre'] .barre-recherche > label:has(input:disabled), :root:not([data-theme='clair']) .barre-recherche > label:has(input:disabled) { color: #7a6a52; }
+:root[data-theme='sombre'] .barre-recherche > label::before, :root:not([data-theme='clair']) .barre-recherche > label::before { background-color: #fff; border-color: #111; }
+:root[data-theme='sombre'] .barre-recherche > label:has(input:checked)::before, :root:not([data-theme='clair']) .barre-recherche > label:has(input:checked)::before {
+  background-color: #111; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3 4.8 8.8 9.8 3.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme='sombre'] .barre-recherche > label:hover:not(:has(input:disabled)), :root:not([data-theme='clair']) .barre-recherche > label:hover:not(:has(input:disabled)) { border-color: #111 !important; }
+:root[data-theme='sombre'] .exemples-piste a, :root:not([data-theme='clair']) .exemples-piste a { color: #0b2e2d !important; background: rgba(255, 255, 255, .55) !important; border-color: rgba(255, 255, 255, .9) !important; }
+
+/* Sélecteur « Le Coran / interprétations / lexique » : s'ouvre vers le bas, juste sous le bouton (16 déc. 2026).
+   Avant, il s'ouvrait vers le haut et était coupé en haut de l'écran. */
+.modes-menu { top: calc(100% + 6px); bottom: auto; }
+
+/* Thème sombre : le cadre bois reste le même, un voile sombre atténue sa clarté (le contenu n'est pas assombri). */
+:root[data-theme='sombre'] .recherche-ciel, :root:not([data-theme='clair']) .recherche-ciel {
+  background: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .3)), url("../img/bois-recherche.png") 0 0 / 154px 254px repeat !important;
+}
