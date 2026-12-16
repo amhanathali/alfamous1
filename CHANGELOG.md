@@ -1,6 +1,9 @@
 # Journal des changements
 
 ## [Non publié]
+### Popups au thème inverse (16 déc. 2026)
+- La fiche d'un mot, les fenêtres et les infobulles prennent le thème inverse de la page, comme le menu des termes : popup sombre sur page claire, clair sur page sombre.
+
 ### Menu des termes en barre sur téléphone (16 déc. 2026)
 - Sur téléphone (écran tactile), le menu des termes s'affiche en barre horizontale au-dessus de la sélection, comme le menu natif. Le menu natif du système est écarté : la sélection est retirée quand le menu s'ouvre.
 - Toutes les options sont sur une seule ligne qui défile horizontalement ; « ‹ » et « › » restent fixes aux deux bouts et font défiler d'un cran. Un toucher ailleurs ferme le menu.

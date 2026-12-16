@@ -1330,6 +1330,22 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .menu-terme button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .menu-terme-defile button:hover { background: var(--discret); }
 .menu-terme [hidden] { display: none !important; }
+/* Popups (fiche d'un mot, fenêtres, infobulles) : thème inverse de la page, comme le menu des termes (16 déc. 2026).
+   Page claire → popup sombre ; page sombre → popup clair. L'accent reste le brun, lisible sur les deux. */
+.fiche-mot, .fenetre, .infobulle {
+  --fond: #15171a; --surface: #1d2024; --texte: #e8e6e1; --discret: #a3a8b0; --bordure: #30343a;
+  --accent: #8a4b16; --accent-doux: #3a2b1d; --champ-fond: #282d33; --champ-bord: #8d939c; --ombre: none; color-scheme: dark;
+}
+:root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle) {
+  --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
+  --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle) {
+    --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
+    --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
+  }
+}
 .verset.cible { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }
 .fiche-mot-tete { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fiche-mot-tete .ar { font-size: 32px; }
