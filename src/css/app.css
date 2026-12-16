@@ -40,13 +40,13 @@ a { color: var(--lien); }
 [lang='ar'], .ar { font-family: var(--arabe); direction: rtl; }
 
 /* ---------- En-tête ---------- */
-.entete { position: sticky; top: 0; z-index: 10; background: var(--fond); border-bottom: 1px solid var(--bordure); padding: 12px 16px 8px; }
+.entete { position: sticky; top: 0; z-index: 10; background: var(--fond); padding: 12px 16px 8px; }
 .entete-haut, .recherche, .options, main, .pied { max-width: 920px; margin: 0 auto; }
 .entete-haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 24px/1 var(--latin); color: var(--texte); text-decoration: none; letter-spacing: -.01em; }
 .logo-image { flex: none; width: 40px; height: 40px; display: block; }
 /* Champ principal et réglages : seulement dans Lecture (html[data-vue], posé dans index.html puis par le routeur). */
-:root[data-vue='autre'] .recherche, :root[data-vue='autre'] .options { display: none; }
+:root[data-vue='autre'] .recherche, :root[data-vue='autre'] .recherche-ciel, :root[data-vue='autre'] .options { display: none; }
 /* Site d'essai (alfamous-essai) : pastille rouge au logo (scripts/lib/site-essai.mjs). */
 .badge-essai { align-self: center; padding: 3px 7px; border-radius: 999px; background: #c62828; color: #fff; font: 700 11px/1 var(--latin); letter-spacing: .06em; }
 .logo-sous { display: block; font-weight: 400; font-size: 13px; color: var(--discret); margin-top: 2px; }
@@ -414,6 +414,11 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
   font-weight: 700; line-height: 16px; min-width: 16px; padding: 0 4px; }
 .bouton-menu .onglet-nb[hidden] { display: none; }
 .entete-haut .logo { margin-right: auto; }
+/* Bouton « Se connecter » (visiteur) : orange, avec l'icône de profil. */
+.bouton-connexion { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 7px 14px 7px 10px; background: #c2410c; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 6px rgba(194, 65, 12, .28); }
+.bouton-connexion svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bouton-connexion:hover { background: #a93809; }
+.bouton-connexion:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
 .tiroir { position: absolute; left: max(8px, calc(50% - 460px)); top: calc(100% + 4px); z-index: 20; width: min(340px, calc(100vw - 16px));
   max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; background: var(--surface);
   border: 1px solid var(--bordure); border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .22); padding: 6px 8px 10px; }
@@ -1919,11 +1924,24 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 @media (max-width: 480px) {
   .acc-tuiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .acc-heros h1 { font-size: 24px; }
-  /* Thème : dans le menu ☰ sur téléphone, pour laisser la place à ☰, au logo, aux flèches et au compte. */
-  #theme { display: none; }
+  /* Thème clair/sombre à droite de « Se connecter » : place gagnée en réduisant un peu les flèches et le bouton de connexion. */
+  #theme { display: inline-grid; place-items: center; width: 30px; height: 30px; font-size: 15px; flex: none; }
+  .entete-actions { gap: 4px; }
+  .entete-actions button[data-nav] { width: 28px; height: 28px; }
+  .entete-actions .bouton-connexion { padding: 7px 9px !important; font-size: 14px !important; }
   .bouton-menu { width: 36px; height: 36px; font-size: 19px; }
 }
-@media (max-width: 400px) { .bouton-menu { width: 32px; height: 32px; font-size: 18px; } }
+@media (max-width: 480px) {
+  .bouton-menu { width: 32px; height: 32px; font-size: 18px; }
+  .logo-sous { display: none; }
+  /* « Se connecter » devient une icône de personne ; le texte reste pour les lecteurs d'écran. */
+  .entete-actions .bouton-connexion { width: 34px; height: 30px; padding: 0 !important; justify-content: center; }
+  .entete-actions .bouton-connexion span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .entete-actions .bouton-connexion svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+}
+/* Très petits écrans (340 px et moins) : seule l'icône du logo reste, pour que l'en-tête tienne. */
+@media (max-width: 340px) { .entete-haut .logo > span { display: none; } }
+
 /* Pied de page : colonnes Comprendre · Apprendre · Parler (liste unique des services). */
 .pied-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; text-align: left; margin: 0 0 14px; padding-bottom: 12px;
   border-bottom: 1px solid var(--bordure); }
@@ -1933,19 +1951,34 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 @media print { .bouton-menu, .tiroir, .pied-services { display: none !important; } }
 
 /* ---------- Lot J, étape 2 : où chercher, rangées sous chaque verset, aide mot à mot (14 déc. 2026) ---------- */
-.bascule { flex: 1 0 100%; display: flex; justify-content: center; gap: 2px; border: 1px solid var(--bordure); border-radius: 22px; background: var(--surface); padding: 3px; }
-.bascule button { flex: 0 1 auto; border: 0; background: none; border-radius: 999px; padding: 6px 12px; font-size: 15px; cursor: pointer; color: var(--discret); white-space: nowrap; }
-.bascule button[aria-pressed='true'] { background: var(--accent); color: #fff; font-weight: 600; }
-:root[data-theme='sombre'] .bascule button[aria-pressed='true'] { color: #1d2024; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .bascule button[aria-pressed='true'] { color: #1d2024; } }
-@media (max-width: 420px) { .bascule button { padding: 6px 7px; font-size: 13.5px; } }
+.choix-mode { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.mode-bouton { border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 999px; padding: 3px 11px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.mode-bouton[aria-expanded='true'] { border-color: var(--accent); }
+.modes-menu[hidden] { display: none; }
+.modes-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 30; display: flex; flex-direction: column; min-width: 220px; padding: 6px; border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 20px rgba(0, 0, 0, .18); }
+.modes-menu button { border: 0; background: none; color: var(--texte); text-align: left; padding: 9px 12px; border-radius: 8px; font-size: 15px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+.modes-menu button:hover, .modes-menu button:focus-visible { background: var(--accent-doux); }
+.modes-menu button[aria-checked='true']::after { content: '✓'; color: var(--accent); font-weight: 700; }
 /* Réglages en phrase encadrée (15 déc. 2026) : deux lignes qui se lisent comme une phrase. */
 .options.cadre-phrase { flex-direction: column; align-items: stretch; gap: 8px; border: 1px solid var(--bordure); border-radius: 12px; padding: 8px 12px; background: var(--surface); }
 .phrase-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.phrase-ligne > label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; cursor: pointer; white-space: nowrap; color: var(--texte); }
-.phrase-ligne > label:has(input:disabled) { opacity: .45; cursor: default; }
+/* Une seule ligne : capsule d'espace + phrase (retour à la ligne seulement sur téléphone étroit). */
+@media (min-width: 560px) { .phrase-ligne { flex-wrap: nowrap; } }
+/* Filtres « entiers » et « qui se suivent » : capsules au même style que le choix d'espace (.mode-bouton). */
+.phrase-ligne > label { position: relative; display: inline-flex; align-items: center; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 999px; padding: 3px 11px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.filtres-menu { min-width: 230px; padding: 8px; }
+.filtres-titre { margin: 4px 10px 6px; font-style: italic; font-size: 14px; color: var(--texte); }
+.filtre-ligne { display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 8px; }
+.filtre-ligne:hover { background: var(--accent-doux); }
+.filtre-ligne > label { flex: 1; display: flex; align-items: center; gap: 8px; padding: 7px 4px; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--texte); white-space: nowrap; }
+.filtre-ligne:has(input:disabled) { opacity: .45; }
+.filtre-ligne > label:has(input:disabled) { cursor: default; }
+.filtres-menu input { accent-color: var(--accent); }
+#filtres-bouton:disabled { opacity: .45; cursor: default; }
+/* Ampoules dans les menus : dans la mise en page du menu (et non positionnées sur la barre). */
+.modes-menu .bouton-aide, .filtre-ligne .bouton-aide { position: static; transform: none; right: auto; top: auto; width: 26px; height: 26px; flex: none; padding: 0; display: grid; place-items: center; justify-content: center; margin: 0; background: transparent; }
+.filtres-titre .bouton-aide { display: inline-grid; vertical-align: middle; margin-left: 4px; }
 .phrase-mot { font-style: italic; }
-.phrase-ligne .bascule { flex: 0 1 auto; flex-wrap: wrap; width: fit-content; justify-content: flex-start; background: none; }
 .rangees { margin-top: 8px; }
 .rangee { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bordure); }
 .rangee-titre { font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1986,3 +2019,440 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .onglets-livres { margin: 6px 0 10px; }
 /* Texte écrit de droite à gauche dans une rangée (traduction arabe…) : sur sa ligne, aligné à droite (14 déc. 2026). */
 .lecture-r .texte-rtl { display: block; text-align: right; direction: rtl; font-size: 18px; line-height: 1.9; margin-top: 4px; }
+
+/* Barre de recherche (15 déc. 2026) : carte blanche comme la référence ; champ en haut, espace, cases et bouton en bas. */
+.recherche { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 12px; padding: 12px 14px 10px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; box-shadow: 0 6px 22px rgba(0, 0, 0, .07); }
+.recherche .champ { width: 100%; }
+.recherche input#requete { border: 0; background: transparent; box-shadow: none; padding: 8px 104px 8px 4px; font-size: 18px; }
+.recherche input#requete:focus { outline: none; }
+.barre-recherche { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.barre-recherche > label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.barre-recherche > label input { accent-color: var(--accent); margin: 0; }
+.barre-recherche > label:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); }
+.barre-recherche > label:has(input:disabled) { opacity: .45; cursor: default; }
+.barre-recherche .bouton-aide.ampoule { position: static; transform: none; right: auto; top: auto; width: 26px; height: 26px; }
+.barre-recherche .bouton-chercher { margin-left: auto; }
+.barre-recherche .choix-mode .mode-bouton { border-radius: 999px; }
+
+/* Fond clair en verre (15 déc. 2026) : dégradés doux et grain très léger, derrière tout le site.
+   Absent en thème sombre. Tout en CSS : net en 4K comme en petit écran. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.35  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(56vmax 56vmax at 90% 20%, rgba(170, 204, 238, .50), transparent 62%),
+    radial-gradient(62vmax 52vmax at 72% 92%, rgba(216, 200, 238, .45), transparent 64%),
+    radial-gradient(40vmax 40vmax at 50% 50%, rgba(255, 255, 255, .55), transparent 70%),
+    linear-gradient(160deg, #fbf8f2 0%, #f4eee5 52%, #eef2f7 100%);
+}
+:root[data-theme='sombre'] body::before { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) body::before { display: none; } }
+
+/* En-tête ordinateur (15 déc. 2026) : logo en haut à gauche, Menu au centre, profil en haut à droite. */
+.menu-texte { display: none; }
+.bouton-connexion { background: #e8720c; color: #1a1a1a; padding: 8px 18px; border-radius: 999px; font-size: 15px; font-weight: 700; box-shadow: none; }
+.bouton-connexion:hover { background: #f08326; }
+.bouton-connexion:focus-visible { outline: 2px solid #e8720c; outline-offset: 2px; }
+@media (min-width: 900px) {
+  .entete-haut { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; max-width: 1180px; gap: 12px; }
+  .entete-haut .logo { grid-column: 1; grid-row: 1; justify-self: start; margin-right: 0; }
+  #bouton-menu { grid-column: 2; grid-row: 1; justify-self: center; width: auto; height: auto; padding: 8px 18px; border-radius: 999px; font-size: 15px; font-weight: 600; gap: 6px; }
+  #bouton-menu .menu-icone { display: none; }
+  #bouton-menu .menu-texte { display: inline; }
+  .entete-actions { grid-column: 3; grid-row: 1; justify-self: end; }
+  .tiroir { left: 50%; transform: translateX(-50%); }
+}
+
+/* Menu au centre de l'en-tête (ordinateur) : familles dépliées, écrites en colonnes ; barre pleine largeur. */
+.menu-centre { display: none; }
+@media (min-width: 900px) {
+  .entete-haut { max-width: none; padding: 0 8px; }
+  #bouton-menu { display: none; }
+  .menu-centre { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 30px; margin: 10px 0 0; padding: 10px 0 2px; border-top: 1px solid var(--bordure); }
+  .menu-centre .tiroir-famille { min-width: 150px; }
+  .menu-centre summary { list-style: none; pointer-events: none; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--discret); padding: 2px 0 4px; }
+  .menu-centre summary::-webkit-details-marker { display: none; }
+  .menu-centre .tiroir-commandes { display: flex; flex-direction: column; gap: 1px; }
+  .menu-centre .tiroir-connexion, .menu-centre .tiroir-ico, .menu-centre .tiroir-nb-famille { display: none; }
+  .menu-centre a { display: block; padding: 3px 0; font-size: 14.5px; color: var(--texte); text-decoration: none; }
+  .menu-centre a:hover, .menu-centre a:focus-visible { color: var(--accent); outline: none; }
+  .menu-centre a.actif { color: var(--accent); font-weight: 700; }
+}
+
+/* Menu du centre (ordinateur) : familles fermées, sous-menu au survol ou au clavier. */
+@media (min-width: 900px) {
+  .menu-centre { display: flex; flex-wrap: nowrap; justify-content: center; gap: 8px; margin: 0; padding: 0; border-top: 0; }
+  .menu-famille-bloc { position: relative; }
+  .menu-famille-titre { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #e0b894; border-radius: 999px; background: var(--surface); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+  .menu-famille-titre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .menu-famille-bloc:hover .menu-famille-titre, .menu-famille-bloc:focus-within .menu-famille-titre { background: var(--accent-doux); }
+  .menu-famille-bloc::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+  .menu-centre .tiroir-commandes { display: none; position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 40; min-width: 230px; flex-direction: column; gap: 1px; padding: 8px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .14); }
+  .menu-famille-bloc:hover .tiroir-commandes, .menu-famille-bloc:focus-within .tiroir-commandes { display: flex; }
+  .menu-centre a { padding: 6px 10px; font-size: 14.5px; border-radius: 8px; }
+  .menu-centre a:hover { background: var(--accent-doux); }
+}
+
+/* Verre dépoli (frosted liquid glass) : familles, sous-menus et bouton Se connecter en orange. Menu sur la ligne du haut. */
+.bouton-connexion { background: rgba(255, 138, 40, .55); color: #3b1600; border: 1px solid rgba(255, 255, 255, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 18px rgba(232, 114, 12, .28); -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%); }
+.bouton-connexion:hover { background: rgba(255, 150, 60, .68); }
+@media (min-width: 900px) {
+  /* Familles du menu : sur une ligne à part, sous le logo et les boutons, centrées ; elles passent à la ligne si besoin. */
+  .entete-haut { grid-template-rows: auto auto; }
+  .menu-centre { grid-column: 1 / -1; grid-row: 2; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; gap: 6px 14px; margin: 0; padding: 0; border-top: 0; }
+  .menu-famille-titre { background: rgba(255, 255, 255, .3); border: 1px solid rgba(255, 255, 255, .6); color: #7a3a10; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 4px 14px rgba(120, 60, 20, .10); -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%); }
+  .menu-famille-bloc:hover .menu-famille-titre, .menu-famille-bloc:focus-within .menu-famille-titre { background: rgba(255, 255, 255, .5); }
+  .menu-centre .tiroir-commandes { background: rgba(255, 255, 255, .45); border: 1px solid rgba(255, 255, 255, .65); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 12px 32px rgba(120, 60, 20, .16); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+  .menu-centre a:hover { background: rgba(255, 255, 255, .55); }
+}
+
+/* Ligne fine sous l'en-tête : 1 px, extrémités qui s'estompent. */
+.entete::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--bordure) 12%, var(--bordure) 88%, transparent); }
+
+/* Espace sous l'en-tête (ordinateur) et barre de recherche en verre dépoli. */
+@media (min-width: 900px) {
+  .acc-heros:not([hidden]) { margin-top: 40px; }
+}
+.recherche { background: rgba(255, 255, 255, .32); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); border: 1px solid rgba(255, 255, 255, .65); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 10px 32px rgba(120, 60, 20, .12); }
+.barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-color: rgba(255, 255, 255, .7); }
+.barre-recherche > label:has(input:checked) { background: rgba(255, 220, 180, .45); border-color: rgba(232, 114, 12, .6); }
+
+/* Fond blanc légèrement crème (15 déc. 2026) : remplace les dégradés colorés. */
+body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
+
+/* Familles du menu en gris neutre (plus de brun-orange autour). */
+.menu-famille-titre { color: #2d2a26; border-color: rgba(60, 60, 60, .16); }
+.menu-famille-bloc:hover .menu-famille-titre, .menu-famille-bloc:focus-within .menu-famille-titre { background: rgba(255, 255, 255, .7); }
+
+/* Plus d'orange autour : cases cochées, bouton Se connecter en verre neutre. */
+.barre-recherche > label:has(input:checked) { background: rgba(255, 255, 255, .6); border-color: rgba(60, 60, 60, .4); }
+.barre-recherche > label input { accent-color: #3a3a3a; }
+.bouton-connexion { background: rgba(255, 255, 255, .55); color: #2d2a26; border: 1px solid rgba(60, 60, 60, .18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 4px 14px rgba(0, 0, 0, .06); }
+.bouton-connexion:hover { background: rgba(255, 255, 255, .8); }
+.bouton-connexion:focus-visible { outline-color: #3a3a3a; }
+
+/* Espace entre la recherche et « Que veux-tu faire ? » (ordinateur). */
+@media (min-width: 900px) {
+  .acc-question { margin-top: 44px; margin-bottom: 14px; }
+}
+
+/* Cases « entiers » et « qui se suivent » : bouton seul (sans case visible), contour gras quand il est choisi ;
+   l'aide apparaît après 2,5 s de survol. */
+.barre-recherche > label { position: relative; }
+.barre-recherche > label input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.barre-recherche > label:has(input:checked) { border: 2px solid #2d2a26; padding: 4px 11px; }
+.barre-recherche .survol-aide { position: absolute; left: 0; top: calc(100% + 8px); z-index: 40; width: max-content; max-width: 280px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .92); border: 1px solid rgba(60, 60, 60, .15); box-shadow: 0 10px 28px rgba(0, 0, 0, .12); font-size: 13.5px; font-weight: 400; line-height: 1.45; color: var(--texte); white-space: normal; text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility .25s ease; }
+.barre-recherche .survol-aide p { margin: 0; }
+.barre-recherche > label:hover .survol-aide { opacity: 1; visibility: visible; transition-delay: 2.5s; }
+
+/* Bouton choisi : verre bleu flouté (liquid glass), contour gras. */
+.barre-recherche > label:has(input:checked) { background: linear-gradient(135deg, rgba(150, 190, 255, .55), rgba(60, 110, 230, .42)); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); border: 2px solid rgba(31, 79, 184, .8); color: #0f2a5c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 6px 18px rgba(60, 110, 220, .25); }
+
+/* Barre de recherche en noir (verre sombre) ; textes et boutons en clair. */
+.recherche { background: rgba(14, 16, 20, .84); border-color: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 32px rgba(0, 0, 0, .28); }
+.recherche input#requete { color: #f2f2f2; }
+.recherche input#requete::placeholder { color: rgba(255, 255, 255, .5); }
+.recherche .bouton-aide, .recherche .bouton-clavier { color: rgba(255, 255, 255, .6); }
+.barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .08); color: #eaeaea; border-color: rgba(255, 255, 255, .18); }
+.barre-recherche > label:has(input:checked) { color: #e6f0ff; }
+.barre-recherche .survol-aide { background: rgba(20, 22, 26, .95); color: #f2f2f2; border-color: rgba(255, 255, 255, .12); }
+
+/* Barre de recherche en dégradé fondu vert menthe / bleu-vert (remplace le noir) ; textes foncés. */
+.recherche { background: radial-gradient(60% 90% at 88% 92%, rgba(60, 185, 200, .75), transparent 70%), radial-gradient(45% 70% at 100% 35%, rgba(46, 140, 104, .6), transparent 70%), linear-gradient(160deg, #e6fbf0 0%, #c5f2e2 45%, #9fe0e0 100%); border-color: rgba(255, 255, 255, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 10px 32px rgba(20, 110, 110, .18); }
+.recherche input#requete { color: #0f3b3a; }
+.recherche input#requete::placeholder { color: rgba(15, 59, 58, .55); }
+.recherche .bouton-aide, .recherche .bouton-clavier { color: rgba(15, 59, 58, .6); }
+.barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .45); color: #0f3b3a; border-color: rgba(255, 255, 255, .75); }
+.barre-recherche > label:has(input:checked) { color: #0f2a5c; }
+.barre-recherche .survol-aide { background: rgba(255, 255, 255, .96); color: #0f3b3a; border-color: rgba(15, 59, 58, .15); }
+
+/* Icônes de la barre de recherche en verre dépoli (comme « Les interprétations ») ; choix = contour noir, sans bleu. */
+.recherche .bouton-aide, .recherche .bouton-clavier, .barre-recherche .bouton-chercher { background: rgba(255, 255, 255, .45); -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); border: 1px solid rgba(255, 255, 255, .75); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 3px 10px rgba(20, 110, 110, .12); color: #0f3b3a; }
+.recherche .bouton-aide, .recherche .bouton-clavier { border-radius: 50%; }
+.barre-recherche .bouton-chercher svg { stroke: #0f3b3a; }
+.barre-recherche > label:has(input:checked) { background: rgba(255, 255, 255, .45); border: 2px solid #111; color: #0f3b3a; box-shadow: none; }
+
+/* Barre de recherche plus grande ; exemples qui glissent horizontalement dans la barre (sans ampoule). */
+@media (min-width: 900px) {
+  :root[data-accueil] .recherche { max-width: 780px; padding: 20px 24px 16px; border-radius: 24px; }
+  :root[data-accueil] .recherche input#requete { font-size: 20px; padding: 12px 110px 12px 6px; }
+  :root[data-accueil] .barre-recherche > label, :root[data-accueil] .barre-recherche .mode-bouton { font-size: 15px; padding: 6px 15px; }
+  :root[data-accueil] .barre-recherche .bouton-chercher { width: 52px; height: 52px; }
+}
+.exemples-barre { display: flex; align-items: center; gap: 12px; margin-top: 10px; min-width: 0; }
+.exemples-barre[hidden] { display: none; }
+.exemples-titre { flex: none; font-size: 13px; color: #0f3b3a; opacity: .75; }
+.exemples-piste { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 4px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 28px), transparent); }
+.exemples-piste::-webkit-scrollbar { display: none; }
+.exemples-piste a { flex: none; scroll-snap-align: start; padding: 5px 14px; border-radius: 999px; background: rgba(255, 255, 255, .45); -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); border: 1px solid rgba(255, 255, 255, .75); color: #0f3b3a; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.exemples-piste a:hover, .exemples-piste a:focus-visible { background: rgba(255, 255, 255, .75); outline: none; }
+
+/* Fond de référence (15 déc. 2026) : pêche doux, halos blancs à droite en haut et à gauche au milieu. */
+body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
+/* Barre de recherche : fond pêche avec halos blancs (image de référence). */
+.recherche { background: radial-gradient(70% 90% at 100% 28%, rgba(255, 255, 255, .95), transparent 62%), radial-gradient(70% 95% at 0% 72%, rgba(255, 255, 255, .92), transparent 62%), linear-gradient(180deg, #f8e6cf 0%, #f7e4cb 50%, #f8e3c9 100%); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 32px rgba(150, 100, 50, .14); }
+
+/* Barre de recherche : dégradé vert lumineux (haut droite) vers le noir, avec grain (image de référence). Textes clairs. */
+.recherche { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(90% 110% at 100% 0%, rgba(150, 255, 110, .95), transparent 60%), linear-gradient(180deg, #2f9a1e 0%, #14500f 40%, #050a04 80%, #000 100%); background-color: #000; border-color: rgba(120, 255, 90, .25); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 10px 32px rgba(30, 120, 20, .3); }
+.recherche input#requete { color: #f4fff0; }
+.recherche input#requete::placeholder { color: rgba(240, 255, 235, .6); }
+.recherche .bouton-aide, .recherche .bouton-clavier { color: #e8ffe0; }
+.barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .12); color: #f4fff0; border-color: rgba(255, 255, 255, .3); }
+.barre-recherche > label:has(input:checked) { color: #f4fff0; border-color: #f4fff0; }
+.barre-recherche .bouton-chercher { background: rgba(255, 255, 255, .18); color: #f4fff0; }
+.barre-recherche .bouton-chercher svg { stroke: #f4fff0; }
+.exemples-titre { color: #f4fff0; }
+.exemples-piste a { background: rgba(255, 255, 255, .12); color: #f4fff0; border-color: rgba(255, 255, 255, .3); }
+.exemples-piste a:hover, .exemples-piste a:focus-visible { background: rgba(255, 255, 255, .25); }
+
+/* Accueil : « Bienvenue » à gauche en Georgia, sous-titre en petit en dessous, même largeur que la barre de recherche. */
+@media (min-width: 900px) {
+  #accueil-tete { max-width: 780px; margin: 0 auto; text-align: left; }
+  #accueil-tete h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 400; margin: 0 0 6px; }
+  #accueil-tete .acc-sous { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; margin: 0; }
+}
+
+/* Bienvenue : 20 px d'espace en haut. */
+#accueil-tete { padding-top: 20px; }
+
+/* Barre de recherche : image de fond (prairie et ciel) à la place du vert (demande de l'auteur). */
+.recherche { background: linear-gradient(180deg, rgba(0, 0, 0, .08), rgba(0, 0, 0, .18)), url("../img/fond-recherche.png") center / cover no-repeat; }
+
+/* Barre de recherche en blanc (référence) : fond blanc uni, ombre douce, textes foncés. */
+.recherche { background: #ffffff; border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, .10); }
+.recherche input#requete { color: #222; }
+.recherche input#requete::placeholder { color: #9a9a9a; }
+.recherche .bouton-aide, .recherche .bouton-clavier { color: #555; background: #f2f2f2; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.barre-recherche > label, .barre-recherche .mode-bouton { background: #f4f4f4; color: #222; border: 1px solid #e2e2e2; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.barre-recherche > label:has(input:checked) { background: #ffffff; color: #111; border: 2px solid #111; box-shadow: none; }
+.barre-recherche .bouton-chercher { background: #222; color: #fff; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.barre-recherche .bouton-chercher svg { stroke: #fff; }
+
+/* Menus : coins arrondis mais plus rectangulaires (plus de pastilles). */
+.menu-famille-titre, .menu-accueil { border-radius: 10px; }
+.menu-centre .tiroir-commandes, .modes-menu, .tiroir { border-radius: 14px; }
+
+/* Menus rectangulaires, sans ombre ni reflet ; survol : le menu touché s'allume, les autres s'estompent. */
+.menu-famille-titre, .menu-accueil, .menu-centre .tiroir-commandes, .modes-menu, .tiroir { border-radius: 4px; box-shadow: none; }
+.menu-famille-titre, .menu-accueil { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.menu-centre:has(.menu-famille-bloc:hover) .menu-famille-bloc:not(:hover) > .menu-famille-titre { opacity: .4; filter: grayscale(1); }
+.menu-famille-bloc:hover > .menu-famille-titre { background: #ffffff; color: #111; border-color: #111; }
+.barre-recherche > label, .barre-recherche .mode-bouton, .barre-recherche .bouton-aide { box-shadow: none; }
+/* Barre de recherche : image du ciel en fond (demande de l'auteur). */
+.recherche { background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .05)), url("../img/fond-recherche.png") center / cover no-repeat; border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, .10); }
+
+/* Zone de saisie intérieure en verre givré (liquid glass) : elle est posée sur le ciel,
+   la saisie, le bouton d'écoute, Effacer et les ampoules restent à l'intérieur. */
+.recherche .champ {
+  background: rgba(255, 255, 255, .28);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 4px 16px rgba(20, 60, 120, .10);
+}
+.recherche .champ:focus-within { border-color: rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .38); }
+.recherche input#requete { background: transparent; color: #1b1b1b; }
+.recherche input#requete::placeholder { color: rgba(40, 40, 40, .6); }
+.recherche .champ .bouton-aide, .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .55); color: #333; }
+
+/* Rangée dans la vitre, de gauche à droite : saisie, écouter, effacer, ampoule, clavier, Chercher (tout à droite). */
+.recherche .champ { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 0; min-height: 52px; }
+:root .recherche .champ > input#requete { flex: 1 1 auto; min-width: 0; padding: 10px 8px 10px 14px !important; }
+.recherche .champ > .ecouter-champ, .recherche .champ > .effacer,
+.recherche .champ > .bouton-aide.ampoule, .recherche .champ > .bouton-clavier,
+.recherche .champ > .bouton-chercher {
+  position: static !important; top: auto !important; right: auto !important; left: auto !important;
+  transform: none !important; margin: 0 !important; flex: none;
+}
+.recherche .champ > .ecouter-champ { order: 1; }
+/* Relatif (pas statique) : sa zone de clic (.ecouter::after) reste autour du bouton, pas sur tout le champ. */
+.recherche .champ > .ecouter-champ { position: relative !important; }
+.recherche .champ > .effacer { order: 1; }
+.recherche .champ > .bouton-aide.ampoule { order: 2; }
+.recherche .champ > .bouton-clavier { order: 3; }
+.recherche .champ > .bouton-chercher { order: 4; width: 40px; height: 40px; border-radius: 50%; }
+.recherche .champ > .bouton-chercher { background: radial-gradient(circle at 35% 30%, #fff1a8 0%, #ffd23f 55%, #f0b400 100%); color: #1b1b1b; border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 3px 10px rgba(220, 160, 0, .35); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.recherche .champ > .bouton-chercher svg { width: 20px; height: 20px; fill: none; stroke: #1b1b1b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-accueil] .recherche .champ > .bouton-chercher { width: 40px; height: 40px; }
+
+/* Fond de la barre : vagues lentes qui montent de bas-droite vers haut-gauche (sous le verre givré).
+   Calque derrière le contenu ; le motif fait exactement une période (400 × 240 px) : boucle sans saut. */
+.recherche { position: relative; isolation: isolate; }
+.recherche-ciel::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='240' viewBox='0 0 400 240'%3E%3Cpath fill='%23fff' fill-opacity='.28' d='M0 120 C100 70 200 170 300 120 S400 70 400 120 V240 H0Z'/%3E%3Cpath fill='%23fff' fill-opacity='.18' d='M0 175 C120 125 220 225 320 175 S400 135 400 175 V240 H0Z'/%3E%3Cpath fill='%23fff' fill-opacity='.12' d='M0 40 C90 0 190 80 290 40 S400 10 400 40 V240 H0Z'/%3E%3C/svg%3E");
+  background-size: 400px 240px;
+  animation: vagues-recherche 60s linear infinite;
+}
+@keyframes vagues-recherche { from { background-position: 400px 240px; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .recherche::before { animation: none; } }
+
+/* Essaie : verre givré plus fort, pour mieux lire les boutons sur le ciel. */
+.exemples-piste a {
+  background: rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: blur(22px) saturate(200%);
+  backdrop-filter: blur(22px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 3px 12px rgba(20, 60, 120, .12);
+  color: #0b2e2d;
+  font-weight: 600;
+}
+.exemples-piste a:hover, .exemples-piste a:focus-visible { background: rgba(255, 255, 255, .8); }
+/* Rangée « Essaie » plus bas dans la carte, et texte foncé lisible sur le ciel. */
+.exemples-barre { margin-top: 26px; justify-content: center; }
+.exemples-barre .exemples-piste { flex: 0 1 auto; justify-content: center; max-width: 100%; }
+.exemples-titre { color: #0b2e2d !important; opacity: 1 !important; font-weight: 600; }
+.exemples-piste a { color: #0b2e2d !important; }
+
+/* Mots entiers / mots qui se suivent : ampoule dans le bouton, contour noir épais au survol. */
+.barre-recherche > label .bouton-aide.ampoule { position: static !important; transform: none !important; width: 20px; height: 20px; margin: 0 0 0 2px; padding: 0; flex: none; display: inline-grid; place-items: center; vertical-align: middle; }
+.barre-recherche > label:hover:not(:has(input:disabled)) { border: 2px solid #111 !important; box-shadow: none !important; }
+/* Coche visible dans le bouton (la case du HTML reste cachée ; le clic sur le bouton la change). */
+.barre-recherche > label::before {
+  content: ""; flex: none; width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid #111; border-radius: 4px; background: #fff;
+}
+.barre-recherche > label:has(input:checked)::before {
+  background-color: #111;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3 4.8 8.8 9.8 3.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 12px 12px; background-position: center; background-repeat: no-repeat;
+}
+
+/* Accueil : titre en Georgia, centré au milieu, sous-titre centré dessous. */
+#accueil-tete, #accueil-tete h1, #accueil-tete .acc-sous { text-align: center; }
+#accueil-tete h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; margin-left: auto; margin-right: auto; }
+#accueil-tete .acc-sous { font-family: Georgia, 'Times New Roman', serif; }
+
+/* Icônes : loupe dans la saisie (à gauche de « Verset… »), curseurs de filtres noirs à gauche du choix d'espace. */
+.recherche .champ > .icone-loupe { order: 0; flex: none; width: 18px; height: 18px; margin: 0 0 0 14px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; }
+.recherche .champ > input#requete { padding-left: 10px !important; }
+.barre-recherche > .icone-filtres { flex: none; width: 22px; height: 22px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; margin-right: 2px; }
+.barre-recherche > .icone-filtres circle { fill: #111; stroke: none; }
+/* Rangée des filtres centrée en bas de la barre : « Filtrer », icône, espace, mots entiers, mots qui se suivent. */
+.barre-recherche { justify-content: center; }
+.barre-recherche > .filtrer-titre { flex: none; font-size: 14px; font-weight: 700; color: #111; margin-right: -2px; }
+/* Boutons des filtres (Le Coran, mots entiers, mots qui se suivent) en liquid glass : fond translucide, flou, bord clair, reflet. */
+.barre-recherche > label, .barre-recherche .mode-bouton {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, .06) 55%, rgba(120, 90, 50, .04) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%) brightness(1.02);
+  backdrop-filter: blur(14px) saturate(160%) brightness(1.02);
+  border: 1px solid rgba(255, 255, 255, .7); color: #111;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(120, 90, 50, .12), 0 2px 8px rgba(120, 90, 50, .14);
+}
+
+/* Barre de recherche en liquid glass, façon Apple : bord lumineux, reflet en biais, légère réfraction du fond.
+   Le ciel reste le fond de la barre ; le reflet et le bord donnent l'effet de verre. */
+/* Carte du ciel (fond) : le ciel est dans ce bloc, pas dans le formulaire, pour pouvoir être flouté. */
+:root[data-accueil] .recherche-ciel { max-width: 640px; }
+@media (min-width: 900px) { :root[data-accueil] .recherche-ciel { max-width: 780px; } }
+.recherche-ciel {
+  position: relative; isolation: isolate; max-width: 920px; margin: 12px auto 0; border-radius: 24px;
+  /* Fond bois (texture fournie par l'auteur, src/img/bois-recherche.png, 77 × 127 px, répétée à 2×). */
+  background: url("../img/bois-recherche.png") 0 0 / 154px 254px repeat;
+  box-shadow: 0 16px 40px rgba(90, 55, 25, .28);
+}
+/* Verre flou (façon « Blur » de la référence) : il floute le ciel derrière lui, teinte laiteuse, bord clair. */
+.recherche-ciel > .recherche {
+  max-width: none !important; margin: 0 !important;
+  background: rgba(255, 255, 255, .2) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, .55); border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 0 0 1px rgba(255, 255, 255, .15);
+}
+.recherche::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .06) 36%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .22) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .4), inset 0 -20px 32px -22px rgba(255, 255, 255, .7);
+}
+
+/* Filtres : pas de bouton (ni fond, ni bord, ni arrondi) : texte, case à cocher et ampoule seulement. */
+.barre-recherche > label, .barre-recherche .mode-bouton {
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 4px 8px !important;
+}
+.barre-recherche > label:has(input:checked) { background: none !important; border: 0 !important; box-shadow: none !important; }
+.barre-recherche > label::before { border-radius: 0 !important; }
+/* Survol : seulement le contour noir, carré. */
+.barre-recherche > label:hover:not(:has(input:disabled)) { border: 2px solid #111 !important; border-radius: 0 !important; padding: 3px 7px !important; }
+
+/* Thème nuit : mêmes éléments en sombre. Réglage manuel (#theme : data-theme="sombre") ou, sans réglage, le système. */
+:root[data-theme='sombre'] .recherche-ciel { background: linear-gradient(180deg, #2a2e35 0%, #1b1e23 100%) !important; box-shadow: 0 16px 40px rgba(0, 0, 0, .45) !important; }
+:root[data-theme='sombre'] .recherche-ciel > .recherche { background: rgba(255, 255, 255, .06) !important; }
+:root[data-theme='sombre'] .recherche .champ { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); }
+:root[data-theme='sombre'] .recherche input#requete { color: #f2f2f2; }
+:root[data-theme='sombre'] .recherche input#requete::placeholder { color: rgba(255, 255, 255, .55); }
+:root[data-theme='sombre'] .recherche .icone-loupe { stroke: #f2f2f2; }
+:root[data-theme='sombre'] .recherche .champ .bouton-aide,
+:root[data-theme='sombre'] .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .12); color: #eee; }
+:root[data-theme='sombre'] .barre-recherche > .filtrer-titre { color: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > .icone-filtres { stroke: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > .icone-filtres circle { fill: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > label,
+:root[data-theme='sombre'] .barre-recherche .mode-bouton { color: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > label::before { background-color: transparent; border-color: #f2f2f2; }
+:root[data-theme='sombre'] .barre-recherche > label:has(input:checked)::before { background-color: #f2f2f2; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3 4.8 8.8 9.8 3.2' fill='none' stroke='%231b1b1b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:root[data-theme='sombre'] .barre-recherche > label:hover:not(:has(input:disabled)) { border-color: #f2f2f2 !important; }
+:root[data-theme='sombre'] .exemples-titre { color: #e8e8e8 !important; }
+:root[data-theme='sombre'] .exemples-piste a { color: #f2f2f2 !important; background: rgba(255, 255, 255, .1) !important; border-color: rgba(255, 255, 255, .25) !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) .recherche-ciel { background: linear-gradient(180deg, #2a2e35 0%, #1b1e23 100%) !important; box-shadow: 0 16px 40px rgba(0, 0, 0, .45) !important; }
+  :root:not([data-theme='clair']) .recherche-ciel > .recherche { background: rgba(255, 255, 255, .06) !important; }
+  :root:not([data-theme='clair']) .recherche .champ { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); }
+  :root:not([data-theme='clair']) .recherche input#requete { color: #f2f2f2; }
+  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: rgba(255, 255, 255, .55); }
+  :root:not([data-theme='clair']) .recherche .icone-loupe { stroke: #f2f2f2; }
+  :root:not([data-theme='clair']) .recherche .champ .bouton-aide,
+  :root:not([data-theme='clair']) .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .12); color: #eee; }
+  :root:not([data-theme='clair']) .barre-recherche > .filtrer-titre { color: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > .icone-filtres { stroke: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > .icone-filtres circle { fill: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > label,
+  :root:not([data-theme='clair']) .barre-recherche .mode-bouton { color: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > label::before { background-color: transparent; border-color: #f2f2f2; }
+  :root:not([data-theme='clair']) .barre-recherche > label:has(input:checked)::before { background-color: #f2f2f2; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3 4.8 8.8 9.8 3.2' fill='none' stroke='%231b1b1b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  :root:not([data-theme='clair']) .barre-recherche > label:hover:not(:has(input:disabled)) { border-color: #f2f2f2 !important; }
+  :root:not([data-theme='clair']) .exemples-titre { color: #e8e8e8 !important; }
+  :root:not([data-theme='clair']) .exemples-piste a { color: #f2f2f2 !important; background: rgba(255, 255, 255, .1) !important; border-color: rgba(255, 255, 255, .25) !important; }
+}
+
+/* Lexique : titre de page (saisie de la clé). */
+.lex-page-titre { font-size: 26px; margin: 4px 0 12px; }
+
+/* Liste des recherches récentes : posée au-dessus des filtres et des exemples (sinon ils passent par-dessus). */
+.recherche .champ { z-index: 30; }
+.historique { background: var(--surface); opacity: 1; }
+
+/* Séparation : une ligne entre la saisie et les filtres. */
+/* (ligne de séparation : au-dessus de la rangée du bas, après les filtres) */
+
+/* Bas de la carte : « Réciter » (conditionnel) à gauche, « Lancer la recherche » (flèche jaune) à droite. */
+.rangee-bas { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .7); }
+.rangee-bas .ecouter-champ {
+  position: relative !important; top: auto !important; right: auto !important; left: auto !important; transform: none !important;
+  width: auto; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 600; font-size: 14px; line-height: 1; color: #1b1b1b; background: rgba(255, 255, 255, .7); border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 2px 8px rgba(120, 90, 50, .15); cursor: pointer;
+}
+.rangee-bas .ecouter-champ[hidden], .rangee-bas .bouton-chercher[hidden] { display: none !important; }
+.rangee-bas .ecouter-champ svg { width: 14px; height: 14px; }
+.rangee-bas .bouton-chercher {
+  margin-left: auto; width: auto !important; min-width: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px 0 18px; border-radius: 999px; border: 0;
+  background: radial-gradient(circle at 35% 30%, #fff1a8 0%, #ffd23f 55%, #f0b400 100%); color: #1b1b1b;
+  font-weight: 700; font-size: 15px; line-height: 1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 3px 10px rgba(220, 160, 0, .35); cursor: pointer;
+}
+.rangee-bas .bouton-chercher svg { width: 20px; height: 20px; fill: none; stroke: #1b1b1b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rangee-bas .ecouter-champ:focus-visible, .rangee-bas .bouton-chercher:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
+:root[data-theme='sombre'] .rangee-bas .ecouter-champ { color: #f2f2f2; background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .rangee-bas .ecouter-champ { color: #f2f2f2; background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); } }
+
+/* Menu : partout comme sur iPhone (☰ seul, à gauche, qui ouvre le tiroir). Plus d'onglets de familles au centre de l'en-tête. */
+.menu-centre { display: none !important; }
+@media (min-width: 900px) {
+  .entete-haut { display: flex !important; grid-template-columns: none !important; grid-template-rows: none !important; align-items: center; gap: 12px; }
+  #bouton-menu { display: flex !important; grid-column: auto !important; grid-row: auto !important; justify-self: auto !important; width: 40px !important; height: 40px !important; padding: 0 !important; border-radius: 50% !important; font-size: 21px !important; gap: 0 !important; }
+  #bouton-menu .menu-icone { display: inline !important; }
+  #bouton-menu .menu-texte { display: none !important; }
+  .entete-actions { margin-left: auto; justify-self: auto !important; }
+  .tiroir { left: 8px !important; right: auto; transform: none !important; }
+}

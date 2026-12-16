@@ -42,7 +42,8 @@ function dessinerEntete() {
   const zone = $('#compte');
   if (!session.pret) { zone.innerHTML = ''; return; }
   if (!session.utilisateur) {
-    zone.innerHTML = '<button type="button" class="lien-bouton" data-compte="connexion">Se connecter</button>';
+    // Sur très petit écran, seule l'icône reste visible (CSS, media 400 px) ; le texte reste pour les lecteurs d'écran.
+    zone.innerHTML = `<button type="button" class="bouton-connexion" data-compte="connexion" aria-label="Se connecter">${ICONE_MOI}<span>Se connecter</span></button>`;
     return;
   }
   // Connecté : à la place de « Se connecter », le bouton 👤 vers la page Mon compte (#/moi, moi.js, 6 déc. 2026) qui

@@ -93,21 +93,19 @@ menu ☰ › Choisir mes traductions). Sous chaque verset trouvé, le texte qui 
 ce que tu écris. Les cases « entiers » et « qui se suivent » n'y servent pas.</p>`;
 const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
 const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';
-const EXEMPLES = ['أحد', 'r:كتب', '112:1', 'sabr'];
 
 export function vueAccueil(contenu) {
   const nom = membre() ? session.nom : '';
   const recentes = membre() ? recherchesRecentes(2) : [];
   const sous = recentes.length
     ? `Reprendre : ${recentes.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join(' · ')}`
-    : 'Lire le Coran mot à mot, et le comprendre ensemble.';
+    : 'Libérez le texte des interprétations contradictoires : explorez la logique interne du Coran expliqué par le Coran.';
   const apprendre = !parcoursTermine()
     ? '<p class="acc-apprendre">Tu ne lis pas encore l\'arabe ? <a href="#/apprendre"><b>🎓 Apprendre à lire</b></a></p>' : '';
   // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
   // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
   $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous">${sous}</p>`;
-  $('#accueil-suite').innerHTML = `<p class="accueil-exemples acc-exemples">Essaie : ${EXEMPLES.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join('')}
-      ${ampouleTitre('Exemples de recherche', AIDE_EXEMPLES)}</p>${apprendre}`;
+  $('#accueil-suite').innerHTML = apprendre;
   contenu.innerHTML = `<h2 class="acc-question">Que veux-tu faire ?</h2>
     <div id="accueil-tuiles">${tuilesHtml(etatTuiles())}</div>`;
   placerRecherche(true);
@@ -134,14 +132,16 @@ function equiperReglages() {
     l.dataset.clair = '1';
     l.removeAttribute('title');
     l.lastChild.textContent = ` ${texte}`;
-    l.insertAdjacentHTML('afterend', ampouleTitre(titre, aide));
+    // Aide : une ampoule à côté du libellé (comme les autres réglages), qui explique le choix au clic.
+    l.insertAdjacentHTML('beforeend', ampouleTitre(titre, aide));
   };
-  libelle('mot-entier', 'entiers', 'Mots entiers', AIDE_MOT_ENTIER);
-  libelle('contigus', 'qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
-  const bascule = $('#bascule');
-  if (bascule && !bascule.dataset.clair) {
-    bascule.dataset.clair = '1';
-    bascule.insertAdjacentHTML('afterend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
+  libelle('mot-entier', 'mots entiers', 'Mots entiers', AIDE_MOT_ENTIER);
+  libelle('contigus', 'mots qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
+  // L'ampoule de l'espace est dans le menu, à côté de son titre (et non à l'extérieur).
+  const titreMenu = $('#modes-menu .filtres-titre');
+  if (titreMenu && !titreMenu.dataset.clair) {
+    titreMenu.dataset.clair = '1';
+    titreMenu.insertAdjacentHTML('beforeend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
   }
 }
 
@@ -154,8 +154,21 @@ export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
   if (!zone) return;
-  zone.innerHTML = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
+  const html = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
     comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouverte: familleOuverte });
+  zone.innerHTML = html;
+  // Ordinateur : même menu, toutes les familles dépliées au centre de l'en-tête (sans « name » : une seule
+  // famille ouverte à la fois ne vaut plus là).
+  const centre = $('#menu-centre');
+  // Familles fermées : bouton au centre, sous-menu au survol (CSS). Les « détails » deviennent de simples blocs
+  // (un « détails » fermé ne peut pas s'ouvrir au survol).
+  if (centre) {
+    // Le bouton « Thème » du tiroir ☰ n'a pas sa place dans le menu central (le bouton ◐ est dans l'en-tête).
+    centre.innerHTML = html.replace(/<button type="button" class="tiroir-theme"[^>]*>[^<]*<\/button>/, '')
+      .replace(/ name="menu-familles"( open)?/g, '')
+      .replace(/<details /g, '<div class="menu-famille-bloc" ').replace(/<\/details>/g, '</div>')
+      .replace(/<summary>/g, '<span class="menu-famille-titre" tabindex="0">').replace(/<\/summary>/g, '</span>');
+  }
   const ariane = $('#ariane');
   if (ariane) { const html = arianeHtml(location.hash, session.niveau); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');

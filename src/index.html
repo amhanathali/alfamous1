@@ -31,7 +31,7 @@
   <header class="entete">
     <div class="entete-haut">
       <!-- Menu ☰ (lot J, 14 déc. 2026) : tiroir produit par la liste unique des services (src/js/services.js, accueil.js). -->
-      <button type="button" id="bouton-menu" class="bouton-menu" aria-expanded="false" aria-controls="menu" title="Menu" aria-label="Menu">☰<span class="onglet-nb" hidden></span></button>
+      <button type="button" id="bouton-menu" class="bouton-menu" aria-expanded="false" aria-controls="menu" title="Menu" aria-label="Menu"><span class="menu-icone" aria-hidden="true">☰</span><span class="menu-texte">Menu <span aria-hidden="true">▾</span></span><span class="onglet-nb" hidden></span></button>
       <a class="logo" href="#/"><img class="logo-image" src="img/logo.png" alt="" width="40" height="40"><span>Alfamous<span class="logo-sous">l'atelier du codex</span></span></a>
       <div class="entete-actions">
         <!-- Page précédente, suivante, actualiser : src/js/navigation.js (l'application installée n'a pas ceux du navigateur). -->
@@ -43,6 +43,8 @@
         <span id="compte" class="compte"></span>
         <button id="theme" class="bouton-icone" type="button" title="Thème clair ou sombre" aria-label="Changer de thème">◐</button>
       </div>
+      <!-- Ordinateur : les familles du menu, au centre de la barre du haut (rempli par majMenu, accueil.js). Caché sur téléphone. -->
+      <nav class="menu-centre" id="menu-centre" aria-label="Menu des pages"></nav>
     </div>
     <nav class="tiroir" id="menu" aria-label="Menu" hidden></nav>
     <!-- Fil d'Ariane « Accueil › Famille › Page » (lot J, étape 3 : remplace les bandeaux de sous-pages ; src/js/accueil.js). -->
@@ -51,32 +53,44 @@
          les autres onglets ont leur propre filtre (html[data-vue], posé dans le <head> puis par le routeur). -->
     <!-- Accueil (lot J) : salutation au-dessus du champ, exemples et « Apprendre à lire » dessous (src/js/accueil.js). -->
     <div id="accueil-tete" class="acc-heros" hidden></div>
+    <!-- Carte du ciel (fond) ; le formulaire, en verre flou, la recouvre et floute le ciel (src/css/app.css). -->
+    <div class="recherche-ciel">
     <form id="formulaire" class="recherche" role="search">
       <div class="champ">
+        <!-- Loupe à gauche de la saisie (décorative ; le bouton Chercher est à droite). -->
+        <svg class="icone-loupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
         <input id="requete" type="text" autocomplete="off" spellcheck="false" dir="auto"
           placeholder="Verset, page, mot ou racine…" aria-label="Rechercher">
-        <!-- ▶ Écouter : visible quand la saisie désigne un verset, une plage, une sourate ou une page (src/js/lecteur.js). -->
-        <button id="ecouter-champ" type="button" class="ecouter ecouter-champ" hidden></button>
         <button id="effacer" type="button" class="effacer" title="Effacer" aria-label="Effacer la recherche" hidden>×</button>
       </div>
-      <button type="submit" class="bouton-chercher" aria-label="Chercher" title="Chercher">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
-      </button>
-    </form>
-    <!-- Réglages en phrase encadrée (15 déc. 2026) : « Je recherche des mots ☐ entiers ☐ qui se suivent / dans
-         (Le Coran) (Les interprétations) (Le lexique) ». Libellés en clair et ampoules : accueil.js ; bascule : app.js. -->
-    <div class="options cadre-phrase">
-      <div class="phrase-ligne">
-        <span class="phrase-mot">Je recherche des mots</span>
+      <!-- Barre du bas (comme la référence) : espace de recherche, les deux cases côte à côte, bouton Chercher à droite.
+           L'espace se choisit dans un menu qui s'ouvre vers le haut ; libellés et ampoules : accueil.js ; menu : app.js. -->
+      <div class="barre-recherche">
+        <!-- Mot « Filtrer » à gauche de l'icône de filtres (curseurs), noire, puis le choix d'espace. -->
+        <span class="filtrer-titre">Filtrer</span>
+        <svg class="icone-filtres" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h9M16 7h5M3 17h5M12 17h9"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+        <div class="choix-mode" id="bascule">
+          <button type="button" id="mode-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="modes-menu"><span id="mode-nom">📖 Le Coran</span> <span aria-hidden="true">▾</span></button>
+          <div id="modes-menu" class="modes-menu" role="menu" aria-label="Rechercher dans" hidden>
+            <p class="filtres-titre">Je recherche des mots dans :</p>
+            <button type="button" role="menuitemradio" data-mode="coran" aria-checked="true">📖 Le Coran</button>
+            <button type="button" role="menuitemradio" data-mode="interpretations" aria-checked="false">💬 Les interprétations</button>
+            <button type="button" role="menuitemradio" data-mode="lexique" aria-checked="false">🌳 Le lexique</button>
+          </div>
+        </div>
         <label><input id="mot-entier" type="checkbox"> entiers</label>
         <label><input id="contigus" type="checkbox"> qui se suivent</label>
       </div>
-      <div class="phrase-ligne">
-        <span class="phrase-mot">dans</span>
-        <div class="bascule" id="bascule" role="group" aria-label="Rechercher dans">
-          <button type="button" data-mode="coran" aria-pressed="true">📖 Le Coran</button><button type="button" data-mode="interpretations" aria-pressed="false">💬 Les interprétations</button><button type="button" data-mode="lexique" aria-pressed="false">🌳 Le lexique</button>
-        </div>
+      <!-- Bas de la carte : Réciter (▶, seulement quand la saisie désigne un passage ; src/js/lecteur.js) à gauche,
+           Lancer la recherche (flèche jaune) à droite. -->
+      <div class="rangee-bas">
+        <button id="ecouter-champ" type="button" class="ecouter ecouter-champ" hidden></button>
+        <button type="submit" class="bouton-chercher" aria-label="Lancer la recherche" title="Lancer la recherche" hidden>
+          <span>Lancer la recherche</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
+    </form>
     </div>
     <div id="accueil-suite" class="acc-suite" hidden></div>
   </header>

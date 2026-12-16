@@ -1,6 +1,73 @@
 # Journal des changements
 
 ## [Non publié]
+### Menu ☰ partout, sans onglets (ordinateur comme téléphone)
+- Sur ordinateur, le menu est le seul ☰ (rond, à gauche, avant le logo) ; il ouvre le même tiroir que sur téléphone, à gauche sous le bouton.
+- Les familles en onglets au centre de l'en-tête sont masquées (`.menu-centre`). Le contenu du menu ne change pas.
+
+### Tests en local en un double-clic (TESTS_LOCAUX.bat)
+- `TESTS_LOCAUX.bat` lance les émulateurs Firebase (fenêtre à part), attend, crée les comptes et données d'essai (`emulateurs:peupler`), ouvre http://localhost:5050 et lance le serveur du site.
+
+### Mise en ligne en un double-clic (PUBLIER.bat)
+- `PUBLIER.bat` demande 1 (essai) ou 2 (PROD) ; PROD demande la confirmation « PROD ». Il lance `npm run publier`, qui choisit seul ce qui part (site, règles, fonctions).
+- Recherche : « Lancer la recherche » n'apparaît que s'il y a une saisie ; la ligne de séparation est après les filtres.
+
+### Zone de saisie en verre givré (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Dans la barre de recherche sur le ciel, la zone où l'on écrit est une vitre givrée (liquid glass) ; le ciel reste visible autour.
+- Le bouton Chercher passe dans la vitre, tout à droite ; l'icône clavier est à sa gauche, puis l'ampoule.
+- Fond de la barre : vagues lentes (60 s par cycle) qui montent de bas-droite vers haut-gauche, sous le verre givré.
+- Boutons « Essaie » : verre givré plus fort, pour mieux les lire.
+- Bouton Chercher : rond bleu avec une flèche blanche, à la place de la loupe noire.
+- Barre de recherche : effet liquid glass (bord lumineux, reflet en biais, léger flou du fond) ; le ciel reste en fond.
+- Icônes : loupe à gauche de la saisie ; curseurs de filtres noirs à gauche du choix d'espace.
+- Réglages : « mots entiers » et « mots qui se suivent », avec leur ampoule explicative ; contour noir épais au survol ; case à cocher visible dans chaque bouton (noire quand le réglage est actif).
+- Barre de recherche : verre flou façon « Blur » (référence) ; le ciel est mis dans une carte (`.recherche-ciel`) sous le formulaire, pour qu'il soit flouté.
+- Accueil : titre « Bienvenue 👋 » en Georgia, centré ; sous-titre centré : « Libérez le texte des interprétations contradictoires : explorez la logique interne du Coran expliqué par le Coran. ».
+- Filtres : rangée centrée en bas de la barre de recherche, avec le mot « Filtrer » à gauche de l'icône ; boutons en liquid glass.
+- Carte de recherche : fond bois (texture fournie par l'auteur, `src/img/bois-recherche.png`) à la place du ciel bleu.
+- Bouton Chercher : rond jaune, flèche noire (plus lisible sur le jaune).
+- Thème clair ou sombre rétabli : bouton ◐ dans l'en-tête (ordinateur) et « Thème clair ou sombre » dans le menu ☰ (téléphone) ; le choix est gardé. Sans choix, le thème suit le système. Les nouveaux éléments (carte, filtres, essais) ont leur version sombre. Sur téléphone, le bouton ◐ est dans l'en-tête, à droite de « Se connecter » ; sur très petit écran (400 px et moins), « Se connecter » devient une icône de personne et la ligne « l'atelier du codex » est cachée pour gagner la place.
+- Filtres : plus de bouton (ni fond, ni arrondi) : texte, case et ampoule ; au survol, seulement un contour noir carré.
+- Recherche : le bouton ▶ Écouter ne capte plus les clics des autres boutons du champ (effacer, clavier, ampoule, chercher) ; sa zone de clic reste autour de lui.
+- Affichage adapté aux écrans : en-tête sans débordement de 280 px à 1920 px (familles du menu sur une ligne centrée sous le logo sur ordinateur ; « Se connecter » en icône dès 480 px ; logo seul sous 340 px) ; le bouton Thème n'apparaît plus dans le menu central.
+- Lexique : titre de page « Le lexique du Coran » au-dessus de la saisie de la clé ; suppression de la phrase d'aide « Indiquez d'abord la clé… ».
+- En-tête opaque (fond de la page) au lieu de transparent, pour que le contenu ne passe plus dessous ; carte de recherche masquée sur toutes les pages hors Lecture (y compris son conteneur).
+- Liste des recherches récentes : opaque, posée au-dessus des filtres et des exemples (ils ne passent plus par-dessus).
+- Recherche : rangée « Essaie » supprimée ; ligne de séparation après la rangée des filtres, au-dessus de la rangée du bas ; en bas de la carte, « Réciter » (▶, seulement quand la saisie désigne un passage) à gauche et « Lancer la recherche » (flèche jaune, avec son libellé) à droite, seulement quand la saisie n'est pas vide ; la loupe de la saisie reste à gauche.
+- Fond de page : retrait des deux halos orangés (pêche) ; la rangée « Essaie » descend dans la carte, texte foncé.
+
+### Menu écrit au centre de l'en-tête (ordinateur, branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Les familles du menu sont dépliées au centre de l'en-tête, sans clic ; le bouton « Menu » est retiré sur ordinateur.
+- La barre du haut prend toute la largeur : logo à gauche de l'écran, connexion ou profil à droite.
+### En-tête ordinateur (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Logo en haut à gauche ; « Menu ▾ » au centre (ouvre le menu complet) ; à droite, « Se connecter » en orange fluo, ou l'icône de profil une fois connecté.
+- Bouton de thème clair/sombre retiré (menu et en-tête) ; le thème suit le réglage de l'appareil.
+### Fond clair en verre (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Fond derrière tout le site en thème clair : dégradés crème, pêche, bleu pâle et lavande, avec un grain léger (CSS seul). Absent en thème sombre.
+### Barre de recherche en carte blanche (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Comme la référence : champ en haut ; en bas, le choix d'espace (📖 Le Coran ▾), les cases « entiers » et « qui se suivent » côte à côte (plus de menu Filtres), et le bouton Chercher à droite.
+### Bouton « Se connecter » orange (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Visiteur : bouton orange « Se connecter » avec l'icône de profil, en haut à droite (remplace le lien).
+### Choix de l'espace en menu (branche `ergonomie/mode-menu`, 15 déc. 2026)
+- Sous la recherche, « Je recherche des mots ☐ entiers ☐ qui se suivent » reste sur une seule ligne ; à la suite, « dans »
+  suivi d'un bouton « 📖 Le Coran ▾ » (le nom de l'espace choisi). Le menu s'ouvre au-dessus du bouton, comme celui des
+  modèles de Claude : 📖 Le Coran, 💬 Les interprétations, 🌳 Le lexique, celui qui est choisi coché. Échap ou un clic
+  ailleurs le ferme.
+- Remplace les trois boutons en ligne (plus de place prise). Logique de recherche inchangée ; les cases restent grisées
+  pour « Le lexique ».
+### Processus simplifié (branche `processus/simple`, 15 déc. 2026)
+- **`npm run publier`** : met en ligne la version validée sur l'essai, en ne déployant que les composants touchés
+  (site, règles et index Firestore, Storage, fonctions). Dépendances réinstallées seulement si le verrou a changé ;
+  site reconstruit seulement s'il a changé ; tests une seule fois par version.
+- **`npm run publier -- prod`** : production, seulement une version déjà passée sur l'essai. Refusé si les pages
+  d'articles ne peuvent pas être construites (elles disparaîtraient). **`--simuler`** montre ce qui partirait, sans rien faire.
+- **Retour arrière** : chaque mise en ligne pose une étiquette `deploye-<cible>-<date>` ; `npm run publier -- prod --retour`
+  remet une ancienne version (voir CLAUDE.md).
+- **`npm run apercu`** : alias de l'aperçu local (`servir`), rechargé par F5.
+- **Aperçu en ligne par pull request** (`.github/workflows/apercu.yml`) : seulement si le site change. Nécessite le secret
+  `FIREBASE_SERVICE_ACCOUNT_ALFAMOUS_ESSAI`.
+- **CLAUDE.md réécrit** : court ; Notion n'est plus obligatoire dans le déroulement.
+- Tests : `tests/composants.test.mjs` (détection des composants).
 ### Libellés de la recherche et pied de page (branche `ergonomie/libelles-recherche-pied`, 15 déc. 2026)
 - Réglages : « Je recherche des mots ☐ entiers ☐ qui se suivent ».
 - **Troisième espace « 🌳 Le lexique »** : la recherche de l'accueil montre la liste de la page Lexique, filtrée par le

@@ -101,7 +101,8 @@ const options = () => ({
 const modeRecherche = () => modeValide(preferences.lire('rechercheMode', 'coran'));
 function majBascule() {
   const m = modeRecherche();
-  document.querySelectorAll('#bascule [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  document.querySelectorAll('#modes-menu [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
+  $('#mode-nom').textContent = document.querySelector(`#modes-menu [data-mode="${m}"]`).textContent;
   // Le lexique se cherche comme dans sa page : « entiers » et « qui se suivent » n'y servent pas, donc grisés.
   for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = m === 'lexique';
 }
@@ -1127,6 +1128,8 @@ function erreur(e) { console.error(e); message(`<span class="erreur">Erreur : ${
 function majChamp() {
   const c = $('#requete');
   $('#effacer').hidden = !c.value;
+  // « Lancer la recherche » n'apparaît que s'il y a une saisie (comme « Réciter » dans lecteur.js).
+  $('#formulaire .bouton-chercher').hidden = !c.value.trim();
   c.dispatchEvent(new Event('requete-changee'));
 }
 const champ = $('#requete');
@@ -1144,6 +1147,7 @@ for (const [id, cle] of [['mot-entier', 'motEntier'], ['contigus', 'contigus']])
   $(`#${id}`).checked = preferences.lire(cle, '0') === '1';
   $(`#${id}`).addEventListener('change', (e) => { preferences.ecrire(cle, e.target.checked ? '1' : '0'); router(); });
 }
+// Thème clair ou sombre (nuit) : choisi ici, gardé dans localStorage « theme » ; lu avant l'affichage (index.html).
 $('#theme').addEventListener('click', () => {
   const sombre = document.documentElement.dataset.theme
     ? document.documentElement.dataset.theme === 'sombre'
@@ -1215,7 +1219,24 @@ initAccueil();
 initRangees(contenu);
 appliquerTranslit();
 majBascule();
-document.querySelector('#bascule')?.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) choisirMode(b.dataset.mode); });
+// Menu des espaces (📖 / 💬 / 🌳) sous « dans » : s'ouvre au bouton, se ferme au choix, en dehors ou avec Échap.
+function ouvrirModes(ouvrir) {
+  $('#modes-menu').hidden = !ouvrir;
+  $('#mode-bouton').setAttribute('aria-expanded', String(ouvrir));
+  if (ouvrir) $('#modes-menu [aria-checked="true"]')?.focus();
+}
+$('#mode-bouton')?.addEventListener('click', () => ouvrirModes($('#modes-menu').hidden));
+$('#modes-menu')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mode]');
+  if (!b) return;
+  ouvrirModes(false);
+  $('#mode-bouton').focus();
+  choisirMode(b.dataset.mode);
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('#bascule') && !$('#modes-menu').hidden) ouvrirModes(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#modes-menu').hidden) { ouvrirModes(false); $('#mode-bouton').focus(); }
+});
 initHistorique({ lexique: clesLexique });
 initSelection({ traduction: () => traductionActive });
 initArticlesLiens(contenu);
