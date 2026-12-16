@@ -18,6 +18,7 @@ import { voixParSyllabe, jouer, arreterVoix, cleVoix } from './banque-voix.js';
 import { LETTRES_FR } from './sons-donnees.js';
 import { ampouleTitre } from './aides-outils.js';
 import { avis } from './avis.js';
+import { langueDuTexte } from './langue-texte.js';
 import { titreService } from './services.js';
 
 const pref = {
@@ -36,10 +37,13 @@ let index = null;   // donnees/syllabes.json (exemples du Coran dans les fiches 
 let zone = null;    // { ta, fond, contenu }
 
 // ---------- Voix ----------
+// Voix de l'appareil pour une langue (ar, fr, en) : celle choisie dans le Clavier parlant si elle existe, sinon la
+// première du répertoire de l'appareil dans cette langue (16 déc. 2026 : la langue vient du texte lui-même).
+const LANGUES_VOIX = { ar: 'ar-SA', fr: 'fr-FR', en: 'en-US' };
 function voixDe(langue) {
   const p = parole();
   if (!p) return null;
-  const prefixe = langue === 'ar' ? 'ar' : 'fr';
+  const prefixe = LANGUES_VOIX[langue] ? langue : 'fr';
   const liste = p.getVoices().filter((v) => v.lang?.toLowerCase().startsWith(prefixe));
   const choisie = pref.lire(`sonsVoix-${prefixe}`, '');
   return liste.find((v) => v.voiceURI === choisie) || liste[0] || null;
@@ -48,6 +52,8 @@ function voixDe(langue) {
 // Dit un texte ; la promesse se résout à la fin (ou après un délai, si la voix ne prévient pas).
 // suivi (facultatif) : { surDebut(), surMot(charIndex) } — la lecture mot à mot d'Apprendre suit ainsi la voix.
 export function dire(texte, langue, suivi = {}) {
+  // Sans langue (ou « auto ») : la langue est reconnue dans le texte, la voix de l'appareil est choisie en conséquence.
+  const lg = !langue || langue === 'auto' ? langueDuTexte(texte) : langue;
   const p = parole();
   const vitesse = pref.lire('sonsVitesse', 1);
   const delai = Math.round((900 + [...texte].length * 260) / vitesse);
@@ -60,11 +66,11 @@ export function dire(texte, langue, suivi = {}) {
       clearTimeout(minuterie); setTimeout(fini, delai); return;
     }
     const u = new SpeechSynthesisUtterance(texte);
-    u.lang = langue === 'ar' ? 'ar-SA' : 'fr-FR';
-    const v = voixDe(langue);
-    if (v) u.voice = v;
+    u.lang = LANGUES_VOIX[lg] || 'fr-FR';
+    const v = voixDe(lg);
+    if (v) { u.voice = v; u.lang = v.lang; }
     else if (p.getVoices().length) {
-      avis(`Aucune voix ${langue === 'ar' ? 'arabe' : 'française'} sur cet appareil : la lecture risque d'être muette ou mal prononcée. Ajoutez-en une dans les réglages de l'appareil (langue, synthèse vocale).`, { cle: `sans-voix-${langue}`, duree: 12000 });
+      avis(`Aucune voix ${{ ar: 'arabe', en: 'anglaise' }[lg] || 'française'} sur cet appareil : la lecture risque d'être muette ou mal prononcée. Ajoutez-en une dans les réglages de l'appareil (langue, synthèse vocale).`, { cle: `sans-voix-${langue}`, duree: 12000 });
     }
     u.rate = vitesse;
     u.onend = terminer;

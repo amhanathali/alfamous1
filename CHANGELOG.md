@@ -1,6 +1,10 @@
 # Journal des changements
 
 ## [Non publié]
+### Lecture : la voix suit la langue du texte (16 déc. 2026)
+- Écouter une sélection (ou un mot) reconnaît la langue du texte : arabe, français ou anglais (`src/js/langue-texte.js`, testé). La voix de l'appareil est prise dans son répertoire pour cette langue (le Clavier parlant garde le choix de voix par langue).
+- Par défaut, un texte latin sans indice est lu en français. Les langues sans voix sur l'appareil restent muettes ou mal prononcées (le message « Aucune voix » s'affiche).
+
 ### Popups au thème inverse (16 déc. 2026)
 - La fiche d'un mot, les fenêtres et les infobulles prennent le thème inverse de la page, comme le menu des termes : popup sombre sur page claire, clair sur page sombre.
 

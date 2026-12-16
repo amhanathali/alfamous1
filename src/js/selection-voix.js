@@ -18,18 +18,23 @@ import { premierPlan } from './superposition.js';
 import { commandesTerme, versArabeRecherche } from './termes-outils.js';
 import { normaliserArabe } from './arabe.js';
 import { echapper } from './commentaires-format.js';
+import { langueDuTexte } from './langue-texte.js';
 
 const lienRequete = (q, ref = null) => `#/q/${encodeURIComponent(q)}${ref ? `?v=${ref.split(':').slice(0, 2).join(':')}` : ''}`;
 
 // ---------- Écouter et enregistrer un terme ----------
+// La langue vient du texte (arabe, français, anglais) : la voix de l'appareil est choisie dans son répertoire (16 déc. 2026).
 export async function ecouterTerme(terme, langue = null) {
-  const lg = langue || (/[؀-ۿ]/.test(terme) ? 'ar' : 'fr');
+  const lg = langue || langueDuTexte(terme);
   arreterVoix();
-  try {
-    const a = (await voixParSyllabe(lg)).get(cleVoix(lg, analyserTerme(terme).terme || terme))?.[0];
-    if (a) { await jouer(a); return; }
-  } catch { /* voix des membres injoignables : voix de l'appareil */ }
-  dire(terme, lg === 'ar' ? 'ar' : 'fr');
+  // Enregistrements des membres : seulement pour l'arabe et le français (les seuls qu'ils font).
+  if (lg !== 'en') {
+    try {
+      const a = (await voixParSyllabe(lg)).get(cleVoix(lg, analyserTerme(terme).terme || terme))?.[0];
+      if (a) { await jouer(a); return; }
+    } catch { /* voix des membres injoignables : voix de l'appareil */ }
+  }
+  dire(terme, lg);
 }
 export const enregistrerTerme = (terme, apres = null) => fenetreEnregistrer({ syllabe: terme, apres });
 
