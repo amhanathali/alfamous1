@@ -1,6 +1,10 @@
 # Journal des changements
 
 ## [Non publié]
+### Fenêtres à hauteur d'écran (16 déc. 2026)
+- Toute fenêtre (`.fenetre`) tient dans l'écran : sa hauteur est limitée (32 px de marge, 46 rem au plus) et son contenu défile. Les boutons du bas restent visibles (`.fenetre-bas` collé en bas) ; sur iPhone, la marge de sécurité est respectée.
+- Les pages de résultats ne changent pas : c'est la page qui défile.
+
 ### Lecture : la voix suit la langue du texte (16 déc. 2026)
 - Écouter une sélection (ou un mot) reconnaît la langue du texte : arabe, français ou anglais (`src/js/langue-texte.js`, testé). La voix de l'appareil est prise dans son répertoire pour cette langue (le Clavier parlant garde le choix de voix par langue).
 - Un texte mêlé (phrase française avec une citation arabe) est découpé par langue : chaque morceau est lu avec sa voix, dans l'ordre.
