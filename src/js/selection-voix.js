@@ -37,8 +37,19 @@ export const enregistrerTerme = (terme, apres = null) => fenetreEnregistrer({ sy
 let menu = null;
 let courant = null; // { texte, ref, analyse }
 let minuterie = null;
+let ancre = null; // rectangle de la sélection (ou du champ) : le menu se place au-dessus
+let capture = false; // sélection retirée sur téléphone (menu natif écarté) : le menu reste
 
-function cacher() { if (menu) menu.hidden = true; }
+function cacher() { if (menu) menu.hidden = true; capture = false; }
+
+// Au-dessus de la sélection (comme le menu natif du téléphone), sinon dessous ; centré, dans l'écran.
+function placer() {
+  if (!menu || !ancre) return;
+  const larg = menu.offsetWidth;
+  menu.style.left = `${Math.max(8, Math.min(ancre.left + ancre.width / 2 - larg / 2, window.innerWidth - larg - 8))}px`;
+  const dessus = ancre.top - menu.offsetHeight - 10;
+  menu.style.top = `${dessus >= 8 ? dessus : Math.min(ancre.bottom + 10, window.innerHeight - menu.offsetHeight - 8)}px`;
+}
 
 const propre = (t) => String(t).normalize('NFC').trim().replace(/s+/g, ' ');
 
@@ -76,7 +87,8 @@ function montrer() {
   if (dansChamp) { montrerMenu(dansChamp.texte, { champ: dansChamp.champ }); return; }
   const sel = window.getSelection();
   const texte = termeSelectionne(sel);
-  if (!texte) { cacher(); return; }
+  // Sélection retirée par le menu lui-même (téléphone) : le menu reste ouvert.
+  if (!texte) { if (!capture) cacher(); return; }
   montrerMenu(texte, { sel });
 }
 
@@ -96,18 +108,31 @@ function montrerMenu(texte, { sel = null, champ = null }) {
     menu.className = 'menu-terme';
     menu.setAttribute('role', 'menu');
     menu.addEventListener('mousedown', (e) => e.preventDefault()); // garder la sélection
-    menu.addEventListener('click', (e) => { const b = e.target.closest('[data-menu-act]'); if (b) agir(b.dataset.menuAct); });
+    menu.addEventListener('click', (e) => {
+      // « › » : la liste verticale de toutes les options (s'ouvre et se referme sur place).
+      const plus = e.target.closest('[data-menu-plus]');
+      if (plus) {
+        const liste = menu.querySelector('.menu-terme-liste');
+        liste.hidden = !liste.hidden;
+        plus.setAttribute('aria-expanded', String(!liste.hidden));
+        placer();
+        return;
+      }
+      const b = e.target.closest('[data-menu-act]');
+      if (b) agir(b.dataset.menuAct);
+    });
   }
-  menu.innerHTML = `<span class="menu-terme-titre" dir="auto">${echapper(texte.length > 24 ? `${texte.slice(0, 24)}…` : texte)}</span>
-    ${commandes.map((c) => `<button type="button" role="menuitem" data-menu-act="${c.act}">${echapper(c.libelle)}</button>`).join('')}`;
+  // Barre horizontale : les trois premières options, puis « › » (toutes, en liste verticale) s'il y en a davantage.
+  const bouton = (c) => `<button type="button" role="menuitem" data-menu-act="${c.act}">${echapper(c.libelle)}</button>`;
+  menu.innerHTML = `<div class="menu-terme-barre">${commandes.slice(0, 3).map(bouton).join('')}${commandes.length > 3
+    ? '<button type="button" class="menu-terme-plus" data-menu-plus aria-expanded="false" aria-label="Toutes les options" title="Toutes les options">›</button>' : ''}</div>
+    <div class="menu-terme-liste" hidden><span class="menu-terme-titre" dir="auto">${echapper(texte.length > 24 ? `${texte.slice(0, 24)}…` : texte)}</span>${commandes.map(bouton).join('')}</div>`;
   menu.hidden = false;
   premierPlan(menu, champ || document.body); // dans la fenêtre du champ s'il y en a une
-  // Sous la sélection (le menu natif du téléphone s'affiche plutôt au-dessus), ou sous le champ.
-  const r = champ ? champ.getBoundingClientRect() : sel.getRangeAt(0).getBoundingClientRect();
-  const larg = menu.offsetWidth;
-  menu.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - larg / 2, window.innerWidth - larg - 8))}px`;
-  // Long passage qui déborde de l'écran : le menu reste visible (entre 8 px du haut et 8 px du bas).
-  menu.style.top = `${Math.max(8, Math.min(r.bottom + 10, window.innerHeight - menu.offsetHeight - 8))}px`;
+  ancre = champ ? champ.getBoundingClientRect() : sel.getRangeAt(0).getBoundingClientRect();
+  placer();
+  // Téléphone : le menu natif (Copier, Chercher, Traduire…) s'affiche sur la sélection. On la retire : le nôtre reste.
+  if (sel && matchMedia('(pointer: coarse)').matches) { capture = true; sel.removeAllRanges(); }
 }
 
 async function agir(act) {
@@ -141,6 +166,8 @@ export function initSelectionVoix() {
   // On tape dans le champ : la sélection sert à écrire, le menu se cache.
   document.addEventListener('input', () => { clearTimeout(minuterie); cacher(); }, true);
   window.addEventListener('hashchange', cacher);
+  // Toucher ailleurs que dans le menu : il se ferme.
+  document.addEventListener('pointerdown', (e) => { if (menu && !menu.hidden && !menu.contains(e.target)) cacher(); }, true);
   window.addEventListener('scroll', cacher, { passive: true });
   // Boutons 🔊 / 🎙 posés n'importe où : data-terme-act, data-terme, data-langue.
   document.addEventListener('click', (e) => {

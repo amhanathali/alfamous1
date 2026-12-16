@@ -1318,10 +1318,16 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .son-mots .son-mot-actions { grid-area: actions; display: flex; justify-content: center; align-items: center; gap: 6px; }
 .son-mots .btn { min-width: 40px; min-height: 40px; }
 .son-mots.charge .son-mot-zone { opacity: .5; }
-.menu-terme { position: fixed; z-index: 1000; display: flex; flex-wrap: wrap; gap: 4px; max-width: min(360px, calc(100vw - 16px)); padding: 6px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
-.menu-terme-titre { flex-basis: 100%; font-size: 13px; color: var(--discret); padding: 0 4px 2px; }
-.menu-terme button { border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; min-height: 36px; }
-.menu-terme button:hover, .menu-terme button:focus-visible { border-color: var(--accent); }
+/* Menu des termes (16 déc. 2026) : barre horizontale en pilule au-dessus de la sélection, « › » ouvre la liste verticale. */
+.menu-terme { position: fixed; z-index: 1000; display: flex; flex-direction: column; align-items: center; max-width: min(94vw, 420px); }
+.menu-terme-barre { display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+.menu-terme-barre button { border: 0; background: transparent; color: var(--texte); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 38px; white-space: nowrap; }
+.menu-terme-plus { font-size: 20px !important; line-height: 1; min-width: 38px; background: var(--fond) !important; }
+.menu-terme-liste { display: flex; flex-direction: column; gap: 4px; width: min(300px, 90vw); margin-top: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+.menu-terme-titre { font-size: 13px; color: var(--discret); padding: 0 4px 2px; }
+.menu-terme-liste button { border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 15px; text-align: start; cursor: pointer; min-height: 40px; }
+.menu-terme button:hover, .menu-terme button:focus-visible { border-color: var(--accent); outline: none; }
+.menu-terme [hidden] { display: none !important; }
 .verset.cible { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }
 .fiche-mot-tete { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fiche-mot-tete .ar { font-size: 32px; }
