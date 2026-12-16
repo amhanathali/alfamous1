@@ -8,6 +8,9 @@ cd /d "%ALFAMOUS1%" || goto pas_alfamous1
 findstr /c:"\"name\": \"alfamous1\"" package.json >nul || goto pas_alfamous1
 title Alfamous1 - mise en ligne
 
+REM Ferme les emulateurs locaux (TESTS_LOCAUX.bat) : les tests des regles en ont besoin, sinon les ports sont pris.
+call npm run fermer:emulateurs >nul 2>&1
+
 echo.
 echo   1. Essai  (alfamous-essai.web.app)
 echo   2. PROD   (alfamous-atelier.web.app)
