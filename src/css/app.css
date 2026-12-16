@@ -65,6 +65,8 @@ input:not([type]), input[type='text'], input[type='search'], textarea, [contente
 [contenteditable='true'] :is(p, div, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre):not([dir]),
 .note-riche :is(p, div, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre):not([dir]) { unicode-bidi: plaintext; text-align: start; }
 select { background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 8px; }
+/* Liste des choix : mêmes couleurs que la fenêtre ou la bulle où elle se trouve (thème inverse, 16 déc. 2026). */
+select option, select optgroup { background: var(--surface); color: var(--texte); }
 /* Page précédente, suivante, actualiser (src/js/navigation.js) : un seul bloc, pour laisser la place au compte. */
 /* Plus grands et plus visibles (12 déc. 2026, demande de l'auteur). */
 .nav-hist { display: inline-flex; border: 1px solid var(--bordure); border-radius: 20px; overflow: hidden; flex: none; }
