@@ -137,11 +137,11 @@ function equiperReglages() {
   };
   libelle('mot-entier', 'mots entiers', 'Mots entiers', AIDE_MOT_ENTIER);
   libelle('contigus', 'mots qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
-  // L'ampoule de l'espace est dans le menu, à côté de son titre (et non à l'extérieur).
-  const titreMenu = $('#modes-menu .filtres-titre');
-  if (titreMenu && !titreMenu.dataset.clair) {
-    titreMenu.dataset.clair = '1';
-    titreMenu.insertAdjacentHTML('beforeend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
+  // L'ampoule de l'espace est juste après le bouton de choix (Le Coran ▾), en dehors du menu qui s'ouvre dessous.
+  const boutonEspace = $('#mode-bouton');
+  if (boutonEspace && !boutonEspace.dataset.clair) {
+    boutonEspace.dataset.clair = '1';
+    boutonEspace.insertAdjacentHTML('afterend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
   }
 }
 

@@ -2591,3 +2591,17 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 :root[data-theme='sombre'] .recherche-ciel, :root:not([data-theme='clair']) .recherche-ciel {
   background: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .3)), url("../img/bois-recherche.png") 0 0 / 154px 254px repeat !important;
 }
+
+/* Standard « puce » des liens et boutons cliquables de la recherche (16 déc. 2026) : même style que la référence
+   « 2:85 » (.ref) — texte couleur d'accent sur fond d'accent doux, en pilule. Les variables suivent le thème clair ou
+   sombre. Remplace le bouton jaune « Lancer la recherche » ; les suggestions « Essaie » prennent le même style. */
+.recherche .champ > .bouton-chercher, .rangee-bas .bouton-chercher, .barre-recherche .bouton-chercher {
+  background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; font-weight: 600;
+}
+.recherche .champ > .bouton-chercher svg, .rangee-bas .bouton-chercher svg, .barre-recherche .bouton-chercher svg { stroke: currentColor; }
+.exemples-piste a, .exemples-piste a:hover, .exemples-piste a:focus-visible {
+  background: var(--accent-doux) !important; color: var(--accent) !important; border-color: transparent !important; font-weight: 600;
+}
+:root[data-theme='sombre'] .recherche .bouton-chercher, :root:not([data-theme='clair']) .recherche .bouton-chercher { color: var(--accent); }
+:root[data-theme='sombre'] .recherche .champ > .bouton-chercher svg, :root:not([data-theme='clair']) .recherche .champ > .bouton-chercher svg { stroke: currentColor; }

@@ -4,6 +4,8 @@
 ### Champ de recherche d'accueil : contraste (16 déc. 2026)
 - En thème sombre, le cadre n'est plus gris clair : les vagues blanches du ciel et le reflet du verre sont atténués, et le champ est un peu plus sombre.
 - Le sélecteur « Le Coran / Les interprétations / Le lexique » s'ouvre vers le bas, juste sous son bouton (il était coupé en haut de l'écran).
+- Bouton « Lancer la recherche » : plus jaune, il prend le style de la puce (`.ref`, comme « 2:85 ») : couleur d'accent sur fond d'accent doux, en clair comme en sombre. Les suggestions « Essaie » prennent le même style.
+- L'ampoule de « Je recherche des mots dans » est placée après le sélecteur (Le Coran ▾), et non plus dans le menu qui s'ouvre dessous (`src/js/accueil.js`).
 - En thème sombre, le cadre bois est atténué par un voile sombre (le contenu n'est pas assombri).
 - Le bloc de recherche d'accueil a un seul rendu, celui du thème clair (cadre bois, champ crème, texte foncé), dans les deux modes. Le bloc final de `app.css` annule les règles sombres de ce bloc.
 - Textes lisibles dans les deux thèmes : saisie, placeholder, loupe, « Filtrer », « Le Coran », « mots entiers », « mots qui se suivent » (les filtres désactivés gardent une couleur lisible au lieu d'une opacité de 0,45).
