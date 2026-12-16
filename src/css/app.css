@@ -107,8 +107,8 @@ select { background: var(--surface); border: 1px solid var(--bordure); border-ra
 }
 .recherche .effacer {
   position: absolute; padding: 0; right: 38px; top: 50%; transform: translateY(-50%);
-  width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent;
-  color: var(--discret); font-weight: 400; font-size: 20px; line-height: 1; cursor: pointer;
+  width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--bordure);
+  color: var(--texte); font-weight: 600; font-size: 22px; line-height: 1; cursor: pointer; /* bien visible (16 déc. 2026) */
 }
 .recherche .effacer:hover { color: var(--accent); }
 .options select { max-width: 280px; }
@@ -327,7 +327,9 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .fenetre .fenetre-bas { position: sticky; bottom: 0; background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
 .fenetre::backdrop { background: rgba(0, 0, 0, .35); }
 .fenetre h2 { margin: 0 0 10px; font-size: 20px; }
-.fenetre .fermer { position: absolute; top: 8px; right: 12px; background: none; border: 0; font-size: 22px; cursor: pointer; color: var(--discret); }
+/* × toujours visible : collé en haut à droite de la fenêtre qui défile (16 déc. 2026). */
+.fenetre .fermer { position: sticky; top: 0; float: right; z-index: 2; margin: -4px -6px 0 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--bordure); font-size: 22px; line-height: 1; cursor: pointer; color: var(--texte); }
+.fenetre .fermer:hover, .fenetre .fermer:focus-visible { background: var(--accent-doux); color: var(--accent); }
 .fenetre label { display: block; font-size: 14px; color: var(--discret); margin: 8px 0; }
 .fenetre input, .fenetre textarea {
   display: block; width: 100%; margin-top: 4px; font-size: 16px; padding: 8px 10px; border-radius: 8px;
