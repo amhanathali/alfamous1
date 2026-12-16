@@ -23,6 +23,7 @@ import {
 } from './lexique-outils.js';
 import { nomFichierAuteur, refusFichier, blocExporter, messageExport, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
 import { estArabe } from './arabe.js';
+import { boutonsAutresModes } from './recherche-textes.js';
 import { surlignerDans, allerAuPassage, extrait as extraitAutour, avecTerme, plier } from './surligner.js';
 import { titreService } from './services.js';
 
@@ -102,8 +103,11 @@ const AMPOULE = `Pour interpréter un mot, une racine ou une expression : <b>+ N
 // Recherche principale « dans Le lexique » (#/q/…) : la même liste, avec le terme cherché déjà dans le filtre et tous
 // les auteurs. Les réglages de la page Lexique sont mis de côté et retrouvés à la prochaine ouverture de la page.
 let reglagesPage = null;
+// Vrai quand la liste vient d'une recherche principale (#/q/…, mode Le lexique) : aucun résultat propose les autres modes.
+let depuisRecherche = false;
 export async function chercherDansLexique(contenu, terme) {
   reglagesPage ??= { filtre, saisie, choixAuteur };
+  depuisRecherche = true;
   filtre = 'toutes'; saisie = terme; choixAuteur = 'tous';
   await vueListe(contenu, () => contenu.isConnected);
 }
@@ -194,7 +198,7 @@ async function vueListe(contenu, encoreLa = estListe) {
 }
 
 function vide(nbEntrees, choix) {
-  if (nbEntrees) return '<p class="vide">Aucune entrée ne correspond.</p>';
+  if (nbEntrees) return depuisRecherche ? `<p class="vide">Aucune entrée ne correspond. Chercher dans ${boutonsAutresModes('lexique')}.</p>` : '<p class="vide">Aucune entrée ne correspond.</p>';
   if (choix === 'moi') {
     return `<p class="vide">Vous n'avez encore interprété aucune entrée. <b>+ Nouvelle entrée</b>, ou importez un fichier
       (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-lex="tous">Voir tous les auteurs</button></p>`;
@@ -579,6 +583,7 @@ export async function nombreProches(cle) {
 
 // ---------- Routage ----------
 export async function routeLexique(contenu) {
+  depuisRecherche = false;
   const [chemin, qs] = location.hash.split('?');
   const q = new URLSearchParams(qs || '').get('q') || '';
   const m = chemin.match(/^#\/lexique(?:\/(.*))?$/);

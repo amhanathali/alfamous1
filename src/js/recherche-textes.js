@@ -9,6 +9,9 @@ export const MODES = {
   interpretations: { ico: '💬', nom: 'Les interprétations' },
   lexique: { ico: '🌳', nom: 'Le lexique' }, // même recherche que la page Lexique, tous les auteurs (lexique.js)
 };
+// Boutons des autres modes, quand rien ne se trouve dans le mode choisi (16 déc. 2026).
+export const boutonsAutresModes = (actuel) => Object.entries(MODES).filter(([m]) => m !== actuel)
+  .map(([m, x]) => `<button class="lien-bouton" data-mode-aller="${m}">${x.ico} ${x.nom}</button>`).join(' ou ');
 // L'ancien espace « Traductions » (préférence gardée sur l'appareil) est fondu dans « Les interprétations ».
 export const modeValide = (m) => (m === 'traductions' ? 'interpretations' : MODES[m] ? m : 'coran');
 

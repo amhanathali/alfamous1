@@ -2,13 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rubriquesAide, methodeHtml, carteMenuHtml, liensCarte, CARTE_MENU, JE_VEUX, FAQ } from '../src/js/aide-textes.js';
+import { FAMILLES } from '../src/js/services.js';
 
 const sansBalises = (h) => h.replace(/<[^>]+>/g, ' ');
 
 test('Aide : une rubrique par entrée du menu, dans l\'ordre du menu', () => {
   const r = rubriquesAide();
   assert.deepEqual(r.map((x) => x.id), ['recherche', 'tafsir', 'biblio', 'aide', 'moi', 'outils']);
-  assert.deepEqual(r.find((x) => x.id === 'tafsir').sous.map(([t]) => t), ['Lexique', 'Versets', 'Mes données', 'Méthode']);
+  assert.deepEqual(r.find((x) => x.id === 'tafsir').sous.map(([t]) => t), ['Lexique', 'Versets', 'Méthode']);
+  assert.deepEqual(r.find((x) => x.id === 'moi').sous.map(([t]) => t).slice(0, 2), ['Mes données', 'Mon compte']);
   assert.deepEqual(r.find((x) => x.id === 'biblio').sous.map(([t]) => t).slice(0, 4), ['Mes Notes', 'Coller et joindre', 'Contexte et Dossier pour IA', 'Témoignages']);
   assert.deepEqual(r.find((x) => x.id === 'aide').sous.map(([t]) => t), ['À propos', 'Aide', 'Discussions', 'Contact']);
   assert.ok(r.every((x) => x.sous.length && x.sous.every(([t, h]) => t && h.length > 40)));
@@ -34,12 +36,11 @@ test('Méthode : six étapes, Je veux…, FAQ repliable', () => {
   assert.ok(!/\[[^\]]*Claude Code[^\]]*\]/.test(h), 'plus de crochets « à confirmer par Claude Code »');
 });
 
-test('Carte du menu : groupes dans l\'ordre, liens internes, Qui suis-je selon le compte', () => {
-  assert.deepEqual(CARTE_MENU.map((n) => n.nom), ['🔍 Recherche', 'Tafsir', 'Biblio', 'Aide', '👤 Moi']);
+test('Carte du menu : les familles et services de services.js, liens internes', () => {
+  assert.deepEqual(CARTE_MENU.map((n) => n.nom), Object.values(FAMILLES));
   const liens = liensCarte();
-  assert.ok(liens.every((l) => l.startsWith('#/') || l === '@profil'), liens.join(' '));
-  for (const l of ['#/aide/faq', '#/tafsir/donnees', '#/voix', '#/contact', '#/membres']) assert.ok(liens.includes(l), l);
-  const h = carteMenuHtml('#/profil/abc');
-  assert.ok(h.includes('href="#/profil/abc"') && !h.includes('@profil'));
+  assert.ok(liens.every((l) => l.startsWith('#/')), liens.join(' '));
+  for (const l of ['#/aide/faq', '#/tafsir/donnees', '#/voix', '#/contact', '#/membres', '#/notifications']) assert.ok(liens.includes(l), l);
+  const h = carteMenuHtml();
   assert.equal((h.match(/<a /g) || []).length, liens.length);
 });

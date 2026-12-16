@@ -4,51 +4,20 @@
 // Aide : une rubrique par entrée du menu, une sous-rubrique par page, dans l'ordre du menu (plan validé le même jour).
 // Module sans dépendance (pas de DOM, pas de Firebase) : testé par tests/aide-textes.test.mjs.
 
+import { FAMILLES, SERVICES } from './services.js';
+
 const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const ex = (q, ar = false) => `<a href="${lienRequete(q)}"${ar ? ' lang="ar"' : ''}>${echapper(q)}</a>`;
 
 // ---------- Carte du menu ----------
-// Arbre du menu, façon FreeMind : chaque nœud est un lien. « Qui suis-je » dépend du compte (adresse donnée à l'affichage).
-export const CARTE_MENU = [
-  { nom: '🔍 Recherche', href: '#/', enfants: [
-    { nom: 'Recherche principale', href: '#/' },
-    { nom: 'Recherche par sourate', href: '#/sourates' },
-  ] },
-  { nom: 'Tafsir', href: '#/lexique', enfants: [
-    { nom: 'Lexique', href: '#/lexique' },
-    { nom: 'Versets', href: '#/tafsir/versets' },
-    { nom: 'Mes données', href: '#/tafsir/donnees' },
-  ] },
-  { nom: 'Biblio', href: '#/biblio', enfants: [
-    { nom: 'Notes', href: '#/notes' },
-    { nom: 'Témoignages', href: '#/temoignages' },
-    { nom: 'Articles', href: '#/articles' },
-    { nom: 'Livres', href: '#/biblio?type=livre' },
-    { nom: 'Audio', href: '#/biblio?type=audio' },
-    { nom: 'Vidéo', href: '#/biblio?type=video' },
-    { nom: 'Sites', href: '#/biblio?type=site' },
-    { nom: 'Iqraʾ', href: '#/apprendre', enfants: [
-      { nom: 'Lire', href: '#/apprendre' },
-      { nom: 'Sons', href: '#/sons' },
-      { nom: 'Clavier', href: '#/clavier' },
-      { nom: 'Ma voix', href: '#/voix' },
-    ] },
-  ] },
-  { nom: 'Aide', href: '#/apropos', enfants: [
-    { nom: 'À propos', href: '#/apropos' },
-    { nom: 'Aide', href: '#/aide' },
-    { nom: 'FAQ', href: '#/aide/faq' },
-    { nom: 'Discussions', href: '#/discussions' },
-    { nom: 'Contact', href: '#/contact' },
-  ] },
-  { nom: '👤 Moi', href: '#/moi', enfants: [
-    { nom: 'Mon compte', href: '#/moi' },
-    { nom: 'Qui suis-je', href: '@profil' },
-    { nom: 'Notifications', href: '#/notifications' },
-    { nom: 'Membres', href: '#/membres', note: 'admin' },
-  ] },
-];
+// Arbre du menu : les familles et les services de services.js (même liste que le menu ☰, l'accueil et le pied de page).
+const NOTE_ROLE = { membre: 'membres', modo: 'modérateurs', admin: 'admin' };
+export const CARTE_MENU = Object.entries(FAMILLES).map(([f, nom]) => ({
+  nom,
+  href: SERVICES.find((x) => x.f === f)?.adr ?? '#/',
+  enfants: SERVICES.filter((x) => x.f === f).map((x) => ({ nom: x.titre, href: x.adr, note: NOTE_ROLE[x.role] })),
+}));
 
 // Toutes les adresses de la carte, à plat (tests).
 export function liensCarte(noeuds = CARTE_MENU) {
@@ -57,8 +26,8 @@ export function liensCarte(noeuds = CARTE_MENU) {
 
 // HTML de la carte : listes imbriquées, dessinées en arbre horizontal par app.css (.carte-menu) ;
 // sur téléphone, la carte défile dans son cadre. profil : adresse de « Qui suis-je » (#/moi pour un visiteur).
-export function carteMenuHtml(profil = '#/moi') {
-  const branche = (noeuds) => `<ul>${noeuds.map((n) => `<li><a href="${n.href === '@profil' ? echapper(profil) : n.href}">${n.nom}</a>${n.note ? ` <small>${n.note}</small>` : ''}${n.enfants ? branche(n.enfants) : ''}</li>`).join('')}</ul>`;
+export function carteMenuHtml() {
+  const branche = (noeuds) => `<ul>${noeuds.map((n) => `<li><a href="${n.href}">${n.nom}</a>${n.note ? ` <small>${n.note}</small>` : ''}${n.enfants ? branche(n.enfants) : ''}</li>`).join('')}</ul>`;
   return `<nav class="carte-menu" aria-label="Carte du menu"><ul><li><span class="carte-racine">Alfamous</span>${branche(CARTE_MENU)}</li></ul></nav>`;
 }
 
@@ -82,35 +51,35 @@ const METHODE = `<p><b>Le sens d'un mot se cherche dans le Coran lui-même : dan
 // « Je veux… » : [besoin, marche à suivre]. Les deux lignes marquées entre crochets par claude.ai (proposer un article
 // quand on est membre, écrire un livre) sont la réponse proposée par Claude Code d'après le code, à valider par l'auteur.
 export const JE_VEUX = [
-  ['interpréter un mot', `<a href="#/">Loupe</a> › <code>r:racine</code> › lis les occurrences, les amis et les amis contigus ›
-    <a href="#/lexique">Tafsir › Lexique</a> › ouvre l'entrée (ou crée-la) › écris, signe, publie.`],
+  ['interpréter un mot', `<a href="#/">Recherche</a> › <code>r:racine</code> › lis les occurrences, les amis et les amis contigus ›
+    <a href="#/lexique">Le lexique</a> › ouvre l'entrée (ou crée-la) › écris, signe, publie.`],
   ['interpréter un verset', `Ouvre le verset › bouton <b>Interprétations</b> › Publier (ou Modifier si tu en as déjà une). Une
     interprétation par verset et par membre.`],
   ['réfléchir avant d\'écrire', `<a href="#/notes">Notes</a> › nouvelle note › ajoute au Contexte les versets, racines et sources ›
     garde-la privée tant que tu cherches.`],
   ['ouvrir une discussion', `<a href="#/notes">Notes</a> › ta note › Publier dans les Discussions : elle devient une
     <a href="#/discussions">discussion</a>. Tu peux la dépublier tant que personne n'a répondu.`],
-  ['écrire un article (modérateur)', `<a href="#/articles">Biblio › Articles</a> › Nouvel article, ou, depuis une note mûre,
+  ['écrire un article (modérateur)', `<a href="#/articles">Articles</a> › Nouvel article, ou, depuis une note mûre,
     « Transformer en article » › complète le Contexte › Dossier pour IA (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.`],
   ['proposer un article (membre)', `Écris-le dans une <a href="#/notes">note</a> avec son Contexte, puis publie-la au
     <a href="#/discussions">Discussions</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article
-    déjà paru sur un autre site : <a href="#/articles">Biblio › Articles</a> › Proposer un lien.`],
+    déjà paru sur un autre site : <a href="#/articles">Articles</a> › Proposer un lien.`],
   ['proposer un livre, un audio, une vidéo, un site', `<a href="#/biblio">Biblio</a> › Proposer un lien : résumé d'au moins
     300 caractères, accès gratuit et légal. Un modérateur publie. Ajouter un fichier (livre, audio, vidéo) est réservé aux
     modérateurs.`],
-  ['écrire un livre', `<a href="#/biblio?type=livre">Biblio › Livres</a> › Mes livres › Nouveau livre (courriel vérifié) : importe
+  ['écrire un livre', `<a href="#/biblio?type=livre">Mes livres</a> › Nouveau livre (courriel vérifié) : importe
     ton manuscrit Word (.docx), vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
     et exporte le livre en .docx. Une fois publié (accès gratuit et légal), propose-le dans la même page.`],
   ['commenter un article', `Ouvre l'<a href="#/articles">article</a> › Commentaires › écris.`],
-  ['témoigner', `<a href="#/temoignages">Biblio › Témoignages</a> › + Témoigner, signé ou « Masquer mon nom ». Tu peux le retirer.`],
-  ['enregistrer ma voix', `<a href="#/voix">Biblio › Iqraʾ › Ma voix</a> : 10 secondes, public, signé.`],
-  ['écouter la récitation', `<a href="#/tafsir/donnees/recitation">Tafsir › Mes données › Ma récitation</a> : indique tes
+  ['témoigner', `<a href="#/temoignages">Témoignages</a> › + Témoigner, signé ou « Masquer mon nom ». Tu peux le retirer.`],
+  ['enregistrer ma voix', `<a href="#/voix">Apprendre › Ma voix</a> : 10 secondes, public, signé.`],
+  ['écouter la récitation', `<a href="#/tafsir/donnees/recitation">Mes réglages › Ma récitation</a> : indique tes
     fichiers ou ton lien.`],
-  ['choisir mes traductions', `<a href="#/tafsir/donnees/traductions">Tafsir › Mes données › Interprétations Tanzil</a> : trois au plus,
+  ['choisir mes traductions', `<a href="#/tafsir/donnees/traductions">Mes réglages › Interprétations Tanzil</a> : trois au plus,
     proposées dans le menu des interprétations.`],
-  ['garder une copie de mon travail', `<a href="#/tafsir/donnees">Tafsir › Mes données</a> › Exporter (Lexique, Versets).
+  ['garder une copie de mon travail', `<a href="#/tafsir/donnees">Mes réglages › Mes données</a> › Exporter (Lexique, Versets).
     L'import reprend le même fichier.`],
-  ['écrire à l\'équipe', `<a href="#/contact">Aide › Contact</a> › choisis les destinataires (membres, modérateurs, administrateurs).`],
+  ['écrire à l\'équipe', `<a href="#/contact">Aide et contact › Contact</a> › choisis les destinataires (membres, modérateurs, administrateurs).`],
 ];
 
 // FAQ : [question, réponse].
@@ -153,7 +122,7 @@ export function methodeHtml() {
 export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
   return [
     { id: 'recherche', icone: '🔍', titre: 'Recherche', sous: [
-      ['Recherche principale', `<p>Le champ de recherche est sous la loupe du menu ; les autres pages ont leur propre filtre.
+      ['Recherche principale', `<p>Le champ de recherche est en tête de l'accueil ; les autres pages ont leur propre filtre (Sourates, Lexique…).
         Cherche un verset (${ex('2:255')}, aussi ${ex('2.255')} ou ${ex('2,255')}), une sourate (${ex('19')}), une page (${ex('p 50')}),
         un ou plusieurs mots en arabe ou en lettres latines, ou une ou plusieurs racines.</p>
       <ul>
@@ -161,7 +130,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           Exemples : ${ex('رحم غفر', true)} (deux racines), ${ex('رحمن رحيم', true)} (deux mots).</li>
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
           Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
-        <li><span aria-hidden="true">ℹ️</span> Sous le champ, choisis <b>où</b> chercher : 📖 <b>Le Coran</b> (le texte arabe et sa translittération), 💬 <b>Interprétations</b> (celles des membres) ou 🌍 <b>Traductions</b> (tes traductions choisies).</li>
+        <li><span aria-hidden="true">ℹ️</span> Après « Filtrer », choisis <b>où</b> chercher : 📖 <b>Le Coran</b> (le texte arabe et sa translittération), 💬 <b>Les interprétations</b> (celles des membres et tes traductions Tanzil) ou 🌳 <b>Le lexique</b> (tous les auteurs). Si rien ne se trouve dans le mode choisi, la page propose les deux autres.</li>
+        <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>loupe …</b> ouvre les autres recherches (Sourates, Lexique, Articles, Discussions, Témoignages, Bibliothèque, Sons, Contact) : pour le Lexique et les Sourates, ta saisie passe dans leur filtre ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données).</li>
         <li>La fiche d'une racine montre ses versets, ses <b>amis</b> (les mots des mêmes versets) et ses <b>amis contigus</b>
           (collés au mot, juste avant ou juste après).</li>
         <li><b>Recherches récentes</b> : la liste qui s'ouvre sous le champ (50 au plus ; membre : sur toutes tes machines).
@@ -169,9 +139,9 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>
       <p class="exemples-aide">Exemples de saisie : ${ex('2:255')} ${ex('2:255-257')} ${ex('p 50')} ${ex('رحم', true)} ${ex('رحم غفر', true)} ${ex('رحمن رحيم', true)} ${ex('r:كتب')} ${ex('sabr')}</p>`],
       ['Réglages sous le champ', `<ul>
-        <li><b>Mots entiers</b> : le mot doit être exactement le terme, et pas seulement le contenir.</li>
-        <li><b>Mots qui se suivent</b> : les termes doivent se suivre (dans n'importe quel ordre).</li>
-        <li>Sous chaque verset : la <b>translittération</b> (« Aa » la masque ou la montre, pour tous les versets), puis les
+        <li><b>Mots entiers</b> : le mot doit être exactement le terme, et pas seulement le contenir. Grisé pour Le lexique, comme sur sa page.</li>
+        <li><b>Mots qui se suivent</b> : les termes doivent se suivre (dans n'importe quel ordre). Grisé pour Le lexique.</li>
+        <li>Sous chaque verset : la <b>translittération</b> (une section pliable sous chaque verset, ouverte d'office), puis les
           <b>interprétations Alfamous</b> (la tienne s'ouvre d'office, sinon la plus récente) et les <b>traductions</b> pour comparer
           (tes traductions de tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Interprétations Tanzil</a>).</li>
       </ul>`],
@@ -194,8 +164,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           réduire en pastille, fermer. Elle reste ouverte quand tu changes de page. La lecture se met en pause quand une fenêtre
           s'ouvre par-dessus, et quand tu quittes ou fermes l'application ; pendant la lecture, l'écran reste allumé.</li>
         <li><b>Qui peut écouter</b> : la récitation d'EveryAyah est réservée aux membres qu'un admin a autorisés (page Membres).
-          Tout membre peut indiquer <b>sa propre récitation</b> dans <a href="#/tafsir/donnees/recitation">Tafsir › Mes données › Ma
-          récitation</a> : fichiers de son appareil (un fichier par verset, nommé comme <code>003014.mp3</code>, ou le zip de ces
+          Tout membre peut indiquer <b>sa propre récitation</b> dans <a href="#/tafsir/donnees/recitation">Mes réglages › Ma récitation</a> : fichiers de son appareil (un fichier par verset, nommé comme <code>003014.mp3</code>, ou le zip de ces
           fichiers ; marche aussi sans connexion) ou lien personnel (<code>https://…/{SSS}{VVV}.mp3</code>). Elle reste privée et
           n'est jamais envoyée à Alfamous.</li>
         <li><b>Pas encore de récitation, ou pas de compte ?</b> Le même bouton fait lire les versets par la <b>voix de l'appareil</b>
@@ -216,7 +185,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           lettres latines (« kahf », « kawthar » ou « kawtar ») ou en arabe (« الكهف », « كهف ») ; Entrée ouvre la première sourate affichée.</li>
       </ul>`],
     ] },
-    { id: 'tafsir', icone: '📚', titre: 'Tafsir', sous: [
+    { id: 'tafsir', icone: '📖', titre: 'Lire et explorer le Coran', sous: [
       ['Lexique', `<ul>
         <li>La page <a href="#/lexique">Lexique</a> réunit les <b>interprétations</b> des membres pour un mot, une racine ou une expression.
           Le sens d'un mot se déduit de ses occurrences dans le Coran : les interprétations restent celles de leurs auteurs.</li>
@@ -245,23 +214,12 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           pour une racine, ou modifie-la). Laissée vide, elle marque la racine <b>À étudier</b>.</li>
         <li>Les anciens <b>commentaires de versets</b> ont été réunis à l'interprétation de leur auteur (10 déc. 2026).</li>
       </ul>`],
-      ['Mes données', `<ul>
-        <li>La page <a href="#/tafsir/donnees">Mes données</a> réunit tes traductions, ta récitation, l'export et l'import.</li>
-        <li><b>Interprétations Tanzil</b> : trois traductions de tanzil.net au plus, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>
-        <li><b>Ma récitation</b> : tes fichiers ou ton lien (voir « Écouter le Coran » dans Recherche).</li>
-        <li><b>Exporter</b> (connecté) : tes interprétations dans un fichier texte qui porte ton nom (« Amha Nathali - Versets.txt »,
-          « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
-          <code>clé|texte</code> par entrée du lexique (texte vide = « à étudier »). Aucune encore ? Le fichier est vide : un modèle à
-          remplir. Celles d'un autre membre se demandent à l'auteur.</li>
-        <li><b>Importer</b> (courriel vérifié) : tes interprétations depuis un tel fichier, après un aperçu ; une interprétation déjà
-          publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier doit porter <b>ton nom exact</b>.</li>
-      </ul>`],
       ['Méthode', `<ul>
         <li>La page <a href="#/aide/faq">FAQ › Méthode de Tafsir</a> : comment chercher le sens d'un mot dans ses occurrences, en six étapes ;
           « Je veux… », la marche à suivre pour chaque besoin (interpréter, proposer, témoigner…) ; et les questions fréquentes.</li>
       </ul>`],
     ] },
-    { id: 'biblio', icone: '📖', titre: 'Biblio', sous: [
+    { id: 'biblio', icone: '📚', titre: 'La bibliothèque, mon atelier et Apprendre', sous: [
       ['Mes Notes', `<ul>
         <li>La page <a href="#/notes">Notes</a> (connecté) garde tes notes <b>privées</b>, liées si tu veux à un verset, une racine,
           une entrée du lexique ou un article.</li>
@@ -297,7 +255,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>« Proposer un lien » (membres) : un article d'un autre site, privé lui aussi jusqu'à sa publication par un modérateur.</li>
       </ul>`],
       ['Mes livres (livre de travail)', `<ul>
-        <li>En tête de <a href="#/biblio?type=livre">Biblio › Livres</a>, <b>Mes livres</b> : tes livres en cours, privés (toi seul).
+        <li>Dans <a href="#/biblio?type=livre">Mes livres</a> (Mon atelier) : tes livres en cours, privés (toi seul).
           Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus (PDF : 60 Mo).</li>
         <li><b>Nouveau livre</b> : choisis ton .docx (ou un PDF). L'application le découpe selon tes titres et le compare à ta table des matières.
           Un <b>PDF</b> ne garde que le texte : les titres sont reconnus à la taille des lettres, les paragraphes recousus, en-têtes et
@@ -370,8 +328,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           <b>publication par l'un d'eux</b> ; en cas de refus, le motif s'affiche et tu peux la corriger. « Signaler un lien mort »
           prévient les modérateurs.</li>
       </ul>`],
-      ['Iqraʾ › Lire', `<ul>
-        <li><a href="#/apprendre">Iqraʾ</a> (« lis », en arabe) s'adresse à tous, enfants compris : quatre étapes pour lire l'arabe du
+      ['Apprendre › Apprendre à lire', `<ul>
+        <li><a href="#/apprendre">Apprendre à lire</a> (Iqraʾ, « lis », en arabe) s'adresse à tous, enfants compris : quatre étapes pour lire l'arabe du
           Coran, dans l'ordre ou non. <b>1. L'alphabet</b> (chaque lettre, son nom dit à voix haute, ses formes dans le mot) ;
           <b>2. Les voyelles</b> (longues, shadda et tanwin compris) ; <b>3. Écouter et choisir</b> (reconnaître une syllabe entendue
           parmi quatre) ; <b>4. Lire un verset</b> : <b>▶ Lire</b> encadre chaque mot au fil de la voix, d'un trait (<b>Normale</b>) ou
@@ -383,7 +341,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Étoiles</b> : une par étape ouverte, jusqu'à trois pour « Écouter et choisir » selon le meilleur score (7 sur 10 : deux,
           10 sur 10 : trois). L'avancement est gardé dans le navigateur, sans compte.</li>
       </ul>`],
-      ['Iqraʾ › Sons', `<p>Réflexion de l'auteur. Avec la définition retenue (une lettre suivie de fatha, kasra, damma ou soukoun),
+      ['Apprendre › Les sons', `<p>Réflexion de l'auteur. Avec la définition retenue (une lettre suivie de fatha, kasra, damma ou soukoun),
         <b>un son est une syllabe</b>, et la syllabe à soukoun est la lettre elle-même : l'<b>atome premier</b> d'une langue.</p>
         <ul>
           <li>Par analogie avec les éléments chimiques, la lettre seule (soukoun) est un <b>proton</b>, un noyau.</li>
@@ -404,14 +362,14 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           <li>Le filtre trouve un son par n'importe quelle écriture (ح, ḥ, ħ, ⵃ, kh), une syllabe (ba, bou, ḥi) ou un
             mot-exemple (clavier). Les membres peuvent commenter chaque son.</li>
         </ul>`],
-      ['Iqraʾ › Clavier', `<ul>
+      ['Apprendre › Clavier parlant', `<ul>
         <li>Page <a href="#/clavier">⌨️ Clavier parlant</a> : un tableau au-dessus du clavier à l'écran. En mode <b>muet</b>, on écrit
           librement (conversion arabe ⇄ latin comprise). En mode <b>parlant</b>, une lettre arabe, française, kabyle ou tifinagh insère
           sa fiche sur une nouvelle ligne et dit son nom ; « Toutes les fiches » insère tout un alphabet.</li>
         <li><b>▶ Lire</b> part du curseur et surligne chaque syllabe dite (chaque mot pour le latin). La voix est celle de l'appareil
           (réglable dans « Voix et vitesse »), ou celle des membres quand il y en a ; le texte reste dans ton navigateur.</li>
       </ul>`],
-      ['Iqraʾ › Ma voix', `<ul>
+      ['Apprendre › Ma voix', `<ul>
         <li>Sur la fiche d'un son, 🔊 fait entendre une syllabe (la voix d'un membre s'il y en a une, sinon celle de l'appareil).
           Chaque enregistrement dure 10 secondes au plus ; il est public, signé, et nommé par sa langue et un numéro (fr_1, ar_12…) ;
           tu peux supprimer les tiens.</li>
@@ -426,7 +384,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           qui s'ouvre ; la fiche d'un mot a aussi 🔊 🎙 sur le mot et sur chacune de ses syllabes.</li>
       </ul>`],
     ] },
-    { id: 'aide', icone: '❓', titre: 'Aide (À propos, Aide, Discussions, Contact)', sous: [
+    { id: 'aide', icone: '❓', titre: 'Aide et contact (À propos, Aide, Discussions, Contact)', sous: [
       ['À propos', `<ul>
         <li>La page <a href="#/apropos">À propos</a> : le mot maître (chokr et kofr), la mission d'Alfamous, comment y prendre part,
           installer l'application et lire sans réseau, sources et remerciements.</li>
@@ -453,7 +411,18 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Pour écrire par courriel, hors de l'application : <a href="mailto:${courriel}">${courriel}</a>.</li>
       </ul>`],
     ] },
-    { id: 'moi', icone: '👤', titre: 'Moi', sous: [
+    { id: 'moi', icone: '⚙️', titre: 'Mes réglages et mon compte', sous: [
+      ['Mes données', `<ul>
+        <li>La page <a href="#/tafsir/donnees">Mes données</a> réunit tes traductions, ta récitation, l'export et l'import.</li>
+        <li><b>Interprétations Tanzil</b> : trois traductions de tanzil.net au plus, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>
+        <li><b>Ma récitation</b> : tes fichiers ou ton lien (voir « Écouter le Coran » dans Recherche).</li>
+        <li><b>Exporter</b> (connecté) : tes interprétations dans un fichier texte qui porte ton nom (« Amha Nathali - Versets.txt »,
+          « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
+          <code>clé|texte</code> par entrée du lexique (texte vide = « à étudier »). Aucune encore ? Le fichier est vide : un modèle à
+          remplir. Celles d'un autre membre se demandent à l'auteur.</li>
+        <li><b>Importer</b> (courriel vérifié) : tes interprétations depuis un tel fichier, après un aperçu ; une interprétation déjà
+          publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier doit porter <b>ton nom exact</b>.</li>
+      </ul>`],
       ['Mon compte', `<ul>
         <li>Bouton <b>👤</b> en haut à droite (à la place de « Se connecter » une fois connecté) : ton nom et ton statut ; <b>Mon
           compte</b> pour changer ton nom affiché, ton courriel ou ton mot de passe (visibles de toi seul) ; <b>Se déconnecter</b>.
@@ -475,7 +444,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           <a href="#/notifications">Notifications</a>. Tu y es prévenu d'une mention, d'une réponse à ta discussion ou à ton message, d'un
           commentaire sur ton article ou ta racine, et, si tu le veux, d'une nouvelle interprétation. Un clic ouvre le contenu et
           marque la notification comme lue ; « Tout marquer comme lu » vide la cloche. Les notifications de plus de 30 jours s'effacent.</li>
-        <li><b>Réglages</b> (Mon compte › Notifications) : choisir les types voulus ou tout couper, et activer les notifications
+        <li><b>Réglages</b> (Mes réglages › Notifications) : choisir les types voulus ou tout couper, et activer les notifications
           <b>sur cet appareil</b>, même application fermée. Sur iPhone et iPad (iOS 16.4 ou plus récent), il faut d'abord
           installer l'application (voir Outils communs).</li>
         <li>Un message privé ne montre jamais son texte dans la notification de l'appareil.</li>
@@ -520,11 +489,11 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           sélection, sinon sur le seul mot où se trouve le curseur, jamais sur tout le champ.</li>
       </ul>`],
       ['Ampoules et filtres', `<ul>
-        <li>L'<b>ampoule</b> d'un champ ou d'un titre et le <b>?</b> du champ de recherche ouvrent une courte aide (exemples, renvois,
+        <li>L'<b>ampoule</b> d'un champ ou d'un titre ouvre une courte aide (exemples, renvois,
           règles) ; elle s'affiche devant tout, fenêtres comprises. Au bout de chaque filtre, <b>12 / 357</b> : éléments affichés / total.</li>
         <li><b>Filtres des listes</b> : le terme tapé est <mark class="surligne-filtre">surligné</mark> (sans tenir compte des majuscules,
           des accents ni des voyelles arabes) ; l'élément ouvert depuis une liste filtrée le surligne aussi, et le filtre est gardé au retour.</li>
-        <li>Les flèches <b>← →</b> de l'en-tête reviennent à la page précédente ou suivante ; chaque fenêtre se ferme par <b>×</b> ou Annuler.</li>
+        <li>Les flèches <b>← →</b> (en-tête et bas de page) reviennent à la page précédente ou suivante ; chaque fenêtre se ferme par <b>×</b> ou Annuler.</li>
       </ul>`],
       ['Hors connexion', `<ul>
         <li>Le <b>Coran</b> (texte, mot à mot, racines, recherche) et <b>iqraʾ</b> marchent sans connexion une fois gardés

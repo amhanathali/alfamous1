@@ -62,6 +62,11 @@
         <input id="requete" type="text" autocomplete="off" spellcheck="false" dir="auto"
           placeholder="Verset, page, mot ou racine…" aria-label="Rechercher">
         <button id="effacer" type="button" class="effacer" title="Effacer" aria-label="Effacer la recherche" hidden>×</button>
+        <!-- Lancer la recherche : dans le champ, flèche seule (le texte reste pour les lecteurs d'écran). -->
+        <button type="submit" class="bouton-chercher" aria-label="Lancer la recherche" title="Lancer la recherche" hidden>
+          <span class="sr-seul">Lancer la recherche</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
       <!-- Barre du bas (comme la référence) : espace de recherche, les deux cases côte à côte, bouton Chercher à droite.
            L'espace se choisit dans un menu qui s'ouvre vers le haut ; libellés et ampoules : accueil.js ; menu : app.js. -->
@@ -81,14 +86,25 @@
         <label><input id="mot-entier" type="checkbox"> entiers</label>
         <label><input id="contigus" type="checkbox"> qui se suivent</label>
       </div>
-      <!-- Bas de la carte : Réciter (▶, seulement quand la saisie désigne un passage ; src/js/lecteur.js) à gauche,
-           Lancer la recherche (flèche jaune) à droite. -->
+      <!-- Bas de la carte : Réciter (▶, seulement quand la saisie désigne un passage ; src/js/lecteur.js) à gauche. -->
       <div class="rangee-bas">
         <button id="ecouter-champ" type="button" class="ecouter ecouter-champ" hidden></button>
-        <button type="submit" class="bouton-chercher" aria-label="Lancer la recherche" title="Lancer la recherche" hidden>
-          <span>Lancer la recherche</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
-        </button>
+        <!-- Roue dentelée suivie de … : Mes réglages (popup, src/js/autres-recherche.js), juste avant la loupe. -->
+        <span class="reglages-zone">
+          <button type="button" id="bouton-reglages" class="bouton-autres" aria-haspopup="true" aria-expanded="false" aria-controls="reglages-recherche" title="Mes réglages" aria-label="Mes réglages">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span aria-hidden="true">…</span>
+          </button>
+          <nav id="reglages-recherche" class="tiroir tiroir-autres" aria-label="Mes réglages" hidden></nav>
+        </span>
+        <!-- Loupe suivie de … : autres recherches (popup, src/js/autres-recherche.js), à droite, à côté de la flèche. -->
+        <!-- Loupe suivie de … : ouvre le popup des autres recherches (même contenu que le menu ☰ ; src/js/autres-recherche.js).
+             Entrée dans la saisie lance la recherche (pas de bouton d'envoi). -->
+        <span class="autres-zone">
+          <button type="button" id="bouton-autres" class="bouton-autres" aria-haspopup="true" aria-expanded="false" aria-controls="autres-recherche" title="Autres recherches" aria-label="Autres recherches">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><span aria-hidden="true">…</span>
+          </button>
+          <nav id="autres-recherche" class="tiroir tiroir-autres" aria-label="Autres recherches" hidden></nav>
+        </span>
       </div>
     </form>
     </div>
