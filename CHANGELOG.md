@@ -1,6 +1,9 @@
 # Journal des changements
 
 ## [Non publié]
+### Local : interprétations visibles avec les émulateurs (16 déc. 2026)
+- En local (émulateurs), Firestore garde sa copie en mémoire au lieu de la copie IndexedDB du navigateur, qui bloquait les lectures (les interprétations restaient « indisponibles »). La production ne change pas.
+
 ### Affichage des versets : sections pliables (16 déc. 2026)
 - Translittération : une section « Translittération » sous le verset, fermée par défaut. Le bouton « Aa » et le réglage global (appareil et compte) sont retirés.
 - Aide mot à mot : section pliable, fermée par défaut ; chaque mot occupe sa propre ligne.
