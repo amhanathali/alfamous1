@@ -436,7 +436,7 @@ Ressources gratuites et légales (articles, livres, audio, vidéos, sites) utile
 | `auteurs`, `annee` | texte | facultatifs (200 et 20 caractères au plus) |
 | `langue` | texte | `fr`, `en`, `ar`, `ber` (tamazight), `autre` |
 | `url` | texte | `https://…`, 1 000 caractères au plus |
-| `resume` | texte | **300** à 3 000 caractères : de quoi ça traite, ce que ça apporte, ses limites |
+| `resume` | texte | **200** à 3 000 caractères (200 exigés pour rendre public) : de quoi ça traite, ce que ça apporte, ses limites |
 | `utilite` | texte | « Pourquoi c'est utile à la recherche coranique », facultatif (1 000 au plus) |
 | `liens` | liste | 20 au plus : `2:153` (verset), `r:صبر` (racine), `l:clé` (entrée du lexique) |
 | `gratuit` | booléen | Attestation « accès gratuit et légal » : toujours `true` |
@@ -464,7 +464,7 @@ Opérations :
 - **Modifier** : `versions/{nbVersions}` + nouveau contenu, `modifieLe`, `nbVersions + 1`, en un lot. La personne qui
   propose modifie sa fiche tant qu'elle est proposée ou refusée (une fiche refusée redevient « proposee », motif
   effacé) ; un modérateur modifie toute fiche (contenu seulement).
-- **Rendre public** : la sienne, privée et complète (lien et résumé de 300 caractères ; créée : fichier ou lien) : un
+- **Rendre public** : la sienne, privée et complète (lien et résumé de 200 caractères ; créée : fichier ou lien) : un
   modérateur la publie, un membre la propose. **Garder privé** : la sienne, proposée ou refusée (publiée : modérateur).
 - **Décider** (2+) : `statut`, `motifRefus`, `valideParNom`, `valideLe` : publier (proposée ou masquée), refuser
   avec motif (proposée), masquer (publiée).

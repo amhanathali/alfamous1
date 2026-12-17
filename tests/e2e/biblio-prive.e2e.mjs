@@ -26,7 +26,7 @@ export default async function (n) {
   await capture('b3-proposer');
   await clic('#editeur-bib [data-public]');
   await pause(400);
-  verifier('rendre public sans résumé : refusé', /300/.test(await texte('#editeur-bib .form-msg')), await texte('#editeur-bib .form-msg'));
+  verifier('rendre public sans résumé : refusé', /200/.test(await texte('#editeur-bib .form-msg')), await texte('#editeur-bib .form-msg'));
   await clic('#editeur-bib [type=submit]:not([data-public])');
   await attendre("document.querySelector('.bib-fiche h1')?.textContent === 'Site privé e2e'", 15000);
   verifier('gardé privé', /Privé : visible de vous seul/.test(await texte('.bib-attente')));

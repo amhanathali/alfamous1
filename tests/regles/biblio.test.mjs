@@ -106,6 +106,12 @@ test('proposition invalide refusée : publiée d\'office, résumé court, http, 
   for (const [i, extra] of cas.entries()) await assertFails(proposer('membre', `x${i}`, nouvelle('membre', extra)));
 });
 
+test('résumé d\'une fiche proposée : 199 caractères refusés, 200 acceptés (seuil de 200 caractères)', async () => {
+  const avant = await existante('s1');
+  await assertFails(modifier('membre', 's1', avant, { resume: 'r'.repeat(199) }));
+  await assertSucceeds(modifier('membre', 's1', avant, { resume: 'r'.repeat(200) }));
+});
+
 // ---------- Modifier ----------
 test('la personne qui propose modifie sa fiche proposée ou refusée (redevient proposée), avec historique', async () => {
   const avant = await existante('b1');

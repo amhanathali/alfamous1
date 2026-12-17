@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, memeContenu, domaine, LIMITES_BIBLIO,
+  usageDe, lienValide, promptIa,
 } from '../src/js/biblio-outils.js';
 
 const RESUME = 'x'.repeat(LIMITES_BIBLIO.resumeMin);
@@ -36,17 +37,43 @@ test('verifierRessource : privé, tout est facultatif sauf titre, type et langue
   const creee = { ...valide, origine: 'creee', url: '', resume: '' };
   assert.match(verifierRessource(creee), /fichier/);
   assert.equal(verifierRessource({ ...creee, fichier: {} }), '');
-  assert.match(verifierRessource({ ...valide, resume: '' }), /300/);
+  assert.match(verifierRessource({ ...valide, resume: '' }), /200/);
 });
 
-test('verifierRessource : https, type, langue, résumé de 300 caractères au moins', () => {
+test('verifierRessource : https, type, langue, résumé de 200 caractères au moins', () => {
   assert.equal(verifierRessource(valide), '');
   assert.match(verifierRessource({ ...valide, url: 'http://x.org' }), /https/);
   assert.match(verifierRessource({ ...valide, url: 'https://a b' }), /https/);
   assert.match(verifierRessource({ ...valide, type: 'film' }), /type/);
   assert.match(verifierRessource({ ...valide, langue: '' }), /langue/);
-  assert.match(verifierRessource({ ...valide, resume: 'court' }), /5 \/ 300/);
+  assert.match(verifierRessource({ ...valide, resume: 'court' }), /5 \/ 200/);
+  assert.equal(verifierRessource({ ...valide, resume: 'x'.repeat(199) }), 'Résumé trop court : 199 / 200 caractères au moins.');
   assert.match(verifierRessource({ ...valide, titre: '' }), /titre/i);
+});
+
+test('usageDe : « coran » si la fiche a un lien ou une utilité, sinon « autre »', () => {
+  assert.equal(usageDe({ liens: ['2:153'], utilite: '' }), 'coran');
+  assert.equal(usageDe({ liens: [], utilite: 'Utile' }), 'coran');
+  assert.equal(usageDe({ liens: [], utilite: '' }), 'autre');
+  assert.equal(usageDe({}), 'autre');
+});
+
+test('lienValide : https seulement, sans espace', () => {
+  assert.equal(lienValide('https://alfamous.ca/x'), true);
+  assert.equal(lienValide('  https://alfamous.ca/x  '), true);
+  assert.equal(lienValide('http://alfamous.ca'), false);
+  assert.equal(lienValide('https://'), false);
+  assert.equal(lienValide('https://a b'), false);
+  assert.equal(lienValide(''), false);
+});
+
+test('promptIa : contient le lien (et le titre s\'il est saisi) et les quatre réponses attendues', () => {
+  const p = promptIa('https://archive.org/details/x', 'Mon livre');
+  assert.match(p, /« Mon livre » à cette adresse : https:\/\/archive\.org\/details\/x/);
+  assert.match(p, /Titre :/);
+  assert.match(p, /Type : Livre, Article, Audio, Vidéo, Image \/ manuscrit ou Autre/);
+  assert.match(p, /« Analyse coranique »/);
+  assert.match(promptIa('https://x.org'), /la ressource à cette adresse/);
 });
 
 test('memeContenu et domaine', () => {

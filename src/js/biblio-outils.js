@@ -4,7 +4,7 @@ import { normaliserCle } from './lexique-outils.js';
 export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', site: 'Site' };
 export const LANGUES_BIBLIO = { fr: 'français', en: 'anglais', ar: 'arabe', ber: 'tamazight', autre: 'autre langue' };
 export const LIMITES_BIBLIO = {
-  titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 300, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500, fichier: 100 * 1024 * 1024,
+  titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 200, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500, fichier: 100 * 1024 * 1024,
 };
 // Par type : titre de la page, « Proposer un … », « Nouveau … » (pas de création pour un site : un lien, c'est tout).
 export const NOMS_BIBLIO = {
@@ -49,6 +49,35 @@ export function cibleLien(l) {
   if (l.startsWith('r:')) return { href: q(l), libelle: 'racine', cle: l.slice(2), arabe: true };
   if (l.startsWith('l:')) return { href: `#/lexique/${encodeURIComponent(l.slice(2))}`, libelle: 'lexique', cle: l.slice(2), arabe: /[؀-ۿ]/.test(l) };
   return { href: q(l), libelle: 'verset', cle: l, arabe: false };
+}
+
+// Usage du document : « coran » (versets, racines, lexique et « pourquoi c'est utile » affichés) ou « autre ».
+// Rien n'est enregistré à part : une fiche est « coran » si elle a un lien ou une utilité.
+export const usageDe = (r) => (r.liens?.length || r.utilite ? 'coran' : 'autre');
+
+// Lien https valide (le bouton d'aide IA ne s'allume qu'à cette condition).
+export const lienValide = (url) => /^https:\/\/\S+$/.test(String(url || '').trim());
+
+// Prompt copié par la personne dans son assistant IA : le lien (et le titre, s'il est saisi) y sont inclus.
+export function promptIa(url, titre = '') {
+  return [
+    'Tu m’aides à présenter une ressource sur la Biblio d’Alfamous, qui sert à la recherche coranique.',
+    '',
+    `Lis ${titre.trim() ? `« ${titre.trim()} »` : 'la ressource'} à cette adresse : ${url.trim()}`,
+    '',
+    'Rédige en français :',
+    '1. Un résumé de 2 ou 3 phrases : de quoi ça traite, ce que ça apporte.',
+    '2. Une phrase sur son intérêt pour la recherche coranique, s’il y en a un (versets, racines, lexique).',
+    '3. 3 à 5 mots-clés.',
+    '',
+    '4. Puis propose des réponses pour le formulaire, sous cette forme :',
+    '- Titre : le titre exact de la ressource',
+    '- Type : Livre, Article, Audio, Vidéo, Image / manuscrit ou Autre',
+    '- Résumé : le résumé du point 1',
+    '- Ce document sert surtout à : « Analyse coranique » (en relation avec l’analyse coranique) ou « Autre »',
+    '',
+    'Reste fidèle au texte : n’invente rien, et dis clairement ce que tu n’as pas pu lire.',
+  ].join('\n');
 }
 
 // Vérification du formulaire ; '' si tout va bien. prive : la fiche reste privée (résumé et lien facultatifs) ; une fiche

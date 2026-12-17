@@ -1273,6 +1273,15 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .bib-editeur textarea[name=utilite] { min-height: 70px; }
 .bib-editeur .compteur { font-size: 13px; color: var(--discret); text-align: right; margin-top: 2px; }
 .bib-editeur .compteur.court { color: #b42318; }
+.bib-editeur fieldset.usage { border: 0; padding: 0; margin: 14px 0 0; }
+.bib-editeur fieldset.usage legend { font-weight: 600; margin-bottom: 6px; }
+.bib-editeur fieldset.usage label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 4px 0; }
+.bib-editeur fieldset.usage input { width: 18px; height: 18px; margin: 0; }
+.bib-editeur #aide-ia { margin-top: 10px; font-size: 15px; }
+.bib-editeur #aide-ia:disabled { opacity: .5; cursor: not-allowed; }
+.bib-editeur .aide-ia-panneau { margin-top: 10px; padding: 12px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); }
+.bib-editeur .aide-ia-panneau textarea { width: 100%; font-size: 16px; }
+.bib-editeur label.case-anonyme span[data-consent] { line-height: 1.4; }
 
 /* ---------- Contact : messagerie d'Alfamous (maquette : docs/maquettes/contact-messagerie.html) ---------- */
 .courriel-direct { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; background: var(--accent-doux); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 15px; }

@@ -717,13 +717,13 @@ service cloud.firestore {
     // l'admin (3) supprime. Une fiche non publiée n'est lue que par la personne qui l'a proposée et les modérateurs.
     // Chaque modification garde l'ancien contenu dans versions/{n} (même lot).
     function champsContenuBib() { return ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens']; }
-    // Privée (11 déc. 2026) : lue de son seul auteur ; le résumé de 300 caractères et le lien ne sont exigés que pour la
+    // Privée (11 déc. 2026) : lue de son seul auteur ; le résumé de 200 caractères et le lien ne sont exigés que pour la
     // rendre publique. origine « creee » (modérateurs) : contenu à soi, avec un fichier ou un lien, résumé libre.
     function origineBib(d) { return d.get('origine', 'proposee'); }
     function pretBib(d) {
       return origineBib(d) == 'creee'
         ? (d.url != '' || d.get('fichier', null) != null)
-        : (d.url != '' && d.resume.size() >= 300);
+        : (d.url != '' && d.resume.size() >= 200);
     }
     function contenuBibValide(d) {
       return (d.statut == 'privee' || pretBib(d))

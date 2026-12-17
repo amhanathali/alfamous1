@@ -1,5 +1,5 @@
 // Onglet « Biblio » : ressources gratuites utiles à la recherche coranique (maquette validée le 28 nov. 2026 :
-// docs/maquettes/biblio.html). Un membre propose, un modérateur publie ; résumé de 300 caractères au moins.
+// docs/maquettes/biblio.html). Un membre propose, un modérateur publie ; résumé de 200 caractères au moins.
 //   #/biblio                  liste des fiches publiées (filtre texte, type, langue) ; mes propositions
 //   #/biblio/<id>[?q=…]       fiche ; Modifier, Historique, Signaler un lien mort ; décisions des modérateurs
 //   #/biblio/proposer[?type=] proposer un lien (niveau ≥ 1)
@@ -22,6 +22,7 @@ import { signatureHtml } from './profil-outils.js';
 import {
   TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
+  usageDe, lienValide, promptIa,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -459,6 +460,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const retour = id ? `#/biblio/${id}` : pageDe(type);
   const deMoi = r.origine === 'creee';
   const privee = r.statut === 'privee'; // nouvelle fiche comprise
+  const usage0 = id ? usageDe(r) : 'coran'; // nouvelle fiche : « analyse coranique » par défaut
   const formats = { livre: '.pdf,.epub,.docx,.doc,.odt,.txt', audio: 'audio/*', video: 'video/*' }[r.type] || '';
   const options = (o, v, vide) => `${vide ? `<option value="">${vide}</option>` : ''}${Object.entries(o).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}`;
   contenu.innerHTML = `
@@ -468,6 +470,13 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       ${deMoi && mienne(r) ? `<label>Fichier <small>(${L.fichier / 1048576} Mo au plus)</small><input type="file" name="fichier" accept="${formats}"></label>
       ${r.fichier ? `<p class="aide">Fichier actuel : ${echapper(r.fichier.nom)}. En choisir un autre le remplace.</p>` : ''}` : ''}
       <label>Lien (https)${deMoi ? ' <small>(si ce n\'est pas un fichier)</small>' : ''}<input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…"></label>
+      <button class="btn" type="button" id="aide-ia" disabled>✨ Se faire aider par une IA pour remplir le formulaire</button>
+      <p class="aide" id="aide-ia-indice">Disponible une fois le lien https saisi.</p>
+      <div class="aide-ia-panneau" id="panneau-ia" hidden>
+        <p class="aide">Copiez ce texte dans l'assistant IA de votre choix (ChatGPT, Claude…). Le lien y est déjà inclus ; l'assistant propose des réponses pour remplir le formulaire, que vous corrigez.</p>
+        <textarea id="prompt-ia" readonly rows="8"></textarea>
+        <div class="gauche"><button class="btn principal" type="button" id="copier-ia">Copier le texte</button> <span class="aide" id="copie-ok"></span></div>
+      </div>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
       <div class="grille2">
         <label>Type<select name="type" required>${options(deMoi ? Object.fromEntries(Object.entries(TYPES_BIBLIO).filter(([k]) => k === r.type)) : TYPES_BIBLIO, r.type, deMoi ? '' : 'Choisir…')}</select></label>
@@ -478,11 +487,20 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       <label>Résumé
         <textarea name="resume" data-aide="biblio-resume" maxlength="${L.resumeMax}" required dir="auto">${echapper(r.resume)}</textarea></label>
       <div class="compteur" data-compteur${deMoi ? ' hidden' : ''}></div>
-      <label>Pourquoi c'est utile à la recherche coranique <small>(facultatif)</small>
-        <textarea name="utilite" maxlength="${L.utilite}" dir="auto" rows="2">${echapper(r.utilite)}</textarea></label>
-      <label>Versets, racines ou entrées du lexique liés <small>(facultatif)</small>
-        <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience"></label>
-      <label class="case-anonyme"><input type="checkbox" name="gratuit"${id ? ' checked' : ''}> ${deMoi ? 'C\'est mon œuvre, ou j\'ai le droit de la publier.' : 'J\'atteste que cette ressource est accessible gratuitement et légalement (pas de copie piratée).'}</label>
+      <fieldset class="usage">
+        <legend>Ce document sert surtout à…</legend>
+        <label><input type="radio" name="usage" value="coran"${usage0 === 'coran' ? ' checked' : ''}> En relation avec l'analyse coranique</label>
+        <label><input type="radio" name="usage" value="autre"${usage0 === 'autre' ? ' checked' : ''}> Autre</label>
+      </fieldset>
+      <div data-coran${usage0 === 'coran' ? '' : ' hidden'}>
+        <label>Pourquoi c'est utile à la recherche coranique <small>(facultatif)</small>
+          <textarea name="utilite" maxlength="${L.utilite}" dir="auto" rows="2">${echapper(r.utilite)}</textarea></label>
+        <label>Versets, racines ou entrées du lexique liés <small>(facultatif)</small>
+          <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience"></label>
+      </div>
+      <label class="case-anonyme"><input type="checkbox" name="gratuit"${id ? ' checked' : ''}>
+        <span data-consent="fichier">C'est mon œuvre, ou j'ai le droit de la publier. J'accepte qu'elle soit partagée librement, jamais à des fins commerciales.</span>
+        <span data-consent="lien">J'atteste que ce lien mène à une ressource accessible gratuitement et légalement (pas de copie piratée). J'accepte qu'elle soit présentée librement, jamais à des fins commerciales, et je peux la retirer à tout moment.</span></label>
       <div class="editeur-bas">
         <div class="gauche">${privee ? `<button class="btn" type="submit">Garder privé</button> <button class="btn principal" type="submit" data-public>${verbePublic()}</button>` : '<button class="btn principal" type="submit">Enregistrer</button>'}
           <a class="btn" href="${retour}">Annuler</a></div>
@@ -502,13 +520,46 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   };
   form.resume.addEventListener('input', majCompteur);
   majCompteur();
+  // Usage : versets, racines et « pourquoi c'est utile » ne s'affichent que pour l'analyse coranique
+  const majUsage = () => { form.querySelector('[data-coran]').hidden = form.querySelector('[name=usage]:checked').value !== 'coran'; };
+  form.querySelectorAll('[name=usage]').forEach((x) => x.addEventListener('change', majUsage));
+  // Attestation : texte selon que l'on partage un fichier (modérateur) ou un lien
+  const majConsent = () => {
+    const fichier = deMoi && !!(form.fichier?.files[0] || (r.fichier && !form.url.value.trim()));
+    form.querySelector('[data-consent=fichier]').hidden = !fichier;
+    form.querySelector('[data-consent=lien]').hidden = fichier;
+  };
+  // Aide IA : le prompt se remplit dès qu'un lien https valide est saisi ; le bouton affiche ou masque le texte
+  const aideIa = form.querySelector('#aide-ia');
+  const panneau = form.querySelector('#panneau-ia');
+  const prompt = form.querySelector('#prompt-ia');
+  const majIa = () => {
+    const valide = lienValide(form.url.value);
+    aideIa.disabled = !valide;
+    form.querySelector('#aide-ia-indice').hidden = valide;
+    if (valide) { prompt.value = promptIa(form.url.value, form.titre.value); panneau.hidden = false; } else panneau.hidden = true;
+  };
+  form.url.addEventListener('input', () => { majIa(); majConsent(); });
+  form.titre.addEventListener('input', () => { if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value); });
+  form.fichier?.addEventListener('change', majConsent);
+  aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; });
+  form.querySelector('#copier-ia').addEventListener('click', async () => {
+    const ok = form.querySelector('#copie-ok');
+    try { await navigator.clipboard.writeText(prompt.value); ok.textContent = 'Copié.'; }
+    catch { prompt.select(); ok.textContent = 'Copiez le texte sélectionné (Ctrl+C).'; }
+  });
+  majUsage();
+  majIa();
+  majConsent();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     msg.textContent = '';
+    // Hors analyse coranique, versets, racines et utilité ne sont pas enregistrés (rien de caché à sauver)
+    const coran = form.querySelector('[name=usage]:checked').value === 'coran';
     const d = {
       url: form.url.value.trim(), titre: form.titre.value.trim(), type: form.type.value, langue: form.langue.value,
       auteurs: form.auteurs.value.trim(), annee: form.annee.value.trim(), resume: form.resume.value.trim(),
-      utilite: form.utilite.value.trim(), liens: analyserLiens(form.liens.value),
+      utilite: coran ? form.utilite.value.trim() : '', liens: coran ? analyserLiens(form.liens.value) : [],
     };
     const rendre = !!e.submitter?.hasAttribute('data-public');
     const choisi = form.fichier?.files[0] || null;

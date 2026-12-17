@@ -65,7 +65,7 @@ export const JE_VEUX = [
     <a href="#/discussions">Discussions</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article
     déjà paru sur un autre site : <a href="#/articles">Articles</a> › Proposer un lien.`],
   ['proposer un livre, un audio, une vidéo, un site', `<a href="#/biblio">Biblio</a> › Proposer un lien : résumé d'au moins
-    300 caractères, accès gratuit et légal. Un modérateur publie. Ajouter un fichier (livre, audio, vidéo) est réservé aux
+    200 caractères, accès gratuit et légal. Un modérateur publie. Ajouter un fichier (livre, audio, vidéo) est réservé aux
     modérateurs.`],
   ['écrire un livre', `<a href="#/biblio?type=livre">Mes livres</a> › Nouveau livre (courriel vérifié) : importe
     ton manuscrit Word (.docx), vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
@@ -321,7 +321,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Les pages <a href="#/biblio?type=livre">Livres</a>, <a href="#/biblio?type=audio">Audio</a>,
           <a href="#/biblio?type=video">Vidéo</a> et <a href="#/biblio?type=site">Sites</a> réunissent des ressources <b>gratuites et
           légales</b> utiles à la recherche coranique, chacune avec un résumé ; filtre par texte et langue.</li>
-        <li><b>Proposer un lien</b> (courriel vérifié) : pour la publication, le résumé fait 300 caractères au moins (de quoi ça traite,
+        <li><b>Proposer un lien</b> (courriel vérifié) : pour la publication, le résumé fait 200 caractères au moins (de quoi ça traite,
           ce que ça apporte, ses limites) ; tu attestes que l'accès est gratuit et légal. Liens possibles vers des versets (2:153),
           des racines (صبر) ou le lexique (« lexique: » puis l'entrée). Ajouter un <b>fichier</b> (livre, audio, vidéo) est réservé aux modérateurs.</li>
         <li>« Garder privé » : visible de toi seul. « Proposer la publication » : visible aussi des modérateurs, jusqu'à sa
