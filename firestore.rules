@@ -721,9 +721,10 @@ service cloud.firestore {
     // rendre publique. origine « creee » (modérateurs) : contenu à soi, avec un fichier ou un lien, résumé libre.
     function origineBib(d) { return d.get('origine', 'proposee'); }
     function pretBib(d) {
+      // Un lien OU un fichier suffit ; le résumé de 200 caractères est exigé pour une proposition (pas pour une fiche créée).
       return origineBib(d) == 'creee'
         ? (d.url != '' || d.get('fichier', null) != null)
-        : (d.url != '' && d.resume.size() >= 200);
+        : ((d.url != '' || d.get('fichier', null) != null) && d.resume.size() >= 200);
     }
     function contenuBibValide(d) {
       return (d.statut == 'privee' || pretBib(d))
@@ -749,10 +750,10 @@ service cloud.firestore {
       function proposantLibre(d) {
         return niveau() >= 1 && d.proposeParUid == moi() && d.statut in ['privee', 'proposee', 'refusee'];
       }
-      // Fichier joint d'une fiche créée : dans le dossier de son auteur (storage.rules).
+      // Fichier joint (proposition d'un membre ou fiche créée) : dans le dossier de son auteur (storage.rules).
       function fichierBibValide(d) {
         return d.get('fichier', null) == null
-          || (origineBib(d) == 'creee' && d.proposeParUid == moi()
+          || (d.proposeParUid == moi()
             && d.fichier.keys().hasOnly(['chemin', 'nom', 'type', 'taille'])
             && d.fichier.chemin.matches('^biblio/' + moi() + '/' + id + '/[^/]+$')
             && d.fichier.nom is string && d.fichier.nom.size() <= 200

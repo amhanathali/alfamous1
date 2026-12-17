@@ -112,6 +112,18 @@ test('résumé d\'une fiche proposée : 199 caractères refusés, 200 acceptés 
   await assertSucceeds(modifier('membre', 's1', avant, { resume: 'r'.repeat(200) }));
 });
 
+test('un membre propose un fichier (sans lien) : publiable par un modérateur ; fichier dans son dossier seulement', async () => {
+  const f = (uid, id) => ({ chemin: `biblio/${uid}/${id}/a.pdf`, nom: 'a.pdf', type: 'application/pdf', taille: 10 });
+  const uid = PROFILS.membre.uid;
+  await assertSucceeds(proposer('membre', 'f1', nouvelle('membre', { url: '', resume: 'r'.repeat(200), fichier: f(uid, 'f1') })), 'proposition avec fichier');
+  await assertFails(proposer('membre', 'f2', nouvelle('membre', { url: '', resume: 'r'.repeat(200), fichier: f('modo', 'f2') })), 'fichier d\'un autre');
+  await assertFails(proposer('membre', 'f3', nouvelle('membre', { url: '', resume: 'r'.repeat(200), fichier: null })), 'ni lien ni fichier');
+  await assertFails(proposer('membre', 'f4', nouvelle('membre', { url: '', resume: 'r'.repeat(199), fichier: f(uid, 'f4') })), 'résumé de 199 caractères');
+  await assertSucceeds(proposer('membre', 'f5', nouvelle('membre', { url: '', statut: 'privee', resume: '', fichier: f(uid, 'f5') })), 'privée sans résumé');
+  await assertSucceeds(decider('modo', 'f1', 'publiee'), 'le modérateur publie');
+  await assertFails(decider('membre', 'f5', 'publiee'), 'le membre ne publie pas');
+});
+
 // ---------- Modifier ----------
 test('la personne qui propose modifie sa fiche proposée ou refusée (redevient proposée), avec historique', async () => {
   const avant = await existante('b1');
@@ -253,7 +265,9 @@ test('créer (livre, audio, vidéo) : modérateurs, fichier dans son dossier ; p
 
 test('Storage : fichier d\'une fiche lu de son auteur ; de tous une fois publiée', async () => {
   const envoyer = (p, chemin, type = 'application/pdf') => uploadString(ref(st(p), chemin), 'AAAA', 'base64', { contentType: type });
-  await assertFails(envoyer('membre', 'biblio/membre/s1/a.pdf'), 'membre');
+  await assertSucceeds(envoyer('membre', 'biblio/membre/s1/a.pdf'), 'membre : son propre dossier');
+  await assertFails(envoyer('membre', 'biblio/modo/s1/a.pdf'), 'membre : dossier d\'un autre');
+  await assertFails(envoyer(null, 'biblio/membre/s1/b.pdf'), 'visiteur');
   await assertFails(envoyer('modo', 'biblio/admin/s1/a.pdf'), 'dossier d\'un autre');
   await assertFails(envoyer('modo', 'biblio/modo/s1/a.html', 'text/html'), 'HTML');
   await assertFails(envoyer('modo', 'biblio/modo/s1/b.html', 'text/html; charset=utf-8'), 'HTML avec charset');

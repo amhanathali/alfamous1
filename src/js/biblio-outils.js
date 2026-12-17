@@ -85,8 +85,8 @@ export function promptIa(url, titre = '') {
 export function verifierRessource(d, { prive = false } = {}) {
   const L = LIMITES_BIBLIO;
   const creee = d.origine === 'creee';
-  if (!d.url && !prive && creee && !d.fichier) return 'Joignez un fichier ou indiquez un lien.';
-  if (!(d.url ? /^https:\/\/\S+$/.test(d.url) : prive || creee)) return 'Lien attendu : une adresse qui commence par https://';
+  if (!d.url && !d.fichier && !prive) return 'Joignez un fichier ou indiquez un lien.';
+  if (d.url && !/^https:\/\/\S+$/.test(d.url)) return 'Lien attendu : une adresse qui commence par https://';
   if ((d.url || '').length > L.url) return 'Lien trop long.';
   if (!d.titre) return 'Le titre est vide.';
   if (d.titre.length > L.titre) return `Titre trop long (${L.titre} caractères au plus).`;

@@ -51,6 +51,11 @@ test('verifierRessource : https, type, langue, résumé de 200 caractères au mo
   assert.match(verifierRessource({ ...valide, titre: '' }), /titre/i);
 });
 
+test('verifierRessource : une proposition vaut avec un fichier seul (sans lien) ; sans lien ni fichier, refusée', () => {
+  assert.equal(verifierRessource({ ...valide, url: '', fichier: { chemin: 'x' } }), '');
+  assert.match(verifierRessource({ ...valide, url: '', fichier: null }), /fichier/);
+});
+
 test('usageDe : « coran » si la fiche a un lien ou une utilité, sinon « autre »', () => {
   assert.equal(usageDe({ liens: ['2:153'], utilite: '' }), 'coran');
   assert.equal(usageDe({ liens: [], utilite: 'Utile' }), 'coran');

@@ -461,15 +461,15 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const deMoi = r.origine === 'creee';
   const privee = r.statut === 'privee'; // nouvelle fiche comprise
   const usage0 = id ? usageDe(r) : 'coran'; // nouvelle fiche : « analyse coranique » par défaut
-  const formats = { livre: '.pdf,.epub,.docx,.doc,.odt,.txt', audio: 'audio/*', video: 'video/*' }[r.type] || '';
+  const formats = '.pdf,.epub,.docx,.doc,.odt,.txt,audio/*,video/*,image/*'; // types refusés aussi par fichierInterdit
   const options = (o, v, vide) => `${vide ? `<option value="">${vide}</option>` : ''}${Object.entries(o).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}`;
   contenu.innerHTML = `
     <div class="titre"><h1>${id ? 'Modifier la fiche' : deMoi ? NOMS_BIBLIO[r.type].nouveau : `Proposer ${NOMS_BIBLIO[r.type]?.un ?? 'une ressource'}`}</h1>
       <span class="resume">${privee ? 'privé tant que ce n\'est pas rendu public' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
-      ${deMoi && mienne(r) ? `<label>Fichier <small>(${L.fichier / 1048576} Mo au plus)</small><input type="file" name="fichier" accept="${formats}"></label>
+      ${!id || mienne(r) ? `<label>Fichier <small>(${L.fichier / 1048576} Mo au plus)</small><input type="file" name="fichier" accept="${formats}"></label>
       ${r.fichier ? `<p class="aide">Fichier actuel : ${echapper(r.fichier.nom)}. En choisir un autre le remplace.</p>` : ''}` : ''}
-      <label>Lien (https)${deMoi ? ' <small>(si ce n\'est pas un fichier)</small>' : ''}<input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…"></label>
+      <label>Lien (https) <small>(si vous ne joignez pas de fichier)</small><input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…"></label>
       <button class="btn" type="button" id="aide-ia" disabled>✨ Se faire aider par une IA pour remplir le formulaire</button>
       <p class="aide" id="aide-ia-indice">Disponible une fois le lien https saisi.</p>
       <div class="aide-ia-panneau" id="panneau-ia" hidden>
@@ -499,7 +499,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
           <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience"></label>
       </div>
       <label class="case-anonyme"><input type="checkbox" name="gratuit"${id ? ' checked' : ''}>
-        <span data-consent="fichier">C'est mon œuvre, ou j'ai le droit de la publier. J'accepte qu'elle soit partagée librement, jamais à des fins commerciales.</span>
+        <span data-consent="fichier">Je suis l'auteur de ce fichier, ou j'ai le droit de le partager. J'accepte qu'il soit présenté librement dans la Biblio, jamais à des fins commerciales, et je peux le retirer à tout moment.</span>
         <span data-consent="lien">J'atteste que ce lien mène à une ressource accessible gratuitement et légalement (pas de copie piratée). J'accepte qu'elle soit présentée librement, jamais à des fins commerciales, et je peux la retirer à tout moment.</span></label>
       <div class="editeur-bas">
         <div class="gauche">${privee ? `<button class="btn" type="submit">Garder privé</button> <button class="btn principal" type="submit" data-public>${verbePublic()}</button>` : '<button class="btn principal" type="submit">Enregistrer</button>'}
@@ -525,7 +525,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   form.querySelectorAll('[name=usage]').forEach((x) => x.addEventListener('change', majUsage));
   // Attestation : texte selon que l'on partage un fichier (modérateur) ou un lien
   const majConsent = () => {
-    const fichier = deMoi && !!(form.fichier?.files[0] || (r.fichier && !form.url.value.trim()));
+    const fichier = !!(form.fichier?.files[0] || (r.fichier && !form.url.value.trim()));
     form.querySelector('[data-consent=fichier]').hidden = !fichier;
     form.querySelector('[data-consent=lien]').hidden = fichier;
   };
