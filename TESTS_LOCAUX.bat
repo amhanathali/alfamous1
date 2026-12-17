@@ -17,20 +17,35 @@ if not exist functions\node_modules (
   call npm ci --prefix functions --no-audit --no-fund || goto echec
 )
 
+REM Ferme les fenetres cmd d une session precedente (titres exacts, rien d autre n est touche).
+taskkill /FI "WINDOWTITLE eq Alfamous1 - emulateurs" /T /F >nul 2>&1
+taskkill /FI "WINDOWTITLE eq Alfamous1 - tests locaux" /T /F >nul 2>&1
+
 REM Libere les ports des emulateurs et du serveur s ils sont deja pris (ancienne session).
 call npm run fermer:emulateurs >nul 2>&1
 
 echo Demarrage des emulateurs (fenetre "Alfamous1 - emulateurs")...
 start "Alfamous1 - emulateurs" cmd /k "cd /d "%ALFAMOUS1%" && npm run emulateurs"
-echo Attente des emulateurs (20 secondes)...
-timeout /t 20 /nobreak >nul
+echo Attente des emulateurs (25 secondes)...
+timeout /t 25 /nobreak >nul
 
-echo Comptes et donnees d essai...
-call npm run emulateurs:peupler
-if errorlevel 1 (
-  echo Donnees d essai non creees : attendre que la fenetre des emulateurs affiche "All emulators ready", puis relancer ce fichier.
-  pause
-)
+echo Comptes et donnees d essai (nouvelle tentative toutes les 5 secondes, jusqu a 2 minutes)...
+set /a essais=0
+:peupler
+call npm run emulateurs:peupler >nul 2>&1
+if not errorlevel 1 goto peuple_ok
+set /a essais+=1
+if %essais% geq 24 goto peuple_echec
+timeout /t 5 /nobreak >nul
+goto peupler
+
+:peuple_echec
+echo Donnees d essai non creees apres 2 minutes. Lire la fenetre "Alfamous1 - emulateurs", puis relancer ce fichier.
+pause
+exit /b 1
+
+:peuple_ok
+echo Comptes d essai prets : membre@essai.local, modo@essai.local, admin@essai.local (mot de passe essai123).
 start "" http://localhost:5050
 
 echo.
