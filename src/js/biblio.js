@@ -22,7 +22,7 @@ import { signatureHtml } from './profil-outils.js';
 import {
   TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
-  usageDe, lienValide, promptIa,
+  usageDe, lienValide, promptIa, urlFichierPublic,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -289,7 +289,14 @@ async function rendrePublique(r) {
 // Décision d'un modérateur : statut, motif, nom et date.
 async function decider(r, statut, motifRefus = '') {
   const { db, F } = await firebase();
-  await avecDelai(F.updateDoc(F.doc(db, `biblio/${r.id}`), { statut, motifRefus, valideParNom: session.nom, valideLe: F.serverTimestamp() }));
+  const maj = { statut, motifRefus, valideParNom: session.nom, valideLe: F.serverTimestamp() };
+  // Publication d'un fichier joint : son lien n'existe dans la fiche qu'à partir d'ici (règles : decisionBib)
+  if (statut === 'publiee' && !r.url && r.fichier) {
+    const { st } = await stockage();
+    maj.url = urlFichierPublic(st.app.options.storageBucket, r.fichier.chemin);
+  }
+  await avecDelai(F.updateDoc(F.doc(db, `biblio/${r.id}`), maj));
+  if (maj.url) r.url = maj.url;
 }
 
 // Fenêtre de motif (refus, masquage) ; appelle faire(motif) puis ferme.
@@ -576,10 +583,12 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       const { st, S } = await stockage();
       const type = f.type || 'application/octet-stream';
       const chemin = `biblio/${session.utilisateur.uid}/${refPrevue.id}/${nomStockage(f.name)}`;
-      const ici = S.ref(st, chemin);
-      await S.uploadBytes(ici, f, { contentType: type });
+      await S.uploadBytes(S.ref(st, chemin), f, { contentType: type });
       envoiPrevu = { chemin, nom: f.name.slice(0, 200), type: type.slice(0, 100), taille: f.size };
-      form.url.value = await S.getDownloadURL(ici);
+      // Pas de lien avant la publication : le champ reste vide et fermé
+      form.url.value = '';
+      form.url.readOnly = true;
+      form.querySelector('[data-aide-lien]').textContent = 'Le lien vers le fichier est créé à la publication.';
       msg.textContent = '';
       majIa();
     } catch (err) { form.gratuit.checked = false; msg.textContent = messageErreur(err); }

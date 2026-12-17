@@ -124,6 +124,18 @@ test('un membre propose un fichier (sans lien) : publiable par un modérateur ; 
   await assertFails(decider('membre', 'f5', 'publiee'), 'le membre ne publie pas');
 });
 
+test('lien du fichier : écrit seulement à la publication, et seulement celui du fichier de la fiche', async () => {
+  const f = { chemin: `biblio/${PROFILS.membre.uid}/l1/a.pdf`, nom: 'a.pdf', type: 'application/pdf', taille: 10 };
+  await assertSucceeds(proposer('membre', 'l1', nouvelle('membre', { url: '', resume: 'r'.repeat(200), fichier: f })));
+  const lien = (chemin) => `https://firebasestorage.googleapis.com/v0/b/demo-alfamous1.appspot.com/o/${encodeURIComponent(chemin)}?alt=media`;
+  const publier = (url) => updateDoc(doc(db('modo'), 'biblio/l1'), {
+    statut: 'publiee', motifRefus: '', valideParNom: PROFILS.modo.name, valideLe: serverTimestamp(), url,
+  });
+  await assertFails(publier('https://exemple.org/x'), 'autre lien');
+  await assertFails(publier(lien('biblio/admin/l1/a.pdf')), 'fichier d\'un autre dossier');
+  await assertSucceeds(publier(lien(f.chemin)), 'lien du fichier de la fiche, à la publication');
+});
+
 // ---------- Modifier ----------
 test('la personne qui propose modifie sa fiche proposée ou refusée (redevient proposée), avec historique', async () => {
   const avant = await existante('b1');

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, memeContenu, domaine, LIMITES_BIBLIO,
-  usageDe, lienValide, promptIa,
+  usageDe, lienValide, promptIa, urlFichierPublic,
 } from '../src/js/biblio-outils.js';
 
 const RESUME = 'x'.repeat(LIMITES_BIBLIO.resumeMin);
@@ -86,4 +86,9 @@ test('memeContenu et domaine', () => {
   assert.ok(!memeContenu({ ...valide, liens: ['2:1'] }, { ...valide, liens: [] }));
   assert.equal(domaine('https://www.archive.org/details/x'), 'archive.org');
   assert.equal(domaine('pas une adresse'), '');
+});
+
+test('urlFichierPublic : lien Storage du fichier, chemin encodé', () => {
+  assert.equal(urlFichierPublic('essai.appspot.com', 'biblio/u1/f1/a-b.pdf'),
+    'https://firebasestorage.googleapis.com/v0/b/essai.appspot.com/o/biblio%2Fu1%2Ff1%2Fa-b.pdf?alt=media');
 });

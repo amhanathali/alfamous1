@@ -58,6 +58,9 @@ export const usageDe = (r) => (r.liens?.length || r.utilite ? 'coran' : 'autre')
 // Lien https valide (le bouton d'aide IA ne s'allume qu'à cette condition).
 export const lienValide = (url) => /^https:\/\/\S+$/.test(String(url || '').trim());
 
+// Lien public d'un fichier joint (Storage, lecture selon storage.rules) : écrit dans la fiche seulement à la publication.
+export const urlFichierPublic = (bucket, chemin) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(chemin)}?alt=media`;
+
 // Prompt copié par la personne dans son assistant IA : le lien (et le titre, s'il est saisi) y sont inclus.
 export function promptIa(url, titre = '') {
   return [

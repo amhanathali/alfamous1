@@ -809,9 +809,13 @@ service cloud.firestore {
       // Décision d'un modérateur : publier (proposée ou masquée), refuser avec motif (proposée), masquer (publiée).
       function decisionBib() {
         return niveau() >= 2
-          && changes(['statut', 'motifRefus', 'valideParNom', 'valideLe'])
+          && changes(['statut', 'motifRefus', 'valideParNom', 'valideLe', 'url'])
           && request.resource.data.valideParNom == monNom()
           && request.resource.data.valideLe == request.time
+          // Le lien d'un fichier n'est écrit qu'à la publication, et seulement celui de Storage pour ce fichier.
+          && (request.resource.data.url == resource.data.url
+            || (request.resource.data.statut == 'publiee' && resource.data.url == '' && resource.data.get('fichier', null) != null
+              && request.resource.data.url.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/[^/]+/o/biblio%2F' + resource.data.proposeParUid + '%2F' + id + '%2F[^?]+\\?alt=media$')))
           && ((request.resource.data.statut == 'publiee' && request.resource.data.motifRefus == ''
                 && (resource.data.statut in ['proposee', 'masquee']
                   || (resource.data.statut == 'privee' && resource.data.proposeParUid == moi() && pretBib(resource.data))))
