@@ -258,6 +258,14 @@ test('privée : un membre la propose (complète seulement), un modérateur ne pu
   await assertSucceeds(choisir('modo', 'm1', 'privee'));
 });
 
+test('brouillon privé : enregistrement automatique sans version ; fiche publiée : toujours une version', async () => {
+  const p1 = await existante('p1', { statut: 'privee', resume: 'court' });
+  // Sans version, sans changer le compteur : permis pour un brouillon privé de son auteur
+  await assertSucceeds(updateDoc(doc(db('membre'), 'biblio/p1'), { titre: 'Y', modifieLe: serverTimestamp() }));
+  await existante('pub2', { statut: 'publiee' });
+  await assertFails(updateDoc(doc(db('membre'), 'biblio/pub2'), { titre: 'Y', modifieLe: serverTimestamp() }), 'publiée sans version');
+});
+
 test('privée modifiée par son auteur, en restant privée ; jamais publiée au passage', async () => {
   const p1 = await existante('p1', { statut: 'privee', resume: 'court' });
   await assertFails(modifier('modo', 'p1', p1, { titre: 'X' }));

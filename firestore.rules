@@ -803,8 +803,10 @@ service cloud.firestore {
       function modificationBib() {
         return contenuBibValide(request.resource.data)
           && request.resource.data.modifieLe == request.time
-          && request.resource.data.nbVersions == resource.data.nbVersions + 1
-          && existsAfter(/databases/$(database)/documents/biblio/$(id)/versions/$(string(resource.data.nbVersions)))
+          && ((request.resource.data.nbVersions == resource.data.nbVersions + 1
+                && existsAfter(/databases/$(database)/documents/biblio/$(id)/versions/$(string(resource.data.nbVersions))))
+              // Brouillon privé : enregistrement automatique sans version (la version est écrite à la publication)
+              || (resource.data.statut == 'privee' && request.resource.data.nbVersions == resource.data.nbVersions))
           && (fichierInchange() || fichierBibValide(request.resource.data))
           && ((niveau() >= 2 && resource.data.statut != 'privee'
               && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'fichier'])))

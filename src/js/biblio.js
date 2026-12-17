@@ -706,12 +706,14 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
     const { db, F } = await firebase();
     const ref = F.doc(db, `biblio/${id}`);
     const lot = F.writeBatch(db);
-    lot.set(F.doc(db, `biblio/${id}/versions/${r.nbVersions}`), { ...contenuDe(r), le: r.modifieLe ?? r.creeLe });
-    const maj = { ...d, modifieLe: F.serverTimestamp(), nbVersions: r.nbVersions + 1 };
+    // Brouillon : l'enregistrement automatique ne crée pas de version ; l'historique commence à la publication.
+    const versionner = !brouillon || publier;
+    if (versionner) lot.set(F.doc(db, `biblio/${id}/versions/${r.nbVersions}`), { ...contenuDe(r), le: r.modifieLe ?? r.creeLe });
+    const maj = { ...d, modifieLe: F.serverTimestamp(), nbVersions: versionner ? r.nbVersions + 1 : r.nbVersions };
     if (session.niveau < 2 && r.statut === 'refusee') Object.assign(maj, { statut: 'proposee', motifRefus: '' });
     lot.update(ref, maj);
     await avecDelai(lot.commit());
-    r = { ...r, ...d, nbVersions: r.nbVersions + 1 };
+    r = { ...r, ...d, nbVersions: maj.nbVersions };
     dernier = cle;
     if (etat) etat.textContent = `Brouillon enregistré à ${new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}`;
     return true;
