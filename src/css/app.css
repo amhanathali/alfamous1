@@ -1282,6 +1282,17 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .bib-editeur .aide-ia-panneau { margin-top: 10px; padding: 12px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); }
 .bib-editeur .aide-ia-panneau textarea { width: 100%; font-size: 16px; }
 .bib-editeur label.case-anonyme span[data-consent] { line-height: 1.4; }
+.bib-editeur .source { margin-bottom: 6px; }
+.bib-editeur .source .titre-bloc { display: block; font-weight: 600; margin-bottom: 6px; }
+.bib-editeur .depot { border: 2px dashed var(--bordure); border-radius: 12px; padding: 18px; text-align: center; background: var(--fond); }
+.bib-editeur .depot-choisir { display: inline-block; margin-top: 6px; cursor: pointer; }
+.bib-editeur .depot-choisir:focus-within { outline: 3px solid #e7c98f; outline-offset: 1px; }
+.bib-editeur .depot .aide { margin: 8px 0 0; }
+.bib-editeur .depot .fichier-ok { margin: 10px 0 0; font-weight: 600; color: var(--texte); }
+.bib-editeur .depot .fichier-ok .aide { font-weight: 400; }
+.bib-editeur .source .ou { text-align: center; color: var(--discret); font-size: 14px; margin: 12px 0; }
+.bib-editeur .source input[type=url].verrou { opacity: .6; }
+.bib-editeur .source [data-aide-lien] { margin: 4px 0 0; }
 
 /* ---------- Contact : messagerie d'Alfamous (maquette : docs/maquettes/contact-messagerie.html) ---------- */
 .courriel-direct { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; background: var(--accent-doux); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 15px; }

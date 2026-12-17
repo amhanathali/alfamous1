@@ -467,9 +467,19 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
     <div class="titre"><h1>${id ? 'Modifier la fiche' : deMoi ? NOMS_BIBLIO[r.type].nouveau : `Proposer ${NOMS_BIBLIO[r.type]?.un ?? 'une ressource'}`}</h1>
       <span class="resume">${privee ? 'privé tant que ce n\'est pas rendu public' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
-      ${!id || mienne(r) ? `<label>Fichier <small>(${L.fichier / 1048576} Mo au plus)</small><input type="file" name="fichier" accept="${formats}"></label>
-      ${r.fichier ? `<p class="aide">Fichier actuel : ${echapper(r.fichier.nom)}. En choisir un autre le remplace.</p>` : ''}` : ''}
-      <label>Lien (https) <small>(si vous ne joignez pas de fichier)</small><input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…"></label>
+      <div class="source">
+        <span class="titre-bloc">Votre ressource</span>
+        ${!id || mienne(r) ? `<div class="depot" data-depot>
+          <strong>Déposez un fichier ici</strong><br>
+          ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
+          <div class="aide">PDF, EPUB, audio, vidéo · ${L.fichier / 1048576} Mo au plus</div>
+          <p class="fichier-ok" data-fichier-ok hidden>✓ <span data-nom></span> <button class="lien-bouton" type="button" data-retirer>Retirer</button></p>
+          ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)} <span class="aide">(fichier actuel : en choisir un autre le remplace)</span></p>` : ''}
+        </div>
+        <div class="ou">ou un lien</div>` : ''}
+        <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https">
+        <p class="aide" data-aide-lien>${!id || mienne(r) ? 'Le lien est déduit du fichier une fois celui-ci chargé.' : ''}</p>
+      </div>
       <button class="btn" type="button" id="aide-ia" disabled>✨ Se faire aider par une IA pour remplir le formulaire</button>
       <p class="aide" id="aide-ia-indice">Disponible une fois le lien https saisi.</p>
       <div class="aide-ia-panneau" id="panneau-ia" hidden>
@@ -534,13 +544,29 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const panneau = form.querySelector('#panneau-ia');
   const prompt = form.querySelector('#prompt-ia');
   const majIa = () => {
-    const valide = lienValide(form.url.value);
+    const valide = lienValide(form.url.value) && !form.fichier?.files[0];
     aideIa.disabled = !valide;
     form.querySelector('#aide-ia-indice').hidden = valide;
     if (valide) { prompt.value = promptIa(form.url.value, form.titre.value); panneau.hidden = false; } else panneau.hidden = true;
   };
   form.url.addEventListener('input', () => { majIa(); majConsent(); });
   form.titre.addEventListener('input', () => { if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value); });
+  // Fichier choisi : le champ lien se ferme (vidé, en lecture seule) ; « Retirer » le rouvre
+  const depot = form.querySelector('[data-depot]');
+  if (depot) {
+    const majFichier = () => {
+      const f = form.fichier.files[0] || null;
+      if (f) form.url.value = '';
+      form.url.readOnly = !!f;
+      form.url.classList.toggle('verrou', !!f);
+      depot.querySelector('[data-fichier-ok]').hidden = !f;
+      depot.querySelector('[data-nom]').textContent = f ? f.name : '';
+      form.querySelector('[data-aide-lien]').textContent = f ? 'Lien déduit du fichier, en lecture seule.' : 'Le lien est déduit du fichier une fois celui-ci chargé.';
+      majIa(); majConsent();
+    };
+    form.fichier.addEventListener('change', majFichier);
+    depot.querySelector('[data-retirer]').addEventListener('click', () => { form.fichier.value = ''; majFichier(); });
+  }
   form.fichier?.addEventListener('change', majConsent);
   aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; });
   form.querySelector('#copier-ia').addEventListener('click', async () => {
