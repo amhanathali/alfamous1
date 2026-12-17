@@ -57,11 +57,27 @@ export function initAutresRecherche() {
   if (!branches.length) return;
 
   for (const { bouton, popup, adresses, titre, vide, transmet } of branches) {
+    // Rangé à la fin de la page : hors de la carte de recherche, il passe au-dessus de tout (pastille, bannière).
+    document.body.append(popup);
+    // Le popup est fixé sous le bouton, aligné sur son bord droit, mais jamais hors de l'écran (16 déc. 2026).
+    const placer = () => {
+      if (popup.hidden) return;
+      const r = bouton.getBoundingClientRect();
+      const largeur = popup.offsetWidth;
+      const x = Math.max(12, Math.min(r.right - largeur, window.innerWidth - largeur - 12));
+      popup.style.setProperty('position', 'fixed', 'important');
+      popup.style.setProperty('left', `${x}px`, 'important');
+      popup.style.setProperty('right', 'auto', 'important');
+      popup.style.setProperty('top', `${r.bottom + 8}px`, 'important');
+    };
     const ouvrir = (etat = popup.hidden) => {
       if (etat) popup.innerHTML = `<p class="autres-titre">${titre}</p>${liensDuMenu(adresses, vide)}`;
       popup.hidden = !etat;
       bouton.setAttribute('aria-expanded', String(etat));
+      placer();
     };
+    window.addEventListener('resize', placer);
+    window.addEventListener('scroll', placer, { passive: true });
 
     bouton.addEventListener('click', () => ouvrir());
     popup.addEventListener('click', (e) => {
