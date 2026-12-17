@@ -292,3 +292,16 @@ test('Storage : fichier d\'une fiche lu de son auteur ; de tous une fois publié
   await existante('s1', { statut: 'publiee', proposeParUid: 'modo', proposeParNom: 'Modo Essai' });
   await assertSucceeds(lire(null));
 });
+
+test('Storage : plafond d\'espace d\'un membre (stockage/{uid}.max, 1 Gio par défaut)', async () => {
+  const envoyer = (p, chemin) => uploadString(ref(st(p), chemin), 'AAAA', 'base64', { contentType: 'application/pdf' }); // 3 octets
+  const uid = PROFILS.membre.uid;
+  await semer(`stockage/${uid}`, { utilise: 0, max: 2 });
+  await assertFails(envoyer('membre', `biblio/${uid}/q1/a.pdf`), 'au-delà du plafond');
+  await semer(`stockage/${uid}`, { utilise: 0, max: 3 });
+  await assertSucceeds(envoyer('membre', `biblio/${uid}/q1/a.pdf`), 'pile au plafond');
+  await semer(`stockage/${uid}`, { utilise: 2, max: 3 });
+  await assertFails(envoyer('membre', `biblio/${uid}/q2/b.pdf`), 'déjà utilisé');
+  await semer(`stockage/${uid}`, { utilise: 0 });
+  await assertSucceeds(envoyer('membre', `biblio/${uid}/q3/c.pdf`), 'sans plafond réglé : défaut 1 Gio');
+});

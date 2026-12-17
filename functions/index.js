@@ -21,6 +21,9 @@ import { validerNom, cleNom, peutReprendre, verifierChangement, revendicationsNo
 import { rattacher } from './rattachement.js';
 import { supprimerCompteDe } from './suppression.js';
 import { menageStockage } from './menage-stockage.js';
+import { ESPACE_DEFAUT, DOSSIERS_MEMBRE, uidDeChemin, espaceValide, octetsDeGio } from './quota-outils.js';
+import { getStorage } from 'firebase-admin/storage';
+import { onObjectFinalized, onObjectDeleted } from 'firebase-functions/v2/storage';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
@@ -60,6 +63,13 @@ export const membres = onCall(enveloppe(async (req) => {
   }));
   liste.sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0)); // plus récents en premier
 
+  // Espace disque de chaque membre (quota-outils.js) : utilisé, plafond (défaut si l'admin n'en a pas réglé).
+  const espaces = new Map((await db.collection('stockage').get()).docs.map((d) => [d.id, d.data()]));
+  for (const m of liste) {
+    const e = espaces.get(m.uid) || {};
+    m.espace = { utilise: e.utilise ?? 0, max: e.max ?? ESPACE_DEFAUT, parDefaut: e.max == null };
+  }
+
   // Noms précédents de chaque membre (nomsHistorique, fermé aux pages sauf pour soi et les admins).
   const ms = (t) => t?.toMillis?.() ?? null;
   const historiques = (await db.collection('nomsHistorique').get()).docs.map((d) => {
@@ -74,6 +84,33 @@ export const membres = onCall(enveloppe(async (req) => {
     return { le: j.le?.toMillis?.() ?? null, parNom: j.parNom, cibleNom: j.cibleNom, avant: j.avant, apres: j.apres, permission: j.permission || null };
   });
   return { membres: liste, journal, journalNoms: journalDesNoms(historiques) };
+}));
+
+// Espace disque par membre (quota-outils.js) : le total est recalculé à chaque ajout ou suppression d'un fichier.
+const tenirEspace = async (chemin) => {
+  const uid = uidDeChemin(chemin);
+  if (!uid) return;
+  const bucket = getStorage().bucket();
+  let utilise = 0;
+  for (const dossier of DOSSIERS_MEMBRE) {
+    const [liste] = await bucket.getFiles({ prefix: `${dossier}/${uid}/`, autoPaginate: true });
+    for (const f of liste) utilise += Number(f.metadata?.size) || 0;
+  }
+  await getFirestore().doc(`stockage/${uid}`).set({ utilise, misAJourLe: FieldValue.serverTimestamp() }, { merge: true });
+};
+export const stockageMembreAjout = onObjectFinalized((ev) => tenirEspace(ev.data.name));
+export const stockageMembreSuppression = onObjectDeleted((ev) => tenirEspace(ev.data.name));
+
+// Admin seulement : plafond d'espace d'un membre, en Gio (0 à 50).
+export const fixerEspace = onCall(enveloppe(async (req) => {
+  verifierAdmin(req.auth);
+  const { uid, gio } = req.data || {};
+  if (typeof uid !== 'string' || !uid) throw new ErreurMembres('invalid-argument', 'Membre inconnu.');
+  const octets = octetsDeGio(gio);
+  if (!Number.isFinite(octets) || !espaceValide(octets)) throw new ErreurMembres('invalid-argument', 'Espace : entre 0 et 50 Gio.');
+  await getAuth().getUser(uid).catch(() => { throw new ErreurMembres('not-found', 'Compte introuvable.'); });
+  await getFirestore().doc(`stockage/${uid}`).set({ max: octets, misAJourLe: FieldValue.serverTimestamp() }, { merge: true });
+  return { max: octets };
 }));
 
 export const changerNiveau = onCall(enveloppe(async (req) => {

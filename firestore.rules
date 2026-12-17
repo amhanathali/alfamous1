@@ -250,6 +250,13 @@ service cloud.firestore {
       return niveau() >= 2
         || getAfter(/databases/$(database)/documents/limites/$(request.auth.uid)).data.dernier == request.time;
     }
+    // Espace disque d'un membre (17 déc. 2026) : utilise et max, écrits par les fonctions seulement (quota-outils.js).
+    // Le membre voit le sien ; l'admin le voit et le règle dans l'onglet Membres (fonction fixerEspace).
+    match /stockage/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
     match /limites/{uid} {
       function nouvelleFenetre() {
         return request.resource.data.keys().hasOnly(['debut', 'n', 'dernier'])
