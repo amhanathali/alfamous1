@@ -461,6 +461,9 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const deMoi = r.origine === 'creee';
   const privee = r.statut === 'privee'; // nouvelle fiche comprise
   const usage0 = id ? usageDe(r) : 'coran'; // nouvelle fiche : « analyse coranique » par défaut
+  // Fichier envoyé à l'attestation (son lien remplit le champ), et sa fiche (id prévu) : effacé si l'on décoche ou annule
+  let envoiPrevu = null;
+  let refPrevue = null;
   const formats = '.pdf,.epub,.docx,.doc,.odt,.txt,audio/*,video/*,image/*'; // types refusés aussi par fichierInterdit
   const options = (o, v, vide) => `${vide ? `<option value="">${vide}</option>` : ''}${Object.entries(o).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}`;
   contenu.innerHTML = `
@@ -497,6 +500,9 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       <label>Résumé
         <textarea name="resume" data-aide="biblio-resume" maxlength="${L.resumeMax}" required dir="auto">${echapper(r.resume)}</textarea></label>
       <div class="compteur" data-compteur${deMoi ? ' hidden' : ''}></div>
+      <label class="case-anonyme"><input type="checkbox" name="gratuit"${id ? ' checked' : ''}>
+        <span data-consent="fichier">Je suis l'auteur de ce fichier, ou j'ai le droit de le partager. J'accepte qu'il soit présenté librement dans la Biblio, jamais à des fins commerciales, et je peux le retirer à tout moment.</span>
+        <span data-consent="lien">J'atteste que ce lien mène à une ressource accessible gratuitement et légalement (pas de copie piratée). J'accepte qu'elle soit présentée librement, jamais à des fins commerciales, et je peux la retirer à tout moment.</span></label>
       <fieldset class="usage">
         <legend>Ce document sert surtout à…</legend>
         <label><input type="radio" name="usage" value="coran"${usage0 === 'coran' ? ' checked' : ''}> En relation avec l'analyse coranique</label>
@@ -508,12 +514,9 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
         <label>Versets, racines ou entrées du lexique liés <small>(facultatif)</small>
           <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience"></label>
       </div>
-      <label class="case-anonyme"><input type="checkbox" name="gratuit"${id ? ' checked' : ''}>
-        <span data-consent="fichier">Je suis l'auteur de ce fichier, ou j'ai le droit de le partager. J'accepte qu'il soit présenté librement dans la Biblio, jamais à des fins commerciales, et je peux le retirer à tout moment.</span>
-        <span data-consent="lien">J'atteste que ce lien mène à une ressource accessible gratuitement et légalement (pas de copie piratée). J'accepte qu'elle soit présentée librement, jamais à des fins commerciales, et je peux la retirer à tout moment.</span></label>
       <div class="editeur-bas">
         <div class="gauche">${privee ? `<button class="btn" type="submit">Garder privé</button> <button class="btn principal" type="submit" data-public>${verbePublic()}</button>` : '<button class="btn principal" type="submit">Enregistrer</button>'}
-          <a class="btn" href="${retour}">Annuler</a></div>
+          <a class="btn" href="${retour}" data-annuler>Annuler</a></div>
         <span class="aide">${id ? (r.statut === 'refusee' ? 'Enregistrer en fait de nouveau une proposition.' : '') : ''}</span>
       </div>
       <p class="form-msg" role="alert"></p>
@@ -551,10 +554,43 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   };
   form.url.addEventListener('input', () => { majIa(); majConsent(); });
   form.titre.addEventListener('input', () => { if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value); });
+  // Décocher ou annuler : le fichier envoyé est effacé de Storage, le lien est retiré du champ
+  const annulerEnvoi = async () => {
+    const envoi = envoiPrevu;
+    if (!envoi) return;
+    envoiPrevu = null;
+    form.url.value = '';
+    form.url.readOnly = !!form.fichier?.files[0];
+    majIa(); majConsent();
+    await effacerFichier(envoi);
+  };
+  // Attestation cochée : le fichier part dans Storage tout de suite, son lien remplit le champ
+  form.gratuit.addEventListener('change', async () => {
+    if (!form.gratuit.checked) { await annulerEnvoi(); return; }
+    const f = form.fichier?.files[0];
+    if (!f || envoiPrevu) return;
+    msg.textContent = 'Envoi du fichier…';
+    try {
+      const { db, F } = await firebase();
+      refPrevue = refPrevue || (id ? F.doc(db, `biblio/${id}`) : F.doc(F.collection(db, 'biblio')));
+      const { st, S } = await stockage();
+      const type = f.type || 'application/octet-stream';
+      const chemin = `biblio/${session.utilisateur.uid}/${refPrevue.id}/${nomStockage(f.name)}`;
+      const ici = S.ref(st, chemin);
+      await S.uploadBytes(ici, f, { contentType: type });
+      envoiPrevu = { chemin, nom: f.name.slice(0, 200), type: type.slice(0, 100), taille: f.size };
+      form.url.value = await S.getDownloadURL(ici);
+      msg.textContent = '';
+      majIa();
+    } catch (err) { form.gratuit.checked = false; msg.textContent = messageErreur(err); }
+  });
+  form.querySelector('[data-annuler]').addEventListener('click', () => { annulerEnvoi(); });
+
   // Fichier choisi : le champ lien se ferme (vidé, en lecture seule) ; « Retirer » le rouvre
   const depot = form.querySelector('[data-depot]');
   if (depot) {
     const majFichier = () => {
+      if (envoiPrevu) { form.gratuit.checked = false; annulerEnvoi(); } // un autre fichier : l'envoi précédent est effacé
       const f = form.fichier.files[0] || null;
       if (f) form.url.value = '';
       form.url.readOnly = !!f;
@@ -597,11 +633,13 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
     const bloquer = (oui) => boutons.forEach((b) => { b.disabled = oui; });
     bloquer(true);
     let envoye = null; // fichier parti dans Storage, à reprendre si la fiche n'est pas enregistrée
+    let preenvoye = null; // fichier envoyé à l'attestation : si l'enregistrement échoue, le lien est retiré du champ
     try {
       const { db, F } = await firebase();
       const lot = F.writeBatch(db);
-      const ref = id ? F.doc(db, `biblio/${id}`) : F.doc(F.collection(db, 'biblio'));
-      if (choisi) {
+      const ref = refPrevue || (id ? F.doc(db, `biblio/${id}`) : F.doc(F.collection(db, 'biblio')));
+      if (envoiPrevu) { envoye = envoiPrevu; preenvoye = envoiPrevu; envoiPrevu = null; } // déjà dans Storage (attestation)
+      else if (choisi) {
         msg.textContent = 'Envoi du fichier…';
         const { st, S } = await stockage();
         const type = choisi.type || 'application/octet-stream';
@@ -640,7 +678,11 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       if (rendre) await rendrePublique(r).catch((e2) => avis(`Gardé privé : ${messageErreur(e2)}`));
       compter(`biblio:${id}`, { force: true }); // modification enregistrée : +1 si la ressource est publiée
       location.hash = `#/biblio/${id}`;
-    } catch (err2) { if (envoye) effacerFichier(envoye); msg.textContent = messageErreur(err2); bloquer(false); }
+    } catch (err2) {
+      if (envoye) effacerFichier(envoye);
+      if (preenvoye) { form.url.value = ''; form.url.readOnly = !!form.fichier?.files[0]; form.gratuit.checked = false; majIa(); majConsent(); }
+      msg.textContent = messageErreur(err2); bloquer(false);
+    }
   });
 }
 
