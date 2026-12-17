@@ -41,6 +41,9 @@ let filtreVisible = 'tous'; // tous | publics | prives
 let ongletLivres = 'manuscrits';
 
 export async function routeBiblio(contenu) {
+  // Brouillon en attente : enregistré avant de quitter la page (30 s après la dernière modification, au plus tard ici)
+  if (enregistrerAvantDeQuitter) { const enregistrer = enregistrerAvantDeQuitter; enregistrerAvantDeQuitter = null; await enregistrer().catch(() => {}); }
+
   const [chemin, qs] = location.hash.split('?');
   const q = new URLSearchParams(qs || '').get('q') || '';
   if (chemin === '#/biblio') {
@@ -226,7 +229,7 @@ async function vueFiche(contenu, id, q = '') {
   if (n >= 2 && ['proposee', 'masquee'].includes(r.statut)) actions.push(`<button class="btn principal" type="button" data-bib="publier">${r.statut === 'masquee' ? 'Republier' : 'Publier'}</button>`);
   if (n >= 2 && r.statut === 'proposee') actions.push('<button class="btn" type="button" data-bib="refuser">Refuser…</button>');
   if (n >= 2 && r.statut === 'publiee') actions.push('<button class="btn" type="button" data-bib="masquer">Masquer…</button>');
-  if (mienne(r) && n >= 1 && (['proposee', 'refusee'].includes(r.statut) || (n >= 2 && r.statut === 'publiee'))) actions.push(`<button class="btn" type="button" data-bib="rendre-prive">${r.statut === 'publiee' ? 'Rendre privé' : 'Garder privé'}</button>`);
+  if (mienne(r) && n >= 1 && (['proposee', 'refusee', 'publiee'].includes(r.statut))) actions.push(`<button class="btn" type="button" data-bib="rendre-prive">${r.statut === 'publiee' ? 'Retirer de la Biblio' : 'Retirer la proposition'}</button>`);
   if (n >= 3) actions.push('<button class="btn danger" type="button" data-bib="supprimer">Supprimer définitivement</button>');
   else if (proposantLibre(r)) actions.push('<button class="btn danger" type="button" data-bib="retirer">Supprimer</button>');
   const etat = {
@@ -444,6 +447,38 @@ async function vueValider(contenu) {
 }
 
 // ---------- Proposer / modifier ----------
+// Éditeur (17 déc. 2026). Une proposition commence par son envoi : fichier ou lien, puis attestation. Le brouillon
+// (fiche « privée ») s'enregistre tout seul 30 s après la dernière modification, et se supprime s'il n'a ni lien ni fichier.
+// Le lien d'un fichier n'est écrit dans la fiche qu'à la publication (decider / rendrePublique).
+const DELAI_BROUILLON = 30000;
+let enregistrerAvantDeQuitter = null; // brouillon en attente : enregistré avant de changer de page
+
+const tronquer = (s, n = 56) => (s.length > n ? `${s.slice(0, n)}…` : s);
+const devinerType = (f) => {
+  const t = f?.type || '';
+  if (t.startsWith('audio/')) return 'audio';
+  if (t.startsWith('video/')) return 'video';
+  return f ? 'livre' : 'article';
+};
+
+// Fenêtre d'attestation (texte selon fichier ou lien) : true si la personne atteste et envoie.
+const attester = (fichier) => new Promise((ok) => {
+  ouvrirFenetre(`<h2>Attester</h2>
+    <p>${fichier
+      ? 'Je suis l\'auteur de ce fichier, ou j\'ai le droit de le partager. J\'accepte qu\'il soit présenté librement dans la Biblio, jamais à des fins commerciales, et je peux le retirer à tout moment.'
+      : 'J\'atteste que ce lien mène à une ressource accessible gratuitement et légalement (pas de copie piratée). J\'accepte qu\'elle soit présentée librement, jamais à des fins commerciales, et je peux la retirer à tout moment.'}</p>
+    <p class="aide">${fichier ? 'Le fichier part dans Storage dès que vous attestez. Il reste privé tant que vous ne publiez pas.' : 'La fiche reste privée tant que vous ne la publiez pas.'}</p>
+    <div class="gauche"><button class="btn" type="button" data-attester="non">Annuler</button> <button class="btn principal" type="button" data-attester="oui">J'atteste et j'envoie</button></div>`);
+  const clic = (e) => {
+    const b = e.target.closest('[data-attester]');
+    if (!b) return;
+    document.removeEventListener('click', clic);
+    fermerFenetre();
+    ok(b.dataset.attester === 'oui');
+  };
+  document.addEventListener('click', clic);
+});
+
 async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   if (!session.utilisateur) {
     contenu.innerHTML = `<p class="message">Connectez-vous pour proposer une ressource.<br>
@@ -466,29 +501,30 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const L = LIMITES_BIBLIO;
   const retour = id ? `#/biblio/${id}` : pageDe(type);
   const deMoi = r.origine === 'creee';
-  const privee = r.statut === 'privee'; // nouvelle fiche comprise
-  const usage0 = id ? usageDe(r) : 'coran'; // nouvelle fiche : « analyse coranique » par défaut
-  // Fichier envoyé à l'attestation (son lien remplit le champ), et sa fiche (id prévu) : effacé si l'on décoche ou annule
-  let envoiPrevu = null;
-  let refPrevue = null;
+  const brouillon = !id || r.statut === 'privee'; // fiche privée : brouillon à enregistrement automatique
+  const usage0 = id ? usageDe(r) : 'coran';
   const formats = '.pdf,.epub,.docx,.doc,.odt,.txt,audio/*,video/*,image/*'; // types refusés aussi par fichierInterdit
   const options = (o, v, vide) => `${vide ? `<option value="">${vide}</option>` : ''}${Object.entries(o).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}`;
+  const modifiable = !id || mienne(r) || session.niveau >= 2;
+  const lienFichier = r.fichier ? urlFichierPublic((await stockage()).st.app.options.storageBucket, r.fichier.chemin) : '';
+
   contenu.innerHTML = `
     <div class="titre"><h1>${id ? 'Modifier la fiche' : deMoi ? NOMS_BIBLIO[r.type].nouveau : `Proposer ${NOMS_BIBLIO[r.type]?.un ?? 'une ressource'}`}</h1>
-      <span class="resume">${privee ? 'privé tant que ce n\'est pas rendu public' : STATUTS_BIBLIO[r.statut]}</span></div>
+      <span class="resume">${brouillon ? 'brouillon privé : enregistré automatiquement' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
       <div class="source">
         <span class="titre-bloc">Votre ressource</span>
-        ${!id || mienne(r) ? `<div class="depot" data-depot>
+        ${!id ? `<div class="depot" data-depot>
           <strong>Déposez un fichier ici</strong><br>
           ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
           <div class="aide">PDF, EPUB, audio, vidéo · ${L.fichier / 1048576} Mo au plus</div>
           <p class="fichier-ok" data-fichier-ok hidden>✓ <span data-nom></span> <button class="lien-bouton" type="button" data-retirer>Retirer</button></p>
-          ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)} <span class="aide">(fichier actuel : en choisir un autre le remplace)</span></p>` : ''}
         </div>
         <div class="ou">ou un lien</div>` : ''}
-        <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https">
-        <p class="aide" data-aide-lien>${!id || mienne(r) ? 'Le lien est déduit du fichier une fois celui-ci chargé.' : ''}</p>
+        ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
+        <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https"${r.fichier || (id && !mienne(r)) ? ' readonly' : ''}>
+        <p class="aide" data-aide-lien>${r.fichier ? `Lien du fichier : <code>${echapper(tronquer(lienFichier))}</code>` : ''}</p>
+        ${id ? '' : '<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">Déposez un fichier, ou saisissez un lien https.</span></p>'}
       </div>
       <button class="btn" type="button" id="aide-ia" disabled>✨ Se faire aider par une IA pour remplir le formulaire</button>
       <p class="aide" id="aide-ia-indice">Disponible une fois le lien https saisi.</p>
@@ -507,9 +543,6 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       <label>Résumé
         <textarea name="resume" data-aide="biblio-resume" maxlength="${L.resumeMax}" required dir="auto">${echapper(r.resume)}</textarea></label>
       <div class="compteur" data-compteur${deMoi ? ' hidden' : ''}></div>
-      <label class="case-anonyme"><input type="checkbox" name="gratuit"${id ? ' checked' : ''}>
-        <span data-consent="fichier">Je suis l'auteur de ce fichier, ou j'ai le droit de le partager. J'accepte qu'il soit présenté librement dans la Biblio, jamais à des fins commerciales, et je peux le retirer à tout moment.</span>
-        <span data-consent="lien">J'atteste que ce lien mène à une ressource accessible gratuitement et légalement (pas de copie piratée). J'accepte qu'elle soit présentée librement, jamais à des fins commerciales, et je peux la retirer à tout moment.</span></label>
       <fieldset class="usage">
         <legend>Ce document sert surtout à…</legend>
         <label><input type="radio" name="usage" value="coran"${usage0 === 'coran' ? ' checked' : ''}> En relation avec l'analyse coranique</label>
@@ -522,176 +555,192 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
           <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience"></label>
       </div>
       <div class="editeur-bas">
-        <div class="gauche">${privee ? `<button class="btn" type="submit">Garder privé</button> <button class="btn principal" type="submit" data-public>${verbePublic()}</button>` : '<button class="btn principal" type="submit">Enregistrer</button>'}
-          <a class="btn" href="${retour}" data-annuler>Annuler</a></div>
-        <span class="aide">${id ? (r.statut === 'refusee' ? 'Enregistrer en fait de nouveau une proposition.' : '') : ''}</span>
+        <div class="gauche">${!id ? `<a class="btn" href="${retour}">Annuler</a>`
+          : brouillon ? `<button class="btn principal" type="button" data-public>${verbePublic()}</button> <span class="aide" id="etat-brouillon"></span> <a class="btn" href="${retour}">Retour à la fiche</a>`
+            : `<button class="btn principal" type="submit">Enregistrer</button> <a class="btn" href="${retour}">Annuler</a>`}</div>
       </div>
       <p class="form-msg" role="alert"></p>
     </form>`;
+
   const form = contenu.querySelector('#editeur-bib');
   annoncerType(r.type);
   form.type.addEventListener('change', () => annoncerType(form.type.value));
   const msg = form.querySelector('.form-msg');
   const compteur = form.querySelector('[data-compteur]');
+  const bloquer = (oui) => form.querySelectorAll('button, [type=submit]').forEach((b) => { b.disabled = oui; });
+
+  // ----- Résumé, usage, aide IA -----
   const majCompteur = () => {
     const nb = form.resume.value.trim().length;
-    compteur.textContent = `${nb} / ${L.resumeMin} caractères au moins${privee ? ' pour rendre public' : ''}`;
+    compteur.textContent = `${nb} / ${L.resumeMin} caractères au moins pour rendre public`;
     compteur.classList.toggle('court', nb < L.resumeMin);
   };
   form.resume.addEventListener('input', majCompteur);
   majCompteur();
-  // Usage : versets, racines et « pourquoi c'est utile » ne s'affichent que pour l'analyse coranique
   const majUsage = () => { form.querySelector('[data-coran]').hidden = form.querySelector('[name=usage]:checked').value !== 'coran'; };
   form.querySelectorAll('[name=usage]').forEach((x) => x.addEventListener('change', majUsage));
-  // Attestation : texte selon que l'on partage un fichier (modérateur) ou un lien
-  const majConsent = () => {
-    const fichier = !!(form.fichier?.files[0] || (r.fichier && !form.url.value.trim()));
-    form.querySelector('[data-consent=fichier]').hidden = !fichier;
-    form.querySelector('[data-consent=lien]').hidden = fichier;
-  };
-  // Aide IA : le prompt se remplit dès qu'un lien https valide est saisi ; le bouton affiche ou masque le texte
+  majUsage();
+
   const aideIa = form.querySelector('#aide-ia');
   const panneau = form.querySelector('#panneau-ia');
   const prompt = form.querySelector('#prompt-ia');
+  const envoyer = form.querySelector('#envoyer');
   const majIa = () => {
     const valide = lienValide(form.url.value) && !form.fichier?.files[0];
     aideIa.disabled = !valide;
     form.querySelector('#aide-ia-indice').hidden = valide;
     if (valide) { prompt.value = promptIa(form.url.value, form.titre.value); panneau.hidden = false; } else panneau.hidden = true;
   };
-  form.url.addEventListener('input', () => { majIa(); majConsent(); });
-  form.titre.addEventListener('input', () => { if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value); });
-  // Décocher ou annuler : le fichier envoyé est effacé de Storage, le lien est retiré du champ
-  const annulerEnvoi = async () => {
-    const envoi = envoiPrevu;
-    if (!envoi) return;
-    envoiPrevu = null;
-    form.url.value = '';
-    form.url.readOnly = !!form.fichier?.files[0];
-    majIa(); majConsent();
-    await effacerFichier(envoi);
+  // Envoyer : seulement avec un fichier ou un lien https
+  const majEnvoyer = () => {
+    if (!envoyer) return;
+    const pret = !!form.fichier?.files[0] || lienValide(form.url.value);
+    envoyer.disabled = !pret;
+    form.querySelector('#envoyer-indice').hidden = pret;
   };
-  // Attestation cochée : le fichier part dans Storage tout de suite, son lien remplit le champ
-  form.gratuit.addEventListener('change', async () => {
-    if (!form.gratuit.checked) { await annulerEnvoi(); return; }
-    const f = form.fichier?.files[0];
-    if (!f || envoiPrevu) return;
-    msg.textContent = 'Envoi du fichier…';
-    try {
-      const { db, F } = await firebase();
-      refPrevue = refPrevue || (id ? F.doc(db, `biblio/${id}`) : F.doc(F.collection(db, 'biblio')));
-      const { st, S } = await stockage();
-      const type = f.type || 'application/octet-stream';
-      const chemin = `biblio/${session.utilisateur.uid}/${refPrevue.id}/${nomStockage(f.name)}`;
-      await S.uploadBytes(S.ref(st, chemin), f, { contentType: type });
-      envoiPrevu = { chemin, nom: f.name.slice(0, 200), type: type.slice(0, 100), taille: f.size };
-      // Pas de lien avant la publication : le champ reste vide et fermé
-      form.url.value = '';
-      form.url.readOnly = true;
-      form.querySelector('[data-aide-lien]').textContent = 'Le lien vers le fichier est créé à la publication.';
-      msg.textContent = '';
-      majIa();
-    } catch (err) { form.gratuit.checked = false; msg.textContent = messageErreur(err); }
-  });
-  form.querySelector('[data-annuler]').addEventListener('click', () => { annulerEnvoi(); });
-
-  // Fichier choisi : le champ lien se ferme (vidé, en lecture seule) ; « Retirer » le rouvre
-  const depot = form.querySelector('[data-depot]');
-  if (depot) {
-    const majFichier = () => {
-      if (envoiPrevu) { form.gratuit.checked = false; annulerEnvoi(); } // un autre fichier : l'envoi précédent est effacé
-      const f = form.fichier.files[0] || null;
-      if (f) form.url.value = '';
-      form.url.readOnly = !!f;
-      form.url.classList.toggle('verrou', !!f);
-      depot.querySelector('[data-fichier-ok]').hidden = !f;
-      depot.querySelector('[data-nom]').textContent = f ? f.name : '';
-      form.querySelector('[data-aide-lien]').textContent = f ? 'Lien déduit du fichier, en lecture seule.' : 'Le lien est déduit du fichier une fois celui-ci chargé.';
-      majIa(); majConsent();
-    };
-    form.fichier.addEventListener('change', majFichier);
-    depot.querySelector('[data-retirer]').addEventListener('click', () => { form.fichier.value = ''; majFichier(); });
-  }
-  form.fichier?.addEventListener('change', majConsent);
+  form.url.addEventListener('input', () => { majIa(); majEnvoyer(); });
+  form.titre.addEventListener('input', () => { if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value); });
   aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; });
   form.querySelector('#copier-ia').addEventListener('click', async () => {
     const ok = form.querySelector('#copie-ok');
     try { await navigator.clipboard.writeText(prompt.value); ok.textContent = 'Copié.'; }
     catch { prompt.select(); ok.textContent = 'Copiez le texte sélectionné (Ctrl+C).'; }
   });
-  majUsage();
   majIa();
-  majConsent();
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    msg.textContent = '';
-    // Hors analyse coranique, versets, racines et utilité ne sont pas enregistrés (rien de caché à sauver)
+  majEnvoyer();
+
+  // ----- Fichier : choisi, retiré (nouvelle fiche seulement) -----
+  const depot = form.querySelector('[data-depot]');
+  if (depot) {
+    const majFichier = () => {
+      const f = form.fichier.files[0] || null;
+      if (f) form.url.value = '';
+      form.url.readOnly = !!f;
+      form.url.classList.toggle('verrou', !!f);
+      depot.querySelector('[data-fichier-ok]').hidden = !f;
+      depot.querySelector('[data-nom]').textContent = f ? f.name : '';
+      form.querySelector('[data-aide-lien]').textContent = f ? 'Le lien vers le fichier est créé à la publication.' : '';
+      majIa(); majEnvoyer();
+    };
+    form.fichier.addEventListener('change', majFichier);
+    depot.querySelector('[data-retirer]').addEventListener('click', () => { form.fichier.value = ''; majFichier(); });
+  }
+
+  // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----
+  const lireForm = () => {
     const coran = form.querySelector('[name=usage]:checked').value === 'coran';
-    const d = {
+    return {
       url: form.url.value.trim(), titre: form.titre.value.trim(), type: form.type.value, langue: form.langue.value,
       auteurs: form.auteurs.value.trim(), annee: form.annee.value.trim(), resume: form.resume.value.trim(),
       utilite: coran ? form.utilite.value.trim() : '', liens: coran ? analyserLiens(form.liens.value) : [],
     };
-    const rendre = !!e.submitter?.hasAttribute('data-public');
-    const choisi = form.fichier?.files[0] || null;
-    if (choisi && (choisi.size > L.fichier || fichierInterdit(choisi.type))) { msg.textContent = choisi.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus (mettez plutôt un lien).` : 'Ce type de fichier n\'est pas accepté.'; return; }
-    const prive = privee && !rendre;
-    const err = verifierRessource({ ...d, origine: r.origine, fichier: choisi || r.fichier }, { prive }) || (form.gratuit.checked ? '' : 'Cochez l\'attestation : accès gratuit et légal.');
-    if (err) { msg.textContent = err; return; }
-    const boutons = [...form.querySelectorAll('[type=submit]')];
-    const bloquer = (oui) => boutons.forEach((b) => { b.disabled = oui; });
+  };
+
+  // Envoi d'une nouvelle proposition : attestation, envoi du fichier, création du brouillon, puis la fiche s'ouvre pour la suite
+  envoyer?.addEventListener('click', async () => {
+    const f = form.fichier?.files[0] || null;
+    if (f && (f.size > L.fichier || fichierInterdit(f.type))) { msg.textContent = f.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus.` : 'Ce type de fichier n\'est pas accepté.'; return; }
+    if (!(await attester(!!f))) return;
+    const d = lireForm();
+    d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
+    d.type ||= devinerType(f);
+    d.langue ||= 'fr';
+    d.url = f ? '' : d.url;
     bloquer(true);
-    let envoye = null; // fichier parti dans Storage, à reprendre si la fiche n'est pas enregistrée
-    let preenvoye = null; // fichier envoyé à l'attestation : si l'enregistrement échoue, le lien est retiré du champ
+    let envoye = null;
     try {
       const { db, F } = await firebase();
-      const lot = F.writeBatch(db);
-      const ref = refPrevue || (id ? F.doc(db, `biblio/${id}`) : F.doc(F.collection(db, 'biblio')));
-      if (envoiPrevu) { envoye = envoiPrevu; preenvoye = envoiPrevu; envoiPrevu = null; } // déjà dans Storage (attestation)
-      else if (choisi) {
+      const ref = F.doc(F.collection(db, 'biblio'));
+      if (f) {
         msg.textContent = 'Envoi du fichier…';
         const { st, S } = await stockage();
-        const type = choisi.type || 'application/octet-stream';
-        const chemin = `biblio/${session.utilisateur.uid}/${ref.id}/${nomStockage(choisi.name)}`;
-        await S.uploadBytes(S.ref(st, chemin), choisi, { contentType: type });
-        envoye = { chemin, nom: choisi.name.slice(0, 200), type: type.slice(0, 100), taille: choisi.size };
-        msg.textContent = '';
+        const type = f.type || 'application/octet-stream';
+        const chemin = `biblio/${session.utilisateur.uid}/${ref.id}/${nomStockage(f.name)}`;
+        await S.uploadBytes(S.ref(st, chemin), f, { contentType: type });
+        envoye = { chemin, nom: f.name.slice(0, 200), type: type.slice(0, 100), taille: f.size };
       }
-      if (!id) {
-        lot.set(ref, {
-          ...d, origine: r.origine, fichier: envoye, gratuit: true, statut: 'privee', motifRefus: '', proposeParUid: session.utilisateur.uid, proposeParNom: session.nom,
-          valideParNom: '', valideLe: null, creeLe: F.serverTimestamp(), modifieLe: null, nbVersions: 1,
-        });
-        await ajouterLimite(lot, db, F, session);
-        await avecDelai(lot.commit());
-        if (rendre) await rendrePublique({ ...d, id: ref.id, origine: r.origine, fichier: envoye }).catch((e2) => avis(`Gardé privé : ${messageErreur(e2)}`));
-        location.hash = `#/biblio/${ref.id}`;
-        return;
-      }
-      // Sans changement : refusé, sauf pour reproposer telle quelle une fiche refusée.
-      const reproposer = session.niveau < 2 && r.statut === 'refusee';
-      const inchangee = memeContenu(d, r) && !envoye;
-      if (inchangee && rendre) { await rendrePublique(r); location.hash = `#/biblio/${id}`; return; }
-      if (inchangee && !reproposer) { msg.textContent = 'Aucun changement.'; bloquer(false); return; }
-      lot.set(F.doc(db, `biblio/${id}/versions/${r.nbVersions}`), { ...contenuDe(r), le: r.modifieLe ?? r.creeLe });
-      const maj = { ...d, ...(envoye ? { fichier: envoye } : {}), modifieLe: F.serverTimestamp(), nbVersions: r.nbVersions + 1 };
-      // La personne qui propose (non modératrice) : une fiche refusée redevient une proposition.
-      if (session.niveau < 2 && !privee) Object.assign(maj, { statut: 'proposee', motifRefus: '' });
-      lot.update(F.doc(db, `biblio/${id}`), maj);
+      const lot = F.writeBatch(db);
+      lot.set(ref, {
+        ...d, origine: r.origine, fichier: envoye, gratuit: true, statut: 'privee', motifRefus: '', proposeParUid: session.utilisateur.uid, proposeParNom: session.nom,
+        valideParNom: '', valideLe: null, creeLe: F.serverTimestamp(), modifieLe: null, nbVersions: 1,
+      });
+      await ajouterLimite(lot, db, F, session);
       await avecDelai(lot.commit());
-      const ancien = r.fichier;
-      r = { ...r, ...d, fichier: envoye || r.fichier };
-      const remplace = envoye && ancien;
-      envoye = null;
-      if (remplace) await effacerFichier(ancien);
-      if (rendre) await rendrePublique(r).catch((e2) => avis(`Gardé privé : ${messageErreur(e2)}`));
-      compter(`biblio:${id}`, { force: true }); // modification enregistrée : +1 si la ressource est publiée
-      location.hash = `#/biblio/${id}`;
-    } catch (err2) {
+      location.hash = `#/biblio/${ref.id}/modifier`;
+    } catch (err) {
       if (envoye) effacerFichier(envoye);
-      if (preenvoye) { form.url.value = ''; form.url.readOnly = !!form.fichier?.files[0]; form.gratuit.checked = false; majIa(); majConsent(); }
-      msg.textContent = messageErreur(err2); bloquer(false);
+      msg.textContent = messageErreur(err);
+      bloquer(false);
     }
+  });
+
+  // ----- Brouillon : enregistrement automatique 30 s après la dernière modification -----
+  const etat = form.querySelector('#etat-brouillon');
+  let minuterie = null;
+  let dernier = JSON.stringify(contenuDe(r)); // contenu tel qu'enregistré
+  const planifier = () => {
+    clearTimeout(minuterie);
+    if (etat) etat.textContent = 'Modifications non enregistrées';
+    minuterie = setTimeout(() => enregistrer(), DELAI_BROUILLON);
+  };
+  if (brouillon && id) {
+    form.addEventListener('input', planifier);
+    form.addEventListener('change', planifier);
+  }
+
+  // Enregistre la fiche (brouillon ou modification). Brouillon sans lien ni fichier : supprimé.
+  async function enregistrer({ avantDepart = false, publier = false } = {}) {
+    clearTimeout(minuterie);
+    const d = lireForm();
+    if (d.url && !lienValide(d.url)) { if (etat) etat.textContent = 'Lien incomplet : brouillon non enregistré'; if (publier) msg.textContent = 'Lien https attendu.'; return false; }
+    if (brouillon && !d.url && !r.fichier) {
+      // Ni lien ni fichier : le brouillon est supprimé
+      const { db, F } = await firebase();
+      await avecDelai(F.deleteDoc(F.doc(db, `biblio/${id}`)));
+      enregistrerAvantDeQuitter = null;
+      if (!avantDepart) location.hash = pageDe(type);
+      return true;
+    }
+    const cle = JSON.stringify(contenuDe({ ...r, ...d }));
+    if (cle === dernier) return true;
+    const { db, F } = await firebase();
+    const ref = F.doc(db, `biblio/${id}`);
+    const lot = F.writeBatch(db);
+    lot.set(F.doc(db, `biblio/${id}/versions/${r.nbVersions}`), { ...contenuDe(r), le: r.modifieLe ?? r.creeLe });
+    const maj = { ...d, modifieLe: F.serverTimestamp(), nbVersions: r.nbVersions + 1 };
+    if (session.niveau < 2 && r.statut === 'refusee') Object.assign(maj, { statut: 'proposee', motifRefus: '' });
+    lot.update(ref, maj);
+    await avecDelai(lot.commit());
+    r = { ...r, ...d, nbVersions: r.nbVersions + 1 };
+    dernier = cle;
+    if (etat) etat.textContent = `Brouillon enregistré à ${new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}`;
+    return true;
+  }
+  if (brouillon && id) enregistrerAvantDeQuitter = () => enregistrer({ avantDepart: true });
+
+  // Enregistrer (fiche publiée ou refusée, modification) : formulaire complet
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.textContent = '';
+    bloquer(true);
+    try {
+      const ok = await enregistrer();
+      if (ok) location.hash = `#/biblio/${id}`;
+      else bloquer(false);
+    } catch (err) { msg.textContent = messageErreur(err); bloquer(false); }
+  });
+
+  // Publier (brouillon) : enregistre puis demande la publication (rendrePublique vérifie le résumé et le lien)
+  form.querySelector('[data-public]')?.addEventListener('click', async (e) => {
+    e.preventDefault();
+    msg.textContent = '';
+    bloquer(true);
+    try {
+      await enregistrer({ publier: true });
+      enregistrerAvantDeQuitter = null;
+      await rendrePublique({ ...r, id, statut: 'privee' });
+      location.hash = `#/biblio/${id}`;
+    } catch (err) { msg.textContent = messageErreur(err); bloquer(false); }
   });
 }
 

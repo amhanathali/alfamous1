@@ -839,7 +839,7 @@ service cloud.firestore {
           && request.resource.data.motifRefus == ''
           && ((request.resource.data.statut == 'proposee' && resource.data.statut == 'privee' && pretBib(resource.data))
             || (request.resource.data.statut == 'privee'
-              && (resource.data.statut in ['proposee', 'refusee'] || (resource.data.statut == 'publiee' && niveau() >= 2))));
+              && (resource.data.statut in ['proposee', 'refusee', 'publiee'])));
       }
       allow update: if modificationBib() || decisionBib() || choixAuteurBib();
       // Supprimer : l'admin, ou la personne qui a proposé (fiche proposée ou refusée : elle retire sa proposition).

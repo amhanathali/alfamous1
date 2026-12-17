@@ -249,7 +249,10 @@ test('privée : un membre la propose (complète seulement), un modérateur ne pu
   await assertFails(choisir('modo', 'p1', 'privee'), 'cacher la proposition d\'un autre');
   await assertSucceeds(choisir('membre', 'p1', 'privee'));
   await existante('pub', { statut: 'publiee' });
-  await assertFails(choisir('membre', 'pub', 'privee'), 'fiche publiée d\'un membre');
+  // Retrait par l'auteur (« Retirer de la Biblio ») : une fiche publiée revient en privé ; pas par un autre.
+  await assertFails(choisir('autre', 'pub', 'privee'), 'fiche publiée, retirée par un autre membre');
+  await assertFails(choisir('modo', 'pub', 'privee'), 'fiche publiée, retirée par un modérateur');
+  await assertSucceeds(choisir('membre', 'pub', 'privee'));
   await existante('m1', { statut: 'privee', proposeParUid: 'modo', proposeParNom: 'Modo Essai' });
   await assertSucceeds(decider('modo', 'm1', 'publiee'));
   await assertSucceeds(choisir('modo', 'm1', 'privee'));
