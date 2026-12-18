@@ -2,6 +2,7 @@
 
 ## [Non publié]
 - Espace disque par membre (17 déc. 2026) : plafond de 1 Gio par défaut pour les dossiers personnels (notes, Biblio, livres), réglable par l'admin entre 0 et 50 Gio dans l'onglet Membres (colonne « Espace », réglage immédiat, comme EveryAyah).
+  - Région : les deux déclencheurs Storage (`stockageMembreAjout`, `stockageMembreSuppression`) sont en `us-east1`, la région des buckets d'essai et de production (relevée avec `gcloud storage buckets describe`). Une fonction de Montréal ne peut pas écouter un bucket de us-east1 (erreur de déploiement du 18 déc.).
   - Compteur `stockage/{uid}.utilise` : mis à jour à chaque ajout ou suppression de fichier (`stockageMembreAjout`, `stockageMembreSuppression`), recalculé chaque nuit par `menageFichiers` (`functions/menage-stockage.js`). Plafond `stockage/{uid}.max` réglé par `fixerEspace` (admin).
   - Règles Storage : `quotaOk(uid)` sur la création de fichiers de notes, Biblio et livres ; défaut 1 Gio écrit dans `storage.rules` et `ESPACE_DEFAUT` (`functions/quota-outils.js`, vérifié par `tests/quota.test.mjs`). Règle Firestore `stockage/{uid}` : lecture de son propre compteur, écriture refusée.
   - Un membre atteint son plafond ne peut plus ajouter de fichier ; un plafond baissé sous l'utilisé ne retire rien.

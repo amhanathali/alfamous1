@@ -98,8 +98,11 @@ const tenirEspace = async (chemin) => {
   }
   await getFirestore().doc(`stockage/${uid}`).set({ utilise, misAJourLe: FieldValue.serverTimestamp() }, { merge: true });
 };
-export const stockageMembreAjout = onObjectFinalized((ev) => tenirEspace(ev.data.name));
-export const stockageMembreSuppression = onObjectDeleted((ev) => tenirEspace(ev.data.name));
+// Un déclencheur Storage doit être dans la région du bucket : ceux d'essai et de production sont en US-EAST1
+// (les autres fonctions restent à Montréal, northamerica-northeast1).
+const REGION_BUCKET = 'us-east1';
+export const stockageMembreAjout = onObjectFinalized({ region: REGION_BUCKET }, (ev) => tenirEspace(ev.data.name));
+export const stockageMembreSuppression = onObjectDeleted({ region: REGION_BUCKET }, (ev) => tenirEspace(ev.data.name));
 
 // Admin seulement : plafond d'espace d'un membre, en Gio (0 à 50).
 export const fixerEspace = onCall(enveloppe(async (req) => {
