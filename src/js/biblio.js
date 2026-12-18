@@ -502,7 +502,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const retour = id ? `#/biblio/${id}` : pageDe(type);
   const deMoi = r.origine === 'creee';
   const brouillon = !id || r.statut === 'privee'; // fiche privée : brouillon à enregistrement automatique
-  const usage0 = id ? usageDe(r) : 'coran';
+  const usage0 = id ? usageDe(r) : 'autre'; // case « En relation avec l'analyse coranique » décochée par défaut
   const formats = '.pdf,.epub,.docx,.doc,.odt,.txt,audio/*,video/*,image/*'; // types refusés aussi par fichierInterdit
   const options = (o, v, vide) => `${vide ? `<option value="">${vide}</option>` : ''}${Object.entries(o).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}`;
   const modifiable = !id || mienne(r) || session.niveau >= 2;
@@ -543,11 +543,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       <label>Résumé
         <textarea name="resume" data-aide="biblio-resume" maxlength="${L.resumeMax}" required dir="auto">${echapper(r.resume)}</textarea></label>
       <div class="compteur" data-compteur${deMoi ? ' hidden' : ''}></div>
-      <fieldset class="usage">
-        <legend>Ce document sert surtout à…</legend>
-        <label><input type="radio" name="usage" value="coran"${usage0 === 'coran' ? ' checked' : ''}> En relation avec l'analyse coranique</label>
-        <label><input type="radio" name="usage" value="autre"${usage0 === 'autre' ? ' checked' : ''}> Autre</label>
-      </fieldset>
+      <label class="case-coran"><input type="checkbox" id="relation-coran"${usage0 === 'coran' ? ' checked' : ''}> En relation avec l'analyse coranique</label>
       <div data-coran${usage0 === 'coran' ? '' : ' hidden'}>
         <label>Pourquoi c'est utile à la recherche coranique <small>(facultatif)</small>
           <textarea name="utilite" maxlength="${L.utilite}" dir="auto" rows="2">${echapper(r.utilite)}</textarea></label>
@@ -577,8 +573,8 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   };
   form.resume.addEventListener('input', majCompteur);
   majCompteur();
-  const majUsage = () => { form.querySelector('[data-coran]').hidden = form.querySelector('[name=usage]:checked').value !== 'coran'; };
-  form.querySelectorAll('[name=usage]').forEach((x) => x.addEventListener('change', majUsage));
+  const majUsage = () => { form.querySelector('[data-coran]').hidden = !form.querySelector('#relation-coran').checked; };
+  form.querySelector('#relation-coran').addEventListener('change', majUsage);
   majUsage();
 
   const aideIa = form.querySelector('#aide-ia');
@@ -646,7 +642,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
 
   // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----
   const lireForm = () => {
-    const coran = form.querySelector('[name=usage]:checked').value === 'coran';
+    const coran = form.querySelector('#relation-coran').checked;
     return {
       url: form.url.value.trim(), titre: form.titre.value.trim(), type: form.type.value, langue: form.langue.value,
       auteurs: form.auteurs.value.trim(), annee: form.annee.value.trim(), resume: form.resume.value.trim(),

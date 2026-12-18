@@ -17,6 +17,7 @@
     - Glisser-déposer : un fichier déposé dans la zone prend la place de « Choisir un fichier » (zone en survol surlignée).
     - Bouton « Se faire aider par une IA » : actif aussi pour un brouillon à fichier envoyé ; il résume le lien du fichier (lien Storage). Limite : ce lien n'est lisible que par son auteur connecté tant que la fiche n'est pas publiée.
     - IA avec fichier envoyé : le prompt ne contient plus le lien (inaccessible à une IA tant que la fiche est privée) ; il demande le document joint au message.
+    - Usage simplifié (17 déc. 2026) : une seule case « En relation avec l'analyse coranique », décochée par défaut (fini le titre « Ce document sert surtout à… » et le choix « Autre »). Cochée, elle affiche « Pourquoi c'est utile » et les versets, racines ou entrées liés ; décochée, ces champs sont vidés à l'enregistrement.
     - La fiche est créée en brouillon privé (`statut: 'privee'`). Plus de bouton « Garder privé » : privé par défaut.
     - Enregistrement automatique 30 s après la dernière modification, et à la sortie de la page (`enregistrerAvantDeQuitter`). Un brouillon sans lien ni fichier est supprimé.
     - Publier : bouton « Publier » du brouillon, avec les règles de publication habituelles. Une fiche publiée se retire par l'auteur : « Retirer de la Biblio » la remet en privé (règle `choixAuteurBib` ; testé dans `tests/regles/biblio.test.mjs`). Ensuite, « Supprimer » efface la fiche et son fichier dans Storage.
