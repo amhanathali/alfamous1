@@ -126,8 +126,14 @@ export function resumeDescription(desc) {
 }
 // Données de la vidéo dans la page YouTube (ytInitialPlayerResponse → videoDetails) : { titre, resume, auteurs, annee, type }.
 export function apercuYoutube(html) {
-  const i = html.indexOf('"videoDetails"');
-  const zone = i >= 0 ? html.slice(i, i + 20000) : '';
+  // « videoDetails » peut apparaître plus d'une fois : on retient la zone qui porte la description (sinon la première).
+  let zone = '';
+  for (let i = html.indexOf('"videoDetails"'); i >= 0; i = html.indexOf('"videoDetails"', i + 1)) {
+    const z = html.slice(i, i + 20000);
+    if (!zone) zone = z;
+    if (z.includes('"shortDescription"')) { zone = z; break; }
+  }
+  if (!zone.includes('"shortDescription"')) { const j = html.indexOf('"shortDescription"'); if (j >= 0) zone = html.slice(Math.max(0, j - 3000), j + 20000); }
   const prendre = (texte, cle) => { const m = texte.match(new RegExp(`"${cle}":"((?:[^"\\\\]|\\\\.)*)"`)); return m ? json(m[1]) : ''; };
   const date = prendre(html, 'publishDate') || prendre(html, 'uploadDate');
   return {

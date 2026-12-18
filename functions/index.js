@@ -248,7 +248,7 @@ export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB' }, envel
   const apercu = apercuDeHtml(html, hote);
   if (hoteYoutube(hote)) {
     // Journal de diagnostic (aucune donnée de membre) : que reçoit le serveur de YouTube ?
-    logger.info('apercuLien YouTube', { octets: html.length, videoDetails: html.includes('"videoDetails"'), description: !!apercu.resume, finale: new URL(finale).host + new URL(finale).pathname, debut: html.slice(0, 160).replace(/\s+/g, ' ') });
+    logger.info('apercuLien YouTube', { octets: html.length, videoDetails: html.includes('"videoDetails"'), occurrences: html.split('"videoDetails"').length - 1, shortDescription: html.includes('"shortDescription"'), etat: (html.match(/"playabilityStatus":\{"status":"(\w+)"/) || [])[1] || '', consentement: /consent\.youtube|CONSENT/.test(html.slice(0, 5000)), description: !!apercu.resume, finale: new URL(finale).host + new URL(finale).pathname, debut: html.slice(0, 160).replace(/\s+/g, ' ') });
     if (!apercu.resume || !apercu.titre || /^YouTube$/i.test(apercu.titre)) {
       // Repli : l'interface oEmbed de YouTube donne au moins le titre et la chaîne (jamais la description).
       try {
