@@ -22,7 +22,7 @@ import { signatureHtml } from './profil-outils.js';
 import {
   TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
-  usageDe, lienValide, promptIa, urlFichierPublic,
+  usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -274,9 +274,11 @@ async function montrerFichier(zone, f) {
     const { st, S } = await stockage();
     const url = echapper(await S.getDownloadURL(S.ref(st, f.chemin)));
     const balise = /^audio\//.test(f.type) ? 'audio' : /^video\//.test(f.type) ? 'video' : '';
+    const image = /^image\//.test(f.type || '');
     // PDF : lu directement sur le site (visionneuse du navigateur) ; le lien reste pour l'ouvrir dans un nouvel onglet
     const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.nom || '');
     zone.innerHTML = `${balise ? `<${balise} controls playsinline preload="metadata" src="${url}"></${balise}>` : ''}
+      ${image ? `<img class="lecteur-image" src="${url}" alt="${echapper(f.nom)}" loading="lazy">` : ''}
       ${pdf ? `<iframe class="lecteur-pdf" src="${url}" title="${echapper(f.nom)}" loading="lazy"></iframe>` : ''}
       <p><a class="bib-lien" href="${url}" target="_blank" rel="noopener noreferrer">${balise ? 'Ouvrir le fichier' : pdf ? 'Ouvrir dans un nouvel onglet' : 'Lire'} ↗</a>
         <span class="aide">${echapper(f.nom)} · ${(f.taille / 1048576).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} Mo</span></p>`;
@@ -656,7 +658,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   // Envoi d'une nouvelle proposition : attestation, envoi du fichier, création du brouillon, puis la fiche s'ouvre pour la suite
   envoyer?.addEventListener('click', async () => {
     const f = form.fichier?.files[0] || null;
-    if (f && (f.size > L.fichier || fichierInterdit(f.type))) { msg.textContent = f.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus.` : 'Ce type de fichier n\'est pas accepté.'; return; }
+    if (f && (f.size > L.fichier || fichierInterdit(typeDuFichier(f.name, f.type)))) { msg.textContent = f.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus.` : 'Ce type de fichier n\'est pas accepté.'; return; }
     if (!(await attester(!!f))) return;
     const d = lireForm();
     d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
@@ -673,7 +675,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
         const { st, S } = await stockage();
         // Un PDF est toujours enregistré en application/pdf, affiché dans la page (inline), pour se lire sur le site
         const pdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
-        const type = pdf ? 'application/pdf' : (f.type || 'application/octet-stream');
+        const type = pdf ? 'application/pdf' : typeDuFichier(f.name, f.type);
         const chemin = `biblio/${session.utilisateur.uid}/${ref.id}/${nomStockage(f.name)}`;
         await S.uploadBytes(S.ref(st, chemin), f, { contentType: type, contentDisposition: 'inline' });
         envoye = { chemin, nom: f.name.slice(0, 200), type: type.slice(0, 100), taille: f.size };

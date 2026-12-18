@@ -1,6 +1,7 @@
 // Biblio : fonctions pures (src/js/biblio-outils.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { typeDuFichier } from '../src/js/biblio-outils.js';
 import {
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, memeContenu, domaine, LIMITES_BIBLIO,
   usageDe, lienValide, promptIa, urlFichierPublic,
@@ -79,6 +80,16 @@ test('promptIa : contient le lien (et le titre s\'il est saisi) et les quatre r�
   assert.match(p, /Type : Livre, Article, Audio, Vidéo, Image \/ manuscrit ou Autre/);
   assert.match(p, /« Analyse coranique »/);
   assert.match(promptIa('https://x.org'), /la ressource à cette adresse/);
+});
+
+test('typeDuFichier : type du navigateur, sinon celui de l\'extension (audio, vidéo, image restent lisibles)', () => {
+  assert.equal(typeDuFichier('cours.m4a', ''), 'audio/mp4');
+  assert.equal(typeDuFichier('sourate.MP3', 'application/octet-stream'), 'audio/mpeg');
+  assert.equal(typeDuFichier('film.mp4', ''), 'video/mp4');
+  assert.equal(typeDuFichier('photo.jpg', ''), 'image/jpeg');
+  assert.equal(typeDuFichier('livre.epub', ''), 'application/epub+zip');
+  assert.equal(typeDuFichier('a.pdf', 'application/pdf'), 'application/pdf');
+  assert.equal(typeDuFichier('inconnu.xyz', ''), 'application/octet-stream');
 });
 
 test('promptIa avec un fichier joint : pas de lien, le document joint au message', () => {

@@ -114,3 +114,19 @@ export const memeContenu = (a, b) => JSON.stringify(contenuDe(a)) === JSON.strin
 export function domaine(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
+
+// Type d'un fichier de la Biblio, pour l'enregistrement dans Storage et la lecture sur le site. Le navigateur ne donne
+// pas toujours de type (souvent vide pour .m4a, .epub, certaines vidéos) : on prend alors celui de l'extension.
+// Ainsi un audio, une vidéo ou une image reste lisible au lieu d'être téléchargé en « application/octet-stream ».
+const TYPE_PAR_EXTENSION = {
+  pdf: 'application/pdf', epub: 'application/epub+zip', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  doc: 'application/msword', odt: 'application/vnd.oasis.opendocument.text', txt: 'text/plain', md: 'text/markdown',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac',
+  mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+};
+export function typeDuFichier(nom = '', typeNavigateur = '') {
+  if (typeNavigateur && typeNavigateur !== 'application/octet-stream') return typeNavigateur;
+  const ext = String(nom).split('.').pop().toLowerCase();
+  return TYPE_PAR_EXTENSION[ext] || typeNavigateur || 'application/octet-stream';
+}
