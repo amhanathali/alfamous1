@@ -6,7 +6,7 @@ export const titre = 'Page d\'un verset : sections pliables (translittération, 
 export default async function (n) {
   const { evaluer, attendre, capture, pause, verifier, aller, clic, cmd } = n;
   const carte = '.verset[data-cle="112:1"]';
-  const trVisible = (c = carte) => evaluer(`const t = document.querySelector('${c} .sec-tr > .tr'); return !!t && t.offsetParent !== null && getComputedStyle(t).display !== 'none';`);
+  const trVisible = (c = carte) => evaluer(`const t = document.querySelector('${c} .sec-tr > .tr'); return !!t && t.closest('details')?.open !== false && t.offsetParent !== null && getComputedStyle(t).display !== 'none';`); // un <details> fermé garde offsetParent dans Chrome récent : on lit aussi « open »
   await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await aller('#/');
   await evaluer("localStorage.removeItem('rechercheMode'); return 1;");
@@ -22,7 +22,7 @@ export default async function (n) {
 
   // Page d'un verset.
   await aller('#/q/112%3A1');
-  await attendre(`document.querySelector('${carte} .mam')`, 15000);
+  await attendre(`document.querySelector('${carte} .sec-mam')`, 15000);
   verifier('fil d\'Ariane : Accueil › Sourate 112 › verset 1, voisin suivant 112:2', await evaluer(
     "const a = document.querySelector('#contenu nav.ariane'); return !!a && /Accueil/.test(a.textContent) && /Sourate 112/.test(a.textContent) && /verset 1/.test(a.textContent) && !!a.querySelector('a[href*=\"112%3A2\"], a[href*=\"112:2\"]');"),
     await evaluer("return document.querySelector('#contenu nav.ariane')?.innerHTML || '';"));

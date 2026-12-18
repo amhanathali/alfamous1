@@ -17,15 +17,13 @@ export default async function (n) {
   verifier('verset 2:255 (adresse) : bouton dans le champ', (await etat()) === '2:255', await etat());
   verifier('nom accessible', await evaluer("return document.querySelector('#ecouter-champ').getAttribute('aria-label');") === 'Écouter à partir du verset 2:255');
 
-  // 2. Pas de chevauchement : ▶ dans le champ, à gauche de l'ampoule, et le texte s'arrête avant lui.
+  // 2. Pas de chevauchement : depuis le 15 déc. 2026, ▶ est dans la rangée du bas de la carte de recherche (à gauche), sous le champ de saisie.
   const geo = await evaluer(`const r = (s) => document.querySelector(s)?.getBoundingClientRect();
-    const b = r('#ecouter-champ'), c = r('#requete'), a = r('.recherche .bouton-aide.ampoule'), x = r('#effacer');
-    const pad = parseFloat(getComputedStyle(document.querySelector('#requete')).paddingRight);
-    return { dedans: b.left >= c.left && b.right <= c.right && b.top >= c.top && b.bottom <= c.bottom,
-      avantAmpoule: !a || !a.width || b.right <= a.left + 1, avantCroix: b.right <= x.left + 1, texte: c.right - pad <= b.left + 1 };`);
-  verifier('bouton dans le champ', geo.dedans, JSON.stringify(geo));
-  verifier('bouton à gauche de l’ampoule et de la croix', geo.avantAmpoule && geo.avantCroix, JSON.stringify(geo));
-  verifier('le texte saisi ne passe pas sous le bouton', geo.texte, JSON.stringify(geo));
+    const b = r('#ecouter-champ'), carte = r('.recherche'), c = r('.recherche .champ'), bas = r('.rangee-bas');
+    return { dansCarte: b.left >= carte.left && b.right <= carte.right && b.top >= carte.top && b.bottom <= carte.bottom,
+      sousChamp: b.top >= c.bottom - 1, dansRangee: b.top >= bas.top - 1 && b.bottom <= bas.bottom + 1, visible: b.width > 0 && b.height > 0 };`);
+  verifier('bouton dans la carte de recherche, rangée du bas', geo.dansCarte && geo.dansRangee && geo.visible, JSON.stringify(geo));
+  verifier('le bouton ne recouvre pas le champ de saisie', geo.sousChamp, JSON.stringify(geo));
   verifier('pas de défilement horizontal', (await evaluer('return document.scrollingElement.scrollWidth;')) <= 420);
   await capture('verset');
 

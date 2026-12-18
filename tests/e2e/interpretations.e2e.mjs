@@ -59,10 +59,10 @@ export default async function (n) {
   await aller('#/');
   await clic('#mode-bouton');
   await clic('#modes-menu [data-mode="interpretations"]');
-  await aller('#/q/semblable');
+  await aller('#/q/' + encodeURIComponent('unique, sans semblable')); // texte très précis : la recherche couvre aussi les interprétations Tanzil (liste par verset)
   await attendre(`document.querySelector('${carte} .rangee-int .lecture-r mark')`, 15000);
   verifier('recherche dans les interprétations : Admin Essai ouverte, « semblable » surligné', /Admin Essai/.test(await rangee('.lecture-r'))
-    && /semblable/i.test(await rangee('.lecture-r mark')), await rangee('.lecture-r'));
+    && await evaluer(`return [...document.querySelectorAll('${carte} .rangee-int .lecture-r mark')].some((m) => /semblable/i.test(m.textContent));`), await rangee('.lecture-r'));
   verifier('menu : 💬 Interprétations coché', await evaluer("return document.querySelector('#modes-menu [aria-checked=\"true\"]').dataset.mode === 'interpretations';"));
   await capture('interp3-recherche');
   // 📖 Le Coran : « semblable » n'est pas dans la translittération.
