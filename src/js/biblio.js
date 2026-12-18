@@ -22,7 +22,7 @@ import { signatureHtml } from './profil-outils.js';
 import {
   TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
-  usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien, libelleBoutonPartager,
+  usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien, libelleBoutonPartager, idYoutube,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -246,7 +246,8 @@ async function vueFiche(contenu, id, q = '') {
       <h1 dir="auto">${echapper(r.titre)}</h1>
       <div class="art-meta">${metaRessource(r)}</div>
       ${etat ? `<p class="bib-attente">${etat}</p>` : ''}
-      ${r.url ? `<p><a class="bib-lien" href="${echapper(r.url)}" target="_blank" rel="noopener noreferrer">Ouvrir la ressource ↗</a>
+      ${idYoutube(r.url) ? `<div class="bib-video"><iframe class="lecteur-video" src="https://www.youtube-nocookie.com/embed/${idYoutube(r.url)}" title="${echapper(r.titre)}" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe></div>` : ''}
+      ${r.url ? `<p><a class="bib-lien" href="${echapper(r.url)}" target="_blank" rel="noopener noreferrer">${idYoutube(r.url) ? 'Ouvrir sur YouTube' : 'Ouvrir la ressource'} ↗</a>
         <span class="aide">${echapper(domaine(r.url))}${r.origine === 'creee' ? '' : ' · accès gratuit et légal (attesté par la personne qui l\'a proposée)'}</span></p>` : ''}
       ${r.fichier ? '<div data-fichier><p class="aide">Chargement du fichier…</p></div>' : ''}
       ${r.resume ? `<div class="bloc"><h2>Résumé</h2><div class="corps-art bib-resume" dir="auto">${texteEnParagraphes(r.resume)}</div></div>` : ''}

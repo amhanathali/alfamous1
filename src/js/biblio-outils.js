@@ -15,6 +15,17 @@ export const NOMS_BIBLIO = {
   image: { page: 'Images', un: 'une image', nouveau: 'Nouvelle image' },
   site: { page: 'Sites', un: 'un site' },
 };
+// Identifiant d'une vidéo YouTube (watch?v=, youtu.be/, /embed/, /shorts/, /live/) ; '' si le lien n'est pas YouTube.
+// Sert au lecteur intégré de la fiche : la vidéo se regarde dans l'application, sans ouvrir un nouvel onglet.
+export function idYoutube(url) {
+  let u;
+  try { u = new URL(String(url || '').trim()); } catch { return ''; }
+  if (u.protocol !== 'https:') return '';
+  const h = u.hostname.replace(/^(www|m|music)\./, '');
+  const id = h === 'youtu.be' ? u.pathname.split('/')[1]
+    : h === 'youtube.com' || h === 'youtube-nocookie.com' ? (u.pathname === '/watch' ? u.searchParams.get('v') : (u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/) || [])[1]) : '';
+  return /^[\w-]{11}$/.test(id || '') ? id : '';
+}
 // Libellé du bouton unique des pages (et de l'accueil) : « Partager un livre », « Partager une ressource » sans type.
 export const libelleBoutonPartager = (type) => `Partager ${NOMS_BIBLIO[type]?.un ?? 'une ressource'}`;
 // Champs du contenu d'une fiche (ceux que l'on modifie, et que garde l'historique versions/{n}).

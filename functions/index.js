@@ -243,8 +243,8 @@ export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB' }, envel
     if (!r.ok) throw new ErreurMembres('resource-exhausted', 'Trop de lectures de pages : réessayez dans une heure.');
     tr.set(ref, r.etat);
   });
-  const { html } = await lirePage(url.href);
-  return apercuDeHtml(html);
+  const { html, url: finale } = await lirePage(url.href);
+  return apercuDeHtml(html, new URL(finale).hostname);
 }));
 
 // ---------- Journal des clics (chantier 3, functions/clics-outils.js) ----------

@@ -4,12 +4,13 @@
 // Protections (une fonction qui va chercher une adresse donnée par un tiers est une cible classique) :
 //   - https seulement, port 443, pas d'identifiants dans l'adresse ;
 //   - l'adresse IP réellement jointe est vérifiée à la connexion (apercu-lien.js) : jamais une adresse privée, locale ou réservée ;
-//   - redirections suivies à la main (3 au plus), chacune revalidée ; page HTML seulement ; 600 Ko lus au plus ; 8 s au plus ;
+//   - redirections suivies à la main (3 au plus), chacune revalidée ; page HTML seulement ; 2,5 Mo lus au plus ; 8 s au plus ;
 //   - 20 lectures par heure et par membre (limitesApercu/{uid}, fermé aux navigateurs par firestore.rules).
 import net from 'node:net';
 import { ErreurMembres } from './membres-outils.js';
 
-export const MAX_OCTETS = 600 * 1024;
+// YouTube pèse plus de 1,3 Mo et place ses balises vers 830 Ko : la lecture s'arrête à 2,5 Mo (essai du 18 déc. 2026)
+export const MAX_OCTETS = 2.5 * 1024 * 1024;
 export const DELAI_MS = 8000;
 export const MAX_REDIRECTIONS = 3;
 export const LIMITE_LECTURES = { max: 20, fenetreMs: 60 * 60 * 1000 };
@@ -62,7 +63,7 @@ export const decoder = (t) => String(t || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+
 const nettoyer = (t, max) => decoder(t).replace(/\s+/g, ' ').trim().slice(0, max);
 
 export function metas(html) {
-  const tete = String(html).slice(0, 200000);
+  const tete = String(html).slice(0, MAX_OCTETS);
   const m = new Map();
   for (const tag of tete.match(/<meta\b[^>]*>/gi) || []) {
     const attr = (n) => { const r = tag.match(new RegExp(`\\b${n}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')); return r ? (r[2] ?? r[3] ?? r[4]) : ''; };
@@ -89,18 +90,49 @@ export const typeDeOg = (t) => {
 };
 
 // HTML → { titre, resume, auteurs, annee, langue, type } (champs vides si la page ne les donne pas).
-export function apercuDeHtml(html) {
-  const tete = String(html).slice(0, 200000);
+export function apercuDeHtml(html, hote = '') {
+  const tete = String(html).slice(0, MAX_OCTETS);
   const m = metas(tete);
   const balise = (re) => { const r = tete.match(re); return r ? r[1] : ''; };
   const auteur = m.get('author') || m.get('citation_author') || m.get('article:author') || '';
   const date = m.get('article:published_time') || m.get('citation_publication_date') || m.get('citation_date') || m.get('dc.date') || m.get('date') || '';
-  return {
+  const general = {
     titre: nettoyer(m.get('og:title') || m.get('twitter:title') || m.get('citation_title') || balise(/<title[^>]*>([\s\S]*?)<\/title>/i), 200),
     resume: nettoyer(m.get('og:description') || m.get('description') || m.get('twitter:description') || '', 3000),
     auteurs: /^https?:/i.test(auteur) ? '' : nettoyer(auteur, 200), // « article:author » est souvent une adresse
     annee: (String(date).match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1] || '',
     langue: langueDe(balise(/<html[^>]*\blang\s*=\s*["']?([A-Za-z-]+)/i) || m.get('og:locale') || m.get('dc.language')),
     type: typeDeOg(m.get('og:type')),
+  };
+  if (!hoteYoutube(hote)) return general;
+  // YouTube : la langue de la page est celle du visiteur (pas de la vidéo) ; titre, description entière, chaîne et date viennent des données de la vidéo.
+  const y = apercuYoutube(tete);
+  return { ...general, langue: '', ...Object.fromEntries(Object.entries(y).filter(([, v]) => v)) };
+}
+
+export const hoteYoutube = (h) => /(^|\.)youtube\.com$|^youtu\.be$/i.test(String(h || ''));
+const json = (m) => { try { return JSON.parse(`"${m}"`); } catch { return ''; } };
+// Description d'une vidéo → résumé proposé : les premiers paragraphes (1 200 caractères environ), sans lignes qui ne sont qu'un lien.
+export function resumeDescription(desc) {
+  const paragraphes = String(desc || '').replace(/\r/g, '').split(/\n\s*\n/)
+    .map((p) => p.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter((l) => l && !/^(https?:\/\/\S+|#\S+)$/i.test(l)).join('\n'))
+    .filter(Boolean);
+  const retenus = [];
+  let taille = 0;
+  for (const p of paragraphes) { if (taille >= 1200) break; retenus.push(p); taille += p.length; }
+  return retenus.join('\n\n').slice(0, 3000);
+}
+// Données de la vidéo dans la page YouTube (ytInitialPlayerResponse → videoDetails) : { titre, resume, auteurs, annee, type }.
+export function apercuYoutube(html) {
+  const i = html.indexOf('"videoDetails"');
+  const zone = i >= 0 ? html.slice(i, i + 20000) : '';
+  const prendre = (texte, cle) => { const m = texte.match(new RegExp(`"${cle}":"((?:[^"\\\\]|\\\\.)*)"`)); return m ? json(m[1]) : ''; };
+  const date = prendre(html, 'publishDate') || prendre(html, 'uploadDate');
+  return {
+    titre: nettoyer(prendre(zone, 'title'), 200),
+    resume: resumeDescription(prendre(zone, 'shortDescription')),
+    auteurs: nettoyer(prendre(zone, 'author'), 200),
+    annee: (date.match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1] || '',
+    type: zone ? 'video' : '',
   };
 }

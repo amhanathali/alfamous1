@@ -1,7 +1,7 @@
 // Aperçu d'un lien web : fonctions pures du serveur (functions/apercu-lien-outils.js). npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adresseInterdite, validerUrl, limiter, apercuDeHtml, decoder, langueDe, typeDeOg, LIMITE_LECTURES } from '../functions/apercu-lien-outils.js';
+import { adresseInterdite, validerUrl, limiter, apercuDeHtml, decoder, langueDe, typeDeOg, LIMITE_LECTURES, resumeDescription, hoteYoutube } from '../functions/apercu-lien-outils.js';
 
 test('adresses interdites : privées, locales, de liaison, réservées, IPv6 locales et IPv4 enveloppées', () => {
   for (const ip of ['127.0.0.1', '10.0.0.5', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0',
@@ -52,4 +52,20 @@ test('langue et type déduits', () => {
   assert.equal(typeDeOg('video.other'), 'video'); assert.equal(typeDeOg('music.song'), 'audio'); assert.equal(typeDeOg('book'), 'livre');
   assert.equal(typeDeOg('website'), 'site'); assert.equal(typeDeOg('profile'), '');
   assert.equal(decoder('&laquo;&nbsp;a&nbsp;&raquo; &#x41;&#66; &inconnue;'), '« a » AB &inconnue;');
+});
+
+test('YouTube : titre, description entière, chaîne et année viennent des données de la vidéo (pas de la balise tronquée)', () => {
+  const remplissage = '<script>' + 'x'.repeat(900000) + '</script>'; // les balises sont loin dans la page (essai du 18 déc. 2026)
+  const html = `<html lang="fr-FR"><head>${remplissage}<title>Big Buck - YouTube</title><meta name="description" content="UHD High Frame rate vers..."></head>
+    <script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"aqz-KE-bpKQ","title":"Big Buck Bunny 4K","shortDescription":"Première ligne \\"citée\\".\\nSuite.\\n\\nhttps://exemple.org/lien\\n\\nDeuxième paragraphe.","author":"Blender"},"microformat":{"playerMicroformatRenderer":{"publishDate":"2014-02-10T00:00:00-08:00"}}};</script></html>`;
+  const p = apercuDeHtml(html, 'www.youtube.com');
+  assert.deepEqual(p, { titre: 'Big Buck Bunny 4K', resume: 'Première ligne "citée".\nSuite.\n\nDeuxième paragraphe.', auteurs: 'Blender', annee: '2014', langue: '', type: 'video' });
+  assert.equal(apercuDeHtml(html, 'exemple.org').titre, 'Big Buck - YouTube'); // ailleurs : comme avant
+  assert.equal(hoteYoutube('youtu.be'), true); assert.equal(hoteYoutube('m.youtube.com'), true); assert.equal(hoteYoutube('youtube.com.exemple.org'), false);
+});
+
+test('résumé d\'une description : premiers paragraphes, lignes de simples liens ou mots-dièse retirées', () => {
+  assert.equal(resumeDescription('A\n#tag\nhttps://x.org\n\n\n\nB'), 'A\n\nB');
+  assert.equal(resumeDescription(''), '');
+  assert.ok(resumeDescription(('mot '.repeat(100) + '\n\n').repeat(10)).length < 1700);
 });

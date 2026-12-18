@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { typeDuFichier } from '../src/js/biblio-outils.js';
 import {
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, memeContenu, domaine, LIMITES_BIBLIO,
-  usageDe, lienValide, promptIa, urlFichierPublic, typeDuLien, libelleBoutonPartager,
+  usageDe, lienValide, promptIa, urlFichierPublic, typeDuLien, libelleBoutonPartager, idYoutube,
 } from '../src/js/biblio-outils.js';
 
 const RESUME = 'x'.repeat(LIMITES_BIBLIO.resumeMin);
@@ -132,4 +132,12 @@ test('promptIa : un type connu est donné dans le texte et n\'est plus demandé'
   assert.doesNotMatch(p, /- Type :/);
   assert.match(promptIa('https://x.org', '', { type: 'video' }), /déjà choisi : Vidéo/);
   assert.doesNotMatch(promptIa('https://x.org', '', { type: 'inconnu' }), /déjà choisi/);
+});
+
+test('idYoutube : les formes de lien YouTube, rien d\'autre', () => {
+  const id = 'aqz-KE-bpKQ';
+  for (const u of [`https://www.youtube.com/watch?v=${id}`, `https://youtube.com/watch?v=${id}&t=5`, `https://m.youtube.com/watch?v=${id}`, `https://youtu.be/${id}?si=x`,
+    `https://www.youtube.com/embed/${id}`, `https://www.youtube.com/shorts/${id}`, `https://www.youtube.com/live/${id}`]) assert.equal(idYoutube(u), id, u);
+  for (const u of ['', 'pas un lien', 'http://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/watch?v=court', 'https://exemple.org/watch?v=aqz-KE-bpKQ',
+    'https://youtube.com.exemple.org/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/channel/UC1234567890']) assert.equal(idYoutube(u), '', u);
 });
