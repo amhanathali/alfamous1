@@ -624,6 +624,18 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
     };
     form.fichier.addEventListener('change', majFichier);
     depot.querySelector('[data-retirer]').addEventListener('click', () => { form.fichier.value = ''; majFichier(); });
+    // Glisser-déposer : le fichier déposé remplace celui de l'input, puis le même traitement que « Choisir »
+    depot.addEventListener('dragenter', (e) => { e.preventDefault(); depot.classList.add('survol'); });
+    depot.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; depot.classList.add('survol'); });
+    depot.addEventListener('dragleave', (e) => { if (!depot.contains(e.relatedTarget)) depot.classList.remove('survol'); });
+    depot.addEventListener('drop', (e) => {
+      e.preventDefault();
+      depot.classList.remove('survol');
+      const f = e.dataTransfer.files?.[0];
+      if (!f) return;
+      form.fichier.files = e.dataTransfer.files;
+      form.fichier.dispatchEvent(new Event('change'));
+    });
   }
 
   // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----
