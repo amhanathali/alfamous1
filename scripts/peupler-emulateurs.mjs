@@ -63,8 +63,8 @@ for (const [id, data] of [
   interp('112:1', uids[3], 'Admin Essai', "[Texte d'essai] Interprétation de l'admin : dis, il est l'unique, sans semblable.", 18,
     { modifieLe: jour(19), nbVersions: 2 }),
   interp('112:2', uids[3], 'Admin Essai', "[Texte d'essai] Interprétation de l'admin sur le verset suivant.", 18),
-  // Un second membre : plusieurs auteurs sous un même verset (pastilles, ordre de la plus récente).
-  interp('112:1', uids[1], 'Membre Essai', "[Texte d'essai] Interprétation du membre, la plus récente.", 23),
+  // Un second membre sur 112:2 seulement (plusieurs auteurs sous un même verset). Pas sur 112:1 : les essais « interprétations »,
+  // « éditeur simple » et « page verset » y partent d'un membre qui n'a encore rien écrit.
   interp('112:2', uids[1], 'Membre Essai', "[Texte d'essai] Interprétation du membre sur le verset suivant.", 22),
 ]) await db.doc(`interpretations/${id}`).set(data);
 await db.doc(`interpretations/112-1_${uids[3]}/versions/1`).set({ texte: "[Texte d'essai] Première version de l'admin.", le: jour(18) });

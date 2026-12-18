@@ -40,7 +40,7 @@ export default async function (n) {
   await attendre("document.querySelector('.menu-terme:not([hidden])')", 5000);
   await pause(500);
   const acts = await actsMenu();
-  verifier('double-clic : menu des termes', /chercher.*fiche.*racine.*enregistrer/.test(acts), acts);
+  verifier('double-clic : menu des termes', /^copier,chercher,racine,ecouter,fiche.*enregistrer/.test(acts), acts);
   verifier('double-clic : pas de fiche', await evaluer("return document.querySelector('#fiche-mot').hidden;"));
   verifier('menu au premier plan', await evaluer("const m = document.querySelector('.menu-terme'); const r = m.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height - 6)?.closest('.menu-terme') === m;"));
   await capture('c2-menu');
@@ -99,7 +99,7 @@ export default async function (n) {
   await attendre("document.querySelector('.verset[data-cle=\"2:255\"] p.ar')", 15000);
   await evaluer("const p = document.querySelector('.verset[data-cle=\"2:255\"] p.ar'); const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return 1;");
   await attendre("document.querySelector('.menu-terme:not([hidden])')", 5000);
-  verifier('long passage (2:255, 408 caractères) : Écouter, Rechercher, Copier', (await actsMenu()) === 'ecouter,chercher,copier', await actsMenu());
+  verifier('long passage (2:255, 408 caractères) : Copier, Rechercher, Écouter', (await actsMenu()) === 'copier,chercher,ecouter', await actsMenu());
   verifier('long passage : menu dans l\'écran', await evaluer("const r = document.querySelector('.menu-terme').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight;"));
   await capture('c6-long');
   await clic('.menu-terme [data-menu-act="chercher"]');

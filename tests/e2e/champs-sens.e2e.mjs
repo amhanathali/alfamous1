@@ -41,11 +41,13 @@ export default async function (n) {
 
   // Menu des termes dans un champ : sélection → menu sous le champ ; taper → menu caché.
   // Accueil (lot J) : la recherche est au milieu de la page ; on la ramène en haut de l'écran.
-  await evaluer("const c = document.querySelector('#requete'); scrollTo(0, c.getBoundingClientRect().top + scrollY - 120); c.value = 'le kitab'; c.focus(); c.setSelectionRange(3, 8); c.dispatchEvent(new Event('select', { bubbles: true })); return 1;");
+  await evaluer("const c = document.querySelector('#requete'); scrollTo({ top: c.getBoundingClientRect().top + scrollY - 120, behavior: 'instant' }); return 1;");
+  await pause(700); // le défilement doit être fini : un défilement tardif cache le menu
+  await evaluer("const c = document.querySelector('#requete'); c.value = 'le kitab'; c.focus(); c.setSelectionRange(3, 8); c.dispatchEvent(new Event('select', { bubbles: true })); return 1;");
   await attendre("document.querySelector('.menu-terme:not([hidden])')", 5000);
   const menu = await evaluer("return document.querySelector('.menu-terme').textContent;");
-  verifier('champ : menu des termes (Écouter, Rechercher, En arabe, Copier)', /kitab/.test(menu) && /Écouter/.test(menu) && /Rechercher/.test(menu) && /arabe/.test(menu) && /Copier/.test(menu), menu);
-  verifier('champ : menu sous le champ', await evaluer("const r = document.querySelector('#requete').getBoundingClientRect(), m = document.querySelector('.menu-terme').getBoundingClientRect(); return m.top >= r.bottom - 1;"));
+  verifier('champ : menu des termes (Copier, recherche du terme, Écouter, En arabe)', /Copier/.test(menu) && /🔍 kitab/.test(menu) && /Écouter/.test(menu) && /arabe/.test(menu), menu);
+  verifier('champ : menu au-dessus du champ (ou dessous s\'il n\'y a pas de place), sans le recouvrir', await evaluer("const r = document.querySelector('#requete').getBoundingClientRect(), m = document.querySelector('.menu-terme').getBoundingClientRect(); return m.bottom <= r.top + 1 || m.top >= r.bottom - 1;"));
   await capture('c1-menu-champ');
   await evaluer("const c = document.querySelector('#requete'); c.setRangeText('x', 3, 8, 'end'); c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
   await pause(400);

@@ -25,7 +25,7 @@ export default async function (n) {
   await capture('1-accueil-filtre');
   await taper('.filtre-sourates', '');
 
-  await aller('#/', '.accueil-exemples');
+  await aller('#/stats', '.accueil-exemples');
   // 2. Recherche principale : « ? », exemples.
   verifier('recherche : texte court', (await evaluer(`return document.querySelector('#requete').placeholder;`)) === 'Verset, page, mot ou racine…');
   await evaluer(`document.querySelector('.recherche .bouton-aide.ampoule').click(); return true;`);
