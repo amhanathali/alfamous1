@@ -25,7 +25,7 @@ L'ancienne application (dépôt `amhanathali/alfamous`, projet `alfamous-amha`) 
 
 ## Vérifications automatiques
 - `npm test` et `npm run test:regles` : lancés par `npm run publier` avant chaque mise en ligne (une seule fois par version).
-- GitHub (`.github/workflows/`) : tests à chaque pull request ; aperçu en ligne de chaque PR qui touche au site.
+- GitHub (`.github/workflows/`) : tests à chaque pull request (l'aperçu en ligne par PR est retiré : le secret GitHub manquait ; la version se teste sur l'essai).
 - La suite complète de bout en bout (`npm run test:e2e`, environ 18 min) se lance en arrière-plan après une mise en ligne sur l'essai ;
   si l'interface n'a pas changé, seulement les scénarios des onglets touchés (`npm run test:e2e -- <noms>`).
 
