@@ -66,13 +66,14 @@ export const urlFichierPublic = (bucket, chemin) => `https://firebasestorage.goo
 
 // Prompt copié par la personne dans son assistant IA : le lien (et le titre, s'il est saisi) y sont inclus.
 // fichier : le document est joint au message (le lien Storage d'une fiche privée n'est pas lisible par l'IA).
-export function promptIa(url, titre = '', { fichier = false } = {}) {
+export function promptIa(url, titre = '', { fichier = false, type = '' } = {}) {
+  const nom = TYPES_BIBLIO[type] || ''; // type déjà connu (fichier déposé, lien reconnu ou choix de la page) : inutile de le redemander
+  const t = titre.trim() ? `« ${titre.trim()} »` : 'la ressource';
   return [
     'Tu m’aides à présenter une ressource sur la Biblio d’Alfamous, qui sert à la recherche coranique.',
     '',
-    fichier
-      ? `Lis ${titre.trim() ? `« ${titre.trim()} »` : 'la ressource'} dans le document joint à ce message.`
-      : `Lis ${titre.trim() ? `« ${titre.trim()} »` : 'la ressource'} à cette adresse : ${url.trim()}`,
+    fichier ? `Lis ${t} dans le document joint à ce message.` : `Lis ${t} à cette adresse : ${url.trim()}`,
+    ...(nom ? [`Type de la ressource, déjà choisi : ${nom}.`] : []),
     '',
     'Rédige en français :',
     '1. Un résumé de 2 ou 3 phrases : de quoi ça traite, ce que ça apporte.',
@@ -81,9 +82,11 @@ export function promptIa(url, titre = '', { fichier = false } = {}) {
     '',
     '4. Puis propose des réponses pour le formulaire, sous cette forme :',
     '- Titre : le titre exact de la ressource',
-    '- Type : Livre, Article, Audio, Vidéo, Image ou Autre',
+    ...(nom ? [] : ['- Type : Article, Livre, Audio, Vidéo, Image ou Site']),
+    '- Langue : français, anglais, arabe, tamazight ou autre langue',
+    '- Auteur(s) et année : seulement si tu les trouves',
     '- Résumé : le résumé du point 1',
-    '- Ce document sert surtout à : « Analyse coranique » (en relation avec l’analyse coranique) ou « Autre »',
+    '- En relation avec l’analyse coranique : oui ou non',
     '',
     'Reste fidèle au texte : n’invente rien, et dis clairement ce que tu n’as pas pu lire.',
   ].join('\n');

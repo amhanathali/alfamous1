@@ -77,8 +77,8 @@ test('promptIa : contient le lien (et le titre s\'il est saisi) et les quatre r�
   const p = promptIa('https://archive.org/details/x', 'Mon livre');
   assert.match(p, /« Mon livre » à cette adresse : https:\/\/archive\.org\/details\/x/);
   assert.match(p, /Titre :/);
-  assert.match(p, /Type : Livre, Article, Audio, Vidéo, Image ou Autre/);
-  assert.match(p, /« Analyse coranique »/);
+  assert.match(p, /Type : Article, Livre, Audio, Vidéo, Image ou Site/); // type inconnu : l'IA le propose
+  assert.match(p, /En relation avec l’analyse coranique : oui ou non/);
   assert.match(promptIa('https://x.org'), /la ressource à cette adresse/);
 });
 
@@ -124,4 +124,12 @@ test('libelleBoutonPartager : un seul bouton, nommé d\'après la page', () => {
   assert.equal(libelleBoutonPartager('livre'), 'Partager un livre');
   assert.equal(libelleBoutonPartager('video'), 'Partager une vidéo');
   assert.equal(libelleBoutonPartager('inconnu'), 'Partager une ressource');
+});
+
+test('promptIa : un type connu est donné dans le texte et n\'est plus demandé', () => {
+  const p = promptIa('', 'Comment je vois le monde', { fichier: true, type: 'livre' });
+  assert.match(p, /Type de la ressource, déjà choisi : Livre\./);
+  assert.doesNotMatch(p, /- Type :/);
+  assert.match(promptIa('https://x.org', '', { type: 'video' }), /déjà choisi : Vidéo/);
+  assert.doesNotMatch(promptIa('https://x.org', '', { type: 'inconnu' }), /déjà choisi/);
 });

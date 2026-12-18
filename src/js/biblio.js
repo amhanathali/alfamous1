@@ -600,6 +600,8 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   const panneau = form.querySelector('#panneau-ia');
   const prompt = form.querySelector('#prompt-ia');
   const envoyer = form.querySelector('#envoyer');
+  // Le texte à copier : lien (ou fichier joint), titre et type déjà connus
+  const construirePrompt = () => promptIa(r.fichier ? '' : form.url.value, form.titre.value, { fichier: !!r.fichier, type: form.type.value });
   const majIa = () => {
     // Lien à résumer : celui saisi, sinon le lien du fichier déjà envoyé (brouillon)
     // Brouillon à fichier envoyé : l'IA reçoit le fichier joint, pas le lien (non lisible par une IA)
@@ -607,8 +609,9 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     const valide = fichierJoint || lienValide(form.url.value);
     aideIa.disabled = !valide;
     form.querySelector('#aide-ia-indice').hidden = valide;
-    if (valide) { prompt.value = promptIa(form.url.value, form.titre.value, { fichier: fichierJoint }); panneau.hidden = false; } else panneau.hidden = true;
+    if (valide) { prompt.value = construirePrompt(); panneau.hidden = false; } else panneau.hidden = true;
   };
+  form.type.addEventListener('change', () => { if (!aideIa.disabled) prompt.value = construirePrompt(); });
   // Envoyer : seulement avec un fichier ou un lien https
   // Un livre (Word ou PDF) : partager dans la Biblio, ou le travailler comme manuscrit privé (livres.js)
   const choixLivre = form.querySelector('[data-choix-livre]');
@@ -638,8 +641,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     majIa(); majEnvoyer();
   });
   form.titre.addEventListener('input', () => {
-    if (r.fichier) prompt.value = promptIa('', form.titre.value, { fichier: true });
-    else if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value);
+    if (r.fichier || lienValide(form.url.value)) prompt.value = construirePrompt();
   });
   aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; });
   form.querySelector('#copier-ia').addEventListener('click', async () => {
