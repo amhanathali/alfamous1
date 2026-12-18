@@ -275,7 +275,7 @@ async function montrerFichier(zone, f) {
     const url = echapper(await S.getDownloadURL(S.ref(st, f.chemin)));
     const balise = /^audio\//.test(f.type) ? 'audio' : /^video\//.test(f.type) ? 'video' : '';
     // PDF : lu directement sur le site (visionneuse du navigateur) ; le lien reste pour l'ouvrir dans un nouvel onglet
-    const pdf = f.type === 'application/pdf';
+    const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.nom || '');
     zone.innerHTML = `${balise ? `<${balise} controls playsinline preload="metadata" src="${url}"></${balise}>` : ''}
       ${pdf ? `<iframe class="lecteur-pdf" src="${url}" title="${echapper(f.nom)}" loading="lazy"></iframe>` : ''}
       <p><a class="bib-lien" href="${url}" target="_blank" rel="noopener noreferrer">${balise ? 'Ouvrir le fichier' : pdf ? 'Ouvrir dans un nouvel onglet' : 'Lire'} ↗</a>
@@ -671,9 +671,11 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       if (f) {
         msg.textContent = 'Envoi du fichier…';
         const { st, S } = await stockage();
-        const type = f.type || 'application/octet-stream';
+        // Un PDF est toujours enregistré en application/pdf, affiché dans la page (inline), pour se lire sur le site
+        const pdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+        const type = pdf ? 'application/pdf' : (f.type || 'application/octet-stream');
         const chemin = `biblio/${session.utilisateur.uid}/${ref.id}/${nomStockage(f.name)}`;
-        await S.uploadBytes(S.ref(st, chemin), f, { contentType: type });
+        await S.uploadBytes(S.ref(st, chemin), f, { contentType: type, contentDisposition: 'inline' });
         envoye = { chemin, nom: f.name.slice(0, 200), type: type.slice(0, 100), taille: f.size };
       }
       const lot = F.writeBatch(db);
