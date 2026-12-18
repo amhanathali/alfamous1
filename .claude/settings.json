@@ -33,8 +33,6 @@
       "Bash(git merge:*)",
       "Bash(firebase deploy:*)",
       "Bash(npx firebase deploy:*)",
-      "Bash(deployerAlfamous1.bat:*)",
-      "Bash(./deployerAlfamous1.bat:*)",
       "Bash(printf:*)"
     ],
     "ask": [

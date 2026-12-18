@@ -85,9 +85,8 @@ Import fait lors de la bascule (25 nov. 2026) ; l'ancienne application est hors 
    le jour de la bascule, avec l'accord de l'auteur.
 
 ## Déployer (sur le PC)
-**Double-cliquer sur deployerAlfamous1.bat** (site d'essai), ou `deployerAlfamous1.bat prod` (production, confirmation
-« PROD » demandée). Arrêter d'abord les émulateurs de TESTER_LOCAL.bat (les tests des règles en lancent d'autres).
-Le script met le code à jour (branche `main`, `git pull --ff-only`), lance `npm test` et `npm run test:regles`,
+**Pour mettre en ligne, double-cliquer sur PUBLIER_ESSAI.bat** (essai) puis **PUBLIER_PROD.bat** (production, confirmation « PROD » demandée). Arrêter d'abord les émulateurs de TESTER_LOCAL.bat (les tests des règles en lancent d'autres). Le fichier `scripts/publier.mjs` fait le reste (voir plus bas).
+`scripts/publier.mjs` lance `npm test` et `npm run test:regles` (sauf si déjà réussis sur ce commit),
 construit `dist/` avec les pages publiques des articles (clé de service `%USERPROFILE%\cles\alfamous-essai.json` ou
 `alfamous-atelier.json`, hors dépôt), puis déploie le site, les règles et index Firestore, les règles Storage et les
 Cloud Functions (`functions/`) :
