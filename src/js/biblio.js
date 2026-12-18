@@ -461,9 +461,10 @@ let enregistrerAvantDeQuitter = null; // brouillon en attente : enregistré avan
 
 const tronquer = (s, n = 56) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const devinerType = (f) => {
-  const t = f?.type || '';
+  const t = f ? typeDuFichier(f.name, f.type) : '';
   if (t.startsWith('audio/')) return 'audio';
   if (t.startsWith('video/')) return 'video';
+  if (t.startsWith('image/')) return 'image';
   return f ? 'livre' : 'article';
 };
 

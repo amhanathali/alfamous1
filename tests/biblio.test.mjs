@@ -77,7 +77,7 @@ test('promptIa : contient le lien (et le titre s\'il est saisi) et les quatre r�
   const p = promptIa('https://archive.org/details/x', 'Mon livre');
   assert.match(p, /« Mon livre » à cette adresse : https:\/\/archive\.org\/details\/x/);
   assert.match(p, /Titre :/);
-  assert.match(p, /Type : Livre, Article, Audio, Vidéo, Image \/ manuscrit ou Autre/);
+  assert.match(p, /Type : Livre, Article, Audio, Vidéo, Image ou Autre/);
   assert.match(p, /« Analyse coranique »/);
   assert.match(promptIa('https://x.org'), /la ressource à cette adresse/);
 });

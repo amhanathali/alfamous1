@@ -1,7 +1,7 @@
 // Biblio : fonctions pures (testées par npm test, tests/biblio.test.mjs), mêmes bornes que les règles Firestore.
 import { normaliserCle } from './lexique-outils.js';
 
-export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', site: 'Site' };
+export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', image: 'Image', site: 'Site' };
 export const LANGUES_BIBLIO = { fr: 'français', en: 'anglais', ar: 'arabe', ber: 'tamazight', autre: 'autre langue' };
 export const LIMITES_BIBLIO = {
   titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 200, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500, fichier: 100 * 1024 * 1024,
@@ -12,6 +12,7 @@ export const NOMS_BIBLIO = {
   livre: { page: 'Livres', un: 'un livre', nouveau: 'Nouveau livre' },
   audio: { page: 'Audio', un: 'un audio', nouveau: 'Nouvel audio' },
   video: { page: 'Vidéo', un: 'une vidéo', nouveau: 'Nouvelle vidéo' },
+  image: { page: 'Images', un: 'une image', nouveau: 'Nouvelle image' },
   site: { page: 'Sites', un: 'un site' },
 };
 // Champs du contenu d'une fiche (ceux que l'on modifie, et que garde l'historique versions/{n}).
@@ -78,7 +79,7 @@ export function promptIa(url, titre = '', { fichier = false } = {}) {
     '',
     '4. Puis propose des réponses pour le formulaire, sous cette forme :',
     '- Titre : le titre exact de la ressource',
-    '- Type : Livre, Article, Audio, Vidéo, Image / manuscrit ou Autre',
+    '- Type : Livre, Article, Audio, Vidéo, Image ou Autre',
     '- Résumé : le résumé du point 1',
     '- Ce document sert surtout à : « Analyse coranique » (en relation avec l’analyse coranique) ou « Autre »',
     '',

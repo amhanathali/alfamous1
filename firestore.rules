@@ -736,7 +736,7 @@ service cloud.firestore {
     function contenuBibValide(d) {
       return (d.statut == 'privee' || pretBib(d))
         && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
-        && d.type in ['article', 'livre', 'audio', 'video', 'site']
+        && d.type in ['article', 'livre', 'audio', 'video', 'image', 'site']
         && d.auteurs is string && d.auteurs.size() <= 200
         && d.langue in ['fr', 'en', 'ar', 'ber', 'autre']
         && d.annee is string && d.annee.size() <= 20
