@@ -1,35 +1,47 @@
 @echo off
 REM ======================================================================
 REM  Option 2 : mise en production (alfamous-atelier.web.app), en un double-clic.
-REM  0. si le dossier est sur main : passe toute seule sur la branche de la pull request ouverte vers main
+REM  0. si le dossier est sur main : passe sur la branche de la pull request ouverte (sinon la plus recente)
 REM  1. verifie que tout est enregistre dans Git (dossier propre), envoie la branche sur GitHub
 REM  2. demande de taper PROD pour confirmer
 REM  3. npm run publier -- prod : refuse si la version n a pas ete essayee sur l essai
 REM  4. si la mise en production reussit : fusionne la PR dans main (gh pr merge)
 REM  5. ouvre le site de production
+REM
+REM  ATTENTION : le reglage AutoRun de ce PC envoie chaque sous-commande de cmd (for /f) vers l ancien
+REM  dossier Desktop\Alfamous. Ici : aucun git ni gh dans un for /f ; sorties par fichier et git -C.
 REM ======================================================================
-set "ALFAMOUS1=%~dp0"
-cd /d "%ALFAMOUS1%" || goto pas_alfamous1
+set "RACINE=%~dp0"
+cd /d "%RACINE%" || goto pas_alfamous1
+set "RACINE=%CD%"
 findstr /c:"\"name\": \"alfamous1\"" package.json >nul || goto pas_alfamous1
 title Alfamous1 - mise en production
+set "DEPOT=amhanathali/alfamous1"
+set "TMPB=%TEMP%\alfa-branche.txt"
+set "MODIFS=%TEMP%\alfa-modifs.txt"
+
 REM Ferme les fenetres cmd des emulateurs et du serveur restees ouvertes (titres exacts : rien d autre n est touche).
 taskkill /FI "WINDOWTITLE eq Alfamous1 - emulateurs" /T /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq Alfamous1 - local" /T /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq Alfamous1 - tests locaux" /T /F >nul 2>&1
 
-REM package-lock.json est régénéré par npm (outils) : remis à la version GitHub, comme l ancien ESSAI_LOCAL.
-git checkout -- package-lock.json functions/package-lock.json >nul 2>&1
-set "MODIFS=%TEMP%\alfa-modifs.txt"
-git status --porcelain --untracked-files=no > "%MODIFS%" 2>nul
+REM package-lock.json est regenere par npm (outils) : remis a la version GitHub, comme l ancien ESSAI_LOCAL.
+git -C "%RACINE%" checkout -- package-lock.json functions/package-lock.json >nul 2>&1
+git -C "%RACINE%" status --porcelain --untracked-files=no > "%MODIFS%" 2>nul
 for %%F in ("%MODIFS%") do if %%~zF GTR 0 goto modifs
-for /f "delims=" %%b in ('git branch --show-current') do set "BRANCHE=%%b"
+
+set "BRANCHE="
+git -C "%RACINE%" branch --show-current > "%TMPB%" 2>nul
+set /p BRANCHE=<"%TMPB%"
 if /i "%BRANCHE%"=="main" call :prendre_pr
-for /f "delims=" %%b in ('git branch --show-current') do set "BRANCHE=%%b"
+set "BRANCHE="
+git -C "%RACINE%" branch --show-current > "%TMPB%" 2>nul
+set /p BRANCHE=<"%TMPB%"
 if "%BRANCHE%"=="" goto pas_branche
 if /i "%BRANCHE%"=="main" goto sur_main
 
-echo [1/4] Envoi de la branche "%BRANCHE%" sur GitHub...
-git push -u origin "%BRANCHE%"
+echo [1/4] Branche "%BRANCHE%" : envoi sur GitHub...
+git -C "%RACINE%" push -u origin "%BRANCHE%"
 if errorlevel 1 goto echec
 
 set "REPONSE="
@@ -45,11 +57,12 @@ if errorlevel 1 goto echec
 
 echo [4/4] Fusion de la PR dans main...
 set "PR="
-for /f "delims=" %%n in ('gh pr view "%BRANCHE%" --json number --jq .number 2^>nul') do set "PR=%%n"
+gh pr view "%BRANCHE%" -R %DEPOT% --json number --jq .number > "%TMPB%" 2>nul
+set /p PR=<"%TMPB%"
 if not defined PR (
   echo Aucune pull request ouverte pour "%BRANCHE%" : rien a fusionner.
 ) else (
-  gh pr merge %PR% --merge
+  gh pr merge %PR% -R %DEPOT% --merge
   if errorlevel 1 (
     echo ATTENTION : la mise en production a reussi, mais la fusion de la PR %PR% a echoue. Voir les messages ci-dessus.
   ) else (
@@ -65,36 +78,36 @@ exit /b 0
 
 REM ---------- Sous-programmes ----------
 
-REM Sur main : prend la branche de la pull request ouverte vers main (la plus recente). Sans PR, reste sur main.
+REM Sur main : prend la branche de la pull request ouverte vers main (la plus recemment mise a jour) ;
+REM sans reponse de gh, la branche distante la plus recemment modifiee (hors main).
 :prendre_pr
-echo Dossier sur main : recherche de la pull request ouverte vers main...
+echo Dossier sur main : recherche de la branche a publier...
 set "PRBR="
-for /f "delims=" %%h in ('gh pr list --base main --state open --json headRefName,updatedAt --jq "sort_by(.updatedAt) ^| reverse ^| .[0].headRefName" 2^>nul') do set "PRBR=%%h"
+gh pr list -R %DEPOT% --base main --state open --json headRefName,updatedAt --jq "sort_by(.updatedAt) | reverse | .[0].headRefName" > "%TMPB%" 2>nul
+set /p PRBR=<"%TMPB%"
 if defined PRBR goto prbr_ok
-REM Repli sans GitHub CLI : la branche distante la plus recemment modifiee (hors main).
-git fetch origin >nul 2>&1
-set "TMPF=%TEMP%\alfa-branches.txt"
-git for-each-ref --sort=-committerdate --count=8 --format=%%(refname:short) refs/remotes/origin/ > "%TMPF%" 2>nul
-for /f "usebackq delims=" %%r in (`findstr /v /x /c:"origin" /c:"origin/main" /c:"origin/HEAD" "%TMPF%"`) do if not defined PRBR set "PRBR=%%r"
+git -C "%RACINE%" fetch origin >nul 2>&1
+git -C "%RACINE%" for-each-ref --sort=-committerdate --count=8 --format=%%(refname:short) refs/remotes/origin/ > "%TMPB%" 2>nul
+findstr /v /x /c:"origin" /c:"origin/main" /c:"origin/HEAD" "%TMPB%" > "%MODIFS%"
+set /p PRBR=<"%MODIFS%"
 if defined PRBR set "PRBR=%PRBR:origin/=%"
-echo Branche retenue : %PRBR%
 :prbr_ok
 if not defined PRBR exit /b 0
-echo Passage sur la branche "%PRBR%".
-git fetch origin "%PRBR%" >nul 2>&1
-git switch "%PRBR%"
+echo Branche retenue : %PRBR%
+git -C "%RACINE%" fetch origin "%PRBR%" >nul 2>&1
+git -C "%RACINE%" switch "%PRBR%"
 exit /b 0
 
 :modifs
 echo.
-echo ARRET : des fichiers sont modifies et non enregistres. Rien n a ete envoye.
+echo ARRET : des fichiers suivis sont modifies et non enregistres. Rien n a ete envoye.
 type "%MODIFS%"
 pause
 exit /b 1
 
 :sur_main
 echo.
-echo ARRET : aucune pull request ouverte vers main. Rien a mettre en production.
+echo ARRET : aucune branche a publier (dossier sur main, aucune autre branche trouvee).
 pause
 exit /b 1
 
