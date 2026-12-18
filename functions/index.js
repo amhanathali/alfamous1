@@ -26,6 +26,8 @@ import { getStorage } from 'firebase-admin/storage';
 import { onObjectFinalized, onObjectDeleted } from 'firebase-functions/v2/storage';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
+import { lirePage } from './apercu-lien.js';
+import { apercuDeHtml, validerUrl, limiter } from './apercu-lien-outils.js';
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
 
 initializeApp();
@@ -225,6 +227,25 @@ export const changerNom = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enve
 
 // ---------- Suppression de son compte (suppression.js, 10 déc. 2026) ----------
 export const supprimerCompte = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enveloppe((req) => supprimerCompteDe(req.auth, req.data)));
+
+// ---------- Aperçu d'un lien web (18 déc. 2026, functions/apercu-lien-outils.js) ----------
+// Membre vérifié : lit une page https et renvoie titre, résumé, auteur, année, langue et type pour préremplir « Partager une
+// ressource ». 20 lectures par heure et par membre ; adresses privées, redirections et taille contrôlées (apercu-lien.js).
+export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB' }, enveloppe(async (req) => {
+  if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
+  if (req.auth.token?.email_verified !== true) throw new ErreurMembres('permission-denied', 'Vérifiez votre courriel.');
+  const url = validerUrl(req.data?.url);
+  const db = getFirestore();
+  const ref = db.doc(`limitesApercu/${req.auth.uid}`);
+  await db.runTransaction(async (tr) => {
+    const s = await tr.get(ref);
+    const r = limiter(s.exists ? s.data() : null, Date.now());
+    if (!r.ok) throw new ErreurMembres('resource-exhausted', 'Trop de lectures de pages : réessayez dans une heure.');
+    tr.set(ref, r.etat);
+  });
+  const { html } = await lirePage(url.href);
+  return apercuDeHtml(html);
+}));
 
 // ---------- Journal des clics (chantier 3, functions/clics-outils.js) ----------
 // Ouvert à tous, visiteurs anonymes compris (décision de l'auteur). Compte les clés demandées (contenus publics

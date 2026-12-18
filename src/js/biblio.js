@@ -489,6 +489,14 @@ const attester = (fichier, creee = false) => new Promise((ok) => {
   document.addEventListener('click', clic);
 });
 
+// Aperçu d'une page web (Cloud Function apercuLien, 20 par heure et par membre) ; null si la page n'a rien donné.
+async function apercuDuLien(url) {
+  try {
+    const { fonctions, Fn } = await firebase();
+    return (await Fn.httpsCallable(fonctions, 'apercuLien', { timeout: 15000 })({ url })).data || null;
+  } catch { return null; }
+}
+
 async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   if (!session.utilisateur) {
     contenu.innerHTML = `<p class="message">Connectez-vous pour partager une ressource.<br>
@@ -708,8 +716,21 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     if (creation && (typeChoisi === 'site' || (!f && !lienValide(form.url.value)))) { msg.textContent = 'Un site n\'est pas une création : décochez « C\'est ma création ».'; return; }
     if (!(await attester(!!f, creation))) return;
     const d = lireForm();
-    d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
     d.type = typeChoisi;
+    // Préremplissage d'après ce que le fichier (propriétés, première page) ou la page web (fonction apercuLien) dit vraiment ;
+    // sans réponse, les champs restent vides et la personne les remplit (l'aide IA reste là pour le résumé).
+    bloquer(true);
+    msg.textContent = f ? 'Lecture du fichier…' : 'Lecture de la page…';
+    const lu = f ? await (await import('./biblio-extraction.js')).extraireDuFichier(f) : await apercuDuLien(d.url);
+    const garde = (x, max) => String(x || '').trim().slice(0, max);
+    if (lu) {
+      d.titre ||= garde(lu.titre, L.titre); d.resume ||= garde(lu.resume, L.resumeMax);
+      d.auteurs ||= garde(lu.auteurs, L.auteurs); d.annee ||= garde(lu.annee, L.annee);
+      if (!d.type && TYPES_BIBLIO[lu.type]) d.type = lu.type;
+      if (LANGUES_BIBLIO[lu.langue]) d.langue = lu.langue;
+    }
+    msg.textContent = '';
+    d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
     if (creation) d.auteurs = session.nom;
     d.langue ||= 'fr';
     d.url = f ? '' : d.url;
