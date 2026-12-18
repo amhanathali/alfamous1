@@ -1,22 +1,24 @@
 @echo off
 REM ======================================================================
 REM  Option 2 : mise en production (alfamous-atelier.web.app), en un double-clic.
-REM  1. verifie que tout est enregistre et que la branche n est pas main
-REM  2. envoie la branche sur GitHub (git push, jamais de force)
-REM  3. demande de taper PROD pour confirmer
-REM  4. npm run publier -- prod : refuse si la version n a pas ete essayee sur l essai
-REM  5. si la mise en production reussit : fusionne la PR dans main (gh pr merge), sans cliquer sur GitHub
-REM  6. ouvre le site de production
+REM  0. si le dossier est sur main : passe toute seule sur la branche de la pull request ouverte vers main
+REM  1. verifie que tout est enregistre dans Git (dossier propre), envoie la branche sur GitHub
+REM  2. demande de taper PROD pour confirmer
+REM  3. npm run publier -- prod : refuse si la version n a pas ete essayee sur l essai
+REM  4. si la mise en production reussit : fusionne la PR dans main (gh pr merge)
+REM  5. ouvre le site de production
 REM ======================================================================
 set "ALFAMOUS1=%~dp0"
 cd /d "%ALFAMOUS1%" || goto pas_alfamous1
 findstr /c:"\"name\": \"alfamous1\"" package.json >nul || goto pas_alfamous1
 title Alfamous1 - mise en production
 
+for /f "delims=" %%s in ('git status --porcelain') do goto modifs
+for /f "delims=" %%b in ('git branch --show-current') do set "BRANCHE=%%b"
+if /i "%BRANCHE%"=="main" call :prendre_pr
 for /f "delims=" %%b in ('git branch --show-current') do set "BRANCHE=%%b"
 if "%BRANCHE%"=="" goto pas_branche
 if /i "%BRANCHE%"=="main" goto sur_main
-for /f "delims=" %%s in ('git status --porcelain') do goto modifs
 
 echo [1/4] Envoi de la branche "%BRANCHE%" sur GitHub...
 git push -u origin "%BRANCHE%"
@@ -53,6 +55,19 @@ echo Termine : version en production.
 pause
 exit /b 0
 
+REM ---------- Sous-programmes ----------
+
+REM Sur main : prend la branche de la pull request ouverte vers main (la plus recente). Sans PR, reste sur main.
+:prendre_pr
+echo Dossier sur main : recherche de la pull request ouverte vers main...
+set "PRBR="
+for /f "delims=" %%h in ('gh pr list --base main --state open --json headRefName --jq ".[0].headRefName" 2^>nul') do set "PRBR=%%h"
+if not defined PRBR exit /b 0
+echo Passage sur la branche "%PRBR%".
+git fetch origin "%PRBR%" >nul 2>&1
+git switch "%PRBR%"
+exit /b 0
+
 :modifs
 echo.
 echo ARRET : des fichiers sont modifies et non enregistres. Rien n a ete envoye.
@@ -62,7 +77,7 @@ exit /b 1
 
 :sur_main
 echo.
-echo ARRET : vous etes sur la branche main. Lancer depuis la branche de la PR.
+echo ARRET : aucune pull request ouverte vers main. Rien a mettre en production.
 pause
 exit /b 1
 
