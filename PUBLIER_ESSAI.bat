@@ -51,7 +51,7 @@ REM Sur main : prend la branche de la pull request ouverte vers main (la plus re
 :prendre_pr
 echo Dossier sur main : recherche de la pull request ouverte vers main...
 set "PRBR="
-for /f "delims=" %%h in ('gh pr list --base main --state open --json headRefName --jq ".[0].headRefName" 2^>nul') do set "PRBR=%%h"
+for /f "delims=" %%h in ('gh pr list --base main --state open --json headRefName,updatedAt --jq "sort_by(.updatedAt) ^| reverse ^| .[0].headRefName" 2^>nul') do set "PRBR=%%h"
 if not defined PRBR exit /b 0
 echo Passage sur la branche "%PRBR%".
 git fetch origin "%PRBR%" >nul 2>&1
