@@ -44,7 +44,7 @@ export default async function (n) {
   verifier('Aide : réflexion « De la lettre au texte » dans Apprendre › Les sons', /proton/.test(await evaluer("let t = '', el = [...document.querySelectorAll('#aide-biblio h3')].find((h) => h.textContent === 'Apprendre › Les sons').nextElementSibling; while (el && el.tagName !== 'H3') { t += el.textContent; el = el.nextElementSibling; } return t;")));
   verifier('Aide : tutoiement', !/\b(vous|votre)\b/i.test(await evaluer("return document.querySelector('.aide-page').innerText;")));
   const carte = await evaluer("const c = document.querySelector('.carte-menu'); return c ? [c.querySelectorAll('a').length, c.scrollWidth > c.clientWidth, !!c.querySelector('a[href=\"#/aide/faq\"]')] : null;");
-  verifier('carte du menu en tête : 35 liens, défile dans son cadre à 390 px, FAQ', carte && carte[0] === 35 && carte[1] && carte[2], JSON.stringify(carte));
+  verifier('carte du menu en tête : 36 liens, défile dans son cadre à 390 px, FAQ', carte && carte[0] === 36 && carte[1] && carte[2], JSON.stringify(carte));
   await evaluer("document.querySelector('.aide-sommaire a[data-aide-vers=\"biblio-5\"]').scrollIntoView({ block: 'center' }); return 1;");
   await pause(300);
   await cliquer('.aide-sommaire a[data-aide-vers="biblio-5"]');

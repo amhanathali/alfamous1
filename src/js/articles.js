@@ -148,7 +148,7 @@ async function vueListe(contenu, params) {
       <div class="barre-outils">
         <div class="filtres">${[['', 'Toutes'], ...Object.entries(FAMILLES)].map(([k, t]) => `<a class="filtre${famille === k ? ' actif' : ''}" href="${lienFiltre(k, libelle)}">${echapper(t)}</a>`).join('')}</div>
         <div class="gauche">${redacteur() ? '<a class="btn principal" href="#/articles/nouveau">+ Nouvel article</a>' : ''}
-          ${membre ? '<a class="btn" href="#/biblio/proposer?type=article">Proposer un lien</a>' : ''}</div>
+          ${membre ? '<a class="btn" href="#/biblio/proposer?type=article">Partager un article</a>' : ''}</div>
       </div>
       ${membre ? `<div class="barre-outils"><div class="filtres">${[['tous', 'Tous'], ['publics', 'Publics'], ['prives', 'Privés']].map(([k, t]) => `<button type="button" data-visible="${k}" class="${vue === k ? 'actif' : ''}">${t}</button>`).join('')}</div></div>` : ''}
       <div class="barre-outils"><input class="art-recherche" type="search" data-aide="filtre-articles" placeholder="Filtrer les articles…" value="${echapper(filtreArticles)}" aria-label="Filtrer"></div>

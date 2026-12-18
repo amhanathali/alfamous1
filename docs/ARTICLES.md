@@ -251,7 +251,7 @@ déposée dans le brouillon (jamais publiée directement). Coût à chiffrer ava
   pour les articles importés, liens vers les versets dans l'atelier), `/articles/index.html` (liste par famille,
   aussi servie à `/articles/libelle/<libellé>/`, filtrée), `/sitemap.xml`, `/robots.txt`, `/articles/flux.xml`
   (flux Atom, 50 derniers articles, texte complet). Une publication apparaît sur ces pages au déploiement suivant
-  (`deployerAlfamous1.bat`, qui prend la clé dans `%USERPROFILE%\cles\`) ; l'onglet Articles, lui, est à jour tout de
+  (`PUBLIER_ESSAI.bat`, qui prend la clé dans `%USERPROFILE%\cles\`) ; l'onglet Articles, lui, est à jour tout de
   suite. Code : `scripts/lib/pages-articles.mjs` (fonctions pures, testées), `scripts/lib/construire-articles.mjs`.
 - **Indexation** : seule la production (`blog.alfamous.ca`) est indexée. Sur alfamous-essai : `noindex` sur chaque
   page et `robots.txt` fermé, pour que Google ne voie pas les articles en double.

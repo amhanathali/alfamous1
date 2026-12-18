@@ -50,13 +50,13 @@ function liensDuMenu(adresses, vide) {
 export function initAutresRecherche() {
   const branches = [
     { bouton: $('#bouton-autres'), popup: $('#autres-recherche'), adresses: PAGES_AVEC_FILTRE, titre: 'Rechercher ou filtrer dans :',
-      vide: 'Aucune autre page avec un filtre.', transmet: true },
+      vide: 'Aucune autre page avec un filtre.', transmet: true, suite: ['#/biblio/proposer'] },
     { bouton: $('#bouton-reglages'), popup: $('#reglages-recherche'), adresses: PAGES_REGLAGES, titre: 'Mes réglages :',
       vide: 'Aucun réglage.', transmet: false },
   ].filter((b) => b.bouton && b.popup);
   if (!branches.length) return;
 
-  for (const { bouton, popup, adresses, titre, vide, transmet } of branches) {
+  for (const { bouton, popup, adresses, titre, vide, transmet, suite } of branches) {
     // Rangé à la fin de la page : hors de la carte de recherche, il passe au-dessus de tout (pastille, bannière).
     document.body.append(popup);
     // Le popup est fixé sous le bouton, aligné sur son bord droit, mais jamais hors de l'écran (16 déc. 2026).
@@ -71,7 +71,8 @@ export function initAutresRecherche() {
       popup.style.setProperty('top', `${r.bottom + 8}px`, 'important');
     };
     const ouvrir = (etat = popup.hidden) => {
-      if (etat) popup.innerHTML = `<p class="autres-titre">${titre}</p>${liensDuMenu(adresses, vide)}`;
+      // « suite » : entrées qui ne sont pas des lieux de recherche (Partager une ressource), après un trait
+      if (etat) popup.innerHTML = `<p class="autres-titre">${titre}</p>${liensDuMenu(adresses, vide)}${suite ? `<hr class="autres-sep">${liensDuMenu(suite, '')}` : ''}`;
       popup.hidden = !etat;
       bouton.setAttribute('aria-expanded', String(etat));
       placer();

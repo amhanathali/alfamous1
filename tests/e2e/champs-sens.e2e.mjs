@@ -87,7 +87,7 @@ export default async function (n) {
   await verifierPage('#/contact/nouveau', "document.querySelector('.form-message textarea')", 'Nouveau message');
   await verifierPage('#/note/nouvelle', "document.querySelector('#contenu .zone-note')", 'Nouvelle note');
   await verifierPage('#/temoignages/nouveau', "document.querySelector('#editeur-tem')", 'Témoigner');
-  await verifierPage('#/biblio/proposer', "document.querySelector('#editeur-bib')", 'Proposer une ressource');
+  await verifierPage('#/biblio/proposer', "document.querySelector('#editeur-bib')", 'Partager une ressource');
 
   // Zone de texte : chaque ligne suit son premier caractère (unicode-bidi: plaintext).
   await aller('#/contact/nouveau');

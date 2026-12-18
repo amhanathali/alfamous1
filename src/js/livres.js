@@ -23,7 +23,7 @@ import {
 import { lirePaquet, exporterLivre } from './livres-docx.js';
 import { equiperRemarques } from './livres-remarques.js';
 import { equiperDouteux, compterDouteux } from './livres-douteux.js';
-import { equiperPageSource } from './livres-page-source.js';
+import { equiperPageSource, garderCopieLocale } from './livres-page-source.js';
 import { lirePdf, modeleDocx } from './livres-pdf.js';
 import { blocVersetLivre, classeCitation, citationsSansArabe, doublerCitations, versetsDuChapitre } from './livres-versets.js';
 import * as D from './donnees.js';
@@ -78,11 +78,20 @@ export async function sectionMesLivres(zone) {
       <span class="prive">modifié le ${dateCourte(l.modifieLe)}</span></a>`).join('') || '<p class="aide">Aucun livre pour l\'instant. Importe un manuscrit Word : il est découpé en chapitres, que tu travailles un par un (avec ou sans IA), puis tu ré-exportes le livre en Word.</p>'}
     <div class="bas-livres"><button class="btn principal" type="button" data-livre="nouveau" ${plein ? 'disabled' : ''}>+ Nouveau livre</button>
       ${plein ? `<span class="aide">${LIMITES_LIVRES.livres} livres au plus : supprime-en un pour en importer un autre.</span>` : ''}</div></div>`;
-  zone.querySelector('[data-livre="nouveau"]')?.addEventListener('click', fenetreNouveau);
+  // « + Nouveau livre » passe par le formulaire unique « Partager une ressource », réglé sur « manuscrit » (18 déc. 2026).
+  zone.querySelector('[data-livre="nouveau"]')?.addEventListener('click', () => { location.hash = '#/biblio/proposer?type=livre&mode=manuscrit'; });
 }
 
 // ---------- Nouveau livre ----------
-function fenetreNouveau() {
+// Appelée par le formulaire « Partager une ressource » quand la personne choisit « le travailler comme manuscrit » :
+// ouvre la fenêtre (titre, texte d'un autre auteur, lié au Coran…) avec le fichier déjà choisi. Renvoie un message si c'est impossible.
+export async function ouvrirManuscrit(fichier) {
+  if (!membre()) return 'Les manuscrits sont réservés aux membres au courriel vérifié.';
+  try { if ((await mesLivres()).length >= LIMITES_LIVRES.livres) return `${LIMITES_LIVRES.livres} livres au plus : supprimez-en un pour en importer un autre.`; } catch (e) { return messageErreur(e); }
+  fenetreNouveau(fichier);
+  return '';
+}
+function fenetreNouveau(fichier = null) {
   ouvrirFenetre(`<h2>Nouveau livre</h2>
     <form class="form-livre">
       <label>Titre<input name="titre" required maxlength="${LIMITES_LIVRES.titre}"></label>
@@ -93,22 +102,26 @@ function fenetreNouveau() {
           les paragraphes recousus, les en-têtes, pieds de page et numéros de page retirés. Les images, les notes et l'italique ne sont pas
           repris. Vérifie le découpage proposé. Le fichier Word du livre est préférable quand tu l'as.</p>
           <p>Un PDF scanné (des images de pages, sans texte) ne peut pas être lu.</p>`)}</p>
-      <label class="case-ligne" data-garder-pdf hidden><input type="checkbox" name="garderPdf" checked> <span>Garder le PDF pour voir la page source de chaque paragraphe <small data-taille-pdf>(privé, dans ton espace)</small></span></label>
       ${champsOeuvre(null)}
-      <label class="case-ligne"><input type="checkbox" name="coran" checked> <span>Lié au Coran <small>(le Dossier pour IA ajoute les règles coraniques : versets jamais retapés, lexique, aucun commentaire traditionnel)</small></span></label>
+      <label class="case-ligne"><input type="checkbox" name="coran"> <span>Lié au Coran <small>(le Dossier pour IA ajoute les règles coraniques : versets jamais retapés, lexique, aucun commentaire traditionnel)</small></span></label>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Analyser le fichier</button></div>
     </form>`);
   const form = document.querySelector('#fenetre .form-livre');
   suivreOeuvre(form);
-  form.fichier.addEventListener('change', () => {
+  const aChange = () => {
     const f = form.fichier.files[0];
     if (f && !form.titre.value.trim()) form.titre.value = f.name.replace(/\.(docx|pdf)$/i, '').replace(/\s*\(\d+\)$/, '');
-    // PDF : « Garder le PDF » (coché d'office) pour l'image de la page source (maquette livres-pdf-suite.html, vue 1).
-    const pdf = !!f && /\.pdf$/i.test(f.name);
-    form.querySelector('[data-garder-pdf]').hidden = !pdf;
-    if (pdf) form.querySelector('[data-taille-pdf]').textContent = `(privé, dans ton espace ; ${(f.size / 1048576).toFixed(1).replace('.', ',')} Mo)`;
-  });
+    // Un PDF est toujours gardé (privé, dans ton espace) pour voir la page source de chaque paragraphe.
+  };
+  form.fichier.addEventListener('change', aChange);
+  if (fichier) { // fichier déjà choisi dans « Partager une ressource » : plus de sélecteur, seulement son nom
+    const dt = new DataTransfer(); dt.items.add(fichier);
+    form.fichier.files = dt.files; aChange();
+    const etiquette = form.fichier.closest('label');
+    etiquette.hidden = true;
+    etiquette.insertAdjacentHTML('afterend', `<p class="fichier-ok">✓ ${echapper(fichier.name)} <small>(${(fichier.size / 1048576).toFixed(1).replace('.', ',')} Mo)</small></p>`);
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = form.querySelector('.form-msg');
@@ -124,7 +137,7 @@ function fenetreNouveau() {
       const o = { titre: form.titre.value.trim() || f.name, lieCoran: form.coran.checked, oeuvre: lireOeuvre(form) };
       if (o.oeuvre && !o.oeuvre.auteur) { msg.style.color = ''; msg.textContent = 'Indique l\'auteur du texte.'; bouton.disabled = false; return; }
       analyse = /\.pdf$/i.test(f.name)
-        ? await analyserPdf(f, { ...o, garderPdf: form.garderPdf.checked, avancer: (i, n) => { msg.textContent = `Lecture du PDF… page ${i} sur ${n}`; } })
+        ? await analyserPdf(f, { ...o, garderPdf: true, avancer: (i, n) => { msg.textContent = `Lecture du PDF… page ${i} sur ${n}`; } })
         : await analyserFichier(f, o);
       fermerFenetre();
       location.hash = '#/biblio/livre/nouveau';
@@ -329,6 +342,7 @@ async function creer(contenu, bouton) {
     if (a.pdf?.garder) {
       dire('Envoi du PDF (page source)…');
       await S.uploadBytes(S.ref(st, `${dossier}/source.pdf`), a.fichier, { contentType: 'application/pdf' });
+      garderCopieLocale(`${dossier}/source.pdf`, a.fichier); // copie sur cet appareil : la page source s'ouvre sans téléchargement
     }
     // Images : rangées dans Storage (privées), adresses remplacées dans les chapitres.
     const adresses = new Map();

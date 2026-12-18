@@ -44,9 +44,9 @@ export const initiale = (nom) => (String(nom || '?').trim()[0] || '?').toUpperCa
 
 // Message lisible pour une erreur Firebase.
 // Réseau en panne : en local, les émulateurs sont sans doute éteints ; en ligne, la connexion (robustesse, 7 déc. 2026 :
-// le message parlait de LANCER_EMULATEURS.bat à tout le monde).
+// le message parlait de TESTER_LOCAL.bat à tout le monde).
 const enLocal = () => ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname);
-const injoignable = () => (enLocal() ? 'Service injoignable. En local, lancez LANCER_EMULATEURS.bat.'
+const injoignable = () => (enLocal() ? 'Service injoignable. En local, lancez TESTER_LOCAL.bat.'
   : (globalThis.navigator?.onLine === false ? 'Pas de connexion : réessayez une fois connecté.' : 'Service injoignable : vérifiez la connexion, puis réessayez.'));
 export function messageErreur(e) {
   const code = e?.code || '';

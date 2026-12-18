@@ -314,8 +314,8 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .form-moncompte label.mc-confirme input { width: auto; flex: none; margin-top: 4px; }
 .moi-supprimer { margin: 16px 0 0; }
 .mc-profil { margin: 0 0 10px; font-size: 15px; }
-.mention-liste { position: fixed; z-index: 1000; list-style: none; margin: 0; padding: 4px; min-width: 180px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; box-shadow: var(--ombre); }
-.mention-liste li { padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; }
+.mention-liste { position: fixed; z-index: 100001; color: var(--texte); list-style: none; margin: 0; padding: 4px; min-width: 180px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; box-shadow: var(--ombre); }
+.mention-liste li { color: var(--texte); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; }
 .mention-liste li.choisi, .mention-liste li:hover { background: var(--accent-doux); }
 .badge-niveau { font-size: 12px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0 8px; }
 .lien-bouton.alerte { color: #b42318; }
@@ -1273,6 +1273,33 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .bib-editeur textarea[name=utilite] { min-height: 70px; }
 .bib-editeur .compteur { font-size: 13px; color: var(--discret); text-align: right; margin-top: 2px; }
 .bib-editeur .compteur.court { color: #b42318; }
+.bib-editeur fieldset.usage { border: 0; padding: 0; margin: 14px 0 0; }
+.bib-editeur fieldset.usage legend { font-weight: 600; margin-bottom: 6px; }
+.bib-editeur fieldset.usage label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 4px 0; }
+.bib-editeur fieldset.usage input { width: 18px; height: 18px; margin: 0; }
+.bib-editeur .aide-ia-discrete { margin: 6px 0 10px; }
+.bib-editeur .btn-lien { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 14px; color: var(--texte-doux, inherit); opacity: .8; text-decoration: underline dotted; cursor: pointer; }
+.bib-editeur .btn-lien:hover, .bib-editeur .btn-lien[aria-expanded="true"] { opacity: 1; }
+.bib-editeur .btn-lien:disabled { opacity: .5; cursor: not-allowed; }
+.bib-editeur .aide-ia-panneau { margin-top: 10px; padding: 12px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); }
+.bib-editeur .aide-ia-panneau textarea { width: 100%; font-size: 16px; }
+.bib-editeur label.case-anonyme span[data-consent] { line-height: 1.4; }
+.bib-editeur .source { margin-bottom: 6px; }
+.bib-editeur .source .titre-bloc { display: block; font-weight: 600; margin-bottom: 6px; }
+.bib-editeur .depot { border: 2px dashed var(--bordure); border-radius: 12px; padding: 18px; text-align: center; background: var(--fond); }
+.bib-fiche .lecteur-image { display: block; max-width: 100%; height: auto; border-radius: 10px; }
+.bib-fiche .lecteur-video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000; }
+.bib-fiche .bib-video { margin: 10px 0; }
+.bib-fiche .lecteur-pdf { display: block; width: 100%; height: 75vh; min-height: 420px; border: 1px solid var(--bordure); border-radius: 10px; background: #fff; }
+.bib-editeur .depot.survol { border-color: var(--accent, #c9a14a); background: rgba(201, 161, 74, 0.12); }
+.bib-editeur .depot-choisir { display: inline-block; margin-top: 6px; cursor: pointer; }
+.bib-editeur .depot-choisir:focus-within { outline: 3px solid #e7c98f; outline-offset: 1px; }
+.bib-editeur .depot .aide { margin: 8px 0 0; }
+.bib-editeur .depot .fichier-ok { margin: 10px 0 0; font-weight: 600; color: var(--texte); }
+.bib-editeur .depot .fichier-ok .aide { font-weight: 400; }
+.bib-editeur .source .ou { text-align: center; color: var(--discret); font-size: 14px; margin: 12px 0; }
+.bib-editeur .source input[type=url].verrou { opacity: .6; }
+.bib-editeur .source [data-aide-lien] { margin: 4px 0 0; }
 
 /* ---------- Contact : messagerie d'Alfamous (maquette : docs/maquettes/contact-messagerie.html) ---------- */
 .courriel-direct { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; background: var(--accent-doux); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 15px; }
@@ -2661,6 +2688,7 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .autres-page { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--texte); text-decoration: none; font-size: 15px; }
 .autres-page:hover, .autres-page:focus-visible { background: var(--accent-doux); }
 .autres-vide { margin: 8px; color: var(--discret); font-size: 14px; }
+.autres-sep { border: 0; border-top: 1px solid var(--bordure, rgba(128,128,128,.35)); margin: 6px 4px; }
 /* « Réciter » : même puce que la flèche et la loupe. */
 .rangee-bas .ecouter-champ { background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; height: 40px; padding: 0 16px; font: inherit; font-weight: 600; cursor: pointer; }
 .rangee-bas .ecouter-champ:hover { filter: brightness(1.06); }

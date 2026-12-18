@@ -250,6 +250,13 @@ service cloud.firestore {
       return niveau() >= 2
         || getAfter(/databases/$(database)/documents/limites/$(request.auth.uid)).data.dernier == request.time;
     }
+    // Espace disque d'un membre (17 déc. 2026) : utilise et max, écrits par les fonctions seulement (quota-outils.js).
+    // Le membre voit le sien ; l'admin le voit et le règle dans l'onglet Membres (fonction fixerEspace).
+    match /stockage/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
     match /limites/{uid} {
       function nouvelleFenetre() {
         return request.resource.data.keys().hasOnly(['debut', 'n', 'dernier'])
@@ -717,18 +724,21 @@ service cloud.firestore {
     // l'admin (3) supprime. Une fiche non publiée n'est lue que par la personne qui l'a proposée et les modérateurs.
     // Chaque modification garde l'ancien contenu dans versions/{n} (même lot).
     function champsContenuBib() { return ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens']; }
-    // Privée (11 déc. 2026) : lue de son seul auteur ; le résumé de 300 caractères et le lien ne sont exigés que pour la
+    // Privée (11 déc. 2026) : lue de son seul auteur ; le résumé de 200 caractères et le lien ne sont exigés que pour la
     // rendre publique. origine « creee » (modérateurs) : contenu à soi, avec un fichier ou un lien, résumé libre.
     function origineBib(d) { return d.get('origine', 'proposee'); }
     function pretBib(d) {
-      return origineBib(d) == 'creee'
+      // Un lien OU un fichier suffit ; le résumé de 200 caractères est exigé pour une proposition (pas pour une fiche créée).
+      // Le type est exigé pour une proposition (une fiche privée peut le laisser vide, le lien ne le disant pas).
+      return (origineBib(d) == 'creee'
         ? (d.url != '' || d.get('fichier', null) != null)
-        : (d.url != '' && d.resume.size() >= 300);
+        : ((d.url != '' || d.get('fichier', null) != null) && d.resume.size() >= 200))
+        && d.type in ['article', 'livre', 'audio', 'video', 'image', 'site'];
     }
     function contenuBibValide(d) {
       return (d.statut == 'privee' || pretBib(d))
         && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
-        && d.type in ['article', 'livre', 'audio', 'video', 'site']
+        && (d.type in ['article', 'livre', 'audio', 'video', 'image', 'site'] || (d.statut == 'privee' && d.type == ''))
         && d.auteurs is string && d.auteurs.size() <= 200
         && d.langue in ['fr', 'en', 'ar', 'ber', 'autre']
         && d.annee is string && d.annee.size() <= 20
@@ -749,10 +759,10 @@ service cloud.firestore {
       function proposantLibre(d) {
         return niveau() >= 1 && d.proposeParUid == moi() && d.statut in ['privee', 'proposee', 'refusee'];
       }
-      // Fichier joint d'une fiche créée : dans le dossier de son auteur (storage.rules).
+      // Fichier joint (proposition d'un membre ou fiche créée) : dans le dossier de son auteur (storage.rules).
       function fichierBibValide(d) {
         return d.get('fichier', null) == null
-          || (origineBib(d) == 'creee' && d.proposeParUid == moi()
+          || (d.proposeParUid == moi()
             && d.fichier.keys().hasOnly(['chemin', 'nom', 'type', 'taille'])
             && d.fichier.chemin.matches('^biblio/' + moi() + '/' + id + '/[^/]+$')
             && d.fichier.nom is string && d.fichier.nom.size() <= 200
@@ -795,8 +805,10 @@ service cloud.firestore {
       function modificationBib() {
         return contenuBibValide(request.resource.data)
           && request.resource.data.modifieLe == request.time
-          && request.resource.data.nbVersions == resource.data.nbVersions + 1
-          && existsAfter(/databases/$(database)/documents/biblio/$(id)/versions/$(string(resource.data.nbVersions)))
+          && ((request.resource.data.nbVersions == resource.data.nbVersions + 1
+                && existsAfter(/databases/$(database)/documents/biblio/$(id)/versions/$(string(resource.data.nbVersions))))
+              // Brouillon privé : enregistrement automatique sans version (la version est écrite à la publication)
+              || (resource.data.statut == 'privee' && request.resource.data.nbVersions == resource.data.nbVersions))
           && (fichierInchange() || fichierBibValide(request.resource.data))
           && ((niveau() >= 2 && resource.data.statut != 'privee'
               && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'fichier'])))
@@ -808,9 +820,13 @@ service cloud.firestore {
       // Décision d'un modérateur : publier (proposée ou masquée), refuser avec motif (proposée), masquer (publiée).
       function decisionBib() {
         return niveau() >= 2
-          && changes(['statut', 'motifRefus', 'valideParNom', 'valideLe'])
+          && changes(['statut', 'motifRefus', 'valideParNom', 'valideLe', 'url'])
           && request.resource.data.valideParNom == monNom()
           && request.resource.data.valideLe == request.time
+          // Le lien d'un fichier n'est écrit qu'à la publication, et seulement celui de Storage pour ce fichier.
+          && (request.resource.data.url == resource.data.url
+            || (request.resource.data.statut == 'publiee' && resource.data.url == '' && resource.data.get('fichier', null) != null
+              && request.resource.data.url.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/[^/]+/o/biblio%2F' + resource.data.proposeParUid + '%2F' + id + '%2F[^?]+\\?alt=media$')))
           && ((request.resource.data.statut == 'publiee' && request.resource.data.motifRefus == ''
                 && (resource.data.statut in ['proposee', 'masquee']
                   || (resource.data.statut == 'privee' && resource.data.proposeParUid == moi() && pretBib(resource.data))))
@@ -827,7 +843,7 @@ service cloud.firestore {
           && request.resource.data.motifRefus == ''
           && ((request.resource.data.statut == 'proposee' && resource.data.statut == 'privee' && pretBib(resource.data))
             || (request.resource.data.statut == 'privee'
-              && (resource.data.statut in ['proposee', 'refusee'] || (resource.data.statut == 'publiee' && niveau() >= 2))));
+              && (resource.data.statut in ['proposee', 'refusee', 'publiee'])));
       }
       allow update: if modificationBib() || decisionBib() || choixAuteurBib();
       // Supprimer : l'admin, ou la personne qui a proposé (fiche proposée ou refusée : elle retire sa proposition).

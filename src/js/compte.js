@@ -210,6 +210,7 @@ async function oublierAppareil(uid) {
     }
     sessionStorage.setItem('alfamous-compte-supprime', '1');
     indexedDB.deleteDatabase('alfamous-recitation');
+    indexedDB.deleteDatabase('alfamous-livres-pdf'); // copies locales des PDF de livres
   } catch { /* stockage indisponible */ }
   const borne = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 4000))]);
   await borne(A.signOut(auth)).catch(() => {});
