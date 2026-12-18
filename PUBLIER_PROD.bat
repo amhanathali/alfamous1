@@ -5,7 +5,7 @@ REM  0. si le dossier est sur main : passe sur la branche de la pull request ouv
 REM  1. verifie que tout est enregistre dans Git (dossier propre), envoie la branche sur GitHub
 REM  2. demande de taper PROD pour confirmer
 REM  3. npm run publier -- prod : refuse si la version n a pas ete essayee sur l essai
-REM  4. si la mise en production reussit : fusionne la PR dans main (gh pr merge)
+REM  4. si la mise en production reussit : attend les controles GitHub puis fusionne la PR dans main (automatique)
 REM  5. ouvre le site de production
 REM
 REM  ATTENTION : le reglage AutoRun de ce PC envoie chaque sous-commande de cmd (for /f) vers l ancien
@@ -55,20 +55,8 @@ echo [3/4] Mise en production (refusee si la version n a pas ete essayee sur l e
 call npm run publier -- prod
 if errorlevel 1 goto echec
 
-echo [4/4] Fusion de la PR dans main...
-set "PR="
-gh pr view "%BRANCHE%" -R %DEPOT% --json number --jq .number > "%TMPB%" 2>nul
-set /p PR=<"%TMPB%"
-if not defined PR (
-  echo Aucune pull request ouverte pour "%BRANCHE%" : rien a fusionner.
-) else (
-  gh pr merge %PR% -R %DEPOT% --merge
-  if errorlevel 1 (
-    echo ATTENTION : la mise en production a reussi, mais la fusion de la PR %PR% a echoue. Voir les messages ci-dessus.
-  ) else (
-    echo PR %PR% fusionnee dans main.
-  )
-)
+echo [4/4] Fusion de la PR dans main (apres les controles GitHub)...
+call :fusionner
 
 start "" https://alfamous-atelier.web.app
 echo.
@@ -77,6 +65,29 @@ pause
 exit /b 0
 
 REM ---------- Sous-programmes ----------
+
+REM Fusionne la PR de la branche dans main : attend la fin des controles GitHub (sans intervention), fusionne s ils reussissent.
+:fusionner
+set "PR="
+gh pr view "%BRANCHE%" -R %DEPOT% --json number --jq .number > "%TMPB%" 2>nul
+set /p PR=<"%TMPB%"
+if not defined PR (
+  echo Aucune pull request ouverte pour "%BRANCHE%" : rien a fusionner.
+  exit /b 0
+)
+echo PR %PR% : attente des controles GitHub...
+gh pr checks %PR% -R %DEPOT% --watch --fail-fast
+if errorlevel 1 (
+  echo ATTENTION : un controle GitHub a echoue ou est introuvable : la PR %PR% n est PAS fusionnee.
+  exit /b 1
+)
+gh pr merge %PR% -R %DEPOT% --merge
+if errorlevel 1 (
+  echo ATTENTION : la fusion de la PR %PR% a echoue. Voir les messages ci-dessus.
+  exit /b 1
+)
+echo PR %PR% fusionnee dans main.
+exit /b 0
 
 REM Sur main : prend la branche de la pull request ouverte vers main (la plus recemment mise a jour) ;
 REM sans reponse de gh, la branche distante la plus recemment modifiee (hors main).

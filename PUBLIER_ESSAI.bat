@@ -5,7 +5,7 @@ REM  0. si le dossier est sur main : passe sur la branche de la pull request ouv
 REM  1. verifie que tout est enregistre dans Git (dossier propre)
 REM  2. envoie la branche sur GitHub (git push, jamais de force)
 REM  3. ferme les emulateurs locaux, puis lance npm run publier (tests, regles, fonctions, site)
-REM  4. ouvre le site d essai
+REM  4. ouvre le site d essai ; propose de fusionner la PR dans main (attend les controles GitHub, automatique)
 REM  Mode choisi par un menu au lancement (1 rapide par defaut, 2 sans tests, 3 normal, 4 complet) ou donne en argument.
 REM  Ensuite : PUBLIER_PROD.bat
 REM
@@ -70,11 +70,40 @@ if errorlevel 1 goto echec
 
 start "" https://alfamous-essai.web.app
 echo.
+echo Fusionner la PR dans main des que les controles GitHub reussissent ?
+choice /c ON /n /t 15 /d N /m "O = oui, fusionner / N = non, plus tard (defaut dans 15 s) : "
+if errorlevel 2 goto fin_essai
+call :fusionner
+:fin_essai
+echo.
 echo Termine : version en ligne sur l essai. Testez-la, puis lancez PUBLIER_PROD.bat.
 pause
 exit /b 0
 
 REM ---------- Sous-programmes ----------
+
+REM Fusionne la PR de la branche dans main : attend la fin des controles GitHub (sans intervention), fusionne s ils reussissent.
+:fusionner
+set "PR="
+gh pr view "%BRANCHE%" -R %DEPOT% --json number --jq .number > "%TMPB%" 2>nul
+set /p PR=<"%TMPB%"
+if not defined PR (
+  echo Aucune pull request ouverte pour "%BRANCHE%" : rien a fusionner.
+  exit /b 0
+)
+echo PR %PR% : attente des controles GitHub...
+gh pr checks %PR% -R %DEPOT% --watch --fail-fast
+if errorlevel 1 (
+  echo ATTENTION : un controle GitHub a echoue ou est introuvable : la PR %PR% n est PAS fusionnee.
+  exit /b 1
+)
+gh pr merge %PR% -R %DEPOT% --merge
+if errorlevel 1 (
+  echo ATTENTION : la fusion de la PR %PR% a echoue. Voir les messages ci-dessus.
+  exit /b 1
+)
+echo PR %PR% fusionnee dans main.
+exit /b 0
 
 REM Sur main : prend la branche de la pull request ouverte vers main (la plus recemment mise a jour) ;
 REM sans reponse de gh, la branche distante la plus recemment modifiee (hors main).
