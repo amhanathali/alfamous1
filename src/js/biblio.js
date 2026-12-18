@@ -283,7 +283,7 @@ async function montrerFichier(zone, f) {
 // Rendre publique une fiche privée : publiée (modérateur) ou proposée aux modérateurs (membre).
 async function rendrePublique(r) {
   const err = verifierRessource(r);
-  if (err) throw Object.assign(new Error(`${err} Touchez « Modifier ».`), { code: 'fiche-incomplete' });
+  if (err) throw Object.assign(new Error(err), { code: 'fiche-incomplete' });
   if (session.niveau >= 2) { await decider(r, 'publiee'); return; }
   const { db, F } = await firebase();
   await avecDelai(F.updateDoc(F.doc(db, `biblio/${r.id}`), { statut: 'proposee', motifRefus: '' }));
