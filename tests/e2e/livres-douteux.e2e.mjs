@@ -121,7 +121,7 @@ export default async function (n) {
   // Livre ancien : ni pdf, ni data-page (comme un import d'avant).
   await evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
     const lr = F.doc(db, 'livresTravail/${L2}'); const ld = (await F.getDoc(lr)).data(); delete ld.pdf;
-    await F.deleteDoc(lr); await F.setDoc(lr, { ...ld, modifieLe: F.serverTimestamp() });
+    await F.setDoc(lr, { ...ld, modifieLe: F.serverTimestamp() }); // même creeLe : mise à jour permise par les règles (sans « pdf »)
     for (const id of ['c001', 'c002']) { const r = F.doc(db, 'livresTravail/${L2}/chapitres/' + id); const d = (await F.getDoc(r)).data();
       const sans = (h) => h.replace(/ data-(page|cadre)="[^"]*"/g, '');
       await F.deleteDoc(r); await F.setDoc(r, { ...d, origine: sans(d.origine), travail: sans(d.travail), modifieLe: F.serverTimestamp() }); } return 1;`);
