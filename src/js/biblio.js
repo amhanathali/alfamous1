@@ -530,7 +530,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       <p class="aide" id="aide-ia-indice">Disponible une fois un lien https saisi ou le fichier envoyé.</p>
       <div class="aide-ia-panneau" id="panneau-ia" hidden>
         <p class="aide">Copiez ce texte dans l'assistant IA de votre choix (ChatGPT, Claude…). Le lien y est déjà inclus ; l'assistant propose des réponses pour remplir le formulaire, que vous corrigez.</p>
-        <textarea id="prompt-ia" readonly rows="8"></textarea>
+        <textarea id="prompt-ia" readonly rows="8" data-sans-outils></textarea>
         <div class="gauche"><button class="btn principal" type="button" id="copier-ia">Copier le texte</button> <span class="aide" id="copie-ok"></span></div>
       </div>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
