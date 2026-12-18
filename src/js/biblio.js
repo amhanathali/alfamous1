@@ -527,7 +527,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
         ${id ? '' : '<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">Déposez un fichier, ou saisissez un lien https.</span></p>'}
       </div>
       <button class="btn" type="button" id="aide-ia" disabled>✨ Se faire aider par une IA pour remplir le formulaire</button>
-      <p class="aide" id="aide-ia-indice">Disponible une fois le lien https saisi.</p>
+      <p class="aide" id="aide-ia-indice">Disponible une fois un lien https saisi ou le fichier envoyé.</p>
       <div class="aide-ia-panneau" id="panneau-ia" hidden>
         <p class="aide">Copiez ce texte dans l'assistant IA de votre choix (ChatGPT, Claude…). Le lien y est déjà inclus ; l'assistant propose des réponses pour remplir le formulaire, que vous corrigez.</p>
         <textarea id="prompt-ia" readonly rows="8"></textarea>
@@ -586,10 +586,12 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const prompt = form.querySelector('#prompt-ia');
   const envoyer = form.querySelector('#envoyer');
   const majIa = () => {
-    const valide = lienValide(form.url.value) && !form.fichier?.files[0];
+    // Lien à résumer : celui saisi, sinon le lien du fichier déjà envoyé (brouillon)
+    const lien = form.url.value || lienFichier;
+    const valide = lienValide(lien);
     aideIa.disabled = !valide;
     form.querySelector('#aide-ia-indice').hidden = valide;
-    if (valide) { prompt.value = promptIa(form.url.value, form.titre.value); panneau.hidden = false; } else panneau.hidden = true;
+    if (valide) { prompt.value = promptIa(lien, form.titre.value); panneau.hidden = false; } else panneau.hidden = true;
   };
   // Envoyer : seulement avec un fichier ou un lien https
   const majEnvoyer = () => {
