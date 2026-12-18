@@ -12,6 +12,10 @@ set "ALFAMOUS1=%~dp0"
 cd /d "%ALFAMOUS1%" || goto pas_alfamous1
 findstr /c:"\"name\": \"alfamous1\"" package.json >nul || goto pas_alfamous1
 title Alfamous1 - publier sur l essai
+REM Ferme les fenetres cmd des emulateurs et du serveur restees ouvertes (titres exacts : rien d autre n est touche).
+taskkill /FI "WINDOWTITLE eq Alfamous1 - emulateurs" /T /F >nul 2>&1
+taskkill /FI "WINDOWTITLE eq Alfamous1 - local" /T /F >nul 2>&1
+taskkill /FI "WINDOWTITLE eq Alfamous1 - tests locaux" /T /F >nul 2>&1
 
 for /f "delims=" %%s in ('git status --porcelain') do goto modifs
 for /f "delims=" %%b in ('git branch --show-current') do set "BRANCHE=%%b"
