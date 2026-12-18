@@ -54,7 +54,9 @@ export async function routeBiblio(contenu) {
     const type = new URLSearchParams(qs || '').get('type') || '';
     // #/biblio/nouveau (ancienne adresse des modérateurs) ouvre le même formulaire : « C'est ma création » en est une case.
     document.title = 'Partager une ressource — Alfamous';
-    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '' });
+    // mode=manuscrit (bouton « + Nouveau livre » de Mes manuscrits) : le choix « le travailler comme manuscrit » est déjà coché
+    const mode = new URLSearchParams(qs || '').get('mode') === 'manuscrit' ? 'manuscrit' : '';
+    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', mode });
     return true;
   }
   // Livres de travail privés (livres.js, 12 déc. 2026) : #/biblio/livre/nouveau, #/biblio/livre/<id>[/<chapitre>].
@@ -487,7 +489,7 @@ const attester = (fichier, creee = false) => new Promise((ok) => {
   document.addEventListener('click', clic);
 });
 
-async function vueEditeur(contenu, id, { type = '' } = {}) {
+async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   if (!session.utilisateur) {
     contenu.innerHTML = `<p class="message">Connectez-vous pour partager une ressource.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
@@ -534,7 +536,11 @@ async function vueEditeur(contenu, id, { type = '' } = {}) {
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
         <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https"${r.fichier || (id && !mienne(r)) ? ' readonly' : ''}>
         <p class="aide" data-aide-lien>${r.fichier ? `Lien du fichier : <code>${echapper(tronquer(lienFichier))}</code>` : ''}</p>
-        ${!id && session.niveau >= 2 ? '<label class="case-coran"><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
+        ${!id && !seulLien ? `<fieldset class="choix-livre" data-choix-livre hidden><legend>Que voulez-vous en faire ?</legend>
+          <label class="case-ligne"><input type="radio" name="devenir" value="partager"${mode === 'manuscrit' ? '' : ' checked'}> <span>Le partager dans la Biblio</span></label>
+          <label class="case-ligne"><input type="radio" name="devenir" value="manuscrit"${mode === 'manuscrit' ? ' checked' : ''}> <span>Le travailler comme manuscrit <small>(privé : découpé en chapitres, vous seul le voyez)</small></span></label>
+        </fieldset>` : ''}
+        ${!id && session.niveau >= 2 ? '<label class="case-coran" data-ma-creation><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
         ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, ou saisissez un lien https.'}</span></p>`}
       </div>
       <div data-suite${id ? '' : ' hidden'}>
@@ -604,8 +610,25 @@ async function vueEditeur(contenu, id, { type = '' } = {}) {
     if (valide) { prompt.value = promptIa(form.url.value, form.titre.value, { fichier: fichierJoint }); panneau.hidden = false; } else panneau.hidden = true;
   };
   // Envoyer : seulement avec un fichier ou un lien https
+  // Un livre (Word ou PDF) : partager dans la Biblio, ou le travailler comme manuscrit privé (livres.js)
+  const choixLivre = form.querySelector('[data-choix-livre]');
+  const manuscrit = () => {
+    const f = form.fichier?.files[0];
+    return !!f && !!choixLivre && !choixLivre.hidden && /\.(docx|pdf)$/i.test(f.name) && form.devenir.value === 'manuscrit';
+  };
+  const majChoix = () => {
+    if (!choixLivre) return;
+    const f = form.fichier?.files[0];
+    choixLivre.hidden = !(f && /\.(docx|pdf)$/i.test(f.name));
+    const m = manuscrit();
+    envoyer.textContent = m ? 'Continuer' : 'Envoyer';
+    const creation = form.querySelector('[data-ma-creation]');
+    if (creation) creation.hidden = m;
+  };
+  choixLivre?.addEventListener('change', majChoix);
   const majEnvoyer = () => {
     if (!envoyer) return;
+    majChoix();
     const pret = !!form.fichier?.files[0] || lienValide(form.url.value);
     envoyer.disabled = !pret;
     form.querySelector('#envoyer-indice').hidden = pret;
@@ -671,6 +694,11 @@ async function vueEditeur(contenu, id, { type = '' } = {}) {
   // Envoi d'une nouvelle proposition : attestation, envoi du fichier, création du brouillon, puis la fiche s'ouvre pour la suite
   envoyer?.addEventListener('click', async () => {
     const f = form.fichier?.files[0] || null;
+    if (manuscrit()) { // pas de fiche Biblio : le fichier est analysé comme manuscrit privé
+      const refus = await (await import('./livres.js')).ouvrirManuscrit(f);
+      if (refus) msg.textContent = refus;
+      return;
+    }
     if (f && (f.size > L.fichier || fichierInterdit(typeDuFichier(f.name, f.type)))) { msg.textContent = f.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus.` : 'Ce type de fichier n\'est pas accepté.'; return; }
     // Le fichier commande le type ; un lien le donne s'il le dit, sinon le champ reste vide (choisi avant la publication)
     const typeChoisi = f ? devinerType(f) : typeDuLien(form.url.value.trim());

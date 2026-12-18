@@ -78,11 +78,20 @@ export async function sectionMesLivres(zone) {
       <span class="prive">modifié le ${dateCourte(l.modifieLe)}</span></a>`).join('') || '<p class="aide">Aucun livre pour l\'instant. Importe un manuscrit Word : il est découpé en chapitres, que tu travailles un par un (avec ou sans IA), puis tu ré-exportes le livre en Word.</p>'}
     <div class="bas-livres"><button class="btn principal" type="button" data-livre="nouveau" ${plein ? 'disabled' : ''}>+ Nouveau livre</button>
       ${plein ? `<span class="aide">${LIMITES_LIVRES.livres} livres au plus : supprime-en un pour en importer un autre.</span>` : ''}</div></div>`;
-  zone.querySelector('[data-livre="nouveau"]')?.addEventListener('click', fenetreNouveau);
+  // « + Nouveau livre » passe par le formulaire unique « Partager une ressource », réglé sur « manuscrit » (18 déc. 2026).
+  zone.querySelector('[data-livre="nouveau"]')?.addEventListener('click', () => { location.hash = '#/biblio/proposer?type=livre&mode=manuscrit'; });
 }
 
 // ---------- Nouveau livre ----------
-function fenetreNouveau() {
+// Appelée par le formulaire « Partager une ressource » quand la personne choisit « le travailler comme manuscrit » :
+// ouvre la fenêtre (titre, texte d'un autre auteur, lié au Coran…) avec le fichier déjà choisi. Renvoie un message si c'est impossible.
+export async function ouvrirManuscrit(fichier) {
+  if (!membre()) return 'Les manuscrits sont réservés aux membres au courriel vérifié.';
+  try { if ((await mesLivres()).length >= LIMITES_LIVRES.livres) return `${LIMITES_LIVRES.livres} livres au plus : supprimez-en un pour en importer un autre.`; } catch (e) { return messageErreur(e); }
+  fenetreNouveau(fichier);
+  return '';
+}
+function fenetreNouveau(fichier = null) {
   ouvrirFenetre(`<h2>Nouveau livre</h2>
     <form class="form-livre">
       <label>Titre<input name="titre" required maxlength="${LIMITES_LIVRES.titre}"></label>
@@ -101,14 +110,19 @@ function fenetreNouveau() {
     </form>`);
   const form = document.querySelector('#fenetre .form-livre');
   suivreOeuvre(form);
-  form.fichier.addEventListener('change', () => {
+  const aChange = () => {
     const f = form.fichier.files[0];
     if (f && !form.titre.value.trim()) form.titre.value = f.name.replace(/\.(docx|pdf)$/i, '').replace(/\s*\(\d+\)$/, '');
     // PDF : « Garder le PDF » (coché d'office) pour l'image de la page source (maquette livres-pdf-suite.html, vue 1).
     const pdf = !!f && /\.pdf$/i.test(f.name);
     form.querySelector('[data-garder-pdf]').hidden = !pdf;
     if (pdf) form.querySelector('[data-taille-pdf]').textContent = `(privé, dans ton espace ; ${(f.size / 1048576).toFixed(1).replace('.', ',')} Mo)`;
-  });
+  };
+  form.fichier.addEventListener('change', aChange);
+  if (fichier) { // fichier déjà choisi dans « Partager une ressource »
+    const dt = new DataTransfer(); dt.items.add(fichier);
+    form.fichier.files = dt.files; aChange();
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = form.querySelector('.form-msg');
