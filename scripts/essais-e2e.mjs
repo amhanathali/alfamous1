@@ -5,7 +5,7 @@
 // npm run fermer:emulateurs. Exemples : npm run test:e2e        (tous)
 //                                     npm run test:e2e -- menu  (scénarios dont le nom contient « menu »)
 import { spawn, execSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,6 +14,22 @@ const filtres = process.argv.slice(2);
 if (filtres.some((f) => !/^[\w-]+$/.test(f))) { console.error('Noms de scénarios : lettres, chiffres et tirets seulement.'); process.exit(1); }
 // Cloud Functions (onglet Membres, noms) : dépendances installées à part, comme npm run emulateurs.
 if (!existsSync(join(RACINE, 'functions', 'node_modules'))) execSync('npm ci --prefix functions --no-audit --no-fund', { cwd: RACINE, stdio: 'inherit' });
+
+// Traductions d'essai : les fichiers de tanzil.net ne sont jamais dans Git (donnees/traductions/*.txt est ignoré), donc absents sur GitHub.
+// Pour chaque traduction du catalogue (langues.json) qui manque sur ce poste, on écrit un petit fichier fictif (quelques versets,
+// « [Texte d'essai] »), retiré à la fin ; une vraie traduction déjà présente n'est jamais touchée.
+const DOSSIER_TRAD = join(RACINE, 'donnees', 'traductions');
+const fictives = [];
+for (const tr of JSON.parse(readFileSync(join(DOSSIER_TRAD, 'langues.json'), 'utf8')).traductions.filter((x) => x.actif)) {
+  const fichier = join(DOSSIER_TRAD, `${tr.id}.txt`);
+  if (existsSync(fichier)) continue;
+  const texte = tr.langue === 'ar' ? 'نص تجريبي' : `[Texte d'essai] ${tr.nom}`;
+  writeFileSync(fichier, ['# Texte d\'essai généré par npm run test:e2e : pas une traduction de tanzil.net.', ...[[1, 1], [1, 2], [112, 1], [112, 2], [112, 3], [112, 4]].map(([s, v]) => `${s}|${v}|${texte} ${s}:${v}`), ''].join('\n'));
+  fictives.push(fichier);
+}
+const retirerFictives = () => { for (const f of fictives.splice(0)) { try { unlinkSync(f); } catch { /* déjà retiré */ } } };
+process.on('exit', retirerFictives);
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { retirerFictives(); process.exit(1); });
 
 // dist/ à jour pour les scénarios qui le demandent (service worker, application hors ligne).
 execSync('node scripts/construire.mjs', { cwd: RACINE, stdio: 'inherit' });
