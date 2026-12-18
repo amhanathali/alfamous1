@@ -5,6 +5,7 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { dossiersAExaminer, estOrphelin } from './menage-stockage-outils.js';
+import { utiliseParMembre } from './quota-outils.js';
 
 const RACINES = ['notes/', 'biblio/', 'livres/', 'articles/'];
 
@@ -13,7 +14,7 @@ export async function menageStockage({ effacer = true, maintenant = Date.now(), 
   const fichiers = [];
   for (const prefix of RACINES) {
     const [liste] = await bucket.getFiles({ prefix, autoPaginate: true });
-    for (const f of liste) fichiers.push({ name: f.name, updated: f.metadata?.updated });
+    for (const f of liste) fichiers.push({ name: f.name, updated: f.metadata?.updated, size: Number(f.metadata?.size) || 0 });
   }
   const dossiers = dossiersAExaminer(fichiers, maintenant);
   const orphelins = [];
@@ -24,5 +25,14 @@ export async function menageStockage({ effacer = true, maintenant = Date.now(), 
   }
   const resultat = orphelins.map((d) => ({ prefixe: d.prefixe, fichiers: fichiers.filter((f) => f.name.startsWith(d.prefixe)).length }));
   if (effacer) for (const d of orphelins) await bucket.deleteFiles({ prefix: d.prefixe });
+  // Espace par membre (quota-outils.js) : recalculé sur ce qui reste, après les effacements ; rattrape les écarts du compteur
+  if (effacer) {
+    const restants = fichiers.filter((f) => !orphelins.some((o) => f.name.startsWith(o.prefixe)));
+    const parMembre = utiliseParMembre(restants);
+    const uids = new Set([...parMembre.keys(), ...(await db.collection('stockage').get()).docs.map((d) => d.id)]);
+    for (const uid of uids) {
+      await db.doc(`stockage/${uid}`).set({ utilise: parMembre.get(uid) || 0, misAJourLe: new Date() }, { merge: true });
+    }
+  }
   return resultat;
 }

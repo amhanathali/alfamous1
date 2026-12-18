@@ -21,8 +21,17 @@ import { validerNom, cleNom, peutReprendre, verifierChangement, revendicationsNo
 import { rattacher } from './rattachement.js';
 import { supprimerCompteDe } from './suppression.js';
 import { menageStockage } from './menage-stockage.js';
+import { ESPACE_DEFAUT, DOSSIERS_MEMBRE, uidDeChemin, espaceValide, octetsDeGio } from './quota-outils.js';
+import { getStorage } from 'firebase-admin/storage';
+import { onObjectFinalized, onObjectDeleted } from 'firebase-functions/v2/storage';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
+import { lirePage } from './apercu-lien.js';
+import { apercuDeHtml, validerUrl, limiter, hoteYoutube, idVideo, apercuDeApiYoutube } from './apercu-lien-outils.js';
+import { defineSecret } from 'firebase-functions/params';
+
+// Clé de l'API YouTube Data (secret Firebase, restreinte à cette API) : la page YouTube vue d'un serveur n'a pas la description (LOGIN_REQUIRED).
+const CLE_YOUTUBE = defineSecret('YOUTUBE_API_KEY');
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
 
 initializeApp();
@@ -60,6 +69,13 @@ export const membres = onCall(enveloppe(async (req) => {
   }));
   liste.sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0)); // plus récents en premier
 
+  // Espace disque de chaque membre (quota-outils.js) : utilisé, plafond (défaut si l'admin n'en a pas réglé).
+  const espaces = new Map((await db.collection('stockage').get()).docs.map((d) => [d.id, d.data()]));
+  for (const m of liste) {
+    const e = espaces.get(m.uid) || {};
+    m.espace = { utilise: e.utilise ?? 0, max: e.max ?? ESPACE_DEFAUT, parDefaut: e.max == null };
+  }
+
   // Noms précédents de chaque membre (nomsHistorique, fermé aux pages sauf pour soi et les admins).
   const ms = (t) => t?.toMillis?.() ?? null;
   const historiques = (await db.collection('nomsHistorique').get()).docs.map((d) => {
@@ -74,6 +90,36 @@ export const membres = onCall(enveloppe(async (req) => {
     return { le: j.le?.toMillis?.() ?? null, parNom: j.parNom, cibleNom: j.cibleNom, avant: j.avant, apres: j.apres, permission: j.permission || null };
   });
   return { membres: liste, journal, journalNoms: journalDesNoms(historiques) };
+}));
+
+// Espace disque par membre (quota-outils.js) : le total est recalculé à chaque ajout ou suppression d'un fichier.
+const tenirEspace = async (chemin) => {
+  const uid = uidDeChemin(chemin);
+  if (!uid) return;
+  const bucket = getStorage().bucket();
+  let utilise = 0;
+  for (const dossier of DOSSIERS_MEMBRE) {
+    const [liste] = await bucket.getFiles({ prefix: `${dossier}/${uid}/`, autoPaginate: true });
+    for (const f of liste) utilise += Number(f.metadata?.size) || 0;
+  }
+  await getFirestore().doc(`stockage/${uid}`).set({ utilise, misAJourLe: FieldValue.serverTimestamp() }, { merge: true });
+};
+// Un déclencheur Storage doit être dans la région du bucket : ceux d'essai et de production sont en US-EAST1
+// (les autres fonctions restent à Montréal, northamerica-northeast1).
+const REGION_BUCKET = 'us-east1';
+export const stockageMembreAjout = onObjectFinalized({ region: REGION_BUCKET }, (ev) => tenirEspace(ev.data.name));
+export const stockageMembreSuppression = onObjectDeleted({ region: REGION_BUCKET }, (ev) => tenirEspace(ev.data.name));
+
+// Admin seulement : plafond d'espace d'un membre, en Gio (0 à 50).
+export const fixerEspace = onCall(enveloppe(async (req) => {
+  verifierAdmin(req.auth);
+  const { uid, gio } = req.data || {};
+  if (typeof uid !== 'string' || !uid) throw new ErreurMembres('invalid-argument', 'Membre inconnu.');
+  const octets = octetsDeGio(gio);
+  if (!Number.isFinite(octets) || !espaceValide(octets)) throw new ErreurMembres('invalid-argument', 'Espace : entre 0 et 50 Gio.');
+  await getAuth().getUser(uid).catch(() => { throw new ErreurMembres('not-found', 'Compte introuvable.'); });
+  await getFirestore().doc(`stockage/${uid}`).set({ max: octets, misAJourLe: FieldValue.serverTimestamp() }, { merge: true });
+  return { max: octets };
 }));
 
 export const changerNiveau = onCall(enveloppe(async (req) => {
@@ -185,6 +231,47 @@ export const changerNom = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enve
 
 // ---------- Suppression de son compte (suppression.js, 10 déc. 2026) ----------
 export const supprimerCompte = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enveloppe((req) => supprimerCompteDe(req.auth, req.data)));
+
+// ---------- Aperçu d'un lien web (18 déc. 2026, functions/apercu-lien-outils.js) ----------
+// Membre vérifié : lit une page https et renvoie titre, résumé, auteur, année, langue et type pour préremplir « Partager une
+// ressource ». 20 lectures par heure et par membre ; adresses privées, redirections et taille contrôlées (apercu-lien.js).
+export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB', secrets: [CLE_YOUTUBE] }, enveloppe(async (req) => {
+  if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
+  if (req.auth.token?.email_verified !== true) throw new ErreurMembres('permission-denied', 'Vérifiez votre courriel.');
+  const url = validerUrl(req.data?.url);
+  const db = getFirestore();
+  const ref = db.doc(`limitesApercu/${req.auth.uid}`);
+  await db.runTransaction(async (tr) => {
+    const s = await tr.get(ref);
+    const r = limiter(s.exists ? s.data() : null, Date.now());
+    if (!r.ok) throw new ErreurMembres('resource-exhausted', 'Trop de lectures de pages : réessayez dans une heure.');
+    tr.set(ref, r.etat);
+  });
+  const { html, url: finale } = await lirePage(url.href);
+  const hote = new URL(finale).hostname;
+  const apercu = apercuDeHtml(html, hote);
+  if (hoteYoutube(hote)) {
+    // Journal de diagnostic (aucune donnée de membre) : que reçoit le serveur de YouTube ?
+    logger.info('apercuLien YouTube', { octets: html.length, videoDetails: html.includes('"videoDetails"'), occurrences: html.split('"videoDetails"').length - 1, shortDescription: html.includes('"shortDescription"'), etat: (html.match(/"playabilityStatus":\{"status":"(\w+)"/) || [])[1] || '', consentement: /consent\.youtube|CONSENT/.test(html.slice(0, 5000)), description: !!apercu.resume, finale: new URL(finale).host + new URL(finale).pathname, debut: html.slice(0, 160).replace(/\s+/g, ' ') });
+    const id = idVideo(url.href);
+    if (id && CLE_YOUTUBE.value()) {
+      try {
+        const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${id}&key=${CLE_YOUTUBE.value()}`, { signal: AbortSignal.timeout(6000) });
+        const api = r.ok ? apercuDeApiYoutube(await r.json()) : null;
+        logger.info('apercuLien API YouTube', { statut: r.status, trouve: !!api, description: !!api?.resume });
+        if (api) return { ...apercu, ...Object.fromEntries(Object.entries(api).filter(([, v]) => v)) };
+      } catch (e) { logger.warn('apercuLien API YouTube', { erreur: String(e.message || e).slice(0, 120) }); }
+    }
+    if (!apercu.resume || !apercu.titre || /^YouTube$/i.test(apercu.titre)) {
+      // Repli : l'interface oEmbed de YouTube donne au moins le titre et la chaîne (jamais la description).
+      try {
+        const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url.href)}`, { signal: AbortSignal.timeout(6000) });
+        if (r.ok) { const o = await r.json(); if (o.title) apercu.titre = String(o.title).slice(0, 200); if (o.author_name && !apercu.auteurs) apercu.auteurs = String(o.author_name).slice(0, 200); apercu.type = apercu.type || 'video'; }
+      } catch { /* sans repli : on garde ce que la page a donné */ }
+    }
+  }
+  return apercu;
+}));
 
 // ---------- Journal des clics (chantier 3, functions/clics-outils.js) ----------
 // Ouvert à tous, visiteurs anonymes compris (décision de l'auteur). Compte les clés demandées (contenus publics

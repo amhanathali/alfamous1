@@ -3,7 +3,7 @@
 //   émulateurs : 4000 (interface), 4400, 4500, 5001 (Functions), 5005 (Hosting), 8085 (Firestore),
 //                9099 (Auth), 9150, 9199 (Storage) ; serveur local : 5050 (et 5070 pour dist/).
 // Sert avant les tests des règles ou un déploiement, quand un essai local occupe encore les ports.
-// Les données saisies dans les émulateurs ne sont pas réexportées (fermeture forcée, comme deployerAlfamous1.bat).
+// Les données saisies dans les émulateurs ne sont pas réexportées (fermeture forcée, comme PUBLIER_ESSAI.bat).
 // Option --voir : affiche ce qui serait fermé, sans rien fermer.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

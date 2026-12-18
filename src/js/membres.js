@@ -42,6 +42,17 @@ function celluleNiveau(m) {
     ${NIVEAUX.map((l, i) => `<option value="${i}"${i === m.niveau ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
 }
 
+// Espace disque (quota-outils.js) : utilisé, et plafond réglable par l'admin en Gio (0 à 50) ; 1 Gio par défaut.
+const ESPACE_DEFAUT_GIO = 1;
+const GIO = 1024 ** 3;
+const taille = (o) => (o >= GIO ? `${(o / GIO).toFixed(2).replace('.', ',')} Gio` : `${Math.round(o / 1024 ** 2)} Mo`);
+function celluleEspace(m) {
+  const e = m.espace || { utilise: 0, max: ESPACE_DEFAUT_GIO * GIO, parDefaut: true };
+  return `<span class="espace-utilise">${taille(e.utilise)}</span> sur
+    <input type="number" class="espace-max" data-espace="${echapper(m.uid)}" min="0" max="50" step="0.5" value="${e.max / GIO}"
+      aria-label="Espace de ${echapper(m.nom || m.courriel)}, en Gio"> Gio${e.parDefaut ? ' <span class="aide">(défaut)</span>' : ''}`;
+}
+
 const ligneMembre = (m) => `<tr class="${m.bloque ? 'bloque' : ''}">
         <td data-l="Membre"><span class="nom">${echapper(m.nom || '(sans nom)')}</span>${m.uid === session.utilisateur?.uid ? ' <span class="toi">vous</span>' : ''}${m.anciens?.length
           ? `<span class="anciens-noms" title="${echapper(m.anciens.map((a) => `${a.nom}${a.jusqua ? ` jusqu'au ${date(a.jusqua)}` : ''}`).join(' · '))}">anciennement : ${echapper(anciensNoms(m))}</span>` : ''}<span class="courriel">${echapper(m.courriel)}</span></td>
@@ -53,6 +64,7 @@ const ligneMembre = (m) => `<tr class="${m.bloque ? 'bloque' : ''}">
         <td data-l="EveryAyah" class="col-ea">${m.verifie
           ? `<input type="checkbox" data-everyayah="${echapper(m.uid)}"${m.everyayah ? ' checked' : ''} aria-label="${echapper(m.nom || m.courriel)} : lire la récitation depuis EveryAyah" title="Lire la récitation depuis EveryAyah">`
           : '<input type="checkbox" disabled title="Possible après la vérification du courriel" aria-label="Possible après la vérification du courriel">'}</td>
+        <td data-l="Espace" class="col-espace">${celluleEspace(m)}</td>
         <td data-l="Niveau" class="col-niveau">${celluleNiveau(m)}</td></tr>`;
 
 // Seul le tableau est redessiné pendant la frappe : le champ garde le focus (et le clavier arabe reste ouvert).
@@ -78,7 +90,7 @@ function dessiner(contenu) {
       .map(([k, l]) => `<button type="button" data-filtre-membres="${k}" class="${filtre === k ? 'actif' : ''}">${l}</button>`).join('')}</div></div>
     <div class="membres-cadre"><table class="membres">
       <thead><tr><th>Membre</th><th>Courriel vérifié</th><th>Inscrit le</th><th>Dernière connexion</th>
-        <th title="Interprétations de versets et du lexique">Interprétations</th><th title="Discussions publiées + réponses">Discussions</th><th title="Lire la récitation depuis EveryAyah">EveryAyah</th><th>Niveau</th></tr></thead>
+        <th title="Interprétations de versets et du lexique">Interprétations</th><th title="Discussions publiées + réponses">Discussions</th><th title="Lire la récitation depuis EveryAyah">EveryAyah</th><th title="Espace disque des fichiers personnels (notes, Biblio, livres), en Gio ; 1 Gio par défaut">Espace</th><th>Niveau</th></tr></thead>
       <tbody></tbody></table></div>
     <section class="panneau journal-niveaux"><h2>Journal des changements de niveau et de permission</h2>
       ${journal.length ? journal.map((j) => `<p>${dateHeure(j.le)} · <b>${echapper(j.parNom)}</b> : ${echapper(j.cibleNom)} ${j.permission === 'everyayah'
@@ -143,6 +155,22 @@ export function initMembres(contenu) {
         c.checked = !c.checked;
         c.disabled = false;
         avis(`Permission EveryAyah non enregistrée : ${messageErreur(err)}`, { duree: 12000 });
+      }
+      return;
+    }
+    // Espace disque : réglé tout de suite (comme EveryAyah) ; en cas d'échec, la valeur revient.
+    const ei = e.target.closest('input[data-espace]');
+    if (ei && donnees) {
+      const m = donnees.membres.find((x) => x.uid === ei.dataset.espace);
+      ei.disabled = true;
+      try {
+        await appeler('fixerEspace', { uid: m.uid, gio: Number(String(ei.value).replace(',', '.')) });
+        await charger(contenu);
+        avis(`Espace de ${m.nom || m.courriel} réglé à ${ei.value} Gio.`);
+      } catch (err) {
+        ei.value = String(m.espace.max / GIO);
+        ei.disabled = false;
+        avis(`Espace non enregistré : ${messageErreur(err)}`, { duree: 12000 });
       }
       return;
     }

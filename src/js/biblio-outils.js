@@ -1,19 +1,33 @@
 // Biblio : fonctions pures (testées par npm test, tests/biblio.test.mjs), mêmes bornes que les règles Firestore.
 import { normaliserCle } from './lexique-outils.js';
 
-export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', site: 'Site' };
+export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', image: 'Image', site: 'Site' };
 export const LANGUES_BIBLIO = { fr: 'français', en: 'anglais', ar: 'arabe', ber: 'tamazight', autre: 'autre langue' };
 export const LIMITES_BIBLIO = {
-  titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 300, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500, fichier: 100 * 1024 * 1024,
+  titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 200, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500, fichier: 100 * 1024 * 1024,
 };
-// Par type : titre de la page, « Proposer un … », « Nouveau … » (pas de création pour un site : un lien, c'est tout).
+// Par type : titre de la page, « Partager un … » (« nouveau » : ancien libellé « Nouvel audio », plus affiché).
 export const NOMS_BIBLIO = {
   article: { page: 'Articles', un: 'un article' },
   livre: { page: 'Livres', un: 'un livre', nouveau: 'Nouveau livre' },
   audio: { page: 'Audio', un: 'un audio', nouveau: 'Nouvel audio' },
   video: { page: 'Vidéo', un: 'une vidéo', nouveau: 'Nouvelle vidéo' },
+  image: { page: 'Images', un: 'une image', nouveau: 'Nouvelle image' },
   site: { page: 'Sites', un: 'un site' },
 };
+// Identifiant d'une vidéo YouTube (watch?v=, youtu.be/, /embed/, /shorts/, /live/) ; '' si le lien n'est pas YouTube.
+// Sert au lecteur intégré de la fiche : la vidéo se regarde dans l'application, sans ouvrir un nouvel onglet.
+export function idYoutube(url) {
+  let u;
+  try { u = new URL(String(url || '').trim()); } catch { return ''; }
+  if (u.protocol !== 'https:') return '';
+  const h = u.hostname.replace(/^(www|m|music)\./, '');
+  const id = h === 'youtu.be' ? u.pathname.split('/')[1]
+    : h === 'youtube.com' || h === 'youtube-nocookie.com' ? (u.pathname === '/watch' ? u.searchParams.get('v') : (u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/) || [])[1]) : '';
+  return /^[\w-]{11}$/.test(id || '') ? id : '';
+}
+// Libellé du bouton unique des pages (et de l'accueil) : « Partager un livre », « Partager une ressource » sans type.
+export const libelleBoutonPartager = (type) => `Partager ${NOMS_BIBLIO[type]?.un ?? 'une ressource'}`;
 // Champs du contenu d'une fiche (ceux que l'on modifie, et que garde l'historique versions/{n}).
 export const CHAMPS_CONTENU = ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens'];
 export const STATUTS_BIBLIO = { privee: 'privée', proposee: 'proposée', publiee: 'publiée', refusee: 'refusée', masquee: 'masquée' };
@@ -51,13 +65,51 @@ export function cibleLien(l) {
   return { href: q(l), libelle: 'verset', cle: l, arabe: false };
 }
 
+// Usage du document : « coran » (versets, racines, lexique et « pourquoi c'est utile » affichés) ou « autre ».
+// Rien n'est enregistré à part : une fiche est « coran » si elle a un lien ou une utilité.
+export const usageDe = (r) => (r.liens?.length || r.utilite ? 'coran' : 'autre');
+
+// Lien https valide (le bouton d'aide IA ne s'allume qu'à cette condition).
+export const lienValide = (url) => /^https:\/\/\S+$/.test(String(url || '').trim());
+
+// Lien public d'un fichier joint (Storage, lecture selon storage.rules) : écrit dans la fiche seulement à la publication.
+export const urlFichierPublic = (bucket, chemin) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(chemin)}?alt=media`;
+
+// Prompt copié par la personne dans son assistant IA : le lien (et le titre, s'il est saisi) y sont inclus.
+// fichier : le document est joint au message (le lien Storage d'une fiche privée n'est pas lisible par l'IA).
+export function promptIa(url, titre = '', { fichier = false, type = '' } = {}) {
+  const nom = TYPES_BIBLIO[type] || ''; // type déjà connu (fichier déposé, lien reconnu ou choix de la page) : inutile de le redemander
+  const t = titre.trim() ? `« ${titre.trim()} »` : 'la ressource';
+  return [
+    'Tu m’aides à présenter une ressource sur la Biblio d’Alfamous, qui sert à la recherche coranique.',
+    '',
+    fichier ? `Lis ${t} dans le document joint à ce message.` : `Lis ${t} à cette adresse : ${url.trim()}`,
+    ...(nom ? [`Type de la ressource, déjà choisi : ${nom}.`] : []),
+    '',
+    'Rédige en français :',
+    '1. Un résumé de 2 ou 3 phrases : de quoi ça traite, ce que ça apporte.',
+    '2. Une phrase sur son intérêt pour la recherche coranique, s’il y en a un (versets, racines, lexique).',
+    '3. 3 à 5 mots-clés.',
+    '',
+    '4. Puis propose des réponses pour le formulaire, sous cette forme :',
+    '- Titre : le titre exact de la ressource',
+    ...(nom ? [] : ['- Type : Article, Livre, Audio, Vidéo, Image ou Site']),
+    '- Langue : français, anglais, arabe, tamazight ou autre langue',
+    '- Auteur(s) et année : seulement si tu les trouves',
+    '- Résumé : le résumé du point 1',
+    '- En relation avec l’analyse coranique : oui ou non',
+    '',
+    'Reste fidèle au texte : n’invente rien, et dis clairement ce que tu n’as pas pu lire.',
+  ].join('\n');
+}
+
 // Vérification du formulaire ; '' si tout va bien. prive : la fiche reste privée (résumé et lien facultatifs) ; une fiche
 // créée (origine « creee ») a un fichier ou un lien, et un résumé de longueur libre.
 export function verifierRessource(d, { prive = false } = {}) {
   const L = LIMITES_BIBLIO;
   const creee = d.origine === 'creee';
-  if (!d.url && !prive && creee && !d.fichier) return 'Joignez un fichier ou indiquez un lien.';
-  if (!(d.url ? /^https:\/\/\S+$/.test(d.url) : prive || creee)) return 'Lien attendu : une adresse qui commence par https://';
+  if (!d.url && !d.fichier && !prive) return 'Joignez un fichier ou indiquez un lien.';
+  if (d.url && !/^https:\/\/\S+$/.test(d.url)) return 'Lien attendu : une adresse qui commence par https://';
   if ((d.url || '').length > L.url) return 'Lien trop long.';
   if (!d.titre) return 'Le titre est vide.';
   if (d.titre.length > L.titre) return `Titre trop long (${L.titre} caractères au plus).`;
@@ -78,4 +130,32 @@ export const memeContenu = (a, b) => JSON.stringify(contenuDe(a)) === JSON.strin
 // Domaine affiché à côté du lien (« archive.org »).
 export function domaine(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+}
+
+// Type d'un fichier de la Biblio, pour l'enregistrement dans Storage et la lecture sur le site. Le navigateur ne donne
+// pas toujours de type (souvent vide pour .m4a, .epub, certaines vidéos) : on prend alors celui de l'extension.
+// Ainsi un audio, une vidéo ou une image reste lisible au lieu d'être téléchargé en « application/octet-stream ».
+const TYPE_PAR_EXTENSION = {
+  pdf: 'application/pdf', epub: 'application/epub+zip', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  doc: 'application/msword', odt: 'application/vnd.oasis.opendocument.text', txt: 'text/plain', md: 'text/markdown',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac',
+  mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+};
+export function typeDuFichier(nom = '', typeNavigateur = '') {
+  if (typeNavigateur && typeNavigateur !== 'application/octet-stream') return typeNavigateur;
+  const ext = String(nom).split('.').pop().toLowerCase();
+  return TYPE_PAR_EXTENSION[ext] || typeNavigateur || 'application/octet-stream';
+}
+
+// Type d'une ressource donnée par un lien, quand l'adresse le dit (vidéo YouTube/Vimeo, fichier .mp3, .pdf…).
+// '' si on ne peut pas le déterminer : la personne le choisit alors (obligatoire à la publication, comme le résumé).
+export function typeDuLien(url = '') {
+  const u = String(url).trim().toLowerCase();
+  if (/(^|\/\/|\.)(youtube\.com|youtu\.be|vimeo\.com)\//.test(u)) return 'video';
+  const chemin = u.split(/[?#]/)[0];
+  if (/\.(mp3|m4a|ogg|oga|opus|wav|flac|aac)$/.test(chemin)) return 'audio';
+  if (/\.(mp4|webm|mov|m4v|ogv)$/.test(chemin)) return 'video';
+  if (/\.(pdf|epub)$/.test(chemin)) return 'livre';
+  return '';
 }

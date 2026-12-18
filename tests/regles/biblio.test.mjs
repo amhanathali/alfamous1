@@ -106,6 +106,36 @@ test('proposition invalide refusée : publiée d\'office, résumé court, http, 
   for (const [i, extra] of cas.entries()) await assertFails(proposer('membre', `x${i}`, nouvelle('membre', extra)));
 });
 
+test('résumé d\'une fiche proposée : 199 caractères refusés, 200 acceptés (seuil de 200 caractères)', async () => {
+  const avant = await existante('s1');
+  await assertFails(modifier('membre', 's1', avant, { resume: 'r'.repeat(199) }));
+  await assertSucceeds(modifier('membre', 's1', avant, { resume: 'r'.repeat(200) }));
+});
+
+test('un membre propose un fichier (sans lien) : publiable par un modérateur ; fichier dans son dossier seulement', async () => {
+  const f = (uid, id) => ({ chemin: `biblio/${uid}/${id}/a.pdf`, nom: 'a.pdf', type: 'application/pdf', taille: 10 });
+  const uid = PROFILS.membre.uid;
+  await assertSucceeds(proposer('membre', 'f1', nouvelle('membre', { url: '', resume: 'r'.repeat(200), fichier: f(uid, 'f1') })), 'proposition avec fichier');
+  await assertFails(proposer('membre', 'f2', nouvelle('membre', { url: '', resume: 'r'.repeat(200), fichier: f('modo', 'f2') })), 'fichier d\'un autre');
+  await assertFails(proposer('membre', 'f3', nouvelle('membre', { url: '', resume: 'r'.repeat(200), fichier: null })), 'ni lien ni fichier');
+  await assertFails(proposer('membre', 'f4', nouvelle('membre', { url: '', resume: 'r'.repeat(199), fichier: f(uid, 'f4') })), 'résumé de 199 caractères');
+  await assertSucceeds(proposer('membre', 'f5', nouvelle('membre', { url: '', statut: 'privee', resume: '', fichier: f(uid, 'f5') })), 'privée sans résumé');
+  await assertSucceeds(decider('modo', 'f1', 'publiee'), 'le modérateur publie');
+  await assertFails(decider('membre', 'f5', 'publiee'), 'le membre ne publie pas');
+});
+
+test('lien du fichier : écrit seulement à la publication, et seulement celui du fichier de la fiche', async () => {
+  const f = { chemin: `biblio/${PROFILS.membre.uid}/l1/a.pdf`, nom: 'a.pdf', type: 'application/pdf', taille: 10 };
+  await assertSucceeds(proposer('membre', 'l1', nouvelle('membre', { url: '', resume: 'r'.repeat(200), fichier: f })));
+  const lien = (chemin) => `https://firebasestorage.googleapis.com/v0/b/demo-alfamous1.appspot.com/o/${encodeURIComponent(chemin)}?alt=media`;
+  const publier = (url) => updateDoc(doc(db('modo'), 'biblio/l1'), {
+    statut: 'publiee', motifRefus: '', valideParNom: PROFILS.modo.name, valideLe: serverTimestamp(), url,
+  });
+  await assertFails(publier('https://exemple.org/x'), 'autre lien');
+  await assertFails(publier(lien('biblio/admin/l1/a.pdf')), 'fichier d\'un autre dossier');
+  await assertSucceeds(publier(lien(f.chemin)), 'lien du fichier de la fiche, à la publication');
+});
+
 // ---------- Modifier ----------
 test('la personne qui propose modifie sa fiche proposée ou refusée (redevient proposée), avec historique', async () => {
   const avant = await existante('b1');
@@ -219,10 +249,21 @@ test('privée : un membre la propose (complète seulement), un modérateur ne pu
   await assertFails(choisir('modo', 'p1', 'privee'), 'cacher la proposition d\'un autre');
   await assertSucceeds(choisir('membre', 'p1', 'privee'));
   await existante('pub', { statut: 'publiee' });
-  await assertFails(choisir('membre', 'pub', 'privee'), 'fiche publiée d\'un membre');
+  // Retrait par l'auteur (« Retirer de la Biblio ») : une fiche publiée revient en privé ; pas par un autre.
+  await assertFails(choisir('autre', 'pub', 'privee'), 'fiche publiée, retirée par un autre membre');
+  await assertFails(choisir('modo', 'pub', 'privee'), 'fiche publiée, retirée par un modérateur');
+  await assertSucceeds(choisir('membre', 'pub', 'privee'));
   await existante('m1', { statut: 'privee', proposeParUid: 'modo', proposeParNom: 'Modo Essai' });
   await assertSucceeds(decider('modo', 'm1', 'publiee'));
   await assertSucceeds(choisir('modo', 'm1', 'privee'));
+});
+
+test('brouillon privé : enregistrement automatique sans version ; fiche publiée : toujours une version', async () => {
+  const p1 = await existante('p1', { statut: 'privee', resume: 'court' });
+  // Sans version, sans changer le compteur : permis pour un brouillon privé de son auteur
+  await assertSucceeds(updateDoc(doc(db('membre'), 'biblio/p1'), { titre: 'Y', modifieLe: serverTimestamp() }));
+  await existante('pub2', { statut: 'publiee' });
+  await assertFails(updateDoc(doc(db('membre'), 'biblio/pub2'), { titre: 'Y', modifieLe: serverTimestamp() }), 'publiée sans version');
 });
 
 test('privée modifiée par son auteur, en restant privée ; jamais publiée au passage', async () => {
@@ -247,7 +288,9 @@ test('créer (livre, audio, vidéo) : modérateurs, fichier dans son dossier ; p
 
 test('Storage : fichier d\'une fiche lu de son auteur ; de tous une fois publiée', async () => {
   const envoyer = (p, chemin, type = 'application/pdf') => uploadString(ref(st(p), chemin), 'AAAA', 'base64', { contentType: type });
-  await assertFails(envoyer('membre', 'biblio/membre/s1/a.pdf'), 'membre');
+  await assertSucceeds(envoyer('membre', 'biblio/membre/s1/a.pdf'), 'membre : son propre dossier');
+  await assertFails(envoyer('membre', 'biblio/modo/s1/a.pdf'), 'membre : dossier d\'un autre');
+  await assertFails(envoyer(null, 'biblio/membre/s1/b.pdf'), 'visiteur');
   await assertFails(envoyer('modo', 'biblio/admin/s1/a.pdf'), 'dossier d\'un autre');
   await assertFails(envoyer('modo', 'biblio/modo/s1/a.html', 'text/html'), 'HTML');
   await assertFails(envoyer('modo', 'biblio/modo/s1/b.html', 'text/html; charset=utf-8'), 'HTML avec charset');
@@ -259,4 +302,17 @@ test('Storage : fichier d\'une fiche lu de son auteur ; de tous une fois publié
   for (const p of [null, 'membre', 'admin']) await assertFails(lire(p), String(p));
   await existante('s1', { statut: 'publiee', proposeParUid: 'modo', proposeParNom: 'Modo Essai' });
   await assertSucceeds(lire(null));
+});
+
+test('Storage : plafond d\'espace d\'un membre (stockage/{uid}.max, 1 Gio par défaut)', async () => {
+  const envoyer = (p, chemin) => uploadString(ref(st(p), chemin), 'AAAA', 'base64', { contentType: 'application/pdf' }); // 3 octets
+  const uid = PROFILS.membre.uid;
+  await semer(`stockage/${uid}`, { utilise: 0, max: 2 });
+  await assertFails(envoyer('membre', `biblio/${uid}/q1/a.pdf`), 'au-delà du plafond');
+  await semer(`stockage/${uid}`, { utilise: 0, max: 3 });
+  await assertSucceeds(envoyer('membre', `biblio/${uid}/q1/a.pdf`), 'pile au plafond');
+  await semer(`stockage/${uid}`, { utilise: 2, max: 3 });
+  await assertFails(envoyer('membre', `biblio/${uid}/q2/b.pdf`), 'déjà utilisé');
+  await semer(`stockage/${uid}`, { utilise: 0 });
+  await assertSucceeds(envoyer('membre', `biblio/${uid}/q3/c.pdf`), 'sans plafond réglé : défaut 1 Gio');
 });

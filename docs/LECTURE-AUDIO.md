@@ -1,6 +1,6 @@
 # Écouter et suivre la lecture — cadrage (25 nov. 2026)
 
-> Historique : l'ancienne application et `alfamous-amha` sont hors service ; Alfamous1 lit EveryAyah (PR n° 82).
+> Historique : l'ancienne application est supprimée ; Alfamous1 lit EveryAyah (PR n° 82).
 
 Chantier : reprendre de l'ancienne application la fonction « écouter et suivre la lecture », avec une interface
 adaptée à Alfamous1. Branche `lecture/ecouter-suivre`. Maquette : `docs/maquettes/lecteur.html`.
@@ -23,7 +23,7 @@ récitation de Ghamidi : un audio par verset s'aligne donc sans conversion.
 
 1. **Source audio** : un audio par verset maintenant (option A) ; la synthèse vocale avec suivi mot à mot (option C)
    pourra être ajoutée plus tard comme option. Les repères temps/verset sur les mp3 actuels (option B) sont écartés
-   pour l'instant (6 236 repères à produire ; dépendance envers `alfamous-amha`).
+   pour l'instant (6 236 repères à produire).
 2. **Verset hors de la page** : en lecture d'une sourate ou d'une page, la page ouvre la sourate suivie (fin de
    sourate → sourate suivante) ; depuis des résultats de recherche, la liste reste à l'écran et la fenêtre affiche le
    verset avec « Aller au verset ».
@@ -37,7 +37,7 @@ récitation de Ghamidi : un audio par verset s'aligne donc sans conversion.
 
 - Première idée : Saad al-Ghamidi (EveryAyah, `Ghamadi_40kbps`, seul débit disponible). Remplacé le 25 nov. par
   Muhammad Ayyoub (`Muhammad_Ayyoub_128kbps`, décision 4). Fichiers `SSSVVV.mp3` (ex. `003014.mp3`).
-- **Lue sur place** : rien n'est copié dans le dépôt ni dans Storage, rien n'est déplacé d'`alfamous-amha`.
+- **Lue sur place** : rien n'est copié dans le dépôt ni dans Storage.
 - **Droits** : la page d'EveryAyah n'affiche aucune licence. À vérifier par l'auteur avant la mise en production
   (contact EveryAyah, ou autre source dont la licence est connue). La source est isolée dans une seule fonction
   (`urlAudio(s, v)` de `lecteur-outils.js`) : changer de source ou de récitateur ne touche pas au lecteur.

@@ -1,7 +1,7 @@
 // Accès à Firebase (Auth, Firestore, Cloud Functions), chargé seulement quand on en a besoin.
 //
 // - En local (localhost) : émulateurs, projet fictif demo-alfamous1 (rien ne part vers le nuage).
-//   Lancer LANCER_EMULATEURS.bat avant d'essayer les comptes et les commentaires.
+//   Lancer TESTER_LOCAL.bat avant d'essayer les comptes et les commentaires.
 // - En ligne : configuration fournie par Firebase Hosting (/__/firebase/init.json), donc
 //   automatiquement alfamous-essai ou alfamous-atelier selon le site déployé.
 // Le SDK est servi par l'application elle-même (vendor/firebase/, copié depuis node_modules).

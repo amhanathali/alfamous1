@@ -21,6 +21,16 @@ service firebase.storage {
       return niveau() >= 1 && (niveau() >= 3 || auteurArticle(id) == request.auth.uid);
     }
 
+    // Espace disque d'un membre (17 déc. 2026) : notes, Biblio et livres comptés. stockage/{uid}.utilise (tenu à jour par
+    // stockageMembreAjout / ménage) + le fichier envoyé ≤ stockage/{uid}.max (absent : 1 Gio, ESPACE_DEFAUT dans
+    // functions/quota-outils.js ; tests/quota.test.mjs vérifie que les deux concordent).
+    function quotaOk(uid) {
+      let compte = firestore.get(/databases/(default)/documents/stockage/$(uid));
+      let max = compte == null || compte.data.get('max', null) == null ? 1073741824 : compte.data.max;
+      let utilise = compte == null ? 0 : compte.data.get('utilise', 0);
+      return utilise + request.resource.size <= max;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }
@@ -75,14 +85,14 @@ service firebase.storage {
     }
     match /notes/{uid}/{note}/images/{fichier} {
       allow read: if noteLisible(uid, note);
-      allow create: if niveau() >= 1 && request.auth.uid == uid
+      allow create: if niveau() >= 1 && request.auth.uid == uid && quotaOk(uid)
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
       allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
     }
     match /notes/{uid}/{note}/fichiers/{fichier} {
       allow read: if noteLisible(uid, note);
-      allow create: if niveau() >= 1 && request.auth.uid == uid
+      allow create: if niveau() >= 1 && request.auth.uid == uid && quotaOk(uid)
         && request.resource.size < 10 * 1024 * 1024
         && typeAccepte();
       allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
@@ -102,7 +112,7 @@ service firebase.storage {
     }
     match /biblio/{uid}/{id}/{fichier} {
       allow read: if (request.auth != null && request.auth.uid == uid) || ficheBibLisible(uid, id);
-      allow create: if niveau() >= 2 && request.auth.uid == uid
+      allow create: if niveau() >= 1 && request.auth.uid == uid && quotaOk(uid)
         && request.resource.size < 100 * 1024 * 1024
         && typeAccepte();
       allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
@@ -113,17 +123,19 @@ service firebase.storage {
     function livreAMoi(uid, livre) { return request.auth != null && request.auth.uid == uid && livre.matches('^' + uid + '_[1-3]$'); }
     match /livres/{uid}/{livre}/source.docx {
       allow read, delete: if livreAMoi(uid, livre);
-      allow create, update: if niveau() >= 1 && livreAMoi(uid, livre) && request.resource.size < 10 * 1024 * 1024;
+      allow create, update: if niveau() >= 1 && livreAMoi(uid, livre) && request.resource.size < 10 * 1024 * 1024
+        && (resource != null || quotaOk(uid));
     }
     // source.pdf : le PDF importé, gardé pour l'image de la page source (60 Mo au plus).
     match /livres/{uid}/{livre}/source.pdf {
       allow read, delete: if livreAMoi(uid, livre);
       allow create, update: if niveau() >= 1 && livreAMoi(uid, livre) && request.resource.size < 60 * 1024 * 1024
+        && (resource != null || quotaOk(uid))
         && request.resource.contentType == 'application/pdf';
     }
     match /livres/{uid}/{livre}/images/{fichier} {
       allow read, delete: if livreAMoi(uid, livre);
-      allow create: if niveau() >= 1 && livreAMoi(uid, livre)
+      allow create: if niveau() >= 1 && livreAMoi(uid, livre) && quotaOk(uid)
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
     }

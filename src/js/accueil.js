@@ -105,7 +105,9 @@ export function vueAccueil(contenu) {
   // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
   // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
   $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous">${sous}</p>`;
-  $('#accueil-suite').innerHTML = apprendre;
+  // Frère de « Apprendre à lire » : même forme (18 déc. 2026)
+  const partager = '<p class="acc-apprendre">Une ressource à partager ? <a href="#/biblio/proposer"><b>➕ Partager</b></a></p>';
+  $('#accueil-suite').innerHTML = apprendre + partager;
   contenu.innerHTML = `<h2 class="acc-question">Que veux-tu faire ?</h2>
     <div id="accueil-tuiles">${tuilesHtml(etatTuiles())}</div>`;
   placerRecherche(true);

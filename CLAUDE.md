@@ -1,7 +1,6 @@
 # Alfamous1 — consignes pour Claude
 
 Application « atelier du codex » (alfamous.ca). Dépôt `amhanathali/alfamous1`. Projet en français (réponses, commentaires du code).
-L'ancienne application (dépôt `amhanathali/alfamous`, projet `alfamous-amha`) est hors service : jamais modifiée depuis ici.
 
 ## Ce que l'auteur demande, et ce que je fais
 - **Une demande de modification** : je trouve les fichiers concernés, je modifie, je fais tourner `npm run apercu` (aperçu

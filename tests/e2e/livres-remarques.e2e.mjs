@@ -6,6 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { livreSynthese } from '../livre-synthese.mjs';
+import { ouvrirNouveauLivre } from './livres-ouvrir.mjs';
 
 export const titre = 'Livres : remarques ancrées (bulles), commentaires Word, Dossier pour IA, remarques de Claude, iPhone';
 export const options = { largeur: 1280, hauteur: 900 };
@@ -40,13 +41,8 @@ export default async function (n) {
   await sansMdp('connecté');
   const L = `${await evaluer("const m = await import('./js/firebase.js'); const { auth } = await m.firebase(); return auth.currentUser.uid;")}_1`;
   await aller('#/biblio?type=livre');
-  await attendre("document.querySelector('[data-livre=\"nouveau\"]')", 15000);
-  await clic('[data-livre="nouveau"]');
-  await attendre("document.querySelector('#fenetre[open] .form-livre')", 8000);
-  const { result: { root } } = await cmd('DOM.getDocument', { depth: 0 });
-  const { result: { nodeId } } = await cmd('DOM.querySelector', { nodeId: root.nodeId, selector: '#fenetre .form-livre [name="fichier"]' });
-  await cmd('DOM.setFileInputFiles', { nodeId, files: [chemin] });
-  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.titre.value = 'Livre annoté'; f.requestSubmit(); return 1;");
+  await ouvrirNouveauLivre(n, chemin);
+  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.coran.checked = true; f.titre.value = 'Livre annoté'; f.requestSubmit(); return 1;");
   await attendre("document.querySelector('.dec-liste')", 20000);
   const caseWord = await evaluer("const c = document.querySelector('[data-dec-commentaires]'); return c ? { coche: c.checked, texte: c.closest('label').textContent } : null;");
   verifier('validation : « Reprendre les 2 commentaires Word comme remarques », cochée', caseWord?.coche && /Reprendre les 2 commentaires Word/.test(caseWord.texte), JSON.stringify(caseWord));

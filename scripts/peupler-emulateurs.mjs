@@ -201,10 +201,6 @@ await db.doc(`messages/essai-msg-2/auteurMessage/${uids[1]}`).set({ uid: uids[1]
 await db.doc(`messages/essai-msg-4/signalements/${uids[1]}`).set({ cible: 'message', motif: '[Essai] Hors sujet ?', le: jour(26) });
 for (const n of [1, 2, 3]) await db.doc(`lus/${uids[n]}`).set({ depuis: jour(20), vus: {} });
 console.log('Messagerie Contact d\'essai prête : 4 messages (1 anonyme du membre, 1 réponse, 1 signalement), non lus depuis le 20 nov.');
-// Les vrais témoignages de l'ancienne application (lecture publique, jamais modifiée), écrits dans les émulateurs seulement.
-try {
-  execFileSync(process.execPath, [fileURLToPath(new URL('./importer-temoignages.mjs', import.meta.url)), '--ecrire'], { stdio: 'inherit', env: process.env });
-} catch { console.log('Import des témoignages de l\'ancienne application impossible (connexion ?) : seuls les témoignages d\'essai sont là.'); }
 // Comptes créés pendant les essais précédents (sans revendication « nom ») : nom posé comme en production
 // (scripts/migrer-noms.mjs), sinon ils ne pourraient plus publier.
 execFileSync(process.execPath, [fileURLToPath(new URL('./migrer-noms.mjs', import.meta.url)), '--ecrire'], { stdio: 'inherit', env: process.env });

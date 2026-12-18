@@ -63,12 +63,12 @@ export const JE_VEUX = [
     « Transformer en article » › complète le Contexte › Dossier pour IA (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.`],
   ['proposer un article (membre)', `Écris-le dans une <a href="#/notes">note</a> avec son Contexte, puis publie-la au
     <a href="#/discussions">Discussions</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article
-    déjà paru sur un autre site : <a href="#/articles">Articles</a> › Proposer un lien.`],
-  ['proposer un livre, un audio, une vidéo, un site', `<a href="#/biblio">Biblio</a> › Proposer un lien : résumé d'au moins
-    300 caractères, accès gratuit et légal. Un modérateur publie. Ajouter un fichier (livre, audio, vidéo) est réservé aux
-    modérateurs.`],
-  ['écrire un livre', `<a href="#/biblio?type=livre">Mes livres</a> › Nouveau livre (courriel vérifié) : importe
-    ton manuscrit Word (.docx), vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
+    déjà paru sur un autre site : <a href="#/biblio/proposer?type=article">Partager un article</a>.`],
+  ['partager un article, un livre, un audio, une vidéo, une image ou un site', `<a href="#/biblio/proposer">Partager une ressource</a>
+    (accueil, menu ☰, menu de la loupe, ou le bouton « Partager » de chaque page) : dépose un fichier ou colle un lien, puis
+    « Envoyer ». Résumé d'au moins 200 caractères pour la publier, accès gratuit et légal. Un modérateur publie.`],
+  ['écrire un livre', `<a href="#/biblio?type=livre">Mes livres</a> › + Nouveau livre (courriel vérifié) : dépose
+    ton manuscrit Word (.docx) ou PDF, choisis « Le travailler comme manuscrit (privé) », vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
     et exporte le livre en .docx. Une fois publié (accès gratuit et légal), propose-le dans la même page.`],
   ['commenter un article', `Ouvre l'<a href="#/articles">article</a> › Commentaires › écris.`],
   ['témoigner', `<a href="#/temoignages">Témoignages</a> › + Témoigner, signé ou « Masquer mon nom ». Tu peux le retirer.`],
@@ -252,12 +252,12 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>La page <a href="#/articles">Articles</a> présente les articles publiés : filtre par texte (titre, résumé et texte complet),
           famille et libellé ; « Articles plus anciens » complète la liste. Les membres connectés commentent un article.</li>
         <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
-        <li>« Proposer un lien » (membres) : un article d'un autre site, privé lui aussi jusqu'à sa publication par un modérateur.</li>
+        <li>« Partager un article » (membres) : un article d'un autre site, ou un PDF, privé lui aussi jusqu'à sa publication par un modérateur.</li>
       </ul>`],
       ['Mes livres (livre de travail)', `<ul>
         <li>Dans <a href="#/biblio?type=livre">Mes livres</a> (Mon atelier) : tes livres en cours, privés (toi seul).
           Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus (PDF : 60 Mo).</li>
-        <li><b>Nouveau livre</b> : choisis ton .docx (ou un PDF). L'application le découpe selon tes titres et le compare à ta table des matières.
+        <li><b>Nouveau livre</b> : dépose ton .docx (ou un PDF) dans le formulaire « Partager », sur « Le travailler comme manuscrit (privé) ». L'application le découpe selon tes titres et le compare à ta table des matières.
           Un <b>PDF</b> ne garde que le texte : les titres sont reconnus à la taille des lettres, les paragraphes recousus, en-têtes et
           numéros de page retirés ; images et italique ne sont pas repris ; un PDF scanné se lit par sa couche de texte (OCR) s'il en a une. Le .docx reste préférable.
           Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe, hors texte), fusionner (⤓), couper (✂),
@@ -267,7 +267,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
           Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
           d'origine (à mettre à jour dans Word).</li>
-        <li><b>Page source</b> (livre importé d'un PDF, « Garder le PDF » coché, d'office) : chaque paragraphe porte au bord gauche
+        <li><b>Page source</b> (livre importé d'un PDF : le PDF est toujours gardé, privé, avec une copie sur ton appareil ; sur un autre appareil il est repris du stockage) : chaque paragraphe porte au bord gauche
           sa pastille <b>p. 14</b> (page du PDF). Touche-la : l'image de la page s'ouvre dans la colonne (en plein écran sur téléphone),
           le paragraphe encadré ; ← → pour les pages voisines, 🔍 Agrandir, × Fermer. Aussi dans l'onglet Origine et avec « 🖼 Page »
           d'un mot douteux. Dans l'onglet <b>Origine</b>, la page scannée est à côté du texte : touche un paragraphe, sa page
@@ -321,12 +321,16 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Les pages <a href="#/biblio?type=livre">Livres</a>, <a href="#/biblio?type=audio">Audio</a>,
           <a href="#/biblio?type=video">Vidéo</a> et <a href="#/biblio?type=site">Sites</a> réunissent des ressources <b>gratuites et
           légales</b> utiles à la recherche coranique, chacune avec un résumé ; filtre par texte et langue.</li>
-        <li><b>Proposer un lien</b> (courriel vérifié) : pour la publication, le résumé fait 300 caractères au moins (de quoi ça traite,
-          ce que ça apporte, ses limites) ; tu attestes que l'accès est gratuit et légal. Liens possibles vers des versets (2:153),
-          des racines (صبر) ou le lexique (« lexique: » puis l'entrée). Ajouter un <b>fichier</b> (livre, audio, vidéo) est réservé aux modérateurs.</li>
-        <li>« Garder privé » : visible de toi seul. « Proposer la publication » : visible aussi des modérateurs, jusqu'à sa
-          <b>publication par l'un d'eux</b> ; en cas de refus, le motif s'affiche et tu peux la corriger. « Signaler un lien mort »
-          prévient les modérateurs.</li>
+        <li><b>Partager</b> (courriel vérifié, un seul formulaire pour toutes ces pages) : dépose un fichier ou colle un lien, puis
+          « Envoyer » ; tu attestes que l'accès est gratuit et légal. L'application lit alors le fichier ou la page (une vidéo YouTube donne
+          sa description) et propose titre, auteur, année, résumé et type : tu corriges. Sans résultat, ou pour un meilleur résumé, le lien
+          « ✨ Compléter avec une IA » donne un texte à copier dans l'assistant de ton choix. Pour la publication, le résumé
+          fait 200 caractères au moins (de quoi ça traite, ce que ça apporte, ses limites) et le type est choisi. Liens possibles vers des
+          versets (2:153), des racines (صبر) ou le lexique (« lexique: » puis l'entrée). Les modérateurs ont en plus la case
+          « C'est ma création » (résumé libre).</li>
+        <li>La fiche est d'abord un <b>brouillon privé</b>, visible de toi seul (enregistré automatiquement). « Proposer la publication » :
+          visible aussi des modérateurs, jusqu'à sa <b>publication par l'un d'eux</b> ; en cas de refus, le motif s'affiche et tu peux
+          la corriger. « Signaler un lien mort » prévient les modérateurs.</li>
       </ul>`],
       ['Apprendre › Apprendre à lire', `<ul>
         <li><a href="#/apprendre">Apprendre à lire</a> (Iqraʾ, « lis », en arabe) s'adresse à tous, enfants compris : quatre étapes pour lire l'arabe du

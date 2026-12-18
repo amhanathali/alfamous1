@@ -5,7 +5,7 @@ recherche (sourate, verset, page, mot, racine), outils de racines
 (occurrences, « amis », amis contigus), et commentaires signés sur chaque
 verset et chaque entrée du lexique.
 
-Successeur de l'application Alfamous (`amhanathali/alfamous`), reconstruite de zéro.
+Application reconstruite de zéro (novembre 2026).
 
 ## Organisation
 | Dossier | Contenu |
@@ -24,27 +24,21 @@ Code sous GPL v3 (voir `LICENSE`). Les traductions proviennent de
 ## Invite de commandes
 Double-cliquer sur **INVITE_ALFAMOUS1.bat** : une fenêtre cmd s'ouvre directement dans ce dossier et affiche la branche en cours.
 
-## Vérifier une modification en local — procédure fixe
-**Un seul geste : double-cliquer sur ESSAI_LOCAL.bat.** Le script :
-1. ferme toutes les autres fenêtres cmd.exe, les émulateurs et le serveur local encore ouverts ;
-2. récupère la **dernière version préparée par Claude** (la branche modifiée le plus récemment sur GitHub,
-   ou `main` si c'est elle), l'affiche en grand, et s'arrête sans rien toucher s'il y a des modifications locales ;
-3. met les outils à jour (npm install), lance les émulateurs et les données d'essai ;
-4. ouvre l'application sur http://localhost:5050 (comptes d'essai : `admin@essai.local`, mot de passe `essai123`).
+## Les trois lanceurs
+- **TESTER_LOCAL.bat** : tests en local (émulateurs, comptes d'essai, site sur http://localhost:5050). Teste la branche ouverte.
+  Comptes d'essai : `membre@essai.local`, `modo@essai.local`, `admin@essai.local`, mot de passe `essai123`.
+- **PUBLIER_ESSAI.bat** : option 1. Pousse la branche sur GitHub, publie sur l'essai (alfamous-essai.web.app), ouvre le site.
+- **PUBLIER_PROD.bat** : option 2. Demande de taper `PROD`, publie en production (refusé si la version n'est pas passée
+  sur l'essai), fusionne la PR dans `main`, ouvre le site de production.
 
-Tous les .bat se placent eux-mêmes dans le dossier Alfamous1 et ferment d'abord ce qui pourrait les bloquer
-(émulateurs, serveur local ; pour ESSAI_LOCAL et deployerAlfamous1, aussi les autres fenêtres cmd).
-
-Autres usages : `ESSAI_LOCAL.bat main` (ce qui est en ligne), `ESSAI_LOCAL.bat <branche>` (une branche précise).
 Le serveur local envoie les fichiers sans cache : un simple rechargement (F5) suffit après une modification.
 
-## Essayer en local sans émulateurs
-Double-cliquer sur **LANCER_ALFAMOUS1.bat** : le navigateur s'ouvre sur http://localhost:5050.
-Toute modification du code se voit en rechargeant la page (F5). Fermer la fenêtre noire arrête le serveur.
-(Équivalent : `npm run servir`. Pour essayer exactement ce qui sera déployé : `npm run construire` puis `npm run servir:dist`.)
+## Essayer le site sans émulateurs
+`npm run servir` : le site seul sur http://localhost:5050, sans comptes ni Firestore/Storage.
+Pour essayer exactement ce qui sera déployé : `npm run construire` puis `npm run servir:dist`.
 
 ## Émulateurs Firebase (phase 2 : comptes, commentaires)
-Double-cliquer sur **LANCER_EMULATEURS.bat** (la première fois, il installe les outils avec `npm install`).
+Double-cliquer sur **TESTER_LOCAL.bat** (la première fois, il installe les outils avec `npm install`).
 Auth, Firestore et Storage tournent sur le PC, avec un projet fictif `demo-alfamous1` : rien n'est écrit
 dans `alfamous-essai` ni dans `alfamous-atelier`. Console : http://localhost:4000.
 Les données d'essai sont gardées dans `.emulateurs/` (non versionné) ; supprimer ce dossier pour repartir de zéro.
@@ -67,11 +61,11 @@ Niveaux : 0 bloqué, 1 membre (par défaut), 2 modérateur, 3 admin. Pour `--pro
 service gardée **hors du dépôt** : `set GOOGLE_APPLICATION_CREDENTIALS=C:\chemin\cle.json`. La production demande de taper OUI.
 
 ### Essayer les comptes et les commentaires en local
-**Le plus simple : double-cliquer sur ESSAI_LOCAL.bat** (voir « Vérifier une modification en local » plus haut).
+**Le plus simple : double-cliquer sur TESTER_LOCAL.bat** (voir « Les trois lanceurs » plus haut).
 Étape par étape :
-1. Fenêtre 1 : **LANCER_EMULATEURS.bat** (laisser ouverte).
+1. Fenêtre 1 : **TESTER_LOCAL.bat** (laisser ouverte).
 2. Fenêtre 2 : `npm run emulateurs:peupler` (comptes d'essai + commentaires d'essai sur 112:1).
-3. **LANCER_ALFAMOUS1.bat**, puis http://localhost:5050/#/q/112 : bouton « commentaires » sous chaque verset,
+3. **TESTER_LOCAL.bat**, puis http://localhost:5050/#/q/112 : bouton « commentaires » sous chaque verset,
    « Se connecter » en haut à droite. Sur localhost, l'application utilise toujours les émulateurs.
 
 En ligne, la configuration Firebase vient de Hosting (`/__/firebase/init.json`) : le site d'essai écrit dans
@@ -91,9 +85,8 @@ Import fait lors de la bascule (25 nov. 2026) ; l'ancienne application est hors 
    le jour de la bascule, avec l'accord de l'auteur.
 
 ## Déployer (sur le PC)
-**Double-cliquer sur deployerAlfamous1.bat** (site d'essai), ou `deployerAlfamous1.bat prod` (production, confirmation
-« PROD » demandée). Arrêter d'abord les émulateurs d'ESSAI_LOCAL.bat (les tests des règles en lancent d'autres).
-Le script met le code à jour (branche `main`, `git pull --ff-only`), lance `npm test` et `npm run test:regles`,
+**Pour mettre en ligne, double-cliquer sur PUBLIER_ESSAI.bat** (essai) puis **PUBLIER_PROD.bat** (production, confirmation « PROD » demandée). Arrêter d'abord les émulateurs de TESTER_LOCAL.bat (les tests des règles en lancent d'autres). Le fichier `scripts/publier.mjs` fait le reste (voir plus bas).
+`scripts/publier.mjs` lance `npm test` et `npm run test:regles` (sauf si déjà réussis sur ce commit),
 construit `dist/` avec les pages publiques des articles (clé de service `%USERPROFILE%\cles\alfamous-essai.json` ou
 `alfamous-atelier.json`, hors dépôt), puis déploie le site, les règles et index Firestore, les règles Storage et les
 Cloud Functions (`functions/`) :
