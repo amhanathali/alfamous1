@@ -81,6 +81,12 @@ test('promptIa : contient le lien (et le titre s\'il est saisi) et les quatre r�
   assert.match(promptIa('https://x.org'), /la ressource à cette adresse/);
 });
 
+test('promptIa avec un fichier joint : pas de lien, le document joint au message', () => {
+  const p = promptIa('', 'Mon livre', { fichier: true });
+  assert.match(p, /« Mon livre » dans le document joint à ce message/);
+  assert.doesNotMatch(p, /https?:\/\//);
+});
+
 test('memeContenu et domaine', () => {
   assert.ok(memeContenu({ ...valide, liens: ['2:1'], statut: 'proposee' }, { ...valide, liens: ['2:1'], statut: 'publiee' }));
   assert.ok(!memeContenu({ ...valide, liens: ['2:1'] }, { ...valide, liens: [] }));

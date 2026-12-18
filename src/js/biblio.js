@@ -529,7 +529,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       <button class="btn" type="button" id="aide-ia" disabled>✨ Se faire aider par une IA pour remplir le formulaire</button>
       <p class="aide" id="aide-ia-indice">Disponible une fois un lien https saisi ou le fichier envoyé.</p>
       <div class="aide-ia-panneau" id="panneau-ia" hidden>
-        <p class="aide">Copiez ce texte dans l'assistant IA de votre choix (ChatGPT, Claude…). Le lien y est déjà inclus ; l'assistant propose des réponses pour remplir le formulaire, que vous corrigez.</p>
+        <p class="aide">Copiez ce texte dans l'assistant IA de votre choix (ChatGPT, Claude…). Le lien est inclus, ou le texte demande le fichier joint : dans ce cas, joignez le fichier à votre message. L'assistant propose des réponses pour remplir le formulaire, que vous corrigez.</p>
         <textarea id="prompt-ia" readonly rows="8" data-sans-outils></textarea>
         <div class="gauche"><button class="btn principal" type="button" id="copier-ia">Copier le texte</button> <span class="aide" id="copie-ok"></span></div>
       </div>
@@ -587,11 +587,12 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const envoyer = form.querySelector('#envoyer');
   const majIa = () => {
     // Lien à résumer : celui saisi, sinon le lien du fichier déjà envoyé (brouillon)
-    const lien = form.url.value || lienFichier;
-    const valide = lienValide(lien);
+    // Brouillon à fichier envoyé : l'IA reçoit le fichier joint, pas le lien (non lisible par une IA)
+    const fichierJoint = !!r.fichier;
+    const valide = fichierJoint || lienValide(form.url.value);
     aideIa.disabled = !valide;
     form.querySelector('#aide-ia-indice').hidden = valide;
-    if (valide) { prompt.value = promptIa(lien, form.titre.value); panneau.hidden = false; } else panneau.hidden = true;
+    if (valide) { prompt.value = promptIa(form.url.value, form.titre.value, { fichier: fichierJoint }); panneau.hidden = false; } else panneau.hidden = true;
   };
   // Envoyer : seulement avec un fichier ou un lien https
   const majEnvoyer = () => {
@@ -601,7 +602,10 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
     form.querySelector('#envoyer-indice').hidden = pret;
   };
   form.url.addEventListener('input', () => { majIa(); majEnvoyer(); });
-  form.titre.addEventListener('input', () => { if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value); });
+  form.titre.addEventListener('input', () => {
+    if (r.fichier) prompt.value = promptIa('', form.titre.value, { fichier: true });
+    else if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value);
+  });
   aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; });
   form.querySelector('#copier-ia').addEventListener('click', async () => {
     const ok = form.querySelector('#copie-ok');

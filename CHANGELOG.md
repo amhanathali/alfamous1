@@ -16,6 +16,7 @@
     - Après un fichier ou un lien valide, le bouton « Envoyer » apparaît (nouvelle fiche seulement). Il ouvre la fenêtre d'attestation ; si on atteste, le fichier part dans Storage et le lien est obtenu. Le titre est proposé d'après le nom du fichier (sans extension) ou le domaine du lien, le type d'après le format (audio, vidéo, livre, ou article pour un lien). Le champ lien se remplit : fermé et tronqué pour un fichier.
     - Glisser-déposer : un fichier déposé dans la zone prend la place de « Choisir un fichier » (zone en survol surlignée).
     - Bouton « Se faire aider par une IA » : actif aussi pour un brouillon à fichier envoyé ; il résume le lien du fichier (lien Storage). Limite : ce lien n'est lisible que par son auteur connecté tant que la fiche n'est pas publiée.
+    - IA avec fichier envoyé : le prompt ne contient plus le lien (inaccessible à une IA tant que la fiche est privée) ; il demande le document joint au message.
     - La fiche est créée en brouillon privé (`statut: 'privee'`). Plus de bouton « Garder privé » : privé par défaut.
     - Enregistrement automatique 30 s après la dernière modification, et à la sortie de la page (`enregistrerAvantDeQuitter`). Un brouillon sans lien ni fichier est supprimé.
     - Publier : bouton « Publier » du brouillon, avec les règles de publication habituelles. Une fiche publiée se retire par l'auteur : « Retirer de la Biblio » la remet en privé (règle `choixAuteurBib` ; testé dans `tests/regles/biblio.test.mjs`). Ensuite, « Supprimer » efface la fiche et son fichier dans Storage.

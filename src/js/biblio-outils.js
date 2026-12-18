@@ -62,11 +62,14 @@ export const lienValide = (url) => /^https:\/\/\S+$/.test(String(url || '').trim
 export const urlFichierPublic = (bucket, chemin) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(chemin)}?alt=media`;
 
 // Prompt copié par la personne dans son assistant IA : le lien (et le titre, s'il est saisi) y sont inclus.
-export function promptIa(url, titre = '') {
+// fichier : le document est joint au message (le lien Storage d'une fiche privée n'est pas lisible par l'IA).
+export function promptIa(url, titre = '', { fichier = false } = {}) {
   return [
     'Tu m’aides à présenter une ressource sur la Biblio d’Alfamous, qui sert à la recherche coranique.',
     '',
-    `Lis ${titre.trim() ? `« ${titre.trim()} »` : 'la ressource'} à cette adresse : ${url.trim()}`,
+    fichier
+      ? `Lis ${titre.trim() ? `« ${titre.trim()} »` : 'la ressource'} dans le document joint à ce message.`
+      : `Lis ${titre.trim() ? `« ${titre.trim()} »` : 'la ressource'} à cette adresse : ${url.trim()}`,
     '',
     'Rédige en français :',
     '1. Un résumé de 2 ou 3 phrases : de quoi ça traite, ce que ça apporte.',
