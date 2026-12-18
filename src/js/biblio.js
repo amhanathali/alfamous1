@@ -2,8 +2,8 @@
 // docs/maquettes/biblio.html). Un membre propose, un modérateur publie ; résumé de 200 caractères au moins.
 //   #/biblio                  liste des fiches publiées (filtre texte, type, langue) ; mes propositions
 //   #/biblio/<id>[?q=…]       fiche ; Modifier, Historique, Signaler un lien mort ; décisions des modérateurs
-//   #/biblio/proposer[?type=] proposer un lien (niveau ≥ 1)
-//   #/biblio/nouveau?type=…   créer un livre, un audio, une vidéo (niveau ≥ 2), avec un fichier
+//   #/biblio/proposer[?type=] « Partager une ressource » : fichier ou lien (niveau ≥ 1) ; case « C'est ma création » (niveau ≥ 2)
+//   #/biblio/nouveau?type=…   ancienne adresse (modérateurs) : même formulaire
 // Tout commence en privé (11 déc. 2026) ; un modérateur rend ses fiches publiques lui-même, un membre en propose la publication.
 //   #/biblio/<id>/modifier    modifier (la personne qui propose tant que non publiée ; modérateurs toujours)
 //   #/biblio/valider          file des modérateurs : propositions, liens signalés morts, fiches masquées
@@ -22,7 +22,7 @@ import { signatureHtml } from './profil-outils.js';
 import {
   TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
-  usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien,
+  usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien, libelleBoutonPartager,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -52,9 +52,9 @@ export async function routeBiblio(contenu) {
     document.title = 'Biblio — Alfamous'; await vueListe(contenu); return true; }
   if (chemin === '#/biblio/proposer' || chemin === '#/biblio/nouveau') {
     const type = new URLSearchParams(qs || '').get('type') || '';
-    const creee = chemin === '#/biblio/nouveau' && !!NOMS_BIBLIO[type]?.nouveau;
-    document.title = `${creee ? NOMS_BIBLIO[type].nouveau : 'Proposer un lien'} — Alfamous`;
-    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', creee });
+    // #/biblio/nouveau (ancienne adresse des modérateurs) ouvre le même formulaire : « C'est ma création » en est une case.
+    document.title = 'Partager une ressource — Alfamous';
+    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '' });
     return true;
   }
   // Livres de travail privés (livres.js, 12 déc. 2026) : #/biblio/livre/nouveau, #/biblio/livre/<id>[/<chapitre>].
@@ -153,7 +153,7 @@ async function vueListe(contenu) {
     compteFiltre(contenu.querySelector('.filtre-biblio'), vus.length, base.length);
     const zone = contenu.querySelector('.liste-fils');
     zone.innerHTML = vus.map((r) => ligne(r, t)).join('')
-      || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien à vous pour l\'instant.' : 'Aucune ressource pour l\'instant : proposez la première !'}</p>`;
+      || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien à vous pour l\'instant.' : 'Aucune ressource pour l\'instant : partagez la première !'}</p>`;
     zone.querySelectorAll('.art-titre, .art-resume, .art-meta').forEach((el) => surlignerDans(el, t));
   };
   const types = [['', 'Tout'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])];
@@ -170,9 +170,9 @@ async function vueListe(contenu) {
     <div class="barre-outils">
       ${noms ? '' : `<div class="filtres">${types.map(([k, l]) => `<button type="button" data-type="${k}" class="${filtreType === k ? 'actif' : ''}">${l}</button>`).join('')}</div>`}
       ${membre ? `<div class="filtres">${[['tous', 'Tout'], ['prives', 'Les miens'], ['publics', 'Publics']].map(([k, l]) => `<button type="button" data-visible="${k}">${l}</button>`).join('')}</div>` : ''}
-      ${membre ? `<div class="gauche">${noms?.nouveau && session.niveau >= 2 ? `<a class="btn principal" href="#/biblio/nouveau?type=${filtreType}">+ ${noms.nouveau}</a>` : ''}<a class="btn${noms?.nouveau && session.niveau >= 2 ? '' : ' principal'}" href="#/biblio/proposer${filtreType ? `?type=${filtreType}` : ''}">Proposer un lien</a></div>`
-        : session.utilisateur ? '<span class="aide">Vérifiez votre courriel pour proposer.</span>'
-          : '<button class="lien-bouton" type="button" data-compte="connexion">Se connecter pour proposer</button>'}
+      ${membre ? `<div class="gauche"><a class="btn principal" href="#/biblio/proposer${filtreType ? `?type=${filtreType}` : ''}">${libelleBoutonPartager(filtreType)}</a></div>`
+        : session.utilisateur ? '<span class="aide">Vérifiez votre courriel pour partager.</span>'
+          : '<button class="lien-bouton" type="button" data-compte="connexion">Se connecter pour partager</button>'}
     </div>
     <div class="barre-outils">
       <input class="art-recherche filtre-biblio" type="search" dir="auto" autocomplete="off" spellcheck="false"
@@ -469,10 +469,11 @@ const devinerType = (f) => {
 };
 
 // Fenêtre d'attestation (texte selon fichier ou lien) : true si la personne atteste et envoie.
-const attester = (fichier) => new Promise((ok) => {
+const attester = (fichier, creee = false) => new Promise((ok) => {
   ouvrirFenetre(`<h2>Attester</h2>
     <p>${fichier
       ? 'Je suis l\'auteur de ce fichier, ou j\'ai le droit de le partager. J\'accepte qu\'il soit présenté librement dans la Biblio, jamais à des fins commerciales, et je peux le retirer à tout moment.'
+      : creee ? 'J\'atteste que cette ressource est la mienne (ou que j\'ai le droit de la présenter). J\'accepte qu\'elle soit présentée librement dans la Biblio, jamais à des fins commerciales, et je peux la retirer à tout moment.'
       : 'J\'atteste que ce lien mène à une ressource accessible gratuitement et légalement (pas de copie piratée). J\'accepte qu\'elle soit présentée librement, jamais à des fins commerciales, et je peux la retirer à tout moment.'}</p>
     <p class="aide">${fichier ? 'Le fichier part dans Storage dès que vous attestez. Il reste privé tant que vous ne publiez pas.' : 'La fiche reste privée tant que vous ne la publiez pas.'}</p>
     <div class="gauche"><button class="btn" type="button" data-attester="non">Annuler</button> <button class="btn principal" type="button" data-attester="oui">J'atteste et j'envoie</button></div>`);
@@ -486,19 +487,18 @@ const attester = (fichier) => new Promise((ok) => {
   document.addEventListener('click', clic);
 });
 
-async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
+async function vueEditeur(contenu, id, { type = '' } = {}) {
   if (!session.utilisateur) {
-    contenu.innerHTML = `<p class="message">Connectez-vous pour proposer une ressource.<br>
+    contenu.innerHTML = `<p class="message">Connectez-vous pour partager une ressource.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
       <button class="btn" data-compte="inscription">Créer un compte</button></p>`;
     return;
   }
   if (session.niveau < 1) {
-    contenu.innerHTML = '<p class="message">Vérifiez votre courriel pour proposer une ressource. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>';
+    contenu.innerHTML = '<p class="message">Vérifiez votre courriel pour partager une ressource. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>';
     return;
   }
-  if (creee && session.niveau < 2) { contenu.innerHTML = '<p class="message">Réservé aux modérateurs.</p>'; return; }
-  let r = { titre: '', type, auteurs: creee ? session.nom : '', langue: 'fr', annee: '', url: '', resume: '', utilite: '', liens: [], nbVersions: 0, origine: creee ? 'creee' : 'proposee', fichier: null, statut: 'privee', proposeParUid: session.utilisateur.uid };
+  let r = { titre: '', type, auteurs: '', langue: 'fr', annee: '', url: '', resume: '', utilite: '', liens: [], nbVersions: 0, origine: 'proposee', fichier: null, statut: 'privee', proposeParUid: session.utilisateur.uid };
   if (id) {
     contenu.innerHTML = '<p class="message">Chargement…</p>';
     try { r = await lire(id); } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
@@ -514,25 +514,30 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   const options = (o, v, vide) => `${vide ? `<option value="">${vide}</option>` : ''}${Object.entries(o).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}`;
   const modifiable = !id || mienne(r) || session.niveau >= 2;
   const lienFichier = r.fichier ? urlFichierPublic((await stockage()).st.app.options.storageBucket, r.fichier.chemin) : '';
+  // Une page « Sites » : un lien seulement, pas de zone de dépôt. « C'est ma création » : modérateurs (origine « creee »).
+  const seulLien = !id && type === 'site';
 
   contenu.innerHTML = `
-    <div class="titre"><h1>${id ? 'Modifier la fiche' : deMoi ? NOMS_BIBLIO[r.type].nouveau : `Proposer ${NOMS_BIBLIO[r.type]?.un ?? 'une ressource'}`}</h1>
+    <div class="titre"><h1>${id ? 'Modifier la fiche' : 'Partager une ressource'}</h1>
       <span class="resume">${brouillon ? 'brouillon privé : enregistré automatiquement' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
       <div class="source">
         <span class="titre-bloc">Votre ressource</span>
-        ${!id ? `<div class="depot" data-depot>
+        ${!id ? `<p class="aide">Un article, un livre, un audio, une vidéo, une image ou un site : ${seulLien ? 'collez le lien' : 'déposez le fichier ou collez le lien'}. Rien n'est publié sans votre accord.</p>` : ''}
+        ${!id && !seulLien ? `<div class="depot" data-depot>
           <strong>Déposez un fichier ici</strong><br>
           ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
-          <div class="aide">PDF, EPUB, audio, vidéo · ${L.fichier / 1048576} Mo au plus</div>
+          <div class="aide">PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus</div>
           <p class="fichier-ok" data-fichier-ok hidden>✓ <span data-nom></span> <button class="lien-bouton" type="button" data-retirer>Retirer</button></p>
         </div>
         <div class="ou">ou un lien</div>` : ''}
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
         <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https"${r.fichier || (id && !mienne(r)) ? ' readonly' : ''}>
         <p class="aide" data-aide-lien>${r.fichier ? `Lien du fichier : <code>${echapper(tronquer(lienFichier))}</code>` : ''}</p>
-        ${id ? '' : '<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">Déposez un fichier, ou saisissez un lien https.</span></p>'}
+        ${!id && session.niveau >= 2 ? '<label class="case-coran"><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
+        ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, ou saisissez un lien https.'}</span></p>`}
       </div>
+      <div data-suite${id ? '' : ' hidden'}>
       <button class="btn" type="button" id="aide-ia" disabled>✨ Se faire aider par une IA pour remplir le formulaire</button>
       <p class="aide" id="aide-ia-indice">Disponible une fois un lien https saisi ou le fichier envoyé.</p>
       <div class="aide-ia-panneau" id="panneau-ia" hidden>
@@ -542,7 +547,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       </div>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
       <div class="grille2">
-        <label>Type<select name="type" required>${options(deMoi ? Object.fromEntries(Object.entries(TYPES_BIBLIO).filter(([k]) => k === r.type)) : TYPES_BIBLIO, r.type, deMoi ? '' : 'Choisir…')}</select></label>
+        <label>Type<select name="type" required>${options(TYPES_BIBLIO, r.type, 'Choisir…')}</select></label>
         <label>Langue<select name="langue" required>${options(LANGUES_BIBLIO, r.langue)}</select></label>
         <label>Auteur(s) <small>(facultatif)</small><input type="text" name="auteurs" maxlength="${L.auteurs}" value="${echapper(r.auteurs)}" dir="auto"></label>
         <label>Année <small>(facultatif)</small><input type="text" name="annee" maxlength="${L.annee}" value="${echapper(r.annee)}"></label>
@@ -556,6 +561,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
           <textarea name="utilite" maxlength="${L.utilite}" dir="auto" rows="2">${echapper(r.utilite)}</textarea></label>
         <label>Versets, racines ou entrées du lexique liés <small>(facultatif)</small>
           <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience"></label>
+      </div>
       </div>
       <div class="editeur-bas">
         <div class="gauche">${!id ? `<a class="btn" href="${retour}">Annuler</a>`
@@ -666,11 +672,15 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   envoyer?.addEventListener('click', async () => {
     const f = form.fichier?.files[0] || null;
     if (f && (f.size > L.fichier || fichierInterdit(typeDuFichier(f.name, f.type)))) { msg.textContent = f.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus.` : 'Ce type de fichier n\'est pas accepté.'; return; }
-    if (!(await attester(!!f))) return;
+    // Le fichier commande le type ; un lien le donne s'il le dit, sinon le champ reste vide (choisi avant la publication)
+    const typeChoisi = f ? devinerType(f) : typeDuLien(form.url.value.trim());
+    const creation = !!form.querySelector('#ma-creation')?.checked; // modérateurs : origine « creee »
+    if (creation && (typeChoisi === 'site' || (!f && !lienValide(form.url.value)))) { msg.textContent = 'Un site n\'est pas une création : décochez « C\'est ma création ».'; return; }
+    if (!(await attester(!!f, creation))) return;
     const d = lireForm();
     d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
-    // Le fichier commande le type ; un lien le donne s'il le dit, sinon le champ reste vide (choisi avant la publication)
-    d.type = f ? devinerType(f) : typeDuLien(d.url);
+    d.type = typeChoisi;
+    if (creation) d.auteurs = session.nom;
     d.langue ||= 'fr';
     d.url = f ? '' : d.url;
     bloquer(true);
@@ -690,7 +700,7 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
       }
       const lot = F.writeBatch(db);
       lot.set(ref, {
-        ...d, origine: r.origine, fichier: envoye, gratuit: true, statut: 'privee', motifRefus: '', proposeParUid: session.utilisateur.uid, proposeParNom: session.nom,
+        ...d, origine: creation ? 'creee' : 'proposee', fichier: envoye, gratuit: true, statut: 'privee', motifRefus: '', proposeParUid: session.utilisateur.uid, proposeParNom: session.nom,
         valideParNom: '', valideLe: null, creeLe: F.serverTimestamp(), modifieLe: null, nbVersions: 1,
       });
       await ajouterLimite(lot, db, F, session);

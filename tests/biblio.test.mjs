@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { typeDuFichier } from '../src/js/biblio-outils.js';
 import {
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, memeContenu, domaine, LIMITES_BIBLIO,
-  usageDe, lienValide, promptIa, urlFichierPublic, typeDuLien,
+  usageDe, lienValide, promptIa, urlFichierPublic, typeDuLien, libelleBoutonPartager,
 } from '../src/js/biblio-outils.js';
 
 const RESUME = 'x'.repeat(LIMITES_BIBLIO.resumeMin);
@@ -117,4 +117,11 @@ test('typeDuLien : déduit du lien quand il le dit, vide sinon', () => {
   assert.equal(typeDuLien('https://ex.org/texte.pdf'), 'livre');
   assert.equal(typeDuLien('https://archive.org/details/abc'), '');
   assert.equal(typeDuLien(''), '');
+});
+
+test('libelleBoutonPartager : un seul bouton, nommé d\'après la page', () => {
+  assert.equal(libelleBoutonPartager(''), 'Partager une ressource');
+  assert.equal(libelleBoutonPartager('livre'), 'Partager un livre');
+  assert.equal(libelleBoutonPartager('video'), 'Partager une vidéo');
+  assert.equal(libelleBoutonPartager('inconnu'), 'Partager une ressource');
 });

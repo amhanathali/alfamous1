@@ -1,6 +1,13 @@
 # Journal des changements
 
 ## [Non publié]
+- Biblio, un seul formulaire « Partager une ressource » (18 déc. 2026, `src/js/biblio.js`, `services.js`, `accueil.js`, `autres-recherche.js`, `articles.js`) :
+  - Le formulaire de « Proposer un lien » devient l'unique chemin pour partager un article, un livre, un audio, une vidéo, une image ou un site. Un bouton « Partager un livre / une vidéo… » par page, à la place de « Proposer un lien » et de « + Nouvel audio / vidéo / image ».
+  - Entrées ajoutées : pastille « Une ressource à partager ? Partager » sur l'accueil (à côté d'« Apprendre à lire »), « Partager une ressource » dans le menu ☰ (avant la bibliothèque) et en bas du menu de la loupe, après un trait.
+  - Deux temps : à l'ouverture, seulement le fichier ou le lien et « Envoyer » ; après l'envoi, la fiche s'ouvre avec le titre et le type proposés et le reste du formulaire. Page Sites : lien seulement, sans zone de dépôt.
+  - Modérateurs : la case « C'est ma création » (origine `creee`, auteur = soi, résumé libre) remplace « + Nouvel audio / vidéo / image » ; l'adresse `#/biblio/nouveau` ouvre le même formulaire. Refusée pour un site (règles inchangées).
+  - Inchangés : « Mes manuscrits » (+ Nouveau livre, livre privé de travail) et l'éditeur « + Nouvel article » des rédacteurs. Aide mise à jour. Test `libelleBoutonPartager`.
+  - À faire : le scénario e2e `tests/e2e/biblio-prive.e2e.mjs` décrit encore l'ancien parcours.
 - Nettoyage de l'ancienne application (18 déc. 2026) : projet `alfamous-amha` et ancien dépôt supprimés. Retirés : l'import des témoignages (`scripts/importer-temoignages.mjs`, `scripts/lib/import-temoignages.mjs`, son test, `npm run importer:temoignages`, son appel dans `emulateurs:peupler`) et les mentions de l'ancienne application dans `CLAUDE.md`, `README.md` et les docs. Les témoignages déjà importés restent en ligne (essai et production) ; la copie locale `import/temoignages/anciens.json` est gardée hors Git.
 - Espace disque par membre (17 déc. 2026) : plafond de 1 Gio par défaut pour les dossiers personnels (notes, Biblio, livres), réglable par l'admin entre 0 et 50 Gio dans l'onglet Membres (colonne « Espace », réglage immédiat, comme EveryAyah).
   - Région : les deux déclencheurs Storage (`stockageMembreAjout`, `stockageMembreSuppression`) sont en `us-east1`, la région des buckets d'essai et de production (relevée avec `gcloud storage buckets describe`). Une fonction de Montréal ne peut pas écouter un bucket de us-east1 (erreur de déploiement du 18 déc.).

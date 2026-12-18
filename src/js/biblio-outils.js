@@ -6,7 +6,7 @@ export const LANGUES_BIBLIO = { fr: 'français', en: 'anglais', ar: 'arabe', ber
 export const LIMITES_BIBLIO = {
   titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 200, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500, fichier: 100 * 1024 * 1024,
 };
-// Par type : titre de la page, « Proposer un … », « Nouveau … » (pas de création pour un site : un lien, c'est tout).
+// Par type : titre de la page, « Partager un … » (« nouveau » : ancien libellé « Nouvel audio », plus affiché).
 export const NOMS_BIBLIO = {
   article: { page: 'Articles', un: 'un article' },
   livre: { page: 'Livres', un: 'un livre', nouveau: 'Nouveau livre' },
@@ -15,6 +15,8 @@ export const NOMS_BIBLIO = {
   image: { page: 'Images', un: 'une image', nouveau: 'Nouvelle image' },
   site: { page: 'Sites', un: 'un site' },
 };
+// Libellé du bouton unique des pages (et de l'accueil) : « Partager un livre », « Partager une ressource » sans type.
+export const libelleBoutonPartager = (type) => `Partager ${NOMS_BIBLIO[type]?.un ?? 'une ressource'}`;
 // Champs du contenu d'une fiche (ceux que l'on modifie, et que garde l'historique versions/{n}).
 export const CHAMPS_CONTENU = ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens'];
 export const STATUTS_BIBLIO = { privee: 'privée', proposee: 'proposée', publiee: 'publiée', refusee: 'refusée', masquee: 'masquée' };

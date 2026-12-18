@@ -33,6 +33,8 @@ export const SERVICES = [
   // #/forum et #/fil/<id> y renvoient (adresseDiscussions, plus bas).
   { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/discussions', pied: 'Parler', actif: /^#\/discussions?(\/|$|\?)/ },
   { f: 'autres', ico: '🗣️', titre: 'Témoignages', desc: 'Ce que la lecture a changé', adr: '#/temoignages', actif: /^#\/temoignages?(\/|$|\?)/ },
+  // Un seul formulaire pour partager un article, un livre, un audio, une vidéo, une image ou un site (18 déc. 2026).
+  { f: 'autres', tuile: false, ico: '➕', titre: 'Partager une ressource', desc: 'Un fichier ou un lien', adr: '#/biblio/proposer', actif: /^#\/biblio\/(proposer|nouveau)(\?|$)/ },
   { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', actif: /^#\/biblio$/ },
   { f: 'atelier', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },
   { f: 'atelier', role: 'membre', ico: '📕', titre: 'Mes livres', desc: 'À lire · Mes manuscrits', adr: '#/biblio?type=livre', compte: 'livres',
