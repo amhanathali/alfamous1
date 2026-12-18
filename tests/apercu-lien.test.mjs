@@ -1,7 +1,7 @@
 // Aperçu d'un lien web : fonctions pures du serveur (functions/apercu-lien-outils.js). npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adresseInterdite, validerUrl, limiter, apercuDeHtml, decoder, langueDe, typeDeOg, LIMITE_LECTURES, resumeDescription, hoteYoutube } from '../functions/apercu-lien-outils.js';
+import { adresseInterdite, validerUrl, limiter, apercuDeHtml, decoder, langueDe, typeDeOg, LIMITE_LECTURES, resumeDescription, hoteYoutube, idVideo, apercuDeApiYoutube } from '../functions/apercu-lien-outils.js';
 
 test('adresses interdites : privées, locales, de liaison, réservées, IPv6 locales et IPv4 enveloppées', () => {
   for (const ip of ['127.0.0.1', '10.0.0.5', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0',
@@ -74,4 +74,12 @@ test('YouTube sans données de vidéo : pas de résumé sans rapport', () => {
   const html = '<html><head><title>YouTube</title><meta name="description" content="Profitez des vidéos et de la musique que vous aimez."></head></html>';
   assert.equal(apercuDeHtml(html, 'www.youtube.com').resume, '');
   assert.equal(apercuDeHtml(html, 'exemple.org').resume, 'Profitez des vidéos et de la musique que vous aimez.');
+});
+
+test('API YouTube : identifiant de vidéo et réponse de videos.list', () => {
+  for (const u of ['https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://youtu.be/aqz-KE-bpKQ?si=x', 'https://www.youtube.com/shorts/aqz-KE-bpKQ']) assert.equal(idVideo(u), 'aqz-KE-bpKQ');
+  for (const u of ['https://exemple.org/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/watch?v=court', 'pas un lien']) assert.equal(idVideo(u), '');
+  const rep = { items: [{ snippet: { title: 'Big Buck', description: 'Un lapin.\n\nhttps://x.org\n\nSuite.', channelTitle: 'Blender', publishedAt: '2014-02-10T00:00:00Z', defaultAudioLanguage: 'en' } }] };
+  assert.deepEqual(apercuDeApiYoutube(rep), { titre: 'Big Buck', resume: 'Un lapin.\n\nSuite.', auteurs: 'Blender', annee: '2014', langue: langueDe('en'), type: 'video' });
+  assert.equal(apercuDeApiYoutube({ items: [] }), null);
 });

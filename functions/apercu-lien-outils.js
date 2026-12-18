@@ -112,6 +112,27 @@ export function apercuDeHtml(html, hote = '') {
   return { ...general, langue: '', ...Object.fromEntries(Object.entries(y).filter(([, v]) => v)) };
 }
 
+// Identifiant de la vidéo dans une adresse YouTube (watch?v=, youtu.be/, embed, shorts, live) ; '' sinon.
+export function idVideo(href) {
+  let u;
+  try { u = new URL(href); } catch { return ''; }
+  if (!hoteYoutube(u.hostname)) return '';
+  const id = u.hostname === 'youtu.be' ? u.pathname.split('/')[1] : (u.pathname === '/watch' ? u.searchParams.get('v') : (u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/) || [])[1]);
+  return /^[\w-]{11}$/.test(id || '') ? id : '';
+}
+// Réponse de l'API YouTube Data (videos.list, part=snippet) → même forme que les autres aperçus ; null si la vidéo n'y est pas.
+export function apercuDeApiYoutube(reponse) {
+  const s = reponse?.items?.[0]?.snippet;
+  if (!s) return null;
+  return {
+    titre: nettoyer(s.title || '', 200),
+    resume: resumeDescription(s.description || ''),
+    auteurs: nettoyer(s.channelTitle || '', 200),
+    annee: (String(s.publishedAt || '').match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1] || '',
+    langue: langueDe(s.defaultAudioLanguage || s.defaultLanguage || ''),
+    type: 'video',
+  };
+}
 export const hoteYoutube = (h) => /(^|\.)youtube\.com$|^youtu\.be$/i.test(String(h || ''));
 const json = (m) => { try { return JSON.parse(`"${m}"`); } catch { return ''; } };
 // Description d'une vidéo → résumé proposé : les premiers paragraphes (1 200 caractères environ), sans lignes qui ne sont qu'un lien.

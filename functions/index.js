@@ -27,7 +27,11 @@ import { onObjectFinalized, onObjectDeleted } from 'firebase-functions/v2/storag
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { lirePage } from './apercu-lien.js';
-import { apercuDeHtml, validerUrl, limiter, hoteYoutube } from './apercu-lien-outils.js';
+import { apercuDeHtml, validerUrl, limiter, hoteYoutube, idVideo, apercuDeApiYoutube } from './apercu-lien-outils.js';
+import { defineSecret } from 'firebase-functions/params';
+
+// Clé de l'API YouTube Data (secret Firebase, restreinte à cette API) : la page YouTube vue d'un serveur n'a pas la description (LOGIN_REQUIRED).
+const CLE_YOUTUBE = defineSecret('YOUTUBE_API_KEY');
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
 
 initializeApp();
@@ -231,7 +235,7 @@ export const supprimerCompte = onCall({ timeoutSeconds: 300, memory: '512MiB' },
 // ---------- Aperçu d'un lien web (18 déc. 2026, functions/apercu-lien-outils.js) ----------
 // Membre vérifié : lit une page https et renvoie titre, résumé, auteur, année, langue et type pour préremplir « Partager une
 // ressource ». 20 lectures par heure et par membre ; adresses privées, redirections et taille contrôlées (apercu-lien.js).
-export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB' }, enveloppe(async (req) => {
+export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB', secrets: [CLE_YOUTUBE] }, enveloppe(async (req) => {
   if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
   if (req.auth.token?.email_verified !== true) throw new ErreurMembres('permission-denied', 'Vérifiez votre courriel.');
   const url = validerUrl(req.data?.url);
@@ -249,6 +253,15 @@ export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB' }, envel
   if (hoteYoutube(hote)) {
     // Journal de diagnostic (aucune donnée de membre) : que reçoit le serveur de YouTube ?
     logger.info('apercuLien YouTube', { octets: html.length, videoDetails: html.includes('"videoDetails"'), occurrences: html.split('"videoDetails"').length - 1, shortDescription: html.includes('"shortDescription"'), etat: (html.match(/"playabilityStatus":\{"status":"(\w+)"/) || [])[1] || '', consentement: /consent\.youtube|CONSENT/.test(html.slice(0, 5000)), description: !!apercu.resume, finale: new URL(finale).host + new URL(finale).pathname, debut: html.slice(0, 160).replace(/\s+/g, ' ') });
+    const id = idVideo(url.href);
+    if (id && CLE_YOUTUBE.value()) {
+      try {
+        const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${id}&key=${CLE_YOUTUBE.value()}`, { signal: AbortSignal.timeout(6000) });
+        const api = r.ok ? apercuDeApiYoutube(await r.json()) : null;
+        logger.info('apercuLien API YouTube', { statut: r.status, trouve: !!api, description: !!api?.resume });
+        if (api) return { ...apercu, ...Object.fromEntries(Object.entries(api).filter(([, v]) => v)) };
+      } catch (e) { logger.warn('apercuLien API YouTube', { erreur: String(e.message || e).slice(0, 120) }); }
+    }
     if (!apercu.resume || !apercu.titre || /^YouTube$/i.test(apercu.titre)) {
       // Repli : l'interface oEmbed de YouTube donne au moins le titre et la chaîne (jamais la description).
       try {
