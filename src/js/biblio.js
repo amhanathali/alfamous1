@@ -553,13 +553,6 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, ou saisissez un lien https.'}</span></p>`}
       </div>
       <div data-suite${id ? '' : ' hidden'}>
-      <button class="btn" type="button" id="aide-ia" disabled>✨ Se faire aider par une IA pour remplir le formulaire</button>
-      <p class="aide" id="aide-ia-indice">Disponible une fois un lien https saisi ou le fichier envoyé.</p>
-      <div class="aide-ia-panneau" id="panneau-ia" hidden>
-        <p class="aide">Copiez ce texte dans l'assistant IA de votre choix (ChatGPT, Claude…). Le lien est inclus, ou le texte demande le fichier joint : dans ce cas, joignez le fichier à votre message. L'assistant propose des réponses pour remplir le formulaire, que vous corrigez.</p>
-        <textarea id="prompt-ia" readonly rows="8" data-sans-outils></textarea>
-        <div class="gauche"><button class="btn principal" type="button" id="copier-ia">Copier le texte</button> <span class="aide" id="copie-ok"></span></div>
-      </div>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
       <div class="grille2">
         <label>Type<select name="type" required>${options(TYPES_BIBLIO, r.type, 'Choisir…')}</select></label>
@@ -570,6 +563,15 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       <label>Résumé
         <textarea name="resume" data-aide="biblio-resume" maxlength="${L.resumeMax}" required dir="auto">${echapper(r.resume)}</textarea></label>
       <div class="compteur" data-compteur${deMoi ? ' hidden' : ''}></div>
+      <div class="aide-ia-discrete" id="zone-ia" hidden>
+        <button class="btn-lien" type="button" id="aide-ia" aria-expanded="false" disabled>✨ Compléter avec une IA <small>(facultatif)</small></button>
+        <p class="aide" id="aide-ia-indice" hidden></p>
+        <div class="aide-ia-panneau" id="panneau-ia" hidden>
+          <p class="aide">Copiez ce texte dans l'assistant IA de votre choix (ChatGPT, Claude…). Le lien est inclus, ou le texte demande le fichier joint : dans ce cas, joignez le fichier à votre message. L'assistant propose des réponses pour remplir le formulaire, que vous corrigez.</p>
+          <textarea id="prompt-ia" readonly rows="8" data-sans-outils></textarea>
+          <div class="gauche"><button class="btn principal" type="button" id="copier-ia">Copier le texte</button> <span class="aide" id="copie-ok"></span></div>
+        </div>
+      </div>
       <label class="case-coran"><input type="checkbox" id="relation-coran"${usage0 === 'coran' ? ' checked' : ''}> En relation avec l'analyse coranique</label>
       <div data-coran${usage0 === 'coran' ? '' : ' hidden'}>
         <label>Pourquoi c'est utile à la recherche coranique <small>(facultatif)</small>
@@ -617,9 +619,17 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     const fichierJoint = !!r.fichier;
     const valide = fichierJoint || lienValide(form.url.value);
     aideIa.disabled = !valide;
-    form.querySelector('#aide-ia-indice').hidden = valide;
-    if (valide) { prompt.value = construirePrompt(); panneau.hidden = false; } else panneau.hidden = true;
+    if (valide) prompt.value = construirePrompt(); else { panneau.hidden = true; aideIa.setAttribute('aria-expanded', 'false'); }
+    majZoneIa();
   };
+  // Discrète : fermée par défaut, et absente quand le titre et le résumé sont déjà remplis (préremplissage réussi)
+  const zoneIa = form.querySelector('#zone-ia');
+  function majZoneIa() {
+    const manque = !form.titre.value.trim() || !form.resume.value.trim();
+    zoneIa.hidden = aideIa.disabled || !manque;
+    if (zoneIa.hidden) { panneau.hidden = true; aideIa.setAttribute('aria-expanded', 'false'); }
+  }
+  form.resume.addEventListener('input', majZoneIa);
   form.type.addEventListener('change', () => { if (!aideIa.disabled) prompt.value = construirePrompt(); });
   // Envoyer : seulement avec un fichier ou un lien https
   // Un livre (Word ou PDF) : partager dans la Biblio, ou le travailler comme manuscrit privé (livres.js)
@@ -651,8 +661,9 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   });
   form.titre.addEventListener('input', () => {
     if (r.fichier || lienValide(form.url.value)) prompt.value = construirePrompt();
+    majZoneIa();
   });
-  aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; });
+  aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; aideIa.setAttribute('aria-expanded', String(!panneau.hidden)); });
   form.querySelector('#copier-ia').addEventListener('click', async () => {
     const ok = form.querySelector('#copie-ok');
     try { await navigator.clipboard.writeText(prompt.value); ok.textContent = 'Copié.'; }

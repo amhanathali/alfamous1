@@ -1277,8 +1277,10 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .bib-editeur fieldset.usage legend { font-weight: 600; margin-bottom: 6px; }
 .bib-editeur fieldset.usage label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 4px 0; }
 .bib-editeur fieldset.usage input { width: 18px; height: 18px; margin: 0; }
-.bib-editeur #aide-ia { margin-top: 10px; font-size: 15px; }
-.bib-editeur #aide-ia:disabled { opacity: .5; cursor: not-allowed; }
+.bib-editeur .aide-ia-discrete { margin: 6px 0 10px; }
+.bib-editeur .btn-lien { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 14px; color: var(--texte-doux, inherit); opacity: .8; text-decoration: underline dotted; cursor: pointer; }
+.bib-editeur .btn-lien:hover, .bib-editeur .btn-lien[aria-expanded="true"] { opacity: 1; }
+.bib-editeur .btn-lien:disabled { opacity: .5; cursor: not-allowed; }
 .bib-editeur .aide-ia-panneau { margin-top: 10px; padding: 12px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); }
 .bib-editeur .aide-ia-panneau textarea { width: 100%; font-size: 16px; }
 .bib-editeur label.case-anonyme span[data-consent] { line-height: 1.4; }
