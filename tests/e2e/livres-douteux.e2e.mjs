@@ -5,6 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pdfSynthese } from '../livre-pdf-synthese.mjs';
+import { ouvrirNouveauLivre } from './livres-ouvrir.mjs';
 
 export const titre = 'Livres : mots douteux (À vérifier), corrections, Garder, Tout corriger';
 export const options = { largeur: 1280, hauteur: 900 };
@@ -29,13 +30,8 @@ export default async function (n) {
   await connecter();
   const Lv = `${await evaluer("const m = await import('./js/firebase.js'); const { auth } = await m.firebase(); return auth.currentUser.uid;")}_1`;
   await aller('#/biblio?type=livre');
-  await attendre("document.querySelector('[data-livre=\"nouveau\"]')", 15000);
-  await evaluer("document.querySelector('[data-livre=\"nouveau\"]').click(); return 1;");
-  await attendre("document.querySelector('#fenetre[open] .form-livre')", 8000);
-  const { result: { root } } = await cmd('DOM.getDocument', { depth: 0 });
-  const { result: { nodeId } } = await cmd('DOM.querySelector', { nodeId: root.nodeId, selector: '#fenetre .form-livre [name="fichier"]' });
-  await cmd('DOM.setFileInputFiles', { nodeId, files: [chemin] });
-  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.fichier.dispatchEvent(new Event('change')); f.titre.value = 'Livre OCR'; f.requestSubmit(); return 1;");
+  await ouvrirNouveauLivre(n, chemin);
+  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.coran.checked = true; f.titre.value = 'Livre OCR'; f.requestSubmit(); return 1;");
   await attendre("document.querySelector('.dec-liste')", 30000);
   await evaluer("document.querySelector('[data-dec=\"creer\"]').click(); return 1;");
 
@@ -113,21 +109,19 @@ export default async function (n) {
   await capture('origine-page');
   await evaluer("document.querySelector('[data-onglet=travail]').click(); return 1;");
 
-  // 5. Livre importé sans garder le PDF (comme avant le 12 déc.) : « Joindre le PDF source », pages retrouvées par le texte.
+  // 5. Livre importé sans PDF gardé (comme avant le 12 déc. ; depuis le 18 déc., un PDF est toujours gardé, donc le livre est
+  //    créé normalement puis ramené à l'état ancien dans les données) : « Joindre le PDF source », pages retrouvées par le texte.
   const L2 = Lv.replace(/_1$/, '_2');
   await aller('#/biblio?type=livre');
-  await attendre("document.querySelector('[data-livre=\"nouveau\"]')", 15000);
-  await evaluer("document.querySelector('[data-livre=\"nouveau\"]').click(); return 1;");
-  await attendre("document.querySelector('#fenetre[open] .form-livre')", 8000);
-  const d2 = await cmd('DOM.getDocument', { depth: 0 });
-  const q2 = await cmd('DOM.querySelector', { nodeId: d2.result.root.nodeId, selector: '#fenetre .form-livre [name="fichier"]' });
-  await cmd('DOM.setFileInputFiles', { nodeId: q2.result.nodeId, files: [chemin] });
-  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.fichier.dispatchEvent(new Event('change')); f.garderPdf.checked = false; f.titre.value = 'Livre sans PDF'; f.requestSubmit(); return 1;");
+  await ouvrirNouveauLivre(n, chemin);
+  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.coran.checked = true; f.titre.value = 'Livre sans PDF'; f.requestSubmit(); return 1;");
   await attendre("document.querySelector('.dec-liste')", 30000);
   await evaluer("document.querySelector('[data-dec=\"creer\"]').click(); return 1;");
   await attendre(`location.hash.startsWith('#/biblio/livre/${L2}') && ${zone}`, 30000);
   // Livre ancien : ni pdf, ni data-page (comme un import d'avant).
   await evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase();
+    const lr = F.doc(db, 'livresTravail/${L2}'); const ld = (await F.getDoc(lr)).data(); delete ld.pdf;
+    await F.deleteDoc(lr); await F.setDoc(lr, { ...ld, modifieLe: F.serverTimestamp() });
     for (const id of ['c001', 'c002']) { const r = F.doc(db, 'livresTravail/${L2}/chapitres/' + id); const d = (await F.getDoc(r)).data();
       const sans = (h) => h.replace(/ data-(page|cadre)="[^"]*"/g, '');
       await F.deleteDoc(r); await F.setDoc(r, { ...d, origine: sans(d.origine), travail: sans(d.travail), modifieLe: F.serverTimestamp() }); } return 1;`);

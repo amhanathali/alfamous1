@@ -8,6 +8,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pdfSynthese } from '../livre-pdf-synthese.mjs';
+import { ouvrirNouveauLivre } from './livres-ouvrir.mjs';
 
 export const titre = 'Livres : texte d\'un autre auteur, titre, sections ajoutées ou coupées, notes N.d.É., vis-à-vis';
 export const options = { largeur: 1280, hauteur: 900 };
@@ -43,17 +44,12 @@ export default async function (n) {
   const marque = (t) => { etape = t; console.log(`  · ${t}`); };
 
   marque('étape 1');
-  // 1. Nouveau livre : « Texte d'un autre auteur » (auteur obligatoire), PDF non gardé.
+  // 1. Nouveau livre : « Texte d'un autre auteur » (auteur obligatoire).
   await aller('#/biblio?type=livre');
-  await attendre("document.querySelector('[data-livre=nouveau]')", 15000);
-  await evaluer("document.querySelector('[data-livre=nouveau]').click(); return 1;");
-  await attendre("document.querySelector('#fenetre[open] .form-livre')", 8000);
+  await ouvrirNouveauLivre(n, chemin);
   verifier('Nouveau livre : champs de l\'auteur cachés tant que la case n\'est pas cochée', await evaluer("return document.querySelector('#fenetre .champs-oeuvre').hidden;"));
-  const { result: { root } } = await cmd('DOM.getDocument', { depth: 0 });
-  const { result: { nodeId } } = await cmd('DOM.querySelector', { nodeId: root.nodeId, selector: '#fenetre .form-livre [name="fichier"]' });
-  await cmd('DOM.setFileInputFiles', { nodeId, files: [chemin] });
-  await evaluer(`const f = document.querySelector('#fenetre .form-livre'); f.fichier.dispatchEvent(new Event('change')); f.titre.value = 'DesCartes_Discours';
-    f.garderPdf.checked = false; f.autre.checked = true; f.autre.dispatchEvent(new Event('change', { bubbles: true })); f.requestSubmit(); return 1;`);
+  await evaluer(`const f = document.querySelector('#fenetre .form-livre'); f.coran.checked = true; f.titre.value = 'DesCartes_Discours';
+    f.autre.checked = true; f.autre.dispatchEvent(new Event('change', { bubbles: true })); f.requestSubmit(); return 1;`);
   await attendre("/auteur du texte/.test(document.querySelector('#fenetre .form-msg').textContent)", 8000);
   verifier('Nouveau livre : auteur du texte demandé', true);
   await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.auteur.value = 'René Descartes'; f.edition.value = 'l’édition Hachette de 1856'; f.requestSubmit(); return 1;");

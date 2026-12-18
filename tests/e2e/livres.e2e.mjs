@@ -4,6 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { livreSynthese, TITRES_SYNTHESE } from '../livre-synthese.mjs';
+import { ouvrirNouveauLivre } from './livres-ouvrir.mjs';
 
 export const titre = 'Livres : import Word, découpage, chapitre, Dossier pour IA, export .docx';
 
@@ -24,14 +25,10 @@ export default async function (n) {
   await attendre("document.querySelector('[data-livre=\"nouveau\"]')", 15000);
   verifier('membre : bouton Nouveau livre', await evaluer("return !document.querySelector('[data-livre=\"nouveau\"]').disabled;"));
   await capture('mes-livres');
-  await evaluer("document.querySelector('[data-livre=\"nouveau\"]').click(); return 1;");
-  await attendre("document.querySelector('#fenetre[open] .form-livre')", 8000);
-  const { result: { root } } = await cmd('DOM.getDocument', { depth: 0 });
-  const { result: { nodeId } } = await cmd('DOM.querySelector', { nodeId: root.nodeId, selector: '#fenetre .form-livre [name="fichier"]' });
-  await cmd('DOM.setFileInputFiles', { nodeId, files: [chemin] });
-  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.fichier.dispatchEvent(new Event('change')); return 1;");
+  await ouvrirNouveauLivre(n, chemin); // « + Nouveau livre » → formulaire unique « Partager une ressource », choix « manuscrit »
+  verifier('« Lié au Coran » décoché par défaut', await evaluer("return !document.querySelector('#fenetre .form-livre').coran.checked;"));
   verifier('titre proposé d\'après le fichier', await evaluer("return document.querySelector('#fenetre .form-livre').titre.value;") === 'livre-essai');
-  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.titre.value = 'Livre d’essai'; f.requestSubmit(); return 1;");
+  await evaluer("const f = document.querySelector('#fenetre .form-livre'); f.coran.checked = true; f.titre.value = 'Livre d’essai'; f.requestSubmit(); return 1;");
 
   // 3. Validation du découpage.
   await attendre("document.querySelector('.dec-liste')", 20000);
