@@ -6,6 +6,8 @@ REM  1. verifie que tout est enregistre dans Git (dossier propre)
 REM  2. envoie la branche sur GitHub (git push, jamais de force)
 REM  3. ferme les emulateurs locaux, puis lance npm run publier (tests, regles, fonctions, site)
 REM  4. ouvre le site d essai
+REM  Options (a ajouter apres le nom, ex. : PUBLIER_ESSAI.bat --rapide) : --rapide (sans tests, fonctions modifiees seulement),
+REM  --sans-tests, --complet (tout, tous les tests).
 REM  Ensuite : PUBLIER_PROD.bat
 REM
 REM  ATTENTION : le reglage AutoRun de ce PC envoie chaque sous-commande de cmd (for /f) vers l ancien
@@ -48,7 +50,7 @@ echo [2/3] Fermeture des emulateurs locaux (les tests des regles en ont besoin).
 call npm run fermer:emulateurs >nul 2>&1
 
 echo [3/3] Mise en ligne sur l essai...
-call npm run publier
+call npm run publier -- %*
 if errorlevel 1 goto echec
 
 start "" https://alfamous-essai.web.app

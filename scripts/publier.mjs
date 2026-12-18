@@ -3,6 +3,11 @@
 //   npm run publier                 → site d'essai (alfamous-essai) : ce qui a changé depuis le dernier essai
 //   npm run publier -- prod         → production (alfamous-atelier) : seulement une version déjà passée sur l'essai
 //   npm run publier -- --simuler    → affiche ce qui serait mis en ligne, sans rien faire
+//   Trois façons de publier sur l'essai (une seule à la fois) :
+//     --rapide       sans tests, et seulement les fonctions modifiées (functions:nom) : pour une petite modification
+//     --sans-tests   ce qui a changé, mais sans lancer les tests (npm test, test:regles)
+//     --complet      tout : les 4 composants, tous les tests, toutes les fonctions, même si rien n'a changé
+//   Sans option : ce qui a changé, avec les tests. --rapide et --sans-tests sont refusés en production.
 //
 // Garde-fous :
 //   - dossier propre (rien de modifié non enregistré) ;
@@ -16,6 +21,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { composantsModifies, COMPOSANTS } from './lib/composants.mjs';
+import { fonctionsModifiees } from './lib/fonctions-modifiees.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(RACINE);
@@ -25,6 +31,7 @@ const simuler = args.includes('--simuler');
 // --retour : remettre en ligne une version ancienne (branche créée à partir d'une étiquette deploye-*).
 // Pas de contrôle « essayé sur l'essai » dans ce cas : c'est une version déjà connue. Le reste (tests, composants) reste.
 const retour = args.includes('--retour');
+const rapide = args.includes('--rapide'), sansTests = rapide || args.includes('--sans-tests'), complet = args.includes('--complet');
 const cible = args.includes('prod') ? 'prod' : 'essai';
 const PROJET = { essai: 'alfamous-essai', prod: 'alfamous-atelier' }[cible];
 const SITE = { essai: 'https://alfamous-essai.web.app', prod: 'https://alfamous-atelier.web.app' }[cible];
@@ -51,6 +58,9 @@ const horodatage = () => {
   const d = new Date(), p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 };
+
+if ([rapide, args.includes('--sans-tests'), complet].filter(Boolean).length > 1) arreter('une seule option à la fois : --rapide, --sans-tests ou --complet.');
+if (cible === 'prod' && (rapide || sansTests)) arreter('--rapide et --sans-tests sont réservés à l\'essai : la production passe toujours par les tests.');
 
 // 1. Dossier propre
 if (gitOuVide('status', '--porcelain')) {
@@ -79,7 +89,10 @@ let composants;
 let commitEssaye = ''; // commit validé sur l'essai (pour la production)
 const etiquetteEssai = gitOuVide('describe', '--tags', '--match', 'deploye-essai-*', '--abbrev=0');
 if (cible === 'prod' && etiquetteEssai) commitEssaye = git('rev-list', '-n', '1', etiquetteEssai);
-if (commitEtiquete) {
+if (complet) {
+  composants = [...COMPOSANTS];
+  dire('--complet : les 4 composants seront mis en ligne, tests complets.');
+} else if (commitEtiquete) {
   const fichiers = git('diff', '--name-only', commitEtiquete, 'HEAD').split('\n');
   composants = composantsModifies(fichiers);
   dire(`Depuis la dernière mise en ligne (${etiquette}) : ${fichiers.filter(Boolean).length} fichier(s) modifié(s).`);
@@ -126,7 +139,8 @@ if (composants.includes('functions') && il_faut_installer('functions')) {
 
 // 6. Tests : une seule fois par commit et par cible
 const dejaTeste = cible === 'prod' && commitEssaye === commitActuel; // exactement la version testée sur l'essai
-if (!dejaTeste) {
+if (sansTests) dire('\nTests ignorés (--' + (rapide ? 'rapide' : 'sans-tests') + ') : à lancer plus tard avec npm test.');
+else if (!dejaTeste) {
   dire('\nTests...');
   lancer('npm', ['test']);
   if (composants.some((c) => ['firestore', 'storage', 'functions'].includes(c))) lancer('npm', ['run', 'test:regles']);
@@ -141,7 +155,15 @@ if (composants.includes('hosting')) {
 
 // 8. Mise en ligne, composant par composant
 dire(`\nMise en ligne : ${composants.join(', ')}...`);
-lancer('npx', ['firebase', 'deploy', '--only', composants.join(','), '--project', PROJET]);
+let cibles = composants.slice();
+if (rapide && commitEtiquete && composants.includes('functions')) {
+  const lister = (ref) => gitOuVide('ls-tree', '-r', '--name-only', ref, 'functions/').split('\n').filter((f) => /^functions\/[\w.-]+\.js$/.test(f));
+  const textes = Object.fromEntries(lister('HEAD').map((f) => [f, gitOuVide('show', `HEAD:${f}`)]));
+  const noms = fonctionsModifiees(git('diff', '--name-only', commitEtiquete, 'HEAD').split('\n'), textes, gitOuVide('show', `${commitEtiquete}:functions/index.js`));
+  if (noms) { cibles = cibles.flatMap((c) => (c === 'functions' ? noms.map((n) => `functions:${n}`) : [c])); dire(`--rapide : fonctions redéployées : ${noms.join(', ')}.`); }
+  else dire('--rapide : impossible de cibler les fonctions avec certitude, toutes seront redéployées.');
+}
+lancer('npx', ['firebase', 'deploy', '--only', cibles.join(','), '--project', PROJET]);
 
 // 9. Point de retour
 const etiquetteNouvelle = `deploye-${cible}-${horodatage()}`;
