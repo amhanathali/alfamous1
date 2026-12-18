@@ -51,7 +51,8 @@ function dessiner() {
   const bas = Math.min(window.innerHeight, kb && kb.getBoundingClientRect().top > 0 ? kb.getBoundingClientRect().top : Infinity) - 4;
   const h = ul.offsetHeight || 40 * choix.length;
   ul.style.left = `${Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 328))}px`;
-  ul.style.top = `${r.bottom + 2 + h > bas && r.top - h - 2 > 4 ? r.top - h - 2 : r.bottom + 2}px`;
+  const haut = r.bottom + 2 + h > bas && r.top - h - 2 > 4 ? r.top - h - 2 : r.bottom + 2;
+  ul.style.top = `${Math.max(4, Math.min(haut, bas - h))}px`;
   ul.style.maxWidth = `${Math.min(320, window.innerWidth - 16)}px`;
 }
 
@@ -59,8 +60,14 @@ function dessiner() {
 function rectCurseur() {
   const { champ } = liste;
   if (liste.noeud?.isConnected && getSelection().rangeCount) {
-    const q = getSelection().getRangeAt(0).getClientRects()[0];
-    if (q) return q;
+    // Curseur seul : le navigateur ne donne souvent aucun rectangle ; on mesure le caractère juste avant.
+    const g = getSelection().getRangeAt(0);
+    let q = g.getClientRects()[0];
+    if (!q || !q.height) {
+      const avant = g.cloneRange();
+      if (avant.startOffset > 0) { avant.setStart(avant.startContainer, avant.startOffset - 1); q = avant.getClientRects()[0]; if (q) q = { left: q.right, top: q.top, bottom: q.bottom, height: q.height }; }
+    }
+    if (q && q.height) return q;
   }
   const c = champ.getBoundingClientRect();
   if (!('selectionStart' in champ)) return c;
