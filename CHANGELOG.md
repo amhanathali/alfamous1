@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Aperçu en ligne par pull request retiré (`.github/workflows/apercu.yml`) : il échouait à chaque PR (secret GitHub `FIREBASE_SERVICE_ACCOUNT_ALFAMOUS_ESSAI` absent) et affichait un contrôle rouge. La version se teste sur l'essai. Pour le rétablir : rajouter le secret puis restaurer ce fichier depuis l'historique Git.
 - Biblio, un seul formulaire « Partager une ressource » (18 déc. 2026, `src/js/biblio.js`, `services.js`, `accueil.js`, `autres-recherche.js`, `articles.js`) :
   - Le formulaire de « Proposer un lien » devient l'unique chemin pour partager un article, un livre, un audio, une vidéo, une image ou un site. Un bouton « Partager un livre / une vidéo… » par page, à la place de « Proposer un lien » et de « + Nouvel audio / vidéo / image ».
   - Entrées ajoutées : pastille « Une ressource à partager ? Partager » sur l'accueil (à côté d'« Apprendre à lire »), « Partager une ressource » dans le menu ☰ (avant la bibliothèque) et en bas du menu de la loupe, après un trait.
