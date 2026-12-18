@@ -11,15 +11,43 @@ import { chargerPdfjs, pagesDuPdf, lignesDesPages, WASM_PDFJS } from './livres-p
 import { textesDesBlocs } from './livres-remarques-outils.js';
 import { localiser, lireSource, sourcesAffichees } from './livres-page-source-outils.js';
 
+// Copie du PDF sur l'appareil (IndexedDB « alfamous-livres-pdf », une entrée par chemin Storage) : la page source s'ouvre sans
+// télécharger le PDF à chaque fois. Sur un autre appareil, la copie n'existe pas : le PDF est pris dans Storage (lien distant),
+// puis copié. Effacée à la déconnexion (compte.js). Jamais bloquant : sans IndexedDB, on retombe sur Storage.
+const BASE_LOCALE = 'alfamous-livres-pdf';
+const baseLocale = () => new Promise((ok, ko) => {
+  const q = indexedDB.open(BASE_LOCALE, 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('pdf');
+  q.onsuccess = () => ok(q.result);
+  q.onerror = () => ko(q.error);
+});
+async function lireCopieLocale(chemin) {
+  try {
+    const b = await baseLocale();
+    const blob = await new Promise((ok) => { const r = b.transaction('pdf').objectStore('pdf').get(chemin); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); });
+    return blob ? await blob.arrayBuffer() : null;
+  } catch { return null; }
+}
+export async function garderCopieLocale(chemin, blob) {
+  try {
+    const b = await baseLocale();
+    await new Promise((ok) => { const t = b.transaction('pdf', 'readwrite'); t.objectStore('pdf').put(blob, chemin); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; });
+  } catch { /* copie impossible : tant pis, Storage reste */ }
+}
+
 const docs = new Map(); // chemin → promesse du document pdf.js (gardé le temps de la séance)
 function documentPdf(chemin) {
   if (!docs.has(chemin)) {
     docs.set(chemin, (async () => {
       const [{ st, S }, pdfjs] = await Promise.all([stockage(), chargerPdfjs()]);
-      // Étapes distinguées dans le message : téléchargement (Storage) ou dessin (pdf.js).
-      const octets = await avecDelai(S.getBytes(S.ref(st, chemin)), 45000).catch((e) => {
-        throw new Error(`le PDF ne se télécharge pas du stockage (${e.code || e.message}) ; réessayez, et si cela revient, signalez-le`);
-      });
+      let octets = await lireCopieLocale(chemin);
+      if (!octets) {
+        // Étapes distinguées dans le message : téléchargement (Storage) ou dessin (pdf.js).
+        octets = await avecDelai(S.getBytes(S.ref(st, chemin)), 45000).catch((e) => {
+          throw new Error(`le PDF ne se télécharge pas du stockage (${e.code || e.message}) ; réessayez, et si cela revient, signalez-le`);
+        });
+        garderCopieLocale(chemin, new Blob([octets], { type: 'application/pdf' }));
+      }
       return pdfjs.getDocument({ data: new Uint8Array(octets), isEvalSupported: false, wasmUrl: WASM_PDFJS }).promise;
     })().catch((e) => { docs.delete(chemin); throw e; }));
   }
