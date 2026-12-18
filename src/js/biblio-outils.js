@@ -131,3 +131,15 @@ export function typeDuFichier(nom = '', typeNavigateur = '') {
   const ext = String(nom).split('.').pop().toLowerCase();
   return TYPE_PAR_EXTENSION[ext] || typeNavigateur || 'application/octet-stream';
 }
+
+// Type d'une ressource donnée par un lien, quand l'adresse le dit (vidéo YouTube/Vimeo, fichier .mp3, .pdf…).
+// '' si on ne peut pas le déterminer : la personne le choisit alors (obligatoire à la publication, comme le résumé).
+export function typeDuLien(url = '') {
+  const u = String(url).trim().toLowerCase();
+  if (/(^|\/\/|\.)(youtube\.com|youtu\.be|vimeo\.com)\//.test(u)) return 'video';
+  const chemin = u.split(/[?#]/)[0];
+  if (/\.(mp3|m4a|ogg|oga|opus|wav|flac|aac)$/.test(chemin)) return 'audio';
+  if (/\.(mp4|webm|mov|m4v|ogv)$/.test(chemin)) return 'video';
+  if (/\.(pdf|epub)$/.test(chemin)) return 'livre';
+  return '';
+}

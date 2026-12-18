@@ -22,7 +22,7 @@ import { signatureHtml } from './profil-outils.js';
 import {
   TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
-  usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier,
+  usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -604,7 +604,10 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
     envoyer.disabled = !pret;
     form.querySelector('#envoyer-indice').hidden = pret;
   };
-  form.url.addEventListener('input', () => { majIa(); majEnvoyer(); });
+  form.url.addEventListener('input', () => {
+    if (!form.fichier?.files[0] && form.type) form.type.value = typeDuLien(form.url.value); // lien : type deviné, sinon vide
+    majIa(); majEnvoyer();
+  });
   form.titre.addEventListener('input', () => {
     if (r.fichier) prompt.value = promptIa('', form.titre.value, { fichier: true });
     else if (lienValide(form.url.value)) prompt.value = promptIa(form.url.value, form.titre.value);
@@ -666,7 +669,8 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
     if (!(await attester(!!f))) return;
     const d = lireForm();
     d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
-    d.type ||= devinerType(f);
+    // Le fichier commande le type ; un lien le donne s'il le dit, sinon le champ reste vide (choisi avant la publication)
+    d.type = f ? devinerType(f) : typeDuLien(d.url);
     d.langue ||= 'fr';
     d.url = f ? '' : d.url;
     bloquer(true);

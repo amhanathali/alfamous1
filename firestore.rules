@@ -729,14 +729,16 @@ service cloud.firestore {
     function origineBib(d) { return d.get('origine', 'proposee'); }
     function pretBib(d) {
       // Un lien OU un fichier suffit ; le résumé de 200 caractères est exigé pour une proposition (pas pour une fiche créée).
-      return origineBib(d) == 'creee'
+      // Le type est exigé pour une proposition (une fiche privée peut le laisser vide, le lien ne le disant pas).
+      return (origineBib(d) == 'creee'
         ? (d.url != '' || d.get('fichier', null) != null)
-        : ((d.url != '' || d.get('fichier', null) != null) && d.resume.size() >= 200);
+        : ((d.url != '' || d.get('fichier', null) != null) && d.resume.size() >= 200))
+        && d.type in ['article', 'livre', 'audio', 'video', 'image', 'site'];
     }
     function contenuBibValide(d) {
       return (d.statut == 'privee' || pretBib(d))
         && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
-        && d.type in ['article', 'livre', 'audio', 'video', 'image', 'site']
+        && (d.type in ['article', 'livre', 'audio', 'video', 'image', 'site'] || (d.statut == 'privee' && d.type == ''))
         && d.auteurs is string && d.auteurs.size() <= 200
         && d.langue in ['fr', 'en', 'ar', 'ber', 'autre']
         && d.annee is string && d.annee.size() <= 20

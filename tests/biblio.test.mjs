@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { typeDuFichier } from '../src/js/biblio-outils.js';
 import {
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, memeContenu, domaine, LIMITES_BIBLIO,
-  usageDe, lienValide, promptIa, urlFichierPublic,
+  usageDe, lienValide, promptIa, urlFichierPublic, typeDuLien,
 } from '../src/js/biblio-outils.js';
 
 const RESUME = 'x'.repeat(LIMITES_BIBLIO.resumeMin);
@@ -108,4 +108,13 @@ test('memeContenu et domaine', () => {
 test('urlFichierPublic : lien Storage du fichier, chemin encodé', () => {
   assert.equal(urlFichierPublic('essai.appspot.com', 'biblio/u1/f1/a-b.pdf'),
     'https://firebasestorage.googleapis.com/v0/b/essai.appspot.com/o/biblio%2Fu1%2Ff1%2Fa-b.pdf?alt=media');
+});
+
+test('typeDuLien : déduit du lien quand il le dit, vide sinon', () => {
+  assert.equal(typeDuLien('https://www.youtube.com/watch?v=abc'), 'video');
+  assert.equal(typeDuLien('https://youtu.be/abc'), 'video');
+  assert.equal(typeDuLien('https://ex.org/cours.MP3?x=1'), 'audio');
+  assert.equal(typeDuLien('https://ex.org/texte.pdf'), 'livre');
+  assert.equal(typeDuLien('https://archive.org/details/abc'), '');
+  assert.equal(typeDuLien(''), '');
 });
