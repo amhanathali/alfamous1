@@ -70,6 +70,15 @@ REM Sur main : prend la branche de la pull request ouverte vers main (la plus re
 echo Dossier sur main : recherche de la pull request ouverte vers main...
 set "PRBR="
 for /f "delims=" %%h in ('gh pr list --base main --state open --json headRefName,updatedAt --jq "sort_by(.updatedAt) ^| reverse ^| .[0].headRefName" 2^>nul') do set "PRBR=%%h"
+if defined PRBR goto prbr_ok
+REM Repli sans GitHub CLI : la branche distante la plus recemment modifiee (hors main).
+git fetch origin >nul 2>&1
+set "TMPF=%TEMP%\alfa-branches.txt"
+git for-each-ref --sort=-committerdate --count=8 --format=%%(refname:short) refs/remotes/origin/ > "%TMPF%" 2>nul
+for /f "usebackq delims=" %%r in (`findstr /v /x /c:"origin" /c:"origin/main" /c:"origin/HEAD" "%TMPF%"`) do if not defined PRBR set "PRBR=%%r"
+if defined PRBR set "PRBR=%PRBR:origin/=%"
+echo Branche retenue : %PRBR%
+:prbr_ok
 if not defined PRBR exit /b 0
 echo Passage sur la branche "%PRBR%".
 git fetch origin "%PRBR%" >nul 2>&1
