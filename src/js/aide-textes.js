@@ -67,8 +67,8 @@ export const JE_VEUX = [
   ['partager un article, un livre, un audio, une vidéo, une image ou un site', `<a href="#/biblio/proposer">Partager une ressource</a>
     (accueil, menu ☰, menu de la loupe, ou le bouton « Partager » de chaque page) : dépose un fichier ou colle un lien, puis
     « Envoyer ». Résumé d'au moins 200 caractères pour la publier, accès gratuit et légal. Un modérateur publie.`],
-  ['écrire un livre', `<a href="#/biblio?type=livre">Mes livres</a> › Nouveau livre (courriel vérifié) : importe
-    ton manuscrit Word (.docx), vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
+  ['écrire un livre', `<a href="#/biblio?type=livre">Mes livres</a> › + Nouveau livre (courriel vérifié) : dépose
+    ton manuscrit Word (.docx) ou PDF, choisis « Le travailler comme manuscrit (privé) », vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
     et exporte le livre en .docx. Une fois publié (accès gratuit et légal), propose-le dans la même page.`],
   ['commenter un article', `Ouvre l'<a href="#/articles">article</a> › Commentaires › écris.`],
   ['témoigner', `<a href="#/temoignages">Témoignages</a> › + Témoigner, signé ou « Masquer mon nom ». Tu peux le retirer.`],
@@ -257,7 +257,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Mes livres (livre de travail)', `<ul>
         <li>Dans <a href="#/biblio?type=livre">Mes livres</a> (Mon atelier) : tes livres en cours, privés (toi seul).
           Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus (PDF : 60 Mo).</li>
-        <li><b>Nouveau livre</b> : choisis ton .docx (ou un PDF). L'application le découpe selon tes titres et le compare à ta table des matières.
+        <li><b>Nouveau livre</b> : dépose ton .docx (ou un PDF) dans le formulaire « Partager », sur « Le travailler comme manuscrit (privé) ». L'application le découpe selon tes titres et le compare à ta table des matières.
           Un <b>PDF</b> ne garde que le texte : les titres sont reconnus à la taille des lettres, les paragraphes recousus, en-têtes et
           numéros de page retirés ; images et italique ne sont pas repris ; un PDF scanné se lit par sa couche de texte (OCR) s'il en a une. Le .docx reste préférable.
           Avant de créer, tu peux renommer, changer le type (liminaire, chapitre, annexe, hors texte), fusionner (⤓), couper (✂),
@@ -322,7 +322,9 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           <a href="#/biblio?type=video">Vidéo</a> et <a href="#/biblio?type=site">Sites</a> réunissent des ressources <b>gratuites et
           légales</b> utiles à la recherche coranique, chacune avec un résumé ; filtre par texte et langue.</li>
         <li><b>Partager</b> (courriel vérifié, un seul formulaire pour toutes ces pages) : dépose un fichier ou colle un lien, puis
-          « Envoyer » ; tu attestes que l'accès est gratuit et légal. Le titre et le type sont proposés ; pour la publication, le résumé
+          « Envoyer » ; tu attestes que l'accès est gratuit et légal. L'application lit alors le fichier ou la page (une vidéo YouTube donne
+          sa description) et propose titre, auteur, année, résumé et type : tu corriges. Sans résultat, ou pour un meilleur résumé, le lien
+          « ✨ Compléter avec une IA » donne un texte à copier dans l'assistant de ton choix. Pour la publication, le résumé
           fait 200 caractères au moins (de quoi ça traite, ce que ça apporte, ses limites) et le type est choisi. Liens possibles vers des
           versets (2:153), des racines (صبر) ou le lexique (« lexique: » puis l'entrée). Les modérateurs ont en plus la case
           « C'est ma création » (résumé libre).</li>
