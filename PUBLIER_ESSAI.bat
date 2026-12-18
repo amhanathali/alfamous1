@@ -17,7 +17,9 @@ taskkill /FI "WINDOWTITLE eq Alfamous1 - emulateurs" /T /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq Alfamous1 - local" /T /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq Alfamous1 - tests locaux" /T /F >nul 2>&1
 
-for /f "delims=" %%s in ('git status --porcelain') do goto modifs
+set "MODIFS=%TEMP%\alfa-modifs.txt"
+git status --porcelain --untracked-files=no > "%MODIFS%" 2>nul
+for %%F in ("%MODIFS%") do if %%~zF GTR 0 goto modifs
 for /f "delims=" %%b in ('git branch --show-current') do set "BRANCHE=%%b"
 if /i "%BRANCHE%"=="main" call :prendre_pr
 for /f "delims=" %%b in ('git branch --show-current') do set "BRANCHE=%%b"
@@ -57,7 +59,7 @@ exit /b 0
 :modifs
 echo.
 echo ARRET : des fichiers sont modifies et non enregistres. Rien n a ete envoye.
-git status --short
+type "%MODIFS%"
 pause
 exit /b 1
 
