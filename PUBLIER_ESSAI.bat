@@ -6,8 +6,7 @@ REM  1. verifie que tout est enregistre dans Git (dossier propre)
 REM  2. envoie la branche sur GitHub (git push, jamais de force)
 REM  3. ferme les emulateurs locaux, puis lance npm run publier (tests, regles, fonctions, site)
 REM  4. ouvre le site d essai
-REM  Options (a ajouter apres le nom, ex. : PUBLIER_ESSAI.bat --rapide) : --rapide (sans tests, fonctions modifiees seulement),
-REM  --sans-tests, --complet (tout, tous les tests).
+REM  Mode choisi par un menu au lancement (1 rapide par defaut, 2 sans tests, 3 normal, 4 complet) ou donne en argument.
 REM  Ensuite : PUBLIER_PROD.bat
 REM
 REM  ATTENTION : le reglage AutoRun de ce PC envoie chaque sous-commande de cmd (for /f) vers l ancien
@@ -49,8 +48,24 @@ if errorlevel 1 goto echec
 echo [2/3] Fermeture des emulateurs locaux (les tests des regles en ont besoin)...
 call npm run fermer:emulateurs >nul 2>&1
 
-echo [3/3] Mise en ligne sur l essai...
-call npm run publier -- %*
+REM Mode : donne en argument (PUBLIER_ESSAI.bat --rapide), sinon menu ; sans reponse en 10 s : rapide.
+set "MODE=%*"
+if not "%MODE%"=="" goto lancer
+echo.
+echo Mode de mise en ligne :
+echo   1 = RAPIDE      sans tests, seulement les fonctions modifiees   (choix par defaut dans 10 s)
+echo   2 = SANS TESTS  ce qui a change, sans les tests
+echo   3 = NORMAL      ce qui a change, avec tous les tests
+echo   4 = COMPLET     tout, avec tous les tests
+choice /c 1234 /n /t 10 /d 1 /m "Votre choix (1-4) : "
+if errorlevel 4 set "MODE=--complet"
+if errorlevel 3 if not errorlevel 4 set "MODE="
+if errorlevel 2 if not errorlevel 3 set "MODE=--sans-tests"
+if errorlevel 1 if not errorlevel 2 set "MODE=--rapide"
+
+:lancer
+echo [3/3] Mise en ligne sur l essai (mode : %MODE%)...
+call npm run publier -- %MODE%
 if errorlevel 1 goto echec
 
 start "" https://alfamous-essai.web.app
