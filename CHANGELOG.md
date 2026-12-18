@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Nettoyage de l'ancienne application (18 déc. 2026) : projet `alfamous-amha` et ancien dépôt supprimés. Retirés : l'import des témoignages (`scripts/importer-temoignages.mjs`, `scripts/lib/import-temoignages.mjs`, son test, `npm run importer:temoignages`, son appel dans `emulateurs:peupler`) et les mentions de l'ancienne application dans `CLAUDE.md`, `README.md` et les docs. Les témoignages déjà importés restent en ligne (essai et production) ; la copie locale `import/temoignages/anciens.json` est gardée hors Git.
 - Espace disque par membre (17 déc. 2026) : plafond de 1 Gio par défaut pour les dossiers personnels (notes, Biblio, livres), réglable par l'admin entre 0 et 50 Gio dans l'onglet Membres (colonne « Espace », réglage immédiat, comme EveryAyah).
   - Région : les deux déclencheurs Storage (`stockageMembreAjout`, `stockageMembreSuppression`) sont en `us-east1`, la région des buckets d'essai et de production (relevée avec `gcloud storage buckets describe`). Une fonction de Montréal ne peut pas écouter un bucket de us-east1 (erreur de déploiement du 18 déc.).
   - Compteur `stockage/{uid}.utilise` : mis à jour à chaque ajout ou suppression de fichier (`stockageMembreAjout`, `stockageMembreSuppression`), recalculé chaque nuit par `menageFichiers` (`functions/menage-stockage.js`). Plafond `stockage/{uid}.max` réglé par `fixerEspace` (admin).

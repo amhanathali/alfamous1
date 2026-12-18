@@ -5,7 +5,7 @@ recherche (sourate, verset, page, mot, racine), outils de racines
 (occurrences, « amis », amis contigus), et commentaires signés sur chaque
 verset et chaque entrée du lexique.
 
-Successeur de l'application Alfamous (`amhanathali/alfamous`), reconstruite de zéro.
+Application reconstruite de zéro (novembre 2026).
 
 ## Organisation
 | Dossier | Contenu |

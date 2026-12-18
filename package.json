@@ -27,7 +27,6 @@
     "menage:stockage": "node scripts/menage-stockage.mjs",
     "importer": "node scripts/importer.mjs",
     "importer:articles": "node scripts/importer-articles.mjs",
-    "importer:temoignages": "node scripts/importer-temoignages.mjs",
     "importer:interpretations": "node scripts/importer-interpretations.mjs",
     "reunir:commentaires": "node scripts/reunir-commentaires.mjs",
     "donnees:biblio": "node scripts/donnees-biblio.mjs",

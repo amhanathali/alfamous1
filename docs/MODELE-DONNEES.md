@@ -378,9 +378,7 @@ Opérations (en un seul lot) :
 - **Retirer** (auteur réel, témoignage non masqué) : suppression définitive, dans un même lot, de `versions/{n}`, de
   `prive/auteur` et du témoignage ; les règles refusent un retrait partiel (ni `prive/auteur` ni l'historique seuls).
 
-Import : `npm run importer:temoignages` lit publiquement l'ancienne collection `alfamous-amha/temoignages` (jamais
-modifiée) ; approuvés seulement ; identifiants stables `imp-t-<ancien id>` ; courriel jamais recopié ; `prive/auteur`
-relié au compte de l'auteur pour « Amha », sinon `auteurUid: null` (non modifiable depuis le site).
+Import (fait le 25 nov. 2026, script retiré le 18 déc. 2026 avec l'ancienne application) : approuvés seulement ; identifiants stables `imp-t-<ancien id>` ; courriel jamais recopié ; `prive/auteur` relié au compte de l'auteur pour « Amha », sinon `auteurUid: null` (non modifiable depuis le site). Ces témoignages restent en ligne, comme les autres.
 
 ## Contact : messagerie d'Alfamous (onglet Contact)
 Aucun courriel n'est envoyé : les messages et leurs réponses restent dans l'application, comme au forum. Maquette :
