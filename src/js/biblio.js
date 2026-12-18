@@ -279,7 +279,8 @@ async function montrerFichier(zone, f) {
     const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.nom || '');
     zone.innerHTML = `${balise ? `<${balise} controls playsinline preload="metadata" src="${url}"></${balise}>` : ''}
       ${image ? `<img class="lecteur-image" src="${url}" alt="${echapper(f.nom)}" loading="lazy">` : ''}
-      ${pdf ? `<iframe class="lecteur-pdf" src="${url}" title="${echapper(f.nom)}" loading="lazy"></iframe>` : ''}
+      ${pdf ? `<iframe class="lecteur-pdf" src="${url}" title="${echapper(f.nom)}" loading="lazy"></iframe>
+      <p class="aide">Le PDF ne s'affiche pas ? Votre navigateur le télécharge au lieu de l'ouvrir. Chrome : Paramètres → Confidentialité et sécurité → Paramètres des sites → Documents PDF, puis désactivez « Télécharger les fichiers PDF ». Edge : Paramètres → Cookies et autorisations de site → Documents PDF, puis désactivez « Télécharger les fichiers PDF ». Rechargez ensuite la page.</p>` : ''}
       <p><a class="bib-lien" href="${url}" target="_blank" rel="noopener noreferrer">${balise ? 'Ouvrir le fichier' : pdf ? 'Ouvrir dans un nouvel onglet' : 'Lire'} ↗</a>
         <span class="aide">${echapper(f.nom)} · ${(f.taille / 1048576).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} Mo</span></p>`;
   } catch (e) { zone.innerHTML = erreurHtml(e); }
