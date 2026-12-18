@@ -18,6 +18,7 @@
     - Bouton « Se faire aider par une IA » : actif aussi pour un brouillon à fichier envoyé ; il résume le lien du fichier (lien Storage). Limite : ce lien n'est lisible que par son auteur connecté tant que la fiche n'est pas publiée.
     - IA avec fichier envoyé : le prompt ne contient plus le lien (inaccessible à une IA tant que la fiche est privée) ; il demande le document joint au message.
     - Usage simplifié (17 déc. 2026) : une seule case « En relation avec l'analyse coranique », décochée par défaut (fini le titre « Ce document sert surtout à… » et le choix « Autre »). Cochée, elle affiche « Pourquoi c'est utile » et les versets, racines ou entrées liés ; décochée, ces champs sont vidés à l'enregistrement.
+    - Fiche à fichier PDF : le PDF se lit directement sur la page (visionneuse du navigateur, 75 % de la hauteur) ; le lien « Ouvrir dans un nouvel onglet » reste. Audio et vidéo inchangés. Si le navigateur propose encore un téléchargement, c'est que le fichier n'est pas enregistré en « application/pdf ».
     - Publication refusée : le message n'ajoute plus « Touchez « Modifier » » (le message dit déjà quoi corriger).
     - La fiche est créée en brouillon privé (`statut: 'privee'`). Plus de bouton « Garder privé » : privé par défaut.
     - Enregistrement automatique 30 s après la dernière modification, et à la sortie de la page (`enregistrerAvantDeQuitter`). Un brouillon sans lien ni fichier est supprimé.

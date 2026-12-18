@@ -274,8 +274,11 @@ async function montrerFichier(zone, f) {
     const { st, S } = await stockage();
     const url = echapper(await S.getDownloadURL(S.ref(st, f.chemin)));
     const balise = /^audio\//.test(f.type) ? 'audio' : /^video\//.test(f.type) ? 'video' : '';
+    // PDF : lu directement sur le site (visionneuse du navigateur) ; le lien reste pour l'ouvrir dans un nouvel onglet
+    const pdf = f.type === 'application/pdf';
     zone.innerHTML = `${balise ? `<${balise} controls playsinline preload="metadata" src="${url}"></${balise}>` : ''}
-      <p><a class="bib-lien" href="${url}" target="_blank" rel="noopener noreferrer">${balise ? 'Ouvrir le fichier' : 'Lire'} ↗</a>
+      ${pdf ? `<iframe class="lecteur-pdf" src="${url}" title="${echapper(f.nom)}" loading="lazy"></iframe>` : ''}
+      <p><a class="bib-lien" href="${url}" target="_blank" rel="noopener noreferrer">${balise ? 'Ouvrir le fichier' : pdf ? 'Ouvrir dans un nouvel onglet' : 'Lire'} ↗</a>
         <span class="aide">${echapper(f.nom)} · ${(f.taille / 1048576).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} Mo</span></p>`;
   } catch (e) { zone.innerHTML = erreurHtml(e); }
 }
