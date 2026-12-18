@@ -51,7 +51,7 @@ function relayer(req, res) {
   amont.on('error', () => {
     // Réponse au format des API Google : le SDK la lit comme « unavailable » au lieu de planter.
     if (!res.headersSent) res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ error: { code: 503, status: 'UNAVAILABLE', message: 'Émulateur injoignable : lancer LANCER_EMULATEURS.bat' } }));
+    res.end(JSON.stringify({ error: { code: 503, status: 'UNAVAILABLE', message: 'Émulateur injoignable : lancer TESTER_LOCAL.bat' } }));
   });
   req.pipe(amont);
   return true;
