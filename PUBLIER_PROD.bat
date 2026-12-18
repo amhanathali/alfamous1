@@ -17,6 +17,8 @@ taskkill /FI "WINDOWTITLE eq Alfamous1 - emulateurs" /T /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq Alfamous1 - local" /T /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq Alfamous1 - tests locaux" /T /F >nul 2>&1
 
+REM package-lock.json est régénéré par npm (outils) : remis à la version GitHub, comme l ancien ESSAI_LOCAL.
+git checkout -- package-lock.json functions/package-lock.json >nul 2>&1
 set "MODIFS=%TEMP%\alfa-modifs.txt"
 git status --porcelain --untracked-files=no > "%MODIFS%" 2>nul
 for %%F in ("%MODIFS%") do if %%~zF GTR 0 goto modifs
