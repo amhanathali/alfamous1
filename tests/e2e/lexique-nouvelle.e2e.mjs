@@ -27,7 +27,7 @@ export default async function (n) {
   await attendre(`location.hash === '#/lexique/?saisir' && document.querySelector('#lex-cle')`, 10000);
   await pause(300);
   verifier('+ Nouvelle entrée : la fiche avec la clé à saisir, pas de fenêtre', !(await existe('#fenetre[open]')) && (await existe('#lex-cle')));
-  verifier('sans clé : rien à écrire', !(await existe(champTexte)) && /clé/.test(await texteDe('[data-cle-etat]')));
+  verifier('sans clé : rien à écrire', !(await existe(champTexte)) && /Clé/.test(await texteDe('.lex-cle-saisie')));
 
   // Clé nouvelle : fiche vide d'interprétations, champ pour écrire ; adresse à jour.
   await cle('نور');

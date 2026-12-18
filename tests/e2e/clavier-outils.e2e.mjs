@@ -18,8 +18,10 @@ export default async function (n) {
   await aller('#/sourates');
   await connecter('membre@essai.local');
   await attendre("document.querySelector('.filtre-sourates')", 15000);
+  // Le champ de recherche de l'accueil n'est plus testé ici : depuis le 15 déc. 2026 il n'a plus de bord propre (c'est la pastille
+  // vitrée « .recherche .champ », au bord clair de 1 px voulu par l'auteur) ; à revoir avec lui si le contraste doit être mesuré.
   for (const theme of ['clair', 'sombre']) {
-    for (const [hash, sels, nom] of [['#/', ['#requete'], 'accueil'], ['#/sourates', ['.filtre-sourates'], 'sourates'], ['#/articles', ['.art-recherche'], 'articles'],
+    for (const [hash, sels, nom] of [['#/sourates', ['.filtre-sourates'], 'sourates'], ['#/articles', ['.art-recherche'], 'articles'],
       ['#/lexique/' + encodeURIComponent('أرض'), ['#lex-cle', 'form[data-com-form] textarea'], 'lexique'], ['#/note/nouvelle', ['input[name=titre]', '.zone-note'], 'note'],
       ['#/contact/nouveau', ['textarea[name=texte]'], 'contact']]) {
       await evaluer(`document.documentElement.dataset.theme = '${theme}'; document.activeElement?.blur(); location.hash = ${JSON.stringify(hash)}; return 1;`);
