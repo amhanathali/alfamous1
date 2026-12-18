@@ -41,13 +41,42 @@ function fermer() { liste?.ul.remove(); liste = null; }
 
 function dessiner() {
   const { ul, choix, i } = liste;
+  premierPlan(ul, liste.champ); // au-dessus du clavier à l'écran, même ouvert après la liste
   ul.innerHTML = choix.map((n, k) => `<li role="option"${k === i ? ' class="choisi" aria-selected="true"' : ''} data-k="${k}"></li>`).join('');
   ul.querySelectorAll('li').forEach((li, k) => { li.textContent = choix[k]; });
-  // Éditeur mis en forme (haut) : sous le curseur ; champ : sous le champ.
-  const r = (liste.noeud?.isConnected && getSelection().rangeCount ? getSelection().getRangeAt(0).getClientRects()[0] : null) || liste.champ.getBoundingClientRect();
-  ul.style.left = `${Math.max(8, r.left)}px`;
-  ul.style.top = `${r.bottom + 2}px`;
+  // La liste suit le curseur de l'éditeur (pas le clavier à l'écran) : sous la ligne du curseur, ou au-dessus
+  // s'il n'y a pas de place en dessous (le clavier à l'écran, ancré en bas, recouvre le bas de l'éditeur).
+  const r = rectCurseur();
+  const kb = document.querySelector('.clavier-ar:not([hidden])');
+  const bas = Math.min(window.innerHeight, kb && kb.getBoundingClientRect().top > 0 ? kb.getBoundingClientRect().top : Infinity) - 4;
+  const h = ul.offsetHeight || 40 * choix.length;
+  ul.style.left = `${Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 328))}px`;
+  ul.style.top = `${r.bottom + 2 + h > bas && r.top - h - 2 > 4 ? r.top - h - 2 : r.bottom + 2}px`;
   ul.style.maxWidth = `${Math.min(320, window.innerWidth - 16)}px`;
+}
+
+// Position du curseur : éditeur mis en forme = sa sélection ; champ de texte = miroir invisible du texte jusqu'au curseur.
+function rectCurseur() {
+  const { champ } = liste;
+  if (liste.noeud?.isConnected && getSelection().rangeCount) {
+    const q = getSelection().getRangeAt(0).getClientRects()[0];
+    if (q) return q;
+  }
+  const c = champ.getBoundingClientRect();
+  if (!('selectionStart' in champ)) return c;
+  const s = getComputedStyle(champ);
+  const m = document.createElement('div');
+  for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'padding', 'borderWidth', 'boxSizing', 'whiteSpace', 'overflowWrap', 'wordBreak', 'tabSize', 'direction']) m.style[p] = s[p];
+  Object.assign(m.style, { position: 'fixed', visibility: 'hidden', left: '0', top: '0', width: `${c.width}px`, whiteSpace: 'pre-wrap', overflowWrap: 'break-word' });
+  m.textContent = champ.value.slice(0, champ.selectionStart);
+  const fin = document.createElement('span'); fin.textContent = '\u200b'; m.append(fin);
+  document.body.append(m);
+  const f = fin.getBoundingClientRect(); const o = m.getBoundingClientRect();
+  m.remove();
+  const ligne = f.height || parseFloat(s.lineHeight) || 20;
+  const haut = c.top + (f.top - o.top) - champ.scrollTop;
+  const y = Math.min(Math.max(haut, c.top), c.bottom - ligne);
+  return { left: c.left + (f.left - o.left), top: y, bottom: y + ligne };
 }
 
 function inserer(k) {
