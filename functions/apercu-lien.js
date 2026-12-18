@@ -18,7 +18,8 @@ function chercherAdresse(hote, options, rappel) {
 const demander = (url, signal) => new Promise((ok, ko) => {
   const req = https.request(url, {
     method: 'GET', lookup: chercherAdresse, signal,
-    headers: { 'user-agent': 'AlfamousBot/1.0 (+https://alfamous.ca)', accept: 'text/html,application/xhtml+xml', 'accept-language': 'fr,en;q=0.8', 'accept-encoding': 'identity' },
+    // YouTube depuis un serveur d'Amérique du Nord : sans ce témoin, la page de consentement remplace la vidéo (description générale sans rapport).
+    headers: { 'user-agent': 'AlfamousBot/1.0 (+https://alfamous.ca)', accept: 'text/html,application/xhtml+xml', 'accept-language': 'fr,en;q=0.8', 'accept-encoding': 'identity', ...(/(^|\.)youtube\.com$/i.test(url.hostname) ? { cookie: 'SOCS=CAI; CONSENT=YES+cb' } : {}) },
   }, ok);
   req.on('error', ko);
   req.end();

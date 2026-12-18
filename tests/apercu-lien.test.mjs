@@ -69,3 +69,9 @@ test('résumé d\'une description : premiers paragraphes, lignes de simples lien
   assert.equal(resumeDescription(''), '');
   assert.ok(resumeDescription(('mot '.repeat(100) + '\n\n').repeat(10)).length < 1700);
 });
+
+test('YouTube sans données de vidéo : pas de résumé sans rapport', () => {
+  const html = '<html><head><title>YouTube</title><meta name="description" content="Profitez des vidéos et de la musique que vous aimez."></head></html>';
+  assert.equal(apercuDeHtml(html, 'www.youtube.com').resume, '');
+  assert.equal(apercuDeHtml(html, 'exemple.org').resume, 'Profitez des vidéos et de la musique que vous aimez.');
+});

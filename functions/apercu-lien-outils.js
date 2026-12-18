@@ -107,6 +107,8 @@ export function apercuDeHtml(html, hote = '') {
   if (!hoteYoutube(hote)) return general;
   // YouTube : la langue de la page est celle du visiteur (pas de la vidéo) ; titre, description entière, chaîne et date viennent des données de la vidéo.
   const y = apercuYoutube(tete);
+  // Sans données de vidéo (page de consentement ou page allégée), la description générale de YouTube n'a aucun rapport : on ne la propose pas.
+  if (!y.resume) return { ...general, resume: '', langue: '', ...Object.fromEntries(Object.entries(y).filter(([, v]) => v)) };
   return { ...general, langue: '', ...Object.fromEntries(Object.entries(y).filter(([, v]) => v)) };
 }
 
