@@ -623,6 +623,8 @@ async function vueEditeur(contenu, id, { type = '', creee = false } = {}) {
   if (depot) {
     const majFichier = () => {
       const f = form.fichier.files[0] || null;
+      // Un fichier choisi indique le type (image, audio, vidéo, livre) : le champ Type suit, même si une page l'avait préréglé
+      if (f && form.type) form.type.value = devinerType(f);
       if (f) form.url.value = '';
       form.url.readOnly = !!f;
       form.url.classList.toggle('verrou', !!f);
