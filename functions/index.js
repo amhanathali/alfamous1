@@ -27,7 +27,7 @@ import { onObjectFinalized, onObjectDeleted } from 'firebase-functions/v2/storag
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { lirePage } from './apercu-lien.js';
-import { apercuDeHtml, validerUrl, limiter } from './apercu-lien-outils.js';
+import { apercuDeHtml, validerUrl, limiter, hoteYoutube } from './apercu-lien-outils.js';
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
 
 initializeApp();
@@ -244,7 +244,20 @@ export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB' }, envel
     tr.set(ref, r.etat);
   });
   const { html, url: finale } = await lirePage(url.href);
-  return apercuDeHtml(html, new URL(finale).hostname);
+  const hote = new URL(finale).hostname;
+  const apercu = apercuDeHtml(html, hote);
+  if (hoteYoutube(hote)) {
+    // Journal de diagnostic (aucune donnée de membre) : que reçoit le serveur de YouTube ?
+    logger.info('apercuLien YouTube', { octets: html.length, videoDetails: html.includes('"videoDetails"'), description: !!apercu.resume, finale: new URL(finale).host + new URL(finale).pathname, debut: html.slice(0, 160).replace(/\s+/g, ' ') });
+    if (!apercu.resume || !apercu.titre || /^YouTube$/i.test(apercu.titre)) {
+      // Repli : l'interface oEmbed de YouTube donne au moins le titre et la chaîne (jamais la description).
+      try {
+        const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url.href)}`, { signal: AbortSignal.timeout(6000) });
+        if (r.ok) { const o = await r.json(); if (o.title) apercu.titre = String(o.title).slice(0, 200); if (o.author_name && !apercu.auteurs) apercu.auteurs = String(o.author_name).slice(0, 200); apercu.type = apercu.type || 'video'; }
+      } catch { /* sans repli : on garde ce que la page a donné */ }
+    }
+  }
+  return apercu;
 }));
 
 // ---------- Journal des clics (chantier 3, functions/clics-outils.js) ----------
