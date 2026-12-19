@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Enregistrer ma voix : le message d'erreur du micro dit la vraie cause (refusé, absent, déjà utilisé, bloqué) avec le nom de l'erreur et la marche à suivre pour Safari et Chrome, au lieu d'un « refusé ou absent » unique. Safari « InvalidStateError » : cause trouvée, la session audio « playback » du lecteur (iOS 17+) interdisait la capture ; elle passe en « play-and-record » pendant l'enregistrement, puis revient. Les lectures en cours sont coupées avant d'ouvrir le micro, un flux terminé est écarté et l'ouverture est retentée deux fois.
 - Aperçu en ligne par pull request retiré (`.github/workflows/apercu.yml`) : il échouait à chaque PR (secret GitHub `FIREBASE_SERVICE_ACCOUNT_ALFAMOUS_ESSAI` absent) et affichait un contrôle rouge. La version se teste sur l'essai. Pour le rétablir : rajouter le secret puis restaurer ce fichier depuis l'historique Git.
 - Biblio, un seul formulaire « Partager une ressource » (18 déc. 2026, `src/js/biblio.js`, `services.js`, `accueil.js`, `autres-recherche.js`, `articles.js`) :
   - Le formulaire de « Proposer un lien » devient l'unique chemin pour partager un article, un livre, un audio, une vidéo, une image ou un site. Un bouton « Partager un livre / une vidéo… » par page, à la place de « Proposer un lien » et de « + Nouvel audio / vidéo / image ».
