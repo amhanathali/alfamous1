@@ -17,6 +17,7 @@ import { verifierEnregistrement, formatEnregistrement, analyserTerme, languesAud
 import { lireMot } from './sons-outils.js';
 import { SERIE, rangVoisin, motsDuChamp, decouper, ajusterMorceaux, reechantillonner, encoderWav, modeInitial } from './serie-voix-outils.js';
 import { avis } from './avis.js';
+import { selecteurLangue } from './langues-choix.js';
 
 const FREQUENCE = 16000;
 const PRISE_MAX = 15; // secondes : la syllabe et deux mots, avec les silences
@@ -151,7 +152,7 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
       <div class="voix-champs">
         <label class="voix-terme"><span class="serie-l1">Ce que je lis</span> <input name="syllabe" required maxlength="${SYLLABE_MAX}" dir="auto" placeholder="بَ, بِسْمِ, ba, clavier…" data-aide="voix"></label>
         <p class="voix-nature discret" aria-live="polite"></p>
-        <label class="serie-langue">Langue <select name="langue">${languesAudio().map((l) => `<option value="${l.code}"${l.code === lg ? ' selected' : ''}>${echapper(l.nom)} (${l.code})</option>`).join('')}</select></label>
+        <label class="serie-langue">Langue ${selecteurLangue({ nom: 'langue', titre: 'Langue', langues: languesAudio(), valeur: lg, avecCode: true })}</label>
         <label class="voix-mot"><span class="serie-l2">Dans les mots</span> <input name="mots" maxlength="${MOT_MAX}" dir="auto" data-aide="serie"></label>
       </div>
       <div class="voix-enreg">

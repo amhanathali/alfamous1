@@ -23,6 +23,7 @@ import { FAMILLES } from './articles-outils.js';
 import { installerEditeurNote, htmlNote, piecesHtml, effacerFichiersNote } from './notes-riches.js';
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, confirmerPublication, boutonsDecision, lierDecisions } from './validation.js';
 import { majMenu } from './accueil.js';
+import { selecteurLangue, lierLangueParlee } from './langues-choix.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const NOTE_MAX = 20000;
@@ -204,7 +205,7 @@ async function vueEditeur(contenu, id, params) {
       <label id="note-texte-titre">Texte <small>(collez tout : texte mis en forme, images, tableaux, fichiers)</small></label>
       <div class="dictee-note" data-dictee-note hidden>
         <button type="button" class="btn principal dictee-gros" data-dictee="bouton"><svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg> <span data-dictee="libelle">Dicter</span></button>
-        <select data-dictee="langue" aria-label="Langue parlée" title="Langue parlée"><option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option><option value="ber">Kabyle (texte approximatif en français)</option></select>
+        ${selecteurLangue({ titre: 'Langue parlée', attrs: 'data-dictee="langue"' })}
         <span class="dictee-etat" data-dictee="etat" aria-live="polite">Parlez : le texte s'écrit dans la note.</span>
       </div>
       ${barreRiche('note')}
@@ -249,7 +250,6 @@ async function vueEditeur(contenu, id, params) {
   form.dataset.pret = '1';
   // Dictée : la voix devient du texte dans la note (reconnaissance vocale du navigateur, gratuite ; rien n'est gardé)
   import('./dictee.js').then(async (m) => {
-    const { langueChoisie, retenirLangue } = await import('./dictee-outils.js');
     const zoneDictee = form.querySelector('[data-dictee-note]');
     if (!zoneDictee || !m.dicteePossible()) return;
     zoneDictee.hidden = false;
@@ -258,14 +258,11 @@ async function vueEditeur(contenu, id, params) {
     const etat = zoneDictee.querySelector('[data-dictee="etat"]');
     const libelle = zoneDictee.querySelector('[data-dictee="libelle"]');
     const texteAide = etat.textContent;
-    let langue = langueChoisie('fr');
-    if (!['fr', 'ar', 'en', 'ber'].includes(langue)) langue = 'fr';
-    choixLangue.value = langue;
-    choixLangue.addEventListener('change', () => { langue = choixLangue.value; retenirLangue(langue); });
+    const parle = lierLangueParlee(choixLangue); // le même choix que les enregistreurs : retenu sur l'appareil
     let dictee = null;
     const arreter = () => { dictee?.arreter(); };
     const demarrer = () => {
-      dictee = m.dicterParMorceaux(() => langue, {
+      dictee = m.dicterParMorceaux(parle.lire, {
         final: (t) => { if (t) { editeur.inserer(`${echapper(t)} `); garderCopie(); } },
         provisoire: (t) => { etat.textContent = t ? `… ${t}` : 'Je vous écoute…'; },
         fin: () => { dictee = null; libelle.textContent = 'Dicter'; bouton.classList.remove('ecoute'); etat.textContent = texteAide; },

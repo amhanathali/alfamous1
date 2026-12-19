@@ -155,3 +155,14 @@ test('langueSysteme : première langue connue du système', async () => {
   assert.equal(langueSysteme(['de']), '');
   assert.equal(langueDictee('ber'), 'fr-FR');
 });
+
+test('sélecteur de langue commun : options, valeur choisie, option vide, code', async () => {
+  const { selecteurLangue, optionsLangues, LANGUES_CHOIX } = await import('../src/js/langues-choix.js');
+  const h = selecteurLangue({ nom: 'langue', valeur: 'ar', avecAutre: true });
+  assert.match(h, /name="langue"/);
+  assert.match(h, /<option value="ar" selected>/);
+  assert.match(h, /<option value="autre">Autre langue/);
+  assert.equal((h.match(/<option/g) || []).length, LANGUES_CHOIX.length + 1);
+  assert.match(optionsLangues({ vide: 'Toutes langues' }), /^<option value="" selected>Toutes langues/);
+  assert.match(optionsLangues({ langues: [{ code: 'kab', nom: 'Kabyle' }], avecCode: true }), /Kabyle \(kab\)/);
+});

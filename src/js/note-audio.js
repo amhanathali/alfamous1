@@ -4,7 +4,7 @@
 import { formatEnregistrement } from './banque-voix-outils.js';
 import { titreAuto } from './biblio-outils.js';
 import { ecouterEnContinu } from './dictee.js';
-import { langueSysteme } from './dictee-outils.js';
+import { selecteurLangue, lierLangueParlee } from './langues-choix.js';
 import { ouvrirMicro, messageMicro, sessionAudio } from './serie-voix.js';
 
 // Durée maximale : la limite de 100 Mo du dépôt reste la règle de fond. Vidéo bridée à 1 Mb/s (≈ 8 min pour 65 Mo).
@@ -53,16 +53,12 @@ export const prisePossible = (genre = 'audio') => !!navigator.mediaDevices?.getU
 export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue: langueDepart = 'fr', surLangue = () => {} } = {}) {
   if (genre === 'image') return installerPhoto(zone, onFichier);
   const video = genre === 'video';
-  const CLE_LANGUE = 'noteLangue';
-  // Langue de départ : celle déjà choisie sur cet appareil, sinon la première langue du système (clavier), sinon celle de la fiche.
-  let langue = (() => { try { return localStorage.getItem(CLE_LANGUE) || langueSysteme(navigator.languages || [navigator.language]) || langueDepart; } catch { return langueDepart; } })();
-  if (!['fr', 'ar', 'en', 'ber'].includes(langue)) langue = 'fr';
   let camera = 'user'; // 'user' : devant ; 'environment' : arrière
   const etiquette = video ? '🎬 Enregistrer' : '🎙 Enregistrer';
   zone.innerHTML = `<div class="note-audio">
     <button type="button" class="btn principal note-audio-gros" data-na="bouton">${etiquette}</button>
     ${video ? '<button type="button" class="btn" data-na="camera">🔄 Caméra arrière</button>' : ''}
-    <label class="note-langue aide">Langue parlée <select data-na="langue" aria-label="Langue parlée"><option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option><option value="ber">Kabyle (texte approximatif en français)</option></select></label>
+    <label class="note-langue aide">Langue parlée ${selecteurLangue({ titre: 'Langue parlée', attrs: 'data-na="langue"' })}</label>
     <span class="note-audio-temps aide" data-na="temps" aria-live="polite"></span>
     ${video ? '<video class="note-video" data-na="apercu" playsinline muted hidden></video>' : ''}
     <${video ? 'video' : 'audio'} controls playsinline hidden data-na="lecteur" class="${video ? 'note-video' : ''}"></${video ? 'video' : 'audio'}>
@@ -72,9 +68,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
   </div>`;
   const $ = (k) => zone.querySelector(`[data-na="${k}"]`);
   let format = formatPour(genre);
-  $('langue').value = langue;
-  surLangue(langue);
-  $('langue').addEventListener('change', () => { langue = $('langue').value; try { localStorage.setItem(CLE_LANGUE, langue); } catch { /* sans stockage */ } surLangue(langue); });
+  const choixLangue = lierLangueParlee($('langue'), { depart: langueDepart, surChangement: surLangue }); // le même choix partout
   $('camera')?.addEventListener('click', () => { camera = camera === 'user' ? 'environment' : 'user'; $('camera').textContent = camera === 'user' ? '🔄 Caméra arrière' : '🔄 Caméra avant'; });
   let flux = null; let rec = null; let morceaux = []; let debut = 0; let chrono = null; let url = ''; let ecoute = null; let abandonne = false;
   const liberer = () => {
@@ -126,7 +120,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
       ap.play().catch(() => {});
     }
     $('texte').hidden = true;
-    ecoute = ecouterEnContinu(() => langue, (t) => { $('texte').hidden = !t; $('texte').textContent = t; });
+    ecoute = ecouterEnContinu(choixLangue.lire, (t) => { $('texte').hidden = !t; $('texte').textContent = t; });
     debut = Date.now();
     $('bouton').textContent = '■ Arrêter';
     if ($('camera')) $('camera').disabled = true;

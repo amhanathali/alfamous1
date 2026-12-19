@@ -26,6 +26,7 @@ import {
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
+import { selecteurLangue } from './langues-choix.js';
 import { titreService } from './services.js';
 import { voitLesAttentes, pastilleAttente } from './validation.js';
 
@@ -179,8 +180,7 @@ async function vueListe(contenu) {
     <div class="barre-outils">
       <input class="art-recherche filtre-biblio" type="search" dir="auto" autocomplete="off" spellcheck="false"
         data-aide="filtre-biblio" placeholder="Filtrer la biblio…" value="${echapper(filtreTexte)}" aria-label="Filtrer la biblio">
-      <select class="choix-langue" aria-label="Langue"><option value="">Toutes langues</option>
-        ${Object.entries(LANGUES_BIBLIO).map(([k, l]) => `<option value="${k}"${filtreLangue === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      ${selecteurLangue({ classe: 'choix-langue', titre: 'Langue', vide: 'Toutes langues', valeur: filtreLangue, avecAutre: true })}
     </div>
     <div class="liste-fils"></div></div>`;
   // Mes livres : un onglet à la fois (visiteur : tout, les manuscrits l'invitent à se connecter).
@@ -562,7 +562,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
       <div class="grille2">
         <label>Type<select name="type" required>${options(TYPES_BIBLIO, r.type, 'Choisir…')}</select></label>
-        <label>Langue<select name="langue" required>${options(LANGUES_BIBLIO, r.langue)}</select></label>
+        <label>Langue${selecteurLangue({ nom: 'langue', titre: 'Langue de la ressource', valeur: r.langue, avecAutre: true, attrs: 'required' })}</label>
         <label>Auteur(s) <small>(facultatif)</small><input type="text" name="auteurs" maxlength="${L.auteurs}" value="${echapper(r.auteurs)}" dir="auto"></label>
         <label>Année <small>(facultatif)</small><input type="text" name="annee" maxlength="${L.annee}" value="${echapper(r.annee)}"></label>
       </div>
