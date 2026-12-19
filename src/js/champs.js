@@ -33,7 +33,8 @@ export function iconePour(libelle) {
 function decorerBouton(b) {
   if (b.closest('.outils-champ, .lecteur')) return;
   const nom = iconePour(b.textContent);
-  const actuelle = b.querySelector(':scope > svg.icone-bouton');
+  // Seules les icônes posées ici (data-icone) sont gérées : une icône écrite dans le bouton (Copier…) reste.
+  const actuelle = b.querySelector(':scope > svg.icone-bouton[data-icone]');
   if (!nom) { actuelle?.remove(); b.classList.remove('avec-icone'); return; }
   if (actuelle?.dataset.icone === nom) return;
   actuelle?.remove();
