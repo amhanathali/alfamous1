@@ -719,7 +719,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         if (fichier) dt.items.add(fichier);
         form.fichier.files = dt.files;
         form.fichier.dispatchEvent(new Event('change'));
-      }, () => form.langue.value, type);
+      }, { genre: type, langue: form.langue.value, surLangue: (l) => { form.langue.value = l; } }); // la langue parlée devient celle de la fiche
     }).catch(() => { /* sans micro : le dépôt de fichier reste */ });
   }
 

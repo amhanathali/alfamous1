@@ -2709,3 +2709,4 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .note-audio-temps { font-variant-numeric: tabular-nums; }
 .note-audio audio { width: 100%; }
 .note-audio .note-video { width: 100%; max-height: 50vh; border-radius: 10px; background: #000; }
+.note-audio .note-langue { display: flex; align-items: center; gap: 6px; }

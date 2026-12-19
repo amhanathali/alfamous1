@@ -21,16 +21,22 @@ function formatPour(genre) {
   return { mime, type, ext: EXT_VIDEO[type] };
 }
 export const prisePossible = (genre = 'audio') => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && !!formatPour(genre);
-export const priseAudioPossible = () => prisePossible('audio');
 
 // zone : conteneur vide ; onFichier(File, texte) : appelée quand la prise est prête (ou null si elle est effacée) ;
 // le texte est ce que la reconnaissance vocale du navigateur a entendu pendant la prise (chaîne vide si elle est absente) ;
 // langue() : langue de la ressource, pour la reconnaissance ; genre : 'audio' ou 'video'.
-export function installerEnregistreur(zone, onFichier, langue = () => 'fr', genre = 'audio') {
+// options : { genre ('audio' | 'video'), langue (code de départ), surLangue(code) : appelée quand la personne change de langue }.
+export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue: langueDepart = 'fr', surLangue = () => {} } = {}) {
   const video = genre === 'video';
+  const CLE_LANGUE = 'noteLangue';
+  let langue = (() => { try { return localStorage.getItem(CLE_LANGUE) || langueDepart; } catch { return langueDepart; } })();
+  if (!['fr', 'ar', 'en', 'ber'].includes(langue)) langue = 'fr';
+  let camera = 'user'; // 'user' : devant ; 'environment' : arrière
   const etiquette = video ? '🎬 Enregistrer' : '🎙 Enregistrer';
   zone.innerHTML = `<div class="note-audio">
     <button type="button" class="btn principal note-audio-gros" data-na="bouton">${etiquette}</button>
+    ${video ? '<button type="button" class="btn" data-na="camera">🔄 Caméra arrière</button>' : ''}
+    <label class="note-langue aide">Langue parlée <select data-na="langue" aria-label="Langue parlée"><option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option><option value="ber">Tamazight (sans texte automatique)</option></select></label>
     <span class="note-audio-temps aide" data-na="temps" aria-live="polite"></span>
     ${video ? '<video class="note-video" data-na="apercu" playsinline muted hidden></video>' : ''}
     <${video ? 'video' : 'audio'} controls playsinline hidden data-na="lecteur" class="${video ? 'note-video' : ''}"></${video ? 'video' : 'audio'}>
@@ -39,7 +45,11 @@ export function installerEnregistreur(zone, onFichier, langue = () => 'fr', genr
     <p class="aide" data-na="msg" role="alert"></p>
   </div>`;
   const $ = (k) => zone.querySelector(`[data-na="${k}"]`);
-  const format = formatPour(genre);
+  let format = formatPour(genre);
+  $('langue').value = langue;
+  surLangue(langue);
+  $('langue').addEventListener('change', () => { langue = $('langue').value; try { localStorage.setItem(CLE_LANGUE, langue); } catch { /* sans stockage */ } surLangue(langue); });
+  $('camera')?.addEventListener('click', () => { camera = camera === 'user' ? 'environment' : 'user'; $('camera').textContent = camera === 'user' ? '🔄 Caméra arrière' : '🔄 Caméra avant'; });
   let flux = null; let rec = null; let morceaux = []; let debut = 0; let chrono = null; let url = ''; let ecoute = null;
   const liberer = () => {
     flux?.getTracks().forEach((p) => p.stop()); flux = null; sessionAudio('playback');
@@ -47,13 +57,22 @@ export function installerEnregistreur(zone, onFichier, langue = () => 'fr', genr
   };
   const efface = () => { if (url) URL.revokeObjectURL(url); url = ''; $('lecteur').hidden = true; $('refaire').hidden = true; $('temps').textContent = ''; $('bouton').textContent = etiquette; onFichier(null); };
 
-  const arreter = () => { ecoute?.arreter(); if (rec && rec.state !== 'inactive') rec.stop(); };
+  const arreter = () => {
+    if ($('camera')) $('camera').disabled = false; ecoute?.arreter(); if (rec && rec.state !== 'inactive') rec.stop(); };
   const demarrer = async () => {
     $('msg').textContent = '';
-    try { flux = await ouvrirMicro(flux, video ? { audio: true, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } } : { audio: true }); } catch (err) { $('msg').textContent = messageMicro(err); return; }
+    let sonSeul = false; // vidéo demandée mais pas de caméra : le son seul prend le relais
+    format = formatPour(genre);
+    try {
+      flux = await ouvrirMicro(flux, video ? { audio: true, video: { facingMode: { ideal: camera }, width: { ideal: 1280 }, height: { ideal: 720 } } } : { audio: true });
+    } catch (err) {
+      if (!video || err?.name === 'SecurityError') { $('msg').textContent = messageMicro(err); return; }
+      try { flux = await ouvrirMicro(null, { audio: true }); sonSeul = true; format = formatPour('audio'); } catch (err2) { $('msg').textContent = messageMicro(err2); return; }
+      $('msg').textContent = 'Caméra indisponible : seul le son est enregistré.';
+    }
     if (url) efface();
     morceaux = [];
-    rec = new MediaRecorder(flux, video ? { mimeType: format.mime, videoBitsPerSecond: DEBIT_VIDEO, audioBitsPerSecond: 64000 } : { mimeType: format.mime });
+    rec = new MediaRecorder(flux, video && !sonSeul ? { mimeType: format.mime, videoBitsPerSecond: DEBIT_VIDEO, audioBitsPerSecond: 64000 } : { mimeType: format.mime });
     rec.ondataavailable = (e) => { if (e.data.size) morceaux.push(e.data); };
     rec.onstop = () => {
       clearInterval(chrono);
@@ -61,7 +80,7 @@ export function installerEnregistreur(zone, onFichier, langue = () => 'fr', genr
       liberer();
       const blob = new Blob(morceaux, { type: format.type });
       if (!blob.size) { $('msg').textContent = `Rien d'enregistré : réessayez.`; $('bouton').textContent = etiquette; return; }
-      const nom = `${titreAuto(video ? 'Video' : 'Audio')}.${format.ext}`;
+      const nom = `${titreAuto(video && !sonSeul ? 'Video' : 'Audio')}.${format.ext}`;
       const fichier = new File([blob], nom, { type: format.type });
       url = URL.createObjectURL(blob);
       $('lecteur').src = url; $('lecteur').hidden = false; $('refaire').hidden = false;
@@ -70,11 +89,12 @@ export function installerEnregistreur(zone, onFichier, langue = () => 'fr', genr
       onFichier(fichier, texte);
     };
     rec.start();
-    if (video) { $('apercu').srcObject = flux; $('apercu').hidden = false; $('apercu').play().catch(() => {}); }
+    if (video && !sonSeul) { $('apercu').srcObject = flux; $('apercu').hidden = false; $('apercu').play().catch(() => {}); }
     $('texte').hidden = true;
-    ecoute = ecouterEnContinu(langue, (t) => { $('texte').hidden = !t; $('texte').textContent = t; });
+    ecoute = ecouterEnContinu(() => langue, (t) => { $('texte').hidden = !t; $('texte').textContent = t; });
     debut = Date.now();
     $('bouton').textContent = '■ Arrêter';
+    if ($('camera')) $('camera').disabled = true;
     chrono = setInterval(() => {
       const s = Math.floor((Date.now() - debut) / 1000);
       $('temps').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -84,4 +104,3 @@ export function installerEnregistreur(zone, onFichier, langue = () => 'fr', genr
   $('bouton').addEventListener('click', () => { if (rec?.state === 'recording') arreter(); else demarrer(); });
   $('refaire').addEventListener('click', () => { $('bouton').disabled = false; efface(); });
 }
-export const installerEnregistreurAudio = (zone, onFichier, langue) => installerEnregistreur(zone, onFichier, langue, 'audio');
