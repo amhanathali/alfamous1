@@ -94,7 +94,7 @@ const proposantLibre = (r) => !!(session.utilisateur && session.niveau >= 1 && r
   && ['privee', 'proposee', 'refusee'].includes(r.statut));
 const peutModifier = (r) => session.niveau >= 2 || proposantLibre(r);
 const mienne = (r) => !!session.utilisateur && r.proposeParUid === session.utilisateur.uid;
-const verbePublic = () => (session.niveau >= 2 ? 'Rendre public' : 'Proposer la publication');
+const verbePublic = () => 'Publier';
 
 // Page Articles (articles.js) : liens vers des articles d'autres sites, publics et à soi.
 export async function articlesProposes() {
@@ -293,9 +293,7 @@ async function montrerFichier(zone, f) {
 async function rendrePublique(r) {
   const err = verifierRessource(r);
   if (err) throw Object.assign(new Error(err), { code: 'fiche-incomplete' });
-  if (session.niveau >= 2) { await decider(r, 'publiee'); return; }
-  const { db, F } = await firebase();
-  await avecDelai(F.updateDoc(F.doc(db, `biblio/${r.id}`), { statut: 'proposee', motifRefus: '' }));
+  await decider(r, 'publiee'); // tout membre publie tout de suite (19 déc. 2026) ; le modérateur masque
 }
 
 // Décision d'un modérateur : statut, motif, nom et date.
@@ -549,7 +547,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
           <label class="case-ligne"><input type="radio" name="devenir" value="partager"${mode === 'manuscrit' ? '' : ' checked'}> <span>Le partager dans la Biblio</span></label>
           <label class="case-ligne"><input type="radio" name="devenir" value="manuscrit"${mode === 'manuscrit' ? ' checked' : ''}> <span>Le travailler comme manuscrit <small>(privé : découpé en chapitres, vous seul le voyez)</small></span></label>
         </fieldset>` : ''}
-        ${!id && session.niveau >= 2 ? '<label class="case-coran" data-ma-creation><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
+        ${!id && session.niveau >= 1 ? '<label class="case-coran" data-ma-creation><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
         ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, ou saisissez un lien https.'}</span></p>`}
       </div>
       <div data-suite${id ? '' : ' hidden'}>

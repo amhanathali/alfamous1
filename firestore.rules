@@ -788,7 +788,7 @@ service cloud.firestore {
         && request.resource.data.gratuit == true
         && request.resource.data.statut in ['privee', 'proposee']
         && (origineBib(request.resource.data) == 'proposee'
-          || (origineBib(request.resource.data) == 'creee' && niveau() >= 2 && request.resource.data.type != 'site'))
+          || (origineBib(request.resource.data) == 'creee' && request.resource.data.type != 'site'))
         && fichierBibValide(request.resource.data)
         && request.resource.data.motifRefus == ''
         && request.resource.data.proposeParUid == moi()
@@ -836,6 +836,20 @@ service cloud.firestore {
             || (request.resource.data.statut == 'masquee' && resource.data.statut == 'publiee'
                 && request.resource.data.motifRefus is string && request.resource.data.motifRefus.size() <= 500));
       }
+      // Son auteur publie sa fiche tout de suite (19 déc. 2026, plus de validation préalable) ; le modérateur la masque.
+      // Le lien d'un fichier joint n'est écrit qu'ici, et seulement celui de Storage pour ce fichier.
+      function publicationAuteurBib() {
+        return niveau() >= 1 && resource.data.proposeParUid == moi()
+          && resource.data.statut in ['privee', 'proposee', 'refusee'] && pretBib(resource.data)
+          && changes(['statut', 'motifRefus', 'valideParNom', 'valideLe', 'url'])
+          && request.resource.data.statut == 'publiee'
+          && request.resource.data.motifRefus == ''
+          && request.resource.data.valideParNom == monNom()
+          && request.resource.data.valideLe == request.time
+          && (request.resource.data.url == resource.data.url
+            || (resource.data.url == '' && resource.data.get('fichier', null) != null
+              && request.resource.data.url.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/[^/]+/o/biblio%2F' + moi() + '%2F' + id + '%2F[^?]+\\?alt=media$')));
+      }
       // Son auteur : proposer une fiche privée, ou reprendre en privé (une fiche publiée : modérateurs seulement).
       function choixAuteurBib() {
         return niveau() >= 1 && resource.data.proposeParUid == moi()
@@ -845,7 +859,7 @@ service cloud.firestore {
             || (request.resource.data.statut == 'privee'
               && (resource.data.statut in ['proposee', 'refusee', 'publiee'])));
       }
-      allow update: if modificationBib() || decisionBib() || choixAuteurBib();
+      allow update: if modificationBib() || decisionBib() || choixAuteurBib() || publicationAuteurBib();
       // Supprimer : l'admin, ou la personne qui a proposé (fiche proposée ou refusée : elle retire sa proposition).
       allow delete: if niveau() >= 3 || proposantLibre(resource.data);
 
@@ -1145,7 +1159,7 @@ service cloud.firestore {
     // Statut à la publication : un article déjà accepté le reste (pas de nouvelle validation) ; sinon « attente » pour un
     // membre, « publie » pour un modérateur ou un admin.
     function statutPublication() {
-      return resource.data.statut == 'publie' || niveau() >= 2 ? 'publie' : 'attente';
+      return 'publie'; // plus de validation préalable (19 déc. 2026) ; le modérateur masque (statut « masque »), l'admin supprime
     }
     function familleValide(f) { return f in ['racines', 'critiques', 'identite', 'reflexions']; }
     function contenuArticleValide(d) {
@@ -1175,6 +1189,7 @@ service cloud.firestore {
       // Publié : lu par tous (les listes publiques filtrent statut == 'publie'). En attente : membres connectés.
       // Privé (brouillon, article retiré) : son auteur et l'admin seulement (11 déc. 2026).
       allow read: if resource.data.statut == 'publie' || (resource.data.statut == 'attente' && niveau() >= 1)
+        || (resource.data.statut == 'masque' && niveau() >= 2)
         || proprioArticle(resource.data);
 
       // Créer : un brouillon jamais publié, sans adresse, signé du nom du compte.
@@ -1268,9 +1283,17 @@ service cloud.firestore {
           && refusValide(request.resource.data.refus);
       }
 
+      // Masquer / démasquer (modérateurs, réversible) : un article masqué n'est lu que de son auteur et des modérateurs.
+      function masquageArticle() {
+        return niveau() >= 2 && changes(['statut', 'modifieLe'])
+          && request.resource.data.modifieLe == request.time
+          && ((resource.data.statut == 'publie' && request.resource.data.statut == 'masque')
+            || (resource.data.statut == 'masque' && request.resource.data.statut == 'publie'));
+      }
+
       allow update: if resource != null
         && (editionBrouillon() || versionSeule() || premierePublication() || republication() || retrait()
-          || acceptationArticle() || refusArticle());
+          || acceptationArticle() || refusArticle() || masquageArticle());
 
       // Supprimer définitivement : admin seulement (sous-collections d'abord).
       allow delete: if niveau() >= 3;
@@ -1299,9 +1322,16 @@ service cloud.firestore {
         allow delete: if niveau() >= 3;
       }
 
+      // Signalement d'un article publié : un par membre, jamais sur le sien ; lu et effacé par les modérateurs.
+      match /signalements/{uid} {
+        allow read: if niveau() >= 2 || (request.auth != null && request.auth.uid == uid);
+        allow create: if art().statut == 'publie' && signalementValide(art().auteurUid, uid);
+        allow delete: if niveau() >= 2 || (request.auth != null && request.auth.uid == uid);
+      }
+
       // Historique : versions/{n} (n = 1, 2, 3…), jamais modifiées ; lues par les rédacteurs (article privé : par son auteur).
       match /versions/{n} {
-        allow read: if (niveau() >= 2 && art().statut in ['publie', 'attente']) || proprioArticle(art());
+        allow read: if (niveau() >= 2 && art().statut in ['publie', 'attente', 'masque']) || proprioArticle(art());
         allow create: if proprioArticle(art())
           && n == string(artApres().nbVersions)
           && artApres().nbVersions == art().nbVersions + 1
@@ -1366,7 +1396,8 @@ service cloud.firestore {
     // Un fil publié porte toujours « attente » (false pour les fils d'avant : npm run migrer:attente).
     function champsNoteRiche() { return champsNote().concat(['html', 'pieces', 'attente', 'validation', 'refus']); }
     function attenteALaPublication(d) {
-      return d.publie == true ? d.get('attente', null) == (niveau() < 2) : d.get('attente', false) == false;
+      // Plus de validation préalable (19 déc. 2026) : un fil publié est lu tout de suite par tous ; le modérateur le masque.
+      return d.publie == true ? d.get('attente', null) == false : d.get('attente', false) == false;
     }
     function htmlNoteValide(d) { return !('html' in d) || (d.html is string && d.html.size() <= 300000); }
     function piecesValides(d) {

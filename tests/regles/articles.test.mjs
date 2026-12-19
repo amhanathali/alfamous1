@@ -258,7 +258,7 @@ test('Forum : un fil peut être lié à un article', async () => {
   await assertSucceeds(lotAvecLimite(d, 'membre', (b) => b.set(doc(d, 'notes/n1'), {
     auteurUid: 'membre', auteurNom: 'Membre Essai', titre: 'Discussion', texte: 'Sur cet article',
     lien: { type: 'article', cle: 'pub' }, publie: true, creeLe: serverTimestamp(), modifieLe: serverTimestamp(),
-    publieLe: serverTimestamp(), activiteLe: serverTimestamp(), nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null, attente: true,
+    publieLe: serverTimestamp(), activiteLe: serverTimestamp(), nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null, attente: false,
   })));
 });
 

@@ -5,7 +5,8 @@
 //   #/article/<id>/modifier    éditeur : brouillon privé, versions, publication, retrait
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules, storage.rules.
 import { barreRiche, creerEditeurRiche } from './editeur-riche.js';
-import { direDans } from './avis.js';
+import { direDans, avis } from './avis.js';
+import { ajouterLimite } from './limite.js';
 import { firebase, avecDelai, stockage, lireDocs, lireDoc } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
@@ -37,7 +38,8 @@ const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 // statut « attente » (lu par les membres connectés) jusqu'à l'acceptation d'un modérateur (validation.js).
 const redacteur = () => session.utilisateur && session.niveau >= 1;
 const enLigne = (a) => a.statut === 'publie' || a.statut === 'attente';
-const STATUTS_LUS = () => (voitLesAttentes() ? ['publie', 'attente'] : ['publie']);
+// Un article masqué n'est lu que des modérateurs (et de son auteur, sur sa propre page).
+const STATUTS_LUS = () => ((session.niveau ?? 0) >= 2 ? ['publie', 'attente', 'masque'] : voitLesAttentes() ? ['publie', 'attente'] : ['publie']);
 const proprio = (a) => redacteur() && (a.auteurUid === session.utilisateur.uid || session.niveau >= 3);
 const erreurHtml = (e) => `<p class="message erreur">${echapper(messageErreur(e))}</p>`;
 // Lecture hors connexion (robustesse, 7 déc. 2026) : la page le dit quand elle montre la copie de l'appareil.
@@ -45,6 +47,7 @@ const bandeauHorsLigne = () => '<p class="message hors-ligne-copie"><span aria-h
 const puceFamille = (f) => `<span class="famille f-${echapper(f)}">${echapper(FAMILLES[f] || f)}</span>`;
 const puceEtat = (a) => (a.statut === 'brouillon' ? '<span class="etat prive">privé</span>'
   : a.statut === 'retire' ? `<span class="etat prive">privé</span><span class="etat retire">${a.refus ? 'refusé' : 'retiré'}</span>`
+  : a.statut === 'masque' ? '<span class="etat retire">masqué</span>'
   : pastilleAttente(a.statut === 'attente'));
 // Image d'un article : https (en ligne) ou /v0/b/… (Storage des émulateurs, relayé par servir.mjs).
 const imageOk = (u) => typeof u === 'string' && /^(https:\/\/|\/v0\/b\/)/.test(u);
@@ -201,6 +204,9 @@ async function vueLecture(contenu, cle, q = '') {
       <h1>${echapper(a.titre || 'Sans titre')}</h1>
       ${chapeauUtile(a.resume, a.corps) ? `<p class="chapeau">${echapper(a.resume)}</p>` : ''}
       ${a.statut === 'attente' && session.niveau >= 2 ? boutonsDecision('articles', a.id) : ''}
+      ${a.statut === 'masque' ? '<p class="message">Article masqué par un modérateur : seuls son auteur et les modérateurs le voient.</p>' : ''}
+      ${session.niveau >= 2 && ['publie', 'masque'].includes(a.statut) ? `<p class="actions-art"><button class="btn" type="button" data-masquer-art>${a.statut === 'masque' ? 'Démasquer l\'article' : 'Masquer l\'article'}</button><span class="aide" data-signaux-art></span></p>` : ''}
+      ${session.niveau >= 1 && a.statut === 'publie' && a.auteurUid !== session.utilisateur?.uid ? '<p class="actions-art"><button class="lien-bouton" type="button" data-signaler-art>⚑ Signaler cet article aux modérateurs</button></p>' : ''}
       ${proprio(a) && a.statut === 'retire' ? encadreRefus(a.refus) : ''}
       ${proprio(a) || (redacteur() && session.niveau >= 2) ? `<p class="actions-art">${proprio(a) ? `<a class="btn principal" href="#/article/${encodeURIComponent(a.id)}/modifier">Modifier</a>` : '<span class="aide">Article d\'un autre rédacteur : lecture seule.</span>'}
         ${a.nbVersions ? `<button class="btn" type="button" data-historique>Historique (${a.nbVersions} version${a.nbVersions > 1 ? 's' : ''})</button>` : ''}
@@ -224,7 +230,38 @@ async function vueLecture(contenu, cle, q = '') {
   lierDecisions(contenu, { titre: () => a.titre, apres: () => vueLecture(contenu, cle, q), apresSuppression: () => { location.hash = '#/articles'; } });
   if ((a.liens || []).length) articlesLies(contenu.querySelector('[data-lies]'), a.liens);
   contenu.querySelector('[data-historique]')?.addEventListener('click', () => fenetreHistorique(a, null));
+  contenu.querySelector('[data-masquer-art]')?.addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    try {
+      const { db, F } = await firebase();
+      await avecDelai(F.updateDoc(F.doc(db, `articles/${a.id}`), { statut: a.statut === 'masque' ? 'publie' : 'masque', modifieLe: F.serverTimestamp() }));
+      await vueLecture(contenu, cle, q);
+    } catch (err) { e.currentTarget.disabled = false; avis(messageErreur(err)); }
+  });
+  contenu.querySelector('[data-signaler-art]')?.addEventListener('click', (e) => signalerArticle(a, e.currentTarget));
+  if (session.niveau >= 2 && contenu.querySelector('[data-signaux-art]')) {
+    firebase().then(({ db, F }) => F.getCountFromServer(F.collection(db, `articles/${a.id}/signalements`))).then((c) => {
+      const n = c.data().count;
+      if (n) contenu.querySelector('[data-signaux-art]').textContent = `⚑ ${n} signalement${n > 1 ? 's' : ''}`;
+    }).catch(() => {});
+  }
   contenu.querySelector('[data-supprimer-art]')?.addEventListener('click', () => confirmerSuppressionArticle(a, () => { location.hash = '#/articles'; }));
+}
+
+// Signaler un article publié (un signalement par membre, jamais le sien) : va aux modérateurs, l'auteur n'est pas prévenu.
+async function signalerArticle(a, bouton) {
+  bouton.disabled = true;
+  try {
+    const { db, F } = await firebase();
+    const lot = F.writeBatch(db);
+    lot.set(F.doc(db, `articles/${a.id}/signalements/${session.utilisateur.uid}`), { motif: 'signalé', le: F.serverTimestamp() });
+    await ajouterLimite(lot, db, F, session);
+    await avecDelai(lot.commit());
+    bouton.replaceWith(Object.assign(document.createElement('span'), { className: 'aide', textContent: 'Signalement transmis aux modérateurs : merci.' }));
+  } catch (e) {
+    bouton.disabled = false;
+    avis(e?.code === 'permission-denied' ? 'Vous avez déjà signalé cet article.' : messageErreur(e));
+  }
 }
 
 // Articles liés (choisis dans le panneau Contexte) : seuls les publiés sont affichés.

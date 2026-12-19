@@ -54,6 +54,21 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Supprimer **son** compte (Mon compte ; mot de passe demandé) : le privé est effacé, les contenus publiés restent, signés de son nom (réservé), ou sont effacés s'il le choisit, après export | ✓ (compte) | ✓ | ✓ | un autre admin change d'abord son niveau |
 | Supprimer définitivement ; changer le niveau d'un membre (onglet « Membres », pas le sien) | — | — | — | ✓ |
 
+## Modèle simple (19 déc. 2026, décision de l'auteur)
+Tout membre connecté (niveau 1) écrit et **publie tout de suite** : note, fil, article, fiche Biblio (article, livre, image, audio,
+vidéo, site). Plus de validation préalable. Il peut **signaler** (articles, fils, commentaires, fiches Biblio ; une fois, pas le sien).
+
+| Rôle | Peut |
+| --- | --- |
+| Membre (1) | écrire, publier, signaler |
+| Modérateur (2) | masquer et démasquer (réversible) ; bloquer et débloquer un membre (lecture seule, contenus gardés ; jamais un modérateur ni un admin) |
+| Admin (3) | tout, dont supprimer définitivement et changer les niveaux |
+
+Un article masqué (statut « masque ») n'est lu que de son auteur et des modérateurs. Le blocage passe par la fonction
+`moderationMembre` (bouton « Bloquer ce membre » sur la page d'un profil ; le journal des niveaux garde la trace).
+Les ajouts déjà « en attente » avant cette date restent acceptables ou refusables par les modérateurs (anciennes règles conservées).
+La règle « Nouveaux ajouts d'un membre » ci-dessous est celle d'avant le 19 déc. 2026.
+
 ## Règles complémentaires
 - Pas de validation par un modérateur pour les commentaires, interprétations, réponses, témoignages et messages : publiés
   tout de suite ; le modérateur masque, l'admin supprime.

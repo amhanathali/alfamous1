@@ -5,7 +5,7 @@
 // restent dans « Mon compte » (compte.js), pour le propriétaire seulement.
 // Données : profils/{uid} (docs/MODELE-DONNEES.md) ; le nom et la date sont posés par le serveur (changerNom).
 import { firebase, avecDelai } from './firebase.js';
-import { direDans } from './avis.js';
+import { direDans, avis } from './avis.js';
 import { voitLesAttentes } from './validation.js';
 import { compter, compteurHtml } from './clics.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -40,6 +40,34 @@ export async function routeProfil(contenu) {
   chargerContributions(contenu, uid);
 }
 
+// Blocage par un modérateur (fonction moderationMembre) : lecture seule, contenus gardés, réversible. Le bouton n'apparaît
+// que pour un compte qu'un modérateur peut bloquer (pas un modérateur ni un admin).
+async function appelerModeration(uid, action) {
+  const { fonctions, Fn } = await firebase();
+  return (await Fn.httpsCallable(fonctions, 'moderationMembre', { timeout: 60000 })({ uid, action })).data;
+}
+async function etatBlocage(bouton, uid) {
+  if (!bouton) return;
+  try {
+    const e = await appelerModeration(uid, 'etat');
+    if (e.protege) return;
+    bouton.dataset.bloque = e.bloque ? '1' : '';
+    bouton.textContent = e.bloque ? 'Débloquer ce membre' : 'Bloquer ce membre';
+    bouton.hidden = false;
+  } catch { /* fonction absente ou refus : le bouton reste caché */ }
+}
+async function basculerBlocage(bouton, uid, p) {
+  const bloque = !!bouton.dataset.bloque;
+  if (!bloque && !window.confirm(`Bloquer ${p.nom} ? Le compte passe en lecture seule (ses contenus restent) ; vous pourrez le débloquer.`)) return;
+  bouton.disabled = true;
+  try {
+    const r = await appelerModeration(uid, bloque ? 'debloquer' : 'bloquer');
+    bouton.dataset.bloque = r.bloque ? '1' : '';
+    bouton.textContent = r.bloque ? 'Débloquer ce membre' : 'Bloquer ce membre';
+  } catch (err) { avis(messageErreur(err)); }
+  bouton.disabled = false;
+}
+
 function dessiner(contenu, uid, p, edition = false, msg = '') {
   document.title = `${p.nom} — Qui suis-je — Alfamous`;
   const moi = session.utilisateur?.uid === uid;
@@ -49,6 +77,7 @@ function dessiner(contenu, uid, p, edition = false, msg = '') {
   if (moi && n >= 1 && !edition) actions.push(`<button type="button" class="btn principal" data-profil="modifier">${presentation ? 'Modifier ma présentation' : 'Écrire ma présentation'}</button>`);
   if (moi) actions.push('<button type="button" class="btn" data-compte="moncompte" title="Nom affiché, courriel, mot de passe">Mon compte</button>');
   if (!moi && n >= 2 && presentation) actions.push('<button type="button" class="btn" data-profil="effacer">Effacer la présentation</button>');
+  if (!moi && n >= 2) actions.push('<button type="button" class="btn" data-profil="blocage" hidden></button>');
 
   let qui;
   if (edition) {
@@ -86,7 +115,9 @@ function dessiner(contenu, uid, p, edition = false, msg = '') {
     if (a === 'modifier') { dessiner(contenu, uid, p, true); contenu.querySelector('textarea')?.focus(); chargerContributions(contenu, uid); }
     if (a === 'annuler') { dessiner(contenu, uid, p); chargerContributions(contenu, uid); }
     if (a === 'effacer') confirmerEffacement(contenu, uid, p);
+    if (a === 'blocage') basculerBlocage(b, uid, p);
   }));
+  if (!moi && n >= 2) etatBlocage(contenu.querySelector('[data-profil="blocage"]'), uid);
   const form = contenu.querySelector('[data-profil-form]');
   if (form) {
     const zone = form.querySelector('textarea');

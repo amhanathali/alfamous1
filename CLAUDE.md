@@ -25,8 +25,7 @@ Application « atelier du codex » (alfamous.ca). Dépôt `amhanathali/alfamous1
 ## Vérifications automatiques
 - `npm test` et `npm run test:regles` : lancés par `npm run publier` avant chaque mise en ligne (une seule fois par version).
 - GitHub (`.github/workflows/`) : tests à chaque pull request (l'aperçu en ligne par PR est retiré : le secret GitHub manquait ; la version se teste sur l'essai).
-- La suite complète de bout en bout (`npm run test:e2e`, environ 18 min) se lance en arrière-plan après une mise en ligne sur l'essai ;
-  si l'interface n'a pas changé, seulement les scénarios des onglets touchés (`npm run test:e2e -- <noms>`).
+- Les essais de bout en bout (`npm run test:e2e`, environ 18 min la suite complète ; `-- <noms>` pour des scénarios) ne se lancent **jamais** sans l'accord explicite de l'auteur, ni par moi ni par GitHub (job manuel). Je les rappelle de temps en temps, surtout avant la production.
 
 ## Ce que `npm run publier` met en ligne
 Seuls les composants touchés par les changements depuis la dernière mise en ligne de la cible :

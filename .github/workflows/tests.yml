@@ -7,6 +7,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # lancement à la main (onglet Actions) : seul moyen de déclencher les essais de bout en bout
 
 permissions:
   contents: read
@@ -38,8 +39,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run test:regles
 
+  # Essais de bout en bout : jamais automatiques (décision de l'auteur, 19 déc. 2026) ; seulement sur demande explicite.
   bout-en-bout:
     name: Essais de bout en bout (Chrome, émulateurs)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

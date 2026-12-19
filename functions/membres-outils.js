@@ -15,6 +15,32 @@ export function verifierAdmin(auth) {
   return auth;
 }
 
+// Modérateur (niveau 2) ou admin (niveau 3), courriel vérifié : peut bloquer et débloquer un membre (19 déc. 2026).
+export function verifierModerateur(auth) {
+  if (!auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
+  if (auth.token?.email_verified !== true || !(auth.token?.niveau >= 2)) {
+    throw new ErreurMembres('permission-denied', 'Réservé aux modérateurs.');
+  }
+  return auth;
+}
+
+// Demande de blocage : { uid, action } avec action « etat », « bloquer » ou « debloquer ». Jamais soi-même.
+export function validerBlocage(data, uidAppelant) {
+  const uid = data?.uid;
+  const action = data?.action;
+  if (typeof uid !== 'string' || !uid || uid.length > 128) throw new ErreurMembres('invalid-argument', 'Compte non précisé.');
+  if (!['etat', 'bloquer', 'debloquer'].includes(action)) throw new ErreurMembres('invalid-argument', 'Action inconnue.');
+  if (uid === uidAppelant && action !== 'etat') throw new ErreurMembres('failed-precondition', 'Vous ne pouvez pas vous bloquer vous-même.');
+  return { uid, action };
+}
+
+// Un modérateur ne touche qu'aux membres (niveau 1) et aux comptes bloqués : jamais à un modérateur ni à un admin.
+export function blocageAutorise(niveauAppelant, niveauCible, estBloque) {
+  if (niveauCible >= 2) return false;
+  if (niveauAppelant >= 3) return true;
+  return niveauCible === 1 || estBloque === true;
+}
+
 // Demande de changement : { uid, niveau } ; on ne change jamais son propre niveau (il reste toujours un admin).
 export function validerChangement(data, uidAppelant) {
   const uid = data?.uid;

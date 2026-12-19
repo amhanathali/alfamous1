@@ -49,12 +49,16 @@ export default async function (n) {
   await clic('[data-app="mots"]');
   await clic('[data-app="debut"]');
   // Récitateur : pause et reprise
+  await evaluer("const p = document.querySelector('#app-panneau'); if (p && p.hidden) document.querySelector('[data-app-options]').click(); return 1;"); // options ⚙ ouvertes
   await clic('[data-app="reciter"]');
   await pause(1500);
+  await evaluer("const p = document.querySelector('#app-panneau'); if (p && p.hidden) document.querySelector('[data-app-options]').click(); return 1;"); // options ⚙ ouvertes
   await clic('[data-app="reciter"]');
   verifier('récitateur : pause', (await texte('[data-app="reciter"]')).includes('Reprendre'), await texte('[data-app="reciter"]'));
+  await evaluer("const p = document.querySelector('#app-panneau'); if (p && p.hidden) document.querySelector('[data-app-options]').click(); return 1;"); // options ⚙ ouvertes
   await clic('[data-app="reciter"]');
   verifier('récitateur : reprise', (await texte('[data-app="reciter"]')).includes('Pause'), await texte('[data-app="reciter"]'));
+  await evaluer("const p = document.querySelector('#app-panneau'); if (p && p.hidden) document.querySelector('[data-app-options]').click(); return 1;"); // options ⚙ ouvertes
   await clic('[data-app="reciter"]');
   verifier('lecture « Normale » par défaut, réglages mot à mot cachés', await evaluer("return document.querySelector('[data-app-lecture=\"normale\"]').classList.contains('actif') && document.querySelector('.app-reglages-mots').hidden;"));
   // Mot à mot avec une pause réglée à 0

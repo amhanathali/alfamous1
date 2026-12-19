@@ -140,7 +140,7 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
   ouvrirFenetre(`<h2>Enregistrer ma voix</h2>
     <form data-serie class="form-voix form-serie">
       <div class="filtres serie-modes" role="group" aria-label="Que lire"><button type="button" data-serie-mode="libre">Libre</button><button type="button" data-serie-mode="syllabes">Syllabes</button><button type="button" data-serie-mode="mots">Mots du Coran</button></div>
-      <div class="serie-verset" hidden><label>Verset <input name="verset" inputmode="numeric" data-sans-clavier></label><button type="button" class="btn" data-serie-act="aller">Aller</button></div>
+      <div class="serie-verset" hidden><label>Verset <input name="verset" inputmode="decimal" autocomplete="off" data-sans-clavier></label><button type="button" class="btn" data-serie-act="aller">Aller</button></div>
       <div class="serie-tete">
         <button type="button" class="btn" data-serie-nav="-1" aria-label="Précédent">◀</button>
         <span class="serie-syl ar" lang="ar"></span>
@@ -250,7 +250,7 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
       afficher(); return;
     }
     if (e.target.closest('[data-serie-act="aller"]') && !micro) {
-      const r = form.verset.value.trim().replace('.', ':');
+      const r = form.verset.value.trim().replace(/[.,;\/\s]+/, ':');
       const [s, v] = r.split(':').map(Number);
       if (!(s >= 1 && s <= 114 && v >= 1 && v <= nbVersets[s])) { msg.textContent = `Verset introuvable : ${r}.`; return; }
       pos = { s, v, k: 0 }; await chargerVerset(); afficher(); return;

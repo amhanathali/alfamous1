@@ -57,7 +57,7 @@ const nouvelle = (extra = {}) => {
     auteurUid: 'membre', auteurNom: 'Membre Essai', titre: '', texte: 'Ma note', lien: null, publie,
     creeLe: serverTimestamp(), modifieLe: serverTimestamp(), activiteLe: serverTimestamp(),
     publieLe: publie ? serverTimestamp() : null, nbReponses: 0, nbReponsesAutrui: 0, nbVersions: 1, masque: null,
-    ...(publie ? { attente: true } : {}), ...extra, // fil d'un membre : en attente de validation
+    ...(publie ? { attente: false } : {}), ...extra, // fil publié : lu tout de suite (plus de validation, 19 déc. 2026)
   };
 };
 
@@ -135,7 +135,7 @@ test('note privée : modifiée et supprimée librement par son auteur', async ()
 test('publier puis dépublier tant que personne d\'autre n\'a répondu', async () => {
   await semer('notes/p', existante({ titre: '' }));
   const d = db('membre');
-  const pub = { publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), attente: true };
+  const pub = { publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), attente: false };
   await assertFails(updateDoc(doc(d, 'notes/p'), pub), 'publier sans titre');
   await assertSucceeds(updateDoc(doc(d, 'notes/p'), { ...pub, titre: 'Mon fil' }));
   await assertFails(deleteDoc(doc(d, 'notes/p')), 'supprimer un fil publié');
