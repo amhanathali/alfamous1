@@ -704,21 +704,22 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   }
 
   // Note audio (page Mes audios) : enregistrer sa voix ; la prise devient le fichier du formulaire.
+  let texteEntendu = ''; // ce que la reconnaissance vocale a entendu pendant la prise : proposé comme résumé
   let priseEnregistree = null; // fichier issu de l'enregistreur : c'est la voix de la personne, rien à attester
   const zoneEnreg = form.querySelector('[data-enregistreur]');
   if (zoneEnreg && depot) {
     import('./note-audio.js').then((m) => {
       if (!m.priseAudioPossible()) return;
       zoneEnreg.hidden = false; form.querySelector('[data-enregistreur-ou]').hidden = false;
-      m.installerEnregistreurAudio(zoneEnreg, (fichier) => {
-        priseEnregistree = fichier;
+      m.installerEnregistreurAudio(zoneEnreg, (fichier, texte) => {
+        priseEnregistree = fichier; texteEntendu = texte || '';
         const maCreation = form.querySelector('#ma-creation'); // sa propre voix : « C'est ma création » coché d'office
         if (maCreation) maCreation.checked = !!fichier;
         const dt = new DataTransfer();
         if (fichier) dt.items.add(fichier);
         form.fichier.files = dt.files;
         form.fichier.dispatchEvent(new Event('change'));
-      });
+      }, () => form.langue.value);
     }).catch(() => { /* sans micro : le dépôt de fichier reste */ });
   }
 
@@ -764,7 +765,10 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
     if (creation) d.auteurs = session.nom;
     d.langue ||= 'fr';
-    if (f && priseEnregistree && f.name === priseEnregistree.name) d.annee ||= String(new Date().getFullYear()); // année de la prise
+    if (f && priseEnregistree && f.name === priseEnregistree.name) {
+      d.annee ||= String(new Date().getFullYear()); // année de la prise
+      if (texteEntendu) d.resume ||= texteEntendu.slice(0, L.resumeMax); // texte entendu pendant la prise : à relire et corriger
+    }
     d.url = f ? '' : d.url;
     bloquer(true);
     let envoye = null;

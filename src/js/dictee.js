@@ -42,3 +42,27 @@ export function installerDictee(champ, apres, langue = () => 'fr') {
   });
   return bouton;
 }
+
+// Écoute en continu pendant un enregistrement (sans champ) : accumule le texte, redémarre si le navigateur coupe la
+// reconnaissance (silence, durée), et ne gêne jamais la prise : toute erreur est ignorée. Retourne { arreter(), texte() } ou null.
+export function ecouterEnContinu(langue, surTexte = () => {}) {
+  if (!dicteePossible()) return null;
+  let actif = true; let final = ''; let provisoire = ''; let rec = null;
+  const lancer = () => {
+    rec = new (MOteur())();
+    rec.lang = langueDictee(langue()); rec.continuous = true; rec.interimResults = true;
+    rec.onresult = (e) => {
+      provisoire = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) final += `${t.trim()} `; else provisoire += t;
+      }
+      surTexte((final + provisoire).trim());
+    };
+    rec.onerror = (e) => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) actif = false; };
+    rec.onend = () => { if (actif) { try { lancer(); } catch { actif = false; } } };
+    rec.start();
+  };
+  try { lancer(); } catch { return null; }
+  return { arreter: () => { actif = false; try { rec?.stop(); } catch { /* déjà arrêtée */ } }, texte: () => (final + provisoire).trim() };
+}
