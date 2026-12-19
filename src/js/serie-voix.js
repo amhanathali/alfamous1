@@ -62,7 +62,7 @@ async function decouperPrise(blob, attendu) {
 // Ouvre le micro. Safari (iPhone surtout) répond « InvalidStateError » quand la session audio de la page est encore prise
 // par une lecture (récitation, voix, lecteur) ou par un flux précédent terminé : on coupe les lectures, on écarte un flux
 // mort et on réessaie deux fois à court intervalle avant d'abandonner.
-export async function ouvrirMicro(flux) {
+export async function ouvrirMicro(flux, contraintes = { audio: true }) {
   if (flux?.getTracks().some((p) => p.readyState === 'ended')) flux = null;
   if (flux) return flux;
   sessionAudio('play-and-record');
@@ -70,7 +70,7 @@ export async function ouvrirMicro(flux) {
   try { speechSynthesis?.cancel(); } catch { /* sans effet */ }
   let derniere;
   for (let essai = 0; essai < 3; essai++) {
-    try { return await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) {
+    try { return await navigator.mediaDevices.getUserMedia(contraintes); } catch (err) {
       derniere = err;
       if (!['InvalidStateError', 'AbortError', 'NotReadableError'].includes(err?.name)) break;
       await new Promise((r) => setTimeout(r, 400));

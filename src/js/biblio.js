@@ -533,7 +533,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       <div class="source">
         <span class="titre-bloc">Votre ressource</span>
         ${!id ? `<p class="aide">Un article, un livre, un audio, une vidéo, une image ou un site : ${seulLien ? 'collez le lien' : 'déposez le fichier ou collez le lien'}. Rien n'est publié sans votre accord.</p>` : ''}
-        ${!id && type === 'audio' ? '<div class="enregistreur-note" data-enregistreur hidden></div><div class="ou" data-enregistreur-ou hidden>ou un fichier</div>' : ''}
+        ${!id && (type === 'audio' || type === 'video') ?'<div class="enregistreur-note" data-enregistreur hidden></div><div class="ou" data-enregistreur-ou hidden>ou un fichier</div>' : ''}
         ${!id && !seulLien ? `<div class="depot" data-depot>
           <strong>Déposez un fichier ici</strong><br>
           ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
@@ -709,9 +709,9 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   const zoneEnreg = form.querySelector('[data-enregistreur]');
   if (zoneEnreg && depot) {
     import('./note-audio.js').then((m) => {
-      if (!m.priseAudioPossible()) return;
+      if (!m.prisePossible(type)) return;
       zoneEnreg.hidden = false; form.querySelector('[data-enregistreur-ou]').hidden = false;
-      m.installerEnregistreurAudio(zoneEnreg, (fichier, texte) => {
+      m.installerEnregistreur(zoneEnreg, (fichier, texte) => {
         priseEnregistree = fichier; texteEntendu = texte || '';
         const maCreation = form.querySelector('#ma-creation'); // sa propre voix : « C'est ma création » coché d'office
         if (maCreation) maCreation.checked = !!fichier;
@@ -719,7 +719,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         if (fichier) dt.items.add(fichier);
         form.fichier.files = dt.files;
         form.fichier.dispatchEvent(new Event('change'));
-      }, () => form.langue.value);
+      }, () => form.langue.value, type);
     }).catch(() => { /* sans micro : le dépôt de fichier reste */ });
   }
 
