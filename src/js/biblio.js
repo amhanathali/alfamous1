@@ -534,7 +534,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         <span class="titre-bloc">Votre ressource</span>
         ${!id ? `<p class="aide">Un article, un livre, un audio, une vidéo, une image ou un site : ${seulLien ? 'collez le lien' : 'déposez le fichier ou collez le lien'}. Rien n'est publié sans votre accord.</p>` : ''}
         ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
-          ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['enreg', '🎙 Enregistrer']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
+          ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['audio', '🎙 Audio'], ['video', '🎬 Vidéo'], ['image', '📷 Image']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
         <div data-panneau="fichier">
         ${!id && !seulLien ? `<div class="depot" data-depot>
           <strong>Déposez un fichier ici</strong><br>
@@ -545,7 +545,6 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
         </div>
         ${!id && !seulLien ? `<div data-panneau="enreg" hidden>
-          <div class="choix-genre" data-choix-genre hidden><button type="button" class="btn principal" data-genre="audio">🎙 Audio</button> <button type="button" class="btn principal" data-genre="video">🎬 Vidéo</button></div>
           <div class="enregistreur-note" data-enregistreur></div></div>` : ''}
         <div data-panneau="lien">
         <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https"${r.fichier || (id && !mienne(r)) ? ' readonly' : ''}>
@@ -718,7 +717,6 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   if (onglets && depot) {
     const panneau = (k) => form.querySelector(`[data-panneau="${k}"]`);
     const zoneEnreg = form.querySelector('[data-enregistreur]');
-    const choixGenre = form.querySelector('[data-choix-genre]');
     let actif = ''; let coupeur = null;
     const surPrise = (fichier, texte) => {
       priseEnregistree = fichier; texteEntendu = texte || '';
@@ -746,17 +744,13 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         zoneEnreg.innerHTML = '';
       }
       actif = k;
-      ['fichier', 'lien', 'enreg'].forEach((n) => { panneau(n).hidden = n !== k; });
+      const pn = ['audio', 'video', 'image'].includes(k) ? 'enreg' : k; // trois genres, un seul panneau
+      ['fichier', 'lien', 'enreg'].forEach((n) => { panneau(n).hidden = n !== pn; });
       onglets.querySelectorAll('[data-source]').forEach((b) => { const on = b.dataset.source === k; b.classList.toggle('actif', on); b.setAttribute('aria-pressed', String(on)); });
-      if (k === 'enreg') {
-        const fixe = type === 'audio' || type === 'video' ? type : ''; // la page Mes audios / Mes vidéos fixe le genre
-        choixGenre.hidden = !!fixe;
-        if (fixe) lancer(fixe);
-      }
+      if (pn === 'enreg') lancer(k);
     };
     onglets.addEventListener('click', (e) => { const b = e.target.closest('[data-source]'); if (b) montrer(b.dataset.source); });
-    choixGenre.addEventListener('click', (e) => { const b = e.target.closest('[data-genre]'); if (b) lancer(b.dataset.genre); });
-    montrer(type === 'audio' || type === 'video' ? 'enreg' : 'fichier');
+    montrer(['audio', 'video', 'image'].includes(type) ? type : 'fichier'); // la page Mes audios / vidéos / images ouvre son enregistreur
   }
 
   // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----

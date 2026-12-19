@@ -24,13 +24,14 @@ function formatPour(genre) {
   const type = mime.split(';')[0];
   return { mime, type, ext: EXT_VIDEO[type] };
 }
-export const prisePossible = (genre = 'audio') => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && !!formatPour(genre);
+export const prisePossible = (genre = 'audio') => !!navigator.mediaDevices?.getUserMedia && (genre === 'image' || (typeof MediaRecorder !== 'undefined' && !!formatPour(genre)));
 
 // zone : conteneur vide ; onFichier(File, texte) : appelée quand la prise est prête (ou null si elle est effacée) ;
 // le texte est ce que la reconnaissance vocale du navigateur a entendu pendant la prise (chaîne vide si elle est absente) ;
 // langue() : langue de la ressource, pour la reconnaissance ; genre : 'audio' ou 'video'.
 // options : { genre ('audio' | 'video'), langue (code de départ), surLangue(code) : appelée quand la personne change de langue }.
 export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue: langueDepart = 'fr', surLangue = () => {} } = {}) {
+  if (genre === 'image') return installerPhoto(zone, onFichier);
   const video = genre === 'video';
   const CLE_LANGUE = 'noteLangue';
   // Langue de départ : celle déjà choisie sur cet appareil, sinon la première langue du système (clavier), sinon celle de la fiche.
@@ -90,6 +91,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
       const fichier = new File([blob], nom, { type: format.type });
       url = URL.createObjectURL(blob);
       $('lecteur').src = url; $('lecteur').hidden = false; $('refaire').hidden = false;
+      $('lecteur').style.height = video && sonSeul ? '54px' : ''; // son seul dans un lecteur vidéo : pas de grand cadre noir
       $('bouton').textContent = `✓ ${nom}`; $('bouton').disabled = true;
       $('texte').hidden = !texte; $('texte').textContent = texte ? `Texte entendu (proposé dans le résumé) : ${texte}` : '';
       onFichier(fichier, texte);
@@ -117,4 +119,54 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
   $('refaire').addEventListener('click', () => { $('bouton').disabled = false; efface(); });
   // Abandon (changement d'onglet) : arrête la prise en cours, libère le micro ou la caméra.
   return () => { abandonne = true; arreter(); liberer(); if (url) { URL.revokeObjectURL(url); url = ''; } };
+}
+
+// Photo : la caméra en direct, un bouton « Prendre la photo », puis l'image prise (JPEG) devient le fichier du formulaire.
+function installerPhoto(zone, onFichier) {
+  zone.innerHTML = `<div class="note-audio">
+    <button type="button" class="btn principal note-audio-gros" data-na="bouton">📷 Ouvrir la caméra</button>
+    <button type="button" class="btn" data-na="camera">🔄 Caméra arrière</button>
+    <video class="note-video" data-na="apercu" playsinline muted hidden></video>
+    <img class="note-video" data-na="photo" alt="Photo prise" hidden>
+    <button type="button" class="lien-bouton" data-na="refaire" hidden>Recommencer</button>
+    <p class="aide" data-na="msg" role="alert"></p>
+  </div>`;
+  const $ = (k) => zone.querySelector(`[data-na="${k}"]`);
+  let flux = null; let camera = 'user'; let url = ''; let abandonne = false;
+  const liberer = () => { flux?.getTracks().forEach((p) => p.stop()); flux = null; sessionAudio('playback'); $('apercu').srcObject = null; $('apercu').hidden = true; };
+  const efface = () => { if (url) URL.revokeObjectURL(url); url = ''; $('photo').hidden = true; $('refaire').hidden = true; onFichier(null); };
+  const ouvrir = async () => {
+    $('msg').textContent = '';
+    try { flux = await ouvrirMicro(null, { video: { facingMode: { ideal: camera }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); } catch (err) {
+      $('msg').textContent = `Caméra impossible (${err?.name || 'inconnue'}) : autorisez la caméra pour ce site, ou déposez plutôt une photo (onglet « Un fichier »).`; sessionAudio('playback'); return;
+    }
+    efface();
+    const ap = $('apercu'); ap.muted = true; ap.playsInline = true; ap.setAttribute('playsinline', ''); ap.srcObject = flux; ap.hidden = false;
+    ap.onloadedmetadata = () => ap.play().catch(() => {}); ap.play().catch(() => {});
+    $('bouton').textContent = '📷 Prendre la photo'; $('bouton').dataset.etat = 'vise';
+  };
+  const prendre = () => {
+    const ap = $('apercu'); const w = ap.videoWidth; const h = ap.videoHeight;
+    if (!w) { $('msg').textContent = 'La caméra n\'est pas encore prête : un instant.'; return; }
+    const c = document.createElement('canvas'); const e = Math.min(1, 1920 / Math.max(w, h));
+    c.width = Math.round(w * e); c.height = Math.round(h * e);
+    c.getContext('2d').drawImage(ap, 0, 0, c.width, c.height);
+    c.toBlob((blob) => {
+      if (abandonne) return;
+      liberer();
+      if (!blob) { $('msg').textContent = 'La photo n\'a pas pu être prise : réessayez.'; $('bouton').textContent = '📷 Ouvrir la caméra'; delete $('bouton').dataset.etat; return; }
+      const nom = `${titreAuto('Image')}.jpg`;
+      url = URL.createObjectURL(blob);
+      $('photo').src = url; $('photo').hidden = false; $('refaire').hidden = false;
+      $('bouton').textContent = `✓ ${nom}`; $('bouton').disabled = true; delete $('bouton').dataset.etat;
+      onFichier(new File([blob], nom, { type: 'image/jpeg' }), '');
+    }, 'image/jpeg', 0.9);
+  };
+  $('bouton').addEventListener('click', () => { if ($('bouton').dataset.etat === 'vise') prendre(); else ouvrir(); });
+  $('camera').addEventListener('click', async () => {
+    camera = camera === 'user' ? 'environment' : 'user'; $('camera').textContent = camera === 'user' ? '🔄 Caméra arrière' : '🔄 Caméra avant';
+    if ($('bouton').dataset.etat === 'vise') { liberer(); await ouvrir(); }
+  });
+  $('refaire').addEventListener('click', () => { $('bouton').disabled = false; $('bouton').textContent = '📷 Ouvrir la caméra'; efface(); });
+  return () => { abandonne = true; liberer(); if (url) { URL.revokeObjectURL(url); url = ''; } };
 }
