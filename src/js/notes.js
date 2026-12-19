@@ -127,9 +127,10 @@ async function vueMesNotes(contenu) {
     };
     const dessiner = () => {
       contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que vous ne la publiez pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
+        <p class="aide">Pour partager un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Partager une ressource</a>.</p>
         <div class="barre-outils">
           <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
-          <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ' <a class="btn" href="#/note/nouvelle?dicter=1">${ICONE_MICRO} Dicter</a>' : ''} <a class="btn" href="#/biblio/proposer">Partager une ressource</a></span>
+          <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ' <a class="btn" href="#/note/nouvelle?dicter=1">${ICONE_MICRO} Dicter</a>' : ''}</span>
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-notes" type="search" dir="auto" autocomplete="off" spellcheck="false"
           data-aide="filtre-notes" placeholder="Filtrer mes notes…" value="${echapper(filtreTexteNotes)}" aria-label="Filtrer mes notes"></div>
@@ -188,11 +189,13 @@ async function vueEditeur(contenu, id, params) {
   const idNote = n.id || F0.doc(F0.collection(db0, 'notes')).id;
   const cheminFichiers = `notes/${n.auteurUid || session.utilisateur.uid}/${idNote}`;
   contenu.innerHTML = `
+    <div class="titre"><h1>${n.id ? (n.publie ? 'Ma discussion' : 'Ma note') : 'Nouvelle note'}</h1>${ampouleTitre('Écrire une note', 'Écrivez, <b>dictez</b> (🎤, la voix devient du texte) ou collez : texte mis en forme, images, tableaux, fichiers. Une note est <b>privée</b> tant que vous ne la publiez pas ; publiée, elle devient une <b>discussion</b>, lisible par tous. Cochez « En relation avec l\'analyse coranique » pour la lier à un verset, une racine ou une entrée du lexique.')}</div>
+    <p class="aide">Pour partager un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Partager une ressource</a>.</p>
     ${proposerCopie ? `<div class="bandeau-local">Une copie plus récente (${new Date(copie.t).toLocaleString('fr-CA')}) de ${n.id ? 'cette note' : 'votre nouvelle note'} est gardée sur cet appareil. <button class="btn" type="button" data-copie="reprendre">La reprendre</button> <button class="lien-bouton" type="button" data-copie="ignorer">L'ignorer</button></div>` : ''}
     <div class="atelier">
     <form class="editeur" id="editeur">
       <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée dans les Discussions' : 'privée'}</span>
-        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span><a class="btn petit-lien" href="#/biblio/proposer" title="Un fichier, un lien, un audio, une vidéo ou une photo">Partager une ressource</a>${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
+        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span>${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
       ${!n.publie ? encadreRefus(n.refus) : ''}
       <label>Titre ${n.publie ? '(obligatoire pour une discussion)' : '(facultatif tant que la note est privée)'}
         <input type="text" name="titre" maxlength="${TITRE_MAX}" value="${echapper(n.titre)}" placeholder="Ex. : Le mot « aḥad » dans 112:1"></label>
