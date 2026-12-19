@@ -16,7 +16,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { ErreurMembres, verifierAdmin, validerChangement, niveauDe, revendications, resumeMembre, validerPermission, revendicationsEveryayah } from './membres-outils.js';
+import { ErreurMembres, verifierAdmin, verifierModerateur, validerBlocage, blocageAutorise, validerChangement, niveauDe, revendications, resumeMembre, validerPermission, revendicationsEveryayah } from './membres-outils.js';
 import { validerNom, cleNom, peutReprendre, verifierChangement, revendicationsNom, journalDesNoms, profilInitial } from './noms-outils.js';
 import { rattacher } from './rattachement.js';
 import { supprimerCompteDe } from './suppression.js';
@@ -142,6 +142,32 @@ export const changerNiveau = onCall(enveloppe(async (req) => {
     avant, apres: niveau,
   });
   return { avant, apres: niveau };
+}));
+
+// Blocage par un modérateur (ou un admin) : lecture seule, contenus gardés ; réversible. « etat » dit si le compte est bloqué.
+export const moderationMembre = onCall(enveloppe(async (req) => {
+  const appelant = verifierModerateur(req.auth);
+  const { uid, action } = validerBlocage(req.data, appelant.uid);
+  const auth = getAuth();
+  const compte = await auth.getUser(uid).catch(() => { throw new ErreurMembres('not-found', 'Compte introuvable.'); });
+  const niveau = niveauDe(compte);
+  const bloque = compte.emailVerified === true && compte.customClaims?.niveau === 0;
+  if (action === 'etat') return { bloque, protege: niveau >= 2 };
+  if (!blocageAutorise(appelant.token.niveau, niveau, bloque)) {
+    throw new ErreurMembres('permission-denied', 'Un modérateur ne peut pas bloquer un modérateur ou un admin.');
+  }
+  const cible = action === 'bloquer' ? 0 : 1;
+  if (action === 'bloquer' && bloque) return { bloque: true, inchange: true };
+  if (action === 'debloquer' && !bloque) return { bloque: false, inchange: true };
+  await auth.setCustomUserClaims(uid, revendications(compte.customClaims, cible));
+  if (cible === 0) await auth.revokeRefreshTokens(uid);
+  await getFirestore().collection('journalNiveaux').add({
+    le: FieldValue.serverTimestamp(),
+    parUid: appelant.uid, parNom: appelant.token.name || appelant.token.email || '',
+    cibleUid: uid, cibleNom: compte.displayName || compte.email || '', cibleCourriel: compte.email || '',
+    avant: niveau, apres: cible,
+  });
+  return { bloque: cible === 0 };
 }));
 
 export const changerEveryayah = onCall(enveloppe(async (req) => {

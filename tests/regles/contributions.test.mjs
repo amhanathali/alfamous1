@@ -59,9 +59,9 @@ const nouveauFil = (p, extra = {}) => ({
 });
 const creerNote = (p, id, data) => { const d = db(p); return lotAvecLimite(d, PROFILS[p].uid, (b) => b.set(doc(d, `notes/${id}`), data)); };
 
-test('notes : un fil publié par un membre est en attente ; par un modérateur, accepté d\'office', async () => {
-  await assertSucceeds(creerNote('membre', 'n1', nouveauFil('membre', { attente: true })));
-  await assertFails(creerNote('membre', 'n2', nouveauFil('membre', { attente: false })));
+test('notes : un fil publié (membre ou modérateur) est lu tout de suite, jamais en attente (19 déc. 2026)', async () => {
+  await assertSucceeds(creerNote('membre', 'n1', nouveauFil('membre', { attente: false })));
+  await assertFails(creerNote('membre', 'n2', nouveauFil('membre', { attente: true })));
   await assertFails(creerNote('membre', 'n3', nouveauFil('membre')));
   await assertSucceeds(creerNote('modo', 'n4', nouveauFil('modo', { attente: false })));
   await assertFails(creerNote('modo', 'n5', nouveauFil('modo', { attente: true })));
@@ -72,13 +72,13 @@ test('notes : un fil publié par un membre est en attente ; par un modérateur, 
   await assertFails(creerNote('modo', 'n8', nouveauFil('modo', { attente: false, validation: decision('modo') })));
 });
 
-test('notes : publier une note privée la met en attente (membre)', async () => {
+test('notes : publier une note privée la publie tout de suite (membre)', async () => {
   await semer('notes/p1', fil({ publie: false, publieLe: null, attente: false }));
   const pub = (attente) => updateDoc(doc(db('membre'), 'notes/p1'), {
     publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), attente,
   });
-  await assertFails(pub(false));
-  await assertSucceeds(pub(true));
+  await assertFails(pub(true));
+  await assertSucceeds(pub(false));
 });
 
 test('notes : fil en attente lu par son auteur et les membres connectés, pas par les visiteurs', async () => {
@@ -111,12 +111,12 @@ test('notes : accepter ou refuser, modérateurs seulement', async () => {
   await semer('notes/r', fil());
   await assertFails(updateDoc(doc(db('modo'), 'notes/r'), { publie: false, publieLe: null, attente: false, refus: refus('modo', '') }));
   await assertSucceeds(updateDoc(doc(db('modo'), 'notes/r'), { publie: false, publieLe: null, attente: false, refus: refus('modo') }));
-  // L'auteur corrige et republie : le refus est effacé, le fil repasse en attente.
+  // L'auteur corrige et republie : le refus est effacé, le fil est publié tout de suite.
   await assertFails(updateDoc(doc(db('membre'), 'notes/r'), {
-    publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), attente: true,
+    publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), attente: false,
   }));
   await assertSucceeds(updateDoc(doc(db('membre'), 'notes/r'), {
-    publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), attente: true, refus: null,
+    publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), attente: false, refus: null,
   }));
   // Un fil déjà accepté ne se refuse plus (le modérateur le masque).
   await semer('notes/ok', fil({ attente: false }));
@@ -171,10 +171,10 @@ test('articles : un membre vérifié crée un brouillon ; pas un compte non vér
   await assertFails(getDoc(doc(db('autre'), 'articles/m1')));
 });
 
-test('articles : première publication d\'un membre = en attente ; d\'un modérateur = publié', async () => {
+test('articles : la première publication (membre ou modérateur) est publiée tout de suite, jamais en attente', async () => {
   await semer('articles/m', brouillon('membre'));
-  await assertFails(lotPublier('membre', 'm', brouillon('membre'), 'publie'));
-  await assertSucceeds(lotPublier('membre', 'm', brouillon('membre'), 'attente'));
+  await assertFails(lotPublier('membre', 'm', brouillon('membre'), 'attente'));
+  await assertSucceeds(lotPublier('membre', 'm', brouillon('membre'), 'publie'));
   await semer('articles/d', brouillon('modo'));
   await assertFails(lotPublier('modo', 'd', brouillon('modo'), 'attente', { slug: 'modo-1' }));
   await assertSucceeds(lotPublier('modo', 'd', brouillon('modo'), 'publie', { slug: 'modo-1' }));
@@ -189,10 +189,10 @@ test('articles : en attente, lu par les membres connectés, pas par les visiteur
   await assertSucceeds(getDocs(query(collection(db(null), 'articles'), where('statut', '==', 'publie'))));
 });
 
-test('articles : republier un article en attente le garde en attente ; un article accepté reste publié', async () => {
+test('articles : republier un ancien article en attente le publie ; un article accepté reste publié', async () => {
   await semer('articles/a', enAttente());
-  await assertFails(lotPublier('membre', 'a', enAttente(), 'publie'));
-  await assertSucceeds(lotPublier('membre', 'a', enAttente(), 'attente'));
+  await assertFails(lotPublier('membre', 'a', enAttente(), 'attente'));
+  await assertSucceeds(lotPublier('membre', 'a', enAttente(), 'publie'));
   const accepte = enAttente({ statut: 'publie' });
   await semer('articles/b', accepte);
   await assertSucceeds(lotPublier('membre', 'b', accepte, 'publie'));
@@ -208,8 +208,8 @@ test('articles : accepter ou refuser (motif), modérateurs seulement ; l\'auteur
   await assertFails(updateDoc(doc(db('autre'), 'articles/r'), { statut: 'retire', refus: refus('autre') }));
   await assertSucceeds(updateDoc(doc(db('modo'), 'articles/r'), { statut: 'retire', refus: refus('modo') }));
   const refuse = await lire('articles/r');
-  await assertFails(lotPublier('membre', 'r', refuse, 'attente'));
-  await assertSucceeds(lotPublier('membre', 'r', refuse, 'attente', { sansRefus: true }));
+  await assertFails(lotPublier('membre', 'r', refuse, 'publie'));
+  await assertSucceeds(lotPublier('membre', 'r', refuse, 'publie', { sansRefus: true }));
 });
 
 test('articles : un membre commente un article en attente', async () => {
@@ -239,4 +239,31 @@ test('biblio : une proposition en attente est lue par les membres connectés, pa
   await assertFails(getDoc(doc(db(null), 'biblio/b')));
   await assertSucceeds(getDocs(query(collection(db('autre'), 'biblio'), where('statut', 'in', ['publiee', 'proposee']))));
   await assertFails(getDocs(query(collection(db(null), 'biblio'), where('statut', 'in', ['publiee', 'proposee']))));
+});
+
+// ---------- Masquer, signaler (19 déc. 2026) ----------
+test('articles : le modérateur masque et démasque ; un article masqué n\'est lu que de son auteur et des modérateurs', async () => {
+  await semer('articles/p', enAttente({ statut: 'publie' }));
+  await assertFails(updateDoc(doc(db('autre'), 'articles/p'), { statut: 'masque', modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('membre'), 'articles/p'), { statut: 'masque', modifieLe: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db('modo'), 'articles/p'), { statut: 'masque', modifieLe: serverTimestamp() }));
+  await assertFails(getDoc(doc(db(null), 'articles/p')));
+  await assertFails(getDoc(doc(db('autre'), 'articles/p')));
+  await assertSucceeds(getDoc(doc(db('modo'), 'articles/p')));
+  await assertSucceeds(getDoc(doc(db('membre'), 'articles/p')));
+  await assertSucceeds(updateDoc(doc(db('modo'), 'articles/p'), { statut: 'publie', modifieLe: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(db(null), 'articles/p')));
+  // Le modérateur ne touche à rien d'autre : ni le titre, ni le retrait.
+  await assertFails(updateDoc(doc(db('modo'), 'articles/p'), { titre: 'Autre', modifieLe: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('modo'), 'articles/p'), { statut: 'retire', modifieLe: serverTimestamp() }));
+});
+
+test('articles : tout membre signale un article publié (une fois, pas le sien) ; les modérateurs lisent', async () => {
+  await semer('articles/p', enAttente({ statut: 'publie' }));
+  const signal = (p, id = 'p') => { const d = db(p); return lotAvecLimite(d, PROFILS[p].uid, (b) => b.set(doc(d, `articles/${id}/signalements/${PROFILS[p].uid}`), { motif: 'signalé', le: serverTimestamp() })); };
+  await assertSucceeds(signal('autre'));
+  await assertFails(signal('membre')); // son propre article
+  await assertFails(setDoc(doc(db(null), 'articles/p/signalements/x'), { motif: 'x', le: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(db('modo'), 'articles/p/signalements/' + PROFILS.autre.uid)));
+  await assertFails(getDoc(doc(db('autre'), 'articles/p/signalements/' + PROFILS.membre.uid)));
 });

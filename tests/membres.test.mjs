@@ -59,3 +59,31 @@ test('permission EveryAyah : demande validée, revendication posée ou retirée,
   assert.equal(resumeMembre({ uid: 'u', emailVerified: true, customClaims: { everyayah: true } }).everyayah, true);
   assert.equal(resumeMembre({ uid: 'u', emailVerified: true }).everyayah, false, 'décochée par défaut');
 });
+
+// Blocage par un modérateur (19 déc. 2026)
+import { verifierModerateur, validerBlocage, blocageAutorise } from '../functions/membres-outils.js';
+
+test('verifierModerateur : modérateur et admin seulement, courriel vérifié', () => {
+  assert.throws(() => verifierModerateur(null), /Connectez-vous/);
+  assert.throws(() => verifierModerateur({ token: { email_verified: true } }), /modérateurs/);
+  assert.throws(() => verifierModerateur({ token: { email_verified: false, niveau: 2 } }), /modérateurs/);
+  assert.ok(verifierModerateur({ token: { email_verified: true, niveau: 2 } }));
+  assert.ok(verifierModerateur({ token: { email_verified: true, niveau: 3 } }));
+});
+
+test('validerBlocage : compte et action précisés, jamais soi-même (sauf l\'état)', () => {
+  assert.deepEqual(validerBlocage({ uid: 'a', action: 'bloquer' }, 'b'), { uid: 'a', action: 'bloquer' });
+  assert.throws(() => validerBlocage({ uid: '', action: 'bloquer' }, 'b'), /Compte/);
+  assert.throws(() => validerBlocage({ uid: 'a', action: 'supprimer' }, 'b'), /Action/);
+  assert.throws(() => validerBlocage({ uid: 'b', action: 'bloquer' }, 'b'), /vous-même/);
+  assert.ok(validerBlocage({ uid: 'b', action: 'etat' }, 'b'));
+});
+
+test('blocageAutorise : un modérateur ne touche pas aux modérateurs ni aux admins', () => {
+  assert.equal(blocageAutorise(2, 1, false), true);
+  assert.equal(blocageAutorise(2, 0, true), true);
+  assert.equal(blocageAutorise(2, 2, false), false);
+  assert.equal(blocageAutorise(2, 3, false), false);
+  assert.equal(blocageAutorise(3, 1, false), true);
+  assert.equal(blocageAutorise(3, 2, false), false);
+});

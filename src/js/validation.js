@@ -7,7 +7,8 @@ import { direDans } from './avis.js';
 import { echapper } from './commentaires-format.js';
 
 // Un ajout de la personne connectée attend-il une validation ?
-export const ajoutEnAttente = () => (session.niveau ?? 0) < 2;
+// Plus de validation préalable (19 déc. 2026) : tout ajout d'un membre est publié tout de suite ; le modérateur masque.
+export const ajoutEnAttente = () => false;
 // Les membres connectés lisent les ajouts en attente ; un visiteur, non.
 export const voitLesAttentes = () => (session.niveau ?? 0) >= 1;
 

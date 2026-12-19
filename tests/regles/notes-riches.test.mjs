@@ -60,7 +60,7 @@ test('créer une note riche (html, pièces) ; refus au-delà des limites', async
 test('modifier : html et pièces en note privée, publication, fil publié avec historique (html gardé)', async () => {
   await semer('notes/n1', existante());
   await assertSucceeds(updateDoc(doc(db('membre'), 'notes/n1'), { html: '<p>Riche</p>', texte: 'Riche', pieces: [PIECE], modifieLe: serverTimestamp() }));
-  await assertSucceeds(updateDoc(doc(db('membre'), 'notes/n1'), { titre: 'Fil', publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), html: '<p>Publié</p>', attente: true }));
+  await assertSucceeds(updateDoc(doc(db('membre'), 'notes/n1'), { titre: 'Fil', publie: true, publieLe: serverTimestamp(), activiteLe: serverTimestamp(), modifieLe: serverTimestamp(), html: '<p>Publié</p>', attente: false }));
   const n = await lire('notes/n1');
   const d = db('membre');
   // Version sans le html de la note : refusée ; avec : acceptée.

@@ -173,7 +173,7 @@ test('un modérateur publie, refuse avec motif, masque, republie', async () => {
 
 test('décisions refusées : membre, refus sans motif, masquer une proposée, autre nom de modérateur', async () => {
   await existante('b1');
-  await assertFails(decider('membre', 'b1', 'publiee'));
+  await assertFails(decider('autre', 'b1', 'publiee'), 'un autre membre');
   await assertFails(decider('modo', 'b1', 'refusee', ''));
   await assertFails(decider('modo', 'b1', 'masquee'));
   await assertFails(updateDoc(doc(db('modo'), 'biblio/b1'), { statut: 'publiee', motifRefus: '', valideParNom: 'Admin Essai', valideLe: serverTimestamp() }));
@@ -243,10 +243,15 @@ test('privée : un membre la propose (complète seulement), un modérateur ne pu
   await existante('court', { statut: 'privee', resume: 'court' });
   await assertFails(choisir('membre', 'court', 'proposee'));
   await assertFails(decider('modo', 'p1', 'publiee'), 'fiche privée d\'un autre');
-  await assertFails(decider('membre', 'p1', 'publiee'));
+  await assertFails(decider('autre', 'p1', 'publiee'), 'un autre membre');
+  await assertFails(decider('membre', 'court', 'publiee'), 'fiche incomplète : jamais publiée');
   await assertFails(choisir('autre', 'p1', 'proposee'));
   await assertSucceeds(choisir('membre', 'p1', 'proposee'));
   await assertFails(choisir('modo', 'p1', 'privee'), 'cacher la proposition d\'un autre');
+  await assertSucceeds(choisir('membre', 'p1', 'privee'));
+  // Publication directe par l'auteur membre (19 déc. 2026) : fiche complète seulement, sous son propre nom.
+  await assertSucceeds(decider('membre', 'p1', 'publiee'));
+  await assertSucceeds(getDoc(doc(db(null), 'biblio/p1')));
   await assertSucceeds(choisir('membre', 'p1', 'privee'));
   await existante('pub', { statut: 'publiee' });
   // Retrait par l'auteur (« Retirer de la Biblio ») : une fiche publiée revient en privé ; pas par un autre.
@@ -274,10 +279,12 @@ test('privée modifiée par son auteur, en restant privée ; jamais publiée au 
   await assertFails(getDoc(doc(db('modo'), 'biblio/p1/versions/1')));
 });
 
-test('créer (livre, audio, vidéo) : modérateurs, fichier dans son dossier ; pas de site', async () => {
+test('créer (livre, audio, vidéo) : tout membre, fichier dans son dossier ; pas de site', async () => {
   const f = (uid, id) => ({ chemin: `biblio/${uid}/${id}/a.pdf`, nom: 'a.pdf', type: 'application/pdf', taille: 10 });
   const creee = (p, id, extra = {}) => nouvelle(p, { statut: 'privee', origine: 'creee', url: '', resume: '', fichier: f(PROFILS[p].uid, id), ...extra });
-  await assertFails(proposer('membre', 'c1', creee('membre', 'c1')), 'membre');
+  await assertSucceeds(proposer('membre', 'c1', creee('membre', 'c1')), 'membre');
+  await assertSucceeds(decider('membre', 'c1', 'publiee'), 'le membre publie sa création (fichier)');
+  await assertFails(proposer('membre', 'c6', creee('membre', 'c6', { type: 'site' })), 'site, membre');
   await assertFails(proposer('modo', 'c2', creee('modo', 'c2', { type: 'site' })), 'site');
   await assertFails(proposer('modo', 'c3', creee('modo', 'c3', { fichier: f('admin', 'c3') })), 'dossier d\'un autre');
   await assertSucceeds(proposer('modo', 'c4', creee('modo', 'c4')));
