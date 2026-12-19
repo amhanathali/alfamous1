@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- GitHub : les essais de bout en bout ne se lancent plus à chaque pull request ; le job est manuel (onglet Actions > Tests > Run workflow). Décision de l'auteur : aucun essai de bout en bout sans son accord.
 - Apprendre à lire (Lire un verset) : commandes plus compactes. Sous le cadre, seulement ▶ Lire, Normale / Mot à mot et une roue ⚙ qui ouvre les options (pause entre deux mots, laisser le temps de répéter, continuer au verset suivant, syllabe par syllabe, récitateur, ouvrir le verset, enregistrer les mots). Fermées par défaut.
 - Apprendre à lire (Lire un verset) : le champ du verset ouvre le clavier à chiffres avec point et accepte 3:14, 3.14, 3,14, 3 14 ou 3/14 (idem « Enregistrer ma voix », mode Mots du Coran) ; le cadre du verset a une hauteur maximale avec défilement interne, et la lecture ne fait plus défiler la page : les boutons sous le cadre (pause, etc.) restent atteignables.
 - Enregistrer ma voix : le message d'erreur du micro dit la vraie cause (refusé, absent, déjà utilisé, bloqué) avec le nom de l'erreur et la marche à suivre pour Safari et Chrome, au lieu d'un « refusé ou absent » unique. Safari « InvalidStateError » : cause trouvée, la session audio « playback » du lecteur (iOS 17+) interdisait la capture ; elle passe en « play-and-record » pendant l'enregistrement, puis revient. Les lectures en cours sont coupées avant d'ouvrir le micro, un flux terminé est écarté et l'ouverture est retentée deux fois.
