@@ -527,13 +527,12 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   const seulLien = !id && type === 'site';
 
   contenu.innerHTML = `
-    <div class="titre"><h1>${id ? 'Modifier la fiche' : 'Partager une ressource'}</h1>
+    <div class="titre"><h1>${id ? 'Modifier la fiche' : 'Partager une ressource'}</h1>${id ? '' : ampouleTitre('Partager une ressource', seulLien
+          ? 'Collez le <b>lien</b> du site. Il reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères.'
+          : 'Partagez un <b>fichier</b> (PDF, EPUB, audio, vidéo, image, 100 Mo au plus), un <b>lien</b>, ou enregistrez directement un <b>audio</b>, une <b>vidéo</b> ou une <b>photo</b>. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères (vous pouvez le dicter). Pour une simple note, écrite ou dictée, utilisez <a href="#/notes">Mes notes</a>.')}
       <span class="resume">${brouillon ? 'brouillon privé : enregistré automatiquement' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
       <div class="source">
-        <span class="titre-bloc">Votre ressource${id ? '' : ampouleTitre('Partager une ressource', seulLien
-          ? 'Collez le <b>lien</b> du site. Il reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères.'
-          : 'Partagez un <b>fichier</b> (PDF, EPUB, audio, vidéo, image, 100 Mo au plus), un <b>lien</b>, ou enregistrez directement un <b>audio</b>, une <b>vidéo</b> ou une <b>photo</b>. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères (vous pouvez le dicter). Pour une simple note, écrite ou dictée, utilisez <a href="#/notes">Mes notes</a>.')}</span>
         ${!id ? '<p class="aide">Pour une simple note écrite ou dictée : <a href="#/notes">Mes notes</a>.</p>' : ''}
         ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
           ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['audio', '🎙 Audio'], ['video', '🎬 Vidéo'], ['image', '📷 Image']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
