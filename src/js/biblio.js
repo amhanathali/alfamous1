@@ -533,23 +533,30 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       <div class="source">
         <span class="titre-bloc">Votre ressource</span>
         ${!id ? `<p class="aide">Un article, un livre, un audio, une vidéo, une image ou un site : ${seulLien ? 'collez le lien' : 'déposez le fichier ou collez le lien'}. Rien n'est publié sans votre accord.</p>` : ''}
-        ${!id && (type === 'audio' || type === 'video') ?'<div class="enregistreur-note" data-enregistreur hidden></div><div class="ou" data-enregistreur-ou hidden>ou un fichier</div>' : ''}
+        ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
+          ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['enreg', '🎙 Enregistrer']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
+        <div data-panneau="fichier">
         ${!id && !seulLien ? `<div class="depot" data-depot>
           <strong>Déposez un fichier ici</strong><br>
           ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
           <div class="aide">PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus</div>
           <p class="fichier-ok" data-fichier-ok hidden>✓ <span data-nom></span> <button class="lien-bouton" type="button" data-retirer>Retirer</button></p>
-        </div>
-        <div class="ou">ou un lien</div>` : ''}
+        </div>` : ''}
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
+        </div>
+        ${!id && !seulLien ? `<div data-panneau="enreg" hidden>
+          <div class="choix-genre" data-choix-genre hidden><button type="button" class="btn principal" data-genre="audio">🎙 Audio</button> <button type="button" class="btn principal" data-genre="video">🎬 Vidéo</button></div>
+          <div class="enregistreur-note" data-enregistreur></div></div>` : ''}
+        <div data-panneau="lien">
         <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https"${r.fichier || (id && !mienne(r)) ? ' readonly' : ''}>
         <p class="aide" data-aide-lien>${r.fichier ? `Lien du fichier : <code>${echapper(tronquer(lienFichier))}</code>` : ''}</p>
+        </div>
         ${!id && !seulLien ? `<fieldset class="choix-livre" data-choix-livre hidden><legend>Que voulez-vous en faire ?</legend>
           <label class="case-ligne"><input type="radio" name="devenir" value="partager"${mode === 'manuscrit' ? '' : ' checked'}> <span>Le partager dans la Biblio</span></label>
           <label class="case-ligne"><input type="radio" name="devenir" value="manuscrit"${mode === 'manuscrit' ? ' checked' : ''}> <span>Le travailler comme manuscrit <small>(privé : découpé en chapitres, vous seul le voyez)</small></span></label>
         </fieldset>` : ''}
         ${!id && session.niveau >= 1 ? '<label class="case-coran" data-ma-creation><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
-        ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, ou saisissez un lien https.'}</span></p>`}
+        ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, saisissez un lien https ou enregistrez.'}</span></p>`}
       </div>
       <div data-suite${id ? '' : ' hidden'}>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
@@ -703,24 +710,53 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     });
   }
 
-  // Note audio (page Mes audios) : enregistrer sa voix ; la prise devient le fichier du formulaire.
+  // Trois façons de partager, un onglet chacune : un fichier, un lien, ou enregistrer (voix ou caméra). Un seul à la fois :
+  // passer à un autre onglet vide le précédent. La prise devient le fichier du formulaire.
   let texteEntendu = ''; // ce que la reconnaissance vocale a entendu pendant la prise : proposé comme résumé
   let priseEnregistree = null; // fichier issu de l'enregistreur : c'est la voix de la personne, rien à attester
-  const zoneEnreg = form.querySelector('[data-enregistreur]');
-  if (zoneEnreg && depot) {
-    import('./note-audio.js').then((m) => {
-      if (!m.prisePossible(type)) return;
-      zoneEnreg.hidden = false; form.querySelector('[data-enregistreur-ou]').hidden = false;
-      m.installerEnregistreur(zoneEnreg, (fichier, texte) => {
-        priseEnregistree = fichier; texteEntendu = texte || '';
-        const maCreation = form.querySelector('#ma-creation'); // sa propre voix : « C'est ma création » coché d'office
-        if (maCreation) maCreation.checked = !!fichier;
-        const dt = new DataTransfer();
-        if (fichier) dt.items.add(fichier);
-        form.fichier.files = dt.files;
-        form.fichier.dispatchEvent(new Event('change'));
-      }, { genre: type, langue: form.langue.value, surLangue: (l) => { form.langue.value = l; } }); // la langue parlée devient celle de la fiche
-    }).catch(() => { /* sans micro : le dépôt de fichier reste */ });
+  const onglets = form.querySelector('[data-onglets]');
+  if (onglets && depot) {
+    const panneau = (k) => form.querySelector(`[data-panneau="${k}"]`);
+    const zoneEnreg = form.querySelector('[data-enregistreur]');
+    const choixGenre = form.querySelector('[data-choix-genre]');
+    let actif = ''; let coupeur = null;
+    const surPrise = (fichier, texte) => {
+      priseEnregistree = fichier; texteEntendu = texte || '';
+      const maCreation = form.querySelector('#ma-creation'); // sa propre voix : « C'est ma création » coché d'office
+      if (maCreation) maCreation.checked = !!fichier;
+      const dt = new DataTransfer();
+      if (fichier) dt.items.add(fichier);
+      form.fichier.files = dt.files;
+      form.fichier.dispatchEvent(new Event('change'));
+    };
+    const lancer = async (genre) => {
+      coupeur?.(); coupeur = null; zoneEnreg.innerHTML = '';
+      try {
+        const m = await import('./note-audio.js');
+        if (!m.prisePossible(genre)) { zoneEnreg.innerHTML = '<p class="aide">Ce navigateur ne sait pas enregistrer ici : déposez plutôt un fichier.</p>'; return; }
+        coupeur = m.installerEnregistreur(zoneEnreg, surPrise, { genre, langue: form.langue.value, surLangue: (l) => { form.langue.value = l; } }); // la langue parlée devient celle de la fiche
+      } catch { zoneEnreg.innerHTML = '<p class="aide">L\'enregistreur n\'a pas pu se charger : déposez plutôt un fichier.</p>'; }
+    };
+    const montrer = (k) => {
+      if (k !== actif) { // on quitte un onglet : ce qu'il avait produit est retiré
+        coupeur?.(); coupeur = null; priseEnregistree = null; texteEntendu = '';
+        if (form.fichier.files.length) { form.fichier.value = ''; form.fichier.dispatchEvent(new Event('change')); }
+        if (form.url.value) { form.url.value = ''; form.url.dispatchEvent(new Event('input')); }
+        const maCreation = form.querySelector('#ma-creation'); if (maCreation) maCreation.checked = false;
+        zoneEnreg.innerHTML = '';
+      }
+      actif = k;
+      ['fichier', 'lien', 'enreg'].forEach((n) => { panneau(n).hidden = n !== k; });
+      onglets.querySelectorAll('[data-source]').forEach((b) => { const on = b.dataset.source === k; b.classList.toggle('actif', on); b.setAttribute('aria-pressed', String(on)); });
+      if (k === 'enreg') {
+        const fixe = type === 'audio' || type === 'video' ? type : ''; // la page Mes audios / Mes vidéos fixe le genre
+        choixGenre.hidden = !!fixe;
+        if (fixe) lancer(fixe);
+      }
+    };
+    onglets.addEventListener('click', (e) => { const b = e.target.closest('[data-source]'); if (b) montrer(b.dataset.source); });
+    choixGenre.addEventListener('click', (e) => { const b = e.target.closest('[data-genre]'); if (b) lancer(b.dataset.genre); });
+    montrer(type === 'audio' || type === 'video' ? 'enreg' : 'fichier');
   }
 
   // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----

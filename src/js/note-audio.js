@@ -52,7 +52,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
   surLangue(langue);
   $('langue').addEventListener('change', () => { langue = $('langue').value; try { localStorage.setItem(CLE_LANGUE, langue); } catch { /* sans stockage */ } surLangue(langue); });
   $('camera')?.addEventListener('click', () => { camera = camera === 'user' ? 'environment' : 'user'; $('camera').textContent = camera === 'user' ? '🔄 Caméra arrière' : '🔄 Caméra avant'; });
-  let flux = null; let rec = null; let morceaux = []; let debut = 0; let chrono = null; let url = ''; let ecoute = null;
+  let flux = null; let rec = null; let morceaux = []; let debut = 0; let chrono = null; let url = ''; let ecoute = null; let abandonne = false;
   const liberer = () => {
     flux?.getTracks().forEach((p) => p.stop()); flux = null; sessionAudio('playback');
     if (video) { $('apercu').srcObject = null; $('apercu').hidden = true; }
@@ -80,6 +80,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
       clearInterval(chrono);
       const texte = ecoute?.texte() || ''; ecoute = null;
       liberer();
+      if (abandonne) return; // la personne a changé d'onglet : la prise est jetée
       const blob = new Blob(morceaux, { type: format.type });
       if (!blob.size) { $('msg').textContent = `Rien d'enregistré : réessayez.`; $('bouton').textContent = etiquette; return; }
       const nom = `${titreAuto(video && !sonSeul ? 'Video' : 'Audio')}.${format.ext}`;
@@ -105,4 +106,6 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
   };
   $('bouton').addEventListener('click', () => { if (rec?.state === 'recording') arreter(); else demarrer(); });
   $('refaire').addEventListener('click', () => { $('bouton').disabled = false; efface(); });
+  // Abandon (changement d'onglet) : arrête la prise en cours, libère le micro ou la caméra.
+  return () => { abandonne = true; arreter(); liberer(); if (url) { URL.revokeObjectURL(url); url = ''; } };
 }
