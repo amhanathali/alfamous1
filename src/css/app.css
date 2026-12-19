@@ -2712,3 +2712,4 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .note-audio .note-langue { display: flex; align-items: center; gap: 6px; }
 .dictee-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0; }
 .dictee-note[hidden] { display: none; }
+.btn .icone-bouton, .menu-terme button .icone-bouton { vertical-align: -2px; margin-right: 2px; }

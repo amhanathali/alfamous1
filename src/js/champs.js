@@ -10,14 +10,14 @@
 import { equiperClavier, initClavier } from './clavier.js';
 import { equiperAide, initAides } from './aides.js';
 import { initChiffres } from './chiffres.js';
-import { CHAMPS_SIMPLES, equiperSimple, copier } from './editeur.js';
+import { CHAMPS_SIMPLES, equiperSimple, copier, ICONE_COPIER } from './editeur.js';
 
 const svg = (d) => `<svg class="icone-bouton" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 export const ICONES = {
   modifier: svg('M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4'),
   supprimer: svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'),
   enregistrer: svg('M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6'),
-  copier: svg('M9 9h11v11H9zM5 15H4V4h11v1'),
+  copier: ICONE_COPIER,
   effacer: svg('M20 20H9L4 15l9-9 7 7-6 6M9 11l6 6'),
 };
 

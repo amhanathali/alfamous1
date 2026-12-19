@@ -22,7 +22,7 @@ const RENVOIS = `<p><b>Renvois</b> (deviennent des liens) :</p>
     <tr><td><code>r:<span lang="ar">رحم</span></code></td><td>une racine</td></tr>
     <tr><td><code>m:<span lang="ar">رحم</span>+<span lang="ar">سلم</span></code> · <code>m:abc+xyz</code></td><td>une recherche de mots</td></tr>
   </table>`;
-const EDITEUR = `<ul><li><b>↶ ↷</b> annuler, rétablir (Ctrl+Z, Ctrl+Y) ; <b>🗑</b> tout effacer (↶ remet) ; <b>📋</b> copier ; <b>⌫</b> effacer la mise en forme.</li>
+const EDITEUR = `<ul><li><b>↶ ↷</b> annuler, rétablir (Ctrl+Z, Ctrl+Y) ; <b>🗑</b> tout effacer (↶ remet) ; <b>Copier</b> (deux feuilles : texte, images et liens des pièces jointes) ; <b>⌫</b> effacer la mise en forme.</li>
   <li>Chaque ligne prend le sens de sa première lettre : arabe à droite, français à gauche.</li>
   <li>⌨ ouvre le clavier arabe ; <b>@</b> mentionne un membre.</li>
   <li>Le <b>Contexte</b> (privé) garde versets, racines, sources, points à vérifier. <a href="#/aide">Aide</a> : « Écrire ».</li></ul>`;
@@ -132,7 +132,7 @@ export const AIDES = {
   article: {
     titre: 'Écrire un article',
     html: `${EDITEUR}<ul><li><b>+ Verset</b> : l'arabe et la translittération copiés des données ; le verset va aussi au contexte.</li>
-      <li><b>📄 Importer</b> : Word, HTML, Markdown ou texte. <b>HTML</b> : le code ; ↶ ↷ 🗑 📋 agissent alors sur le code.</li>
+      <li><b>📄 Importer</b> : Word, HTML, Markdown ou texte. <b>HTML</b> : le code ; ↶ ↷ 🗑 et Copier agissent alors sur le code.</li>
       <li>Un fichier collé (PDF…) est rangé dans le contexte (privé).</li></ul>`,
   },
   note: {
