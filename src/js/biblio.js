@@ -601,6 +601,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     compteur.classList.toggle('court', nb < L.resumeMin);
   };
   form.resume.addEventListener('input', majCompteur);
+  import('./dictee.js').then((m) => m.installerDictee(form.resume, form.resume.closest('label'), () => form.langue.value)).catch(() => { /* sans reconnaissance vocale */ });
   majCompteur();
   const majUsage = () => { form.querySelector('[data-coran]').hidden = !form.querySelector('#relation-coran').checked; };
   form.querySelector('#relation-coran').addEventListener('change', majUsage);
@@ -711,6 +712,8 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       zoneEnreg.hidden = false; form.querySelector('[data-enregistreur-ou]').hidden = false;
       m.installerEnregistreurAudio(zoneEnreg, (fichier) => {
         priseEnregistree = fichier;
+        const maCreation = form.querySelector('#ma-creation'); // sa propre voix : « C'est ma création » coché d'office
+        if (maCreation) maCreation.checked = !!fichier;
         const dt = new DataTransfer();
         if (fichier) dt.items.add(fichier);
         form.fichier.files = dt.files;
@@ -761,6 +764,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
     if (creation) d.auteurs = session.nom;
     d.langue ||= 'fr';
+    if (f && priseEnregistree && f.name === priseEnregistree.name) d.annee ||= String(new Date().getFullYear()); // année de la prise
     d.url = f ? '' : d.url;
     bloquer(true);
     let envoye = null;
