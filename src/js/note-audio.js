@@ -24,6 +24,18 @@ function formatPour(genre) {
   const type = mime.split(';')[0];
   return { mime, type, ext: EXT_VIDEO[type] };
 }
+// Message précis selon la cause (err.name) quand la caméra ne s'ouvre pas.
+export function messageCamera(err) {
+  const n = err?.name || 'inconnue';
+  const aide = {
+    NotAllowedError: 'la caméra est refusée pour ce site. Chrome ou Edge : cliquez sur le cadenas (ou l\'icône caméra barrée) à gauche de l\'adresse, mettez Caméra sur « Autoriser », puis rechargez la page. Si c\'est déjà autorisé, Windows la bloque peut-être : Paramètres > Confidentialité et sécurité > Caméra, activez « Autoriser les applications de bureau à accéder à votre caméra ». Safari : Réglages > Sites web > Caméra.',
+    NotFoundError: 'aucune caméra détectée sur cet appareil.',
+    NotReadableError: 'la caméra est utilisée par une autre application (Zoom, Teams, un autre onglet) ou bloquée par le système ; fermez-la, puis réessayez.',
+    OverconstrainedError: 'cette caméra ne convient pas à la demande ; essayez l\'autre caméra.',
+    SecurityError: 'le navigateur bloque la caméra sur cette page.',
+  }[n] || 'le navigateur n\'a pas pu ouvrir la caméra.';
+  return `Caméra impossible (${n}) : ${aide}`;
+}
 export const prisePossible = (genre = 'audio') => !!navigator.mediaDevices?.getUserMedia && (genre === 'image' || (typeof MediaRecorder !== 'undefined' && !!formatPour(genre)));
 
 // zone : conteneur vide ; onFichier(File, texte) : appelée quand la prise est prête (ou null si elle est effacée) ;
@@ -74,7 +86,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
     } catch (err) {
       if (!video || err?.name === 'SecurityError') { $('msg').textContent = messageMicro(err); return; }
       try { flux = await ouvrirMicro(null, { audio: true }); sonSeul = true; format = formatPour('audio'); } catch (err2) { $('msg').textContent = messageMicro(err2); return; }
-      $('msg').textContent = 'Caméra indisponible : seul le son est enregistré.';
+      $('msg').textContent = `${messageCamera(err)} Seul le son est enregistré.`;
     }
     if (url) efface();
     morceaux = [];
@@ -138,7 +150,7 @@ function installerPhoto(zone, onFichier) {
   const ouvrir = async () => {
     $('msg').textContent = '';
     try { flux = await ouvrirMicro(null, { video: { facingMode: { ideal: camera }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); } catch (err) {
-      $('msg').textContent = `Caméra impossible (${err?.name || 'inconnue'}) : autorisez la caméra pour ce site, ou déposez plutôt une photo (onglet « Un fichier »).`; sessionAudio('playback'); return;
+      $('msg').textContent = `${messageCamera(err)} Vous pouvez aussi déposer une photo (onglet « Un fichier »).`; sessionAudio('playback'); return;
     }
     efface();
     const ap = $('apercu'); ap.muted = true; ap.playsInline = true; ap.setAttribute('playsinline', ''); ap.srcObject = flux; ap.hidden = false;
