@@ -2724,3 +2724,21 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .dictee-etat { flex: 1 1 180px; min-width: 0; color: var(--discret); font-size: .9rem; overflow-wrap: anywhere; }
 .fil-meta .petit-lien { margin-left: auto; padding: 2px 10px; font-size: .85rem; }
 @media (prefers-reduced-motion: reduce) { .dictee-gros.ecoute .icone-micro { animation: none; } }
+
+/* Sélecteurs (menus déroulants) : thème inverse de la page, comme les popups (19 déc. 2026).
+   Page claire → sélecteur sombre ; page sombre → sélecteur clair. Dans une popup (déjà inverse de la page), le sélecteur
+   reprend le thème de la page. La liste qui s'ouvre prend les mêmes couleurs. */
+:root { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+:root[data-theme='sombre'] { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
+}
+.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
+:root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+}
+/* :not(#_):not(#_) : plus fort que la règle des champs de saisie (qui donne déjà la spécificité d'un identifiant) */
+select:not(#_):not(#_) { background-color: var(--sel-fond); color: var(--sel-texte); color-scheme: var(--sel-schema); }
+select:not(#_):not(#_):not(:hover):not(:focus) { border-color: var(--sel-bord); }
+select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-color: var(--sel-fond); color: var(--sel-texte); }
