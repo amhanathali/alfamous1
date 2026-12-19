@@ -15,3 +15,11 @@ export function langueSysteme(langues = []) {
   }
   return '';
 }
+
+// Langue de dictée retenue sur l'appareil (partagée par les notes audio et vidéo et la dictée des notes) :
+// celle déjà choisie, sinon la première langue du système, sinon `depart`.
+const CLE_LANGUE_DICTEE = 'noteLangue';
+export function langueChoisie(depart = 'fr') {
+  try { return localStorage.getItem(CLE_LANGUE_DICTEE) || langueSysteme(navigator.languages || [navigator.language]) || depart; } catch { return depart; }
+}
+export function retenirLangue(l) { try { localStorage.setItem(CLE_LANGUE_DICTEE, l); } catch { /* sans stockage */ } }

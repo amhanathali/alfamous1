@@ -65,3 +65,35 @@ export function ecouterEnContinu(langue, surTexte = () => {}) {
   try { lancer(); } catch { return null; }
   return { arreter: () => { actif = false; try { rec?.stop(); } catch { /* déjà arrêtée */ } }, texte: () => (final + provisoire).trim() };
 }
+
+// Dictée par morceaux : chaque phrase reconnue est remise à `final(texte)` dès qu'elle est définitive (pour l'écrire dans
+// un éditeur), `provisoire(texte)` donne ce qui est en cours. Redémarre seule si le navigateur coupe pendant une pause ;
+// s'arrête à `arreter()`. Retourne { arreter() } ou null (pas de reconnaissance, ou langue sans dictée).
+export function dicterParMorceaux(langue, { final = () => {}, provisoire = () => {}, fin = () => {}, erreur = () => {} } = {}) {
+  if (!dicteePossible() || !langueDictee(langue())) return null;
+  sessionAudio('play-and-record');
+  let actif = true; let rec = null;
+  const lancer = () => {
+    rec = new (MOteur())();
+    rec.lang = langueDictee(langue()); rec.continuous = true; rec.interimResults = true;
+    rec.onresult = (e) => {
+      let prov = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) final(t.trim()); else prov += t;
+      }
+      provisoire(prov);
+    };
+    rec.onerror = (e) => {
+      if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) actif = false;
+      erreur(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Micro refusé pour ce site.' : e.error === 'no-speech' ? '' : `Dictée impossible (${e.error}).`);
+    };
+    rec.onend = () => {
+      if (actif) { try { lancer(); return; } catch { actif = false; } }
+      sessionAudio('playback'); provisoire(''); fin();
+    };
+    rec.start();
+  };
+  try { lancer(); } catch { sessionAudio('playback'); return null; }
+  return { arreter: () => { actif = false; try { rec?.stop(); } catch { /* déjà arrêtée */ } } };
+}

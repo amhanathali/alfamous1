@@ -128,7 +128,7 @@ async function vueMesNotes(contenu) {
       contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que vous ne la publiez pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
         <div class="barre-outils">
           <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
-          <a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>
+          <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ' <a class="btn" href="#/note/nouvelle?dicter=1">🎤 Dicter</a>' : ''}</span>
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-notes" type="search" dir="auto" autocomplete="off" spellcheck="false"
           data-aide="filtre-notes" placeholder="Filtrer mes notes…" value="${echapper(filtreTexteNotes)}" aria-label="Filtrer mes notes"></div>
@@ -202,6 +202,11 @@ async function vueEditeur(contenu, id, params) {
         <input type="text" name="cle" value="${echapper(l.cle)}" placeholder="112:1 · أحد · expression du lexique" ${l.type === 'aucun' ? 'disabled' : ''} dir="auto">
       </div>
       <label id="note-texte-titre">Texte <small>(collez tout : texte mis en forme, images, tableaux, fichiers)</small></label>
+      <div class="dictee-note" data-dictee-note hidden>
+        <button type="button" class="btn" data-dictee="bouton">🎤 Dicter</button>
+        <label class="aide">Langue parlée <select data-dictee="langue" aria-label="Langue parlée"><option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option><option value="ber">Kabyle (texte approximatif en français)</option></select></label>
+        <span class="aide" data-dictee="etat" aria-live="polite"></span>
+      </div>
       ${barreRiche('note')}
       <div class="zone-ed zone-note corps-art" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true"
         aria-labelledby="note-texte-titre" data-aide="note" data-placeholder="Votre note…"></div>
@@ -242,6 +247,36 @@ async function vueEditeur(contenu, id, params) {
   if (!form.isConnected) return;
   boutons.forEach((b) => { if (!b.hasAttribute('data-desactive')) b.disabled = false; });
   form.dataset.pret = '1';
+  // Dictée : la voix devient du texte dans la note (reconnaissance vocale du navigateur, gratuite ; rien n'est gardé)
+  import('./dictee.js').then(async (m) => {
+    const { langueChoisie, retenirLangue } = await import('./dictee-outils.js');
+    const zoneDictee = form.querySelector('[data-dictee-note]');
+    if (!zoneDictee || !m.dicteePossible()) return;
+    zoneDictee.hidden = false;
+    const bouton = zoneDictee.querySelector('[data-dictee="bouton"]');
+    const choixLangue = zoneDictee.querySelector('[data-dictee="langue"]');
+    const etat = zoneDictee.querySelector('[data-dictee="etat"]');
+    let langue = langueChoisie('fr');
+    if (!['fr', 'ar', 'en', 'ber'].includes(langue)) langue = 'fr';
+    choixLangue.value = langue;
+    choixLangue.addEventListener('change', () => { langue = choixLangue.value; retenirLangue(langue); });
+    let dictee = null;
+    const arreter = () => { dictee?.arreter(); };
+    const demarrer = () => {
+      etat.textContent = '';
+      dictee = m.dicterParMorceaux(() => langue, {
+        final: (t) => { if (t) { editeur.inserer(`${echapper(t)} `); garderCopie(); } },
+        provisoire: (t) => { etat.textContent = t ? `… ${t}` : ''; },
+        fin: () => { dictee = null; bouton.textContent = '🎤 Dicter'; },
+        erreur: (txt) => { if (txt) etat.textContent = txt; },
+      });
+      if (dictee) bouton.textContent = '■ Arrêter la dictée'; else etat.textContent = 'La dictée n\'existe pas dans cette langue.';
+    };
+    bouton.addEventListener('click', () => { if (dictee) arreter(); else demarrer(); });
+    // Quitter la page coupe la dictée
+    window.addEventListener('hashchange', arreter, { once: true });
+    if (params.get('dicter') === '1' && !n.id) demarrer(); // « 🎤 Dicter » de la liste : on commence tout de suite
+  }).catch(() => { /* sans dictée : on écrit */ });
   // Copie de secours : à chaque frappe (avec un délai), effacée à l'enregistrement.
   let minuterie = null;
   const garderCopie = () => {
