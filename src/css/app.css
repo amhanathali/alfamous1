@@ -687,6 +687,10 @@ a.btn { text-decoration: none; display: inline-block; }
 .app-score { font-size: 22px; margin: 0; }
 .app-barre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .app-aller { display: flex; gap: 6px; }
+.app-roue { min-width: 40px; padding: 4px 10px; font-size: 18px; line-height: 1; }
+.app-roue.actif { background: var(--accent-doux); border-color: var(--accent); }
+.app-panneau { border: 1px solid var(--bordure); border-radius: 10px; padding: 2px 10px; margin: 6px 0; background: var(--surface); }
+.app-panneau .app-barre { margin: 8px 0; }
 .app-aller input { width: 6.5em; }
 .app-verset { display: flex; flex-wrap: wrap; gap: 14px 18px; justify-content: flex-start; max-height: min(48vh, 420px); overflow-y: auto; overscroll-behavior: contain; position: relative; }
 .app-verset.recite { box-shadow: 0 0 0 2px var(--accent); }

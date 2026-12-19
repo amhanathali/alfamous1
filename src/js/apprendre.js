@@ -249,7 +249,9 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     <div class="bloc app-verset" dir="rtl">${liste.map(motHtml).join('')}</div>
     <div class="app-barre"><button type="button" class="btn principal" data-app="mots">▶ Lire</button>
       <button type="button" class="btn" data-app="debut" hidden title="Reprendre au premier mot">⏮ Du début</button>
-      <div class="filtres" role="group" aria-label="Façon de lire">${[['normale', 'Normale'], ['mots', 'Mot à mot']].map(([k, l]) => `<button type="button" data-app-lecture="${k}" class="${opt.mode === k ? 'actif' : ''}" aria-pressed="${opt.mode === k}">${l}</button>`).join('')}</div></div>
+      <div class="filtres" role="group" aria-label="Façon de lire">${[['normale', 'Normale'], ['mots', 'Mot à mot']].map(([k, l]) => `<button type="button" data-app-lecture="${k}" class="${opt.mode === k ? 'actif' : ''}" aria-pressed="${opt.mode === k}">${l}</button>`).join('')}</div>
+      <button type="button" class="btn app-roue" data-app-options aria-expanded="false" aria-controls="app-panneau" aria-label="Options de lecture" title="Options de lecture">⚙</button></div>
+    <div class="app-panneau" id="app-panneau" hidden>
     <div class="app-barre app-reglages-mots"${opt.mode === 'mots' ? '' : ' hidden'}>
       <label class="app-option">Pause entre deux mots <input type="range" min="0" max="1500" step="100" value="${opt.pause}" data-app-opt="pause" aria-label="Pause entre deux mots"> <output data-app-pause>${(opt.pause / 1000).toLocaleString('fr', { minimumFractionDigits: 1 })} s</output></label>
       <label class="app-option"><input type="checkbox" data-app-opt="repeter"${opt.repeter ? ' checked' : ''}> Laisser le temps de répéter</label></div>
@@ -258,6 +260,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
       <button type="button" class="btn" data-app="reciter">🎧 Récitateur</button>
       <a class="btn" href="#/q/${s}:${v}">Ouvrir le verset</a>
       ${session.utilisateur && session.niveau >= 1 ? `<button type="button" class="btn" data-app-serie="${s}:${v}">🎙 Enregistrer les mots de ce verset</button>` : ''}</div>
+    </div>
     ${basEtape(4)}`;
   const verset = contenu.querySelector('.app-verset');
   contenu.querySelector('[data-app-aller]').addEventListener('submit', (e) => {
@@ -265,6 +268,13 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     // Accepte 3:14, 3.14, 3,14, 3 14 ou 3/14 (le clavier numérique de l'iPhone n'a pas « : »).
     const r = e.target.ref.value.trim().replace(/[.,;\/\s]+/, ':');
     if (/^\d{1,3}:\d{1,3}$/.test(r)) location.hash = `${lienEtape(4)}?v=${r}`;
+  });
+  // ⚙ : ouvre ou ferme les options de lecture (réglages, syllabe par syllabe, récitateur, verset, enregistrement).
+  contenu.querySelector('[data-app-options]').addEventListener('click', (e) => {
+    const p = contenu.querySelector('#app-panneau');
+    p.hidden = !p.hidden;
+    e.currentTarget.setAttribute('aria-expanded', String(!p.hidden));
+    e.currentTarget.classList.toggle('actif', !p.hidden);
   });
   // ▶ Lire. Normale : le verset dit d'un trait par la voix de l'appareil ; le mot dit est encadré au fil de la voix
   // (événements « boundary »), ou, si la voix ne les donne pas, selon un calendrier estimé d'après la longueur des mots.
