@@ -36,6 +36,14 @@ function couper() {
   micro = null;
   flux?.getTracks().forEach((t) => t.stop());
   flux = null;
+  sessionAudio('playback');
+}
+
+// iPhone (iOS 17+) : le lecteur de récitation met la session audio en « playback » (lecteur.js), ce qui interdit toute
+// capture : getUserMedia répond alors « InvalidStateError ». On passe en « play-and-record » pour enregistrer, puis on
+// remet « playback » quand le micro est libéré.
+function sessionAudio(type) {
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* API absente ou refusée */ }
 }
 
 // Prise (Blob) → morceaux WAV : { entiere: { blob, duree }, morceaux: [{ blob, duree }] }.
@@ -57,6 +65,7 @@ async function decouperPrise(blob, attendu) {
 async function ouvrirMicro(flux) {
   if (flux?.getTracks().some((p) => p.readyState === 'ended')) flux = null;
   if (flux) return flux;
+  sessionAudio('play-and-record');
   document.querySelectorAll('audio, video').forEach((m) => { try { m.pause(); } catch { /* sans effet */ } });
   try { speechSynthesis?.cancel(); } catch { /* sans effet */ }
   let derniere;
