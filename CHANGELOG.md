@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Apprendre à lire (Lire un verset) : le champ du verset ouvre le clavier à chiffres avec point et accepte 3:14, 3.14, 3,14, 3 14 ou 3/14 (idem « Enregistrer ma voix », mode Mots du Coran) ; le cadre du verset a une hauteur maximale avec défilement interne, et la lecture ne fait plus défiler la page : les boutons sous le cadre (pause, etc.) restent atteignables.
 - Enregistrer ma voix : le message d'erreur du micro dit la vraie cause (refusé, absent, déjà utilisé, bloqué) avec le nom de l'erreur et la marche à suivre pour Safari et Chrome, au lieu d'un « refusé ou absent » unique. Safari « InvalidStateError » : cause trouvée, la session audio « playback » du lecteur (iOS 17+) interdisait la capture ; elle passe en « play-and-record » pendant l'enregistrement, puis revient. Les lectures en cours sont coupées avant d'ouvrir le micro, un flux terminé est écarté et l'ouverture est retentée deux fois.
 - Aperçu en ligne par pull request retiré (`.github/workflows/apercu.yml`) : il échouait à chaque PR (secret GitHub `FIREBASE_SERVICE_ACCOUNT_ALFAMOUS_ESSAI` absent) et affichait un contrôle rouge. La version se teste sur l'essai. Pour le rétablir : rajouter le secret puis restaurer ce fichier depuis l'historique Git.
 - Biblio, un seul formulaire « Partager une ressource » (18 déc. 2026, `src/js/biblio.js`, `services.js`, `accueil.js`, `autres-recherche.js`, `articles.js`) :

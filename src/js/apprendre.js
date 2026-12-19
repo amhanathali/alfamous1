@@ -243,7 +243,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
   contenu.innerHTML = `${navEtapes(4)}<div class="titre"><h1>4. Lire un verset</h1>${ampouleTitre('4. Lire un verset', `<b>▶ Lire</b> dit le verset et encadre chaque mot, avec son sens : d'un trait (<b>normale</b>) ou <b>mot à mot</b>, avec la pause de votre choix ; <b>⏸</b> la met en pause, <b>▶ Reprendre</b> repart du même mot. Touchez un mot pour l'entendre : la lecture partira de lui (pendant une lecture, elle y saute). <b>Syllabe par syllabe</b> surligne chaque syllabe ; <b>Récitateur</b> fait entendre la récitation.`)}<span class="resume">${s}:${v}${s === 1 ? ' · Al-Fatiha' : ''}</span></div>
     <div class="app-barre">
       ${precedent ? `<a class="btn" href="${lienEtape(4)}?v=${precedent}" aria-label="Verset précédent">← ${precedent}</a>` : ''}
-      <form class="app-aller" data-app-aller><input name="ref" value="${s}:${v}" inputmode="numeric" aria-label="Verset (sourate:verset)" data-sans-clavier><button class="btn">Aller</button></form>
+      <form class="app-aller" data-app-aller><input name="ref" value="${s}:${v}" inputmode="decimal" autocomplete="off" aria-label="Verset (sourate:verset)" data-sans-clavier><button class="btn">Aller</button></form>
       ${suivant ? `<a class="btn" href="${lienEtape(4)}?v=${suivant}" aria-label="Verset suivant">${suivant} →</a>` : ''}
     </div>
     <div class="bloc app-verset" dir="rtl">${liste.map(motHtml).join('')}</div>
@@ -262,7 +262,8 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
   const verset = contenu.querySelector('.app-verset');
   contenu.querySelector('[data-app-aller]').addEventListener('submit', (e) => {
     e.preventDefault();
-    const r = e.target.ref.value.trim().replace('.', ':');
+    // Accepte 3:14, 3.14, 3,14, 3 14 ou 3/14 (le clavier numérique de l'iPhone n'a pas « : »).
+    const r = e.target.ref.value.trim().replace(/[.,;\/\s]+/, ':');
     if (/^\d{1,3}:\d{1,3}$/.test(r)) location.hash = `${lienEtape(4)}?v=${r}`;
   });
   // ▶ Lire. Normale : le verset dit d'un trait par la voix de l'appareil ; le mot dit est encadré au fil de la voix
@@ -307,7 +308,9 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     if (!m || m.classList.contains('dit')) return;
     verset.querySelectorAll('.app-mot.dit').forEach((x) => x.classList.remove('dit'));
     m.classList.add('dit');
-    m.scrollIntoView({ block: 'nearest' });
+    // Défile seulement dans le cadre du verset, jamais la page : les boutons sous le cadre restent à portée.
+    const haut = m.offsetTop; // le cadre est positionné : offsetTop est relatif à lui
+    if (haut < verset.scrollTop || haut + m.offsetHeight > verset.scrollTop + verset.clientHeight) verset.scrollTo({ top: Math.max(0, haut - 8), behavior: 'smooth' });
   };
   async function lireSyllabes(l, k0) {
     for (const [j, m] of motsDuVerset.slice(k0).entries()) {

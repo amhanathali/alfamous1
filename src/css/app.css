@@ -688,7 +688,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .app-barre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .app-aller { display: flex; gap: 6px; }
 .app-aller input { width: 6.5em; }
-.app-verset { display: flex; flex-wrap: wrap; gap: 14px 18px; justify-content: flex-start; }
+.app-verset { display: flex; flex-wrap: wrap; gap: 14px 18px; justify-content: flex-start; max-height: min(48vh, 420px); overflow-y: auto; overscroll-behavior: contain; position: relative; }
 .app-verset.recite { box-shadow: 0 0 0 2px var(--accent); }
 .app-mot { display: grid; justify-items: center; gap: 0; text-align: center; max-width: 11em; }
 .app-mot > .ar { font-size: 34px; line-height: 1.8; }
