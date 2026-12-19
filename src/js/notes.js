@@ -24,6 +24,7 @@ import { installerEditeurNote, htmlNote, piecesHtml, effacerFichiersNote } from 
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, confirmerPublication, boutonsDecision, lierDecisions } from './validation.js';
 import { majMenu } from './accueil.js';
 import { selecteurLangue, lierLangueParlee } from './langues-choix.js';
+import { titreAuto } from './biblio-outils.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const NOTE_MAX = 20000;
@@ -157,7 +158,7 @@ async function vueEditeur(contenu, id, params) {
   let n;
   if (id === 'nouvelle') {
     const type = params.get('type');
-    n = { id: null, titre: '', texte: '', lien: type ? { type, cle: params.get('cle') || '' } : null, publie: false, nbReponsesAutrui: 0 };
+    n = { id: null, titre: titreAuto(params.get('dicter') === '1' ? 'Audio' : 'Note'), texte: '', lien: type ? { type, cle: params.get('cle') || '' } : null, publie: false, nbReponsesAutrui: 0 };
   } else {
     try {
       const { db, F } = await firebase();

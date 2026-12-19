@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Mes notes : le titre d'une nouvelle note est rempli d'avance, selon le bouton : « + Nouvelle note » → `Note_aaaa_mm_jj_HHhMM`, « 🎤 Dicter » → `Audio_aaaa_mm_jj_HHhMM` (modifiable ; la note n'est enregistrée que si on y écrit quelque chose).
 - Biblio : puce « Notes » parmi les types (après Articles) ; elle ouvre Mes notes (membres connectés seulement).
 - Notes et enregistreurs : le doublon « nouvelle note » de l'en-tête est retiré ; le sélecteur de langue est étroit, sans étiquette, sur la même ligne que « Dicter » et que « Enregistrer » / caméra avant-arrière.
 - **Sélecteurs (menus déroulants) en thème inverse** : page claire → sélecteur et liste sombres ; page sombre → clairs. Dans une popup (déjà inverse de la page), le sélecteur reprend le thème de la page. Une seule règle en fin de `app.css` (variables `--sel-*`), pour tous les menus de l'application.
