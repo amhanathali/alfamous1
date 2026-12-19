@@ -5,7 +5,8 @@
 import { session, surChangement } from './compte.js';
 import { firebase, avecDelai } from './firebase.js';
 import { echapper } from './commentaires-format.js';
-import { tuilesHtml, menuHtml, piedHtml, arianeHtml, noterRecent, recentsServices, recentsHtml } from './services.js';
+import { tuilesHtml, menuHtml, piedHtml, arianeHtml, recentsServices, recentsHtml } from './services.js';
+import { noterPage, surMajRecents } from './recents.js';
 import { ampouleTitre } from './aides-outils.js';
 import { parcoursTermine } from './apprendre.js';
 import { recherchesRecentes } from './historique.js';
@@ -15,7 +16,6 @@ const pref = {
   lire(cle, defaut) { try { const v = localStorage.getItem(cle); return v == null ? defaut : v; } catch { return defaut; } },
   ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch { /* navigation privée */ } },
 };
-const CLE_RECENTS = 'menuRecents'; // commandes récentes du menu ☰ (cet appareil)
 const CLE_APPRENDRE_OUVERT = 'accueilApprendreOuvert'; // « rouvrir » la tuile repliée (cet appareil)
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const membre = () => !!session.utilisateur && session.niveau >= 1;
@@ -153,6 +153,7 @@ let nbContact = 0;
 // Section du menu ☰ choisie par la personne (une seule ouverte à la fois) : gardée pendant la visite, le menu étant
 // redessiné à chaque page ; null = celle de la page ouverte, '' = toutes repliées.
 let familleOuverte = null;
+surMajRecents(() => majMenu()); // la copie du compte vient de changer la liste
 export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
@@ -160,11 +161,7 @@ export function majMenu(nb = nbContact) {
   const html = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
     comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouverte: familleOuverte });
   // Récents : les dernières commandes ouvertes (gardées sur l'appareil) ; au tiroir ☰ seulement, pas au menu central.
-  let recents = [];
-  try { recents = JSON.parse(pref.lire(CLE_RECENTS, '[]')); } catch { recents = []; }
-  const mis = noterRecent(recents, location.hash, session.niveau);
-  if (JSON.stringify(mis) !== JSON.stringify(recents)) pref.ecrire(CLE_RECENTS, JSON.stringify(mis));
-  zone.innerHTML = recentsHtml(recentsServices(mis, session.niveau), location.hash) + html;
+  zone.innerHTML = recentsHtml(recentsServices(noterPage(location.hash), session.niveau), location.hash) + html;
   // Ordinateur : même menu, toutes les familles dépliées au centre de l'en-tête (sans « name » : une seule
   // famille ouverte à la fois ne vaut plus là).
   const centre = $('#menu-centre');

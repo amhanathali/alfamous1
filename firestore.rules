@@ -295,6 +295,16 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid && historiqueValide();
     }
 
+    // ---------- Commandes récentes du menu ☰ (19 déc. 2026) ----------
+    // recents/{uid} { liste: [{ a, t }], majLe } : privé, son seul titulaire ; 20 entrées au plus. Suit le membre d'un appareil à l'autre.
+    match /recents/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['liste', 'majLe'])
+        && request.resource.data.liste is list && request.resource.data.liste.size() <= 20
+        && request.resource.data.majLe == request.time;
+    }
+
     // ---------- Avancement d'iqraʾ (étoiles liées au compte, 4 déc. 2026) ----------
     // Document privé, comme l'historique : étapes ouvertes (1 à 4) et meilleur score (0 à 10) de son titulaire.
     // ---------- Préférences d'affichage d'un compte (lot J, étape 2, 14 déc. 2026) ----------

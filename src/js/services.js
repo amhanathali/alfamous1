@@ -150,24 +150,39 @@ const RECENTS_COMPLEMENT = ['#/sourates', '#/lexique', '#/articles'];
 export const RECENTS_MIN = 3;
 export const RECENTS_MAX = 5;
 
-// Ajoute la page ouverte en tête de l'historique (liste d'adresses de services). Accueil, résultats et pages hors liste : rien.
-export function noterRecent(liste, hash, niveau = 0) {
-  const base = Array.isArray(liste) ? liste.filter((a) => typeof a === 'string') : [];
+// Historique : [{ a, t }] — a = adresse d'un service, t = moment de la dernière ouverture (millisecondes), le plus
+// récent en tête. Une ancienne liste d'adresses seules (premier essai) est lue avec t = 0.
+const HISTORIQUE_RECENTS = 20;
+export function normaliserRecents(liste) {
+  const parA = new Map();
+  for (const x of Array.isArray(liste) ? liste : []) {
+    const e = typeof x === 'string' ? { a: x, t: 0 } : x;
+    if (!e || typeof e.a !== 'string' || !e.a.startsWith('#/') || e.a.length > 120 || !Number.isFinite(e.t)) continue;
+    if (!parA.has(e.a) || parA.get(e.a) < e.t) parA.set(e.a, e.t);
+  }
+  return [...parA].map(([a, t]) => ({ a, t })).sort((x, y) => y.t - x.t).slice(0, HISTORIQUE_RECENTS);
+}
+// Fusion de plusieurs appareils (copie locale et copie du compte) : la dernière ouverture de chaque page l'emporte.
+export const fusionnerRecents = (...listes) => normaliserRecents(listes.flat());
+
+// Ajoute la page ouverte en tête (maintenant). Accueil, résultats et pages hors liste : rien ; déjà en tête : rien.
+export function noterRecent(liste, hash, niveau = 0, maintenant = Date.now()) {
+  const base = normaliserRecents(liste);
   const s = serviceOuvert(hash, niveau);
-  if (!s) return base;
-  return [s.adr, ...base.filter((a) => a !== s.adr)].slice(0, 20);
+  if (!s || base[0]?.a === s.adr) return base;
+  return normaliserRecents([{ a: s.adr, t: maintenant }, ...base]);
 }
 
 // Services à afficher : l'historique permis à ce niveau, complété par les défauts puis par des pages publiques
 // jusqu'à trois ; au plus cinq.
 export function recentsServices(liste, niveau = 0) {
+  const histo = normaliserRecents(liste).map((x) => x.a);
   const trouver = (adr) => SERVICES.find((s) => s.adr === adr && permis(s, niveau));
   const vus = [];
-  for (const adr of [...(Array.isArray(liste) ? liste : []), ...RECENTS_DEFAUT, ...RECENTS_COMPLEMENT]) {
+  for (const adr of [...histo, ...RECENTS_DEFAUT, ...RECENTS_COMPLEMENT]) {
     const s = trouver(adr);
     if (!s || vus.includes(s)) continue;
-    const dejaHistorique = (liste || []).includes(adr);
-    if (vus.length >= RECENTS_MAX || (!dejaHistorique && vus.length >= RECENTS_MIN)) continue;
+    if (vus.length >= RECENTS_MAX || (!histo.includes(adr) && vus.length >= RECENTS_MIN)) continue;
     vus.push(s);
   }
   return vus;
