@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Enregistrer ma voix : le message d'erreur du micro dit la vraie cause (refusé, absent, déjà utilisé, bloqué) avec le nom de l'erreur et la marche à suivre pour Safari et Chrome, au lieu d'un « refusé ou absent » unique.
 - Biblio, un seul formulaire « Partager une ressource » (18 déc. 2026, `src/js/biblio.js`, `services.js`, `accueil.js`, `autres-recherche.js`, `articles.js`) :
   - Le formulaire de « Proposer un lien » devient l'unique chemin pour partager un article, un livre, un audio, une vidéo, une image ou un site. Un bouton « Partager un livre / une vidéo… » par page, à la place de « Proposer un lien » et de « + Nouvel audio / vidéo / image ».
   - Entrées ajoutées : pastille « Une ressource à partager ? Partager » sur l'accueil (à côté d'« Apprendre à lire »), « Partager une ressource » dans le menu ☰ (avant la bibliothèque) et en bas du menu de la loupe, après un trait.

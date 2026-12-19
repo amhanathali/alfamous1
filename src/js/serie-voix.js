@@ -51,6 +51,18 @@ async function decouperPrise(blob, attendu) {
   } finally { ctx.close?.(); }
 }
 
+// Message précis selon la cause (le navigateur la donne dans err.name), au lieu d'un « refusé ou absent » unique.
+function messageMicro(err) {
+  const n = err?.name || 'inconnue';
+  const aide = {
+    NotAllowedError: 'le micro est refusé pour ce site. Safari : menu Safari > Réglages > Sites web > Micro, mettez ce site sur « Autoriser » (iPhone : Réglages > Apps > Safari > Micro) ; Chrome : cadenas de la barre d\'adresse. Si vous utilisez l\'application installée, réglez aussi le micro pour elle. Rechargez ensuite la page.',
+    NotFoundError: 'aucun micro détecté sur cet appareil.',
+    NotReadableError: 'le micro est utilisé par une autre application ou bloqué par le système ; fermez-la, puis réessayez.',
+    SecurityError: 'le navigateur bloque le micro sur cette page (page non sécurisée ou incluse dans un cadre).',
+  }[n] || 'le navigateur n\'a pas pu ouvrir le micro.';
+  return `Micro impossible (${n}) : ${aide}`;
+}
+
 // Arguments (tous facultatifs) : mode ('libre' | 'syllabes' | 'mots'), terme, facultatif, langue, depart (syllabe de
 // départ), verset ('2:255', mode Mots du Coran), apres (appelée à la fermeture).
 export async function fenetreSerie({ mode = null, terme = '', facultatif = null, langue = null, depart = null, verset = null, apres = null } = {}) {
@@ -232,8 +244,8 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
       if (micro) { micro.enregistreur.stop(); return; }
       msg.textContent = '';
       if (!analyse.terme) { msg.textContent = 'Indiquez d\'abord ce que vous lisez.'; return; }
-      try { flux = flux ?? await navigator.mediaDevices.getUserMedia({ audio: true }); } catch {
-        msg.textContent = 'Micro refusé ou absent : autorisez le micro pour ce site, puis réessayez.'; return;
+      try { flux = flux ?? await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) {
+        msg.textContent = messageMicro(err); return;
       }
       const enregistreur = new MediaRecorder(flux, { mimeType: format.mime });
       micro = { enregistreur, morceaux: [], debut: Date.now() };
