@@ -14,6 +14,7 @@ import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { assainisseur } from './articles-assainir.js';
 import { chargerMammoth } from './articles-import.js';
 import { barreRiche, creerEditeurRiche, preparerImage } from './editeur-riche.js';
+import { ICONE_COPIER } from './editeur.js';
 import { creerPanneau, normaliserContexte, fenetreDossier } from './articles-contexte.js';
 import {
   LIMITES_LIVRES, TYPES_CHAPITRE, STATUTS_CHAPITRE, stylesDuDocx, styleMap, analyserHtml, niveauPropose, proposerDecoupage,
@@ -1088,7 +1089,7 @@ function fenetreFiche(livre, chapitres) {
         <label>Catégories <input type="number" name="l-categories" min="1" max="10" value="${f.limites.categories}"></label>
       </div></details>
     <p class="form-msg" role="alert"></p>
-    <div class="fenetre-bas"><button type="button" class="btn" data-fiche="copier">📋 Copier la fiche</button><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Enregistrer</button></div></form>`);
+    <div class="fenetre-bas"><button type="button" class="btn" data-fiche="copier">${ICONE_COPIER} Copier la fiche</button><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Enregistrer</button></div></form>`);
   const fen = document.querySelector('#fenetre'); fen.classList.add('large');
   const form = fen.querySelector('.form-fiche');
   const lim = () => ({ cases: Number(form['l-cases'].value) || LIMITES_FICHE.cases, caracteres: Number(form['l-caracteres'].value) || LIMITES_FICHE.caracteres, presentation: Number(form['l-presentation'].value) || LIMITES_FICHE.presentation, categories: Number(form['l-categories'].value) || LIMITES_FICHE.categories });

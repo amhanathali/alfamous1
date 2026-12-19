@@ -26,6 +26,7 @@ import {
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
+import { selecteurLangue } from './langues-choix.js';
 import { titreService } from './services.js';
 import { voitLesAttentes, pastilleAttente } from './validation.js';
 
@@ -159,11 +160,12 @@ async function vueListe(contenu) {
     zone.querySelectorAll('.art-titre, .art-resume, .art-meta').forEach((el) => surlignerDans(el, t));
   };
   const types = [['', 'Tout'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])];
+  if (membre) types.splice(2, 0, ['note', 'Notes']); // après Articles : les notes sont ailleurs (Mes notes, Discussions), la puce y mène
   // Tête commune (maquette v3, vue 7) : icône + titre + 💡. Un membre voit « Mes livres », « Mes audios »… (ses tuiles).
   const adrType = filtreType ? `#/biblio?type=${filtreType}` : '#/biblio';
   const titre = membre && filtreType && filtreType !== 'article' ? titreService(adrType) : titreService(filtreType ? adrType : '#/biblio', noms?.page ?? 'La bibliothèque');
   const livresMembre = filtreType === 'livre' && membre;
-  contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous créez ou proposez reste <b>privé</b> tant que ce n'est pas rendu public ; la proposition d'un membre est d'abord validée par un modérateur.`)}<span class="resume"></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; une fois publié, un modérateur peut le masquer.`)}<span class="resume"></span></div>
     ${attente ? `<p class="bib-attente">Modération : <b>${pluriel(attente, 'proposition')}</b> en attente — <a href="#/biblio/valider">voir la file</a></p>`
       : session.niveau >= 2 ? '<p class="aide"><a href="#/biblio/valider">File de validation</a> (aucune proposition en attente).</p>' : ''}
     ${livresMembre ? `<div class="filtres onglets-livres" role="group" aria-label="Mes livres">${[['manuscrits', 'Mes manuscrits'], ['alire', 'À lire']].map(([k, l]) => `<button type="button" data-livres-onglet="${k}" aria-pressed="${ongletLivres === k}" class="${ongletLivres === k ? 'actif' : ''}">${l}</button>`).join('')}</div>` : ''}
@@ -179,8 +181,7 @@ async function vueListe(contenu) {
     <div class="barre-outils">
       <input class="art-recherche filtre-biblio" type="search" dir="auto" autocomplete="off" spellcheck="false"
         data-aide="filtre-biblio" placeholder="Filtrer la biblio…" value="${echapper(filtreTexte)}" aria-label="Filtrer la biblio">
-      <select class="choix-langue" aria-label="Langue"><option value="">Toutes langues</option>
-        ${Object.entries(LANGUES_BIBLIO).map(([k, l]) => `<option value="${k}"${filtreLangue === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      ${selecteurLangue({ classe: 'choix-langue', titre: 'Langue', vide: 'Toutes langues', valeur: filtreLangue, avecAutre: true })}
     </div>
     <div class="liste-fils"></div></div>`;
   // Mes livres : un onglet à la fois (visiteur : tout, les manuscrits l'invitent à se connecter).
@@ -193,7 +194,7 @@ async function vueListe(contenu) {
   contenu.querySelectorAll('[data-livres-onglet]').forEach((b) => b.addEventListener('click', () => { ongletLivres = b.dataset.livresOnglet; montrerOnglet(); }));
   montrerOnglet();
   contenu.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
-    location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
+    location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type === 'note' ? '#/notes' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
   }));
   contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { filtreVisible = b.dataset.visible; dessinerListe(); }));
   contenu.querySelector('.choix-langue').addEventListener('change', (e) => { filtreLangue = e.target.value; dessinerListe(); });
@@ -527,34 +528,42 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   const seulLien = !id && type === 'site';
 
   contenu.innerHTML = `
-    <div class="titre"><h1>${id ? 'Modifier la fiche' : 'Partager une ressource'}</h1>
+    <div class="titre"><h1>${id ? 'Modifier la fiche' : 'Partager une ressource'}</h1>${id ? '' : ampouleTitre('Partager une ressource', seulLien
+          ? 'Collez le <b>lien</b> du site. Il reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères.'
+          : 'Partagez un <b>fichier</b> (PDF, EPUB, audio, vidéo, image, 100 Mo au plus), un <b>lien</b>, ou enregistrez directement un <b>audio</b>, une <b>vidéo</b> ou une <b>photo</b>. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères (vous pouvez le dicter). Pour une simple note, écrite ou dictée, utilisez <a href="#/notes">Mes notes</a>.')}
       <span class="resume">${brouillon ? 'brouillon privé : enregistré automatiquement' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
       <div class="source">
-        <span class="titre-bloc">Votre ressource</span>
-        ${!id ? `<p class="aide">Un article, un livre, un audio, une vidéo, une image ou un site : ${seulLien ? 'collez le lien' : 'déposez le fichier ou collez le lien'}. Rien n'est publié sans votre accord.</p>` : ''}
+        ${!id ? '<p class="aide">Pour une simple note écrite ou dictée : <a href="#/notes">Mes notes</a>.</p>' : ''}
+        ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
+          ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['audio', '🎙 Audio'], ['video', '🎬 Vidéo'], ['image', '📷 Image']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
+        <div data-panneau="fichier">
         ${!id && !seulLien ? `<div class="depot" data-depot>
           <strong>Déposez un fichier ici</strong><br>
           ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
           <div class="aide">PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus</div>
           <p class="fichier-ok" data-fichier-ok hidden>✓ <span data-nom></span> <button class="lien-bouton" type="button" data-retirer>Retirer</button></p>
-        </div>
-        <div class="ou">ou un lien</div>` : ''}
+        </div>` : ''}
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
+        </div>
+        ${!id && !seulLien ? `<div data-panneau="enreg" hidden>
+          <div class="enregistreur-note" data-enregistreur></div></div>` : ''}
+        <div data-panneau="lien">
         <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https"${r.fichier || (id && !mienne(r)) ? ' readonly' : ''}>
         <p class="aide" data-aide-lien>${r.fichier ? `Lien du fichier : <code>${echapper(tronquer(lienFichier))}</code>` : ''}</p>
+        </div>
         ${!id && !seulLien ? `<fieldset class="choix-livre" data-choix-livre hidden><legend>Que voulez-vous en faire ?</legend>
           <label class="case-ligne"><input type="radio" name="devenir" value="partager"${mode === 'manuscrit' ? '' : ' checked'}> <span>Le partager dans la Biblio</span></label>
           <label class="case-ligne"><input type="radio" name="devenir" value="manuscrit"${mode === 'manuscrit' ? ' checked' : ''}> <span>Le travailler comme manuscrit <small>(privé : découpé en chapitres, vous seul le voyez)</small></span></label>
         </fieldset>` : ''}
         ${!id && session.niveau >= 1 ? '<label class="case-coran" data-ma-creation><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
-        ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, ou saisissez un lien https.'}</span></p>`}
+        ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, saisissez un lien https ou enregistrez.'}</span></p>`}
       </div>
       <div data-suite${id ? '' : ' hidden'}>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
       <div class="grille2">
         <label>Type<select name="type" required>${options(TYPES_BIBLIO, r.type, 'Choisir…')}</select></label>
-        <label>Langue<select name="langue" required>${options(LANGUES_BIBLIO, r.langue)}</select></label>
+        <label>Langue${selecteurLangue({ nom: 'langue', titre: 'Langue de la ressource', valeur: r.langue, avecAutre: true, attrs: 'required' })}</label>
         <label>Auteur(s) <small>(facultatif)</small><input type="text" name="auteurs" maxlength="${L.auteurs}" value="${echapper(r.auteurs)}" dir="auto"></label>
         <label>Année <small>(facultatif)</small><input type="text" name="annee" maxlength="${L.annee}" value="${echapper(r.annee)}"></label>
       </div>
@@ -600,6 +609,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     compteur.classList.toggle('court', nb < L.resumeMin);
   };
   form.resume.addEventListener('input', majCompteur);
+  import('./dictee.js').then((m) => m.installerDictee(form.resume, form.resume.closest('label'), () => form.langue.value)).catch(() => { /* sans reconnaissance vocale */ });
   majCompteur();
   const majUsage = () => { form.querySelector('[data-coran]').hidden = !form.querySelector('#relation-coran').checked; };
   form.querySelector('#relation-coran').addEventListener('change', majUsage);
@@ -701,6 +711,50 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     });
   }
 
+  // Trois façons de partager, un onglet chacune : un fichier, un lien, ou enregistrer (voix ou caméra). Un seul à la fois :
+  // passer à un autre onglet vide le précédent. La prise devient le fichier du formulaire.
+  let texteEntendu = ''; // ce que la reconnaissance vocale a entendu pendant la prise : proposé comme résumé
+  let priseEnregistree = null; // fichier issu de l'enregistreur : c'est la voix de la personne, rien à attester
+  const onglets = form.querySelector('[data-onglets]');
+  if (onglets && depot) {
+    const panneau = (k) => form.querySelector(`[data-panneau="${k}"]`);
+    const zoneEnreg = form.querySelector('[data-enregistreur]');
+    let actif = ''; let coupeur = null;
+    const surPrise = (fichier, texte) => {
+      priseEnregistree = fichier; texteEntendu = texte || '';
+      const maCreation = form.querySelector('#ma-creation'); // sa propre voix : « C'est ma création » coché d'office
+      if (maCreation) maCreation.checked = !!fichier;
+      const dt = new DataTransfer();
+      if (fichier) dt.items.add(fichier);
+      form.fichier.files = dt.files;
+      form.fichier.dispatchEvent(new Event('change'));
+    };
+    const lancer = async (genre) => {
+      coupeur?.(); coupeur = null; zoneEnreg.innerHTML = '';
+      try {
+        const m = await import('./note-audio.js');
+        if (!m.prisePossible(genre)) { zoneEnreg.innerHTML = '<p class="aide">Ce navigateur ne sait pas enregistrer ici : déposez plutôt un fichier.</p>'; return; }
+        coupeur = m.installerEnregistreur(zoneEnreg, surPrise, { genre, langue: form.langue.value, surLangue: (l) => { form.langue.value = l; } }); // la langue parlée devient celle de la fiche
+      } catch { zoneEnreg.innerHTML = '<p class="aide">L\'enregistreur n\'a pas pu se charger : déposez plutôt un fichier.</p>'; }
+    };
+    const montrer = (k) => {
+      if (k !== actif) { // on quitte un onglet : ce qu'il avait produit est retiré
+        coupeur?.(); coupeur = null; priseEnregistree = null; texteEntendu = '';
+        if (form.fichier.files.length) { form.fichier.value = ''; form.fichier.dispatchEvent(new Event('change')); }
+        if (form.url.value) { form.url.value = ''; form.url.dispatchEvent(new Event('input')); }
+        const maCreation = form.querySelector('#ma-creation'); if (maCreation) maCreation.checked = false;
+        zoneEnreg.innerHTML = '';
+      }
+      actif = k;
+      const pn = ['audio', 'video', 'image'].includes(k) ? 'enreg' : k; // trois genres, un seul panneau
+      ['fichier', 'lien', 'enreg'].forEach((n) => { panneau(n).hidden = n !== pn; });
+      onglets.querySelectorAll('[data-source]').forEach((b) => { const on = b.dataset.source === k; b.classList.toggle('actif', on); b.setAttribute('aria-pressed', String(on)); });
+      if (pn === 'enreg') lancer(k);
+    };
+    onglets.addEventListener('click', (e) => { const b = e.target.closest('[data-source]'); if (b) montrer(b.dataset.source); });
+    montrer(['audio', 'video', 'image'].includes(type) ? type : 'fichier'); // la page Mes audios / vidéos / images ouvre son enregistreur
+  }
+
   // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----
   const lireForm = () => {
     const coran = form.querySelector('#relation-coran').checked;
@@ -724,7 +778,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     const typeChoisi = f ? devinerType(f) : typeDuLien(form.url.value.trim());
     const creation = !!form.querySelector('#ma-creation')?.checked; // modérateurs : origine « creee »
     if (creation && (typeChoisi === 'site' || (!f && !lienValide(form.url.value)))) { msg.textContent = 'Un site n\'est pas une création : décochez « C\'est ma création ».'; return; }
-    if (!(await attester(!!f, creation))) return;
+    if (!(f && priseEnregistree && f.name === priseEnregistree.name && f.size === priseEnregistree.size) && !(await attester(!!f, creation))) return;
     const d = lireForm();
     d.type = typeChoisi;
     // Préremplissage d'après ce que le fichier (propriétés, première page) ou la page web (fonction apercuLien) dit vraiment ;
@@ -743,6 +797,10 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     d.titre ||= f ? f.name.replace(/\.[^.]+$/, '').slice(0, L.titre) : domaine(d.url);
     if (creation) d.auteurs = session.nom;
     d.langue ||= 'fr';
+    if (f && priseEnregistree && f.name === priseEnregistree.name) {
+      d.annee ||= String(new Date().getFullYear()); // année de la prise
+      if (texteEntendu) d.resume ||= texteEntendu.slice(0, L.resumeMax); // texte entendu pendant la prise : à relire et corriger
+    }
     d.url = f ? '' : d.url;
     bloquer(true);
     let envoye = null;

@@ -23,6 +23,9 @@ const chargerVersets = async () => {
   return nbVersets;
 };
 
+// Icône « Copier » standard (deux feuilles superposées), partout à la place de l'ancien 📋.
+export const ICONE_COPIER = '<svg class="icone-bouton" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+
 // Copie dans le presse-papiers (aussi pour la barre Copier / Effacer de champs.js).
 export async function copier(texte) {
   try { await navigator.clipboard.writeText(texte); return true; } catch { /* repli ci-dessous */ }
@@ -43,7 +46,7 @@ const BARRE = `<div class="ed-barre-simple" role="toolbar" aria-label="Outils d'
     <button type="button" data-ed="verset" title="Insérer une référence de verset (ex. 2:255)" aria-expanded="false">+ Verset</button>
     <span class="sep"></span>
     <button type="button" data-ed="effacer" title="Tout effacer (↶ pour annuler)" aria-label="Tout effacer">🗑</button>
-    <button type="button" data-ed="copier" title="Copier le texte" aria-label="Copier le texte">📋</button>
+    <button type="button" data-ed="copier" title="Copier le texte" aria-label="Copier le texte">${ICONE_COPIER}</button>
     <span class="ed-etat" role="status"></span>
   </div>
   <div class="ed-verset" hidden>

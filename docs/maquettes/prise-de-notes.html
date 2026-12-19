@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Prendre note : texte, voix, audio, vidéo, partager</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/prise-de-notes.html). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+.maq-bandeau { max-width: 920px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); }
+.maq-vues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.maq-vues button, .onglets button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 5px 14px; cursor: pointer; color: var(--texte); font: inherit; }
+.maq-vues button.actif, .onglets button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vue[hidden], [hidden] { display: none !important; }
+.vue { max-width: 480px; margin: 0 auto; padding: 0 12px 40px; }
+.telephone { border: 1px solid var(--bordure); border-radius: 18px; background: var(--fond); padding: 14px; margin: 10px 0 20px; }
+.telephone > h2 { margin: 0 0 8px; font-size: 20px; }
+.etape { color: var(--discret); font-size: 13px; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+.maq-notes { max-width: 920px; margin: 24px auto; font-size: 14px; padding: 0 16px; }
+.maq-notes li { margin: 5px 0; }
+.btn { border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 10px; padding: 8px 14px; cursor: pointer; font: inherit; }
+.btn.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.champ { display: block; margin: 8px 0; }
+.champ > span { display: block; font-size: 14px; color: var(--discret); margin-bottom: 2px; }
+.champ input, .champ textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--champ-bord, var(--bordure)); border-radius: 10px; background: var(--champ-fond, var(--surface)); color: var(--texte); }
+.champ textarea { min-height: 96px; }
+.champ-dicte { position: relative; }
+.dicter { position: absolute; right: 8px; bottom: 8px; border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 14px; color: var(--texte); }
+.dicter.en-cours { background: #c62828; border-color: #c62828; color: #fff; }
+.obligatoire { color: #b00020; font-size: 13px; }
+.gros { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 18px; font-size: 19px; border-radius: 16px; border: 0; background: var(--accent); color: #fff; cursor: pointer; font-family: inherit; }
+.gros.arret { background: #c62828; }
+.gros .point { width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.gros.arret .point { border-radius: 3px; }
+.chrono { text-align: center; font-size: 30px; font-variant-numeric: tabular-nums; margin: 10px 0 4px; }
+.onde { height: 44px; border-radius: 10px; background: repeating-linear-gradient(90deg, var(--accent-doux) 0 3px, transparent 3px 7px); border: 1px solid var(--bordure); margin: 6px 0; }
+.lecteur-maq { display: flex; align-items: center; gap: 10px; border: 1px solid var(--bordure); border-radius: 12px; padding: 8px 12px; background: var(--surface); }
+.lecteur-maq .barre { flex: 1; height: 6px; border-radius: 3px; background: var(--accent-doux); }
+.camera { height: 170px; border-radius: 12px; background: #222; color: #bbb; display: grid; place-items: center; font-size: 14px; }
+.bas { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.bas .btn { flex: 1; min-width: 130px; text-align: center; }
+.interrupteur { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 15px; }
+.encadre { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 6px 10px; border-radius: 0 8px 8px 0; font-size: 14px; margin: 8px 0; }
+.depot-maq { border: 2px dashed var(--bordure); border-radius: 12px; padding: 18px; text-align: center; background: var(--fond); }
+.depot-maq.survol { border-color: var(--accent); background: rgba(201,161,74,.12); }
+.depot-maq .discret { color: var(--discret); margin: 8px 0 0; font-size: .85rem; }
+.liste-maq { border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); }
+.liste-maq > div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--bordure); }
+.liste-maq > div:last-child { border-bottom: 0; }
+.liste-maq small { color: var(--discret); display: block; }
+.pastille { font-size: 12px; border: 1px solid var(--bordure); border-radius: 999px; padding: 0 8px; color: var(--discret); white-space: nowrap; }
+.onglets { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.langue { font-size: 13px; color: var(--discret); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="maq-bandeau">
+  <b>Maquette — Prendre note facilement</b> (19 déc. 2026). Rien n'est enregistré : les boutons simulent le parcours.
+  <div class="maq-vues" id="vues">
+    <button class="actif" data-vue="notes">📝 Mes notes</button>
+    <button data-vue="audio">🎧 Mes audios</button>
+    <button data-vue="video">🎬 Mes vidéos</button>
+    <button data-vue="partager">➕ Partager une ressource</button>
+  </div>
+</div>
+
+<!-- ================= MES NOTES ================= -->
+<section class="vue" id="vue-notes">
+  <div class="telephone">
+    <h2>📝 Mes notes</h2>
+    <div class="bas" style="margin-top:0">
+      <button class="btn principal" data-aller="note-ecrire">✍️ Écrire</button>
+      <button class="btn principal" data-aller="note-voix">🎤 Dicter</button>
+      <button class="btn principal" data-aller="audio-enreg">🎙 Note audio</button>
+    </div>
+    <p class="encadre">Trois façons de prendre note, au même endroit : écrire, <b>dicter</b> (la voix devient du texte), ou <b>enregistrer</b> la voix (l'audio est gardé).</p>
+    <div class="liste-maq">
+      <div>📝<span style="flex:1">Idée pour la racine ṣ-b-r<small>hier · texte</small></span><span class="pastille">privée</span></div>
+      <div>🎙<span style="flex:1">Audio_2026_12_18_21h04<small>hier · 1 min 12 s · audio</small></span><span class="pastille">privée</span></div>
+      <div>🎤<span style="flex:1">Rappel : vérifier 2:255<small>mardi · dicté · texte seul</small></span><span class="pastille">privée</span></div>
+    </div>
+  </div>
+
+  <div class="telephone" id="note-voix" hidden>
+    <h2>🎤 Dicter une note</h2>
+    <label class="champ"><span>Titre (facultatif)</span><input value="Note_2026_12_19_10h22"></label>
+    <div class="champ champ-dicte"><span>Texte</span>
+      <textarea id="texte-dicte" placeholder="Appuyez sur « Dicter » et parlez : votre voix s'écrit ici."></textarea>
+      <button type="button" class="dicter" id="dicter1">🎤 Dicter</button></div>
+    <div class="langue">Langue de dictée : <select><option>Français</option><option>العربية</option><option>English</option></select></div>
+    <label class="interrupteur"><input type="checkbox"> Garder aussi l'enregistrement audio</label>
+    <p class="encadre">Par défaut <b>seul le texte est gardé</b> (la voix n'est pas conservée). Cochez la case pour garder l'audio avec le texte.</p>
+    <div class="bas"><button class="btn" data-aller="rien">Annuler</button><button class="btn principal">Enregistrer la note</button></div>
+  </div>
+</section>
+
+<!-- ================= MES AUDIOS ================= -->
+<section class="vue" id="vue-audio" hidden>
+  <div class="telephone">
+    <h2>🎧 Mes audios</h2>
+    <button class="gros" data-aller="audio-enreg"><span class="point"></span> Créer une note audio</button>
+    <div class="etape">Mes enregistrements</div>
+    <div class="liste-maq">
+      <div>🎙<span style="flex:1">Audio_2026_12_18_21h04<small>1 min 12 s</small></span><span class="pastille">privé</span></div>
+      <div>🎙<span style="flex:1">Lecture de la sourate 112<small>0 min 40 s</small></span><span class="pastille">publié</span></div>
+    </div>
+  </div>
+
+  <div class="telephone" id="audio-enreg" hidden>
+    <h2>🎙 Nouvelle note audio</h2>
+    <div class="etape">1. Enregistrer</div>
+    <div id="a-etat-prete">
+      <button class="gros" id="a-start"><span class="point"></span> Enregistrer</button>
+      <div class="langue">Durée maximale : 10 minutes. Le micro n'est demandé qu'à ce moment.</div>
+    </div>
+    <div id="a-etat-cours" hidden>
+      <div class="chrono" id="a-chrono">0:00</div><div class="onde"></div>
+      <button class="gros arret" id="a-stop"><span class="point"></span> Arrêter</button>
+    </div>
+    <div id="a-etat-fini" hidden>
+      <div class="lecteur-maq">▶<div class="barre"></div><span id="a-duree">0:07</span></div>
+      <div class="bas" style="margin-top:6px"><button class="btn" id="a-refaire">↺ Refaire</button></div>
+      <div class="etape">2. Titre et description</div>
+      <label class="champ"><span>Titre <small>(rempli pour vous, modifiable)</small></span><input id="a-titre" value=""></label>
+      <div class="champ champ-dicte"><span>Description <span class="obligatoire" id="a-oblig" hidden>obligatoire pour publier</span></span>
+        <textarea id="a-desc" placeholder="De quoi parle cet audio ?"></textarea>
+        <button type="button" class="dicter" id="dicter2">🎤 Dicter</button></div>
+      <div class="langue">Option : <button class="btn" style="padding:3px 10px" id="a-transcrire">✨ Écrire le texte de l'audio</button> (remplit la description ; vous corrigez)</div>
+      <div class="etape">3. Que faire ?</div>
+      <div class="bas">
+        <button class="btn principal" id="a-garder">🔒 Garder en privé</button>
+        <button class="btn principal" id="a-publier" disabled>🌍 Publier</button>
+      </div>
+      <p class="obligatoire" id="a-msg" hidden>Ajoutez une description pour pouvoir publier.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MES VIDÉOS ================= -->
+<section class="vue" id="vue-video" hidden>
+  <div class="telephone">
+    <h2>🎬 Mes vidéos</h2>
+    <button class="gros" data-aller="video-enreg"><span class="point"></span> Créer une note vidéo</button>
+    <p class="encadre">Même parcours que l'audio (après validation de l'audio) : <b>Enregistrer → titre et description → Privé ou Publier</b>. Titre par défaut : <b>Video_2026_12_19_10h22</b>.</p>
+  </div>
+  <div class="telephone" id="video-enreg" hidden>
+    <h2>🎬 Nouvelle note vidéo</h2>
+    <div class="camera">📷 Aperçu de la caméra (avant / arrière au choix)</div>
+    <button class="gros" style="margin-top:8px"><span class="point"></span> Enregistrer</button>
+    <div class="langue">Durée maximale : 5 minutes. Le même formulaire suit : titre automatique, description, Privé ou Publier.</div>
+  </div>
+</section>
+
+<!-- ================= PARTAGER ================= -->
+<section class="vue" id="vue-partager" hidden>
+  <div class="telephone">
+    <h2>➕ Partager une ressource</h2>
+    <div class="onglets" id="onglets-partager">
+      <button class="actif" data-p="fichier">📎 Un fichier</button>
+      <button data-p="lien">🔗 Un lien</button>
+      <button data-p="enreg">🎙 Enregistrer</button>
+    </div>
+    <div id="p-fichier"><div class="depot-maq" id="depot"><strong>Déposez un fichier ici</strong><br>ou <label class="btn depot-choisir">Choisir un fichier<input type="file" hidden></label><p class="discret">PDF, EPUB, audio, vidéo, image · 100 Mo au plus</p></div></div>
+    <div id="p-lien" hidden><label class="champ"><span>Adresse du lien (page web, YouTube…)</span><input placeholder="https://"></label>
+      <p class="encadre">Le titre et le résumé se remplissent seuls à partir du lien, comme aujourd'hui.</p></div>
+    <div id="p-enreg" hidden>
+      <div class="bas" style="margin-top:0"><button class="btn principal">🎙 Audio</button><button class="btn principal">🎬 Vidéo</button></div>
+      <p class="encadre">Ouvre l'enregistreur des écrans « Mes audios » / « Mes vidéos » : on enregistre, puis on retombe ici avec le fichier prêt.</p></div>
+    <label class="champ"><span>Titre <small>(rempli pour vous)</small></span><input value="Audio_2026_12_19_10h22"></label>
+    <div class="champ champ-dicte"><span>Description <span class="obligatoire">obligatoire pour publier</span></span><textarea></textarea>
+      <button type="button" class="dicter">🎤 Dicter</button></div>
+    <div class="bas"><button class="btn principal">🔒 Garder en privé</button><button class="btn principal">🌍 Publier</button></div>
+  </div>
+</section>
+
+<ul class="maq-notes">
+  <li><b>Un seul geste, partout</b> : un gros bouton « Enregistrer », puis titre + description, puis « Privé » ou « Publier ». Même écran pour une note audio, une vidéo, et pour « Partager › Enregistrer ».</li>
+  <li><b>Titre automatique</b> : <code>Audio_aaaa_mm_jj_HHhMM</code> (l'heure évite deux titres identiques le même jour) ; <code>Video_…</code> pour la vidéo ; <code>Note_…</code> pour une note dictée. Modifiable.</li>
+  <li><b>Description obligatoire pour publier</b> ; facultative pour garder en privé. Le bouton « Publier » reste grisé tant qu'elle est vide.</li>
+  <li><b>🎤 Dicter</b> (voix → texte) sur tout champ de texte important : description, note, commentaire. Utilise la reconnaissance vocale du navigateur (Chrome, Edge, Safari ; français et arabe ; pas Firefox). Sur téléphone, le micro 🎤 du clavier fait déjà la même chose dans tous les champs.</li>
+  <li><b>Note dictée sans garder l'audio</b> : case « Garder aussi l'enregistrement audio », décochée par défaut.</li>
+  <li><b>✨ Écrire le texte de l'audio</b> (après enregistrement) : transcription par un service en ligne (plus fiable, mais envoi de l'audio à un service tiers et coût) ; <b>phase 2, à décider</b>.</li>
+  <li>Privé par défaut ; « Publier » suit les règles du 19 déc. : publié tout de suite, le modérateur peut masquer.</li>
+</ul>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const toutes = ['notes', 'audio', 'video', 'partager'];
+document.getElementById('vues').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-vue]'); if (!b) return;
+  document.querySelectorAll('#vues button').forEach((x) => x.classList.toggle('actif', x === b));
+  toutes.forEach((v) => { $('#vue-' + v).hidden = v !== b.dataset.vue; });
+});
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-aller]'); if (!a) return;
+  const cible = a.dataset.aller;
+  ['note-voix', 'audio-enreg', 'video-enreg'].forEach((id) => { const n = document.getElementById(id); if (n) n.hidden = id !== cible; });
+  if (cible === 'audio-enreg') { $('#vues [data-vue=audio]').click(); document.getElementById('audio-enreg').hidden = false; }
+  if (cible === 'rien') $('#note-voix').hidden = true;
+});
+// Titre automatique
+const p2 = (n) => String(n).padStart(2, '0');
+const d = new Date();
+const stamp = `${d.getFullYear()}_${p2(d.getMonth() + 1)}_${p2(d.getDate())}_${p2(d.getHours())}h${p2(d.getMinutes())}`;
+// Enregistrement simulé
+let t = 0; let minuterie;
+const montre = (etat) => ['prete', 'cours', 'fini'].forEach((x) => { $('#a-etat-' + x).hidden = x !== etat; });
+$('#a-start').onclick = () => { t = 0; $('#a-chrono').textContent = '0:00'; montre('cours'); minuterie = setInterval(() => { t++; $('#a-chrono').textContent = `${Math.floor(t / 60)}:${p2(t % 60)}`; }, 1000); };
+$('#a-stop').onclick = () => { clearInterval(minuterie); $('#a-duree').textContent = `${Math.floor(Math.max(t, 1) / 60)}:${p2(Math.max(t, 1) % 60)}`; $('#a-titre').value = `Audio_${stamp}`; montre('fini'); };
+$('#a-refaire').onclick = () => { $('#a-desc').value = ''; majPublier(); montre('prete'); };
+function majPublier() { const ok = $('#a-desc').value.trim().length > 0; $('#a-publier').disabled = !ok; $('#a-oblig').hidden = ok; $('#a-msg').hidden = ok; }
+$('#a-desc').addEventListener('input', majPublier);
+$('#a-oblig').hidden = false; $('#a-msg').hidden = false;
+$('#a-transcrire').onclick = () => { $('#a-desc').value = 'Texte écrit automatiquement à partir de l\'audio (à corriger si besoin).'; majPublier(); };
+$('#a-garder').onclick = () => alert('Enregistré en privé dans Mes audios.');
+$('#a-publier').onclick = () => alert('Publié. Un modérateur pourra le masquer en cas de problème.');
+// Dictée simulée
+for (const id of ['dicter1', 'dicter2']) {
+  const b = document.getElementById(id);
+  b.onclick = () => {
+    const zone = b.parentElement.querySelector('textarea');
+    const on = b.classList.toggle('en-cours');
+    b.textContent = on ? '■ Arrêter' : '🎤 Dicter';
+    if (!on) { zone.value += (zone.value ? ' ' : '') + 'Texte dicté à la voix.'; zone.dispatchEvent(new Event('input')); }
+  };
+}
+// Partager : onglets
+$('#onglets-partager').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  document.querySelectorAll('#onglets-partager button').forEach((x) => x.classList.toggle('actif', x === b));
+  ['fichier', 'lien', 'enreg'].forEach((k) => { $('#p-' + k).hidden = k !== b.dataset.p; });
+});
+const dp=$('#depot');['dragover','dragenter'].forEach(t=>dp.addEventListener(t,e=>{e.preventDefault();dp.classList.add('survol');}));['dragleave','drop'].forEach(t=>dp.addEventListener(t,e=>{e.preventDefault();dp.classList.remove('survol');}));
+</script>
+</body>
+</html>

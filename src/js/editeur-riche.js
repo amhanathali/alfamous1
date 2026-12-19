@@ -3,11 +3,11 @@
 // (notes-riches.js) et les Articles (articles.js) ; le réglage Simple (texte simple) est dans editeur.js.
 // - ↶ ↷ : un seul historique (historique-saisie.js) pour la barre, Ctrl+Z / Ctrl+Y et le clavier à l'écran
 //   (zone._historique) ; il suit la frappe, le collage, les insertions, les images et le changement de mode.
-// - 🗑 et 📋 agissent sur ce qui est affiché : le texte en mode Visuel, le code en mode HTML.
+// - 🗑 et Copier (deux feuilles) agissent sur ce qui est affiché : le texte en mode Visuel, le code en mode HTML.
 // - Collage : HTML assaini, images réduites à 1600 px et envoyées dans Storage, autres fichiers joints.
 import { chiffresLatins } from './chiffres.js';
 import { echapper, messageErreur } from './commentaires-format.js';
-import { copier } from './editeur.js';
+import { copier, ICONE_COPIER } from './editeur.js';
 import { creerHistorique, raccourci } from './historique-saisie.js';
 import {
   estImage, fichierInterdit, imagesIllisibles, texteDeHtml, tailleReduite, imageTelleQuelle, tailleLisible, bilanCollage,
@@ -37,11 +37,29 @@ export function barreRiche(reglage) {
     ${livre ? bouton('data-action="verset"', 'Insère un bloc verset : arabe copié des données, puis ta traduction', '+ Verset') + bouton('data-action="doubler"', 'Doubler les versets : ajoute l\'arabe aux citations « … (s.v) » qui ne l\'ont pas', '<span lang="ar">ع</span>+ <span class="long">Doubler</span>') : ''}
     ${article && !livre ? bouton('data-action="verset"', 'Insère l\'arabe et la translittération copiés des données', '+ Verset') : ''}
     ${article ? bouton('data-action="importer"', 'Importer un fichier : Word (.docx), HTML, Markdown ou texte', '📄 <span class="long">Importer un fichier</span>') : ''}${SEP}
-    ${bouton('data-cmd="removeFormat"', 'Effacer la mise en forme', '⌫')}${bouton('data-action="effacer"', 'Tout effacer (↶ pour annuler)', '🗑')}${bouton('data-action="copier"', 'Copier le texte', '📋')}
+    ${bouton('data-cmd="removeFormat"', 'Effacer la mise en forme', '⌫')}${bouton('data-action="effacer"', 'Tout effacer (↶ pour annuler)', '🗑')}${bouton('data-action="copier"', 'Copier la note : texte, images et pièces jointes', ICONE_COPIER)}
     ${article ? '<span class="modes"><button type="button" data-mode="visuel" class="actif">Visuel</button><button type="button" data-mode="html">HTML</button></span>' : ''}
   </div>`;
 }
 const ACTIFS_EN_HTML = ['annuler', 'retablir', 'effacer', 'copier', 'verset', 'importer'];
+
+// ---------- Copie riche : images intégrées, pièces jointes ----------
+const lireEnUrl = (blob) => new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = ko; l.readAsDataURL(blob); });
+// Le HTML de la note, chaque image remplacée par son contenu (data:) quand elle peut être lue ; sinon l'adresse reste.
+async function htmlAvecImages(html) {
+  const d = document.createElement('div'); d.innerHTML = html;
+  await Promise.all([...d.querySelectorAll('img')].map(async (img) => {
+    const src = img.getAttribute('src') || '';
+    if (!src || src.startsWith('data:')) return;
+    try {
+      const blob = await (await fetch(src)).blob();
+      if (blob.size <= 8 * 1024 * 1024) img.setAttribute('src', await lireEnUrl(blob));
+    } catch { /* adresse gardée : l'image sera encore visible tant que le lien l'est */ }
+  }));
+  return d.innerHTML;
+}
+const piecesEnHtml = (pieces) => (pieces.length ? `<p><b>Pièces jointes</b></p><ul>${pieces.map((p) => `<li><a href="${echapper(p.url)}">${echapper(p.nom)}</a></li>`).join('')}</ul>` : '');
+const piecesEnTexte = (pieces) => (pieces.length ? `\n\nPièces jointes :\n${pieces.map((p) => `- ${p.nom} : ${p.url}`).join('\n')}` : '');
 
 // ---------- Images ----------
 // Image réduite à 1600 px (JPEG) si elle est trop large, trop lourde ou d'un type que Storage refuse (HEIC…).
@@ -87,6 +105,14 @@ function placerCurseur(zone, chemin) {
 export function creerEditeurRiche(o) {
   const { form, zone, zoneHtml = null, assainir, dire } = o;
   const barre = form.querySelector('.barre-ed');
+  // Copie de ce que la zone affiche (texte, images, tableaux) par le navigateur lui-même
+  const copierSelection = () => {
+    const s = getSelection(); const avant = s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
+    const c = document.createRange(); c.selectNodeContents(zone); s.removeAllRanges(); s.addRange(c);
+    let ok = false; try { ok = document.execCommand('copy'); } catch { /* refusé */ }
+    s.removeAllRanges(); if (avant) s.addRange(avant);
+    return ok;
+  };
   let mode = 'visuel';
   let enCours = 0;
   let selection = null;
@@ -369,13 +395,19 @@ export function creerEditeurRiche(o) {
     copier: async () => {
       if (vide()) { dire('Rien à copier.'); return; }
       const html = contenu();
+      const pieces = o.piecesCopie?.() || []; // fichiers joints : leurs liens suivent le texte
       let ok = false;
       if (mode === 'visuel' && globalThis.ClipboardItem && navigator.clipboard?.write) {
         const morceau = (type, texte) => new Blob([texte], { type });
-        ok = await navigator.clipboard.write([new ClipboardItem({ 'text/html': morceau('text/html', html), 'text/plain': morceau('text/plain', texteDeHtml(html)) })]).then(() => true, () => false);
+        // Images : intégrées à la copie (data:), pour qu'elles arrivent aussi dans Word, Gmail, un autre éditeur
+        const riche = (await htmlAvecImages(html)) + piecesEnHtml(pieces);
+        const simple = texteDeHtml(html) + piecesEnTexte(pieces);
+        ok = await navigator.clipboard.write([new ClipboardItem({ 'text/html': morceau('text/html', riche), 'text/plain': morceau('text/plain', simple) })]).then(() => true, () => false);
       }
-      if (!ok) ok = await copier(mode === 'html' ? zoneHtml.value : texteDeHtml(html));
-      dire(ok ? 'Copié.' : 'Copie impossible.');
+      // Navigateur sans copie riche (Firefox ancien) : copie de la sélection du contenu (texte, images, tableaux)
+      if (!ok && mode === 'visuel' && !vide()) ok = copierSelection();
+      if (!ok) ok = await copier((mode === 'html' ? zoneHtml.value : texteDeHtml(html)) + piecesEnTexte(pieces));
+      dire(ok ? (pieces.length ? 'Copié (texte, images et liens des pièces jointes).' : 'Copié.') : 'Copie impossible.');
     },
     lien: () => {
       const url = prompt('Adresse du lien (https://…)');

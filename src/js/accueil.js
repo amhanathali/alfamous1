@@ -5,7 +5,8 @@
 import { session, surChangement } from './compte.js';
 import { firebase, avecDelai } from './firebase.js';
 import { echapper } from './commentaires-format.js';
-import { tuilesHtml, menuHtml, piedHtml, arianeHtml } from './services.js';
+import { tuilesHtml, menuHtml, piedHtml, arianeHtml, recentsServices, recentsHtml } from './services.js';
+import { noterPage, surMajRecents } from './recents.js';
 import { ampouleTitre } from './aides-outils.js';
 import { parcoursTermine } from './apprendre.js';
 import { recherchesRecentes } from './historique.js';
@@ -152,13 +153,15 @@ let nbContact = 0;
 // Section du menu ☰ choisie par la personne (une seule ouverte à la fois) : gardée pendant la visite, le menu étant
 // redessiné à chaque page ; null = celle de la page ouverte, '' = toutes repliées.
 let familleOuverte = null;
+surMajRecents(() => majMenu()); // la copie du compte vient de changer la liste
 export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
   if (!zone) return;
   const html = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
     comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouverte: familleOuverte });
-  zone.innerHTML = html;
+  // Récents : les dernières commandes ouvertes (gardées sur l'appareil) ; au tiroir ☰ seulement, pas au menu central.
+  zone.innerHTML = recentsHtml(recentsServices(noterPage(location.hash), session.niveau), location.hash) + html;
   // Ordinateur : même menu, toutes les familles dépliées au centre de l'en-tête (sans « name » : une seule
   // famille ouverte à la fois ne vaut plus là).
   const centre = $('#menu-centre');

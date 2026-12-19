@@ -20,7 +20,7 @@ export default async function (n) {
   await attendre(`document.querySelector('${CHAMP}')`, 15000);
   await pause(300);
 
-  verifier('barre au-dessus du champ (↶ ↷ @ + Verset 🗑 📋)', await evaluer(`const t = document.querySelector('${CHAMP}'); const b = t.closest('form').querySelector('.ed-barre-simple');
+  verifier('barre au-dessus du champ (↶ ↷ @ + Verset 🗑 Copier)', await evaluer(`const t = document.querySelector('${CHAMP}'); const b = t.closest('form').querySelector('.ed-barre-simple');
     return !!b && ['annuler', 'retablir', 'mention', 'verset', 'effacer', 'copier'].every((k) => b.querySelector('[data-ed="' + k + '"]'))
       && b.getBoundingClientRect().bottom <= t.getBoundingClientRect().top + 1 && !t.closest('form').querySelector('.outils-champ');`));
   verifier('au départ : ↶ et ↷ grisés', (await desactive('annuler')) && (await desactive('retablir')));

@@ -142,6 +142,62 @@ export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 
   return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
 }
 
+// ---------- Récents (section du menu ☰, 19 déc. 2026) ----------
+// Les commandes ouvertes en dernier (le plus récent en tête), gardées sur l'appareil. Par défaut — et pour compléter
+// jusqu'à trois — Notes, Audio, Partager ; un visiteur, qui n'a pas « Mes notes », reçoit à la place des pages publiques.
+export const RECENTS_DEFAUT = ['#/notes', '#/biblio?type=audio', '#/biblio/proposer'];
+const RECENTS_COMPLEMENT = ['#/sourates', '#/lexique', '#/articles'];
+export const RECENTS_MIN = 3;
+export const RECENTS_MAX = 5;
+
+// Historique : [{ a, t }] — a = adresse d'un service, t = moment de la dernière ouverture (millisecondes), le plus
+// récent en tête. Une ancienne liste d'adresses seules (premier essai) est lue avec t = 0.
+const HISTORIQUE_RECENTS = 20;
+export function normaliserRecents(liste) {
+  const parA = new Map();
+  for (const x of Array.isArray(liste) ? liste : []) {
+    const e = typeof x === 'string' ? { a: x, t: 0 } : x;
+    if (!e || typeof e.a !== 'string' || !e.a.startsWith('#/') || e.a.length > 120 || !Number.isFinite(e.t)) continue;
+    if (!parA.has(e.a) || parA.get(e.a) < e.t) parA.set(e.a, e.t);
+  }
+  return [...parA].map(([a, t]) => ({ a, t })).sort((x, y) => y.t - x.t).slice(0, HISTORIQUE_RECENTS);
+}
+// Fusion de plusieurs appareils (copie locale et copie du compte) : la dernière ouverture de chaque page l'emporte.
+export const fusionnerRecents = (...listes) => normaliserRecents(listes.flat());
+
+// Ajoute la page ouverte en tête (maintenant). Accueil, résultats et pages hors liste : rien ; déjà en tête : rien.
+export function noterRecent(liste, hash, niveau = 0, maintenant = Date.now()) {
+  const base = normaliserRecents(liste);
+  const s = serviceOuvert(hash, niveau);
+  if (!s || base[0]?.a === s.adr) return base;
+  return normaliserRecents([{ a: s.adr, t: maintenant }, ...base]);
+}
+
+// Services à afficher : l'historique permis à ce niveau, complété par les défauts puis par des pages publiques
+// jusqu'à trois ; au plus cinq.
+export function recentsServices(liste, niveau = 0) {
+  const histo = normaliserRecents(liste).map((x) => x.a);
+  const trouver = (adr) => SERVICES.find((s) => s.adr === adr && permis(s, niveau));
+  const vus = [];
+  for (const adr of [...histo, ...RECENTS_DEFAUT, ...RECENTS_COMPLEMENT]) {
+    const s = trouver(adr);
+    if (!s || vus.includes(s)) continue;
+    if (vus.length >= RECENTS_MAX || (!histo.includes(adr) && vus.length >= RECENTS_MIN)) continue;
+    vus.push(s);
+  }
+  return vus;
+}
+
+export function recentsHtml(services, hash = '') {
+  if (!services.length) return '';
+  const liens = services.map((s) => {
+    const actif = estActif(s, hash);
+    return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico" aria-hidden="true">${s.ico}</span>`
+      + `<span class="tiroir-txt">${s.titre}</span></a>`;
+  }).join('');
+  return `<section class="tiroir-recents" aria-label="Commandes récentes"><h4>🕘 Récents</h4><div class="tiroir-commandes">${liens}</div></section>`;
+}
+
 // Lot J, étape 4 : « Forum » devient « Discussions ». Les anciennes adresses (liens partagés, notifications et annonces
 // déjà enregistrées) renvoient aux nouvelles, sans laisser de trace dans l'historique.
 export function adresseDiscussions(h) {

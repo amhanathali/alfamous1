@@ -143,3 +143,58 @@ test('menu ☰ : une section dépliable par famille, celle de la page ouverte d�
   // Section repliée : le total de ses pastilles sur son titre.
   assert.match(menuHtml({ niveau: 1, connecte: true, hash: '#/', nbContact: 2 }), /data-famille="aide" name="menu-familles"><summary>.*?<span class="onglet-nb tiroir-nb-famille">2<\/span><\/summary>/);
 });
+
+// ---------- Récents du menu ☰ (19 déc. 2026) ----------
+import { noterRecent, recentsServices, recentsHtml, fusionnerRecents, normaliserRecents, RECENTS_DEFAUT } from '../src/js/services.js';
+const adrs = (l) => l.map((s) => s.adr);
+
+test('récents : par défaut Notes, Audio, Partager (membre)', () => {
+  assert.deepEqual(adrs(recentsServices([], 1)), RECENTS_DEFAUT);
+});
+
+test('récents : visiteur sans « Mes notes » : défauts permis, complétés par des pages publiques jusqu\'à trois', () => {
+  const l = adrs(recentsServices([], 0));
+  assert.equal(l.length, 3);
+  assert.ok(!l.includes('#/notes') && !l.includes('#/biblio?type=audio'));
+  assert.ok(l.includes('#/biblio/proposer'));
+});
+
+test('récents : la page ouverte passe en tête, sans doublon ; accueil et résultats ne comptent pas', () => {
+  let h = noterRecent([], '#/lexique', 1, 100);
+  h = noterRecent(h, '#/articles', 1, 200);
+  h = noterRecent(h, '#/lexique', 1, 300);
+  assert.deepEqual(h.map((x) => x.a), ['#/lexique', '#/articles']);
+  assert.equal(h[0].t, 300);
+  assert.deepEqual(noterRecent(h, '#/', 1), h);
+  assert.deepEqual(noterRecent(h, '#/q/sabr', 1), h);
+  // Déjà en tête : l'horodatage ne bouge pas (pas d'écriture inutile).
+  assert.deepEqual(noterRecent(h, '#/lexique', 1, 999), h);
+});
+
+test('récents : l\'historique prime, les défauts complètent jusqu\'à trois, cinq au plus', () => {
+  assert.deepEqual(adrs(recentsServices([{ a: '#/lexique', t: 5 }], 1)), ['#/lexique', '#/notes', '#/biblio?type=audio']);
+  const six = ['#/sourates', '#/lexique', '#/articles', '#/discussions', '#/temoignages', '#/stats'].map((a, i) => ({ a, t: 100 - i }));
+  assert.equal(recentsServices(six, 0).length, 5);
+});
+
+test('récents : fusion de deux appareils — la dernière ouverture de chaque page l\'emporte', () => {
+  const telephone = [{ a: '#/notes', t: 300 }, { a: '#/lexique', t: 100 }];
+  const ordinateur = [{ a: '#/lexique', t: 400 }, { a: '#/articles', t: 200 }];
+  assert.deepEqual(fusionnerRecents(telephone, ordinateur), [
+    { a: '#/lexique', t: 400 }, { a: '#/notes', t: 300 }, { a: '#/articles', t: 200 }]);
+  // Entrées invalides ignorées ; ancien format (adresses seules) toléré.
+  assert.deepEqual(normaliserRecents(['#/notes', { a: 'http://x', t: 1 }, { a: '#/lexique' }, null]), [{ a: '#/notes', t: 0 }]);
+});
+
+test('récents : une page réservée n\'est jamais montrée à qui n\'y a pas droit', () => {
+  assert.ok(!adrs(recentsServices([{ a: '#/membres', t: 2 }, { a: '#/notes', t: 1 }], 1)).some((a) => a === '#/membres'));
+  assert.ok(adrs(recentsServices([{ a: '#/membres', t: 2 }], 3)).includes('#/membres'));
+});
+
+test('récents : html — section avec liens, page ouverte marquée ; rien si vide', () => {
+  const h = recentsHtml(recentsServices([], 1), '#/notes');
+  assert.match(h, /Récents/);
+  assert.deepEqual(liens(h), RECENTS_DEFAUT);
+  assert.match(h, /class="actif"/);
+  assert.equal(recentsHtml([], ''), '');
+});

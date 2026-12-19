@@ -159,3 +159,9 @@ export function typeDuLien(url = '') {
   if (/\.(pdf|epub)$/.test(chemin)) return 'livre';
   return '';
 }
+
+// Titre automatique d'une prise de son : « Audio_2026_12_19_14h05 » (l'heure évite deux titres identiques le même jour).
+export function titreAuto(prefixe, d = new Date()) {
+  const z = (n) => String(n).padStart(2, '0');
+  return `${prefixe}_${d.getFullYear()}_${z(d.getMonth() + 1)}_${z(d.getDate())}_${z(d.getHours())}h${z(d.getMinutes())}`;
+}

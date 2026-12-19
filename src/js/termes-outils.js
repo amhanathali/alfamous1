@@ -24,7 +24,7 @@ export function commandesTerme(texte, { ref = null, membre = false, racine = nul
   // (l'enregistrement est limité à SYLLABE_MAX ; fiches, racine et son visent un terme court) ; au-delà, pas de menu.
   const long = [...a.terme].length;
   if (long > SELECTION_MAX) return [];
-  const copier = { act: 'copier', libelle: '📋 Copier' };
+  const copier = { act: 'copier', libelle: 'Copier', icone: 'copier' };
   if (long > SYLLABE_MAX) return [copier, { act: 'chercher', libelle: `🔍 ${court(texte)}` }, { act: 'ecouter', libelle: '🔊 Écouter' }];
   const arabe = a.langue === 'ar';
   const c = [copier];

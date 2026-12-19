@@ -92,6 +92,7 @@ export async function installerEditeurNote(form, { n, chemin, dire }) {
   const fichierJoint = form.querySelector('[name="note-joindre"]');
   const ed = creerEditeurRiche({
     form, zone, assainir, dire, joindre,
+    piecesCopie: () => pieces.map(({ nom, url }) => ({ nom, url })),
     envoyerImage: async (fichier) => (await envoyerFichier(fichier, 'images')).url,
     dejaIci: (src) => /firebasestorage|\/v0\/b\//.test(src) && src.includes(encodeURIComponent(chemin)),
     maxImages: LIMITES_NOTE.images, tailleImage: LIMITES_NOTE.image,

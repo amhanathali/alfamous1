@@ -18,6 +18,7 @@ import { premierPlan } from './superposition.js';
 import { commandesTerme, versArabeRecherche } from './termes-outils.js';
 import { normaliserArabe } from './arabe.js';
 import { echapper } from './commentaires-format.js';
+import { ICONE_COPIER } from './editeur.js';
 import { langueDuTexte } from './langue-texte.js';
 
 const lienRequete = (q, ref = null) => `#/q/${encodeURIComponent(q)}${ref ? `?v=${ref.split(':').slice(0, 2).join(':')}` : ''}`;
@@ -136,7 +137,7 @@ function montrerMenu(texte, { sel = null, champ = null }) {
     });
   }
   // Barre horizontale : toutes les options, défilables ; « ‹ » et « › » fixes aux deux bouts.
-  const bouton = (c) => `<button type="button" role="menuitem" data-menu-act="${c.act}">${echapper(c.libelle)}</button>`;
+  const bouton = (c) => `<button type="button" role="menuitem" data-menu-act="${c.act}">${c.icone === 'copier' ? `${ICONE_COPIER} ` : ''}${echapper(c.libelle)}</button>`;
   menu.innerHTML = `<div class="menu-terme-barre">
     <button type="button" class="menu-terme-fleche" data-menu-defiler="-1" aria-label="Défiler vers la gauche">‹</button>
     <div class="menu-terme-defile">${commandes.map(bouton).join('')}</div>

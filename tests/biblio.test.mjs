@@ -141,3 +141,28 @@ test('idYoutube : les formes de lien YouTube, rien d\'autre', () => {
   for (const u of ['', 'pas un lien', 'http://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/watch?v=court', 'https://exemple.org/watch?v=aqz-KE-bpKQ',
     'https://youtube.com.exemple.org/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/channel/UC1234567890']) assert.equal(idYoutube(u), '', u);
 });
+
+test('titreAuto : préfixe, date et heure', async () => {
+  const { titreAuto } = await import('../src/js/biblio-outils.js');
+  assert.equal(titreAuto('Audio', new Date(2026, 11, 9, 4, 5)), 'Audio_2026_12_09_04h05');
+});
+
+test('langueSysteme : première langue connue du système', async () => {
+  const { langueSysteme, langueDictee } = await import('../src/js/dictee-outils.js');
+  assert.equal(langueSysteme(['ar-DZ', 'fr-FR']), 'ar');
+  assert.equal(langueSysteme(['de-DE', 'en-CA', 'fr']), 'en');
+  assert.equal(langueSysteme(['kab-DZ', 'fr']), 'ber');
+  assert.equal(langueSysteme(['de']), '');
+  assert.equal(langueDictee('ber'), 'fr-FR');
+});
+
+test('sélecteur de langue commun : options, valeur choisie, option vide, code', async () => {
+  const { selecteurLangue, optionsLangues, LANGUES_CHOIX } = await import('../src/js/langues-choix.js');
+  const h = selecteurLangue({ nom: 'langue', valeur: 'ar', avecAutre: true });
+  assert.match(h, /name="langue"/);
+  assert.match(h, /<option value="ar" selected>/);
+  assert.match(h, /<option value="autre">Autre langue/);
+  assert.equal((h.match(/<option/g) || []).length, LANGUES_CHOIX.length + 1);
+  assert.match(optionsLangues({ vide: 'Toutes langues' }), /^<option value="" selected>Toutes langues/);
+  assert.match(optionsLangues({ langues: [{ code: 'kab', nom: 'Kabyle' }], avecCode: true }), /Kabyle \(kab\)/);
+});

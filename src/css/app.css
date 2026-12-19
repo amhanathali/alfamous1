@@ -434,6 +434,9 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .tiroir h4 { margin: 12px 8px 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--discret); }
 /* Familles en sections dépliables, une seule ouverte (14-15 déc. 2026) : le titre d'une famille est un bandeau (petites
    capitales, fond teinté, flèche), bien distinct des commandes, qui sont décalées vers la droite sous un filet. */
+.tiroir-recents { margin-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--bordure); }
+.tiroir-recents h4 { margin: 8px 8px 2px; }
+.tiroir-recents .tiroir-commandes { margin-left: 8px; border-left: 0; padding-left: 0; }
 .tiroir-famille { margin-top: 6px; }
 .tiroir-famille > summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; list-style: none;
   font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--discret);
@@ -2699,3 +2702,46 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .rangee-bas .ecouter-champ:hover { filter: brightness(1.06); }
 /* « Réciter » : même puce dans les deux thèmes (surclasse les règles du thème sombre, plus précises). */
 :root:root .rangee-bas .ecouter-champ:not([hidden]) { background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; height: 40px; padding: 0 16px; font-weight: 600; }
+
+/* Note audio : enregistreur de la page Partager (Mes audios) */
+.note-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); }
+.note-audio-gros { font-size: 1.1rem; padding: 12px 22px; }
+.note-audio-temps { font-variant-numeric: tabular-nums; }
+.note-audio audio { width: 100%; }
+.note-audio .note-video { width: 100%; max-height: 50vh; border-radius: 10px; background: #000; }
+.note-audio .note-langue { display: flex; align-items: center; gap: 6px; }
+.dictee-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0; }
+.dictee-note[hidden] { display: none; }
+.btn .icone-bouton, .menu-terme button .icone-bouton { vertical-align: -2px; margin-right: 2px; }
+/* Dictée des notes : bandeau bien visible */
+.dictee-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--bordure); border-radius: 12px; background: var(--accent-doux); }
+.dictee-note[hidden] { display: none; }
+.dictee-gros { display: inline-flex; align-items: center; gap: 8px; font-size: 1.05rem; padding: 10px 18px; }
+.dictee-gros.ecoute { background: #b3261e; border-color: #b3261e; color: #fff; }
+.dictee-gros.ecoute .icone-micro { animation: dictee-pouls 1.1s ease-in-out infinite; }
+@keyframes dictee-pouls { 50% { opacity: .35; } }
+.icone-micro { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dictee-etat { flex: 1 1 180px; min-width: 0; color: var(--discret); font-size: .9rem; overflow-wrap: anywhere; }
+.fil-meta .petit-lien { margin-left: auto; padding: 2px 10px; font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .dictee-gros.ecoute .icone-micro { animation: none; } }
+
+/* Sélecteurs (menus déroulants) : thème inverse de la page, comme les popups (19 déc. 2026).
+   Page claire → sélecteur sombre ; page sombre → sélecteur clair. Dans une popup (déjà inverse de la page), le sélecteur
+   reprend le thème de la page. La liste qui s'ouvre prend les mêmes couleurs. */
+:root { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+:root[data-theme='sombre'] { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
+}
+.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
+:root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+}
+/* :not(#_):not(#_) : plus fort que la règle des champs de saisie (qui donne déjà la spécificité d'un identifiant) */
+select:not(#_):not(#_) { background-color: var(--sel-fond); color: var(--sel-texte); color-scheme: var(--sel-schema); }
+select:not(#_):not(#_):not(:hover):not(:focus) { border-color: var(--sel-bord); }
+select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-color: var(--sel-fond); color: var(--sel-texte); }
+/* Sélecteur de langue des enregistreurs et de la dictée : étroit, sur la même ligne que le bouton */
+.note-audio select, .dictee-note select { width: auto !important; min-width: 0; max-width: 12rem; display: inline-block !important; margin-top: 0 !important; padding: 6px 8px; font-size: 16px; }
+.note-audio { align-items: center; }

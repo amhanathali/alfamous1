@@ -148,12 +148,12 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Les mots d\'un verset', `<ul>
         <li><b>Un clic</b> sur un mot d'un verset ouvre sa fiche (racine, lecture, sens, syllabes, 🔊 🎙, « Chercher ce mot »).</li>
         <li><b>Un double-clic</b> (ou un appui long sur téléphone) sélectionne le mot et ouvre un menu selon le terme : 🔊 Écouter,
-          🔍 Rechercher (la liste s'ouvre sur le verset d'origine), 📄 Fiche du mot, 🌱 Racine, 🎙 Enregistrer (membres), 📋 Copier.
+          🔍 Rechercher (la liste s'ouvre sur le verset d'origine), 📄 Fiche du mot, 🌱 Racine, 🎙 Enregistrer (membres), Copier (deux feuilles).
           Une syllabe arabe propose aussi 🎵 Fiche du son ; un mot en lettres latines, 🔍 En arabe (kitab → كتب).</li>
         <li><b>Plusieurs mots</b> sélectionnés : 🔊 Écouter, 🔍 Rechercher ces mots (versets qui les contiennent tous), 🎙 Enregistrer,
-          📋 Copier.</li>
+          Copier (deux feuilles).</li>
         <li><b>Un long passage</b> (plus de 40 caractères, jusqu'à 500, un verset entier par exemple) : 🔊 Écouter, 🔍 Rechercher ces
-          mots, 📋 Copier (l'enregistrement est limité à 40 caractères). Au-delà de 500 caractères, pas de menu.</li>
+          mots, Copier (deux feuilles ; l'enregistrement est limité à 40 caractères). Au-delà de 500 caractères, pas de menu.</li>
       </ul>`],
       ['Écouter le Coran', `<ul>
         <li>Le bouton rond <b>écouter</b>, à droite de la référence de chaque verset, lance la récitation à partir de ce verset ;
@@ -303,7 +303,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           (tableau de deux colonnes).</li>
         <li><b>🏷 Fiche de publication</b> : mots clés (7 cases de 50 caractères), présentation (4 000 caractères), 3 catégories et
           l'ISBN de chaque format, remplis d'abord avec tes sections hors texte « Mots clés » et « Résumé ». Les limites sont
-          celles de KDP et se règlent ; un dépassement est en rouge, rien n'est coupé. 📋 Copier la fiche la donne en texte.</li>
+          celles de KDP et se règlent ; un dépassement est en rouge, rien n'est coupé. Copier la fiche (deux feuilles) la donne en texte.</li>
         <li><b>Versets</b> : un verset cité est un seul bloc, l'arabe puis ta traduction. <b>+ Verset</b> : tape la référence
           (7:179), l'arabe est copié des données, écris ta traduction ; « (7.179) » est ajouté à la fin. <b>ع+ Doubler</b> : retrouve
           les citations qui finissent par une référence sans leur arabe et le place au-dessus (tu décoches ce qui n'est pas un verset).
@@ -467,7 +467,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Partout où tu écris (commentaire, réponse, interprétation, témoignage, Biblio, message, présentation, note, article), la
           même barre se place au-dessus du texte : <b>↶</b> annuler et <b>↷</b> rétablir (Ctrl+Z et Ctrl+Y ; ⌘Z et ⇧⌘Z sur Mac et
           iPhone avec clavier), <b>@</b> mentionner un membre (il est prévenu), <b>+ Verset</b> insérer une référence (2:255 ou
-          2:255-257), <b>🗑</b> tout effacer (↶ remet le texte), <b>📋</b> copier. Notes et Articles ajoutent G, I, listes, citation,
+          2:255-257), <b>🗑</b> tout effacer (↶ remet le texte), <b>Copier</b> (deux feuilles : le texte, avec les images et les liens des pièces jointes dans une note). Notes et Articles ajoutent G, I, listes, citation,
           lien, 🖼 Image, 📎 Joindre et <b>⌫</b> (effacer la mise en forme). Une copie de secours est gardée sur l'appareil pendant l'écriture.</li>
         <li><b>Chaque ligne prend le sens de sa première lettre</b> : arabe à droite, français à gauche, même dans un seul texte ;
           une ligne qui mêle les deux suit sa première lettre.</li>
