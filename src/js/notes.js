@@ -128,7 +128,7 @@ async function vueMesNotes(contenu) {
       contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que vous ne la publiez pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
         <div class="barre-outils">
           <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
-          <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ' <a class="btn" href="#/note/nouvelle?dicter=1">🎤 Dicter</a>' : ''}</span>
+          <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ' <a class="btn" href="#/note/nouvelle?dicter=1">${ICONE_MICRO} Dicter</a>' : ''} <a class="btn" href="#/biblio/proposer">Partager une ressource</a></span>
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-notes" type="search" dir="auto" autocomplete="off" spellcheck="false"
           data-aide="filtre-notes" placeholder="Filtrer mes notes…" value="${echapper(filtreTexteNotes)}" aria-label="Filtrer mes notes"></div>
@@ -144,6 +144,7 @@ async function vueMesNotes(contenu) {
 
 // ---------- Éditeur de note ----------
 // Copie de secours sur l'appareil (comme les articles) : proposée à l'ouverture si elle est plus récente que la note.
+const ICONE_MICRO = '<svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>';
 const cleCopie = (id) => `alfamous-note-${session.utilisateur?.uid}-${id || 'nouvelle'}`;
 const lireCopie = (id) => { try { return JSON.parse(localStorage.getItem(cleCopie(id)) || 'null'); } catch { return null; } };
 const ecrireCopie = (id, d) => { try { localStorage.setItem(cleCopie(id), JSON.stringify({ ...d, t: Date.now() })); } catch { /* plein */ } };
@@ -190,22 +191,21 @@ async function vueEditeur(contenu, id, params) {
     <div class="atelier">
     <form class="editeur" id="editeur">
       <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée dans les Discussions' : 'privée'}</span>
-        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span>${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
+        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span><a class="btn petit-lien" href="#/biblio/proposer" title="Un fichier, un lien, un audio, une vidéo ou une photo">Partager une ressource</a>${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
       ${!n.publie ? encadreRefus(n.refus) : ''}
       <label>Titre ${n.publie ? '(obligatoire pour une discussion)' : '(facultatif tant que la note est privée)'}
         <input type="text" name="titre" maxlength="${TITRE_MAX}" value="${echapper(n.titre)}" placeholder="Ex. : Le mot « aḥad » dans 112:1"></label>
-      <label>Porte sur</label>
-      <div class="ligne-lien">
-        <select name="type">${[['aucun', 'Rien (note libre)'], ['verset', 'Un verset'], ['racine', 'Une racine'], ['lexique', 'Une entrée du lexique'],
-          ...(l.type === 'article' ? [['article', 'Un article']] : [])]
-          .map(([k, t]) => `<option value="${k}" ${l.type === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-        <input type="text" name="cle" value="${echapper(l.cle)}" placeholder="112:1 · أحد · expression du lexique" ${l.type === 'aucun' ? 'disabled' : ''} dir="auto">
+      <label class="case-coran"><input type="checkbox" name="coran"${l.type !== 'aucun' ? ' checked' : ''}> En relation avec l'analyse coranique</label>
+      <div data-coran${l.type !== 'aucun' ? '' : ' hidden'}>
+        <label>${l.type === 'article' ? 'Article lié' : 'Verset, racine ou entrée du lexique'} <small>(le type est reconnu seul)</small>
+          <input type="text" name="cle" value="${echapper(l.cle)}" placeholder="112:1 · أحد · expression du lexique" dir="auto"${l.type === 'article' ? ' readonly' : ''}></label>
+        <input type="hidden" name="type" value="${l.type === 'article' ? 'article' : ''}">
       </div>
       <label id="note-texte-titre">Texte <small>(collez tout : texte mis en forme, images, tableaux, fichiers)</small></label>
       <div class="dictee-note" data-dictee-note hidden>
-        <button type="button" class="btn" data-dictee="bouton">🎤 Dicter</button>
-        <label class="aide">Langue parlée <select data-dictee="langue" aria-label="Langue parlée"><option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option><option value="ber">Kabyle (texte approximatif en français)</option></select></label>
-        <span class="aide" data-dictee="etat" aria-live="polite"></span>
+        <button type="button" class="btn principal dictee-gros" data-dictee="bouton"><svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg> <span data-dictee="libelle">Dicter</span></button>
+        <select data-dictee="langue" aria-label="Langue parlée" title="Langue parlée"><option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option><option value="ber">Kabyle (texte approximatif en français)</option></select>
+        <span class="dictee-etat" data-dictee="etat" aria-live="polite">Parlez : le texte s'écrit dans la note.</span>
       </div>
       ${barreRiche('note')}
       <div class="zone-ed zone-note corps-art" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true"
@@ -256,6 +256,8 @@ async function vueEditeur(contenu, id, params) {
     const bouton = zoneDictee.querySelector('[data-dictee="bouton"]');
     const choixLangue = zoneDictee.querySelector('[data-dictee="langue"]');
     const etat = zoneDictee.querySelector('[data-dictee="etat"]');
+    const libelle = zoneDictee.querySelector('[data-dictee="libelle"]');
+    const texteAide = etat.textContent;
     let langue = langueChoisie('fr');
     if (!['fr', 'ar', 'en', 'ber'].includes(langue)) langue = 'fr';
     choixLangue.value = langue;
@@ -263,14 +265,13 @@ async function vueEditeur(contenu, id, params) {
     let dictee = null;
     const arreter = () => { dictee?.arreter(); };
     const demarrer = () => {
-      etat.textContent = '';
       dictee = m.dicterParMorceaux(() => langue, {
         final: (t) => { if (t) { editeur.inserer(`${echapper(t)} `); garderCopie(); } },
-        provisoire: (t) => { etat.textContent = t ? `… ${t}` : ''; },
-        fin: () => { dictee = null; bouton.textContent = '🎤 Dicter'; },
+        provisoire: (t) => { etat.textContent = t ? `… ${t}` : 'Je vous écoute…'; },
+        fin: () => { dictee = null; libelle.textContent = 'Dicter'; bouton.classList.remove('ecoute'); etat.textContent = texteAide; },
         erreur: (txt) => { if (txt) etat.textContent = txt; },
       });
-      if (dictee) bouton.textContent = '■ Arrêter la dictée'; else etat.textContent = 'La dictée n\'existe pas dans cette langue.';
+      if (dictee) { libelle.textContent = 'Arrêter'; bouton.classList.add('ecoute'); etat.textContent = 'Je vous écoute…'; } else etat.textContent = 'La dictée n\'existe pas dans cette langue.';
     };
     bouton.addEventListener('click', () => { if (dictee) arreter(); else demarrer(); });
     // Quitter la page coupe la dictée
@@ -304,10 +305,13 @@ async function vueEditeur(contenu, id, params) {
     e.target.closest('.bandeau-local').remove();
   });
   contenu.querySelector('[data-copie="ignorer"]')?.addEventListener('click', (e) => { effacerCopie(n.id); e.target.closest('.bandeau-local').remove(); });
-  form.type.addEventListener('change', () => { form.cle.disabled = form.type.value === 'aucun'; if (!form.cle.disabled) form.cle.focus(); });
+  form.coran.addEventListener('change', () => { form.querySelector('[data-coran]').hidden = !form.coran.checked; if (form.coran.checked) form.cle.focus(); });
   const lire = () => {
-    const type = form.type.value;
     const cle = form.cle.value.trim();
+    // Un seul champ : le type se reconnaît à la saisie (113:1 → verset ; un mot arabe de 2 à 4 lettres → racine ; le reste → lexique)
+    const type = !form.coran.checked ? 'aucun' : form.type.value === 'article' ? 'article'
+      : /^\d/.test(cle) ? 'verset'
+        : /^[ء-ي]{2,4}$/.test(cle.replace(/[\u064B-\u065F\u0670\u0640\s]/g, '')) && !/\s/.test(cle.trim()) ? 'racine' : 'lexique';
     const riche = editeur.lire();
     // Note faite seulement d'une image ou d'une pièce : un mot pour les listes et les filtres (texte requis par les règles).
     const texte = riche.texte || (/<img\b/i.test(riche.html) ? '[image]' : riche.pieces.length ? '[pièce jointe]' : '');
@@ -320,7 +324,7 @@ async function vueEditeur(contenu, id, params) {
     if (d.html.length > 300000) return 'Mise en forme trop lourde : retirez une partie du texte collé.';
     if (publier && !d.titre) return 'Un titre est nécessaire pour publier dans les Discussions.';
     if (d.lien?.type === 'verset' && !/^\d{1,3}:\d{1,3}$/.test(d.lien.cle)) return 'Verset attendu sous la forme 112:1.';
-    if (d.lien && !d.lien.cle) return 'Indiquez ce sur quoi porte la note, ou choisissez « Rien ».';
+    if (d.lien && !d.lien.cle) return 'Indiquez le verset, la racine ou l\'entrée du lexique, ou décochez « En relation avec l\'analyse coranique ».';
     return '';
   };
 
