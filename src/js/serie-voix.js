@@ -51,6 +51,25 @@ async function decouperPrise(blob, attendu) {
   } finally { ctx.close?.(); }
 }
 
+// Ouvre le micro. Safari (iPhone surtout) répond « InvalidStateError » quand la session audio de la page est encore prise
+// par une lecture (récitation, voix, lecteur) ou par un flux précédent terminé : on coupe les lectures, on écarte un flux
+// mort et on réessaie deux fois à court intervalle avant d'abandonner.
+async function ouvrirMicro(flux) {
+  if (flux?.getTracks().some((p) => p.readyState === 'ended')) flux = null;
+  if (flux) return flux;
+  document.querySelectorAll('audio, video').forEach((m) => { try { m.pause(); } catch { /* sans effet */ } });
+  try { speechSynthesis?.cancel(); } catch { /* sans effet */ }
+  let derniere;
+  for (let essai = 0; essai < 3; essai++) {
+    try { return await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) {
+      derniere = err;
+      if (!['InvalidStateError', 'AbortError', 'NotReadableError'].includes(err?.name)) break;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  throw derniere;
+}
+
 // Message précis selon la cause (le navigateur la donne dans err.name), au lieu d'un « refusé ou absent » unique.
 function messageMicro(err) {
   const n = err?.name || 'inconnue';
@@ -58,6 +77,7 @@ function messageMicro(err) {
     NotAllowedError: 'le micro est refusé pour ce site. Safari : menu Safari > Réglages > Sites web > Micro, mettez ce site sur « Autoriser » (iPhone : Réglages > Apps > Safari > Micro) ; Chrome : cadenas de la barre d\'adresse. Si vous utilisez l\'application installée, réglez aussi le micro pour elle. Rechargez ensuite la page.',
     NotFoundError: 'aucun micro détecté sur cet appareil.',
     NotReadableError: 'le micro est utilisé par une autre application ou bloqué par le système ; fermez-la, puis réessayez.',
+    InvalidStateError: 'la session audio de l\'appareil est occupée (lecture en cours, autre application, appel). Arrêtez tout son, fermez puis rouvrez cette fenêtre, et réessayez ; si cela persiste, rechargez la page ou redémarrez Safari.',
     SecurityError: 'le navigateur bloque le micro sur cette page (page non sécurisée ou incluse dans un cadre).',
   }[n] || 'le navigateur n\'a pas pu ouvrir le micro.';
   return `Micro impossible (${n}) : ${aide}`;
@@ -244,7 +264,7 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
       if (micro) { micro.enregistreur.stop(); return; }
       msg.textContent = '';
       if (!analyse.terme) { msg.textContent = 'Indiquez d\'abord ce que vous lisez.'; return; }
-      try { flux = flux ?? await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) {
+      try { flux = await ouvrirMicro(flux); } catch (err) {
         msg.textContent = messageMicro(err); return;
       }
       const enregistreur = new MediaRecorder(flux, { mimeType: format.mime });
