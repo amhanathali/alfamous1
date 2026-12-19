@@ -16,7 +16,10 @@ const EXT_VIDEO = { 'video/webm': 'webm', 'video/mp4': 'mp4' };
 // { mime, type, ext } du format que le navigateur sait produire pour ce genre, ou null.
 function formatPour(genre) {
   if (genre === 'audio') return formatEnregistrement((m) => MediaRecorder.isTypeSupported(m));
-  const mime = MIMES_VIDEO.find((m) => MediaRecorder.isTypeSupported(m));
+  // Safari (iPhone, Mac) : le mp4 d'abord, que tous les appareils Apple relisent ; ailleurs : webm d'abord.
+  const safari = /safari/i.test(navigator.userAgent) && !/chrome|chromium|android|edg/i.test(navigator.userAgent);
+  const ordre = safari ? ['video/mp4', ...MIMES_VIDEO.filter((m) => m !== 'video/mp4')] : MIMES_VIDEO;
+  const mime = ordre.find((m) => MediaRecorder.isTypeSupported(m));
   if (!mime) return null;
   const type = mime.split(';')[0];
   return { mime, type, ext: EXT_VIDEO[type] };
@@ -92,7 +95,13 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
       onFichier(fichier, texte);
     };
     rec.start();
-    if (video && !sonSeul) { $('apercu').srcObject = flux; $('apercu').hidden = false; $('apercu').play().catch(() => {}); }
+    if (video && !sonSeul) {
+      const ap = $('apercu'); // aperçu en direct : muet (sinon écho et blocage de la lecture automatique), en ligne sur iPhone
+      ap.muted = true; ap.defaultMuted = true; ap.playsInline = true; ap.setAttribute('playsinline', ''); ap.setAttribute('webkit-playsinline', '');
+      ap.srcObject = flux; ap.hidden = false;
+      ap.onloadedmetadata = () => ap.play().catch(() => { $('msg').textContent = 'Aperçu bloqué par le navigateur : la prise se fait quand même.'; });
+      ap.play().catch(() => {});
+    }
     $('texte').hidden = true;
     ecoute = ecouterEnContinu(() => langue, (t) => { $('texte').hidden = !t; $('texte').textContent = t; });
     debut = Date.now();
