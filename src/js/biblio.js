@@ -160,6 +160,7 @@ async function vueListe(contenu) {
     zone.querySelectorAll('.art-titre, .art-resume, .art-meta').forEach((el) => surlignerDans(el, t));
   };
   const types = [['', 'Tout'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])];
+  if (membre) types.splice(2, 0, ['note', 'Notes']); // après Articles : les notes sont ailleurs (Mes notes, Discussions), la puce y mène
   // Tête commune (maquette v3, vue 7) : icône + titre + 💡. Un membre voit « Mes livres », « Mes audios »… (ses tuiles).
   const adrType = filtreType ? `#/biblio?type=${filtreType}` : '#/biblio';
   const titre = membre && filtreType && filtreType !== 'article' ? titreService(adrType) : titreService(filtreType ? adrType : '#/biblio', noms?.page ?? 'La bibliothèque');
@@ -193,7 +194,7 @@ async function vueListe(contenu) {
   contenu.querySelectorAll('[data-livres-onglet]').forEach((b) => b.addEventListener('click', () => { ongletLivres = b.dataset.livresOnglet; montrerOnglet(); }));
   montrerOnglet();
   contenu.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
-    location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
+    location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type === 'note' ? '#/notes' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
   }));
   contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { filtreVisible = b.dataset.visible; dessinerListe(); }));
   contenu.querySelector('.choix-langue').addEventListener('change', (e) => { filtreLangue = e.target.value; dessinerListe(); });
