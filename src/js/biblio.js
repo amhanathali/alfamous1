@@ -163,7 +163,7 @@ async function vueListe(contenu) {
   const adrType = filtreType ? `#/biblio?type=${filtreType}` : '#/biblio';
   const titre = membre && filtreType && filtreType !== 'article' ? titreService(adrType) : titreService(filtreType ? adrType : '#/biblio', noms?.page ?? 'La bibliothèque');
   const livresMembre = filtreType === 'livre' && membre;
-  contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous créez ou proposez reste <b>privé</b> tant que ce n'est pas rendu public ; la proposition d'un membre est d'abord validée par un modérateur.`)}<span class="resume"></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; une fois publié, un modérateur peut le masquer.`)}<span class="resume"></span></div>
     ${attente ? `<p class="bib-attente">Modération : <b>${pluriel(attente, 'proposition')}</b> en attente — <a href="#/biblio/valider">voir la file</a></p>`
       : session.niveau >= 2 ? '<p class="aide"><a href="#/biblio/valider">File de validation</a> (aucune proposition en attente).</p>' : ''}
     ${livresMembre ? `<div class="filtres onglets-livres" role="group" aria-label="Mes livres">${[['manuscrits', 'Mes manuscrits'], ['alire', 'À lire']].map(([k, l]) => `<button type="button" data-livres-onglet="${k}" aria-pressed="${ongletLivres === k}" class="${ongletLivres === k ? 'actif' : ''}">${l}</button>`).join('')}</div>` : ''}
@@ -531,8 +531,10 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       <span class="resume">${brouillon ? 'brouillon privé : enregistré automatiquement' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
       <div class="source">
-        <span class="titre-bloc">Votre ressource</span>
-        ${!id ? `<p class="aide">Un article, un livre, un audio, une vidéo, une image ou un site : ${seulLien ? 'collez le lien' : 'déposez le fichier ou collez le lien'}. Rien n'est publié sans votre accord.</p>` : ''}
+        <span class="titre-bloc">Votre ressource${id ? '' : ampouleTitre('Partager une ressource', seulLien
+          ? 'Collez le <b>lien</b> du site. Il reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères.'
+          : 'Partagez un <b>fichier</b> (PDF, EPUB, audio, vidéo, image, 100 Mo au plus), un <b>lien</b>, ou enregistrez directement un <b>audio</b>, une <b>vidéo</b> ou une <b>photo</b>. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères (vous pouvez le dicter). Pour une simple note, écrite ou dictée, utilisez <a href="#/notes">Mes notes</a>.')}</span>
+        ${!id ? '<p class="aide">Pour une simple note écrite ou dictée : <a href="#/notes">Mes notes</a>.</p>' : ''}
         ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
           ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['audio', '🎙 Audio'], ['video', '🎬 Vidéo'], ['image', '📷 Image']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
         <div data-panneau="fichier">

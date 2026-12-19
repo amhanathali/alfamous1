@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Partager une ressource : le texte explicatif passe dans une ampoule 💡 en face du titre « Votre ressource » (fichier, lien, enregistrement, privé jusqu'à la publication, résumé de 200 caractères) et une note renvoie vers Mes notes pour un simple texte écrit ou dicté. Ampoule de la Biblio mise à jour (la publication n'est plus validée d'avance ; un modérateur peut masquer).
 - Caméra : le bouton « 🔄 Caméra avant / arrière » disparaît une fois la caméra ouverte quand l'appareil n'en a qu'une (cas de la plupart des ordinateurs), au lieu de ne rien faire.
 - Caméra (photo, vidéo) : le message d'erreur dit la vraie cause et la marche à suivre (refusée : cadenas du navigateur et réglage Windows ; absente ; utilisée par une autre application…), y compris quand la vidéo se replie sur le son seul.
 - Partager une ressource : les onglets deviennent « 📎 Un fichier · 🔗 Un lien · 🎙 Audio · 🎬 Vidéo · 📷 Image » (plus d'onglet « Enregistrer » intermédiaire). **Image** : la caméra en direct, « Prendre la photo » (JPEG de 1920 px au plus), caméra avant ou arrière, « Recommencer » ; titre « Image_aaaa_mm_jj_HHhMM », « C'est ma création » coché, pas d'attestation. Vidéo sans caméra : le son seul est relu dans un lecteur bas (plus de grand cadre noir).
