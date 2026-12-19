@@ -141,3 +141,8 @@ test('idYoutube : les formes de lien YouTube, rien d\'autre', () => {
   for (const u of ['', 'pas un lien', 'http://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/watch?v=court', 'https://exemple.org/watch?v=aqz-KE-bpKQ',
     'https://youtube.com.exemple.org/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/channel/UC1234567890']) assert.equal(idYoutube(u), '', u);
 });
+
+test('titreAuto : préfixe, date et heure', async () => {
+  const { titreAuto } = await import('../src/js/biblio-outils.js');
+  assert.equal(titreAuto('Audio', new Date(2026, 11, 9, 4, 5)), 'Audio_2026_12_09_04h05');
+});

@@ -42,7 +42,7 @@ function couper() {
 // iPhone (iOS 17+) : le lecteur de récitation met la session audio en « playback » (lecteur.js), ce qui interdit toute
 // capture : getUserMedia répond alors « InvalidStateError ». On passe en « play-and-record » pour enregistrer, puis on
 // remet « playback » quand le micro est libéré.
-function sessionAudio(type) {
+export function sessionAudio(type) {
   try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* API absente ou refusée */ }
 }
 
@@ -62,7 +62,7 @@ async function decouperPrise(blob, attendu) {
 // Ouvre le micro. Safari (iPhone surtout) répond « InvalidStateError » quand la session audio de la page est encore prise
 // par une lecture (récitation, voix, lecteur) ou par un flux précédent terminé : on coupe les lectures, on écarte un flux
 // mort et on réessaie deux fois à court intervalle avant d'abandonner.
-async function ouvrirMicro(flux) {
+export async function ouvrirMicro(flux) {
   if (flux?.getTracks().some((p) => p.readyState === 'ended')) flux = null;
   if (flux) return flux;
   sessionAudio('play-and-record');
@@ -80,7 +80,7 @@ async function ouvrirMicro(flux) {
 }
 
 // Message précis selon la cause (le navigateur la donne dans err.name), au lieu d'un « refusé ou absent » unique.
-function messageMicro(err) {
+export function messageMicro(err) {
   const n = err?.name || 'inconnue';
   const aide = {
     NotAllowedError: 'le micro est refusé pour ce site. Safari : menu Safari > Réglages > Sites web > Micro, mettez ce site sur « Autoriser » (iPhone : Réglages > Apps > Safari > Micro) ; Chrome : cadenas de la barre d\'adresse. Si vous utilisez l\'application installée, réglez aussi le micro pour elle. Rechargez ensuite la page.',

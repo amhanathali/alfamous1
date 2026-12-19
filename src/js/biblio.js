@@ -533,6 +533,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       <div class="source">
         <span class="titre-bloc">Votre ressource</span>
         ${!id ? `<p class="aide">Un article, un livre, un audio, une vidéo, une image ou un site : ${seulLien ? 'collez le lien' : 'déposez le fichier ou collez le lien'}. Rien n'est publié sans votre accord.</p>` : ''}
+        ${!id && type === 'audio' ? '<div class="enregistreur-note" data-enregistreur hidden></div><div class="ou" data-enregistreur-ou hidden>ou un fichier</div>' : ''}
         ${!id && !seulLien ? `<div class="depot" data-depot>
           <strong>Déposez un fichier ici</strong><br>
           ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
@@ -699,6 +700,21 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       form.fichier.files = e.dataTransfer.files;
       form.fichier.dispatchEvent(new Event('change'));
     });
+  }
+
+  // Note audio (page Mes audios) : enregistrer sa voix ; la prise devient le fichier du formulaire.
+  const zoneEnreg = form.querySelector('[data-enregistreur]');
+  if (zoneEnreg && depot) {
+    import('./note-audio.js').then((m) => {
+      if (!m.priseAudioPossible()) return;
+      zoneEnreg.hidden = false; form.querySelector('[data-enregistreur-ou]').hidden = false;
+      m.installerEnregistreurAudio(zoneEnreg, (fichier) => {
+        const dt = new DataTransfer();
+        if (fichier) dt.items.add(fichier);
+        form.fichier.files = dt.files;
+        form.fichier.dispatchEvent(new Event('change'));
+      });
+    }).catch(() => { /* sans micro : le dépôt de fichier reste */ });
   }
 
   // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----
