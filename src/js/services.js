@@ -142,6 +142,47 @@ export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 
   return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
 }
 
+// ---------- Récents (section du menu ☰, 19 déc. 2026) ----------
+// Les commandes ouvertes en dernier (le plus récent en tête), gardées sur l'appareil. Par défaut — et pour compléter
+// jusqu'à trois — Notes, Audio, Partager ; un visiteur, qui n'a pas « Mes notes », reçoit à la place des pages publiques.
+export const RECENTS_DEFAUT = ['#/notes', '#/biblio?type=audio', '#/biblio/proposer'];
+const RECENTS_COMPLEMENT = ['#/sourates', '#/lexique', '#/articles'];
+export const RECENTS_MIN = 3;
+export const RECENTS_MAX = 5;
+
+// Ajoute la page ouverte en tête de l'historique (liste d'adresses de services). Accueil, résultats et pages hors liste : rien.
+export function noterRecent(liste, hash, niveau = 0) {
+  const base = Array.isArray(liste) ? liste.filter((a) => typeof a === 'string') : [];
+  const s = serviceOuvert(hash, niveau);
+  if (!s) return base;
+  return [s.adr, ...base.filter((a) => a !== s.adr)].slice(0, 20);
+}
+
+// Services à afficher : l'historique permis à ce niveau, complété par les défauts puis par des pages publiques
+// jusqu'à trois ; au plus cinq.
+export function recentsServices(liste, niveau = 0) {
+  const trouver = (adr) => SERVICES.find((s) => s.adr === adr && permis(s, niveau));
+  const vus = [];
+  for (const adr of [...(Array.isArray(liste) ? liste : []), ...RECENTS_DEFAUT, ...RECENTS_COMPLEMENT]) {
+    const s = trouver(adr);
+    if (!s || vus.includes(s)) continue;
+    const dejaHistorique = (liste || []).includes(adr);
+    if (vus.length >= RECENTS_MAX || (!dejaHistorique && vus.length >= RECENTS_MIN)) continue;
+    vus.push(s);
+  }
+  return vus;
+}
+
+export function recentsHtml(services, hash = '') {
+  if (!services.length) return '';
+  const liens = services.map((s) => {
+    const actif = estActif(s, hash);
+    return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico" aria-hidden="true">${s.ico}</span>`
+      + `<span class="tiroir-txt">${s.titre}</span></a>`;
+  }).join('');
+  return `<section class="tiroir-recents" aria-label="Commandes récentes"><h4>🕘 Récents</h4><div class="tiroir-commandes">${liens}</div></section>`;
+}
+
 // Lot J, étape 4 : « Forum » devient « Discussions ». Les anciennes adresses (liens partagés, notifications et annonces
 // déjà enregistrées) renvoient aux nouvelles, sans laisser de trace dans l'historique.
 export function adresseDiscussions(h) {

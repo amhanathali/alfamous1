@@ -434,6 +434,9 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .tiroir h4 { margin: 12px 8px 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--discret); }
 /* Familles en sections dépliables, une seule ouverte (14-15 déc. 2026) : le titre d'une famille est un bandeau (petites
    capitales, fond teinté, flèche), bien distinct des commandes, qui sont décalées vers la droite sous un filet. */
+.tiroir-recents { margin-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--bordure); }
+.tiroir-recents h4 { margin: 8px 8px 2px; }
+.tiroir-recents .tiroir-commandes { margin-left: 8px; border-left: 0; padding-left: 0; }
 .tiroir-famille { margin-top: 6px; }
 .tiroir-famille > summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; list-style: none;
   font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--discret);
