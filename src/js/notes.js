@@ -130,7 +130,7 @@ async function vueMesNotes(contenu) {
         <p class="aide">Pour partager un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Partager une ressource</a>.</p>
         <div class="barre-outils">
           <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
-          <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ' <a class="btn" href="#/note/nouvelle?dicter=1">${ICONE_MICRO} Dicter</a>' : ''}</span>
+          <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ` <a class="btn" href="#/note/nouvelle?dicter=1">${ICONE_MICRO} Dicter</a>` : ''}</span>
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-notes" type="search" dir="auto" autocomplete="off" spellcheck="false"
           data-aide="filtre-notes" placeholder="Filtrer mes notes…" value="${echapper(filtreTexteNotes)}" aria-label="Filtrer mes notes"></div>
