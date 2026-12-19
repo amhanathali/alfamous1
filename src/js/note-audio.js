@@ -36,6 +36,14 @@ export function messageCamera(err) {
   }[n] || 'le navigateur n\'a pas pu ouvrir la caméra.';
   return `Caméra impossible (${n}) : ${aide}`;
 }
+// Une seule caméra (la plupart des ordinateurs) : le bouton avant / arrière ne sert à rien, on le masque.
+// À appeler une fois la caméra ouverte (avant l'autorisation, le navigateur ne liste pas les caméras).
+async function masquerBasculeSiUneSeule(bouton) {
+  try {
+    const n = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput').length;
+    if (bouton && n < 2) bouton.hidden = true;
+  } catch { /* on laisse le bouton */ }
+}
 export const prisePossible = (genre = 'audio') => !!navigator.mediaDevices?.getUserMedia && (genre === 'image' || (typeof MediaRecorder !== 'undefined' && !!formatPour(genre)));
 
 // zone : conteneur vide ; onFichier(File, texte) : appelée quand la prise est prête (ou null si elle est effacée) ;
@@ -89,6 +97,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
       $('msg').textContent = `${messageCamera(err)} Seul le son est enregistré.`;
     }
     if (url) efface();
+    if (video && !sonSeul) masquerBasculeSiUneSeule($('camera'));
     morceaux = [];
     rec = new MediaRecorder(flux, video && !sonSeul ? { mimeType: format.mime, videoBitsPerSecond: DEBIT_VIDEO, audioBitsPerSecond: 64000 } : { mimeType: format.mime });
     rec.ondataavailable = (e) => { if (e.data.size) morceaux.push(e.data); };
@@ -153,6 +162,7 @@ function installerPhoto(zone, onFichier) {
       $('msg').textContent = `${messageCamera(err)} Vous pouvez aussi déposer une photo (onglet « Un fichier »).`; sessionAudio('playback'); return;
     }
     efface();
+    masquerBasculeSiUneSeule($('camera'));
     const ap = $('apercu'); ap.muted = true; ap.playsInline = true; ap.setAttribute('playsinline', ''); ap.srcObject = flux; ap.hidden = false;
     ap.onloadedmetadata = () => ap.play().catch(() => {}); ap.play().catch(() => {});
     $('bouton').textContent = '📷 Prendre la photo'; $('bouton').dataset.etat = 'vise';
