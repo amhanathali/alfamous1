@@ -703,12 +703,14 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   }
 
   // Note audio (page Mes audios) : enregistrer sa voix ; la prise devient le fichier du formulaire.
+  let priseEnregistree = null; // fichier issu de l'enregistreur : c'est la voix de la personne, rien à attester
   const zoneEnreg = form.querySelector('[data-enregistreur]');
   if (zoneEnreg && depot) {
     import('./note-audio.js').then((m) => {
       if (!m.priseAudioPossible()) return;
       zoneEnreg.hidden = false; form.querySelector('[data-enregistreur-ou]').hidden = false;
       m.installerEnregistreurAudio(zoneEnreg, (fichier) => {
+        priseEnregistree = fichier;
         const dt = new DataTransfer();
         if (fichier) dt.items.add(fichier);
         form.fichier.files = dt.files;
@@ -740,7 +742,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     const typeChoisi = f ? devinerType(f) : typeDuLien(form.url.value.trim());
     const creation = !!form.querySelector('#ma-creation')?.checked; // modérateurs : origine « creee »
     if (creation && (typeChoisi === 'site' || (!f && !lienValide(form.url.value)))) { msg.textContent = 'Un site n\'est pas une création : décochez « C\'est ma création ».'; return; }
-    if (!(await attester(!!f, creation))) return;
+    if (!(f && priseEnregistree && f.name === priseEnregistree.name && f.size === priseEnregistree.size) && !(await attester(!!f, creation))) return;
     const d = lireForm();
     d.type = typeChoisi;
     // Préremplissage d'après ce que le fichier (propriétés, première page) ou la page web (fonction apercuLien) dit vraiment ;
