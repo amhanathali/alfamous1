@@ -1,13 +1,10 @@
 // Dictée : un bouton 🎤 qui écrit dans un champ ce que la personne dit (reconnaissance vocale du navigateur :
 // Chrome, Edge, Safari ; absente de Firefox, le bouton n'apparaît alors pas). Rien n'est envoyé à Alfamous.
 import { sessionAudio } from './serie-voix.js';
+import { langueDictee } from './dictee-outils.js';
 
 const MOteur = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 export const dicteePossible = () => !!MOteur();
-// Langue de reconnaissance d'après la langue de la ressource ; '' si le navigateur ne la connaît pas (tamazight…).
-// Le navigateur ne devine pas la langue parlée : la personne la choisit.
-export const langueDictee = (l) => ({ fr: 'fr-FR', en: 'en-US', ar: 'ar-SA' }[l] || '');
-
 // champ : textarea ou input ; langue() : code de langue au moment du clic ; retourne le bouton (déjà inséré après `apres`).
 export function installerDictee(champ, apres, langue = () => 'fr') {
   if (!dicteePossible()) return null;
@@ -20,7 +17,7 @@ export function installerDictee(champ, apres, langue = () => 'fr') {
   bouton.addEventListener('click', () => {
     if (rec) { rec.stop(); return; }
     msg.textContent = '';
-    if (!langueDictee(langue())) { msg.textContent = 'La dictée n\'existe pas dans cette langue : choisissez français, arabe ou anglais.'; return; }
+    if (!langueDictee(langue())) { msg.textContent = 'La dictée n\'existe pas dans cette langue : choisissez français, arabe, anglais ou kabyle.'; return; }
     sessionAudio('play-and-record');
     rec = new (MOteur())();
     rec.lang = langueDictee(langue()); rec.continuous = true; rec.interimResults = true;

@@ -146,3 +146,12 @@ test('titreAuto : préfixe, date et heure', async () => {
   const { titreAuto } = await import('../src/js/biblio-outils.js');
   assert.equal(titreAuto('Audio', new Date(2026, 11, 9, 4, 5)), 'Audio_2026_12_09_04h05');
 });
+
+test('langueSysteme : première langue connue du système', async () => {
+  const { langueSysteme, langueDictee } = await import('../src/js/dictee-outils.js');
+  assert.equal(langueSysteme(['ar-DZ', 'fr-FR']), 'ar');
+  assert.equal(langueSysteme(['de-DE', 'en-CA', 'fr']), 'en');
+  assert.equal(langueSysteme(['kab-DZ', 'fr']), 'ber');
+  assert.equal(langueSysteme(['de']), '');
+  assert.equal(langueDictee('ber'), 'fr-FR');
+});
