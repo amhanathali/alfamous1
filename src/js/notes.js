@@ -195,7 +195,7 @@ async function vueEditeur(contenu, id, params) {
     <div class="atelier">
     <form class="editeur" id="editeur">
       <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée dans les Discussions' : 'privée'}</span>
-        <span>${n.id ? `créée le ${dateCourte(n.creeLe)}` : 'nouvelle note'}</span>${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
+        ${n.id ? `<span>créée le ${dateCourte(n.creeLe)}</span>` : ''}${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
       ${!n.publie ? encadreRefus(n.refus) : ''}
       <label>Titre ${n.publie ? '(obligatoire pour une discussion)' : '(facultatif tant que la note est privée)'}
         <input type="text" name="titre" maxlength="${TITRE_MAX}" value="${echapper(n.titre)}" placeholder="Ex. : Le mot « aḥad » dans 112:1"></label>

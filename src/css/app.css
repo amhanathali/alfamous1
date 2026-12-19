@@ -2742,3 +2742,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 select:not(#_):not(#_) { background-color: var(--sel-fond); color: var(--sel-texte); color-scheme: var(--sel-schema); }
 select:not(#_):not(#_):not(:hover):not(:focus) { border-color: var(--sel-bord); }
 select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-color: var(--sel-fond); color: var(--sel-texte); }
+/* Sélecteur de langue des enregistreurs et de la dictée : étroit, sur la même ligne que le bouton */
+.note-audio select, .dictee-note select { width: auto !important; min-width: 0; max-width: 12rem; display: inline-block !important; margin-top: 0 !important; padding: 6px 8px; font-size: 16px; }
+.note-audio { align-items: center; }

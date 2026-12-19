@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Notes et enregistreurs : le doublon « nouvelle note » de l'en-tête est retiré ; le sélecteur de langue est étroit, sans étiquette, sur la même ligne que « Dicter » et que « Enregistrer » / caméra avant-arrière.
 - **Sélecteurs (menus déroulants) en thème inverse** : page claire → sélecteur et liste sombres ; page sombre → clairs. Dans une popup (déjà inverse de la page), le sélecteur reprend le thème de la page. Une seule règle en fin de `app.css` (variables `--sel-*`), pour tous les menus de l'application.
 - Mes notes : comme « Partager une ressource », l'éditeur de note a un titre de page (Nouvelle note / Ma note / Ma discussion) avec une ampoule 💡 explicative, et une ligne « Pour partager un fichier, un lien, un audio, une vidéo ou une photo : Partager une ressource » (aussi sous le titre de la liste Mes notes) ; elle remplace les boutons posés auparavant.
 - **Un seul sélecteur de langue** (`src/js/langues-choix.js`) pour toute l'application : langue parlée des enregistrements et de la dictée des notes (même choix retenu sur l'appareil, langue du système au départ), langue d'une fiche de la Biblio, filtre « Toutes langues » de la Biblio et langue de la banque de voix (« Enregistrer ma voix »). Mêmes noms partout (Français, العربية, English, Kabyle (tamazight), Autre langue) ; le code enregistré ne change pas.

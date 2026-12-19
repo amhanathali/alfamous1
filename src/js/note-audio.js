@@ -58,7 +58,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
   zone.innerHTML = `<div class="note-audio">
     <button type="button" class="btn principal note-audio-gros" data-na="bouton">${etiquette}</button>
     ${video ? '<button type="button" class="btn" data-na="camera">🔄 Caméra arrière</button>' : ''}
-    <label class="note-langue aide">Langue parlée ${selecteurLangue({ titre: 'Langue parlée', attrs: 'data-na="langue"' })}</label>
+    ${selecteurLangue({ classe: 'note-langue', titre: 'Langue parlée', attrs: 'data-na="langue"' })}
     <span class="note-audio-temps aide" data-na="temps" aria-live="polite"></span>
     ${video ? '<video class="note-video" data-na="apercu" playsinline muted hidden></video>' : ''}
     <${video ? 'video' : 'audio'} controls playsinline hidden data-na="lecteur" class="${video ? 'note-video' : ''}"></${video ? 'video' : 'audio'}>
