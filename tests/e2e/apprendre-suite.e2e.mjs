@@ -6,7 +6,7 @@ export default async function (n) {
   const { evaluer, attendre, pause, verifier, aller, clic, texte } = n;
 
   await aller('#/apprendre/4?v=1:1');
-  // Récitation d'EveryAyah : réservée aux membres autorisés (7 déc. 2026) ; le compte admin d'essai l'est.
+  // Récitation d'EveryAyah : tout membre connecté, récitateur par défaut (20 déc. 2026).
   await n.connecter('admin@essai.local');
   await n.attendre("document.querySelector('.compte-moi')", 15000);
   await attendre("document.querySelector('[data-app-opt=\"suite\"]')", 15000);

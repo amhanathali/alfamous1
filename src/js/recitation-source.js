@@ -1,17 +1,18 @@
 // Source de la récitation pour la fenêtre de lecture (lecteur.js) et Apprendre › Lire un verset (apprendre.js).
-// Ordre (décision de l'auteur, 7 déc. 2026) : EveryAyah si le membre en a la permission (revendication « everyayah »
-// de son jeton, cochée par un admin dans Membres) et que le réseau est là ; sinon sa source personnelle : cet appareil
-// (recitation-appareil.js), puis son lien personnel. Visiteur : aucune récitation, aucune requête vers EveryAyah.
-// Lien personnel et liste de ses appareils : recitationsPerso/{uid}, privé (lisible et modifiable par lui seul).
+// Ordre (20 déc. 2026) : le récitateur choisi par le membre (catalogue recitateurs.js) si le réseau est là ; sinon, ou si
+// « Ma propre récitation » est choisie, sa source personnelle : cet appareil (recitation-appareil.js), puis son lien
+// personnel. Visiteur : aucune récitation, aucune requête vers EveryAyah.
+// Choix, lien personnel et liste de ses appareils : recitationsPerso/{uid}, privé (lisible et modifiable par lui seul).
 import { firebase, avecDelai } from './firebase.js';
 import { session, surChangement } from './compte.js';
 import { urlAudio } from './lecteur-outils.js';
+import { recitateurActif, choixValide, DEFAUT } from './recitateurs.js';
 import { choisirSource, urlDepuisModele, MESSAGES_RECITATION } from './recitation-outils.js';
 import { chargerAppareil, appareilRegle, resoudreAppareil } from './recitation-appareil.js';
 
 // Réglages du compte (lien et appareils), gardés aussi sur l'appareil pour écouter sans attendre Firestore.
 const CLE_LOCALE = 'alfamousRecitationPerso';
-export const perso = { uid: null, lien: '', appareils: {} };
+export const perso = { uid: null, lien: '', appareils: {}, recitateur: '' };
 function depuisLocal(uid) {
   try { const d = JSON.parse(localStorage.getItem(CLE_LOCALE) || 'null'); if (d?.uid === uid) return d; } catch { /* rien */ }
   return null;
@@ -20,15 +21,15 @@ function versLocal() { try { localStorage.setItem(CLE_LOCALE, JSON.stringify(per
 
 export async function chargerPerso() {
   const uid = session.utilisateur?.uid || null;
-  if (!uid) { Object.assign(perso, { uid: null, lien: '', appareils: {} }); return perso; }
-  Object.assign(perso, { uid, lien: '', appareils: {} }, depuisLocal(uid) || {});
+  if (!uid) { Object.assign(perso, { uid: null, lien: '', appareils: {}, recitateur: '' }); return perso; }
+  Object.assign(perso, { uid, lien: '', appareils: {}, recitateur: '' }, depuisLocal(uid) || {});
   if (session.niveau < 1) return perso;
   try {
     const d = await avecDelai((async () => {
       const { db, F } = await firebase();
       return (await F.getDoc(F.doc(db, `recitationsPerso/${uid}`))).data() || {};
     })(), 5000);
-    Object.assign(perso, { uid, lien: d.lien || '', appareils: d.appareils || {} });
+    Object.assign(perso, { uid, lien: d.lien || '', appareils: d.appareils || {}, recitateur: d.recitateur || '' });
     versLocal();
   } catch { /* hors connexion : la copie locale suffit */ }
   return perso;
@@ -58,11 +59,18 @@ export function initRecitation() {
   return pret;
 }
 
+// Récitateur choisi par le membre (identifiant du catalogue ou « perso »), inconnu ou absent : le défaut.
+export const choixRecitateur = () => choixValide(perso.uid === session.utilisateur?.uid ? perso.recitateur : '');
+// Récitateur d'EveryAyah à lire, ou null : visiteur, courriel non vérifié, « ma propre récitation » ou EveryAyah coupé.
+export const recitateurChoisi = () => (session.utilisateur && session.verifie ? recitateurActif(choixRecitateur()) : null);
+// Enregistre le choix (compte + appareil) ; le verset suivant d'une lecture en cours le prend tout de suite.
+export const enregistrerChoix = (id) => enregistrerPerso({ recitateur: choixValide(id) });
+
 // Plan d'écoute au moment du clic (synchrone : la lecture doit partir dans le geste de l'utilisateur).
 export function planEcoute() {
   return choisirSource({
     connecte: !!session.utilisateur,
-    everyayah: session.everyayah === true && session.verifie,
+    recitateur: recitateurChoisi()?.id || '',
     enLigne: typeof navigator === 'undefined' || navigator.onLine !== false,
     appareil: appareilRegle(),
     lien: perso.uid === session.utilisateur?.uid && session.niveau >= 1 ? perso.lien : '',
@@ -71,7 +79,7 @@ export function planEcoute() {
 
 // Adresse d'un verset pour une source : chaîne (réseau) ou promesse de { src, sourate? } (appareil).
 export function adresseSource(type, s, v) {
-  if (type === 'everyayah') return urlAudio(s, v);
+  if (type === 'everyayah') return urlAudio(s, v, recitateurChoisi() || undefined);
   if (type === 'lien') return urlDepuisModele(perso.lien, s, v);
   if (type === 'appareil') return resoudreAppareil(s, v);
   return Promise.reject(Object.assign(new Error(MESSAGES_RECITATION.membre), { lisible: true }));
@@ -92,7 +100,7 @@ export function adresseSecours(s, v, dejaEssaye) {
 
 // Nom de la source pour la ligne du bas de la fenêtre de lecture.
 export function libelleSource(type) {
-  return { everyayah: 'Muhammad Ayyoub · EveryAyah', appareil: 'ma récitation · cet appareil', lien: 'ma récitation · lien personnel' }[type] || '';
+  return { everyayah: `${(recitateurChoisi() || recitateurActif(DEFAUT) || { nom: 'Récitateur' }).nom} · EveryAyah`, appareil: 'ma récitation · cet appareil', lien: 'ma récitation · lien personnel' }[type] || '';
 }
 
 // Débloque un élément audio dans le geste de l'utilisateur (Safari) quand l'adresse arrive après une attente :

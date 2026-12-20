@@ -1,33 +1,33 @@
-// Récitation : EveryAyah sur permission et source personnelle (maquette docs/maquettes/recitation.html, validée
-// par l'auteur le 7 déc. 2026). Fonctions pures, testables dans Node (tests/recitation.test.mjs) : choix de la source,
+// Récitation : récitateur choisi dans le catalogue (recitateurs.js) et source personnelle (maquette
+// docs/maquettes/recitation.html, validée par l'auteur le 20 déc. 2026 ; sources personnelles : 7 déc. 2026). Fonctions pures, testables dans Node (tests/recitation.test.mjs) : choix de la source,
 // noms de fichiers reconnus, lien personnel, lecture d'un zip sans le décompresser en entier, MD5.
 // Aucun accès au DOM, à IndexedDB ni à Firebase ici (voir recitation-source.js et recitation.js).
 
 // ---------- Messages (texte de l'auteur rédigé sur claude.ai, repris tel quel) ----------
-const DEBUT = "L'écoute de la récitation n'est pas encore ouverte. Alfamous attend l'autorisation du Complexe du roi Fahd ou d'EveryAyah pour diffuser la récitation.";
 export const MESSAGES_RECITATION = {
-  membre: `${DEBUT} En attendant, si vous êtes membre, vous pouvez indiquer votre propre récitation (fichiers de votre appareil ou lien personnel) dans Tafsir › Mes données.`,
+  membre: "Aucune récitation n'est réglée : choisis un récitateur, ou indique ta propre récitation (fichiers de ton appareil ou lien personnel), dans Tafsir › Mes données. Ton courriel doit être vérifié.",
   visiteur: "Cet appareil n'a pas de voix arabe pour lire les versets : ajoutez-en une dans ses réglages (langue, synthèse vocale). Avec un compte, vous pouvez aussi indiquer votre propre récitation.",
   horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Pour écouter sans connexion, réglez une récitation sur cet appareil dans Tafsir › Mes données.',
-  secours: 'EveryAyah ne répond pas : lecture depuis votre récitation.',
+  secours: 'Cette récitation ne répond pas : lecture depuis ta propre récitation.',
   sansVoix: "Cet appareil n'a pas non plus de voix arabe pour lire à sa place : ajoutez-en une dans ses réglages (langue, synthèse vocale).",
   sourate: (s) => `Votre récitation n'a qu'un fichier pour la sourate ${s} : lecture depuis son début, sans suivi verset par verset.`,
   absent: (ref) => `Le verset ${ref} manque dans votre récitation (Tafsir › Mes données › Ma récitation).`,
 };
 
 // ---------- Choix de la source ----------
-// Ordre décidé par l'auteur (7 déc. 2026) : (1) EveryAyah si le membre en a la permission et que le réseau est là ;
-// (2) sinon sa source personnelle : appareil d'abord (sans réseau), puis lien personnel (réseau).
-// Visiteur non connecté : jamais de récitation. Renvoie { type: 'everyayah' | 'appareil' | 'lien', secours: [...] }
-// ou { bloque: 'visiteur' | 'membre' | 'horsLigne' }.
-export function choisirSource({ connecte = false, everyayah = false, enLigne = true, appareil = false, lien = '' } = {}) {
+// Ordre (20 déc. 2026) : (1) le récitateur choisi dans le catalogue, si le réseau est là (`recitateur` = identifiant du
+// catalogue, ou '' quand EveryAyah est coupé ou le courriel non vérifié) ; (2) sinon, ou si un verset échoue, la source
+// personnelle : appareil d'abord (sans réseau), puis lien personnel (réseau). « Ma propre récitation » choisie : on passe
+// `recitateur: ''` et rien n'est demandé à EveryAyah. Visiteur non connecté : jamais de récitation.
+// Renvoie { type: 'everyayah' | 'appareil' | 'lien', secours: [...] } ou { bloque: 'visiteur' | 'membre' | 'horsLigne' }.
+export function choisirSource({ connecte = false, recitateur = '', enLigne = true, appareil = false, lien = '' } = {}) {
   if (!connecte) return { bloque: 'visiteur' };
   const perso = [];
   if (appareil) perso.push('appareil');
   if (lien && enLigne) perso.push('lien');
-  if (everyayah && enLigne) return { type: 'everyayah', secours: perso };
+  if (recitateur && enLigne) return { type: 'everyayah', secours: perso };
   if (perso.length) return { type: perso[0], secours: perso.slice(1) };
-  return { bloque: everyayah || lien ? 'horsLigne' : 'membre' };
+  return { bloque: recitateur || lien ? 'horsLigne' : 'membre' };
 }
 // Sans récitation, visiteur compris (10 déc. 2026, demandes de l'auteur) : le même bouton lit avec la voix de l'appareil,
 // s'il a une voix arabe.

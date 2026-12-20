@@ -107,15 +107,14 @@ Maquette : `docs/maquettes/recitation.html`, validée par l'auteur le 7 déc. 20
 l'auteur du 7 déc. (8 h 30 et 8 h 36, boîte de dépôt Notion) : EveryAyah est gardé, mais seulement pour les membres qui
 en ont la permission ; chacun peut indiquer sa propre récitation ; les visiteurs n'écoutent pas.
 
+> **Révisé le 20 déc. 2026 (§ 7 bis).** La permission EveryAyah décrite ici est abandonnée : tout membre connecté choisit son récitateur.
+
 | Qui | Ce qui est lu |
 | --- | --- |
-| Visiteur non connecté | rien : message de l'auteur, « Créez un compte pour indiquer votre propre récitation. » |
-| Membre autorisé (case EveryAyah de Membres) | EveryAyah quand le réseau est là ; sinon (ou si un verset échoue) sa récitation |
-| Autre membre | sa récitation : cet appareil, puis son lien personnel ; sans récitation : message de l'auteur |
+| Visiteur non connecté | voix de l'appareil si elle a une voix arabe, sinon message ; **aucune requête vers everyayah.com** |
+| Membre (courriel vérifié) | le récitateur choisi dans le catalogue quand le réseau est là ; sinon (ou si un verset échoue) sa récitation personnelle |
+| Membre qui a choisi « Ma propre récitation » | cet appareil, puis son lien personnel ; aucune requête vers EveryAyah ; sans récitation réglée : message |
 
-- **Permission** : revendication `everyayah: true` du jeton, posée par la Cloud Function `changerEveryayah` (admins) ;
-  prise en compte au rechargement de la page du membre. Elle n'empêche personne d'aller soi-même sur everyayah.com :
-  elle fait qu'Alfamous ne diffuse pas la récitation à qui n'est pas autorisé.
 - **Sur cet appareil** (`src/js/recitation-appareil.js`) : ordinateur avec Chrome ou Edge → dossier ou zip lu sur place
   (poignée gardée dans IndexedDB, accès redemandé une fois par session au clic sur écouter) ; ailleurs (iPhone, iPad,
   Firefox, Safari) → fichiers copiés dans IndexedDB (`alfamous-recitation`), `navigator.storage.persist()` demandé.
@@ -130,4 +129,34 @@ en ont la permission ; chacun peut indiquer sa propre récitation ; les visiteur
 - **Lecture** (`lecteur-outils.js`) : la source est recalculée à chaque verset (`recitation-source.js`) ; une adresse
   qui arrive après une attente (fichiers de l'appareil) est jouée sur un élément audio débloqué dans le geste par un son
   vide (Safari) ; échec d'un verset → source suivante (« EveryAyah ne répond pas : lecture depuis votre récitation »).
-- Le retrait complet d'EveryAyah (point 5 du prompt d'origine) est **annulé** par la révision de l'auteur.
+- Le retrait complet d'EveryAyah (point 5 du prompt d'origine) avait été annulé le 7 déc. ; voir § 7 bis pour l'état du 20 déc.
+
+## 7 bis. Choisir sa récitation (20 déc. 2026)
+
+Maquette : `docs/maquettes/recitation.html` (liste validée par l'auteur le 20 déc.). Remplace la permission EveryAyah du § 7.
+
+**Réponse du Complexe du roi Fahd (courriel du 20 déc. 2026), résumé.** Permis : utiliser les publications électroniques du
+Complexe publiées sur son site officiel, en respectant sa politique d'utilisation, sans modifier la copie, en préservant sa
+propriété intellectuelle (attribution de la police si elle est utilisée) et sans usage commercial ni revenu. Aucune réponse
+sur EveryAyah, sur l'hébergement d'une copie ni sur les fichiers de Muhammad Ayyoub. Le site du Complexe affichait encore
+« bientôt » pour les récitations : aucun fichier à y prendre. EveryAyah n'affiche aucune licence. **Ne jamais écrire que le
+Complexe a autorisé EveryAyah.** Le texte du courriel n'est pas recopié ici (dépôt public).
+
+**Décision de l'auteur (20 déc. 2026, 9 h 35)** : production sans attendre les réponses du Complexe et de la Quran Foundation,
+en sachant qu'aucune autorisation écrite ne couvre EveryAyah. L'auteur s'engage à arrêter en cas d'objection.
+
+- **Catalogue** : `src/js/recitateurs.js`, 8 récitateurs (Hafs seulement), chacun avec `id, nom, nomArabe, style, debit, source, base`.
+  Les 6 236 fichiers `SSSVVV.mp3` de chaque dossier ont été vérifiés le 20 déc. 2026 (requêtes d'en-tête, rien téléchargé en
+  entier). Pas de Warsh (numérotation différente) ni de dossier incomplet. Par défaut : Muhammad Ayyoub.
+- **Choix** : Tafsir › Mes données › Ma récitation (liste à choix unique, ▶ d'essai, « Ma propre récitation » en dernier) ;
+  champ `recitateur` de `recitationsPerso/{uid}` et copie sur l'appareil. Appliqué tout de suite, y compris au verset suivant
+  d'une lecture en cours. Identifiant inconnu ou retiré : récitateur par défaut.
+- **Source** (`choisirSource`) : récitateur choisi si le réseau est là ; sinon, ou si un verset échoue, la récitation de
+  l'appareil, puis le lien personnel. « Ma propre récitation » : aucune requête vers EveryAyah. Visiteur : inchangé.
+- **Retrait rapide** : retirer un récitateur = supprimer son entrée de `RECITATEURS` ; couper tout EveryAyah = `EVERYAYAH_ACTIF = false`
+  dans `recitateurs.js`. Les membres retombent alors sur leur récitation personnelle ou la voix de l'appareil.
+- **Droits** : aucune copie des fichiers dans Storage ni dans le dépôt ; aucune récitation derrière un paiement ni dans un
+  contenu vendu ; usage gratuit et non commercial ; chaque récitation reste la propriété de son récitateur et de son éditeur.
+- **Page Membres** : la case, la colonne, le filtre et le compteur EveryAyah sont retirés ; la fonction `changerEveryayah`
+  est supprimée. Les revendications `everyayah` déjà posées sont sans effet (pas de migration) et `changerNiveau` les garde.
+  Les anciennes lignes « EveryAyah » du journal des niveaux restent affichées.

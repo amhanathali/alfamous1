@@ -65,3 +65,13 @@ test('forme contrôlée : https seulement, champs connus, 20 appareils au plus, 
   await assertFails(setDoc(ref('membre'), { appareils: trop }));
   await assertSucceeds(setDoc(ref('membre'), { lien }));
 });
+
+test('choix du récitateur (20 déc. 2026) : chaîne courte pour le membre seul, refus d\'un autre membre ou d\'un type faux', async () => {
+  await assertSucceeds(setDoc(ref('membre'), { recitateur: 'alafasy', majLe: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(setDoc(ref('membre'), { recitateur: 'perso', majLe: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(getDoc(ref('membre')));
+  await assertFails(setDoc(ref('membre'), { recitateur: 'x'.repeat(41) }, { merge: true }));
+  await assertFails(setDoc(ref('membre'), { recitateur: 12 }, { merge: true }));
+  await assertFails(setDoc(ref('membre'), { recitateur: ['alafasy'] }, { merge: true }));
+  for (const p of ['autre', 'admin', null]) await assertFails(setDoc(ref(p), { recitateur: 'alafasy' }, { merge: true }));
+});

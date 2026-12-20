@@ -73,8 +73,8 @@ export const JE_VEUX = [
   ['commenter un article', `Ouvre l'<a href="#/articles">article</a> › Commentaires › écris.`],
   ['témoigner', `<a href="#/temoignages">Témoignages</a> › + Témoigner, signé ou « Masquer mon nom ». Tu peux le retirer.`],
   ['enregistrer ma voix', `<a href="#/voix">Apprendre › Ma voix</a> : 10 secondes, public, signé.`],
-  ['écouter la récitation', `<a href="#/tafsir/donnees/recitation">Mes réglages › Ma récitation</a> : indique tes
-    fichiers ou ton lien.`],
+  ['écouter la récitation', `<a href="#/tafsir/donnees/recitation">Mes réglages › Ma récitation</a> : choisis ton récitateur, ou
+    indique tes fichiers ou ton lien.`],
   ['choisir mes traductions', `<a href="#/tafsir/donnees/traductions">Mes réglages › Interprétations Tanzil</a> : trois au plus,
     proposées dans le menu des interprétations.`],
   ['garder une copie de mon travail', `<a href="#/tafsir/donnees">Mes réglages › Mes données</a> › Exporter (Lexique, Versets).
@@ -163,8 +163,9 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>La fenêtre de lecture (en bas) : lecture/pause, précédent/suivant, vitesse (0,75 à 1,5), « Reprendre à » (2:255, 3, p 50),
           réduire en pastille, fermer. Elle reste ouverte quand tu changes de page. La lecture se met en pause quand une fenêtre
           s'ouvre par-dessus, et quand tu quittes ou fermes l'application ; pendant la lecture, l'écran reste allumé.</li>
-        <li><b>Qui peut écouter</b> : la récitation d'EveryAyah est réservée aux membres qu'un admin a autorisés (page Membres).
-          Tout membre peut indiquer <b>sa propre récitation</b> dans <a href="#/tafsir/donnees/recitation">Mes réglages › Ma récitation</a> : fichiers de son appareil (un fichier par verset, nommé comme <code>003014.mp3</code>, ou le zip de ces
+        <li><b>Qui peut écouter</b> : tout membre connecté choisit son <b>récitateur</b> dans la liste de
+          <a href="#/tafsir/donnees/recitation">Mes réglages › Ma récitation</a> (▶ pour un essai) ; son choix le suit sur tous ses appareils.
+          Il peut aussi indiquer <b>sa propre récitation</b>, au même endroit, <a href="#/tafsir/donnees/recitation">Mes réglages › Ma récitation</a> : fichiers de son appareil (un fichier par verset, nommé comme <code>003014.mp3</code>, ou le zip de ces
           fichiers ; marche aussi sans connexion) ou lien personnel (<code>https://…/{SSS}{VVV}.mp3</code>). Elle reste privée et
           n'est jamais envoyée à Alfamous.</li>
         <li><b>Pas encore de récitation, ou pas de compte ?</b> Le même bouton fait lire les versets par la <b>voix de l'appareil</b>
@@ -458,8 +459,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>`],
       ['Membres (admin)', `<ul>
         <li>La page <a href="#/membres">Membres</a> (administrateurs seulement) : la liste des inscrits, leurs contributions, leurs
-          noms précédents, le changement de niveau (bloqué, membre, modérateur, admin) avec confirmation et journal, et la case
-          « Lire la récitation depuis EveryAyah ».</li>
+          noms précédents et le changement de niveau (bloqué, membre, modérateur, admin) avec confirmation et journal.</li>
       </ul>`],
     ] },
     { id: 'outils', icone: '🧰', titre: 'Outils communs', sous: [
@@ -505,7 +505,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Articles, témoignages, notes, fils du forum et commentaires <b>déjà lus</b> (ou gardés) restent lisibles sans réseau.</li>
         <li>Tes <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en haut) ;
           un témoignage ou un message reste gardé sur l'appareil, à envoyer une fois connecté.</li>
-        <li>La récitation d'EveryAyah, un lien personnel et les voix des membres demandent le réseau ; ta récitation réglée sur
+        <li>Les récitateurs d'EveryAyah, un lien personnel et les voix des membres demandent le réseau ; ta récitation réglée sur
           l'appareil marche sans réseau ; la voix de synthèse dépend de l'appareil.</li>
       </ul>`],
       ['Installer l\'application', `<ul>

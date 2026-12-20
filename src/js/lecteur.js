@@ -183,7 +183,12 @@ async function majFenetre(etat) {
   if (etat.source === 'systeme') {
     const [action, libelle] = session.utilisateur ? ['recitation', 'Régler ma récitation'] : ['inscription', 'Créer un compte pour votre récitation'];
     if (!el('source').querySelector(`[data-compte="${action}"]`)) el('source').innerHTML = `Voix de l'appareil (pas une récitation) · <button type="button" class="lien-bouton" data-compte="${action}">${libelle}</button>`;
-  } else el('source').textContent = etat.source && etat.source !== 'bloque' ? `Récitation : ${libelleSource(etat.source)}` : '';
+  } else if (etat.source && etat.source !== 'bloque') {
+    // Nom du récitateur choisi, sa source, et l'accès au réglage (20 déc. 2026).
+    const texte = `Récitation : ${libelleSource(etat.source)}`;
+    if (session.utilisateur) el('source').innerHTML = `${texte} · <button type="button" class="lien-bouton" data-compte="recitation">Changer</button>`;
+    else el('source').textContent = texte;
+  } else el('source').textContent = '';
   el('vitesse').textContent = `${nombre(etat.vitesse)}×`;
   el('vitesse').setAttribute('aria-label', `Vitesse de lecture : ${nombre(etat.vitesse)} fois`);
   el('prec').disabled = cle === '1:1';
@@ -327,7 +332,7 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
   const precharge = new Audio();
   precharge.preload = 'auto';
   precharge.muted = true;
-  // Source de chaque verset (docs/maquettes/recitation.html) : EveryAyah si permis et en ligne, sinon la récitation
+  // Source de chaque verset (docs/maquettes/recitation.html) : le récitateur choisi si en ligne, sinon la récitation
   // personnelle (appareil, puis lien) ; recalculée à chaque verset, avec secours si un verset échoue.
   lecteur = creerLecteur({
     audio, precharge, nbVersets, surChangement: majFenetre, enLigne: () => navigator.onLine !== false,
