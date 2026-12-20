@@ -205,6 +205,9 @@ export function iconeDe() {
 // Ampoule d'un titre de page (demande de l'auteur, 6 déc. 2026 : toujours une ampoule plutôt qu'un long descriptif).
 // À poser dans <div class="titre"> juste après le <h1> ; un clic ouvre la bulle (aides.js). html : texte fixe de
 // l'application (jamais une donnée saisie).
+// Ligne sous le titre d'une page : renvoi vers la bibliothèque (toutes les ressources partagées).
+export const lienBibliotheque = (debut = '') => `<p class="aide">${debut}Toutes les ressources (articles, livres, audio, vidéos, images, sites) : <a href="#/biblio">La bibliothèque</a>.</p>`;
+
 export function ampouleTitre(titre, html) {
   return `<button type="button" class="bouton-aide ampoule ampoule-titre" data-ampoule title="À savoir sur cette page" aria-label="À savoir : ${titre}"
     aria-expanded="false" aria-controls="infobulle-champ">${ICONES_AIDE.ampoule}</button><template class="ampoule-contenu" data-titre="${titre}">${html}</template>`;

@@ -26,6 +26,7 @@ import { articlesProposes, ligne as ligneBiblio, trouve as trouveBiblio } from '
 import { creerPanneau, normaliserContexte, developperRefs, verset, fenetreDossier } from './articles-contexte.js';
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, boutonsDecision, lierDecisions } from './validation.js';
 import { titreService } from './services.js';
+import { lienBibliotheque } from './aides-outils.js';
 
 const PAR_PAGE = 30;
 let filtreVisible = 'tous'; // tous | publics | prives, gardé pendant la visite
@@ -148,6 +149,7 @@ async function vueListe(contenu, params) {
     contenu.innerHTML = `
       ${horsLigne ? bandeauHorsLigne() : ''}
       <div class="titre"><h1>${titreService('#/articles')}</h1><span class="resume">${famille ? echapper(FAMILLES[famille]) : 'toutes les familles'}${libelle ? ` · « ${echapper(libelle)} »` : ''} · les plus récents d'abord</span></div>
+      ${lienBibliotheque()}
       <div class="barre-outils">
         <div class="filtres">${[['', 'Toutes'], ...Object.entries(FAMILLES)].map(([k, t]) => `<a class="filtre${famille === k ? ' actif' : ''}" href="${lienFiltre(k, libelle)}">${echapper(t)}</a>`).join('')}</div>
         <div class="gauche">${redacteur() ? '<a class="btn principal" href="#/articles/nouveau">+ Nouvel article</a>' : ''}

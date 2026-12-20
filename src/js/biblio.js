@@ -25,7 +25,7 @@ import {
   usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien, libelleBoutonPartager, idYoutube,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
-import { ampouleTitre } from './aides-outils.js';
+import { ampouleTitre, lienBibliotheque } from './aides-outils.js';
 import { selecteurLangue } from './langues-choix.js';
 import { titreService } from './services.js';
 import { voitLesAttentes, pastilleAttente } from './validation.js';
@@ -100,7 +100,7 @@ const verbePublic = () => 'Publier';
 // Page Articles (articles.js) : liens vers des articles d'autres sites, publics et à soi.
 export async function articlesProposes() {
   const [publics, miens] = await Promise.all([publiees(), mesPropositions().catch(() => [])]);
-  const articles = (l) => l.filter((r) => r.type === 'article');
+  const articles = (l) => l.filter((r) => r.type === 'article' && r.origine !== 'auto'); // les fiches automatiques sont les articles eux-mêmes, déjà listés
   return { publics: articles(publics), miens: articles(miens) };
 }
 
@@ -114,11 +114,12 @@ function puceLiens(liens = [], cliquable = true) {
     return cliquable ? `<a class="lien-cible" href="${c.href}">${c.libelle} ${cle}</a>` : `<span class="lien-cible">${c.libelle} ${cle}</span>`;
   }).join('');
 }
-const metaRessource = (r) => [r.origine === 'creee' ? '' : 'lien proposé', r.auteurs, r.annee, LANGUES_BIBLIO[r.langue]].filter(Boolean).map((x) => `<span>${echapper(x)}</span>`).join('');
+const metaRessource = (r) => [r.origine === 'creee' ? '' : r.origine === 'auto' ? 'article d\'Alfamous' : 'lien proposé', r.auteurs, r.annee, LANGUES_BIBLIO[r.langue]].filter(Boolean).map((x) => `<span>${echapper(x)}</span>`).join('');
 
 // sup : complément affiché sous la ligne (file des modérateurs).
 export function ligne(r, t = '', sup = '') {
-  return `<a class="art-ligne bib-ligne" href="${avecTerme(`#/biblio/${r.id}`, t)}">
+  // Fiche automatique d'un article : la ligne mène à l'article lui-même
+  return `<a class="art-ligne bib-ligne" href="${avecTerme(r.origine === 'auto' && r.cible ? r.cible : `#/biblio/${r.id}`, t)}">
       <span class="vignette bib-vignette">${echapper(TYPES_BIBLIO[r.type] || r.type)}</span>
       <span class="art-centre"><span class="art-titre" dir="auto">${echapper(r.titre)}</span>
         <span class="art-resume" dir="auto">${echapper(extrait(r.resume, 200, t))}</span>
@@ -159,13 +160,13 @@ async function vueListe(contenu) {
       || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien à vous pour l\'instant.' : 'Aucune ressource pour l\'instant : partagez la première !'}</p>`;
     zone.querySelectorAll('.art-titre, .art-resume, .art-meta').forEach((el) => surlignerDans(el, t));
   };
-  const types = [['', 'Tout'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])];
-  if (membre) types.splice(2, 0, ['note', 'Notes']); // après Articles : les notes sont ailleurs (Mes notes, Discussions), la puce y mène
+  const types = [['', 'Tous les types'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])];
   // Tête commune (maquette v3, vue 7) : icône + titre + 💡. Un membre voit « Mes livres », « Mes audios »… (ses tuiles).
   const adrType = filtreType ? `#/biblio?type=${filtreType}` : '#/biblio';
   const titre = membre && filtreType && filtreType !== 'article' ? titreService(adrType) : titreService(filtreType ? adrType : '#/biblio', noms?.page ?? 'La bibliothèque');
   const livresMembre = filtreType === 'livre' && membre;
   contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; une fois publié, un modérateur peut le masquer.`)}<span class="resume"></span></div>
+    ${filtreType ? lienBibliotheque() : membre ? '<p class="aide">Pour une note écrite ou dictée : <a href="#/notes">Mes notes</a>.</p>' : ''}
     ${attente ? `<p class="bib-attente">Modération : <b>${pluriel(attente, 'proposition')}</b> en attente — <a href="#/biblio/valider">voir la file</a></p>`
       : session.niveau >= 2 ? '<p class="aide"><a href="#/biblio/valider">File de validation</a> (aucune proposition en attente).</p>' : ''}
     ${livresMembre ? `<div class="filtres onglets-livres" role="group" aria-label="Mes livres">${[['manuscrits', 'Mes manuscrits'], ['alire', 'À lire']].map(([k, l]) => `<button type="button" data-livres-onglet="${k}" aria-pressed="${ongletLivres === k}" class="${ongletLivres === k ? 'actif' : ''}">${l}</button>`).join('')}</div>` : ''}
@@ -194,7 +195,7 @@ async function vueListe(contenu) {
   contenu.querySelectorAll('[data-livres-onglet]').forEach((b) => b.addEventListener('click', () => { ongletLivres = b.dataset.livresOnglet; montrerOnglet(); }));
   montrerOnglet();
   contenu.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
-    location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type === 'note' ? '#/notes' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
+    location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
   }));
   contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { filtreVisible = b.dataset.visible; dessinerListe(); }));
   contenu.querySelector('.choix-langue').addEventListener('change', (e) => { filtreLangue = e.target.value; dessinerListe(); });
@@ -220,6 +221,7 @@ async function vueFiche(contenu, id, q = '') {
     return;
   }
   if (!r) { contenu.innerHTML = '<p class="message">Ressource introuvable. <a href="#/biblio">Biblio</a></p>'; return; }
+  if (r.origine === 'auto' && r.cible) { location.replace(r.cible); return; } // fiche automatique : on lit l'article
   annoncerType(r.type);
   document.title = `${r.titre} — Biblio — Alfamous`;
   const n = session.niveau;

@@ -11,7 +11,7 @@ import { echapper, enrichir, dateCourte, initiale, messageErreur, TEXTE_MAX } fr
 import { compteFiltre } from './aides.js';
 import { ajouterLimite } from './limite.js';
 import { signatureHtml } from './profil-outils.js';
-import { ampouleTitre } from './aides-outils.js';
+import { ampouleTitre, lienBibliotheque } from './aides-outils.js';
 import { titreService } from './services.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
@@ -128,7 +128,7 @@ async function vueMesNotes(contenu) {
     };
     const dessiner = () => {
       contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que vous ne la publiez pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
-        <p class="aide">Pour partager un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Partager une ressource</a>.</p>
+        <p class="aide">Pour partager un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Partager une ressource</a>. Toutes les ressources : <a href="#/biblio">La bibliothèque</a>.</p>
         <div class="barre-outils">
           <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
           <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ` <a class="btn" href="#/note/nouvelle?dicter=1">${ICONE_MICRO} Dicter</a>` : ''}</span>
@@ -191,7 +191,7 @@ async function vueEditeur(contenu, id, params) {
   const cheminFichiers = `notes/${n.auteurUid || session.utilisateur.uid}/${idNote}`;
   contenu.innerHTML = `
     <div class="titre"><h1>${n.id ? (n.publie ? 'Ma discussion' : 'Ma note') : 'Nouvelle note'}</h1>${ampouleTitre('Écrire une note', 'Écrivez, <b>dictez</b> (🎤, la voix devient du texte) ou collez : texte mis en forme, images, tableaux, fichiers. Une note est <b>privée</b> tant que vous ne la publiez pas ; publiée, elle devient une <b>discussion</b>, lisible par tous. Cochez « En relation avec l\'analyse coranique » pour la lier à un verset, une racine ou une entrée du lexique.')}</div>
-    <p class="aide">Pour partager un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Partager une ressource</a>.</p>
+    <p class="aide">Pour partager un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Partager une ressource</a>. Toutes les ressources : <a href="#/biblio">La bibliothèque</a>.</p>
     ${proposerCopie ? `<div class="bandeau-local">Une copie plus récente (${new Date(copie.t).toLocaleString('fr-CA')}) de ${n.id ? 'cette note' : 'votre nouvelle note'} est gardée sur cet appareil. <button class="btn" type="button" data-copie="reprendre">La reprendre</button> <button class="lien-bouton" type="button" data-copie="ignorer">L'ignorer</button></div>` : ''}
     <div class="atelier">
     <form class="editeur" id="editeur">

@@ -12,7 +12,8 @@ const ms = (t) => (t == null ? 0 : typeof t.toMillis === 'function' ? t.toMillis
 export const VISIBLE = {
   notes: (d) => !!d && d.publie === true && !d.masque,
   articles: (d) => !!d && (d.statut === 'publie' || d.statut === 'attente'),
-  biblio: (d) => !!d && (d.statut === 'publiee' || d.statut === 'proposee'),
+  // Fiche automatique d'un article : l'article a déjà sa propre annonce.
+  biblio: (d) => !!d && d.origine !== 'auto' && (d.statut === 'publiee' || d.statut === 'proposee'),
 };
 // Le contenu a-t-il été modifié (et non seulement compté, accepté…) ?
 const MODIFIE = {

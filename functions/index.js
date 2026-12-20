@@ -372,6 +372,8 @@ export {
 } from './notifs.js';
 // Contributions des membres : annonces « Alfamous » dans Contact, décisions de modération (13 déc. 2026).
 export { annonceNote, annonceArticle, annonceBiblio, menageAnnonces } from './annonces.js';
+// Fiche automatique de chaque article publié dans la bibliothèque (biblio-articles.js).
+export { ficheArticle } from './biblio-articles.js';
 
 // Ménage de Storage (lot F de l'audit) : chaque nuit, dossiers de fichiers sans document (menage-stockage.js).
 export const menageFichiers = onSchedule({ schedule: 'every day 04:45', timeZone: 'America/Toronto', timeoutSeconds: 540, memory: '512MiB' }, async () => {

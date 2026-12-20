@@ -323,3 +323,28 @@ test('Storage : plafond d\'espace d\'un membre (stockage/{uid}.max, 1 Gio par d�
   await semer(`stockage/${uid}`, { utilise: 0 });
   await assertSucceeds(envoyer('membre', `biblio/${uid}/q3/c.pdf`), 'sans plafond réglé : défaut 1 Gio');
 });
+
+// ---------- Fiche automatique d'un article (origine « auto », écrite par la fonction ficheArticle) ----------
+const AUTO = {
+  ...CONTENU, type: 'article', url: '', resume: 'Un résumé court.', gratuit: true, statut: 'publiee', motifRefus: '',
+  proposeParUid: 'membre', proposeParNom: 'Membre Essai', valideParNom: 'Alfamous', valideLe: T0, creeLe: T0, modifieLe: null,
+  nbVersions: 1, origine: 'auto', cible: '#/article/la-patience', articleId: 'a1', liens: [],
+};
+
+test('fiche automatique : lue par un visiteur', async () => {
+  await semer('biblio/art_a1', AUTO);
+  await assertSucceeds(getDoc(doc(db(null), 'biblio/art_a1')));
+});
+
+test('fiche automatique : ni son auteur, ni un modérateur ne la modifient ou la retirent', async () => {
+  await semer('biblio/art_a1', AUTO);
+  await assertFails(updateDoc(doc(db('membre'), 'biblio/art_a1'), { statut: 'privee', motifRefus: '' }));
+  await assertFails(updateDoc(doc(db('modo'), 'biblio/art_a1'), { statut: 'masquee', motifRefus: '', valideParNom: 'Modo Essai', valideLe: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('modo'), 'biblio/art_a1'), { titre: 'Autre titre', modifieLe: serverTimestamp(), nbVersions: 2 }));
+  await assertFails(deleteDoc(doc(db('membre'), 'biblio/art_a1')));
+});
+
+test('fiche automatique : aucun client n\'en crée une', async () => {
+  const d = db('membre');
+  await assertFails(lotAvecLimite(d, 'membre', (b) => b.set(doc(d, 'biblio/art_x'), nouvelle('membre', { origine: 'auto' }))));
+});
