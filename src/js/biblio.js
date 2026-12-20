@@ -100,7 +100,7 @@ const verbePublic = () => 'Publier';
 // Page Articles (articles.js) : liens vers des articles d'autres sites, publics et à soi.
 export async function articlesProposes() {
   const [publics, miens] = await Promise.all([publiees(), mesPropositions().catch(() => [])]);
-  const articles = (l) => l.filter((r) => r.type === 'article');
+  const articles = (l) => l.filter((r) => r.type === 'article' && r.origine !== 'auto'); // les fiches automatiques sont les articles eux-mêmes, déjà listés
   return { publics: articles(publics), miens: articles(miens) };
 }
 
@@ -114,11 +114,12 @@ function puceLiens(liens = [], cliquable = true) {
     return cliquable ? `<a class="lien-cible" href="${c.href}">${c.libelle} ${cle}</a>` : `<span class="lien-cible">${c.libelle} ${cle}</span>`;
   }).join('');
 }
-const metaRessource = (r) => [r.origine === 'creee' ? '' : 'lien proposé', r.auteurs, r.annee, LANGUES_BIBLIO[r.langue]].filter(Boolean).map((x) => `<span>${echapper(x)}</span>`).join('');
+const metaRessource = (r) => [r.origine === 'creee' ? '' : r.origine === 'auto' ? 'article d\'Alfamous' : 'lien proposé', r.auteurs, r.annee, LANGUES_BIBLIO[r.langue]].filter(Boolean).map((x) => `<span>${echapper(x)}</span>`).join('');
 
 // sup : complément affiché sous la ligne (file des modérateurs).
 export function ligne(r, t = '', sup = '') {
-  return `<a class="art-ligne bib-ligne" href="${avecTerme(`#/biblio/${r.id}`, t)}">
+  // Fiche automatique d'un article : la ligne mène à l'article lui-même
+  return `<a class="art-ligne bib-ligne" href="${avecTerme(r.origine === 'auto' && r.cible ? r.cible : `#/biblio/${r.id}`, t)}">
       <span class="vignette bib-vignette">${echapper(TYPES_BIBLIO[r.type] || r.type)}</span>
       <span class="art-centre"><span class="art-titre" dir="auto">${echapper(r.titre)}</span>
         <span class="art-resume" dir="auto">${echapper(extrait(r.resume, 200, t))}</span>
@@ -220,6 +221,7 @@ async function vueFiche(contenu, id, q = '') {
     return;
   }
   if (!r) { contenu.innerHTML = '<p class="message">Ressource introuvable. <a href="#/biblio">Biblio</a></p>'; return; }
+  if (r.origine === 'auto' && r.cible) { location.replace(r.cible); return; } // fiche automatique : on lit l'article
   annoncerType(r.type);
   document.title = `${r.titre} — Biblio — Alfamous`;
   const n = session.niveau;

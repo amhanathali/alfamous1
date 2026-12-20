@@ -869,7 +869,10 @@ service cloud.firestore {
             || (request.resource.data.statut == 'privee'
               && (resource.data.statut in ['proposee', 'refusee', 'publiee'])));
       }
-      allow update: if modificationBib() || decisionBib() || choixAuteurBib() || publicationAuteurBib();
+      // Fiche automatique d'un article (origine « auto », écrite par la fonction ficheArticle) : aucun client ne la modifie ;
+      // elle suit l'article (le modérateur masque l'article, pas la fiche).
+      allow update: if resource.data.get('origine', '') != 'auto'
+        && (modificationBib() || decisionBib() || choixAuteurBib() || publicationAuteurBib());
       // Supprimer : l'admin, ou la personne qui a proposé (fiche proposée ou refusée : elle retire sa proposition).
       allow delete: if niveau() >= 3 || proposantLibre(resource.data);
 
