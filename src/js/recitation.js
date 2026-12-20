@@ -10,7 +10,9 @@ import {
   chargerAppareil, etatAppareil, appareilRegle, reglerAppareil, retirerAppareil, resoudreAppareil,
   peutLireSurPlace, peutOuvrirZipSurPlace,
 } from './recitation-appareil.js';
-import { perso, chargerPerso, enregistrerPerso, idAppareil, debloquer } from './recitation-source.js';
+import { perso, chargerPerso, enregistrerPerso, idAppareil, debloquer, choixRecitateur, enregistrerChoix } from './recitation-source.js';
+import { RECITATEURS, EVERYAYAH_ACTIF, PERSO, recitateurParId } from './recitateurs.js';
+import { urlAudio } from './lecteur-outils.js';
 
 const dateCourte = (ms) => new Date(ms).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' });
 const estIos = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -24,7 +26,9 @@ let remplacement = false; // « Remplacer… » : les boutons de choix s'affiche
 export function resumeRecitation() {
   const e = etatAppareil();
   const parts = [];
-  if (session.everyayah) parts.push('EveryAyah');
+  const c = choixRecitateur();
+  if (c === PERSO) parts.push('ma propre récitation');
+  else if (EVERYAYAH_ACTIF) parts.push(recitateurParId(c).nom);
   if (appareilRegle()) parts.push(`cet appareil · ${e.versets || e.sourates} ${e.versets ? 'versets' : 'sourates'}`);
   if (perso.lien) parts.push('lien personnel');
   return parts.join(' · ') || 'aucune';
@@ -33,13 +37,20 @@ export function resumeRecitation() {
 const ampoule = (id, titre) => `<button type="button" class="rc-amp" data-rc-bulle="${id}" aria-expanded="false" aria-controls="rc-bulle-${id}" title="À savoir" aria-label="À savoir : ${titre}">${ICONES_AIDE.ampoule}</button>`;
 const bulle = (id, html) => `<div class="rc-bulle" id="rc-bulle-${id}" hidden>${html}</div>`;
 
-function blocEveryayah() {
-  if (!session.everyayah) return '';
-  const e = etatAppareil();
-  return `<div class="rc-etat"><b>EveryAyah autorisé</b> par un admin (Muhammad Ayyoub, 128 kbps).</div>
-    <p class="rc-p">Ordre d'écoute :</p>
-    <ol class="rc-ordre"><li>EveryAyah, quand le réseau est là ;</li>
-      <li>sinon, votre récitation : <b>cet appareil</b> (${appareilRegle() ? `${e.versets} versets` : 'aucune'}), puis votre lien personnel (${perso.lien ? 'réglé' : 'aucun'}).</li></ol>`;
+// Liste à choix unique (comme « Interprétations Tanzil », mais boutons radio) : le récitateur d'EveryAyah, ou « Ma propre récitation ».
+let essaiChoix = null; // Audio du ▶ d'essai en cours
+function blocChoix() {
+  if (!EVERYAYAH_ACTIF) return '';
+  const c = choixRecitateur();
+  const ligne = (r) => `<label class="rc-reciteur${c === r.id ? ' actif' : ''}"><input type="radio" name="rc-recitateur" value="${echapper(r.id)}"${c === r.id ? ' checked' : ''}>
+      <span class="rc-nom"><b>${echapper(r.nom)}</b> <span class="rc-ar" lang="ar" dir="rtl">${r.nomArabe}</span></span>
+      <button type="button" class="rc-essai" data-rc-action="essai-recitateur" data-id="${echapper(r.id)}" title="Écouter un essai (1:1)" aria-label="Écouter un essai : ${echapper(r.nom)}">▶</button>
+      <small>${r.style} · débit ${r.debit}${r.extra ? ` · ${r.extra}` : ''}</small></label>`;
+  return `<p class="rc-p">Choisis la voix que tu veux écouter. Ton choix te suit sur tous tes appareils.</p>
+    <div class="rc-liste" role="radiogroup" aria-label="Ma récitation">${RECITATEURS.map(ligne).join('')}
+      <label class="rc-reciteur${c === PERSO ? ' actif' : ''}"><input type="radio" name="rc-recitateur" value="${PERSO}"${c === PERSO ? ' checked' : ''}>
+        <span class="rc-nom"><b>Ma propre récitation</b></span><span></span>
+        <small>Fichiers de cet appareil ou lien personnel (réglages plus bas) · aucune requête vers EveryAyah</small></label></div>`;
 }
 
 function blocAppareil() {
@@ -122,11 +133,14 @@ function blocLien() {
 }
 
 // Ampoule du titre « Ma récitation » (mes-donnees.js).
-export const AIDE_RECITATION = `<p>C'est la récitation que vous entendez avec le bouton <b>écouter</b> d'un verset. Alfamous n'héberge ni ne
-  diffuse aucune récitation : vous indiquez ici la vôtre. Elle reste privée (personne d'autre ne la voit ni ne l'écoute) et n'est
-  jamais envoyée à Alfamous.</p>
-  <p><b>Où en trouver une ?</b> Dans les ressources de la <a href="#/biblio?type=audio">Biblio › Audio</a>. Choisissez une récitation
-  « verset par verset », téléchargez son zip (par exemple <code>000_versebyverse.zip</code>), puis revenez ici : « Choisir le zip… ».</p>
+export const AIDE_RECITATION = `<p>C'est la récitation que tu entends avec le bouton <b>écouter</b> d'un verset. Choisis un récitateur dans la
+  liste (▶ pour un essai) : ton choix te suit sur tous tes appareils. Les récitations sont diffusées verset par verset par
+  <a href="https://everyayah.com/">EveryAyah</a>, lues sur place et sans modification, pour un usage gratuit et non commercial. Alfamous n'en
+  héberge aucune copie. Chaque récitation reste la propriété de son récitateur et de son éditeur.</p>
+  <p><b>Ma propre récitation</b> : tu peux aussi indiquer la tienne (fichiers de ton appareil ou lien personnel). Elle reste privée,
+  n'est jamais envoyée à Alfamous, et sert de secours sans connexion ou si le récitateur choisi ne répond pas. Tu en trouveras dans
+  les ressources de la <a href="#/biblio?type=audio">Biblio › Audio</a> : télécharge un zip « verset par verset » (par exemple
+  <code>000_versebyverse.zip</code>), puis « Choisir le zip… ».</p>
   <p>Format attendu : un fichier par verset, nommé comme <code>003014.mp3</code> (sourate 3, verset 14), ou le zip de ces
   fichiers. Si les deux sont réglés, l'appareil passe avant le lien.</p>`;
 
@@ -134,7 +148,7 @@ export const AIDE_RECITATION = `<p>C'est la récitation que vous entendez avec l
 export function corpsRecitation() {
   if (session.niveau < 1) return '<p class="mc-limite">Vérifiez votre courriel pour régler votre récitation.</p>';
   return `<div class="rc" data-rc="racine">
-      <p class="rc-ligne">${session.everyayah ? 'Votre récitation de secours, sans connexion ou si EveryAyah ne répond pas.' : 'Où se trouve la récitation que vous voulez écouter ?'}</p>
+      <p class="rc-ligne">${EVERYAYAH_ACTIF ? 'Ta propre récitation sert aussi de secours, sans connexion ou si le récitateur choisi ne répond pas.' : 'Où se trouve la récitation que tu veux écouter ?'}</p>
       <div data-rc="contenu"></div>
     </div>`;
 }
@@ -155,7 +169,7 @@ export async function remplirRecitation(zone) {
 function dessiner() {
   if (!racine?.isConnected) return;
   const c = racine.querySelector('[data-rc="contenu"]');
-  c.innerHTML = `${blocEveryayah()}<div class="rc-partie">${blocAppareil()}
+  c.innerHTML = `${blocChoix()}<div class="rc-partie">${blocAppareil()}
       <p class="form-msg${message?.ok ? ' ok' : ''}" role="alert" data-rc="msg">${message?.texte || ''}</p></div>
     <div class="rc-partie">${blocLien()}</div>`;
   const resume = racine.closest('details')?.querySelector('summary .actuel');
@@ -228,6 +242,29 @@ async function essaiAppareil() {
   } catch (err) { dire(echapper(err?.lisible ? err.message : `Lecture d'essai impossible : ${messageErreur(err)}`)); }
 }
 
+// ▶ d'essai d'un récitateur (1:1), sans changer le choix ; un second clic arrête.
+function essaiRecitateur(id) {
+  if (essaiChoix) { essaiChoix.pause(); essaiChoix = null; dire('', true); return; }
+  const r = recitateurParId(id);
+  const a = new Audio(urlAudio(1, 1, r));
+  essaiChoix = a;
+  a.addEventListener('ended', () => { if (essaiChoix === a) essaiChoix = null; });
+  a.addEventListener('error', () => { if (essaiChoix === a) essaiChoix = null; dire(`Essai impossible : ${echapper(r.nom)} ne répond pas (réseau ?).`); });
+  a.play().catch(() => { if (essaiChoix === a) essaiChoix = null; });
+}
+// Choix appliqué tout de suite ; en cas d'échec d'enregistrement, le choix revient.
+async function choisirRecitateur(id) {
+  const avant = choixRecitateur();
+  try {
+    await enregistrerChoix(id);
+    message = { texte: id === PERSO ? 'Choix enregistré : ma propre récitation.' : `Choix enregistré : ${echapper(recitateurParId(id).nom)}.`, ok: true };
+  } catch (err) {
+    perso.recitateur = avant;
+    message = { texte: echapper(`Choix non enregistré : ${messageErreur(err)}`) };
+  }
+  dessiner();
+}
+
 // ---------- Lien personnel ----------
 function essayerAdresse(url) {
   return new Promise((ok) => {
@@ -275,6 +312,7 @@ export function initRecitationCompte() {
     if (['zip', 'dossier'].includes(action)) return choisir(action);
     if (action === 'annuler') { if (copie) copie.annuler = true; return; }
     if (action === 'manquants') { racine.querySelector('[data-rc="manquants"]').hidden = false; a.remove(); return; }
+    if (action === 'essai-recitateur') { e.preventDefault(); return essaiRecitateur(a.dataset.id); }
     if (action === 'essai') return essaiAppareil();
     if (action === 'remplacer') { remplacement = !remplacement; dessiner(); return; }
     if (action === 'retirer') {
@@ -310,6 +348,10 @@ export function initRecitationCompte() {
       const resume = racine?.closest('details')?.querySelector('summary .actuel');
       if (resume) resume.textContent = resumeRecitation();
     } catch (err) { msg.classList.remove('ok'); msg.textContent = messageErreur(err); }
+  });
+  document.addEventListener('change', (e) => {
+    const r = e.target.closest?.('input[name="rc-recitateur"]');
+    if (r && racine?.contains(r)) choisirRecitateur(r.value);
   });
   // Fichiers, zip ou dossier choisis par les champs de fichier (iPhone, Firefox, Safari ; ou repli).
   document.addEventListener('change', (e) => {

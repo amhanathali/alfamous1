@@ -32,7 +32,7 @@ function filtrer(liste) {
   const q = saisie.trim();
   return liste.filter((m) => (!q || plages(`${m.nom || ''} ${anciensNoms(m)} ${m.courriel || ''} ${NIVEAUX[m.niveau] || ''}`, q).length > 0)
     && (filtre === 'tous' || (filtre === 'admins' && m.niveau === 3) || (filtre === 'modos' && m.niveau === 2)
-      || (filtre === 'bloques' && m.bloque) || (filtre === 'nonverifies' && !m.verifie) || (filtre === 'everyayah' && m.everyayah)));
+      || (filtre === 'bloques' && m.bloque) || (filtre === 'nonverifies' && !m.verifie)));
 }
 
 function celluleNiveau(m) {
@@ -61,9 +61,6 @@ const ligneMembre = (m) => `<tr class="${m.bloque ? 'bloque' : ''}">
         <td data-l="Connexion" class="date">${date(m.vuLe)}</td>
         <td data-l="Interprétations" class="nombre" title="${nb(m.commentaires)} interprétation(s) de versets + ${nb(m.definitions)} interprétation(s) du lexique">${m.commentaires === null || m.definitions === null ? '?' : m.commentaires + m.definitions}</td>
         <td data-l="Discussions" class="nombre" title="${nb(m.fils)} discussion(s) publiée(s) + ${nb(m.reponses)} réponse(s)">${m.fils === null || m.reponses === null ? '?' : m.fils + m.reponses}</td>
-        <td data-l="EveryAyah" class="col-ea">${m.verifie
-          ? `<input type="checkbox" data-everyayah="${echapper(m.uid)}"${m.everyayah ? ' checked' : ''} aria-label="${echapper(m.nom || m.courriel)} : lire la récitation depuis EveryAyah" title="Lire la récitation depuis EveryAyah">`
-          : '<input type="checkbox" disabled title="Possible après la vérification du courriel" aria-label="Possible après la vérification du courriel">'}</td>
         <td data-l="Espace" class="col-espace">${celluleEspace(m)}</td>
         <td data-l="Niveau" class="col-niveau">${celluleNiveau(m)}</td></tr>`;
 
@@ -81,16 +78,16 @@ function dessiner(contenu) {
   const { membres, journal, journalNoms = [] } = donnees;
   const n = (k) => membres.filter((m) => m.niveau === k && m.verifie).length;
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/membres')}</h1>
-      <span class="resume">${pluriel(membres.length, 'inscrit')} · ${pluriel(n(3), 'admin')} · ${pluriel(n(2), 'modérateur')} · ${pluriel(membres.filter((m) => m.everyayah).length, 'lecteur')} EveryAyah · plus récents en premier</span></div>
+      <span class="resume">${pluriel(membres.length, 'inscrit')} · ${pluriel(n(3), 'admin')} · ${pluriel(n(2), 'modérateur')} · plus récents en premier</span></div>
     <div class="barre-outils">
       <input id="filtre-membres" class="art-recherche" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-membres" placeholder="Filtrer les membres…" value="${echapper(saisie)}" aria-label="Filtrer les membres">
       <button type="button" class="btn" data-membres="recharger">Actualiser</button>
     </div>
-    <div class="barre-outils"><div class="filtres">${[['tous', 'Tous'], ['admins', 'Admins'], ['modos', 'Modérateurs'], ['bloques', 'Bloqués'], ['nonverifies', 'Courriel non vérifié'], ['everyayah', 'EveryAyah']]
+    <div class="barre-outils"><div class="filtres">${[['tous', 'Tous'], ['admins', 'Admins'], ['modos', 'Modérateurs'], ['bloques', 'Bloqués'], ['nonverifies', 'Courriel non vérifié']]
       .map(([k, l]) => `<button type="button" data-filtre-membres="${k}" class="${filtre === k ? 'actif' : ''}">${l}</button>`).join('')}</div></div>
     <div class="membres-cadre"><table class="membres">
       <thead><tr><th>Membre</th><th>Courriel vérifié</th><th>Inscrit le</th><th>Dernière connexion</th>
-        <th title="Interprétations de versets et du lexique">Interprétations</th><th title="Discussions publiées + réponses">Discussions</th><th title="Lire la récitation depuis EveryAyah">EveryAyah</th><th title="Espace disque des fichiers personnels (notes, Biblio, livres), en Gio ; 1 Gio par défaut">Espace</th><th>Niveau</th></tr></thead>
+        <th title="Interprétations de versets et du lexique">Interprétations</th><th title="Discussions publiées + réponses">Discussions</th><th title="Espace disque des fichiers personnels (notes, Biblio, livres), en Gio ; 1 Gio par défaut">Espace</th><th>Niveau</th></tr></thead>
       <tbody></tbody></table></div>
     <section class="panneau journal-niveaux"><h2>Journal des changements de niveau et de permission</h2>
       ${journal.length ? journal.map((j) => `<p>${dateHeure(j.le)} · <b>${echapper(j.parNom)}</b> : ${echapper(j.cibleNom)} ${j.permission === 'everyayah'
@@ -142,23 +139,7 @@ export function initMembres(contenu) {
     if (e.target.closest('[data-membres="recharger"]')) charger(contenu);
   });
   contenu.addEventListener('change', async (e) => {
-    // Case EveryAyah : enregistrée tout de suite (sans confirmation), journal rechargé ; en cas d'échec, la case revient.
-    const c = e.target.closest('input[data-everyayah]');
-    if (c && donnees) {
-      const m = donnees.membres.find((x) => x.uid === c.dataset.everyayah);
-      c.disabled = true;
-      try {
-        await appeler('changerEveryayah', { uid: m.uid, oui: c.checked });
-        await charger(contenu);
-        if (m.uid === session.utilisateur?.uid) avis('Votre permission EveryAyah sera prise en compte au prochain rechargement de la page.', { duree: 10000 });
-      } catch (err) {
-        c.checked = !c.checked;
-        c.disabled = false;
-        avis(`Permission EveryAyah non enregistrée : ${messageErreur(err)}`, { duree: 12000 });
-      }
-      return;
-    }
-    // Espace disque : réglé tout de suite (comme EveryAyah) ; en cas d'échec, la valeur revient.
+    // Espace disque : réglé tout de suite ; en cas d'échec, la valeur revient.
     const ei = e.target.closest('input[data-espace]');
     if (ei && donnees) {
       const m = donnees.membres.find((x) => x.uid === ei.dataset.espace);

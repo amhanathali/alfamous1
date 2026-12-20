@@ -2,8 +2,6 @@
 // Région des données : northamerica-northeast1 (Montréal). Maquette : docs/maquettes/membres.html.
 //   membres       → liste des inscrits (nom, courriel, vérifié, dates, niveau, nombres de contributions) + journal
 //   changerNiveau → pose la revendication « niveau » d'un compte et l'inscrit au journal (journalNiveaux)
-//   changerEveryayah → coche ou décoche « Lire la récitation depuis EveryAyah » (revendication « everyayah »),
-//                   inscrit au même journal (docs/maquettes/recitation.html, 7 déc. 2026)
 // Noms affichés (maquette docs/maquettes/mon-compte.html, validée le 29 nov. 2026) :
 //   nomLibre      → le nom est-il libre ? (formulaire d'inscription, avant la création du compte)
 //   changerNom    → choisit (inscription) ou change (Mon compte) son nom : unique, un changement tous les 30 jours ;
@@ -16,7 +14,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { ErreurMembres, verifierAdmin, verifierModerateur, validerBlocage, blocageAutorise, validerChangement, niveauDe, revendications, resumeMembre, validerPermission, revendicationsEveryayah } from './membres-outils.js';
+import { ErreurMembres, verifierAdmin, verifierModerateur, validerBlocage, blocageAutorise, validerChangement, niveauDe, revendications, resumeMembre } from './membres-outils.js';
 import { validerNom, cleNom, peutReprendre, verifierChangement, revendicationsNom, journalDesNoms, profilInitial } from './noms-outils.js';
 import { rattacher } from './rattachement.js';
 import { supprimerCompteDe } from './suppression.js';
@@ -168,24 +166,6 @@ export const moderationMembre = onCall(enveloppe(async (req) => {
     avant: niveau, apres: cible,
   });
   return { bloque: cible === 0 };
-}));
-
-export const changerEveryayah = onCall(enveloppe(async (req) => {
-  const appelant = verifierAdmin(req.auth);
-  const { uid, oui } = validerPermission(req.data);
-  const auth = getAuth();
-  const compte = await auth.getUser(uid).catch(() => { throw new ErreurMembres('not-found', 'Compte introuvable.'); });
-  if (!compte.emailVerified) throw new ErreurMembres('failed-precondition', 'Courriel non vérifié : la permission sera possible après la vérification.');
-  const avant = compte.customClaims?.everyayah === true;
-  if (avant === oui) return { avant, apres: oui, inchange: true };
-  await auth.setCustomUserClaims(uid, revendicationsEveryayah(compte.customClaims, oui));
-  await getFirestore().collection('journalNiveaux').add({
-    le: FieldValue.serverTimestamp(),
-    parUid: appelant.uid, parNom: appelant.token.nom || appelant.token.name || appelant.token.email || '',
-    cibleUid: uid, cibleNom: compte.customClaims?.nom || compte.displayName || compte.email || '', cibleCourriel: compte.email || '',
-    permission: 'everyayah', avant, apres: oui,
-  });
-  return { avant, apres: oui };
 }));
 
 // ---------- Noms affichés ----------

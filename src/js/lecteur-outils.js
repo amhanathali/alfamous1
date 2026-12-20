@@ -2,19 +2,14 @@
 // Voir docs/LECTURE-AUDIO.md. Aucun accès au DOM ici : l'élément audio est fourni par l'appelant.
 import { analyserRequete } from './recherche.js';
 import { MESSAGES_RECITATION } from './recitation-outils.js';
+import { recitateurParId, DEFAUT } from './recitateurs.js';
 
 export const VITESSES = [0.75, 1, 1.25, 1.5];
 
 // ---------- Source audio (une seule fonction à changer pour une autre source ou un autre récitateur) ----------
-// Essai (choix de l'auteur, 25 nov.) : Muhammad Ayyoub, récitateur du complexe du roi Fahd, verset par verset,
-// 128 kbps, publié par EveryAyah (lu sur place, rien copié). Les fichiers du Complexe lui-même ne sont plus
-// téléchargeables pour l'instant ; droits à vérifier avant la production (docs/LECTURE-AUDIO.md § 3 bis).
-export const RECITATION = {
-  id: 'ayyoub',
-  nom: 'Muhammad Ayyoub',
-  source: 'EveryAyah',
-  base: 'https://everyayah.com/data/Muhammad_Ayyoub_128kbps/',
-};
+// Catalogue des récitateurs : recitateurs.js (20 déc. 2026). urlAudio(s, v, recitation) prend une entrée du catalogue ;
+// sans paramètre, le récitateur par défaut. Les fichiers sont lus sur place sur EveryAyah, jamais copiés.
+export const RECITATION = recitateurParId(DEFAUT);
 const trois = (n) => String(n).padStart(3, '0');
 export function urlAudio(s, v, recitation = RECITATION) {
   return `${recitation.base}${trois(s)}${trois(v)}.mp3`;

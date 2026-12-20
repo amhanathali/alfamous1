@@ -411,7 +411,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     toutArreter();
     type = null;
     majBoutons();
-    // Source (7 déc. 2026, docs/maquettes/recitation.html) : EveryAyah si permis et en ligne, sinon la récitation
+    // Source (7 déc. 2026, docs/maquettes/recitation.html) : le récitateur choisi si en ligne, sinon la récitation
     // personnelle ; sans source, visiteur compris : voix de l'appareil (▶ Lire), sinon message. Robustesse : hors connexion, refus, erreur ou
     // rien après 10 s → dit (avis), jamais muet.
     const plan = planEcoute();

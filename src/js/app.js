@@ -683,7 +683,7 @@ function vueAPropos() {
         <li><b>Android, ordinateur</b> (Chrome, Edge) : bouton « Installer » ci-dessus, ou menu du navigateur, « Installer l'application ».</li>
         <li>Sans réseau, les articles, témoignages, notes, fils du forum et commentaires <b>déjà lus</b> (ou gardés ci-dessus) restent
           lisibles. Vos <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en
-          haut) ; un témoignage ou un message reste gardé sur l'appareil, à envoyer une fois connecté. La récitation d'EveryAyah, un lien
+          haut) ; un témoignage ou un message reste gardé sur l'appareil, à envoyer une fois connecté. Les récitateurs d'EveryAyah, un lien
           personnel et les voix des membres demandent le réseau ; votre récitation réglée sur l'appareil (Tafsir › Mes données › Ma récitation)
           marche sans réseau ; la voix de synthèse dépend de l'appareil.</li></ul>
       <h2>Sources et remerciements</h2>
@@ -693,9 +693,9 @@ function vueAPropos() {
           Creative Commons Attribution 3.0), reproduite sans modification.</li>
         <li><b>Interprétations Tanzil</b> (niveau 1, non vérifiées) : textes publiés par
           <a href="https://tanzil.net/trans/">tanzil.net</a>, chacun sous les conditions de son auteur (usage non commercial).</li>
-        <li><b>Récitation</b> : <b>Muhammad Ayyoub</b>, récitation enregistrée pour le Complexe du roi Fahd (Médine), verset par
-          verset, diffusée par <a href="https://everyayah.com/">EveryAyah</a>, pour les membres autorisés en attendant l'autorisation
-          du Complexe ou d'EveryAyah. Alfamous n'héberge aucune récitation : chaque membre peut indiquer la sienne (Tafsir › Mes données).</li>
+        <li><b>Récitations</b> : diffusées verset par verset par <a href="https://everyayah.com/">EveryAyah</a>, lues sur place et sans modification,
+          pour un usage gratuit et non commercial. Alfamous n'en héberge aucune copie. Chaque récitation reste la propriété de son
+          récitateur et de son éditeur. Chaque membre peut aussi indiquer la sienne (Tafsir › Mes données).</li>
         <li><b>Mot à mot et racines</b> : classeur Lexique-Coran de l'auteur d'Alfamous ; translittération calculée par Alfamous.</li>
         <li><b>Polices</b> : Amiri (Khaled Hosny), Noto Sans Tifinagh (Google) et Source Sans 3 (Adobe), sous licence SIL Open Font
           License, servies par Google Fonts.</li>

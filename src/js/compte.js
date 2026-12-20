@@ -9,8 +9,7 @@ import { MA_RECITATION } from './interpretations-outils.js';
 
 const $ = (s) => document.querySelector(s);
 const abonnes = new Set();
-// everyayah : permission de lire la récitation depuis EveryAyah (revendication posée par un admin dans Membres).
-export const session = { utilisateur: null, niveau: 0, nom: '', verifie: false, everyayah: false, pret: false };
+export const session = { utilisateur: null, niveau: 0, nom: '', verifie: false, pret: false };
 export const NOMS_NIVEAUX = ['visiteur', 'membre', 'modérateur', 'admin'];
 const DELAI_NOM_JOURS = 30; // même délai que functions/noms-outils.js (vérifié par le serveur)
 const dateCourte = (ms) => new Date(ms).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -24,14 +23,13 @@ export function surChangement(f) { abonnes.add(f); }
 const prevenir = () => abonnes.forEach((f) => f(session));
 
 async function lireJeton(u, forcer = false) {
-  if (!u) return Object.assign(session, { utilisateur: null, niveau: 0, nom: '', verifie: false, everyayah: false });
+  if (!u) return Object.assign(session, { utilisateur: null, niveau: 0, nom: '', verifie: false });
   const r = await u.getIdTokenResult(forcer);
   const verifie = r.claims.email_verified === true;
   return Object.assign(session, {
     // Signature : seulement la revendication « nom » (les règles refusent toute autre signature).
     utilisateur: u, verifie, nom: typeof r.claims.nom === 'string' ? r.claims.nom : '',
     niveau: verifie ? (Number.isInteger(r.claims.niveau) ? r.claims.niveau : 1) : 0,
-    everyayah: verifie && r.claims.everyayah === true,
   });
 }
 

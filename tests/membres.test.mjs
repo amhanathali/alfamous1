@@ -1,7 +1,7 @@
 // Tests de la gestion des niveaux (fonctions pures des Cloud Functions) : npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { verifierAdmin, validerChangement, niveauDe, revendications, resumeMembre, validerPermission, revendicationsEveryayah } from '../functions/membres-outils.js';
+import { verifierAdmin, validerChangement, niveauDe, revendications, resumeMembre } from '../functions/membres-outils.js';
 
 const jeton = (token) => ({ uid: 'moi', token });
 
@@ -49,15 +49,9 @@ test('résumé d\'un membre : bloqué, dates, compteurs', () => {
   assert.equal(resumeMembre({ uid: 'u2', emailVerified: false }).bloque, false);
 });
 
-test('permission EveryAyah : demande validée, revendication posée ou retirée, autres gardées', () => {
-  assert.deepEqual(validerPermission({ uid: 'u1', oui: true }), { uid: 'u1', oui: true });
-  assert.throws(() => validerPermission({ uid: 'u1' }), /oui ou non/);
-  assert.throws(() => validerPermission({ oui: true }), /Compte/);
-  assert.deepEqual(revendicationsEveryayah({ niveau: 3, nom: 'A' }, true), { niveau: 3, nom: 'A', everyayah: true });
-  assert.deepEqual(revendicationsEveryayah({ niveau: 2, nom: 'A', everyayah: true }, false), { niveau: 2, nom: 'A' });
-  assert.deepEqual(revendications({ nom: 'A', everyayah: true }, 2), { nom: 'A', everyayah: true, niveau: 2 }, 'changer le niveau garde la permission');
-  assert.equal(resumeMembre({ uid: 'u', emailVerified: true, customClaims: { everyayah: true } }).everyayah, true);
-  assert.equal(resumeMembre({ uid: 'u', emailVerified: true }).everyayah, false, 'décochée par défaut');
+test('changer le niveau garde les autres revendications (ex. l\'ancienne « everyayah », devenue sans effet)', () => {
+  assert.deepEqual(revendications({ nom: 'A', everyayah: true }, 2), { nom: 'A', everyayah: true, niveau: 2 });
+  assert.equal('everyayah' in resumeMembre({ uid: 'u', emailVerified: true, customClaims: { everyayah: true } }), false, 'plus affichée dans Membres');
 });
 
 // Blocage par un modérateur (19 déc. 2026)

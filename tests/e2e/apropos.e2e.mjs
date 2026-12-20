@@ -14,7 +14,7 @@ export default async function (n) {
   await attendre("document.querySelector('.apropos-sources')", 10000);
   verifier('À propos marqué (menu ☰ fermé, fil d\'Ariane)', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/apropos' && document.querySelector('#ariane [aria-current]')?.textContent === 'À propos';"));
   const src = await texte('.apropos-sources');
-  verifier('sources : Tanzil, récitateur, EveryAyah, polices, voix, membres', ['Tanzil', 'Muhammad Ayyoub', 'EveryAyah', 'Amiri', 'Voix des membres', 'Les membres'].every((m) => src.includes(m)));
+  verifier('sources : Tanzil, récitations, EveryAyah, polices, voix, membres', ['Tanzil', 'Récitations', 'EveryAyah', 'Amiri', 'Voix des membres', 'Les membres'].every((m) => src.includes(m)));
   await attendre("!document.querySelector('#apropos-voix').textContent.includes('…')", 15000);
   verifier('voix des membres : liste remplie', true, await texte('#apropos-voix'));
   verifier('lien tanzil.net dans À propos', await evaluer("return !!document.querySelector('.apropos-sources a[href=\"https://tanzil.net/trans/\"]');"));

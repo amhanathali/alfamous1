@@ -61,13 +61,15 @@ service cloud.firestore {
       allow read: if request.auth != null && (uid == moi() || niveau() >= 3);
     }
 
-    // ---------- Ma récitation (maquette docs/maquettes/recitation.html, 7 déc. 2026) ----------
-    // recitationsPerso/{uid} { lien, appareils, majLe } : réglages PRIVÉS de la récitation personnelle d'un membre.
+    // ---------- Ma récitation (maquette docs/maquettes/recitation.html, 7 et 20 déc. 2026) ----------
+    // recitationsPerso/{uid} { recitateur, lien, appareils, majLe } : réglages PRIVÉS de la récitation d'un membre.
+    // recitateur = identifiant du catalogue (src/js/recitateurs.js) ou 'perso' ; inconnu côté appli : récitateur par défaut.
     // lien = modèle d'adresse https://…{SSS}{VVV}… ('' = aucun) ; appareils = { idAppareil: { nom, versets, le } }
     // (sur quels appareils une récitation est réglée ; jamais les fichiers). Lu et écrit par le membre seul (courriel
     // vérifié, non bloqué) ; personne d'autre, admins compris.
     function recitationValide(d) {
-      return d.keys().hasOnly(['lien', 'appareils', 'majLe'])
+      return d.keys().hasOnly(['recitateur', 'lien', 'appareils', 'majLe'])
+        && (!('recitateur' in d) || (d.recitateur is string && d.recitateur.size() <= 40))
         && (!('lien' in d) || (d.lien is string && d.lien.size() <= 500 && (d.lien == '' || d.lien.matches('^https://.+'))))
         && (!('appareils' in d) || (d.appareils is map && d.appareils.size() <= 20))
         && (!('majLe' in d) || d.majLe == request.time);

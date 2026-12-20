@@ -10,29 +10,49 @@ import {
   choisirSource, avecVoixSysteme, messageBlocage, MESSAGES_RECITATION, lireNomFichier, inventaire, plagesManquantes, cleVerset,
   validerModele, urlDepuisModele, estGoogleDrive, lireSommesMd5, md5, lireZip, extraireZip, nomAppareil, octetsLisibles,
 } from '../src/js/recitation-outils.js';
+import { RECITATEURS, DEFAUT, PERSO, EVERYAYAH_ACTIF, recitateurParId, choixValide, recitateurActif } from '../src/js/recitateurs.js';
+import { urlAudio } from '../src/js/lecteur-outils.js';
 
 const sourates = JSON.parse(readFileSync(new URL('../donnees/sourates.json', import.meta.url)));
 const nbVersets = [0, ...sourates.map((x) => x.versets)];
 
-test('source : visiteur → rien ; ordre EveryAyah, appareil, lien', () => {
-  assert.deepEqual(choisirSource({ connecte: false, everyayah: true, appareil: true }), { bloque: 'visiteur' });
+test('source : visiteur → rien ; ordre récitateur choisi, appareil, lien', () => {
+  assert.deepEqual(choisirSource({ connecte: false, recitateur: 'ayyoub', appareil: true }), { bloque: 'visiteur' });
   assert.deepEqual(choisirSource({ connecte: true }), { bloque: 'membre' });
-  assert.deepEqual(choisirSource({ connecte: true, everyayah: true, appareil: true, lien: 'x' }), { type: 'everyayah', secours: ['appareil', 'lien'] });
-  assert.deepEqual(choisirSource({ connecte: true, appareil: true, lien: 'x' }), { type: 'appareil', secours: ['lien'] });
+  assert.deepEqual(choisirSource({ connecte: true, recitateur: 'alafasy', appareil: true, lien: 'x' }), { type: 'everyayah', secours: ['appareil', 'lien'] });
+  assert.deepEqual(choisirSource({ connecte: true, appareil: true, lien: 'x' }), { type: 'appareil', secours: ['lien'] }, '« ma propre récitation » : aucun EveryAyah');
   assert.deepEqual(choisirSource({ connecte: true, lien: 'x' }), { type: 'lien', secours: [] });
 });
 test('source hors connexion : seul l\'appareil sert ; sinon « horsLigne » si une source réseau existe', () => {
-  assert.deepEqual(choisirSource({ connecte: true, everyayah: true, enLigne: false, appareil: true }), { type: 'appareil', secours: [] });
-  assert.deepEqual(choisirSource({ connecte: true, everyayah: true, enLigne: false }), { bloque: 'horsLigne' });
+  assert.deepEqual(choisirSource({ connecte: true, recitateur: 'ayyoub', enLigne: false, appareil: true }), { type: 'appareil', secours: [] });
+  assert.deepEqual(choisirSource({ connecte: true, recitateur: 'ayyoub', enLigne: false }), { bloque: 'horsLigne' });
   assert.deepEqual(choisirSource({ connecte: true, lien: 'x', enLigne: false }), { bloque: 'horsLigne' });
 });
-test('messages de l\'auteur, repris tels quels', () => {
-  const debut = "L'écoute de la récitation n'est pas encore ouverte. Alfamous attend l'autorisation du Complexe du roi Fahd ou d'EveryAyah pour diffuser la récitation.";
-  assert.equal(messageBlocage('membre'), `${debut} En attendant, si vous êtes membre, vous pouvez indiquer votre propre récitation (fichiers de votre appareil ou lien personnel) dans Tafsir › Mes données.`);
+test('messages : tutoiement, plus aucune mention d\'une autorisation attendue', () => {
+  assert.match(messageBlocage('membre'), /Aucune récitation n'est réglée : choisis un récitateur/);
+  for (const m of Object.values(MESSAGES_RECITATION).filter((x) => typeof x === 'string')) assert.doesNotMatch(m, /autorisation|attend l/i);
+  assert.equal(MESSAGES_RECITATION.secours, 'Cette récitation ne répond pas : lecture depuis ta propre récitation.');
   assert.match(messageBlocage('visiteur'), /pas de voix arabe/);
   assert.deepEqual(avecVoixSysteme({ bloque: 'visiteur' }, true), { type: 'systeme', secours: [] });
   assert.deepEqual(avecVoixSysteme({ bloque: 'visiteur' }, false), { bloque: 'visiteur' });
   assert.match(MESSAGES_RECITATION.horsLigne, /Pas de connexion/);
+});
+test('catalogue des récitateurs : 8 entrées complètes, défaut Ayyoub, identifiant inconnu → défaut, EveryAyah seulement', () => {
+  assert.equal(RECITATEURS.length, 8);
+  assert.equal(new Set(RECITATEURS.map((r) => r.id)).size, 8, 'identifiants uniques');
+  for (const r of RECITATEURS) {
+    assert.ok(r.nom && r.nomArabe && r.style && r.debit && r.source === 'EveryAyah', r.id);
+    assert.match(r.base, /^https:\/\/everyayah\.com\/data\/[A-Za-z0-9_]+\/$/, r.id);
+  }
+  assert.equal(RECITATEURS[0].id, DEFAUT);
+  assert.equal(urlAudio(3, 14, recitateurParId('alafasy')), 'https://everyayah.com/data/Alafasy_128kbps/003014.mp3');
+  assert.equal(recitateurParId('retire').id, DEFAUT);
+  assert.equal(choixValide('retire'), DEFAUT);
+  assert.equal(choixValide(PERSO), PERSO);
+  assert.equal(choixValide('ghamadi'), 'ghamadi');
+  assert.equal(recitateurActif(PERSO), null, 'ma propre récitation : rien vers EveryAyah');
+  assert.equal(recitateurActif('husary').id, 'husary');
+  assert.equal(EVERYAYAH_ACTIF, true);
 });
 
 test('noms de fichiers reconnus', () => {

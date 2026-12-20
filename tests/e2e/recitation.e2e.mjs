@@ -1,13 +1,12 @@
-// Essai de bout en bout (7 déc. 2026) : récitation — EveryAyah sur permission, « Ma récitation » (maquette
-// docs/maquettes/recitation.html). Visiteur et membre sans source : message de l'auteur ; zip de l'appareil (fait ici,
-// avec md5) : compté, manquants, lecture depuis l'appareil ; lien personnel gardé dans le compte ; case EveryAyah dans
-// Membres (Cloud Function de l'émulateur) et journal.
+// Essai de bout en bout (7 déc. 2026, adapté le 20 déc.) : récitation — « Ma récitation » (maquette docs/maquettes/recitation.html).
+// Visiteur et « ma propre récitation » sans source : message ; zip de l'appareil (fait ici, avec md5) : compté, manquants,
+// lecture depuis l'appareil ; lien personnel gardé dans le compte ; page Membres sans case EveryAyah. NON relancé depuis l'adaptation.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { crc32 } from 'node:zlib';
 
-export const titre = 'Récitation : visiteur, membre sans source, zip sur l\'appareil, lien, case EveryAyah';
+export const titre = 'Récitation : visiteur, ma propre récitation (20 déc.), zip sur l\'appareil, lien, Membres sans case EveryAyah';
 
 // Son court (WAV 0,4 s, silence) : assez pour que Chrome joue et passe au verset suivant.
 function son() {
@@ -84,6 +83,8 @@ export default async function (n) {
   await connecter('membre@essai.local');
   await attendre("document.querySelector('.compte-moi')", 15000);
   await attendre("document.querySelector('[data-ecouter=\"1:1\"]')", 15000);
+  // Choix du 20 déc. 2026 : « ma propre récitation » (sinon le membre écoute le récitateur par défaut sur EveryAyah).
+  await evaluer("const m = await import('./js/recitation-source.js'); await m.enregistrerChoix('perso'); return 1;");
   await simulerVoix();
   await ecouter('1:1');
   await attendre("window.__dits.length >= 2 && document.querySelector('#lecteur [data-l=\"ref\"]').textContent !== '1:1'", 10000);
@@ -104,7 +105,7 @@ export default async function (n) {
   verifier('fermeture : plus de mot encadré', await evaluer("return !document.querySelector('.mot-dit');"));
   await ecouter('1:1');
   const m2 = await bloque();
-  verifier('membre sans source : texte de base (Mon compte)', /si vous êtes membre, vous pouvez indiquer votre propre récitation/.test(m2), m2);
+  verifier('ma propre récitation sans source : texte de base (Mon compte)', /Aucune récitation n'est réglée : choisis un récitateur/.test(m2) && !/autorisation/.test(m2), m2);
   await evaluer("document.querySelector('#lecteur [data-compte=\"recitation\"]').click(); return 1;");
   await attendre("document.querySelector('#donnees-recitation [data-rc=\"racine\"] [data-rc-choisir=\"fichiers\"]')", 10000);
   verifier('« Ouvrir Ma récitation » ouvre Ma récitation (fil d\'Ariane)', await evaluer("return location.hash === '#/tafsir/donnees/recitation' && !!document.querySelector('#donnees-recitation h2 svg.icone-lecteur') && document.querySelector('#ariane [aria-current]')?.textContent === 'Ma récitation';"));
@@ -158,7 +159,7 @@ export default async function (n) {
   verifier('hors connexion : lecture depuis l\'appareil', !(await evaluer("return document.querySelector('#lecteur [data-l=\"etat\"]').classList.contains('echec');")) && /cet appareil/.test(await texte('#lecteur [data-l="source"]')), await texte('#lecteur [data-l="etat"]'));
   await evaluer("delete navigator.onLine; document.querySelector('#lecteur [data-l=\"fermer\"]').click(); return 1;");
   // Verset absent de la récitation et pas d'EveryAyah : message clair (le lien d'essai n'existe pas).
-  verifier('aucune requête vers everyayah.com sans permission', (await versEveryayah()) === 0);
+  verifier('aucune requête vers everyayah.com avec « ma propre récitation »', (await versEveryayah()) === 0);
 
   // 5 bis. Bloc Ma récitation ; Firestore muet (essai de l'auteur sur iPhone) : rempli quand même.
   await cmd('Network.setBlockedURLs', { urls: ['*google.firestore*', '*Firestore*'] });
@@ -168,16 +169,12 @@ export default async function (n) {
   await cmd('Network.setBlockedURLs', { urls: [] });
   await capture('r4b-donnees-recitation');
 
-  // 6. Admin : case EveryAyah du membre dans Membres, journal.
+  // 6. Admin : la page Membres n'a plus de case, de colonne ni de filtre EveryAyah.
   await evaluer("const m = await import('./js/firebase.js'); const { auth, A } = await m.firebase(); await A.signOut(auth); return 1;");
   await connecter('admin@essai.local');
   await aller('#/membres');
-  await attendre("document.querySelector('input[data-everyayah]')", 30000);
-  const caseMembre = "[...document.querySelectorAll('table.membres tr')].find((tr) => /membre@essai/.test(tr.textContent))?.querySelector('input[data-everyayah]')";
-  verifier('membre : case décochée par défaut ; admin : cochée', await evaluer(`return ${caseMembre}.checked === false && [...document.querySelectorAll('table.membres tr')].find((tr) => /admin@essai/.test(tr.textContent)).querySelector('input[data-everyayah]').checked;`));
-  await evaluer(`const c = ${caseMembre}; c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); return 1;`);
-  await attendre("/EveryAyah autorisé/.test(document.querySelector('.journal-niveaux')?.textContent)", 30000);
-  verifier('case cochée enregistrée et inscrite au journal', await evaluer(`return ${caseMembre}.checked;`));
+  await attendre("document.querySelector('table.membres tbody tr')", 30000);
+  verifier('Membres : plus de case, de colonne ni de filtre EveryAyah', await evaluer("return !document.querySelector('input[data-everyayah]') && !document.querySelector('td.col-ea') && ![...document.querySelectorAll('table.membres th, [data-filtre-membres]')].some((e) => /EveryAyah/.test(e.textContent));"));
   await capture('r5-membres');
   await cmd('Fetch.disable');
   await pause(200);
