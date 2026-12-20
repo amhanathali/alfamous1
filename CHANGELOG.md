@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- Biblio : la puce « Notes » est retirée des types (les notes ne sont pas des ressources de la bibliothèque) et devient une ligne sous le titre, « Pour une note écrite ou dictée : Mes notes », comme dans « Partager une ressource ». La première puce « Tout » devient « Tous les types », pour ne plus ressembler au « Tout » des filtres Les miens / Publics. Renvoi vers « La bibliothèque » sous le titre de Mes notes (liste et éditeur), des Articles et des pages de type (Livres, Audio, Vidéos, Images, Sites).
 - Mes notes : la mention « (facultatif tant que la note est privée) » du titre est retirée (le titre est toujours rempli d'avance).
 - Mes notes : le titre d'une nouvelle note est rempli d'avance, selon le bouton : « + Nouvelle note » → `Note_aaaa_mm_jj_HHhMM`, « 🎤 Dicter » → `Audio_aaaa_mm_jj_HHhMM` (modifiable ; la note n'est enregistrée que si on y écrit quelque chose).
 - Biblio : puce « Notes » parmi les types (après Articles) ; elle ouvre Mes notes (membres connectés seulement).
