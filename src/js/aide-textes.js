@@ -337,8 +337,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><a href="#/apprendre">Apprendre à lire</a> (Iqraʾ, « lis », en arabe) s'adresse à tous, enfants compris : quatre étapes pour lire l'arabe du
           Coran, dans l'ordre ou non. <b>1. L'alphabet</b> (chaque lettre, son nom dit à voix haute, ses formes dans le mot) ;
           <b>2. Les voyelles</b> (longues, shadda et tanwin compris) ; <b>3. Écouter et choisir</b> (reconnaître une syllabe entendue
-          parmi quatre) ; <b>4. Lire un verset</b> : <b>▶ Lire</b> encadre chaque mot au fil de la voix, d'un trait (<b>Normale</b>) ou
-          <b>Mot à mot</b> (pause réglable de 0 à 1,5 s, ou le temps de répéter ; suite au verset suivant au choix) ; ⏸ met en pause,
+          parmi quatre) ; <b>4. Lire un verset</b> : <b>Lire</b> encadre chaque mot, <b>Normal</b> (mots à la suite, sans pause),
+          <b>Mots</b> (courte pause entre les mots) ou <b>Syllabes</b> ; ⏸ met en pause,
           ▶ Reprendre repart du même mot ; toucher un mot fait partir (ou repartir) la lecture de ce mot ou syllabe par syllabe, avec
           la lecture et le sens sous chaque mot, puis le récitateur.</li>
         <li>Le bouton <b>🎓</b> de chaque verset (et « Lire ce verset mot à mot » dans la fiche d'un mot) ouvre cette étape sur le
