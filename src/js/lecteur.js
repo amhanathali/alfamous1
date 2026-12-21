@@ -8,6 +8,7 @@ import { creerLecteur, departDepuisSaisie, departParDefaut, versetVoisin } from 
 import { planEcoute, adresseSource, adresseSecours, libelleSource, debloquer } from './recitation-source.js';
 import { messageBlocage, avecVoixSysteme, MESSAGES_RECITATION } from './recitation-outils.js';
 import { avecVoix, adresseVoix, voixDisponible } from './voix-systeme.js';
+import { arreterMots } from './mots-audio.js';
 import { session } from './compte.js';
 import { estInstallee } from './hors-ligne.js';
 
@@ -166,12 +167,14 @@ function surveillerArret() {
     if (!enFond) toutTaire();
   });
   document.addEventListener('fenetre-ouverte', () => { if (lecteur.etat.enLecture) lecteur.pause(); });
+  document.addEventListener('ecoute-mots', () => { if (lecteur.etat.enLecture) lecteur.pause(); }); // un seul son à la fois
   document.addEventListener('clavier-ouvert', () => { if (!fenetre.hidden && !fenetre.classList.contains('bloque')) reduire(true, false); });
 }
 
 // ---------- Mise à jour de la fenêtre ----------
 let dernierVerset = '';
 async function majFenetre(etat) {
+  if (etat.enLecture) arreterMots();
   garderEcran(etat.enLecture);
   if (etat.s == null) return;
   const cle = `${etat.s}:${etat.v}`;

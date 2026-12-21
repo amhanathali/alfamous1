@@ -100,3 +100,17 @@ Ancien niveau 0 ou 1 → 1 ; 2 → 2 ; 3 → 3 (l'ancien 0 désignait un membre 
 - Bloquer (0) : la personne garde son compte et lit tout, mais n'écrit plus rien ; ses sessions sont fermées.
   Ses contenus déjà publiés restent (à masquer à part).
 - En secours, sur le PC : `npm run niveau -- courriel 2 --projet essai` (clé de compte de service hors du dépôt).
+
+## Sources : autorisations
+
+**Audio mot à mot, Quran Foundation** (courriel du 21 déc. 2026, en réponse à la demande de l'auteur).
+
+- Autorisé : lire les fichiers directement depuis `audio.qurancdn.com`, sans compte ni clé. Le cache HTTP normal du
+  navigateur ne compte pas dans la limite d'une semaine ; des copies rangées par l'application y seraient soumises.
+- Mention jugée suffisante : « Word audio provided by Quran Foundation », sans nom de récitateur.
+- Conditions : citer la source, ne pas réhéberger.
+- Usage décrit dans la demande : un mot à la fois, à la demande, pour les membres connectés, sans copie dans Storage ni
+  dans le dépôt, mention sur la même page et dans les Sources.
+- La lecture d'un verset mot à mot (enchaînement) ne figurait pas dans la demande : précision à envoyer par l'auteur
+  avant la mise en production.
+- Retrait : `MOTS_AUDIO_ACTIF = false` (`src/js/mots-audio-outils.js`).

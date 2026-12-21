@@ -20,6 +20,7 @@ import { voixDisponible } from './voix-systeme.js';
 import { avis } from './avis.js';
 import { lireMot } from './sons-outils.js';
 import { session, surChangement } from './compte.js';
+import { arreterMots } from './mots-audio.js';
 import { firebase, avecDelai } from './firebase.js';
 import { fenetreSerie } from './serie-voix.js';
 import { ETAPES, ALPHABET, formes, voyellesDe, creerQuestion, lectureCle, morceauxMot, etoiles, MAX_ETOILES, fusionnerAvancements, memeAvancement, versetVoisin, dureeRepeter, positionsMots, motAuCaractere, calendrierMots } from './apprendre-outils.js';
@@ -49,6 +50,7 @@ async function parler(texte, langue = 'ar') {
 let lecture = null; // { arret } pendant une lecture suivie
 let recitation = null; // Audio du récitateur
 function toutArreter() {
+  arreterMots();
   if (lecture) lecture.arret = true;
   lecture = null;
   window.speechSynthesis?.cancel();

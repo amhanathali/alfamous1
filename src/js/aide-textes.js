@@ -343,6 +343,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           la lecture et le sens sous chaque mot, puis le récitateur.</li>
         <li>Le bouton <b>🎓</b> de chaque verset (et « Lire ce verset mot à mot » dans la fiche d'un mot) ouvre cette étape sur le
           verset et lance la lecture mot à mot.</li>
+        <li>Page d'un verset, « Aide mot à mot » (membres connectés) : <b>🔊</b> fait entendre un mot, <b>▶ Écouter le verset mot à mot</b>
+          les enchaîne (pause, reprise, arrêt). Sons de Quran Foundation, avec connexion ; les liaisons d'une récitation n'y sont pas.</li>
         <li><b>Étoiles</b> : une par étape ouverte, jusqu'à trois pour « Écouter et choisir » selon le meilleur score (7 sur 10 : deux,
           10 sur 10 : trois). L'avancement est gardé dans le navigateur, sans compte.</li>
       </ul>`],
