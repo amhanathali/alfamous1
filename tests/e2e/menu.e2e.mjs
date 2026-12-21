@@ -18,10 +18,11 @@ export default async function (n) {
   await pause(500);
   verifier('accueil : « Bienvenue » au-dessus de la recherche, en-tête non collé', await evaluer("return /Bienvenue/.test(document.querySelector('#accueil-tete h1').textContent) && getComputedStyle(document.querySelector('.entete')).position === 'relative' && !!(document.querySelector('#accueil-tete').compareDocumentPosition(document.querySelector('#formulaire')) & 4);"));
   verifier('page réécrite : le champ de recherche reste (pas déplacé dans la page)', await evaluer("const c = document.querySelector('#contenu'); const avant = c.innerHTML; c.innerHTML = ''; const ok = !!document.querySelector('#requete'); c.innerHTML = avant; return ok;"));
-  verifier('barre de recherche : Filtrer, entiers, qui se suivent, espace (menu « Je recherche des mots dans »), chacun avec 💡', await evaluer("const o = document.querySelector('.barre-recherche'); return /Je recherche des mots/.test(document.querySelector('#modes-menu').textContent) && /entiers/.test(o.textContent) && /qui se suivent/.test(o.textContent) && o.querySelectorAll('.ampoule-titre').length === 3;"));
+  verifier('barre de recherche : entiers et qui se suivent avec 💡, plus de choix d\'espace', await evaluer("const o = document.querySelector('.barre-recherche'); return !document.querySelector('#modes-menu, #mode-bouton') && /entiers/.test(o.textContent) && /qui se suivent/.test(o.textContent) && o.querySelectorAll('.ampoule-titre').length === 2;"));
+  verifier('Réciter toujours visible, champ vide : départ 1:1', await evaluer("const b = document.querySelector('#ecouter-champ'); return !b.hidden && /Réciter/.test(b.textContent) && b.dataset.ecouter === '1:1';"));
   verifier('« Apprendre à lire » ; les exemples de recherche ont quitté l\'accueil (ils sont dans Les mots en chiffres)', await evaluer("return !document.querySelector('.acc-exemples') && !!document.querySelector('.acc-apprendre a[href=\"#/apprendre\"]');"));
-  verifier('visiteur : familles Coran, autres, Apprendre, Écrire moi aussi', (await familles()) === '📖 Lire et explorer le Coran | 📚 Lire ce que d\'autres ont écrit | 🎓 Apprendre | ✍️ Écrire moi aussi', await familles());
-  verifier('visiteur : ni atelier, ni réglages en tuiles ; « Créer mon compte »', !/#\/notes|#\/moi|traductions/.test(await tuiles()) && /inscription/.test(await tuiles()), await tuiles());
+  verifier('visiteur : familles Lire, Écrire et échanger, Apprendre, Écrire moi aussi', (await familles()) === '📖 Lire | ✍️ Écrire et échanger | 🎓 Apprendre | ✍️ Écrire moi aussi', await familles());
+  verifier('visiteur : ni Mes notes, ni réglages en tuiles ; « Créer mon compte »', !/#\/notes|#\/moi|traductions/.test(await tuiles()) && /inscription/.test(await tuiles()), await tuiles());
   verifier('visiteur : pas de fil d\'Ariane sur l\'accueil, plus de bandeau', (await sous()) === '' && !(await evaluer("return !!document.querySelector('#sous-menu, #sous-menu-2');")));
   verifier('390 px : en-tête sur une ligne, rien ne déborde', await uneLigne());
   verifier('390 px : tuiles sur deux colonnes', await evaluer("const t = [...document.querySelectorAll('#accueil-tuiles .acc-tuiles')][0].children; return t[0].getBoundingClientRect().top === t[1].getBoundingClientRect().top && t[2].getBoundingClientRect().top > t[0].getBoundingClientRect().top;"));
@@ -47,8 +48,9 @@ export default async function (n) {
   verifier('titre de famille distinct des commandes : bandeau en capitales, commandes décalées à droite', await evaluer("const s = document.querySelector('#menu details[data-famille=\"aide\"] > summary'), a = document.querySelector('#menu a[href=\"#/apropos\"]'); return getComputedStyle(s).textTransform === 'uppercase' && a.getBoundingClientRect().left >= s.getBoundingClientRect().left + 20;"));
   await clic('#menu details[data-famille="coran"] > summary');
   await pause(200);
-  verifier('une seule section ouverte : Coran ouverte, Aide refermée', await evaluer("const o = [...document.querySelectorAll('#menu details[open]')].map((d) => d.dataset.famille); return o.length === 1 && o[0] === 'coran';"),
+  verifier('plusieurs sections peuvent rester ouvertes : Lire et Info+', await evaluer("const o = [...document.querySelectorAll('#menu details[open]')].map((d) => d.dataset.famille).join(' '); return o === 'coran aide';"),
     await evaluer("return [...document.querySelectorAll('#menu details[open]')].map((d) => d.dataset.famille).join(' ');"));
+  verifier('Réglages et Info+ séparés ; pas d\'entrée Articles ni « Partager une ressource »', await evaluer("const m = document.querySelector('#menu'); const t = [...m.querySelectorAll('summary')].map((s) => s.textContent).join(' | '); return /Réglages/.test(t) && /Info\\+/.test(t) && !m.querySelector('.tiroir-famille a[href=\"#/articles\"], .tiroir-famille a[href=\"#/biblio/proposer\"]');"));
   await capture('menu2-tiroir-visiteur');
   await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
   verifier('Échap ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden;"));
@@ -57,7 +59,7 @@ export default async function (n) {
   await attendre("document.querySelectorAll('.grille-sourates a').length === 114", 10000);
   verifier('un lien du tiroir ouvre la page et ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/sourates';"));
   verifier('hors de l\'accueil : salutation cachée, en-tête collé, recherche cachée sur cette page', await evaluer("return document.querySelector('#accueil-tete').hidden && getComputedStyle(document.querySelector('.entete')).position === 'sticky' && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
-  verifier('fil d\'Ariane : Accueil › Lire et explorer le Coran › Les sourates', (await sous()) === 'Accueil › Lire et explorer le Coran › Les sourates', await sous());
+  verifier('fil d\'Ariane : Accueil › Lire › Les sourates', (await sous()) === 'Accueil › Lire › Les sourates', await sous());
   await clic('#ariane [data-menu-ouvrir]');
   verifier('fil d\'Ariane : la famille ouvre le menu ☰', await evaluer("return !document.querySelector('#menu').hidden;"));
   await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
@@ -83,11 +85,12 @@ export default async function (n) {
   await aller('#/');
   await attendre("/Bonjour/.test(document.querySelector('.acc-heros h1')?.textContent || '')", 15000);
   verifier('membre : « Bonjour Membre Essai »', await evaluer("return /Bonjour Membre Essai/.test(document.querySelector('.acc-heros h1').textContent);"));
-  verifier('membre : famille « Mon atelier », sans « Créer mon compte »', /✍️ Mon atelier/.test(await familles()) && !/inscription/.test(await tuiles()), await familles());
+  verifier('membre : « Mes notes » en tête d\'Écrire et échanger, sans « Créer mon compte »', /✍️ Écrire et échanger/.test(await familles()) && !/inscription/.test(await tuiles()) && /#\/notes #\/discussions/.test(await tuiles()), await tuiles());
   await attendre("/\\d/.test(document.querySelector('[data-compte-service=\"notes\"] .acc-nb')?.textContent || '')", 15000);
   verifier('membre : nombre de ses notes calculé', true, await evaluer("return document.querySelector('[data-compte-service=\"notes\"] .acc-nb').textContent;"));
-  // Données d'essai : le membre a proposé une vidéo et un site, aucun audio.
-  verifier('membre : « Mes audios » cachée (vide) ; « Mes vidéos » et « Mes sites » montrées (non vides)', !/type=audio/.test(await tuiles()) && /type=video/.test(await tuiles()) && /type=site/.test(await tuiles()), await tuiles());
+  // Une seule bibliothèque : ses propositions sont comptées sur sa tuile.
+  await attendre("/à moi/.test(document.querySelector('[data-compte-service=\"biblio\"] .acc-nb')?.textContent || '')", 15000);
+  verifier('membre : La bibliothèque « N à moi » ; pas de tuiles par type ni Articles', /#\/biblio( |$)/.test(await tuiles()) && !/type=|#\/articles/.test(await tuiles()), await tuiles());
   verifier('membre : réglages pas en tuiles', !/#\/moi|donnees/.test(await tuiles()), await tuiles());
   verifier('390 px : en-tête du membre sur une ligne', await uneLigne());
   await capture('menu3-accueil-membre');

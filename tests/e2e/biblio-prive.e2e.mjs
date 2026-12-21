@@ -18,7 +18,14 @@ export default async function (n) {
   await aller('#/articles');
   await attendre("document.querySelector('[data-visible=\"prives\"]')", 15000);
   // Depuis le 13 déc. 2026, tout membre vérifié écrit des articles (contributions des membres).
-  verifier('membre : Tous · Publics · Privés, « Partager un article », « Nouvel article »', await evaluer("return !!document.querySelector('a[href=\"#/biblio/proposer?type=article\"]') && !!document.querySelector('a[href=\"#/articles/nouveau\"]');"));
+  verifier('membre : « Les miens », « + Lien d\'article », « + Nouvel article »', await evaluer("return !!document.querySelector('a[href=\"#/biblio/proposer?type=article\"]') && !!document.querySelector('a[href=\"#/articles/nouveau\"]');"));
+  verifier('Articles : sous-page de La bibliothèque, boutons de type visibles', await evaluer("return /La bibliothèque › Articles/.test(document.querySelector('#contenu h1').textContent) && !!document.querySelector('.bib-types [data-type=\"livre\"]');"));
+  // « + Lien d'article » : onglet « Un lien » d'office, le type reste « article » après la saisie de l'adresse.
+  await aller('#/biblio/proposer?type=article');
+  await attendre("document.querySelector('#editeur-bib [data-source=\"lien\"]')", 15000);
+  verifier('lien d\'article : onglet « Un lien » choisi, × pour fermer', await evaluer("return document.querySelector('[data-source=\"lien\"]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('#editeur-bib .bib-fermer');"));
+  await evaluer("const f = document.querySelector('#editeur-bib'); f.url.value = 'https://example.org/article-e2e'; f.url.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
+  verifier('lien d\'article : le type reste « article »', (await evaluer("return document.querySelector('#editeur-bib').elements.type?.value;")) === 'article');
   await capture('b2-articles-membre');
   await aller('#/biblio/proposer?type=site');
   await attendre("document.querySelector('#editeur-bib')", 15000);
@@ -43,13 +50,14 @@ export default async function (n) {
   await clic('[data-visible="prives"]');
   verifier('liste « Privés » : la fiche, marquée privée', /Site privé e2e/.test(await texte('.liste-fils')) && await evaluer("return !!document.querySelector('.liste-fils .etat.prive');"));
   await capture('b4-sites-prives');
-  await clic('[data-visible="publics"]');
-  verifier('liste « Publics » : sans la fiche', !/Site privé e2e/.test(await texte('.liste-fils')));
+  await clic('[data-visible="prives"]');
+  verifier('« Les miens » désactivé : tout, la fiche comprise', /Site privé e2e/.test(await texte('.liste-fils')) && await evaluer("return document.querySelector('[data-visible=\"prives\"]').getAttribute('aria-pressed') === 'false';"));
 
   // Modérateur : un livre (PDF) partagé comme « C'est ma création », privé puis public.
   await connecter('modo@essai.local');
   await aller('#/biblio?type=livre');
-  await attendre("document.querySelector('a[href=\"#/biblio/proposer?type=livre\"]')", 15000);
+  await attendre("document.querySelector('a[data-livre=\"nouveau\"]')", 15000);
+  verifier('Livres : « + Nouveau livre » et « + Lien de livre » en haut', await evaluer("return !!document.querySelector('a[href=\"#/biblio/proposer?type=livre&mode=lien\"]');"));
   verifier('le modérateur ne voit pas la fiche privée du membre', !/Site privé e2e/.test(await texte('#contenu')));
   const pdf = join(n.SORTIE, 'livre-e2e.pdf');
   writeFileSync(pdf, '%PDF-1.4\nbonjour');
@@ -90,5 +98,5 @@ export default async function (n) {
   await clic('[data-visible="prives"]');
   verifier('modérateur : ses articles privés', /Brouillon du modérateur/.test(await texte('#contenu .travail')) && await evaluer("return !!document.querySelector('a[href=\"#/articles/nouveau\"]');"));
   await capture('b7-articles-prives');
-  await clic('[data-visible="tous"]');
+  await clic('[data-visible="prives"]');
 }

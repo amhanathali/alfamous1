@@ -1,7 +1,7 @@
 // Essai de bout en bout (lot J, étape 2, 14 déc. 2026 ; affichage des sections, 16 déc. 2026) : translittération dans une
 // section pliable sous chaque verset (ouverte d'office, sans bouton « Aa ») ; page d'un verset (fil d'Ariane, voisins, aide
-// mot à mot établie par Amghar Azemni, un mot par ligne, section pliable) ; bascule 📖 / 💬 / 🌍 sous le champ de recherche.
-export const titre = 'Page d\'un verset : sections pliables (translittération, aide mot à mot), fil d\'Ariane, bascule de recherche';
+// mot à mot établie par Amghar Azemni, un mot par ligne, section pliable).
+export const titre = 'Page d\'un verset : sections pliables (translittération, aide mot à mot), fil d\'Ariane';
 
 export default async function (n) {
   const { evaluer, attendre, capture, pause, verifier, aller, clic, cmd } = n;
@@ -9,15 +9,11 @@ export default async function (n) {
   const trVisible = (c = carte) => evaluer(`const t = document.querySelector('${c} .sec-tr > .tr'); return !!t && t.closest('details')?.open !== false && t.offsetParent !== null && getComputedStyle(t).display !== 'none';`); // un <details> fermé garde offsetParent dans Chrome récent : on lit aussi « open »
   await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await aller('#/');
-  await evaluer("localStorage.removeItem('rechercheMode'); return 1;");
   await cmd('Page.reload');
   await pause(1500);
 
-  // Choix de l'espace sous le champ (« dans 📖 Le Coran ▾ ») : 📖 Le Coran par défaut ; plus de menu de traduction.
-  await attendre("document.querySelector('#mode-bouton')", 15000);
-  await clic('#mode-bouton');
-  verifier('menu des espaces : trois choix, 📖 Le Coran coché', (await evaluer("return [...document.querySelectorAll('#modes-menu button')].map((b) => (b.getAttribute('aria-checked') === 'true' ? '*' : '') + b.dataset.mode).join(' ');")) === '*coran interpretations lexique');
-  await clic('#modes-menu [data-mode="coran"]');
+  await attendre("document.querySelector('#ecouter-champ')", 15000);
+  verifier('plus de choix d\'espace sous le champ', !(await evaluer("return !!document.querySelector('#mode-bouton, #modes-menu');")));
   verifier('plus de menu « No Comment »', !(await evaluer("return !!document.querySelector('#traduction');")));
 
   // Page d'un verset.

@@ -58,7 +58,7 @@ export default async function (n) {
 
   // Export Word : modèle vierge gardé comme fichier d'origine.
   await evaluer(`window.__exports = []; const orig = URL.createObjectURL; URL.createObjectURL = (b) => { window.__exports.push(b); return orig(b); };
-    HTMLAnchorElement.prototype.click = function () { window.__nom = this.download; }; return 1;`);
+    const clic = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__nom = this.download; else clic.call(this); }; return 1;`);
   await evaluer("window.__nom = null; document.querySelector('[data-livre=\"exporter\"]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] .form-export')", 8000);
   await evaluer("document.querySelector('#fenetre .form-export').requestSubmit(); return 1;");

@@ -21,14 +21,14 @@ export default async function (n) {
   verifier('membre : 👤 à la place de « Se connecter »', !(await evaluer("return !!document.querySelector('#compte [data-compte=\"connexion\"]');")));
   verifier('membre : en-tête sans nom, statut ni « Se déconnecter »', await evaluer("const c = document.querySelector('#compte').cloneNode(true); c.querySelectorAll('.onglet-nb').forEach((e) => e.remove()); return c.textContent.trim() === '' && !document.querySelector('.entete [data-compte=\"deconnexion\"]');"));
   verifier('membre : pas de « ! » (nom choisi, courriel vérifié)', !(await evaluer(`return !!document.querySelector('${bouton} .onglet-nb');`)));
-  verifier('menu ☰ : Mon compte dans « Mes réglages »', await evaluer("return !!document.querySelector('#menu a[href=\"#/moi\"]');"));
+  verifier('menu ☰ : Mon compte dans « Réglages »', await evaluer("return !!document.querySelector('#menu a[href=\"#/moi\"]');"));
   const h = await hautEntete();
   verifier('en-tête sur une ligne (420 px)', h <= 60, `${h} px`);
   verifier('plus de second bandeau', !(await evaluer("return !!document.querySelector('#sous-menu');")));
 
   await clic(bouton);
   await attendre("location.hash === '#/moi' && document.querySelector('.moi-carte')", 10000);
-  verifier('👤 → Mon compte : fil d\'Ariane Accueil › Mes réglages › Mon compte', (await sous()) === 'Accueil › Mes réglages › Mon compte', await sous());
+  verifier('👤 → Mon compte : fil d\'Ariane Accueil › Réglages › Mon compte', (await sous()) === 'Accueil › Réglages › Mon compte', await sous());
   const carte = await evaluer("return document.querySelector('.moi-carte').innerText;");
   verifier('Mon compte : nom, statut « membre », courriel', /membre/.test(carte) && /membre@essai\.local/.test(carte), carte);
   verifier('Mon compte : Nom/courriel/mot de passe, Qui suis-je, Se déconnecter (pas Membres)', await evaluer(`const c = document.querySelector('.moi-carte');

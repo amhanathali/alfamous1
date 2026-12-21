@@ -7,7 +7,7 @@ export default async function (n) {
 
   await aller('#/');
   await attendre("document.querySelector('#menu a[href=\"#/apropos\"]')", 15000);
-  verifier('menu ☰ : À propos dans « Aide et contact »', await evaluer("return [...document.querySelectorAll('#menu summary')].some((h) => /Aide et contact/.test(h.textContent));"));
+  verifier('menu ☰ : À propos dans « Info+ »', await evaluer("return [...document.querySelectorAll('#menu summary')].some((h) => /Info\+/.test(h.textContent));"));
   verifier('pied de page sans tanzil.net', !(await evaluer("return document.querySelector('footer.pied').innerText.includes('tanzil');")), (await texte('footer.pied')).replace(/\s+/g, ' ').trim());
   await clic('#bouton-menu');
   await clic('#menu a[href="#/apropos"]');

@@ -1,7 +1,7 @@
 // Essai de bout en bout : interprétations de versets. Lot J, étape 2 (14 déc. 2026) : plus de menu « No Comment » ni de
 // menu jumeau ; sous chaque verset, la rangée « Interprétations Alfamous » (la mienne d'office, sinon la plus récente) et
 // la rangée « Traductions » (pour comparer). La section complète (bouton Interprétations) : qui a interprété, la vôtre
-// (Publier, puis Modifier), racines, export et import. Recherche 💬 Interprétations.
+// (Publier, puis Modifier), racines, export et import. Recherche : le Coran d'abord, puis les interprétations (21 déc. 2026).
 export const titre = 'Interprétations de versets : rangées sous le verset, publier, modifier, recherche dans les interprétations';
 
 export default async function (n) {
@@ -54,20 +54,20 @@ export default async function (n) {
   await evaluer(`document.querySelector('${carte}').scrollIntoView(); return 1;`);
   await capture('interp2-membre');
 
-  // Recherche 💬 Interprétations : le verset trouvé, l'interprétation qui contient le mot ouverte et surlignée.
+  // Rien dans le Coran : les interprétations s'affichent seules, l'interprétation qui contient le mot ouverte et surlignée.
   await pause(500);
-  await aller('#/');
-  await clic('#mode-bouton');
-  await clic('#modes-menu [data-mode="interpretations"]');
   await aller('#/q/' + encodeURIComponent('unique, sans semblable')); // texte très précis : la recherche couvre aussi les interprétations Tanzil (liste par verset)
   await attendre(`document.querySelector('${carte} .rangee-int .lecture-r mark')`, 15000);
-  verifier('recherche dans les interprétations : Admin Essai ouverte, « semblable » surligné', /Admin Essai/.test(await rangee('.lecture-r'))
+  verifier('rien dans le Coran : Admin Essai ouverte, « semblable » surligné', /Admin Essai/.test(await rangee('.lecture-r'))
     && await evaluer(`return [...document.querySelectorAll('${carte} .rangee-int .lecture-r mark')].some((m) => /semblable/i.test(m.textContent));`), await rangee('.lecture-r'));
-  verifier('menu : 💬 Interprétations coché', await evaluer("return document.querySelector('#modes-menu [aria-checked=\"true\"]').dataset.mode === 'interpretations';"));
+  verifier('bandeau « Rien dans le Coran », avec le lexique en un bouton', await evaluer("const b = document.querySelector('#contenu .bandeau-repli'); return !!b && /Rien dans le Coran/.test(b.textContent) && !!b.querySelector('[data-mode-aller=\"lexique\"]') && !b.querySelector('[data-mode-aller=\"coran\"]');"));
   await capture('interp3-recherche');
-  // 📖 Le Coran : « semblable » n'est pas dans la translittération.
-  await clic('#mode-bouton');
-  await clic('#modes-menu [data-mode="coran"]');
-  await attendre("document.querySelector('#contenu [data-mode-aller=\"interpretations\"]')", 15000);
-  verifier('📖 Le Coran : rien, proposition de chercher ailleurs', true);
+
+  // Page « Les interprétations » : les traductions Tanzil choisies sont dans le sélecteur d'auteur.
+  await aller('#/tafsir/versets');
+  await attendre("document.querySelector('#tafsir-filtre-auteur optgroup[label^=\"Tanzil\"] option')", 15000);
+  await evaluer("const s = document.querySelector('#tafsir-filtre-auteur'); s.value = s.querySelector('optgroup[label^=\"Tanzil\"] option').value; s.dispatchEvent(new Event('change', { bubbles: true })); return 1;");
+  await attendre("/6\\s?236 versets/.test(document.querySelector('#tafsir-resume')?.textContent || '')", 20000);
+  verifier('une traduction Tanzil : ses 6 236 versets, sans date', await evaluer("const l = document.querySelector('#tafsir-liste .lex-ligne'); return l.dataset.cle === '1:1' && !/19(69|70)/.test(l.textContent);"));
+  await capture('interp4-tanzil');
 }

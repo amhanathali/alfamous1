@@ -85,10 +85,10 @@ export default async function (n) {
   verifier('fiche lexique : « Votre interprétation de … »', /^Votre interprétation de/.test(await evaluer(`return document.querySelector('form[data-com-form] textarea').placeholder;`)));
   verifier('fiche lexique : ampoule à côté du clavier', await evaluer(`const e = document.querySelector('form[data-com-form] textarea').parentElement; return !!e.querySelector('.bouton-aide.ampoule') && !!e.querySelector('.bouton-clavier');`));
   verifier('fiche lexique : sous le champ, seulement la signature', /^Signée « Membre Essai »$/.test((await texte('form[data-com-form] .ecrire-bas span')) || ''), await texte('form[data-com-form] .ecrire-bas span'));
-  await evaluer(`document.querySelector('form[data-com-form] .bouton-aide.ampoule').click(); return true;`);
+  await evaluer(`document.querySelector('form[data-com-form] textarea').parentElement.querySelector('.bouton-aide.ampoule').click(); return true;`);
   await pause(200);
   verifier('fiche lexique : infobulle « Écrire une interprétation »', (await texte('.infobulle h4')) === 'Écrire une interprétation');
-  const rects = await evaluer(`const a = document.querySelector('form[data-com-form] .bouton-aide').getBoundingClientRect(); const k = document.querySelector('form[data-com-form] .bouton-clavier').getBoundingClientRect(); return [a.right, k.left, a.top, k.top];`);
+  const rects = await evaluer(`const e = document.querySelector('form[data-com-form] textarea').parentElement; const a = e.querySelector('.bouton-aide.ampoule').getBoundingClientRect(); const k = e.querySelector('.bouton-clavier').getBoundingClientRect(); return [a.right, k.left, a.top, k.top];`);
   verifier('fiche lexique : ampoule et clavier ne se chevauchent pas', rects[0] <= rects[1] + 1 && Math.abs(rects[2] - rects[3]) < 2, JSON.stringify(rects));
   await capture('5-lexique-interpretation');
   await evaluer(`document.body.click(); return true;`);
