@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Annuaire des noms en un document** (21 déc. 2026, lot I de l’audit) : les suggestions « @ » et les notifications lisent un résumé tenu par la fonction `annuaireProfils` au lieu de tous les profils.
 - **Suppressions par paquets** (21 déc. 2026, lot G de l’audit) : supprimer une discussion, un article, un commentaire, une interprétation, une fiche ou un message ne se heurte plus à la limite de 500 écritures de Firestore.
 - **Démarrage plus léger, étape 3** (21 déc. 2026, lot H) : Articles, La bibliothèque, Témoignages, Interprétations, Mes données, Membres, Profil, Contact et l’Aide ne sont chargés qu’à leur première visite (code lu au démarrage : environ 1 315 Ko → 1 009 Ko). La lecture hors connexion ne change pas.
 - **Démarrage plus léger, étape 2** (21 déc. 2026, lot H) : les polices (Amiri, Source Sans 3, Noto Sans Tifinagh) sont servies par l’application. Plus aucune requête à Google au chargement, et elles sont gardées sur l’appareil pour la lecture hors connexion, comme avant.

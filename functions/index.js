@@ -355,6 +355,9 @@ export { annonceNote, annonceArticle, annonceBiblio, menageAnnonces } from './an
 // Fiche automatique de chaque article publié dans la bibliothèque (biblio-articles.js).
 export { ficheArticle } from './biblio-articles.js';
 
+// Annuaire résumé des noms (annuaire.js).
+export { annuaireProfils } from './annuaire.js';
+
 // Ménage de Storage (lot F de l'audit) : chaque nuit, dossiers de fichiers sans document (menage-stockage.js).
 export const menageFichiers = onSchedule({ schedule: 'every day 04:45', timeZone: 'America/Toronto', timeoutSeconds: 540, memory: '512MiB' }, async () => {
   const effaces = await menageStockage();

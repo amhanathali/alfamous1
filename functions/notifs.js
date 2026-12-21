@@ -29,8 +29,11 @@ let annuaire = null;
 let annuaireLe = 0;
 async function lireAnnuaire(forcer = false) {
   if (!forcer && annuaire && Date.now() - annuaireLe < 5 * 60e3) return annuaire;
-  const snap = await db().collection('profils').get();
-  annuaire = snap.docs.map((d) => [d.id, d.data().nom]).filter(([, n]) => typeof n === 'string' && n);
+  // Un seul document lu (annuaire.js) ; tant qu'il n'existe pas, tous les profils. forcer : les profils font foi (le
+  // résumé peut avoir quelques secondes de retard sur une inscription).
+  const resume = forcer ? null : (await db().doc('resumes/annuaire').get()).data();
+  const paires = resume ? Object.entries(resume.noms || {}) : (await db().collection('profils').get()).docs.map((d) => [d.id, d.data().nom]);
+  annuaire = paires.filter(([, n]) => typeof n === 'string' && n);
   annuaireLe = Date.now();
   return annuaire;
 }
