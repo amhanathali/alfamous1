@@ -20,7 +20,7 @@ import { voixDisponible } from './voix-systeme.js';
 import { avis } from './avis.js';
 import { lireMot } from './sons-outils.js';
 import { session, surChangement } from './compte.js';
-import { arreterMots, direMot, mentionMots } from './mots-audio.js';
+import { arreterMots, direMot, enchainer, mentionMots } from './mots-audio.js';
 import { firebase, avecDelai } from './firebase.js';
 import { fenetreSerie } from './serie-voix.js';
 import { ETAPES, ALPHABET, formes, voyellesDe, creerQuestion, lectureCle, morceauxMot, etoiles, MAX_ETOILES, fusionnerAvancements, memeAvancement, versetVoisin, dureeRepeter, positionsMots, motAuCaractere, calendrierMots } from './apprendre-outils.js';
@@ -61,7 +61,7 @@ function toutArreter() {
   document.querySelectorAll('.app-unite.dite, .app-verset.recite, .app-mot.dit').forEach((el) => el.classList.remove('dite', 'recite', 'dit'));
   document.querySelectorAll('[data-app="lire"]').forEach((b) => { b.textContent = 'Syllabe par syllabe'; });
   document.querySelectorAll('[data-app="mots"]').forEach((b) => { b.textContent = '▶ Lire'; });
-  document.querySelectorAll('[data-app="reciter"]').forEach((b) => { b.textContent = '🎧 Récitateur'; });
+  document.querySelectorAll('[data-app="reciter"]').forEach((b) => { b.textContent = '🎧 Ma récitation'; });
 }
 
 // ---------- Avancement ----------
@@ -243,26 +243,25 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
       : echapper(x.texte))).join('')}</span>
       <small class="app-lecture" data-app="dire" data-mot-ref="${s}:${v}:${k}" data-dire="${echapper(arabe)}" data-langue="ar" role="button" tabindex="0" title="Entendre le mot">${echapper(lireMot(arabe))}</small><small class="discret">${echapper(sens || '')}</small></span>`;
   };
-  contenu.innerHTML = `${navEtapes(4)}<div class="titre"><h1>4. Lire un verset</h1>${ampouleTitre('4. Lire un verset', `<b>▶ Lire</b> dit le verset et encadre chaque mot, avec son sens : d'un trait (<b>normale</b>) ou <b>mot à mot</b>, avec la pause de votre choix ; <b>⏸</b> la met en pause, <b>▶ Reprendre</b> repart du même mot. Touchez un mot pour l'entendre : la lecture partira de lui (pendant une lecture, elle y saute). <b>Syllabe par syllabe</b> surligne chaque syllabe ; <b>Récitateur</b> fait entendre la récitation.`)}<span class="resume">${s}:${v}${s === 1 ? ' · Al-Fatiha' : ''}</span></div>
+  contenu.innerHTML = `${navEtapes(4)}<div class="titre"><h1>4. Lire un verset</h1>${ampouleTitre('4. Lire un verset', `<b>▶ Lire</b> dit le verset et encadre chaque mot, avec son sens (la voix des mots se règle dans Tafsir › Mes données › Ma récitation) : d'un trait (<b>normale</b>) ou <b>mot à mot</b>, avec la pause de votre choix ; <b>⏸</b> la met en pause, <b>▶ Reprendre</b> repart du même mot. Touchez un mot pour l'entendre : la lecture partira de lui (pendant une lecture, elle y saute). <b>Syllabe par syllabe</b> surligne chaque syllabe ; <b>Ma récitation</b> fait entendre la récitation que vous avez choisie.`)}<span class="resume">${s}:${v}${s === 1 ? ' · Al-Fatiha' : ''}</span></div>
     <div class="app-barre">
       ${precedent ? `<a class="btn" href="${lienEtape(4)}?v=${precedent}" aria-label="Verset précédent">← ${precedent}</a>` : ''}
       <form class="app-aller" data-app-aller><input name="ref" value="${s}:${v}" inputmode="decimal" autocomplete="off" aria-label="Verset (sourate:verset)" data-sans-clavier><button class="btn">Aller</button></form>
       ${suivant ? `<a class="btn" href="${lienEtape(4)}?v=${suivant}" aria-label="Verset suivant">${suivant} →</a>` : ''}
     </div>
-    <div class="bloc app-verset" dir="rtl">${liste.map(motHtml).join('')}</div>
+    <div class="app-cadre"><a class="ref app-ref" href="#/q/${s}:${v}" title="Ouvrir le verset" aria-label="Ouvrir le verset ${s}:${v}">${s}:${v}</a>
+      <div class="bloc app-verset" dir="rtl">${liste.map(motHtml).join('')}</div></div>
     ${mentionMots()}
     <div class="app-barre"><button type="button" class="btn principal" data-app="mots">▶ Lire</button>
       <button type="button" class="btn" data-app="debut" hidden title="Reprendre au premier mot">⏮ Du début</button>
-      <div class="filtres" role="group" aria-label="Façon de lire">${[['normale', 'Normale'], ['mots', 'Mot à mot']].map(([k, l]) => `<button type="button" data-app-lecture="${k}" class="${opt.mode === k ? 'actif' : ''}" aria-pressed="${opt.mode === k}">${l}</button>`).join('')}</div>
-      <button type="button" class="btn app-roue" data-app-options aria-expanded="false" aria-controls="app-panneau" aria-label="Options de lecture" title="Options de lecture"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span aria-hidden="true">…</span></button></div>
-    <div class="app-panneau" id="app-panneau" hidden>
+      <div class="filtres" role="group" aria-label="Façon de lire">${[['normale', 'Normale'], ['mots', 'Mot à mot']].map(([k, l]) => `<button type="button" data-app-lecture="${k}" class="${opt.mode === k ? 'actif' : ''}" aria-pressed="${opt.mode === k}">${l}</button>`).join('')}</div></div>
+    <div class="app-panneau" id="app-panneau">
     <div class="app-barre app-reglages-mots"${opt.mode === 'mots' ? '' : ' hidden'}>
       <label class="app-option">Pause entre deux mots <input type="range" min="0" max="1500" step="100" value="${opt.pause}" data-app-opt="pause" aria-label="Pause entre deux mots"> <output data-app-pause>${(opt.pause / 1000).toLocaleString('fr', { minimumFractionDigits: 1 })} s</output></label>
       <label class="app-option"><input type="checkbox" data-app-opt="repeter"${opt.repeter ? ' checked' : ''}> Laisser le temps de répéter</label></div>
     <div class="app-barre"><label class="app-option"><input type="checkbox" data-app-opt="suite"${opt.suite ? ' checked' : ''}> Continuer au verset suivant</label></div>
     <div class="app-barre"><button type="button" class="btn" data-app="lire">Syllabe par syllabe</button>
-      <button type="button" class="btn" data-app="reciter">🎧 Récitateur</button>
-      <a class="btn" href="#/q/${s}:${v}">Ouvrir le verset</a>
+      <button type="button" class="btn" data-app="reciter" title="Ma récitation (choisie dans Tafsir › Mes données)">🎧 Ma récitation</button>
       ${session.utilisateur && session.niveau >= 1 ? `<button type="button" class="btn" data-app-serie="${s}:${v}">🎙 Enregistrer les mots de ce verset</button>` : ''}</div>
     </div>
     ${basEtape(4)}`;
@@ -272,13 +271,6 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     // Accepte 3:14, 3.14, 3,14, 3 14 ou 3/14 (le clavier numérique de l'iPhone n'a pas « : »).
     const r = e.target.ref.value.trim().replace(/[.,;\/\s]+/, ':');
     if (/^\d{1,3}:\d{1,3}$/.test(r)) location.hash = `${lienEtape(4)}?v=${r}`;
-  });
-  // ⚙ : ouvre ou ferme les options de lecture (réglages, syllabe par syllabe, récitateur, verset, enregistrement).
-  contenu.querySelector('[data-app-options]').addEventListener('click', (e) => {
-    const p = contenu.querySelector('#app-panneau');
-    p.hidden = !p.hidden;
-    e.currentTarget.setAttribute('aria-expanded', String(!p.hidden));
-    e.currentTarget.classList.toggle('actif', !p.hidden);
   });
   // ▶ Lire. Normale : le verset dit d'un trait par la voix de l'appareil ; le mot dit est encadré au fil de la voix
   // (événements « boundary »), ou, si la voix ne les donne pas, selon un calendrier estimé d'après la longueur des mots.
@@ -338,6 +330,12 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     }
   }
   async function lireNormale(l, k0) {
+    // Membre : la voix humaine de Quran Foundation, mot après mot sans pause ; en cas de problème, la voix de l'appareil
+    // prend le relais depuis le mot où le son a manqué.
+    const manque = await enchainer(s, v, motsDuVerset.length, k0, { surMot: encadrer, actif: () => !l.arret });
+    if (manque === null || l.arret) return;
+    if (manque !== k0 || session.utilisateur) avis('Son des mots indisponible : voix de l\'appareil.', { duree: 4000, cle: 'mot-secours' });
+    k0 = manque;
     const tranche = motsDuVerset.slice(k0).map((m) => m.dataset.mot);
     const { texte, debuts } = positionsMots(tranche);
     const { departs, total } = calendrierMots(tranche, 85 / pref.lire('sonsVitesse', 1));

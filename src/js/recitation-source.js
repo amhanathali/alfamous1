@@ -12,7 +12,7 @@ import { chargerAppareil, appareilRegle, resoudreAppareil } from './recitation-a
 
 // Réglages du compte (lien et appareils), gardés aussi sur l'appareil pour écouter sans attendre Firestore.
 const CLE_LOCALE = 'alfamousRecitationPerso';
-export const perso = { uid: null, lien: '', appareils: {}, recitateur: '' };
+export const perso = { uid: null, lien: '', appareils: {}, recitateur: '', voixMots: '' };
 function depuisLocal(uid) {
   try { const d = JSON.parse(localStorage.getItem(CLE_LOCALE) || 'null'); if (d?.uid === uid) return d; } catch { /* rien */ }
   return null;
@@ -21,15 +21,15 @@ function versLocal() { try { localStorage.setItem(CLE_LOCALE, JSON.stringify(per
 
 export async function chargerPerso() {
   const uid = session.utilisateur?.uid || null;
-  if (!uid) { Object.assign(perso, { uid: null, lien: '', appareils: {}, recitateur: '' }); return perso; }
-  Object.assign(perso, { uid, lien: '', appareils: {}, recitateur: '' }, depuisLocal(uid) || {});
+  if (!uid) { Object.assign(perso, { uid: null, lien: '', appareils: {}, recitateur: '', voixMots: '' }); return perso; }
+  Object.assign(perso, { uid, lien: '', appareils: {}, recitateur: '', voixMots: '' }, depuisLocal(uid) || {});
   if (session.niveau < 1) return perso;
   try {
     const d = await avecDelai((async () => {
       const { db, F } = await firebase();
       return (await F.getDoc(F.doc(db, `recitationsPerso/${uid}`))).data() || {};
     })(), 5000);
-    Object.assign(perso, { uid, lien: d.lien || '', appareils: d.appareils || {}, recitateur: d.recitateur || '' });
+    Object.assign(perso, { uid, lien: d.lien || '', appareils: d.appareils || {}, recitateur: d.recitateur || '', voixMots: d.voixMots || '' });
     versLocal();
   } catch { /* hors connexion : la copie locale suffit */ }
   return perso;
@@ -65,6 +65,11 @@ export const choixRecitateur = () => choixValide(perso.uid === session.utilisate
 export const recitateurChoisi = () => (session.utilisateur && session.verifie ? recitateurActif(choixRecitateur()) : null);
 // Enregistre le choix (compte + appareil) ; le verset suivant d'une lecture en cours le prend tout de suite.
 export const enregistrerChoix = (id) => enregistrerPerso({ recitateur: choixValide(id) });
+
+// Voix des mots du Coran (mot à mot, fiche d'un mot, Apprendre) : « qf » (Quran Foundation, d'office) ou « appareil »
+// (synthèse vocale). Compte : suit le membre sur tous ses appareils.
+export const voixMotsChoisie = () => (perso.uid === session.utilisateur?.uid && perso.voixMots === 'appareil' ? 'appareil' : 'qf');
+export const enregistrerVoixMots = (choix) => enregistrerPerso({ voixMots: choix === 'appareil' ? 'appareil' : 'qf' });
 
 // Plan d'écoute au moment du clic (synchrone : la lecture doit partir dans le geste de l'utilisateur).
 export function planEcoute() {
