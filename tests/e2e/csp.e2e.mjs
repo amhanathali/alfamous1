@@ -1,7 +1,6 @@
 // Essai de bout en bout : politique de sécurité du contenu (audit, lot E, 14 déc. 2026). Le serveur local pose les
-// en-têtes de firebase.json ; la CSP complète est en mode « rapport seulement » : elle ne bloque rien, mais chaque
-// violation déclenche « securitypolicyviolation ». Aucune ne doit survenir sur les pages principales (visiteur, membre),
-// sinon la CSP bloquerait quelque chose le jour où elle sera appliquée.
+// en-têtes de firebase.json ; la CSP est appliquée (bloquante depuis le 21 déc. 2026) et chaque blocage déclenche
+// « securitypolicyviolation ». Aucun ne doit survenir sur les pages principales (visiteur, membre).
 import { PAGES, devenir } from './audit/outils.mjs';
 
 export const titre = 'CSP : en-têtes posés, aucune violation sur les pages principales (visiteur, membre)';
@@ -13,9 +12,9 @@ export default async function (n) {
     source: "window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI} (${e.sourceFile}:${e.lineNumber} « ${e.sample} »)`));",
   });
   await aller('#/');
-  const entetes = await evaluer("const r = await fetch('/'); return { csp: r.headers.get('content-security-policy'), ro: r.headers.get('content-security-policy-report-only'), nosniff: r.headers.get('x-content-type-options') };");
-  verifier('en-têtes servis : frame-ancestors, CSP en rapport seulement, nosniff',
-    /frame-ancestors/.test(entetes.csp || '') && /script-src/.test(entetes.ro || '') && entetes.nosniff === 'nosniff', JSON.stringify(entetes));
+  const entetes = await evaluer("const r = await fetch('/'); return { csp: r.headers.get('content-security-policy'), nosniff: r.headers.get('x-content-type-options') };");
+  verifier('en-têtes servis : CSP appliquée (scripts et frame-ancestors), nosniff',
+    /frame-ancestors/.test(entetes.csp || '') && /script-src/.test(entetes.csp || '') && entetes.nosniff === 'nosniff', JSON.stringify(entetes));
 
   for (const [compte, courriel] of [['visiteur', null], ['membre', 'membre@essai.local']]) {
     await devenir(n, courriel);
