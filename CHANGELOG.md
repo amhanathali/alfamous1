@@ -1,6 +1,9 @@
 # Journal des changements
 
 ## [Non publié]
+- **La voix humaine pour les mots** (21 déc. 2026, demande de l’auteur) : pour un membre, la fiche d’un mot, le menu d’un mot sélectionné et Apprendre › Lire un verset (« Mot à mot », mot touché) font entendre le son de Quran Foundation. La voix de l’appareil ne sert plus qu’en secours (son injoignable, hors connexion), aussi dans l’aide mot à mot, et pour les visiteurs.
+- **Aide mot à mot d’un verset long** (21 déc. 2026, demande de l’auteur) : la liste des mots défile dans son cadre au lieu d’allonger la page ; pendant l’écoute, elle suit le mot en cours.
+- **Écouter ce mot** (21 déc. 2026) : dans l’aide mot à mot d’un verset, les membres connectés ont un bouton 🔊 par mot et « ▶ Écouter le verset mot à mot » (mot en cours surligné, pause, reprise, arrêt). Sons de Quran Foundation, avec son autorisation écrite, lus directement chez elle, sans copie. Quand deux mots n’en font qu’un chez elle (2:181, 8:6, 13:37, 37:130), un seul son les couvre. Les fichiers sont lus dans l’ordre des mots (les liens de leur API, décalés après un signe de pause, ne sont pas utilisés).
 - **Liste sous le champ de recherche plus courte** (21 déc. 2026, demande de l’auteur) : cinq suggestions environ puis défilement (au lieu de 60 % de l’écran, ce qui la faisait passer sous le clavier du téléphone), et un × en haut à droite pour la fermer. Toucher le champ ou taper la rouvre.
 - **Fichiers minifiés** (21 déc. 2026, fin du lot H) : le JavaScript et le CSS de l’application sont compactés à la construction (`esbuild`), sans regroupement ; l’aperçu local sert toujours les sources.
 - **Correctif : coller une image** (21 déc. 2026) : la politique de sécurité appliquée le matin même interdisait à l’application de lire les images `data:` et `blob:` ; les deux sont permises.

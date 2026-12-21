@@ -2084,9 +2084,21 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .mam { margin-top: 8px; }
 .mam-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
 /* Un mot par ligne : arabe à droite, puis translittération, glose et racine. */
-.mam-mots { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+/* Verset long (2:282) : la liste défile dans son cadre ; la barre d'écoute reste au-dessus. */
+.mam-mots { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; position: relative; max-height: min(28rem, 60vh); max-height: min(28rem, 60dvh); overflow-y: auto; overscroll-behavior: contain; }
+.mam-mots > * { flex: none; }
 .mam-mot { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 12px; text-align: start; background: var(--fond); cursor: pointer; color: var(--texte); display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; }
 .mam-mot:hover, .mam-mot:focus-visible { border-color: var(--accent); }
+/* Écoute mot à mot (mots-audio.js) : membres connectés seulement. */
+.mam-ligne { display: flex; align-items: center; gap: 6px; }
+.mam-ligne .mam-mot { flex: 1; min-width: 0; }
+.mam-son, .mam-ecoute { display: none; }
+html[data-connecte] .mam-son { display: block; flex: none; width: 44px; height: 44px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); cursor: pointer; font-size: 18px; }
+html[data-connecte] .mam-barre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+html[data-connecte] .mam-mention { display: block; font-size: 12px; color: var(--discret); margin: 6px 0; }
+.mam-barre .btn { min-height: 44px; }
+.mam-barre .btn[hidden] { display: none; }
+.sec-mam .mam-mot.dit, .verset .ar .mot.dit { background: var(--accent-doux); border-color: var(--accent); }
 .mam-mot .ar { font-size: 24px; line-height: 1.5; min-width: 3em; text-align: center; }
 .mam-mot i { font-size: 13px; color: var(--discret); min-width: 6em; }
 .mam-mot small { font-size: 13px; color: var(--discret); flex: 1; }

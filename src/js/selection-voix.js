@@ -14,6 +14,7 @@ import { session } from './compte.js';
 import { fenetreEnregistrer, voixParSyllabe, jouer, arreterVoix, cleVoix } from './banque-voix.js';
 import { analyserTerme } from './banque-voix-outils.js';
 import { dire } from './clavier-parlant.js';
+import { direMot } from './mots-audio.js';
 import { premierPlan } from './superposition.js';
 import { commandesTerme, versArabeRecherche } from './termes-outils.js';
 import { normaliserArabe } from './arabe.js';
@@ -25,7 +26,8 @@ const lienRequete = (q, ref = null) => `#/q/${encodeURIComponent(q)}${ref ? `?v=
 
 // ---------- Écouter et enregistrer un terme ----------
 // La langue vient du texte (arabe, français, anglais) : la voix de l'appareil est choisie dans son répertoire (16 déc. 2026).
-export async function ecouterTerme(terme, langue = null) {
+// ref (« s:v:i ») : le terme est ce mot d'un verset ; sa voix humaine avant celle de l'appareil (mots-audio.js).
+export async function ecouterTerme(terme, langue = null, ref = null) {
   const lg = langue || langueDuTexte(terme);
   arreterVoix();
   // Enregistrements des membres : seulement pour l'arabe et le français (les seuls qu'ils font).
@@ -35,6 +37,7 @@ export async function ecouterTerme(terme, langue = null) {
       if (a) { await jouer(a); return; }
     } catch { /* voix des membres injoignables : voix de l'appareil */ }
   }
+  if (ref) { await direMot(ref, terme); return; }
   // Sans langue imposée : un texte mêlé est lu morceau par morceau, chacun dans sa langue.
   dire(terme, langue || null);
 }
@@ -158,7 +161,7 @@ async function agir(act) {
   if (!texte) return;
   cacher();
   if (act !== 'ecouter' && act !== 'copier') window.getSelection()?.removeAllRanges();
-  if (act === 'ecouter') ecouterTerme(texte);
+  if (act === 'ecouter') ecouterTerme(texte, null, ref);
   else if (act === 'enregistrer') enregistrerTerme(texte);
   else if (act === 'copier') { try { await navigator.clipboard.writeText(texte); } catch { /* presse-papiers refusé */ } }
   else if (act === 'son') location.hash = `#/sons/${encodeURIComponent(analyse.son)}`;
@@ -199,7 +202,7 @@ export function initSelectionVoix() {
     const b = e.target.closest('[data-terme-act]');
     if (!b) return;
     e.preventDefault();
-    if (b.dataset.termeAct === 'ecouter') ecouterTerme(b.dataset.terme, b.dataset.langue || null);
+    if (b.dataset.termeAct === 'ecouter') ecouterTerme(b.dataset.terme, b.dataset.langue || null, b.dataset.motRef || null);
     else if (b.dataset.termeAct === 'enregistrer') enregistrerTerme(b.dataset.terme);
   });
 }
