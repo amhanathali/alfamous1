@@ -2767,9 +2767,11 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .ed-brouillon { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--accent-doux); border-radius: 0 8px 8px 0; }
 @media (prefers-reduced-motion: reduce) { .ed-barre-simple button[data-ed="dicter"].ecoute .icone-micro { animation: none; } }
 @media (max-width: 640px), (pointer: coarse) {
-  .ed-barre-simple { gap: 4px; }
-  .ed-barre-simple button { min-width: 44px; height: 44px; }
-  .ed-langue { height: 44px; }
+  .ed-barre-simple { gap: 2px; }
+  .ed-barre-simple button { min-width: 44px; height: 44px; padding: 0 6px; }
+  .ed-barre-simple .sep { display: none; }
+  .ed-barre-simple button[data-ed="dicter"] { padding: 0 12px; }
+  .ed-langue { height: 44px; width: 7.2em; }
   .ed-dictee .ampoule-titre { width: 44px; height: 44px; }
   .ed-brouillon .btn { min-height: 44px; }
   form.ecrire textarea, form.editeur textarea[name="texte"] { min-height: 8.5em; line-height: 1.4; }
