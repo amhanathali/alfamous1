@@ -563,6 +563,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         ${!id && !seulLien ? `<fieldset class="choix-livre" data-choix-livre hidden><legend>Que voulez-vous en faire ?</legend>
           <label class="case-ligne"><input type="radio" name="devenir" value="partager"${mode === 'manuscrit' ? '' : ' checked'}> <span>Le partager dans la Biblio</span></label>
           <label class="case-ligne"><input type="radio" name="devenir" value="manuscrit"${mode === 'manuscrit' ? ' checked' : ''}> <span>Le travailler comme manuscrit <small>(privé : découpé en chapitres, vous seul le voyez)</small></span></label>
+          <label class="case-ligne" data-devenir-article><input type="radio" name="devenir" value="article"> <span>En faire un article <small>(brouillon privé, le texte du Word ouvert dans l'éditeur)</small></span></label>
         </fieldset>` : ''}
         ${!id && session.niveau >= 1 ? '<label class="case-coran" data-ma-creation><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
         ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, saisissez un lien https ou enregistrez.'}</span></p>`}
@@ -654,11 +655,16 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     const f = form.fichier?.files[0];
     return !!f && !!choixLivre && !choixLivre.hidden && /\.(docx|pdf)$/i.test(f.name) && form.devenir.value === 'manuscrit';
   };
+  // Un Word seulement peut devenir un article (l'éditeur n'importe pas les PDF)
+  const article = () => !!choixLivre && !choixLivre.hidden && /\.docx$/i.test(form.fichier?.files[0]?.name || '') && form.devenir.value === 'article';
   const majChoix = () => {
     if (!choixLivre) return;
     const f = form.fichier?.files[0];
     choixLivre.hidden = !(f && /\.(docx|pdf)$/i.test(f.name));
-    const m = manuscrit();
+    const word = /\.docx$/i.test(f?.name || '');
+    choixLivre.querySelector('[data-devenir-article]').hidden = !word;
+    if (!word && form.devenir.value === 'article') form.devenir.value = 'partager';
+    const m = manuscrit() || article(); // ni l'un ni l'autre ne crée de fiche
     envoyer.textContent = m ? 'Continuer' : 'Envoyer';
     const creation = form.querySelector('[data-ma-creation]');
     if (creation) creation.hidden = m;
@@ -776,6 +782,10 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   // Envoi d'une nouvelle proposition : attestation, envoi du fichier, création du brouillon, puis la fiche s'ouvre pour la suite
   envoyer?.addEventListener('click', async () => {
     const f = form.fichier?.files[0] || null;
+    if (article()) { // pas de fiche Biblio : l'éditeur d'article s'ouvre avec le texte
+      (await import('./articles.js')).nouvelArticleDepuisWord(f);
+      return;
+    }
     if (manuscrit()) { // pas de fiche Biblio : le fichier est analysé comme manuscrit privé
       const refus = await (await import('./livres.js')).ouvrirManuscrit(f);
       if (refus) msg.textContent = refus;

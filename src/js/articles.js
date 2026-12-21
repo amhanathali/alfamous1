@@ -323,6 +323,13 @@ const lireLocal = (id) => { try { return JSON.parse(localStorage.getItem(cleLoca
 const ecrireLocal = (id, d) => { try { localStorage.setItem(cleLocale(id), JSON.stringify({ ...d, t: Date.now() })); } catch { /* plein */ } };
 const effacerLocal = (id) => { try { localStorage.removeItem(cleLocale(id)); } catch { /* rien */ } };
 
+// « En faire un article » (Nouvelle ressource, 21 déc. 2026) : le Word choisi là est importé à l'ouverture du nouvel article.
+let wordEnAttente = null;
+export function nouvelArticleDepuisWord(fichier) {
+  wordEnAttente = fichier;
+  location.hash = '#/articles/nouveau';
+}
+
 async function vueEditeur(contenu, id) {
   if (!redacteur()) { contenu.innerHTML = '<p class="message">Réservé aux membres connectés, au courriel vérifié.</p>'; return; }
   contenu.innerHTML = '<p class="message">Chargement…</p>';
@@ -527,6 +534,39 @@ async function vueEditeur(contenu, id) {
     } catch (err) { msg.textContent = `Import impossible : ${messageErreur(err)}`; }
   });
 
+  // Word venu de « Nouvelle ressource » : titre, brouillon privé, texte, puis le fichier rangé dans le contexte.
+  async function importerWordInitial(f) {
+    msg.style.color = 'var(--discret)';
+    msg.textContent = `Lecture de « ${f.name} »…`;
+    let bilan = '';
+    try {
+      const lu = await (await import('./biblio-extraction.js')).extraireDuFichier(f);
+      form.titre.value = (lu.titre || f.name.replace(/\.docx$/i, '')).slice(0, LIMITES.titre);
+      form.titre.dispatchEvent(new Event('input', { bubbles: true })); // propose l'adresse
+      await assurerArticle(); // les images du Word se rangent avec l'article
+      const r = await versDocx(await f.arrayBuffer(), async (image) => (await envoyer(image, 'images')).url);
+      ed.poser(assainir(r.html), { etape: true });
+      await enregistrer({ silencieux: true });
+      bilan = `${r.bilan} Brouillon privé enregistré.`;
+    } catch (err) {
+      msg.style.color = '';
+      msg.textContent = `Import impossible : ${messageErreur(err)} Réessayez avec « Importer un fichier ».`;
+      return;
+    }
+    try {
+      if (f.size <= 25 * 1024 * 1024) {
+        const r = await envoyer(f, 'fichiers');
+        travail.contexte.fichiers.push({ chemin: r.chemin, nom: r.nom, type: r.type, taille: r.taille });
+        await enregistrer({ silencieux: true });
+      }
+    } catch (err) { bilan += ` Fichier d'origine non rangé : ${messageErreur(err)}`; }
+    // Éditeur redessiné avec les boutons d'un article existant, sauf si la page a été quittée entre-temps.
+    if (!document.body.contains(form)) return;
+    await vueEditeur(contenu, a.id);
+    const nouveau = contenu.querySelector('.editeur-article .form-msg');
+    if (nouveau) { nouveau.style.color = 'var(--discret)'; nouveau.textContent = bilan; }
+  }
+
   // ---------- Panneau Contexte (articles-contexte.js) ----------
   const ctx = creerPanneau({
     panneau: contenu.querySelector('.contexte'), ctx: () => travail.contexte, article: () => a,
@@ -703,6 +743,12 @@ async function vueEditeur(contenu, id) {
       if (act === 'version') { const n = await enregistrerVersion(); msg.style.color = 'var(--discret)'; msg.textContent = `Version ${n} enregistrée.`; }
     } catch (err) { msg.textContent = messageErreur(err); } finally { occupe(false); }
   });
+
+  if (!id && wordEnAttente) {
+    const f = wordEnAttente; wordEnAttente = null;
+    occupe(true);
+    try { await importerWordInitial(f); } finally { occupe(false); }
+  }
 }
 
 // ---------- Supprimer définitivement un article (admin, 13 déc. 2026) ----------
