@@ -230,6 +230,11 @@ service cloud.firestore {
     // profils/{uid} { nom, cle, inscritLe, presentation, majLe, efface } : lisible par TOUS (visiteurs compris) ;
     // jamais de courriel. nom, cle, inscritLe : écrits seulement par le serveur (changerNom, migrer-noms).
     // Le titulaire (courriel vérifié, non bloqué) écrit sa présentation ; un modérateur peut l'effacer (trace « efface »).
+    // Annuaire résumé (lot I, 21 déc. 2026) : noms publics en un document, écrit par la fonction annuaireProfils.
+    match /resumes/annuaire {
+      allow read: if true;
+    }
+
     match /profils/{uid} {
       function presentationValide() {
         return request.resource.data.presentation is string && request.resource.data.presentation.size() <= 3000

@@ -23,8 +23,10 @@ async function chargerNoms(forcer = false) {
     enCours = (async () => {
       try {
         const { db, F } = await firebase();
-        const snap = await F.getDocs(F.collection(db, 'profils'));
-        const annuaire = snap.docs.map((d) => [d.id, d.data().nom]).filter(([, n]) => typeof n === 'string' && n);
+        // Un seul document (resumes/annuaire, tenu par le serveur) ; sinon tous les profils.
+        const resume = (await F.getDoc(F.doc(db, 'resumes/annuaire')).catch(() => null))?.data();
+        const paires = resume?.noms ? Object.entries(resume.noms) : (await F.getDocs(F.collection(db, 'profils'))).docs.map((d) => [d.id, d.data().nom]);
+        const annuaire = paires.filter(([, n]) => typeof n === 'string' && n);
         noms = annuaire.map(([, n]) => n);
         uidParCle = new Map(annuaire.map(([uid, n]) => [cleNom(n), uid]));
         chargeLe = Date.now();

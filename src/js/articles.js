@@ -8,6 +8,7 @@ import { barreRiche, creerEditeurRiche } from './editeur-riche.js';
 import { direDans, avis } from './avis.js';
 import { ajouterLimite } from './limite.js';
 import { firebase, avecDelai, stockage, lireDocs, lireDoc } from './firebase.js';
+import { supprimerEnLots } from './suppression-lots.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -770,13 +771,12 @@ export async function supprimerArticle(id) {
     F.where('type', '==', 'article'), F.where('cle', '==', id))));
   const { supprimerCommentaire } = await import('./commentaires.js');
   for (const c of coms.docs) await supprimerCommentaire(c.id);
-  const lot = F.writeBatch(db);
+  const rattaches = [];
   for (const sous of ['versions', 'atelier', 'signalements']) { // signalements : modération simple, 19 déc. 2026
-    (await F.getDocs(F.collection(db, `articles/${id}/${sous}`))).docs.forEach((d) => lot.delete(d.ref));
+    (await F.getDocs(F.collection(db, `articles/${id}/${sous}`))).docs.forEach((d) => rattaches.push(d.ref));
   }
-  if (art.slug) lot.delete(F.doc(db, `slugs/${art.slug}`));
-  lot.delete(F.doc(db, `articles/${id}`));
-  await avecDelai(lot.commit());
+  const finals = [...(art.slug ? [F.doc(db, `slugs/${art.slug}`)] : []), F.doc(db, `articles/${id}`)];
+  await supprimerEnLots(db, F, rattaches, finals, avecDelai);
 }
 
 // Fenêtre de confirmation commune (page de l'article) ; apres() : suite une fois supprimé.

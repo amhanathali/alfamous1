@@ -5,6 +5,7 @@
 // - Écrire dès le niveau 1 ; modifier le sien (historique) ; signaler ; masquer (2+) ; supprimer (3).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
 import { firebase, avecDelai, lireDocs } from './firebase.js';
+import { supprimerEnLots } from './suppression-lots.js';
 import { direDans } from './avis.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
 import { compter as compterClic, compteurHtml } from './clics.js';
@@ -241,13 +242,12 @@ function confirmerSuppression(c) {
 // Supprimer définitivement (admin seulement, firestore.rules) : historique, signalements et texte privé compris.
 async function supprimer(id) {
   const { db, F } = await firebase();
-  const lot = F.writeBatch(db);
+  const rattaches = [];
   for (const sous of ['versions', 'signalements', 'prive']) {
     const snap = await F.getDocs(F.collection(db, `commentaires/${id}/${sous}`));
-    snap.docs.forEach((d) => lot.delete(d.ref));
+    snap.docs.forEach((d) => rattaches.push(d.ref));
   }
-  lot.delete(F.doc(db, `commentaires/${id}`));
-  await avecDelai(lot.commit());
+  await supprimerEnLots(db, F, rattaches, [F.doc(db, `commentaires/${id}`)], avecDelai);
 }
 
 export const supprimerCommentaire = (id) => supprimer(id);

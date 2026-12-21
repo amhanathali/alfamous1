@@ -10,6 +10,7 @@
 // Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
 import { avis, direDans } from './avis.js';
 import { firebase, avecDelai, stockage } from './firebase.js';
+import { supprimerEnLots } from './suppression-lots.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -395,11 +396,9 @@ async function agir(contenu, r, action) {
 export async function supprimerFiche(r, { parProposant = false } = {}) {
   const { db, F } = await firebase();
   if (typeof r === 'string') r = { id: r, ...(await avecDelai(F.getDoc(F.doc(db, `biblio/${r}`)))).data() };
-  const lot = F.writeBatch(db);
-  (await F.getDocs(F.collection(db, `biblio/${r.id}/versions`))).docs.forEach((d) => lot.delete(d.ref));
-  if (!parProposant) (await F.getDocs(F.collection(db, `biblio/${r.id}/signalements`))).docs.forEach((d) => lot.delete(d.ref));
-  lot.delete(F.doc(db, `biblio/${r.id}`));
-  await avecDelai(lot.commit());
+  const rattaches = (await F.getDocs(F.collection(db, `biblio/${r.id}/versions`))).docs.map((d) => d.ref);
+  if (!parProposant) (await F.getDocs(F.collection(db, `biblio/${r.id}/signalements`))).docs.forEach((d) => rattaches.push(d.ref));
+  await supprimerEnLots(db, F, rattaches, [F.doc(db, `biblio/${r.id}`)], avecDelai);
   if (r.fichier) await effacerFichier(r.fichier);
 }
 

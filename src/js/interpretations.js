@@ -8,6 +8,7 @@
 // - Publier ajoute le membre à l'annuaire « interpretes » (catégorie Alfamous du menu).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
 import { firebase, avecDelai } from './firebase.js';
+import { supprimerEnLots } from './suppression-lots.js';
 import { direDans } from './avis.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, enrichir, dateCourte, initiale, messageErreur, TEXTE_MAX } from './commentaires-format.js';
@@ -298,13 +299,12 @@ function confirmerSuppression(c) {
 
 async function supprimer(id) {
   const { db, F } = await firebase();
-  const lot = F.writeBatch(db);
+  const rattaches = [];
   for (const sous of ['versions', 'signalements', 'prive']) {
     const snap = await F.getDocs(F.collection(db, `interpretations/${id}/${sous}`));
-    snap.docs.forEach((d) => lot.delete(d.ref));
+    snap.docs.forEach((d) => rattaches.push(d.ref));
   }
-  lot.delete(F.doc(db, `interpretations/${id}`));
-  await avecDelai(lot.commit());
+  await supprimerEnLots(db, F, rattaches, [F.doc(db, `interpretations/${id}`)], avecDelai);
 }
 
 function formulaireSignalement(c) {
