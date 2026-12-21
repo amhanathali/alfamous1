@@ -17,6 +17,7 @@ import { VENDOR, cheminVendor } from './lib/vendor.mjs';
 import { versionDonnees, estampiller } from './lib/version-donnees.mjs';
 import { preparerServiceWorker } from './lib/hors-ligne.mjs';
 import { marquerManifeste, marquerIndex } from './lib/site-essai.mjs';
+import { minifier } from './lib/minifier.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(RACINE, 'dist');
@@ -60,6 +61,10 @@ if (alias === 'essai') {
     writeFileSync(join(DIST, f), marquer(readFileSync(join(DIST, f), 'utf8')));
   }
 } else rmSync(join(DIST, 'img', 'essai'), { recursive: true, force: true });
+
+// Code compacté (après les estampilles, avant le calcul de la version de l'application).
+const { avant, apres } = minifier(DIST);
+console.log(`Minification : ${Math.round(avant / 1024)} Ko → ${Math.round(apres / 1024)} Ko.`);
 
 // Application installable et lisible sans réseau : versions et liste des fichiers gardés dans dist/sw.js.
 const VERSION_APP = preparerServiceWorker(DIST, VERSION_DONNEES);

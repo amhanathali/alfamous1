@@ -24,7 +24,8 @@ if (!scenarios.length) { console.error(`Aucun scénario ne correspond à : ${fil
 console.log('Données d\'essai dans les émulateurs…');
 execFileSync(process.execPath, [join(RACINE, 'scripts', 'peupler-emulateurs.mjs')], { stdio: ['ignore', 'ignore', 'inherit'], env: process.env });
 
-const serveur = spawn(process.execPath, [join(RACINE, 'scripts', 'servir.mjs')], { stdio: 'ignore', env: process.env });
+const serveur = spawn(process.execPath, [join(RACINE, 'scripts', 'servir.mjs'), ...(process.env.E2E_DIST ? ['--dist'] : [])], { stdio: 'ignore', env: process.env });
+// E2E_DIST=1 : tous les scénarios sur dist/ (code minifié), pas seulement ceux du service worker.
 // Second serveur, sur dist/ (construit par scripts/essais-e2e.mjs) : scénarios « options = { dist: true } » (service worker).
 const serveurDist = spawn(process.execPath, [join(RACINE, 'scripts', 'servir.mjs'), '--dist'], { stdio: 'ignore', env: { ...process.env, PORT: new URL(BASE_DIST).port } });
 for (const adresse of [BASE, BASE_DIST]) {
