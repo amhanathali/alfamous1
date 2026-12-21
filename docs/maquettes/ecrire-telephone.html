@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Écrire sans peine sur téléphone</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/ecrire-telephone.html). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+.maq-bandeau { max-width: 960px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); }
+.maq-vues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.maq-vues button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--texte); }
+.maq-vues button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vue[hidden] { display: none; }
+.maq-cote { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin: 16px; align-items: flex-start; }
+.maq-colonne > h3 { text-align: center; margin: 0 0 6px; font-size: 15px; }
+.maq-colonne > .maq-legende { text-align: center; color: var(--discret); font-size: 13px; margin: 6px 0 0; max-width: 390px; }
+/* Cadre de téléphone : 390 px de large, comme les essais */
+.tel { width: 390px; max-width: 100%; border: 2px solid var(--bordure); border-radius: 22px; padding: 14px 14px 18px; background: var(--fond, var(--surface)); box-sizing: border-box; }
+.tel .com-ex { border-top: 1px solid var(--bordure); padding: 8px 0; font-size: 15px; }
+.tel .com-ex small { color: var(--discret); }
+.maq-notes { max-width: 960px; margin: 24px auto; font-size: 14px; padding: 0 16px; }
+.maq-notes li { margin: 4px 0; }
+.maq-bulle { max-width: 420px; margin: 8px auto; padding: 10px 14px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); font-size: 14px; box-shadow: var(--ombre); }
+.maq-bulle b:first-child { display: block; margin-bottom: 4px; }
+
+/* ---- Proposition : barre d'écriture « téléphone » (tout champ texte de l'éditeur commun) ---- */
+.proposé .ed-barre-simple { gap: 4px; margin-bottom: 4px; }
+.proposé .ed-barre-simple button { min-width: 44px; height: 44px; }
+.proposé .ed-barre-simple button[data-ed="dicter"] { padding: 0 14px; gap: 6px; display: inline-flex; align-items: center; background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; font-size: 15px; }
+.proposé .ed-barre-simple button[data-ed="dicter"].ecoute { background: #b3261e; border-color: #b3261e; }
+.proposé .ed-barre-simple button[data-ed="dicter"].ecoute .icone-micro { animation: maq-pouls 1.1s ease-in-out infinite; }
+@keyframes maq-pouls { 50% { opacity: .45; } }
+.proposé .ed-langue { height: 44px; min-width: 56px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); font-size: 16px; padding: 0 8px; }
+.proposé .ecrire textarea { min-height: 8.5em; font-size: 16px; line-height: 1.4; }
+.proposé .ecrire .btn { min-height: 44px; }
+.ancien .ecrire textarea { min-height: 3.2em; }
+.ed-dictee-etat { font-size: 14px; color: var(--discret); min-height: 1.4em; margin: 2px 0; }
+.ed-dictee-etat.ecoute { color: #b3261e; }
+.ed-dictee-prov { color: var(--discret); font-style: italic; }
+.maq-brouillon { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 6px 10px; border-radius: 0 8px 8px 0; margin: 6px 0; }
+.maq-brouillon button { min-height: 44px; }
+.maq-table { max-width: 960px; margin: 16px auto; border-collapse: collapse; font-size: 14px; }
+.maq-table th, .maq-table td { border: 1px solid var(--bordure); padding: 6px 10px; text-align: left; vertical-align: top; }
+.maq-ok { color: #1f6b35; font-weight: 600; }
+.maq-non { color: #b3261e; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="maq-bandeau"><b>Maquette — Écrire sans peine sur téléphone</b> (rien n'est enregistré ; données fictives). Chantier du 20 déc. 2026 (boîte de dépôt Notion) :
+  dictée 🎤, grands champs et grosses cibles tactiles dans les commentaires, les réponses des Discussions, les témoignages et Contact. Les cadres font 390 px, comme les essais.
+  <div class="maq-vues">
+    <button class="actif" data-vue="commentaire">1. Commentaire d'article</button>
+    <button data-vue="dictee">2. Dictée en cours</button>
+    <button data-vue="reponse">3. Réponse dans Discussions</button>
+    <button data-vue="ios">4. Limites d'iOS</button>
+    <button data-vue="brouillon">5. Brouillon repris</button>
+    <button data-vue="champs">6. Champs concernés</button>
+  </div>
+</div>
+
+<!-- 1. Commentaire d'article : aujourd'hui / proposé -->
+<section class="vue" id="v-commentaire">
+  <div class="maq-cote">
+    <div class="maq-colonne ancien">
+      <h3>Aujourd'hui</h3>
+      <div class="tel">
+        <div class="com-ex"><b>Aïcha</b> · <small>12 déc.</small><br>Merci pour cette étude sur ṣabr.</div>
+        <form class="ecrire">
+          <div class="ed-barre-simple" role="toolbar">
+            <button type="button" disabled>↶</button><button type="button" disabled>↷</button><span class="sep"></span>
+            <button type="button">@</button><button type="button" data-ed="verset">+ Verset</button><span class="sep"></span>
+            <button type="button">🗑</button>
+          </div>
+          <textarea placeholder="Votre commentaire sur cet article…"></textarea>
+          <div class="ecrire-bas"><span>Signé « Amha »</span><span>0 / 5 000 <button type="button" class="btn principal">Publier</button></span></div>
+        </form>
+      </div>
+      <p class="maq-legende">Boutons de 34 px, champ de deux lignes, pas de dictée, correction non réglée.</p>
+    </div>
+    <div class="maq-colonne proposé">
+      <h3>Proposé</h3>
+      <div class="tel">
+        <div class="com-ex"><b>Aïcha</b> · <small>12 déc.</small><br>Merci pour cette étude sur ṣabr.</div>
+        <form class="ecrire">
+          <div class="ed-barre-simple" role="toolbar">
+            <button type="button" data-ed="dicter"><svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg> Dicter</button>
+            <select class="ed-langue" aria-label="Langue parlée"><option>Fr</option><option>ع</option><option>En</option><option>Kab</option></select>
+            <span class="sep"></span>
+            <button type="button" disabled>↶</button><button type="button" disabled>↷</button>
+            <button type="button">@</button><button type="button" data-ed="verset">+ Verset</button>
+            <button type="button">🗑</button>
+          </div>
+          <textarea placeholder="Votre commentaire sur cet article…" autocapitalize="sentences" autocorrect="on" spellcheck="true"></textarea>
+          <div class="ecrire-bas"><span>Signé « Amha »</span><span>0 / 5 000 <button type="button" class="btn principal">Publier</button></span></div>
+        </form>
+      </div>
+      <p class="maq-legende">🎤 Dicter en tête ; langue parlée à côté (Fr par défaut, retenue sur l'appareil) ; boutons de 44 px ; champ d'environ 6 lignes ; police 16 px (aucun zoom d'iOS) ; majuscules et correction activées.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Dictée en cours -->
+<section class="vue proposé" id="v-dictee" hidden>
+  <div class="maq-cote">
+    <div class="maq-colonne">
+      <h3>Pendant la dictée</h3>
+      <div class="tel">
+        <form class="ecrire">
+          <div class="ed-barre-simple" role="toolbar">
+            <button type="button" data-ed="dicter" class="ecoute"><svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg> Arrêter</button>
+            <select class="ed-langue" aria-label="Langue parlée" disabled><option>Fr</option></select>
+            <span class="sep"></span>
+            <button type="button">↶</button><button type="button" disabled>↷</button>
+            <button type="button">@</button><button type="button" data-ed="verset">+ Verset</button>
+            <button type="button">🗑</button>
+          </div>
+          <p class="ed-dictee-etat ecoute" aria-live="polite">● Je vous écoute… (le texte s'écrit à la fin de ce que vous avez déjà écrit)</p>
+          <textarea>Très belle étude. Je ne connaissais pas le sens de ṣabr dans 2:153, </textarea>
+          <p class="ed-dictee-etat"><span class="ed-dictee-prov">… et je vais la partager à mon frère</span></p>
+          <div class="ecrire-bas"><span>Signé « Amha »</span><span>74 / 5 000 <button type="button" class="btn principal">Publier</button></span></div>
+        </form>
+      </div>
+      <p class="maq-legende">Le texte arrive phrase par phrase au bout de ce qui est écrit ; la phrase en cours s'affiche en gris sous le champ. On peut corriger au doigt à tout moment : toucher le champ ne coupe pas la dictée. « Arrêter » ou quitter la page l'arrête.</p>
+    </div>
+    <div class="maq-colonne">
+      <h3>Erreurs possibles (message sous le champ)</h3>
+      <div class="maq-bulle"><b>Micro refusé</b>Le navigateur n'a pas le droit d'utiliser le micro pour ce site. Réglages de l'appareil › Safari (ou le navigateur) › Microphone.</div>
+      <div class="maq-bulle"><b>Langue sans dictée</b>La dictée n'existe pas dans cette langue : le kabyle s'écoute en français, à corriger ensuite.</div>
+      <div class="maq-bulle"><b>Navigateur sans dictée</b>Le bouton 🎤 n'apparaît pas (Firefox) ; le reste de la barre est identique.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Réponse dans Discussions -->
+<section class="vue proposé" id="v-reponse" hidden>
+  <div class="maq-cote">
+    <div class="maq-colonne">
+      <h3>Une discussion, sa réponse</h3>
+      <div class="tel">
+        <h2 style="font-size:18px;margin:0 0 6px">Que veut dire ḥamd dans 1:2 ?</h2>
+        <div class="com-ex"><b>Karim</b> · <small>19 déc.</small><br>Je lis « louange », mais le mot a aussi la racine de « fait d'être digne d'éloge ».</div>
+        <form class="ecrire" id="repondre">
+          <div class="ed-barre-simple" role="toolbar">
+            <button type="button" data-ed="dicter"><svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg> Dicter</button>
+            <select class="ed-langue" aria-label="Langue parlée"><option>Fr</option></select>
+            <span class="sep"></span>
+            <button type="button" disabled>↶</button><button type="button" disabled>↷</button>
+            <button type="button">@</button><button type="button" data-ed="verset">+ Verset</button>
+            <button type="button">🗑</button>
+          </div>
+          <textarea placeholder="Votre réponse…"></textarea>
+          <div class="ecrire-bas"><span>Signée « Amha »</span><span><button type="button" class="btn principal">Répondre</button></span></div>
+        </form>
+      </div>
+      <p class="maq-legende">Même barre que les commentaires (c'est le même éditeur). Nouvelle discussion : c'est l'éditeur de Mes notes, qui a déjà sa dictée.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Limites d'iOS -->
+<section class="vue" id="v-ios" hidden>
+  <div class="maq-cote">
+    <div class="maq-colonne proposé">
+      <h3>Ampoule 💡 « Dicter » (au bout de la barre)</h3>
+      <div class="maq-bulle">
+        <b>Dicter sur iPhone et iPad</b>
+        <p>La voix devient du texte grâce à la reconnaissance vocale de <b>Safari</b> ; elle passe par les serveurs d'Apple. Alfamous n'enregistre ni ne garde rien de ce que tu dis.</p>
+        <ul>
+          <li>Autorise le micro à la première demande (sinon : Réglages › Safari › Microphone).</li>
+          <li>Dans l'app installée sur l'écran d'accueil, la dictée peut s'arrêter d'elle-même : touche de nouveau 🎤.</li>
+          <li>Une pause un peu longue coupe parfois l'écoute ; elle reprend toute seule, sinon retouche 🎤.</li>
+          <li>La dictée comprend mal l'arabe et le kabyle : l'arabe est reconnu en arabe saoudien ; le kabyle s'écoute en français, à corriger.</li>
+          <li>Autre solution : le micro du clavier de l'iPhone dicte dans tous les champs, dans la langue du clavier.</li>
+        </ul>
+      </div>
+      <p class="maq-legende">Un seul texte, dans une ampoule (pas de paragraphe permanent sous le champ), comme le veut la règle « ampoule plutôt que descriptif ». Les limites sont écrites d'après le comportement de Safari ; à confirmer sur un iPhone pendant l'essai.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Brouillon repris -->
+<section class="vue proposé" id="v-brouillon" hidden>
+  <div class="maq-cote">
+    <div class="maq-colonne">
+      <h3>On revient sur la page</h3>
+      <div class="tel">
+        <form class="ecrire">
+          <div class="maq-brouillon">✎ Brouillon repris (écrit il y a 12 min). <button type="button" class="btn">Effacer le brouillon</button></div>
+          <div class="ed-barre-simple" role="toolbar">
+            <button type="button" data-ed="dicter"><svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg> Dicter</button>
+            <select class="ed-langue" aria-label="Langue parlée"><option>Fr</option></select>
+            <span class="sep"></span>
+            <button type="button">↶</button><button type="button" disabled>↷</button>
+            <button type="button">@</button><button type="button" data-ed="verset">+ Verset</button>
+            <button type="button">🗑</button>
+          </div>
+          <textarea>Très belle étude. Je ne connaissais pas le sens de ṣabr dans 2:153.</textarea>
+          <div class="ecrire-bas"><span>Signé « Amha »</span><span>63 / 5 000 <button type="button" class="btn principal">Publier</button></span></div>
+        </form>
+      </div>
+      <p class="maq-legende">Le texte tapé ou dicté est gardé sur l'appareil à chaque pause de frappe, par page et par champ ; repris quand on revient (si le champ est vide) ; effacé à la publication, ou par « Effacer le brouillon ». Gardé 7 jours. Rien n'est envoyé : ni serveur, ni autre appareil.</p>
+    </div>
+    <div class="maq-colonne">
+      <h3>Ce qui n'est pas gardé</h3>
+      <div class="maq-bulle"><b>Modifier un commentaire déjà publié</b>Le champ contient déjà le texte publié : pas de brouillon (le bouton Annuler suffit).</div>
+      <div class="maq-bulle"><b>Contact</b>Garde déjà ses brouillons sur le serveur (« Brouillons ») : rien de plus.</div>
+      <div class="maq-bulle"><b>Mes notes</b>Garde déjà sa copie de secours.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Champs concernés -->
+<section class="vue" id="v-champs" hidden>
+  <table class="maq-table">
+    <thead><tr><th>Champ</th><th>Dictée aujourd'hui</th><th>Après</th><th>Brouillon local</th></tr></thead>
+    <tbody>
+      <tr><td>Commentaire d'un article</td><td class="maq-non">non</td><td class="maq-ok">barre 🎤</td><td>nouveau (aujourd'hui : en mémoire, perdu au rechargement)</td></tr>
+      <tr><td>Interprétation d'un verset ou du lexique</td><td class="maq-non">non</td><td class="maq-ok">barre 🎤</td><td>nouveau</td></tr>
+      <tr><td>Réponse dans une discussion</td><td class="maq-non">non</td><td class="maq-ok">barre 🎤</td><td>nouveau</td></tr>
+      <tr><td>Témoignage</td><td class="maq-non">non</td><td class="maq-ok">barre 🎤</td><td>nouveau</td></tr>
+      <tr><td>Contact : nouveau message et réponse</td><td class="maq-non">non</td><td class="maq-ok">barre 🎤</td><td>déjà (brouillons serveur)</td></tr>
+      <tr><td>Résumé d'une fiche de la Biblio</td><td>oui (bouton 🎤 propre)</td><td class="maq-ok">barre 🎤 : l'ancien bouton est retiré (un seul composant)</td><td>déjà (brouillon de la fiche)</td></tr>
+      <tr><td>Nouvelle discussion, nouvelle note</td><td class="maq-ok">oui (éditeur de Mes notes)</td><td>inchangé</td><td>déjà</td></tr>
+      <tr><td>Motifs de signalement, recherche, filtres, mot de passe</td><td>non</td><td>inchangé : pas de dictée ; correction automatique <b>désactivée</b> pour la recherche</td><td>non</td></tr>
+    </tbody>
+  </table>
+  <ul class="maq-notes">
+    <li><b>Un seul endroit à changer</b> : tous ces champs reçoivent déjà la même barre (↶ ↷ @ + Verset 🗑 Copier) ; la dictée s'y ajoute une fois et sert partout.</li>
+    <li><b>Téléphone</b> (écran étroit ou appareil tactile) : boutons de la barre de 44 px, champ plus haut (environ 6 lignes), boutons « Publier » / « Répondre » de 44 px. Police de 16 px : déjà le cas partout (aucun zoom d'iOS).</li>
+    <li><b>Correction automatique, majuscules, orthographe</b> activées sur les champs d'écriture ; pas de changement pour la recherche, les filtres, les adresses et les champs arabes saisis au clavier d'Alfamous.</li>
+    <li><b>Langue parlée</b> : français par défaut (langue de l'interface), choix retenu sur l'appareil ; arabe, anglais et kabyle (écouté en français) dans la liste, comme Mes notes.</li>
+    <li><b>Hors du périmètre</b> : transcription par le serveur, mode « presse et parle » plein écran, gestes.</li>
+  </ul>
+</section>
+
+<script>
+const boutons = document.querySelectorAll('.maq-vues button');
+boutons.forEach((b) => b.addEventListener('click', () => {
+  boutons.forEach((x) => x.classList.toggle('actif', x === b));
+  document.querySelectorAll('.vue').forEach((v) => { v.hidden = v.id !== `v-${b.dataset.vue}`; });
+}));
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // Dictée : un bouton 🎤 qui écrit dans un champ ce que la personne dit (reconnaissance vocale du navigateur :
 // Chrome, Edge, Safari ; absente de Firefox, le bouton n'apparaît alors pas). Rien n'est envoyé à Alfamous.
 import { sessionAudio } from './serie-voix.js';
-import { langueDictee } from './dictee-outils.js';
+import { langueDictee, estIosInstallee, messageDicteeCoupee } from './dictee-outils.js';
 
 const MOteur = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 export const dicteePossible = () => !!MOteur();
@@ -72,11 +72,13 @@ export function ecouterEnContinu(langue, surTexte = () => {}) {
 export function dicterParMorceaux(langue, { final = () => {}, provisoire = () => {}, fin = () => {}, erreur = () => {} } = {}) {
   if (!dicteePossible() || !langueDictee(langue())) return null;
   sessionAudio('play-and-record');
-  let actif = true; let rec = null;
+  let actif = true; let rec = null; let echecs = 0; // échecs : démarrages coupés aussitôt, sans rien entendu
   const lancer = () => {
     rec = new (MOteur())();
+    const debut = Date.now(); let entendu = false;
     rec.lang = langueDictee(langue()); rec.continuous = true; rec.interimResults = true;
     rec.onresult = (e) => {
+      entendu = true; echecs = 0;
       let prov = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const t = e.results[i][0].transcript;
@@ -86,9 +88,18 @@ export function dicterParMorceaux(langue, { final = () => {}, provisoire = () =>
     };
     rec.onerror = (e) => {
       if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) actif = false;
-      erreur(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Micro refusé pour ce site.' : e.error === 'no-speech' ? '' : `Dictée impossible (${e.error}).`);
+      const nav = typeof navigator === 'undefined' ? {} : navigator;
+      const ios = estIosInstallee(nav.userAgent, nav.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches), nav.maxTouchPoints);
+      erreur(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? (ios ? messageDicteeCoupee(true) : 'Micro refusé pour ce site.') : e.error === 'no-speech' ? '' : `Dictée impossible (${e.error}).`);
     };
     rec.onend = () => {
+      if (actif && !entendu && Date.now() - debut < 2500) echecs += 1;
+      if (actif && echecs >= 3) { // coupée aussitôt trois fois de suite : on le dit au lieu de tourner en rond
+        actif = false;
+        const nav = typeof navigator === 'undefined' ? {} : navigator;
+        const installee = nav.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
+        erreur(messageDicteeCoupee(estIosInstallee(nav.userAgent, installee, nav.maxTouchPoints)));
+      }
       if (actif) { try { lancer(); return; } catch { actif = false; } }
       sessionAudio('playback'); provisoire(''); fin();
     };

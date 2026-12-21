@@ -2749,3 +2749,31 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .rc-reciteur small { grid-column: 2 / 4; color: var(--discret); font-size: 13px; }
 .rc-reciteur .rc-ar { font-family: 'Amiri', serif; font-size: 20px; margin-inline-start: 8px; }
 .rc-essai { border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 999px; width: 36px; height: 36px; cursor: pointer; }
+
+/* ---- Écrire sans peine sur téléphone (20 déc. 2026 ; maquette docs/maquettes/ecrire-telephone.html) ----
+   Dictée 🎤 dans la barre de l'éditeur commun, état de la dictée, brouillon repris ; sur téléphone : cibles de 44 px, champs plus hauts. */
+.ed-dictee { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ed-dictee[hidden] { display: none; }
+.ed-barre-simple button[data-ed="dicter"] { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; font-size: 15px; }
+.ed-barre-simple button[data-ed="dicter"]:hover:not(:disabled), .ed-barre-simple button[data-ed="dicter"]:focus-visible { color: #fff; filter: brightness(1.08); }
+.ed-barre-simple button[data-ed="dicter"].ecoute { background: #b3261e; border-color: #b3261e; }
+.ed-barre-simple button[data-ed="dicter"].ecoute .icone-micro { animation: dictee-pouls 1.1s ease-in-out infinite; }
+.ed-barre-simple button[data-ed="dicter"] .icone-micro { width: 20px; height: 20px; }
+.ed-langue { height: 34px; max-width: 9.5em; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); font-size: 16px; padding: 0 6px; }
+.ed-dictee .ampoule-titre { position: static; transform: none; width: 34px; height: 34px; }
+.ed-dictee-etat { font-size: 14px; color: var(--discret); margin: 2px 0; font-style: italic; }
+.ed-dictee-etat[hidden], .ed-brouillon[hidden] { display: none; }
+.ed-dictee-etat.ecoute { color: #b3261e; font-style: normal; }
+.ed-brouillon { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--accent-doux); border-radius: 0 8px 8px 0; }
+@media (prefers-reduced-motion: reduce) { .ed-barre-simple button[data-ed="dicter"].ecoute .icone-micro { animation: none; } }
+@media (max-width: 640px), (pointer: coarse) {
+  .ed-barre-simple { gap: 2px; }
+  .ed-barre-simple button { min-width: 44px; height: 44px; padding: 0 6px; }
+  .ed-barre-simple .sep { display: none; }
+  .ed-barre-simple button[data-ed="dicter"] { padding: 0 12px; }
+  .ed-langue { height: 44px; width: 7.2em; }
+  .ed-dictee .ampoule-titre { width: 44px; height: 44px; }
+  .ed-brouillon .btn { min-height: 44px; }
+  form.ecrire textarea, form.editeur textarea[name="texte"] { min-height: 8.5em; line-height: 1.4; }
+  form.ecrire .btn, .ecrire-bas .btn, form.editeur .editeur-bas .btn { min-height: 44px; }
+}
