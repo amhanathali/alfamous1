@@ -306,6 +306,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     motsDuVerset.forEach((m, k) => m.classList.toggle('depart', !lit && depart > 0 && k === depart));
   }
   rafraichir = () => { type = null; majBoutons(); };
+  majBoutons(); // texte des trois boutons dès l'ouverture
   function suspendre() { depart = courant; dernier = type; toutArreter(); type = null; majBoutons(); }
   const encadrer = (k) => {
     courant = k;
