@@ -16,8 +16,6 @@ import { sourceDe } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDocs, reglageConnexion, CLE_REGLAGE, REGLAGE_DEFAUT } from './firebase.js';
 import { avis } from './avis.js';
 import { routeLexique, chercherDansLexique, initLexique, encadreLexique, clesLexique } from './lexique.js';
-import { routeTafsir, definirRenduVerset } from './tafsir.js';
-import { vueDonnees } from './mes-donnees.js';
 import { estMesDonnees } from './interpretations-outils.js';
 import { reglerTraductions, mesTraductions } from './traductions.js';
 import { routeSons, initSons } from './sons.js';
@@ -27,18 +25,12 @@ import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
 import { initHistorique, noterRecherche } from './historique.js';
 import { initSelection, caseChoisir } from './selection.js';
-import { routeMembres, initMembres } from './membres.js';
-import { routeProfil, estRouteProfil } from './profil.js';
 import { routeMoi, estRouteMoi } from './moi.js';
 import { initNotifications, routeNotifications } from './notifications.js';
 import { initNavigation } from './navigation.js';
 import { initRechercheRepliable } from './recherche-repliable.js';
 import { initAutresRecherche } from './autres-recherche.js';
 import { initMentions } from './mentions.js';
-import { routeArticles } from './articles.js';
-import { routeTemoignages } from './temoignages.js';
-import { routeBiblio } from './biblio.js';
-import { routeContact, compterNonLus, COURRIEL_CONTACT } from './contact.js';
 import { surlignerDans, effacerSurlignage, plierDigrammes } from './surligner.js';
 import { estArabe } from './arabe.js';
 import { initArticlesLiens } from './articles-liens.js';
@@ -59,7 +51,6 @@ import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 import { initPartage, boutonPartagerApp } from './partage.js';
-import { rubriquesAide, methodeHtml, carteMenuHtml } from './aide-textes.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
 import { titreService, adresseDiscussions } from './services.js';
@@ -601,7 +592,9 @@ function lierSommaire() {
   }));
 }
 // FAQ (#/aide/faq, 13 déc. 2026) : l'ancienne page Méthode de Tafsir (#/tafsir/methode, qui y mène toujours).
-function vueMethode() {
+async function vueMethode(actuelle = () => true) {
+  const { methodeHtml } = await import('./aide-textes.js');
+  if (!actuelle()) return;
   document.title = 'FAQ — Aide — Alfamous';
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide/faq')}</h1><span class="resume">foire aux questions</span></div>${methodeHtml()}`;
   lierSommaire();
@@ -623,7 +616,9 @@ function vueVoix() {
   if (membre) fenetreSerie({ apres: null }).catch((e) => console.error('Enregistreur :', e));
 }
 
-function vueAide() {
+async function vueAide(actuelle = () => true) {
+  const [{ rubriquesAide, carteMenuHtml }, { COURRIEL_CONTACT }] = await Promise.all([import('./aide-textes.js'), import('./contact.js')]);
+  if (!actuelle()) return;
   const rubriques = rubriquesAide({ courriel: COURRIEL_CONTACT });
   const profil = session.utilisateur ? `#/profil/${encodeURIComponent(session.utilisateur.uid)}` : '#/moi';
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide')}</h1><span class="resume">une rubrique par entrée du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
@@ -934,6 +929,27 @@ function nouvellePage() {
   contenu.replaceChildren(page);
   return page;
 }
+// Pages chargées à la demande (démarrage plus léger, lot H de l'audit, 21 déc. 2026) : leur code n'est lu qu'à la
+// première visite ; il reste gardé sur l'appareil pour la lecture hors connexion (sw.js).
+const estRouteProfil = (hash) => /^#\/profil\//.test(hash);
+let membresPret = false;
+async function chargerMembres() {
+  const m = await import('./membres.js');
+  if (!membresPret) { m.initMembres(contenu); membresPret = true; }
+  return m;
+}
+async function chargerTafsir() {
+  const m = await import('./tafsir.js');
+  m.definirRenduVerset(carteDuVerset);
+  return m;
+}
+// Une page différée : l'emplacement d'abord (« Chargement… »), le code ensuite ; rien si l'on a changé de page entre-temps.
+async function pageDifferee(charger, rendre, actuelle) {
+  const page = nouvellePage();
+  const m = await charger();
+  if (actuelle()) await rendre(m, page);
+}
+
 async function router() {
   const ancienne = adresseDiscussions(location.hash);
   if (ancienne) { history.replaceState(history.state, '', ancienne); }
@@ -965,37 +981,37 @@ async function router() {
   // Membres (#/membres, admins seulement)
   if (location.hash === '#/membres') {
     $('#requete').value = ''; majChamp();
-    try { await routeMembres(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    try { await pageDifferee(chargerMembres, (m, page) => m.routeMembres(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Articles (#/articles, #/article/<adresse>, #/articles/nouveau, #/article/<id>/modifier)
   if (/^#\/articles?(\/|$|\?)/.test(location.hash)) {
     $('#requete').value = ''; majChamp();
-    try { await routeArticles(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    try { await pageDifferee(() => import('./articles.js'), (m, page) => m.routeArticles(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Témoignages (#/temoignages, #/temoignage/<id>, #/temoignages/nouveau, #/temoignage/<id>/modifier)
   if (/^#\/temoignages?(\/|$)/.test(location.hash)) {
     $('#requete').value = ''; majChamp();
-    try { await routeTemoignages(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    try { await pageDifferee(() => import('./temoignages.js'), (m, page) => m.routeTemoignages(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Biblio (#/biblio, #/biblio/<id>, #/biblio/proposer, #/biblio/valider, #/biblio/<id>/modifier)
   if (/^#\/biblio(\/|$|\?)/.test(location.hash)) {
     $('#requete').value = ''; majChamp();
-    try { await routeBiblio(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    try { await pageDifferee(() => import('./biblio.js'), (m, page) => m.routeBiblio(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Contact (#/contact, #/contact/nouveau, #/contact/message/<id>, #/contact/modifier/<id>)
   if (/^#\/contact(\/|$|\?)/.test(location.hash)) {
     $('#requete').value = ''; majChamp();
-    try { await routeContact(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    try { await pageDifferee(() => import('./contact.js'), (m, page) => m.routeContact(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Profil public « Qui suis-je » (#/profil/<uid>), ouvert par une mention « @Nom » ou une signature
   if (estRouteProfil(location.hash)) {
     $('#requete').value = ''; majChamp();
-    try { await routeProfil(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    try { await pageDifferee(() => import('./profil.js'), (m, page) => m.routeProfil(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   compter(cleIqra(location.hash)); // pages d'Iqraʾ : une visite par session et par page
@@ -1027,19 +1043,19 @@ async function router() {
   // Ancienne adresse de la Méthode (liens partagés, favoris) : la FAQ de l'Aide.
   if (location.hash === '#/tafsir/methode') { location.replace('#/aide/faq'); return; }
   if (location.hash === '#/aide/faq') {
-    $('#requete').value = ''; majChamp(); vueMethode(); window.scrollTo(0, 0);
+    $('#requete').value = ''; majChamp(); vueMethode(actuelle).catch((e) => { if (actuelle()) erreur(e); }); window.scrollTo(0, 0);
     return;
   }
   // Mes données (#/tafsir/donnees) : export et import des interprétations (versets et lexique).
   if (estMesDonnees(location.hash)) {
     $('#requete').value = ''; majChamp();
-    vueDonnees(nouvellePage()).catch((e) => { if (actuelle()) erreur(e); }); window.scrollTo(0, 0);
+    pageDifferee(async () => { await chargerTafsir(); return import('./mes-donnees.js'); }, (m, page) => m.vueDonnees(page), actuelle).catch((e) => { if (actuelle()) erreur(e); }); window.scrollTo(0, 0);
     return;
   }
   // Tafsir (#/tafsir) : liste des versets interprétés ; fiche du verset (#/tafsir/2:255).
   if (/^#\/tafsir(\/|$)/.test(location.hash)) {
     $('#requete').value = ''; majChamp();
-    try { await routeTafsir(nouvellePage()); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    try { await pageDifferee(chargerTafsir, (m, page) => m.routeTafsir(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   if (location.hash === '#/sourates') {
@@ -1048,7 +1064,7 @@ async function router() {
     return;
   }
   if (location.hash === '#/apropos') { $('#requete').value = ''; majChamp(); document.title = 'À propos — Alfamous'; vueAPropos(); window.scrollTo(0, 0); return; }
-  if (location.hash === '#/aide') { $('#requete').value = ''; majChamp(); document.title = 'Aide — Alfamous'; vueAide(); window.scrollTo(0, 0); return; }
+  if (location.hash === '#/aide') { $('#requete').value = ''; majChamp(); document.title = 'Aide — Alfamous'; vueAide(actuelle).catch((e) => { if (actuelle()) erreur(e); }); window.scrollTo(0, 0); return; }
   if (location.hash === '#/stats') { $('#requete').value = ''; majChamp(); document.title = 'Les mots en chiffres — Alfamous'; return vueStats().catch((e) => { if (actuelle()) erreur(e); }); }
   // « ?v=2:255 » : verset cible (clic sur un mot d'exemple) : la liste des résultats défile jusqu'à lui.
   const m = location.hash.match(/^#\/q\/([^?]*)(?:\?v=(\d{1,3}:\d{1,3}))?$/);
@@ -1163,11 +1179,11 @@ window.addEventListener('hashchange', () => {
   router();
 });
 // Fiche du verset (page Tafsir) : la même carte que dans Lecture.
-definirRenduVerset(async (s, v) => {
+async function carteDuVerset(s, v) {
   const [t, m] = await Promise.all([D.texte(s), D.motsSiPossible(s)]);
   const x = t.versets.find((y) => y.v === v);
   return x ? carteVerset(s, x, m?.versets[v], null) : '';
-});
+}
 initNavigation();
 initRechercheRepliable();
 initAutresRecherche();
@@ -1188,7 +1204,6 @@ initLexique();
 initSons();
 initApprendre();
 initSelectionVoix();
-initMembres(contenu);
 initMentions();
 initSite();
 initAccueil();
@@ -1209,7 +1224,7 @@ surChangement(() => {
   // Accueil (#/) : salutation et tuiles du compte (lot J).
   if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|discussions|discussion\/|lexique(\/|$)|sons\/|membres$|moi$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
   // Messages non lus de Contact (pastille de l'onglet) ; la page Contact les compte elle-même.
-  if (!/^#\/contact(\/|$|\?)/.test(location.hash)) compterNonLus();
+  if (!/^#\/contact(\/|$|\?)/.test(location.hash)) import('./contact.js').then((m) => m.compterNonLus()).catch((e) => console.warn('Messages non lus :', e));
 });
 Promise.all([
   initTraductions(),
