@@ -1,6 +1,6 @@
 // Essai de bout en bout (lot J, étape 3, 14 déc. 2026) : pages « Mes… » au même modèle (icône + titre + 💡, une
 // recherche, « ＋ Nouveau », « Les miens / Tout ») ; plus de bandeaux de sous-pages : le fil d'Ariane les remplace.
-export const titre = 'Pages « Mes… » : même tête, fil d\'Ariane à la place des bandeaux, Mes livres en deux onglets';
+export const titre = 'Pages à la même tête, fil d\'Ariane à la place des bandeaux, livres en deux onglets';
 
 export default async function (n) {
   const { evaluer, attendre, capture, verifier, aller, clic, cmd, connecter, pause } = n;
@@ -17,7 +17,7 @@ export default async function (n) {
   verifier('Mes notes : icône + titre + 💡', (await h1()) === '📝Mes notes' && await evaluer("return !!document.querySelector('#contenu .titre .ampoule-titre');"), await h1());
   verifier('Mes notes : recherche, ＋ Nouvelle note, « Les miennes », « Toutes les discussions »', await evaluer(
     "return !!document.querySelector('.filtre-notes') && !!document.querySelector('a[href=\"#/note/nouvelle\"]') && /Les miennes/.test(document.querySelector('[data-filtre-notes=\"toutes\"]').textContent) && !!document.querySelector('.filtres a[href=\"#/discussions\"]');"));
-  verifier('fil d\'Ariane : Accueil › Mon atelier › Mes notes', (await ariane()) === 'Accueil › Mon atelier › Mes notes', await ariane());
+  verifier('fil d\'Ariane : Accueil › Écrire et échanger › Mes notes', (await ariane()) === 'Accueil › Écrire et échanger › Mes notes', await ariane());
   verifier('plus aucun bandeau de sous-pages', !(await evaluer("return !!document.querySelector('#sous-menu, #sous-menu-2, .sous-menu');")));
   verifier('rien ne dépasse à 390 px', await evaluer('return document.documentElement.scrollWidth <= innerWidth;'));
   await capture('mes1-notes');
@@ -29,10 +29,10 @@ export default async function (n) {
   // Mes livres : deux onglets ; Mes manuscrits d'abord, À lire montre la bibliothèque des livres.
   await aller('#/biblio?type=livre');
   await attendre("document.querySelector('[data-livres-onglet]') && document.querySelector('.mes-livres')", 15000);
-  verifier('Mes livres : 📕 Mes livres', (await h1()) === '📕Mes livres', await h1());
+  verifier('Livres : 📚 La bibliothèque › Livres', (await h1()) === '📚La bibliothèque › Livres', await h1());
   verifier('Mes livres : Mes manuscrits ouvert, À lire caché', await evaluer("return !document.querySelector('.mes-livres-zone').hidden && document.querySelector('.bib-a-lire').hidden;"));
   await clic('[data-livres-onglet="alire"]');
-  verifier('À lire : la liste, « Tout / Les miens / Publics »', await evaluer("return document.querySelector('.mes-livres-zone').hidden && !document.querySelector('.bib-a-lire').hidden && [...document.querySelectorAll('[data-visible]')].map((b) => b.textContent).join(' ') === 'Tout Les miens Publics';"));
+  verifier('À lire : la liste, « Les miens »', await evaluer("return document.querySelector('.mes-livres-zone').hidden && !document.querySelector('.bib-a-lire').hidden && [...document.querySelectorAll('[data-visible]')].map((b) => b.textContent).join(' ') === 'Les miens';"));
   await capture('mes2-livres');
   await clic('[data-livres-onglet="manuscrits"]');
 

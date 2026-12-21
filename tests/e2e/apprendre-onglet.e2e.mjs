@@ -8,7 +8,7 @@ export default async function (n) {
   // Menu ☰ (lot J) : plus de bandeaux de sous-pages (étape 3) ; Apprendre à lire s'ouvre par le menu.
   await aller('#/temoignages');
   await attendre("document.querySelector('#ariane:not([hidden])')", 15000);
-  verifier('plus de second bandeau ; fil d\'Ariane « Accueil › Lire ce que d\'autres ont écrit › Témoignages »', await evaluer("return !document.querySelector('#sous-menu') && /Accueil › Lire ce que d'autres ont écrit › Témoignages/.test(document.querySelector('#ariane').textContent);"));
+  verifier('plus de second bandeau ; fil d\'Ariane « Accueil › Écrire et échanger › Témoignages »', await evaluer("return !document.querySelector('#sous-menu') && /Accueil › Écrire et échanger › Témoignages/.test(document.querySelector('#ariane').textContent);"));
   await clic('#bouton-menu');
   await clic('#menu a[href="#/apprendre"]');
   await attendre("document.querySelectorAll('.app-accueil .app-carte').length === 4", 10000);
@@ -55,5 +55,5 @@ export default async function (n) {
   // Aide
   await aller('#/aide');
   await attendre("document.querySelector('#contenu h2, #contenu h3')", 10000);
-  verifier('Aide : rubrique 🎓 Apprendre', await evaluer("return document.querySelector('#contenu').innerText.includes('🎓') && document.querySelector('#contenu').innerText.includes('Étoiles');"));
+  verifier('Aide : rubrique 🎓 Apprendre', await evaluer("return document.querySelector('#contenu').textContent.includes('🎓') && document.querySelector('#contenu').textContent.includes('Étoiles');"));
 }

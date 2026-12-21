@@ -57,9 +57,7 @@ export default async function (n) {
 
   // Enregistrer puis publier.
   await evaluer("document.querySelector('#editeur').titre.value = 'Le mot aḥad (essai collé)'; document.querySelector('[data-note=publier]').click(); return 1;");
-  // Membre : la fenêtre « Publier » explique l'attente de validation (contributions des membres, 13 déc. 2026).
-  await attendre("document.querySelector('#fenetre[open] [data-publier-ok]')", 10000);
-  await evaluer("document.querySelector('[data-publier-ok]').click(); return 1;");
+  // Membre : publié tout de suite, sans fenêtre de validation (19 déc. 2026).
   await attendre("/^#\\/discussion\\//.test(location.hash) && document.querySelector('.note-riche')", 20000);
   const fil = await evaluer(`const c = document.querySelector('.note-riche'); return { b: !!c.querySelector('b'), table: !!c.querySelector('table'), imgs: c.querySelectorAll('img').length,
     renvoi: !!c.querySelector('a[href*="112"]'), piece: !!document.querySelector('.message-fil .pieces a') };`);
@@ -67,12 +65,8 @@ export default async function (n) {
   const idFil = await evaluer("return location.hash.split('/')[2];");
   await capture('notes2-fil');
 
-  // Visiteur : images et pièce lisibles (note publiée), une fois le fil du membre accepté par un modérateur (13 déc. 2026).
+  // Visiteur : images et pièce lisibles (note publiée) tout de suite (19 déc. 2026).
   const urlPiece = await evaluer("return document.querySelector('.message-fil .pieces a').href;");
-  await connecter('modo@essai.local');
-  await evaluer(`const m = await import(location.origin + '/js/firebase.js'); const { db, F, auth } = await m.firebase();
-    const nom = (await auth.currentUser.getIdTokenResult(true)).claims.nom;
-    await F.updateDoc(F.doc(db, 'notes/${idFil}'), { attente: false, validation: { par: auth.currentUser.uid, parNom: nom, le: F.serverTimestamp() } }); return 1;`);
   await evaluer("const m = await import(location.origin + '/js/firebase.js'); const { auth, A } = await m.firebase(); await A.signOut(auth); return 1;");
   await pause(800);
   await aller(`#/discussion/${idFil}`);
