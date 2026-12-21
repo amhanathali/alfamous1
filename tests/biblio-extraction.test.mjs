@@ -1,7 +1,7 @@
 // Extraction du titre, de l'auteur, de l'année et du résumé d'un fichier (src/js/biblio-extraction-outils.js). npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { titreValide, auteurValide, anneeDe, champsDuCore, lignesDePage, titreDepuisLignes, resumeDepuisLignes } from '../src/js/biblio-extraction-outils.js';
+import { titreValide, auteurValide, anneeDe, champsDuCore, lignesDePage, titreDepuisLignes, resumeDepuisLignes, champsId3v1, champsId3v2, tailleId3v2 } from '../src/js/biblio-extraction-outils.js';
 
 test('titre et auteur : les valeurs « de remplissage » des logiciels ne sont pas proposées', () => {
   assert.equal(titreValide('Microsoft Word - Einstein_1934.docx'), 'Einstein_1934');
@@ -53,4 +53,24 @@ test('résumé : seulement s\'il est annoncé par un intitulé ; fin aux mots-cl
   assert.equal(resumeDepuisLignes([{ texte: 'Un livre sans résumé annoncé', taille: 10 }, { texte: corps, taille: 10 }]), '');
   assert.equal(resumeDepuisLignes([{ texte: `Abstract: ${corps}`, taille: 10 }]), corps);
   assert.equal(resumeDepuisLignes([{ texte: 'Résumé', taille: 10 }, { texte: 'exem-', taille: 10 }, { texte: `ple ${corps}`, taille: 10 }]).startsWith('exemple'), true);
+});
+
+// Étiquettes ID3 fabriquées : trame = identifiant, taille, drapeaux, code du jeu de caractères, texte.
+const quatre = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+const trame = (id, code, texte) => { const d = [code, ...texte]; return [...Buffer.from(id), ...quatre(d.length), 0, 0, ...d]; };
+const id3 = (version, ...trames) => { const corps = trames.flat(); return new Uint8Array([...Buffer.from('ID3'), version, 0, 0, ...quatre(corps.length), ...corps, 0xff, 0xfb]); };
+
+test('MP3 : ID3v2 (UTF-8, UTF-16 en arabe) ; les noms de remplissage sont écartés', () => {
+  const o = id3(3, trame('TIT2', 3, Buffer.from('La prière')), trame('TPE1', 1, [0xff, 0xfe, ...Buffer.from('محمد', 'utf16le')]), trame('TYER', 0, Buffer.from('2024')));
+  assert.equal(tailleId3v2(o), o.length - 2);
+  assert.deepEqual(champsId3v2(o), { titre: 'La prière', auteurs: 'محمد', annee: '2024' });
+  assert.deepEqual(champsId3v2(id3(4, trame('TIT2', 3, Buffer.from('Track 01')), trame('TPE1', 3, Buffer.from('Unknown Artist')))), { titre: '', auteurs: '', annee: '' });
+  assert.deepEqual(champsId3v2(new Uint8Array([0xff, 0xfb, 0, 0, 0, 0, 0, 0, 0, 0])), {});
+});
+
+test('MP3 : ID3v1 en fin de fichier', () => {
+  const o = Buffer.alloc(200);
+  o.write('TAG', 72, 'latin1'); o.write('Vieux cours', 75, 'latin1'); o.write('Amha', 105, 'latin1'); o.write('1999', 165, 'latin1');
+  assert.deepEqual(champsId3v1(new Uint8Array(o)), { titre: 'Vieux cours', auteurs: 'Amha', annee: '1999' });
+  assert.deepEqual(champsId3v1(new Uint8Array(100)), {});
 });
