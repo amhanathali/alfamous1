@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Politique de sécurité du contenu appliquée** (21 déc. 2026, suite du lot E) : elle bloque désormais au lieu de seulement signaler ; `'wasm-unsafe-eval'` ajouté pour le décodage des images des PDF scannés.
 - **Annuaire des noms en un document** (21 déc. 2026, lot I de l’audit) : les suggestions « @ » et les notifications lisent un résumé tenu par la fonction `annuaireProfils` au lieu de tous les profils.
 - **Suppressions par paquets** (21 déc. 2026, lot G de l’audit) : supprimer une discussion, un article, un commentaire, une interprétation, une fiche ou un message ne se heurte plus à la limite de 500 écritures de Firestore.
 - **Démarrage plus léger, étape 3** (21 déc. 2026, lot H) : Articles, La bibliothèque, Témoignages, Interprétations, Mes données, Membres, Profil, Contact et l’Aide ne sont chargés qu’à leur première visite (code lu au démarrage : environ 1 315 Ko → 1 009 Ko). La lecture hors connexion ne change pas.
