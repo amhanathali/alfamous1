@@ -56,13 +56,21 @@ function echec(e) {
   else avis(`Le son du mot ${mot} n'a pas pu être lu${suite ? ' : lecture arrêtée' : ''}.`, { duree: 8000 });
 }
 
+// Le mot en cours reste visible : seul le cadre de la liste défile, jamais la page.
+function suivre(mot) {
+  const cadre = mot?.closest('.mam-mots');
+  if (!cadre) return;
+  const ligne = mot.parentElement; // le cadre est positionné : offsetTop est relatif à lui
+  if (ligne.offsetTop < cadre.scrollTop || ligne.offsetTop + ligne.offsetHeight > cadre.scrollTop + cadre.clientHeight) cadre.scrollTo({ top: Math.max(0, ligne.offsetTop - 8), behavior: 'smooth' });
+}
+
 function jouer() {
   const l = lecture;
   clearTimeout(garde);
   garde = setTimeout(() => { if (lecture === l && !l.pause) echec(null); }, DELAI_SILENCE);
   son.src = l.adresses[l.i];
   marquer();
-  l.carte.querySelector(`.mam-mot[data-ref="${l.cle}:${l.i}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  suivre(l.carte.querySelector(`.mam-mot[data-ref="${l.cle}:${l.i}"]`));
   son.play().catch((e) => { if (lecture === l) echec(e); });
 }
 

@@ -2084,7 +2084,9 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .mam { margin-top: 8px; }
 .mam-titre .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; }
 /* Un mot par ligne : arabe à droite, puis translittération, glose et racine. */
-.mam-mots { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+/* Verset long (2:282) : la liste défile dans son cadre ; la barre d'écoute reste au-dessus. */
+.mam-mots { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; position: relative; max-height: min(28rem, 60vh); max-height: min(28rem, 60dvh); overflow-y: auto; overscroll-behavior: contain; }
+.mam-mots > * { flex: none; }
 .mam-mot { border: 1px solid var(--bordure); border-radius: 10px; padding: 6px 12px; text-align: start; background: var(--fond); cursor: pointer; color: var(--texte); display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; }
 .mam-mot:hover, .mam-mot:focus-visible { border-color: var(--accent); }
 /* Écoute mot à mot (mots-audio.js) : membres connectés seulement. */
