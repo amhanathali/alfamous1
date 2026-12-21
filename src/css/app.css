@@ -1374,17 +1374,28 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu {
   --fond: #15171a; --surface: #1d2024; --texte: #e8e6e1; --discret: #a3a8b0; --bordure: #30343a;
   --accent: #8a4b16; --accent-doux: #3a2b1d; --champ-fond: #282d33; --champ-bord: #8d939c; --ombre: none; color-scheme: dark;
+  --lien: #e8b27d; --msg-erreur: #ff8a80; --msg-ok: #8fd19e;
+  color: var(--texte);
 }
 :root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) {
   --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
   --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
+    --lien: #8a4b16; --msg-erreur: #b42318; --msg-ok: #1f6b35;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) {
     --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
     --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
+    --lien: #8a4b16; --msg-erreur: #b42318; --msg-ok: #1f6b35;
   }
 }
+/* Lisibilité dans les popups (21 déc. 2026) : liens, messages et bouton principal suivent le fond du popup, pas celui
+   de la page (les règles du thème sombre les rendaient illisibles sur un popup clair). Même poids que ces règles : ici après. */
+:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .form-msg { color: var(--msg-erreur); }
+:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .form-msg.ok { color: var(--msg-ok); }
+:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .lecteur-erreur { color: var(--msg-erreur); }
+:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .btn.principal { color: #fff; }
+:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) :is(.fermer:hover, .fermer:focus-visible, .fermer-bulle:hover, .exemples button:hover), :root :is(.modes-menu) button[aria-checked='true']::after { color: var(--lien); }
 .verset.cible { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }
 .fiche-mot-tete { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fiche-mot-tete .ar { font-size: 32px; }
