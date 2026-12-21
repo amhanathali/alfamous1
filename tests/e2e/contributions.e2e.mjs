@@ -12,6 +12,8 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 export const titre = 'Contributions : publication directe, masquer, signaler, bloquer, supprimer ; anciens ajouts en attente (À valider)';
 
+export const options = { delai: 420_000 }; // annonces du serveur : l'émulateur traite d'abord l'arriéré des données d'essai
+
 export default async function (n) {
   const { evaluer, attendre, capture, verifier, aller, connecter, pause } = n;
   process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
@@ -22,7 +24,7 @@ export default async function (n) {
   const membre = (await auth.getUserByEmail('membre@essai.local')).uid;
   const modo = (await auth.getUserByEmail('modo@essai.local')).uid;
   const k = Date.now().toString(36);
-  const attendreQue = async (f, ms = 60000) => {
+  const attendreQue = async (f, ms = 180000) => {
     const t0 = Date.now();
     for (;;) {
       const r = await f();
@@ -54,7 +56,7 @@ export default async function (n) {
   // 2. Annonce « Alfamous » dans Contact (Cloud Function), vue par les membres.
   const annonce = await attendreQue(async () => (await db.doc(`messages/annonce~notes~${idFil}~nouveau`).get()).data());
   verifier('annonce écrite par le serveur : à tous les membres, signée Alfamous', annonce?.a === 1 && annonce.auteurNom === 'Alfamous' && annonce.objet.includes(titreFil) && annonce.annonce?.lien === `#/discussion/${idFil}`,
-    JSON.stringify(annonce && { a: annonce.a, objet: annonce.objet }));
+    JSON.stringify(annonce ? { a: annonce.a, objet: annonce.objet } : { cherche: idFil, trouvees: (await db.collection('messages').where('annonce.type', '==', 'notes').get()).docs.map((d) => d.id) }));
   await aller('#/contact');
   await attendre(`[...document.querySelectorAll('.fil-ligne.annonce')].some((a) => a.getAttribute('href') === '#/discussion/${idFil}')`, 15000);
   verifier('Contact : l\'annonce mène au fil', true);
@@ -78,7 +80,7 @@ export default async function (n) {
   await clic('[data-fil-act=masquer][data-cible=note]');
   const masque = await attendreQue(async () => { const d = (await db.doc(`notes/${idFil}`).get()).data(); return d?.masque ? d : null; }, 15000);
   verifier('masqué : signature du modérateur, titre mis à part', masque?.masque?.parNom === 'Modo Essai' && masque.titre === '', JSON.stringify(masque?.masque));
-  const annEffacee = await attendreQue(async () => !(await db.doc(`messages/annonce~notes~${idFil}~nouveau`).get()).exists, 15000);
+  const annEffacee = await attendreQue(async () => !(await db.doc(`messages/annonce~notes~${idFil}~nouveau`).get()).exists, 90000);
   verifier('masqué : l\'annonce disparaît de Contact', annEffacee);
   await deconnecter();
   await pause(800);
@@ -132,7 +134,7 @@ export default async function (n) {
   await clic('[data-masquer-art]');
   const artMasque = await attendreQue(async () => { const d = (await db.doc(`articles/${idArt}`).get()).data(); return d?.statut === 'masque' ? d : null; }, 15000);
   verifier('article masqué : statut « masque », réversible', !!artMasque);
-  const annArtEffacee = await attendreQue(async () => !(await db.doc(`messages/annonce~articles~${idArt}~nouveau`).get()).exists, 15000);
+  const annArtEffacee = await attendreQue(async () => !(await db.doc(`messages/annonce~articles~${idArt}~nouveau`).get()).exists, 90000);
   verifier('article masqué : l\'annonce disparaît de Contact', annArtEffacee);
   await attendre("/masqué/.test(document.querySelector('#contenu').textContent) && /Démasquer/.test(document.querySelector('[data-masquer-art]')?.textContent || '')", 15000);
   verifier('page de l\'article (modérateur) : mention « masqué » et bouton Démasquer', true);
@@ -163,12 +165,12 @@ export default async function (n) {
     verifier('membre bloqué : niveau 0, lecture seule', bloque);
     await attendre("/Débloquer/.test(document.querySelector('[data-profil=blocage]')?.textContent || '')", 15000);
     await clic('[data-profil=blocage]');
-    const debloque = await attendreQue(async () => (await auth.getUser(membre)).customClaims?.niveau === 1, 20000);
+    const debloque = await attendreQue(async () => ((await auth.getUser(membre)).customClaims?.niveau ?? 1) === 1, 20000); // niveau 1 = aucune revendication « niveau »
     verifier('membre débloqué : niveau 1 rétabli', debloque);
   } finally {
     // Dans tous les cas, le compte d'essai retrouve son niveau (les autres scénarios s'en servent).
     const c = (await auth.getUser(membre)).customClaims || {};
-    if (c.niveau !== 1) await auth.setCustomUserClaims(membre, { ...c, niveau: 1 });
+    if (c.niveau !== undefined) { const { niveau, ...autres } = c; await auth.setCustomUserClaims(membre, autres); }
   }
   await capture('contrib-3-blocage');
 
@@ -193,6 +195,7 @@ export default async function (n) {
   const filParti = await attendreQue(async () => !(await db.doc(`notes/${idFil2}`).get()).exists
     && (await db.collection(`notes/${idFil2}/versions`).get()).empty, 15000);
   verifier('admin : fil supprimé avec son historique', filParti);
+  await attendre("location.hash === '#/discussions'", 15000); // la page revient à la liste : ne pas naviguer avant
 
   await aller(`#/article/${idArt}`);
   await attendre("document.querySelector('[data-supprimer-art]')", 15000);
