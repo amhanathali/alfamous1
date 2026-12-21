@@ -2295,8 +2295,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Bienvenue : 20 px d'espace en haut. */
 #accueil-tete { padding-top: 20px; }
 
-/* Barre de recherche : image de fond (prairie et ciel) à la place du vert (demande de l'auteur). */
-.recherche { background: linear-gradient(180deg, rgba(0, 0, 0, .08), rgba(0, 0, 0, .18)), url("../img/fond-recherche.png") center / cover no-repeat; }
 
 /* Barre de recherche en blanc (référence) : fond blanc uni, ombre douce, textes foncés. */
 .recherche { background: #ffffff; border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, .10); }
@@ -2319,7 +2317,7 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .menu-famille-bloc:hover > .menu-famille-titre { background: #ffffff; color: #111; border-color: #111; }
 .barre-recherche > label, .barre-recherche .mode-bouton, .barre-recherche .bouton-aide { box-shadow: none; }
 /* Barre de recherche : image du ciel en fond (demande de l'auteur). */
-.recherche { background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .05)), url("../img/fond-recherche.png") center / cover no-repeat; border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, .10); }
+.recherche { border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, .10); }
 
 /* Zone de saisie intérieure en verre givré (liquid glass) : elle est posée sur le ciel,
    la saisie, le bouton d'écoute, Effacer et les ampoules restent à l'intérieur. */

@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Démarrage plus léger, étape 1** (21 déc. 2026, lot H de l’audit) : icônes et logo compressés (environ 860 Ko → 250 Ko), même apparence. L’ancien fond « ciel » de la recherche (image d’aperçu filigranée d’une banque d’images, plus affichée depuis le fond bois) est retiré.
 - **« En faire un article »** (21 déc. 2026) : dans « Nouvelle ressource », un Word (.docx) peut maintenant devenir un article. Un brouillon privé s’ouvre dans l’éditeur avec le titre, le texte et les images, et le fichier d’origine est rangé dans le contexte.
 - **Fichiers audio MP3 : titre, auteur et année préremplis** (21 déc. 2026) : « Nouvelle ressource » lit les étiquettes ID3 du fichier, comme les propriétés d’un PDF ou d’un Word.
 - **Fenêtres et bulles lisibles dans les deux thèmes** (21 déc. 2026) : les liens, les messages d’erreur et de réussite et le bouton principal y étaient presque illisibles (contraste de 1,7 à 2,5) ; leurs couleurs suivent maintenant le fond du popup (au moins 4,5).
