@@ -32,6 +32,7 @@ export async function chargerPerso() {
     Object.assign(perso, { uid, lien: d.lien || '', appareils: d.appareils || {}, recitateur: d.recitateur || '', voixMots: d.voixMots || '' });
     versLocal();
   } catch { /* hors connexion : la copie locale suffit */ }
+  if (typeof document !== 'undefined') document.dispatchEvent(new Event('recitation-maj'));
   return perso;
 }
 export async function enregistrerPerso(champs) {
@@ -41,6 +42,7 @@ export async function enregistrerPerso(champs) {
   await F.setDoc(F.doc(db, `recitationsPerso/${uid}`), { ...champs, majLe: F.serverTimestamp() }, { merge: true });
   Object.assign(perso, champs);
   versLocal();
+  if (typeof document !== 'undefined') document.dispatchEvent(new Event('recitation-maj'));
 }
 
 // Identifiant de cet appareil (clé de « appareils » dans le compte) : tiré au hasard une fois, gardé sur l'appareil.
