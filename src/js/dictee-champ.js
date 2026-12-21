@@ -16,7 +16,7 @@ export function brancherDictee(champ, boite, dire) {
   const choix = groupe.querySelector('.ed-langue');
   const etat = boite.querySelector('.ed-dictee-etat');
   const parle = lierLangueParlee(choix);
-  let dictee = null;
+  let dictee = null; let message = ''; // dernier message d'erreur : il reste affiché une fois la dictée finie
   const arreter = () => { dictee?.arreter(); };
   const ecrire = (texte, apres) => { // met le texte dans le champ comme une insertion (↶ la retire, compteurs et brouillons suivent)
     champ.value = texte;
@@ -25,10 +25,11 @@ export function brancherDictee(champ, boite, dire) {
   };
   const fin = () => {
     dictee = null; bouton.classList.remove('ecoute'); bouton.setAttribute('aria-pressed', 'false'); libelle.textContent = 'Dicter';
-    choix.disabled = false; etat.hidden = true; etat.classList.remove('ecoute'); etat.textContent = '';
+    choix.disabled = false; etat.classList.remove('ecoute');
+    etat.hidden = !message; etat.textContent = message; message = '';
   };
   const demarrer = () => {
-    etat.hidden = false; etat.classList.remove('ecoute'); etat.textContent = '';
+    message = ''; etat.hidden = false; etat.classList.remove('ecoute'); etat.textContent = '';
     dictee = dicterParMorceaux(parle.lire, {
       final: (t) => {
         if (!champ.isConnected) { arreter(); return; }
@@ -39,7 +40,7 @@ export function brancherDictee(champ, boite, dire) {
       },
       provisoire: (t) => { etat.textContent = t ? `… ${t}` : '● Je vous écoute…'; etat.classList.toggle('ecoute', !t); },
       fin,
-      erreur: (txt) => { if (txt) { etat.hidden = false; etat.classList.remove('ecoute'); etat.textContent = txt; } },
+      erreur: (txt) => { if (txt) message = txt; },
     });
     if (!dictee) { etat.textContent = 'La dictée n\'existe pas dans cette langue.'; return; }
     bouton.classList.add('ecoute'); bouton.setAttribute('aria-pressed', 'true'); libelle.textContent = 'Arrêter';

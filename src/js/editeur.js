@@ -44,7 +44,7 @@ export async function copier(texte) {
 // Texte de l'ampoule « Dicter » (limites de la reconnaissance vocale, surtout sur iPhone et iPad).
 const AIDE_DICTEE = `<p>La voix devient du texte grâce à la reconnaissance vocale de ton navigateur (sur iPhone et iPad : <b>Safari</b>, qui passe par les serveurs d'Apple). Alfamous n'enregistre ni ne garde rien de ce que tu dis.</p>
   <ul><li>Autorise le micro à la première demande (sinon : Réglages › Safari › Microphone).</li>
-  <li>Dans l'app installée sur l'écran d'accueil, la dictée peut s'arrêter d'elle-même : touche de nouveau 🎤.</li>
+  <li>Dans l'app installée sur l'écran d'accueil de l'iPhone, Safari n'offre en général pas la dictée d'un site : ouvre Alfamous dans Safari, ou utilise le micro du clavier.</li>
   <li>Une pause un peu longue coupe parfois l'écoute ; elle reprend seule, sinon retouche 🎤.</li>
   <li>L'arabe est reconnu en arabe saoudien ; le kabyle s'écoute en français, à corriger ensuite.</li>
   <li>Autre solution : le micro du clavier de l'iPhone dicte dans tous les champs, dans la langue du clavier.</li></ul>`;

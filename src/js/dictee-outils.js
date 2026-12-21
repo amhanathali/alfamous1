@@ -36,3 +36,13 @@ export function ajouterDicte(valeur, phrase, maxlength = 0) {
   }
   return { texte: nouveau, tronque: false };
 }
+
+// iPhone / iPad dans une app installée sur l'écran d'accueil : Safari n'y offre en général pas la reconnaissance vocale
+// des sites (elle démarre puis s'arrête aussitôt). ua : navigator.userAgent ; installee : app ouverte depuis l'écran d'accueil.
+export const estIosInstallee = (ua = '', installee = false, pointsTactiles = 0) =>
+  !!installee && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && pointsTactiles > 1));
+
+// Que dire quand la reconnaissance s'arrête aussitôt, plusieurs fois de suite, sans rien entendre.
+export const messageDicteeCoupee = (iosInstallee = false) => (iosInstallee
+  ? 'La dictée ne démarre pas dans l\'app installée de l\'iPhone. Ouvre Alfamous dans Safari, ou utilise le micro du clavier de l\'iPhone.'
+  : 'La dictée s\'arrête aussitôt : vérifie le micro et la connexion, puis retouche 🎤.');

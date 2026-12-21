@@ -59,4 +59,16 @@ export default async function (n) {
   await attendre(`document.querySelector('${CHAMP}')`, 15000);
   await pause(300);
   verifier('brouillon effacé : rien à reprendre', await evaluer(`return document.querySelector('${CHAMP}').value === '' && document.querySelector('#repondre .ed-brouillon').hidden;`));
+
+  // Reconnaissance qui s'arrête aussitôt (cas de l'app installée sur iPhone) : trois échecs, puis un message clair, pas de boucle.
+  await evaluer(`window.SpeechRecognition = window.webkitSpeechRecognition = class {
+    constructor() { window.__essais = (window.__essais || 0) + 1; }
+    start() { setTimeout(() => this.onend && this.onend(), 30); }
+    stop() {}
+  }; return 1;`);
+  await evaluer("document.querySelector('#repondre [data-ed=\"dicter\"]').click(); return 1;");
+  await attendre("/ne démarre pas|s'arrête aussitôt/.test(document.querySelector('#repondre .ed-dictee-etat').textContent) && !document.querySelector('#repondre .ed-dictee-etat').hidden", 8000);
+  const essais = await evaluer('return window.__essais;');
+  verifier('dictée coupée aussitôt : message clair après trois essais, sans boucle', essais === 3 && /Dicter/.test(await evaluer("return document.querySelector('#repondre [data-ed=\"dicter\"]').textContent;")), String(essais));
+  await capture('t4-dictee-coupee');
 }
