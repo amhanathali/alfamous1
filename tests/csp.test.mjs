@@ -24,4 +24,6 @@ test('en-têtes posés pour toutes les adresses', () => {
   assert.match(scripts, /'wasm-unsafe-eval'/);
   assert.doesNotMatch(scripts.replace("'wasm-unsafe-eval'", ''), /unsafe|https?:/);
   assert.match(csp, /object-src 'none'/);
+  // Les images collées (data:) et préparées (blob:) sont lues par fetch : sans ces deux sources, coller une image échoue.
+  assert.match(csp, /connect-src 'self' data: blob: /);
 });
