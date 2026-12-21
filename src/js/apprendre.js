@@ -20,7 +20,7 @@ import { voixDisponible } from './voix-systeme.js';
 import { avis } from './avis.js';
 import { lireMot } from './sons-outils.js';
 import { session, surChangement } from './compte.js';
-import { arreterMots } from './mots-audio.js';
+import { arreterMots, direMot, mentionMots } from './mots-audio.js';
 import { firebase, avecDelai } from './firebase.js';
 import { fenetreSerie } from './serie-voix.js';
 import { ETAPES, ALPHABET, formes, voyellesDe, creerQuestion, lectureCle, morceauxMot, etoiles, MAX_ETOILES, fusionnerAvancements, memeAvancement, versetVoisin, dureeRepeter, positionsMots, motAuCaractere, calendrierMots } from './apprendre-outils.js';
@@ -40,11 +40,12 @@ async function chargerVoixMembres() {
   try { voix = new Map([...(await voixParSyllabe('ar')), ...(await voixParSyllabe('fr'))]); } catch { voix = null; }
   return voix;
 }
-async function parler(texte, langue = 'ar') {
+// ref (« s:v:i ») : un mot d'un verset ; faute de voix d'un membre, sa voix humaine, puis celle de l'appareil.
+async function parler(texte, langue = 'ar', ref = null) {
   arreterVoix();
   const a = voix?.get(cleVoix(langue, texte))?.[0];
   if (a) { try { await jouer(a); return; } catch { /* fichier injoignable : synthèse */ } }
-  await dire(texte, langue);
+  if (ref) await direMot(ref, texte); else await dire(texte, langue);
 }
 
 let lecture = null; // { arret } pendant une lecture suivie
@@ -235,12 +236,12 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
   const suivant = versetVoisin(s, v, sourates, 1);
   // mode : « normale » (le verset d'un trait, le mot dit encadré au fil de la voix) ou « mots » (un mot, une pause, le suivant).
   const opt = { mode: 'normale', pause: 300, repeter: false, suite: false, ...pref.lire('apprendreMots', {}) };
-  const motHtml = (m) => {
+  const motHtml = (m, k) => {
     const [, , arabe, sens] = m;
     return `<span class="app-mot" data-mot="${echapper(arabe)}" data-syllabes="${morceauxMot(arabe).filter((x) => x.unite).length}"><span class="ar" lang="ar">${morceauxMot(arabe).map((x) => (x.unite
       ? `<span class="app-unite" data-app="dire" data-dire="${echapper(x.unite.dire)}" data-langue="${x.unite.langue}" role="button" tabindex="0">${echapper(x.texte)}</span>`
       : echapper(x.texte))).join('')}</span>
-      <small class="app-lecture" data-app="dire" data-dire="${echapper(arabe)}" data-langue="ar" role="button" tabindex="0" title="Entendre le mot">${echapper(lireMot(arabe))}</small><small class="discret">${echapper(sens || '')}</small></span>`;
+      <small class="app-lecture" data-app="dire" data-mot-ref="${s}:${v}:${k}" data-dire="${echapper(arabe)}" data-langue="ar" role="button" tabindex="0" title="Entendre le mot">${echapper(lireMot(arabe))}</small><small class="discret">${echapper(sens || '')}</small></span>`;
   };
   contenu.innerHTML = `${navEtapes(4)}<div class="titre"><h1>4. Lire un verset</h1>${ampouleTitre('4. Lire un verset', `<b>▶ Lire</b> dit le verset et encadre chaque mot, avec son sens : d'un trait (<b>normale</b>) ou <b>mot à mot</b>, avec la pause de votre choix ; <b>⏸</b> la met en pause, <b>▶ Reprendre</b> repart du même mot. Touchez un mot pour l'entendre : la lecture partira de lui (pendant une lecture, elle y saute). <b>Syllabe par syllabe</b> surligne chaque syllabe ; <b>Récitateur</b> fait entendre la récitation.`)}<span class="resume">${s}:${v}${s === 1 ? ' · Al-Fatiha' : ''}</span></div>
     <div class="app-barre">
@@ -249,6 +250,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
       ${suivant ? `<a class="btn" href="${lienEtape(4)}?v=${suivant}" aria-label="Verset suivant">${suivant} →</a>` : ''}
     </div>
     <div class="bloc app-verset" dir="rtl">${liste.map(motHtml).join('')}</div>
+    ${mentionMots()}
     <div class="app-barre"><button type="button" class="btn principal" data-app="mots">▶ Lire</button>
       <button type="button" class="btn" data-app="debut" hidden title="Reprendre au premier mot">⏮ Du début</button>
       <div class="filtres" role="group" aria-label="Façon de lire">${[['normale', 'Normale'], ['mots', 'Mot à mot']].map(([k, l]) => `<button type="button" data-app-lecture="${k}" class="${opt.mode === k ? 'actif' : ''}" aria-pressed="${opt.mode === k}">${l}</button>`).join('')}</div>
@@ -363,7 +365,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     for (const [j, m] of motsDuVerset.slice(k0).entries()) {
       if (l.arret) return;
       encadrer(k0 + j);
-      await parler(m.dataset.mot, 'ar');
+      await parler(m.dataset.mot, 'ar', `${s}:${v}:${k0 + j}`);
       if (l.arret) return;
       const attente = opt.repeter ? dureeRepeter(Number(m.dataset.syllabes)) : opt.pause;
       if (attente) await pause(attente);
@@ -508,7 +510,7 @@ export function initApprendre() {
     else if (derniereVue?.isConnected && derniereVue.querySelector('.app-accueil')) vueAccueil(derniereVue);
   });
   // Une lettre, une syllabe, une unité d'un verset : on l'entend (clic ou Entrée).
-  const entendre = (el) => { if (!lecture) parler(el.dataset.dire, el.dataset.langue || 'ar'); };
+  const entendre = (el) => { if (!lecture) parler(el.dataset.dire, el.dataset.langue || 'ar', el.dataset.motRef || null); };
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-app="nom"], [data-app="dire"]');
     if (el && el.closest('#contenu')) entendre(el);

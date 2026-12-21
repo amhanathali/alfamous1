@@ -2,8 +2,13 @@
 // mot de la page d'un verset. Sons de Quran Foundation, lus tels quels depuis audio.qurancdn.com : ni copie dans
 // Storage ou le dépôt, ni mise en cache par l'application (le service worker laisse passer les autres sites).
 // Ce n'est pas une récitation : les liaisons entre les mots n'y sont pas.
+// Partout où un mot du Coran était dit par la voix de l'appareil (fiche, menu d'un mot, Apprendre › Lire un verset),
+// un membre entend ce son ; la voix de l'appareil ne sert plus qu'en secours (son injoignable, hors connexion) et
+// pour les visiteurs.
 import { session, surChangement } from './compte.js';
 import { avis } from './avis.js';
+import { dire } from './clavier-parlant.js';
+import { voixDisponible } from './voix-systeme.js';
 import { MOTS_AUDIO_ACTIF, adressesMots } from './mots-audio-outils.js';
 
 const DELAI_SILENCE = 10000;
@@ -19,10 +24,56 @@ export const mentionMots = () => (MOTS_AUDIO_ACTIF
 // ---------- Lecture : un seul son à la fois ----------
 // Rang du mot qui suit le son en cours (deux mots réunis n'ont qu'un son).
 const apres = (l) => { let k = l.i + 1; while (k < l.adresses.length && l.adresses[k] === l.adresses[l.i]) k += 1; return k; };
-let lecture = null; // { carte, adresses, i, suite (tout le verset), pause }
+let lecture = null; // { carte, adresses, i, suite (tout le verset), pause } : aide mot à mot d'un verset
 let son = null; // un seul élément, réutilisé (iPhone : autorisé par le premier toucher)
 let reserve = null; // charge le mot suivant d'avance
-let garde = null;
+let finirSon = null; // termine le son en cours
+let parle = false; // la voix de l'appareil, en secours, est en train de dire un mot
+
+// Joue un fichier : 'fini', 'echec' (injoignable, refusé, rien après 10 s) ou 'arrete'.
+function sonner(adresse) {
+  couper();
+  son ||= new Audio();
+  return new Promise((ok) => {
+    let garde = null;
+    const finir = (resultat) => {
+      if (finirSon !== finir) return;
+      finirSon = null;
+      clearTimeout(garde);
+      son.onended = son.onerror = son.onplaying = null;
+      if (resultat !== 'fini') son.pause();
+      ok(resultat);
+    };
+    finirSon = finir;
+    garde = setTimeout(() => finir('echec'), DELAI_SILENCE);
+    son.onplaying = () => clearTimeout(garde);
+    son.onended = () => finir('fini');
+    son.onerror = () => finir('echec');
+    son.src = adresse;
+    son.play().catch((e) => { if (e?.name !== 'AbortError') finir('echec'); });
+  });
+}
+function couper() {
+  finirSon?.('arrete');
+  if (parle) { parle = false; window.speechSynthesis?.cancel(); }
+}
+async function secourir(texte) {
+  avis('Son du mot indisponible : voix de l\'appareil.', { duree: 4000, cle: 'mot-secours' });
+  parle = true;
+  await dire(texte, 'ar');
+  parle = false;
+}
+const voixHumaine = () => MOTS_AUDIO_ACTIF && !!session.utilisateur;
+
+// Un mot isolé du Coran (ref « s:v:i », i depuis 0) : la voix humaine pour un membre, sinon celle de l'appareil.
+export async function direMot(ref, texte) {
+  if (!voixHumaine()) { await dire(texte, 'ar'); return; }
+  arreterMots();
+  document.dispatchEvent(new Event('ecoute-mots')); // récitation en cours (lecteur.js)
+  const [s, v, i] = ref.split(':').map(Number);
+  const resultat = navigator.onLine === false ? 'echec' : await sonner(adressesMots(s, v, i + 1)[i]);
+  if (resultat === 'echec') await secourir(texte);
+}
 
 function marquer() {
   document.querySelectorAll('.sec-mam .dit, .verset .mot.dit').forEach((el) => el.classList.remove('dit'));
@@ -39,21 +90,10 @@ function marquer() {
 }
 
 export function arreterMots() {
+  couper();
   if (!lecture) return;
   lecture = null;
-  clearTimeout(garde);
-  son?.pause();
   marquer();
-}
-
-function echec(e) {
-  if (e?.name === 'AbortError' || !lecture) return; // remplacé ou arrêté : pas un échec
-  const mot = lecture.i + 1;
-  const suite = lecture.suite;
-  arreterMots();
-  if (e?.name === 'NotAllowedError') avis('Le navigateur a bloqué le son : touche de nouveau le bouton.', { duree: 8000 });
-  else if (navigator.onLine === false) avis('L\'écoute des mots demande une connexion.', { duree: 8000 });
-  else avis(`Le son du mot ${mot} n'a pas pu être lu${suite ? ' : lecture arrêtée' : ''}.`, { duree: 8000 });
 }
 
 // Le mot en cours reste visible : seul le cadre de la liste défile, jamais la page.
@@ -64,41 +104,34 @@ function suivre(mot) {
   if (ligne.offsetTop < cadre.scrollTop || ligne.offsetTop + ligne.offsetHeight > cadre.scrollTop + cadre.clientHeight) cadre.scrollTo({ top: Math.max(0, ligne.offsetTop - 8), behavior: 'smooth' });
 }
 
-function jouer() {
+async function jouer() {
   const l = lecture;
-  clearTimeout(garde);
-  garde = setTimeout(() => { if (lecture === l && !l.pause) echec(null); }, DELAI_SILENCE);
-  son.src = l.adresses[l.i];
+  const tour = (l.tour = (l.tour || 0) + 1);
+  const courant = () => lecture === l && l.tour === tour && !l.pause;
   marquer();
-  suivre(l.carte.querySelector(`.mam-mot[data-ref="${l.cle}:${l.i}"]`));
-  son.play().catch((e) => { if (lecture === l) echec(e); });
-}
-
-function preparer() {
-  if (!son) {
-    son = new Audio();
-    son.addEventListener('playing', () => {
-      clearTimeout(garde);
-      const prochain = lecture?.suite ? lecture.adresses[apres(lecture)] : null;
-      if (prochain) { reserve ||= new Audio(); reserve.preload = 'auto'; reserve.src = prochain; }
-    });
-    son.addEventListener('ended', () => {
-      if (!lecture) return;
-      if (lecture.suite && apres(lecture) < lecture.adresses.length) { lecture.i = apres(lecture); jouer(); } else arreterMots();
-    });
-    son.addEventListener('error', () => echec(null));
+  const mot = l.carte.querySelector(`.mam-mot[data-ref="${l.cle}:${l.i}"]`);
+  suivre(mot);
+  let attente = navigator.onLine === false ? Promise.resolve('echec') : sonner(l.adresses[l.i]);
+  const prochain = l.suite ? l.adresses[apres(l)] : null;
+  if (prochain) { reserve ||= new Audio(); reserve.preload = 'auto'; reserve.src = prochain; }
+  const resultat = await attente;
+  if (!courant() || resultat === 'arrete') return;
+  if (resultat === 'echec') {
+    // Jamais un mot sauté en silence : voix de l'appareil, sinon on s'arrête en le disant.
+    if (!voixDisponible()) { arreterMots(); avis(`Le son du mot ${l.i + 1} n'a pas pu être lu : lecture arrêtée.`, { duree: 8000 }); return; }
+    await secourir(mot?.querySelector('.ar')?.textContent || '');
+    if (!courant()) return;
   }
+  if (l.suite && apres(l) < l.adresses.length) { l.i = apres(l); jouer(); } else arreterMots();
 }
 
 function lancer(carte, i, suite) {
   if (!session.utilisateur) return;
   const cle = carte.dataset.cle;
   const [s, v] = cle.split(':').map(Number);
-  if (navigator.onLine === false) { avis('L\'écoute des mots demande une connexion.', { duree: 8000 }); return; }
   arreterMots();
   document.dispatchEvent(new Event('arret-son')); // voix d'Apprendre, clavier parlant, voix des membres
   document.dispatchEvent(new Event('ecoute-mots')); // récitation en cours (lecteur.js)
-  preparer();
   const adresses = adressesMots(s, v, carte.querySelectorAll('.mam-mot').length);
   if (!adresses[i]) return;
   lecture = { carte, cle, adresses, i, suite, pause: false };
@@ -122,7 +155,7 @@ export function initMotsAudio() {
     else if (b.hasAttribute('data-mam-stop')) arreterMots();
     else if (lecture?.suite && lecture.carte === carte) {
       lecture.pause = !lecture.pause;
-      if (lecture.pause) { clearTimeout(garde); son.pause(); marquer(); } else jouer(); // reprise au mot en cours
+      if (lecture.pause) { couper(); marquer(); } else jouer(); // reprise au mot en cours
     } else lancer(carte, 0, true);
   });
   // Rien ne continue derrière un autre écran : changement de page, application quittée, fenêtre ouverte.

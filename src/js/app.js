@@ -57,7 +57,7 @@ import { titreService, adresseDiscussions } from './services.js';
 import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
 import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES, boutonsAutresModes } from './recherche-textes.js';
 import { motAMotHtml } from './mot-a-mot.js';
-import { initMotsAudio } from './mots-audio.js';
+import { initMotsAudio, mentionMots } from './mots-audio.js';
 import { idInterpretation, MES_TRADUCTIONS } from './interpretations-outils.js';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
@@ -204,10 +204,11 @@ async function ouvrirFiche(ref) {
   const racine = t.versets.find((x) => x.v === v)?.racines[i] || racineMot;
   // 🔊 / 🎙 sur le mot et sur chacune de ses syllabes (selection-voix.js : data-terme-act).
   const membre = !!session.utilisateur && session.niveau >= 1;
-  const boutons = (terme) => `<button type="button" class="voix-jouer" data-terme-act="ecouter" data-terme="${echapper(terme)}" data-langue="ar" aria-label="Écouter ${echapper(terme)}">🔊</button>${membre ? `<button type="button" class="voix-jouer" data-terme-act="enregistrer" data-terme="${echapper(terme)}" aria-label="Enregistrer ${echapper(terme)}">🎙</button>` : ''}`;
+  const boutons = (terme, motRef = '') => `<button type="button" class="voix-jouer" data-terme-act="ecouter" ${motRef ? `data-mot-ref="${motRef}" ` : ''}data-terme="${echapper(terme)}" data-langue="ar" aria-label="Écouter ${echapper(terme)}">🔊</button>${membre ? `<button type="button" class="voix-jouer" data-terme-act="enregistrer" data-terme="${echapper(terme)}" aria-label="Enregistrer ${echapper(terme)}">🎙</button>` : ''}`;
   const syl = analyserTerme(ar).syllabes;
   fiche.innerHTML = `<button class="fermer" aria-label="Fermer">×</button>
-    <p class="fiche-mot-tete"><span class="ar" lang="ar">${echapper(ar)}</span> ${boutons(ar)}</p>
+    <p class="fiche-mot-tete"><span class="ar" lang="ar">${echapper(ar)}</span> ${boutons(ar, ref)}</p>
+    ${mentionMots()}
     <dl>
       <dt>Lecture</dt><dd><em>${echapper(tr)}</em></dd>
       <dt>Racine</dt><dd><a href="${lienRequete(`r:${racine}`)}" lang="ar" class="ar lien-racine">${echapper(racine)}</a></dd>
