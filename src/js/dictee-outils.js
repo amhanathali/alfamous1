@@ -23,3 +23,16 @@ export function langueChoisie(depart = 'fr') {
   try { return localStorage.getItem(CLE_LANGUE_DICTEE) || langueSysteme(navigator.languages || [navigator.language]) || depart; } catch { return depart; }
 }
 export function retenirLangue(l) { try { localStorage.setItem(CLE_LANGUE_DICTEE, l); } catch { /* sans stockage */ } }
+
+// Texte à ajouter au bout du champ, avec une espace de séparation, sans dépasser maxlength. null : rien n'entre.
+export function ajouterDicte(valeur, phrase, maxlength = 0) {
+  const p = String(phrase || '').trim();
+  if (!p) return null;
+  const base = valeur ? `${valeur.replace(/\s+$/, '')} ` : '';
+  const nouveau = `${base}${p} `;
+  if (maxlength > 0 && nouveau.length > maxlength) {
+    const coupe = nouveau.slice(0, maxlength);
+    return coupe.length > valeur.length ? { texte: coupe, tronque: true } : null;
+  }
+  return { texte: nouveau, tronque: false };
+}

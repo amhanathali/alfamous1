@@ -611,7 +611,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     compteur.classList.toggle('court', nb < L.resumeMin);
   };
   form.resume.addEventListener('input', majCompteur);
-  import('./dictee.js').then((m) => m.installerDictee(form.resume, form.resume.closest('label'), () => form.langue.value)).catch(() => { /* sans reconnaissance vocale */ });
+  // Dictée du résumé : la barre de l'éditeur commun (editeur.js) porte le bouton 🎤 (20 déc. 2026).
   majCompteur();
   const majUsage = () => { form.querySelector('[data-coran]').hidden = !form.querySelector('#relation-coran').checked; };
   form.querySelector('#relation-coran').addEventListener('change', majUsage);
