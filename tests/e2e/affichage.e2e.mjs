@@ -38,10 +38,10 @@ export default async function (n) {
   await capture('aff2-champ-vide');
   await ecrire(500);
   const c500 = await etat();
-  verifier('téléphone, 500 caractères : tout se voit, sans changer de hauteur', c500.contenu <= c500.vu + 1 && c500.h === vide.h, JSON.stringify(c500));
+  verifier('téléphone : champ vide de 4 lignes au moins, jamais plus de 35 % de l\'écran', vide.h >= 80 && c500.h <= Math.ceil(c500.max) && c500.max <= 0.36 * 844, JSON.stringify({ vide: vide.h, c500 }));
   await ecrire(2000);
   const c2000 = await etat();
-  verifier('2 000 caractères : le champ s\'arrête au maximum et défile', c2000.h <= Math.ceil(c2000.max) && c2000.contenu > c2000.vu && c2000.h > c500.h, JSON.stringify(c2000));
+  verifier('2 000 caractères : le champ s\'arrête au maximum et défile', c2000.h <= Math.ceil(c2000.max) && c2000.contenu > c2000.vu && c2000.h >= c500.h, JSON.stringify(c2000));
   await ecrire(0);
   verifier('vidé : il revient au minimum', (await etat()).h === vide.h);
   verifier('téléphone : pas de débordement', await debord());
@@ -50,7 +50,7 @@ export default async function (n) {
   await attendre("document.querySelector('.zone-note.ed-taille')", 15000);
   await pause(400);
   const note = await evaluer("const z = document.querySelector('.zone-note'); return { h: z.offsetHeight, ecran: innerHeight };");
-  verifier('note : hauteur entre 25 % et 70 % de l\'écran', note.h >= note.ecran * 0.25 && note.h <= note.ecran * 0.7 + 2, JSON.stringify(note));
+  verifier('note : hauteur entre 15 % et 45 % de l\'écran (défile au-delà)', note.h >= note.ecran * 0.15 && note.h <= note.ecran * 0.45 + 2, JSON.stringify(note));
   await capture('aff3-note');
 
   // Grand écran.
@@ -62,6 +62,6 @@ export default async function (n) {
   await pause(500);
   await ecrire(500);
   const g = await etat();
-  verifier('grand écran, 500 caractères : tout se voit', g.contenu <= g.vu + 1 && g.h < vide.h, JSON.stringify(g));
+  verifier('grand écran, 500 caractères : tout se voit, sous le maximum de 8 lignes', g.contenu <= g.vu + 1 && g.h <= Math.ceil(g.max) + 1, JSON.stringify(g));
   await capture('aff4-grand-ecran');
 }
