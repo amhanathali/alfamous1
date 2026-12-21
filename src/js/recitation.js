@@ -10,7 +10,7 @@ import {
   chargerAppareil, etatAppareil, appareilRegle, reglerAppareil, retirerAppareil, resoudreAppareil,
   peutLireSurPlace, peutOuvrirZipSurPlace,
 } from './recitation-appareil.js';
-import { perso, chargerPerso, enregistrerPerso, idAppareil, debloquer, choixRecitateur, enregistrerChoix } from './recitation-source.js';
+import { perso, chargerPerso, enregistrerPerso, idAppareil, debloquer, choixRecitateur, enregistrerChoix, voixMotsChoisie, enregistrerVoixMots } from './recitation-source.js';
 import { RECITATEURS, EVERYAYAH_ACTIF, PERSO, recitateurParId } from './recitateurs.js';
 import { urlAudio } from './lecteur-outils.js';
 
@@ -36,6 +36,20 @@ export function resumeRecitation() {
 
 const ampoule = (id, titre) => `<button type="button" class="rc-amp" data-rc-bulle="${id}" aria-expanded="false" aria-controls="rc-bulle-${id}" title="À savoir" aria-label="À savoir : ${titre}">${ICONES_AIDE.ampoule}</button>`;
 const bulle = (id, html) => `<div class="rc-bulle" id="rc-bulle-${id}" hidden>${html}</div>`;
+
+// Voix des mots du Coran (mot à mot, fiche d'un mot, Apprendre) : Quran Foundation d'office, ou la voix de l'appareil.
+function blocVoixMots() {
+  const c = voixMotsChoisie();
+  const ligne = (id, nom, detail) => `<label class="rc-reciteur${c === id ? ' actif' : ''}"><input type="radio" name="rc-voixmots" value="${id}"${c === id ? ' checked' : ''}>
+      <span class="rc-nom"><b>${nom}</b></span><span></span><small>${detail}</small></label>`;
+  return `<p class="rc-ligne"><b>Voix des mots</b> ${ampoule('mots', 'Voix des mots')}</p>
+    ${bulle('mots', `<b>Voix des mots</b><br>Le mot à mot d'un verset, la fiche d'un mot et « Lire un verset » (Apprendre) font entendre un mot ou
+      un verset mot après mot. Les sons viennent de <a href="https://quran.foundation/">Quran Foundation</a>, lus chez elle, sans copie ;
+      ils demandent une connexion. Si un son ne vient pas, la voix de l'appareil prend le relais. Ton choix te suit sur tous tes appareils.`)}
+    <div class="rc-liste" role="radiogroup" aria-label="Voix des mots">
+      ${ligne('qf', 'Quran Foundation', 'Voix humaine · choisie d\'office')}
+      ${ligne('appareil', 'Voix de l\'appareil', 'Synthèse vocale · marche sans connexion')}</div>`;
+}
 
 // Liste à choix unique (comme « Interprétations Tanzil », mais boutons radio) : le récitateur d'EveryAyah, ou « Ma propre récitation ».
 let essaiChoix = null; // Audio du ▶ d'essai en cours
@@ -169,7 +183,7 @@ export async function remplirRecitation(zone) {
 function dessiner() {
   if (!racine?.isConnected) return;
   const c = racine.querySelector('[data-rc="contenu"]');
-  c.innerHTML = `${blocChoix()}<div class="rc-partie">${blocAppareil()}
+  c.innerHTML = `<div class="rc-partie">${blocVoixMots()}</div>${blocChoix()}<div class="rc-partie">${blocAppareil()}
       <p class="form-msg${message?.ok ? ' ok' : ''}" role="alert" data-rc="msg">${message?.texte || ''}</p></div>
     <div class="rc-partie">${blocLien()}</div>`;
   const resume = racine.closest('details')?.querySelector('summary .actuel');
@@ -253,6 +267,17 @@ function essaiRecitateur(id) {
   a.play().catch(() => { if (essaiChoix === a) essaiChoix = null; });
 }
 // Choix appliqué tout de suite ; en cas d'échec d'enregistrement, le choix revient.
+async function choisirVoixMots(choix) {
+  const avant = voixMotsChoisie();
+  try {
+    await enregistrerVoixMots(choix);
+    message = { texte: choix === 'appareil' ? 'Choix enregistré : voix de l\'appareil pour les mots.' : 'Choix enregistré : Quran Foundation pour les mots.', ok: true };
+  } catch (err) {
+    perso.voixMots = avant;
+    message = { texte: echapper(`Choix non enregistré : ${messageErreur(err)}`) };
+  }
+  dessiner();
+}
 async function choisirRecitateur(id) {
   const avant = choixRecitateur();
   try {
@@ -348,6 +373,10 @@ export function initRecitationCompte() {
       const resume = racine?.closest('details')?.querySelector('summary .actuel');
       if (resume) resume.textContent = resumeRecitation();
     } catch (err) { msg.classList.remove('ok'); msg.textContent = messageErreur(err); }
+  });
+  document.addEventListener('change', (e) => {
+    const m = e.target.closest?.('input[name="rc-voixmots"]');
+    if (m && racine?.contains(m)) choisirVoixMots(m.value);
   });
   document.addEventListener('change', (e) => {
     const r = e.target.closest?.('input[name="rc-recitateur"]');

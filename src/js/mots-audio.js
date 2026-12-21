@@ -9,6 +9,7 @@ import { session, surChangement } from './compte.js';
 import { avis } from './avis.js';
 import { dire } from './clavier-parlant.js';
 import { voixDisponible } from './voix-systeme.js';
+import { voixMotsChoisie } from './recitation-source.js';
 import { MOTS_AUDIO_ACTIF, adressesMots } from './mots-audio-outils.js';
 
 const DELAI_SILENCE = 10000;
@@ -57,13 +58,37 @@ function couper() {
   finirSon?.('arrete');
   if (parle) { parle = false; window.speechSynthesis?.cancel(); }
 }
-async function secourir(texte) {
-  avis('Son du mot indisponible : voix de l\'appareil.', { duree: 4000, cle: 'mot-secours' });
+async function secourir(texte, avertir = true) {
+  if (avertir) avis('Son du mot indisponible : voix de l\'appareil.', { duree: 4000, cle: 'mot-secours' });
   parle = true;
   await dire(texte, 'ar');
   parle = false;
 }
-const voixHumaine = () => MOTS_AUDIO_ACTIF && !!session.utilisateur;
+// Membre connecté qui n'a pas choisi la voix de l'appareil (Tafsir › Mes données › Ma récitation).
+export const voixHumaine = () => MOTS_AUDIO_ACTIF && !!session.utilisateur && voixMotsChoisie() === 'qf';
+
+// Les mots d'un verset à la suite, sans pause (Apprendre › Lire un verset, lecture « Normale »), depuis le rang k0.
+// surMot(k) : mot en cours. actif() : faux quand la lecture est arrêtée. Rend null si tout est lu (ou arrêté), sinon le
+// rang du mot où la voix humaine a échoué : l'appelant continue avec la voix de l'appareil depuis ce mot.
+export async function enchainer(s, v, nb, k0, { surMot, actif }) {
+  if (!voixHumaine() || navigator.onLine === false) return k0;
+  arreterMots();
+  document.dispatchEvent(new Event('ecoute-mots'));
+  const adresses = adressesMots(s, v, nb);
+  for (let k = k0; k < nb;) {
+    if (!actif()) return null;
+    surMot(k);
+    const suivant = adresses.findIndex((a, j) => j > k && a !== adresses[k]);
+    const apresMot = suivant === -1 ? nb : suivant;
+    if (apresMot > k + 1) setTimeout(() => { if (actif()) surMot(k + 1); }, 350); // deux mots réunis : un seul son
+    if (adresses[apresMot]) { reserve ||= new Audio(); reserve.preload = 'auto'; reserve.src = adresses[apresMot]; }
+    const resultat = await sonner(adresses[k]);
+    if (resultat === 'arrete') return null;
+    if (resultat === 'echec') return k;
+    k = apresMot;
+  }
+  return null;
+}
 
 // Un mot isolé du Coran (ref « s:v:i », i depuis 0) : la voix humaine pour un membre, sinon celle de l'appareil.
 export async function direMot(ref, texte) {
@@ -111,7 +136,8 @@ async function jouer() {
   marquer();
   const mot = l.carte.querySelector(`.mam-mot[data-ref="${l.cle}:${l.i}"]`);
   suivre(mot);
-  let attente = navigator.onLine === false ? Promise.resolve('echec') : sonner(l.adresses[l.i]);
+  const choisie = voixHumaine(); // sinon : la voix de l'appareil, choisie par le membre
+  const attente = !choisie || navigator.onLine === false ? Promise.resolve('echec') : sonner(l.adresses[l.i]);
   const prochain = l.suite ? l.adresses[apres(l)] : null;
   if (prochain) { reserve ||= new Audio(); reserve.preload = 'auto'; reserve.src = prochain; }
   const resultat = await attente;
@@ -119,7 +145,7 @@ async function jouer() {
   if (resultat === 'echec') {
     // Jamais un mot sauté en silence : voix de l'appareil, sinon on s'arrête en le disant.
     if (!voixDisponible()) { arreterMots(); avis(`Le son du mot ${l.i + 1} n'a pas pu être lu : lecture arrêtée.`, { duree: 8000 }); return; }
-    await secourir(mot?.querySelector('.ar')?.textContent || '');
+    await secourir(mot?.querySelector('.ar')?.textContent || '', choisie);
     if (!courant()) return;
   }
   if (l.suite && apres(l) < l.adresses.length) { l.i = apres(l); jouer(); } else arreterMots();

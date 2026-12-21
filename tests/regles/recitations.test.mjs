@@ -42,6 +42,13 @@ test('le membre écrit, relit et efface ses réglages', async () => {
   await assertSucceeds(deleteDoc(ref('membre')));
 });
 
+test('voix des mots : « qf » ou « appareil » seulement', async () => {
+  await assertSucceeds(setDoc(ref('membre'), { voixMots: 'appareil', majLe: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(setDoc(ref('membre'), { voixMots: 'qf', majLe: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(ref('membre'), { voixMots: 'autre', majLe: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(ref('membre'), { voixMots: 5, majLe: serverTimestamp() }, { merge: true }));
+});
+
 test('personne d\'autre ne lit ni n\'écrit : autre membre, admin, visiteur', async () => {
   await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'recitationsPerso/membre'), { lien }));
   for (const p of ['autre', 'admin', null]) {
