@@ -49,6 +49,7 @@ async function parler(texte, langue = 'ar', ref = null) {
 }
 
 let lecture = null; // { arret } pendant une lecture suivie
+let majSourceCourante = null; // ligne « Ma récitation » de la page ouverte
 let rafraichir = null; // remet les boutons de lecture de la page ouverte à leur état d'arrêt
 let recitation = null; // Audio du récitateur
 function toutArreter() {
@@ -251,7 +252,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     <div class="app-cadre"><a class="ref app-ref" href="#/q/${s}:${v}" title="Ouvrir le verset" aria-label="Ouvrir le verset ${s}:${v}">${s}:${v}</a>
       <div class="bloc app-verset" dir="rtl">${liste.map(motHtml).join('')}</div></div>
     ${mentionMots()}
-    <div class="app-barre app-lire"><b class="app-lire-label">Lire</b>
+    <div class="app-barre app-lire">
       <button type="button" class="btn app-lecture-btn" data-app="normale"></button>
       <button type="button" class="btn app-lecture-btn" data-app="mots"></button>
       <button type="button" class="btn app-lecture-btn" data-app="lire"></button>
@@ -271,11 +272,17 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
   // l'appareil d'un trait, le mot dit encadré). Mots : chaque mot dit, puis une pause. Syllabes : syllabe par syllabe.
   const PAUSE_MOTS = 300;
   // Récitation choisie (Tafsir › Mes données › Ma récitation) et lien pour en choisir une autre.
+  // La ligne est recalculée quand le compte ou le réglage se chargent (ils arrivent souvent après l'ouverture de la page).
   const source = contenu.querySelector('[data-app-source]');
-  if (session.utilisateur) {
+  const majSource = () => {
+    if (!source.isConnected) return;
+    if (!session.utilisateur) { source.innerHTML = '<button type="button" class="lien-bouton" data-compte="inscription">Créer un compte pour choisir une récitation</button>'; return; }
     const plan = planEcoute();
-    source.innerHTML = `${plan.bloque ? '' : `${echapper(libelleSource(plan.type))} · `}<button type="button" class="lien-bouton" data-compte="recitation">Choisir une autre récitation</button>`;
-  } else source.innerHTML = '<button type="button" class="lien-bouton" data-compte="inscription">Créer un compte pour choisir une récitation</button>';
+    const nom = plan.bloque ? "Voix de l'appareil (aucune récitation réglée)" : libelleSource(plan.type);
+    source.innerHTML = `${echapper(nom)} · <button type="button" class="lien-bouton" data-compte="recitation">Choisir une autre récitation</button>`;
+  };
+  majSource();
+  majSourceCourante = majSource;
   // Pause et reprise (demande de l'auteur) : « depart » = mot où la prochaine lecture commence (mot touché à l'arrêt, ou
   // mot en cours au moment de la pause) ; toucher un mot pendant une lecture la fait repartir de ce mot.
   const motsDuVerset = [...verset.querySelectorAll('.app-mot')];
@@ -291,7 +298,8 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     for (const [k, b] of Object.entries(boutons)) {
       const icone = lit === k ? '⏸' : !lit && depart && dernier === k ? '▶' : '🔊';
       const nom = lit === k ? 'Pause' : !lit && depart && dernier === k ? 'Reprendre' : NOMS[k][0];
-      b.innerHTML = `<span>${icone} ${nom}</span><small>${NOMS[k][1]}</small>`;
+      b.textContent = `${icone} ${nom}`;
+      b.title = NOMS[k][1];
       b.classList.toggle('actif', lit === k);
     }
     boutonDebut.hidden = !depart;
@@ -407,7 +415,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     const plan = planEcoute();
     if (['visiteur', 'membre'].includes(plan.bloque) && voixDisponible()) {
       avis("Pas de récitation réglée : lecture par la voix de l'appareil.", { duree: 6000 });
-      contenu.querySelector('[data-app="mots"]').click();
+      contenu.querySelector('[data-app="normale"]').click();
       return;
     }
     if (plan.bloque) {
@@ -482,6 +490,8 @@ export async function vueApprendre(contenu, chemin, params) {
 }
 
 export function initApprendre() {
+  document.addEventListener('recitation-maj', () => majSourceCourante?.());
+  surChangement(() => majSourceCourante?.());
   // Connexion (ou changement de compte) : les étoiles du compte rejoignent celles du navigateur.
   let uidVu = null;
   surChangement(() => {

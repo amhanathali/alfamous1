@@ -695,9 +695,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .app-aller input { width: 6.5em; }
 .app-verset { display: flex; flex-wrap: wrap; gap: 14px 18px; justify-content: flex-start; max-height: min(48vh, 420px); overflow-y: auto; overscroll-behavior: contain; position: relative; }
 /* Lire : Normal, Mots, Syllabes, chacun avec son icône audio et sa précision. */
-.app-lire-label { font-size: 16px; }
-.app-lecture-btn { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.2; min-height: 48px; }
-.app-lecture-btn small { font-size: 11px; font-weight: 400; color: var(--discret); }
+.app-lecture-btn { display: inline-flex; min-height: 44px; }
 .app-lecture-btn.actif { border-color: var(--accent); background: var(--accent-doux); }
 .app-source { font-size: 13px; }
 /* Référence du verset en haut à gauche du cadre, comme sur les cartes de verset. */
