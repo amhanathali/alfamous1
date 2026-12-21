@@ -7,6 +7,9 @@
 import { inserer } from './clavier.js';
 import { sourates } from './donnees.js';
 import { creerHistorique, raccourci, lireReference, avecEspaces } from './historique-saisie.js';
+import { selecteurLangue } from './langues-choix.js';
+import { ampouleTitre } from './aides-outils.js';
+import { brancherBrouillon } from './brouillon-champ.js';
 
 // Champs qui reçoivent l'éditeur commun (les motifs de modération, le Dossier pour IA, le tableau du clavier
 // parlant gardent leur barre Copier / Effacer : champs.js).
@@ -38,7 +41,22 @@ export async function copier(texte) {
   return ok;
 }
 
+// Texte de l'ampoule « Dicter » (limites de la reconnaissance vocale, surtout sur iPhone et iPad).
+const AIDE_DICTEE = `<p>La voix devient du texte grâce à la reconnaissance vocale de ton navigateur (sur iPhone et iPad : <b>Safari</b>, qui passe par les serveurs d'Apple). Alfamous n'enregistre ni ne garde rien de ce que tu dis.</p>
+  <ul><li>Autorise le micro à la première demande (sinon : Réglages › Safari › Microphone).</li>
+  <li>Dans l'app installée sur l'écran d'accueil de l'iPhone, Safari n'offre en général pas la dictée d'un site : ouvre Alfamous dans Safari, ou utilise le micro du clavier.</li>
+  <li>Une pause un peu longue coupe parfois l'écoute ; elle reprend seule, sinon retouche 🎤.</li>
+  <li>L'arabe est reconnu en arabe saoudien ; le kabyle s'écoute en français, à corriger ensuite.</li>
+  <li>Autre solution : le micro du clavier de l'iPhone dicte dans tous les champs, dans la langue du clavier.</li></ul>`;
+const ICONE_MICRO = '<svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>';
+
 const BARRE = `<div class="ed-barre-simple" role="toolbar" aria-label="Outils d'écriture">
+    <span class="ed-dictee" hidden>
+      <button type="button" data-ed="dicter" aria-pressed="false" title="Dicter : la voix devient du texte">${ICONE_MICRO} <span data-libelle>Dicter</span></button>
+      ${selecteurLangue({ classe: 'ed-langue', titre: 'Langue parlée' })}
+      ${ampouleTitre('Dicter', AIDE_DICTEE)}
+      <span class="sep"></span>
+    </span>
     <button type="button" data-ed="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>↶</button>
     <button type="button" data-ed="retablir" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled>↷</button>
     <span class="sep"></span>
@@ -49,6 +67,8 @@ const BARRE = `<div class="ed-barre-simple" role="toolbar" aria-label="Outils d'
     <button type="button" data-ed="copier" title="Copier le texte" aria-label="Copier le texte">${ICONE_COPIER}</button>
     <span class="ed-etat" role="status"></span>
   </div>
+  <p class="ed-dictee-etat" aria-live="polite" hidden></p>
+  <p class="ed-brouillon" hidden><span data-texte></span> <button type="button" class="btn" data-ed="brouillon-non">Effacer le brouillon</button></p>
   <div class="ed-verset" hidden>
     <input type="text" inputmode="decimal" placeholder="2:255 ou 2:255-257" aria-label="Référence du verset" data-sans-clavier data-sans-outils data-aide="non" autocomplete="off">
     <button type="button" class="btn" data-ed="verset-ok">Insérer</button>
@@ -65,6 +85,10 @@ export function equiperSimple(champ) {
     if (!champ.id) { numero += 1; champ.id = `ed-champ-${numero}`; }
     libelle.htmlFor = champ.id;
   }
+  // Écriture au téléphone : majuscules, correction et orthographe du clavier (sauf si la page les a réglés).
+  if (!champ.hasAttribute('autocapitalize')) champ.setAttribute('autocapitalize', 'sentences');
+  if (!champ.hasAttribute('autocorrect')) champ.setAttribute('autocorrect', 'on');
+  if (!champ.hasAttribute('spellcheck')) champ.setAttribute('spellcheck', 'true');
   const boite = document.createElement('div');
   boite.className = 'ed-simple';
   boite.innerHTML = BARRE;
@@ -161,6 +185,8 @@ export function equiperSimple(champ) {
   };
 
   suivreVerrou();
+  import('./dictee-champ.js').then((m) => m.brancherDictee(champ, boite, dire)).catch(() => { /* sans dictée : on écrit */ });
+  brancherBrouillon(champ, boite);
 
   boite.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // garde le curseur du champ
   boite.addEventListener('click', async (e) => {
