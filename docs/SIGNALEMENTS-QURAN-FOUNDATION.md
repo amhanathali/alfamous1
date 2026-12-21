@@ -5,7 +5,7 @@ Relevé du 21 déc. 2026, par comparaison des 6 236 versets (`scripts/mots-audio
 ## Défaut chez eux
 - **36:52, mot 7 (هَـٰذَا)** : l'API (`/api/v4/verses/by_chapter/36?words=true`) ne donne pas d'`audio_url`.
   Les fichiers `wbw/036_052_007.mp3` et `036_052_008.mp3` existent pourtant ; le mot est probablement dans l'un d'eux
-  (à vérifier à l'oreille).
+  Manque confirmé par l'auteur le 21 déc.
 
 ## Différences de découpe (pas des erreurs)
 Un seul mot et un seul son chez eux, deux mots chez Alfamous (texte Tanzil) :

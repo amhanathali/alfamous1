@@ -1,7 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
-- **Écouter ce mot** (21 déc. 2026) : dans l’aide mot à mot d’un verset, les membres connectés ont un bouton 🔊 par mot et « ▶ Écouter le verset mot à mot » (mot en cours surligné, pause, reprise, arrêt). Sons de Quran Foundation, avec son autorisation écrite, lus directement chez elle, sans copie. Pas d’écoute pour 2:181, 8:6, 13:37, 36:52 et 37:130, où la découpe des mots ne correspond pas.
+- **Écouter ce mot** (21 déc. 2026) : dans l’aide mot à mot d’un verset, les membres connectés ont un bouton 🔊 par mot et « ▶ Écouter le verset mot à mot » (mot en cours surligné, pause, reprise, arrêt). Sons de Quran Foundation, avec son autorisation écrite, lus directement chez elle, sans copie. Quand deux mots n’en font qu’un chez elle (2:181, 8:6, 13:37, 37:130), un seul son les couvre. En 36:52, هَـٰذَا n’a pas de son : les autres mots s’écoutent un à un.
 - **Liste sous le champ de recherche plus courte** (21 déc. 2026, demande de l’auteur) : cinq suggestions environ puis défilement (au lieu de 60 % de l’écran, ce qui la faisait passer sous le clavier du téléphone), et un × en haut à droite pour la fermer. Toucher le champ ou taper la rouvre.
 - **Fichiers minifiés** (21 déc. 2026, fin du lot H) : le JavaScript et le CSS de l’application sont compactés à la construction (`esbuild`), sans regroupement ; l’aperçu local sert toujours les sources.
 - **Correctif : coller une image** (21 déc. 2026) : la politique de sécurité appliquée le matin même interdisait à l’application de lire les images `data:` et `blob:` ; les deux sont permises.

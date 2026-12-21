@@ -4,7 +4,7 @@
 // Ce n'est pas une récitation : les liaisons entre les mots n'y sont pas.
 import { session, surChangement } from './compte.js';
 import { avis } from './avis.js';
-import { MOTS_AUDIO_ACTIF, VERSETS_EXCLUS, adressesMots } from './mots-audio-outils.js';
+import { MOTS_AUDIO_ACTIF, versetEntier, motAbsent, adressesMots } from './mots-audio-outils.js';
 
 const DELAI_SILENCE = 10000;
 let table = null; // promesse de SAUTS, chargée dès qu'un membre est connecté
@@ -14,18 +14,21 @@ const chargerTable = () => (table ||= import('./mots-audio-table.js')
   .catch((e) => { table = null; throw e; }));
 
 // Boutons de l'aide mot à mot (mot-a-mot.js) : cachés aux visiteurs par le style (html[data-connecte]).
-export const boutonMot = (s, v, i) => (MOTS_AUDIO_ACTIF && !VERSETS_EXCLUS.has(`${s}:${v}`)
-  ? `<button type="button" class="mam-son" data-mam-son="${i}" aria-label="Écouter le mot ${i + 1}" title="Écouter ce mot">🔊</button>` : '');
+export const boutonMot = (s, v, i) => (MOTS_AUDIO_ACTIF && !motAbsent(`${s}:${v}`, i)
+  ? `<button type="button" class="mam-son" data-mam-son="${i}" aria-label="Écouter le mot ${i + 1}" title="Écouter ce mot">🔊</button>`
+  : MOTS_AUDIO_ACTIF ? '<span class="mam-son mam-sans-son" title="Pas de son pour ce mot" aria-label="Pas de son pour ce mot" role="img">—</span>' : '');
 export function barreMots(s, v) {
   if (!MOTS_AUDIO_ACTIF) return '';
-  if (VERSETS_EXCLUS.has(`${s}:${v}`)) return '<p class="mam-ecoute mam-mention">Pas d\'écoute pour ce verset : la découpe des mots de l\'audio ne correspond pas sûrement.</p>';
+  if (!versetEntier(`${s}:${v}`)) return '<p class="mam-ecoute mam-mention">Un mot de ce verset n\'a pas de son : écoute mot par mot seulement.</p>';
   return `<div class="mam-ecoute mam-barre"><button type="button" class="btn" data-mam-verset>▶ Écouter le verset mot à mot</button>
     <button type="button" class="btn" data-mam-stop hidden>⏹ Arrêter</button></div>`;
 }
-export const mentionMots = (s, v) => (MOTS_AUDIO_ACTIF && !VERSETS_EXCLUS.has(`${s}:${v}`)
+export const mentionMots = () => (MOTS_AUDIO_ACTIF
   ? '<p class="mam-ecoute mam-mention">Audio des mots : <a href="https://quran.foundation/">Quran Foundation</a></p>' : '');
 
 // ---------- Lecture : un seul son à la fois ----------
+// Rang du mot qui suit le son en cours (deux mots réunis n'ont qu'un son).
+const apres = (l) => { let k = l.i + 1; while (k < l.adresses.length && l.adresses[k] === l.adresses[l.i]) k += 1; return k; };
 let lecture = null; // { carte, adresses, i, suite (tout le verset), pause }
 let son = null; // un seul élément, réutilisé (iPhone : autorisé par le premier toucher)
 let reserve = null; // charge le mot suivant d'avance
@@ -37,7 +40,7 @@ function marquer() {
   document.querySelectorAll('[data-mam-stop]').forEach((b) => { b.hidden = true; });
   if (!lecture) return;
   const { carte, i, suite, pause, cle } = lecture;
-  carte.querySelectorAll(`[data-ref="${cle}:${i}"]`).forEach((el) => el.classList.add('dit'));
+  lecture.adresses.forEach((a, k) => { if (a === lecture.adresses[i]) carte.querySelectorAll(`[data-ref="${cle}:${k}"]`).forEach((el) => el.classList.add('dit')); });
   if (!suite) return;
   const b = carte.querySelector('[data-mam-verset]');
   if (b) b.textContent = pause ? '▶ Reprendre' : '⏸ Pause';
@@ -78,12 +81,12 @@ function preparer() {
     son = new Audio();
     son.addEventListener('playing', () => {
       clearTimeout(garde);
-      const prochain = lecture?.suite ? lecture.adresses[lecture.i + 1] : null;
+      const prochain = lecture?.suite ? lecture.adresses[apres(lecture)] : null;
       if (prochain) { reserve ||= new Audio(); reserve.preload = 'auto'; reserve.src = prochain; }
     });
     son.addEventListener('ended', () => {
       if (!lecture) return;
-      if (lecture.suite && lecture.i + 1 < lecture.adresses.length) { lecture.i += 1; jouer(); } else arreterMots();
+      if (lecture.suite && apres(lecture) < lecture.adresses.length) { lecture.i = apres(lecture); jouer(); } else arreterMots();
     });
     son.addEventListener('error', () => echec(null));
   }
@@ -100,7 +103,7 @@ async function lancer(carte, i, suite) {
   preparer();
   try { if (!sauts) await chargerTable(); } catch { avis('L\'écoute des mots n\'est pas disponible pour le moment.'); return; }
   const adresses = adressesMots(s, v, carte.querySelectorAll('.mam-mot').length, sauts);
-  if (!adresses?.[i]) return;
+  if (!adresses[i] || (suite && adresses.includes(null))) return;
   lecture = { carte, cle, adresses, i, suite, pause: false };
   jouer();
 }
