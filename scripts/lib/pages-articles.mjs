@@ -105,7 +105,7 @@ function gabarit(site, { titre, desc, canonique, type = 'website', image = '', j
   <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
   <link rel="icon" type="image/png" href="/img/logo.png">
   <link rel="apple-touch-icon" href="/img/logo.png">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+  <link rel="stylesheet" href="/polices/polices.css">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/articles-public.css">
   <script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>${jsonLd ? `\n  <script type="application/ld+json">${jsonDansScript(jsonLd)}</script>` : ''}

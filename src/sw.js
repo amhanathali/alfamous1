@@ -59,11 +59,6 @@ async function reseauDAbord(requete, nom) {
 self.addEventListener('fetch', (e) => {
   if (VERSION_APP === 'dev' || e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  // Polices Google (Amiri, Source Sans 3, Noto Sans Tifinagh) : gardées à la première visite.
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    e.respondWith(cacheDAbord(e.request, POLICES));
-    return;
-  }
   // Image d'un autre site : réseau, sinon la copie gardée (rien n'est ajouté ici : une image vue en passant serait une
   // réponse « opaque », qui coûte environ 7 Mo d'espace dans Chrome).
   if (url.origin !== self.location.origin && e.request.destination === 'image') {
@@ -79,6 +74,8 @@ self.addEventListener('fetch', (e) => {
   }
   // Données : l'adresse porte la version (?d=…), donc une réponse gardée est toujours la bonne.
   if (url.pathname.startsWith('/donnees/')) { e.respondWith(cacheDAbord(e.request, DONNEES)); return; }
+  // Polices servies par l'application (Amiri, Source Sans 3, Noto Sans Tifinagh) : gardées à la première visite.
+  if (url.pathname.startsWith('/polices/')) { e.respondWith(cacheDAbord(e.request, POLICES)); return; }
   const chemin = `.${url.pathname}`;
   if (FICHIERS.includes(chemin)) { e.respondWith(caches.match(chemin, { cacheName: APP }).then((r) => r || fetch(e.request))); return; }
   // Pages des articles, sitemap… : réseau, sinon la dernière copie lue.

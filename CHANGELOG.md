@@ -1,6 +1,8 @@
 # Journal des changements
 
 ## [Non publié]
+- **Démarrage plus léger, étape 3** (21 déc. 2026, lot H) : Articles, La bibliothèque, Témoignages, Interprétations, Mes données, Membres, Profil, Contact et l’Aide ne sont chargés qu’à leur première visite (code lu au démarrage : environ 1 315 Ko → 1 009 Ko). La lecture hors connexion ne change pas.
+- **Démarrage plus léger, étape 2** (21 déc. 2026, lot H) : les polices (Amiri, Source Sans 3, Noto Sans Tifinagh) sont servies par l’application. Plus aucune requête à Google au chargement, et elles sont gardées sur l’appareil pour la lecture hors connexion, comme avant.
 - **Démarrage plus léger, étape 1** (21 déc. 2026, lot H de l’audit) : icônes et logo compressés (environ 860 Ko → 250 Ko), même apparence. L’ancien fond « ciel » de la recherche (image d’aperçu filigranée d’une banque d’images, plus affichée depuis le fond bois) est retiré.
 - **« En faire un article »** (21 déc. 2026) : dans « Nouvelle ressource », un Word (.docx) peut maintenant devenir un article. Un brouillon privé s’ouvre dans l’éditeur avec le titre, le texte et les images, et le fichier d’origine est rangé dans le contexte.
 - **Fichiers audio MP3 : titre, auteur et année préremplis** (21 déc. 2026) : « Nouvelle ressource » lit les étiquettes ID3 du fichier, comme les propriétés d’un PDF ou d’un Word.
