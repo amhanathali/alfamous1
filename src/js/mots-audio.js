@@ -4,25 +4,15 @@
 // Ce n'est pas une récitation : les liaisons entre les mots n'y sont pas.
 import { session, surChangement } from './compte.js';
 import { avis } from './avis.js';
-import { MOTS_AUDIO_ACTIF, versetEntier, motAbsent, adressesMots } from './mots-audio-outils.js';
+import { MOTS_AUDIO_ACTIF, adressesMots } from './mots-audio-outils.js';
 
 const DELAI_SILENCE = 10000;
-let table = null; // promesse de SAUTS, chargée dès qu'un membre est connecté
-let sauts = null;
-const chargerTable = () => (table ||= import('./mots-audio-table.js')
-  .then((m) => (sauts = m.SAUTS))
-  .catch((e) => { table = null; throw e; }));
-
 // Boutons de l'aide mot à mot (mot-a-mot.js) : cachés aux visiteurs par le style (html[data-connecte]).
-export const boutonMot = (s, v, i) => (MOTS_AUDIO_ACTIF && !motAbsent(`${s}:${v}`, i)
-  ? `<button type="button" class="mam-son" data-mam-son="${i}" aria-label="Écouter le mot ${i + 1}" title="Écouter ce mot">🔊</button>`
-  : MOTS_AUDIO_ACTIF ? '<span class="mam-son mam-sans-son" title="Pas de son pour ce mot" aria-label="Pas de son pour ce mot" role="img">—</span>' : '');
-export function barreMots(s, v) {
-  if (!MOTS_AUDIO_ACTIF) return '';
-  if (!versetEntier(`${s}:${v}`)) return '<p class="mam-ecoute mam-mention">Un mot de ce verset n\'a pas de son : écoute mot par mot seulement.</p>';
-  return `<div class="mam-ecoute mam-barre"><button type="button" class="btn" data-mam-verset>▶ Écouter le verset mot à mot</button>
-    <button type="button" class="btn" data-mam-stop hidden>⏹ Arrêter</button></div>`;
-}
+export const boutonMot = (i) => (MOTS_AUDIO_ACTIF
+  ? `<button type="button" class="mam-son" data-mam-son="${i}" aria-label="Écouter le mot ${i + 1}" title="Écouter ce mot">🔊</button>` : '');
+export const barreMots = () => (MOTS_AUDIO_ACTIF
+  ? `<div class="mam-ecoute mam-barre"><button type="button" class="btn" data-mam-verset>▶ Écouter le verset mot à mot</button>
+    <button type="button" class="btn" data-mam-stop hidden>⏹ Arrêter</button></div>` : '');
 export const mentionMots = () => (MOTS_AUDIO_ACTIF
   ? '<p class="mam-ecoute mam-mention">Audio des mots : <a href="https://quran.foundation/">Quran Foundation</a></p>' : '');
 
@@ -92,7 +82,7 @@ function preparer() {
   }
 }
 
-async function lancer(carte, i, suite) {
+function lancer(carte, i, suite) {
   if (!session.utilisateur) return;
   const cle = carte.dataset.cle;
   const [s, v] = cle.split(':').map(Number);
@@ -101,9 +91,8 @@ async function lancer(carte, i, suite) {
   document.dispatchEvent(new Event('arret-son')); // voix d'Apprendre, clavier parlant, voix des membres
   document.dispatchEvent(new Event('ecoute-mots')); // récitation en cours (lecteur.js)
   preparer();
-  try { if (!sauts) await chargerTable(); } catch { avis('L\'écoute des mots n\'est pas disponible pour le moment.'); return; }
-  const adresses = adressesMots(s, v, carte.querySelectorAll('.mam-mot').length, sauts);
-  if (!adresses[i] || (suite && adresses.includes(null))) return;
+  const adresses = adressesMots(s, v, carte.querySelectorAll('.mam-mot').length);
+  if (!adresses[i]) return;
   lecture = { carte, cle, adresses, i, suite, pause: false };
   jouer();
 }
@@ -113,7 +102,7 @@ export function initMotsAudio() {
   const majAcces = () => {
     const connecte = !!session.utilisateur;
     document.documentElement.toggleAttribute('data-connecte', connecte);
-    if (connecte) chargerTable().catch(() => {}); else arreterMots();
+    if (!connecte) arreterMots();
   };
   majAcces();
   surChangement(majAcces);

@@ -14,7 +14,7 @@ export const AIDE_MOT_A_MOT = '<p>Ce mot à mot vient des données d\'Alfamous (
 export function motAMotHtml(s, v, mots, nbMots) {
   if (!Array.isArray(mots) || !mots.length || mots.length !== nbMots) return '';
   return `<details class="sec sec-mam" data-sec="mam"><summary class="sec-titre mam-titre">🛠️ <b>${LIBELLE_MOT_A_MOT}</b>${ampouleTitre('Aide mot à mot', AIDE_MOT_A_MOT)}</summary>
-    ${barreMots(s, v)}
+    ${barreMots()}
     <div class="mam-mots" dir="rtl">${mots.map(([tr, racine, ar, glose], i) => `<div class="mam-ligne"><button type="button" class="mam-mot mot" data-ref="${s}:${v}:${i}" title="Fiche du mot">
-      <span class="ar" lang="ar">${echapper(ar)}</span><i dir="ltr">${echapper(tr)}</i><small dir="auto">${echapper(glose || '—')}</small><span class="mam-racine ar" lang="ar">${echapper(racine || '')}</span></button>${boutonMot(s, v, i)}</div>`).join('')}</div>${mentionMots()}</details>`;
+      <span class="ar" lang="ar">${echapper(ar)}</span><i dir="ltr">${echapper(tr)}</i><small dir="auto">${echapper(glose || '—')}</small><span class="mam-racine ar" lang="ar">${echapper(racine || '')}</span></button>${boutonMot(i)}</div>`).join('')}</div>${mentionMots()}</details>`;
 }

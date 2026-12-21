@@ -2094,7 +2094,6 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 html[data-connecte] .mam-son { display: block; flex: none; width: 44px; height: 44px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); cursor: pointer; font-size: 18px; }
 html[data-connecte] .mam-barre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 html[data-connecte] .mam-mention { display: block; font-size: 12px; color: var(--discret); margin: 6px 0; }
-html[data-connecte] .mam-sans-son { display: flex; align-items: center; justify-content: center; cursor: default; color: var(--discret); border-style: dashed; }
 .mam-barre .btn { min-height: 44px; }
 .mam-barre .btn[hidden] { display: none; }
 .sec-mam .mam-mot.dit, .verset .ar .mot.dit { background: var(--accent-doux); border-color: var(--accent); }
