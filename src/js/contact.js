@@ -9,6 +9,7 @@
 import { sansReseau, MESSAGE_GARDE, garderTexte, oublierTexte, retrouverTexte } from './texte-garde.js';
 import { direDans } from './avis.js';
 import { firebase, avecDelai } from './firebase.js';
+import { supprimerEnLots } from './suppression-lots.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
@@ -592,19 +593,20 @@ async function vueMessage(contenu, id) {
 // Supprimer un message : son auteur (sans réponse) ; l'admin, avec tout ce qui en dépend.
 async function supprimerMessage(db, F, m, estMien) {
   const base = `messages/${m.id}`;
-  const lot = F.writeBatch(db);
+  const rattaches = [];
   if (session.niveau >= 3) {
     const [sig, prive, auteurs] = await Promise.all(['signalements', 'prive', 'auteurMessage'].map((c) => F.getDocsFromServer(F.collection(db, `${base}/${c}`))));
-    [sig, prive, auteurs].forEach((s) => s.docs.forEach((d) => lot.delete(d.ref)));
+    [sig, prive, auteurs].forEach((s) => s.docs.forEach((d) => rattaches.push(d.ref)));
     for (const r of m.reps) {
-      lot.delete(F.doc(db, `${base}/reponsesMessage/${r.id}`));
-      if (r.masque) lot.delete(F.doc(db, `${base}/reponsesMessage/${r.id}/prive/texte`));
+      if (r.masque) rattaches.push(F.doc(db, `${base}/reponsesMessage/${r.id}/prive/texte`));
+      rattaches.push(F.doc(db, `${base}/reponsesMessage/${r.id}`));
     }
-  } else if (m.anonyme && estMien) {
-    lot.delete(F.doc(db, `${base}/auteurMessage/${session.utilisateur.uid}`));
+    await supprimerEnLots(db, F, rattaches, [F.doc(db, base)], avecDelai);
+  } else {
+    // Auteur : sa marque d'auteur part avec le message (les règles exigent le même envoi).
+    const finals = m.anonyme && estMien ? [F.doc(db, `${base}/auteurMessage/${session.utilisateur.uid}`)] : [];
+    await supprimerEnLots(db, F, rattaches, [...finals, F.doc(db, base)], avecDelai);
   }
-  lot.delete(F.doc(db, base));
-  await avecDelai(lot.commit());
 }
 
 function fenetreSignalement(db, F, m, rid, apres) {

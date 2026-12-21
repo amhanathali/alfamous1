@@ -4,6 +4,7 @@
 // (lot J, étape 4 : « Forum » devient « Discussions » ; les anciennes adresses #/forum et #/fil/<id> y renvoient, app.js).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
 import { firebase, avecDelai, lireDoc, lireDocs } from './firebase.js';
+import { supprimerEnLots } from './suppression-lots.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
 import { avis, direDans } from './avis.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -465,20 +466,19 @@ async function vueEditeur(contenu, id, params) {
 export async function supprimerNote(id) {
   const { db, F } = await firebase();
   const auteurUid = (await F.getDoc(F.doc(db, `notes/${id}`)).catch(() => null))?.data()?.auteurUid;
-  const lot = F.writeBatch(db);
+  const rattaches = [];
   const reponses = await F.getDocs(F.collection(db, `notes/${id}/reponses`));
   for (const r of reponses.docs) {
     for (const sous of ['versions', 'prive', 'signalements']) {
-      (await F.getDocs(F.collection(db, `notes/${id}/reponses/${r.id}/${sous}`)).catch(() => ({ docs: [] }))).docs.forEach((d) => lot.delete(d.ref));
+      (await F.getDocs(F.collection(db, `notes/${id}/reponses/${r.id}/${sous}`)).catch(() => ({ docs: [] }))).docs.forEach((d) => rattaches.push(d.ref));
     }
-    lot.delete(r.ref);
+    rattaches.push(r.ref);
   }
   for (const sous of ['versions', 'prive', 'signalements']) {
-    (await F.getDocs(F.collection(db, `notes/${id}/${sous}`)).catch(() => ({ docs: [] }))).docs.forEach((d) => lot.delete(d.ref));
+    (await F.getDocs(F.collection(db, `notes/${id}/${sous}`)).catch(() => ({ docs: [] }))).docs.forEach((d) => rattaches.push(d.ref));
   }
-  lot.delete(F.doc(db, `notes/${id}/atelier/contexte`)); // panneau Contexte (privé)
-  lot.delete(F.doc(db, `notes/${id}`));
-  await avecDelai(lot.commit());
+  rattaches.push(F.doc(db, `notes/${id}/atelier/contexte`)); // panneau Contexte (privé)
+  await supprimerEnLots(db, F, rattaches, [F.doc(db, `notes/${id}`)], avecDelai);
   effacerCopie(id);
   if (auteurUid) await effacerFichiersNote(`notes/${auteurUid}/${id}`); // images et pièces jointes (notes riches)
 }
@@ -793,12 +793,11 @@ async function actionFil(contenu, b) {
 
 async function supprimerReponse(id, rid) {
   const { db, F } = await firebase();
-  const lot = F.writeBatch(db);
+  const rattaches = [];
   for (const sous of ['versions', 'prive', 'signalements']) {
-    (await F.getDocs(F.collection(db, `notes/${id}/reponses/${rid}/${sous}`))).docs.forEach((d) => lot.delete(d.ref));
+    (await F.getDocs(F.collection(db, `notes/${id}/reponses/${rid}/${sous}`))).docs.forEach((d) => rattaches.push(d.ref));
   }
-  lot.delete(F.doc(db, `notes/${id}/reponses/${rid}`));
-  await avecDelai(lot.commit());
+  await supprimerEnLots(db, F, rattaches, [F.doc(db, `notes/${id}/reponses/${rid}`)], avecDelai);
 }
 
 // ---------- Sous le verset : fils du forum et notes de l'utilisateur ----------
