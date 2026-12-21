@@ -76,3 +76,53 @@ export function resumeDepuisLignes(lignes) {
   }
   return '';
 }
+
+// Étiquettes ID3 d'un MP3 (21 déc. 2026) → { titre, auteurs, annee }. Version 2 en tête du fichier (2.2, 2.3, 2.4),
+// version 1 dans les 128 derniers octets. Pas d'album, de pochette ni de commentaire.
+const PISTE_VIDE = /^(track|piste|audio|titre|recording|enregistrement|nouvel enregistrement|new recording|voice \d+)[\s_-]*\d*$/i;
+const ARTISTE_VIDE = /^(unknown artist|artiste inconnu|various artists|artistes divers)$/i;
+const synchsafe = (o, i) => ((o[i] & 0x7f) << 21) | ((o[i + 1] & 0x7f) << 14) | ((o[i + 2] & 0x7f) << 7) | (o[i + 3] & 0x7f);
+const entier = (o, i, n) => { let v = 0; for (let k = 0; k < n; k++) v = v * 256 + o[i + k]; return v; };
+
+// Taille (en octets) de l'étiquette ID3v2 annoncée par les 10 premiers octets ; 0 s'il n'y en a pas.
+export const tailleId3v2 = (o) => (o.length >= 10 && o[0] === 0x49 && o[1] === 0x44 && o[2] === 0x33 && o[3] >= 2 && o[3] <= 4 ? 10 + synchsafe(o, 6) : 0);
+
+function texteTrame(o) {
+  const code = o[0]; let d = o.subarray(1);
+  let jeu = ['windows-1252', 'utf-16le', 'utf-16be', 'utf-8'][code];
+  if (!jeu) return '';
+  if (code === 1 && d.length >= 2) { if (d[0] === 0xfe && d[1] === 0xff) jeu = 'utf-16be'; if (d[0] + d[1] === 0x1fd) d = d.subarray(2); }
+  return new TextDecoder(jeu).decode(d).split('\0')[0].trim(); // plusieurs valeurs : la première
+}
+
+const champsAudio = (titre, artiste, date) => {
+  const a = auteurValide(artiste); const x = titreValide(titre);
+  return { titre: PISTE_VIDE.test(x) ? '' : x, auteurs: ARTISTE_VIDE.test(a) ? '' : a, annee: anneeDe(date) };
+};
+
+export function champsId3v2(octets) {
+  const fin = Math.min(tailleId3v2(octets), octets.length);
+  if (!fin) return {};
+  const version = octets[3]; const drapeaux = octets[5];
+  let o = octets.subarray(0, fin);
+  if (drapeaux & 0x80 && version < 4) o = o.filter((v, i) => !(i > 10 && v === 0 && o[i - 1] === 0xff)); // désynchronisation
+  const n = version === 2 ? 3 : 4; const entete = version === 2 ? 6 : 10;
+  let i = 10;
+  if (drapeaux & 0x40 && version > 2) i += version === 4 ? synchsafe(o, i) : entier(o, i, 4) + 4; // en-tête étendu
+  const trames = {};
+  while (i + entete <= o.length && o[i]) {
+    const id = String.fromCharCode(...o.subarray(i, i + n));
+    const taille = version === 4 ? synchsafe(o, i + n) : entier(o, i + n, n);
+    if (!taille || i + entete + taille > o.length) break;
+    if (id[0] === 'T') trames[id] = texteTrame(o.subarray(i + entete, i + entete + taille));
+    i += entete + taille;
+  }
+  return champsAudio(trames.TIT2 || trames.TT2, trames.TPE1 || trames.TP1, trames.TDRC || trames.TYER || trames.TYE);
+}
+
+export function champsId3v1(octets) {
+  const o = octets.subarray(Math.max(0, octets.length - 128));
+  if (o.length < 128 || o[0] !== 0x54 || o[1] !== 0x41 || o[2] !== 0x47) return {};
+  const lire = (a, b) => new TextDecoder('windows-1252').decode(o.subarray(a, b)).split('\0')[0].trim();
+  return champsAudio(lire(3, 33), lire(33, 63), lire(93, 97));
+}
