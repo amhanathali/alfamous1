@@ -39,9 +39,6 @@ async function calculerComptes() {
     taches.lexiqueMoi = nb(F.query(col('commentaires'), F.where('type', '==', 'lexique'), F.where('auteurUid', '==', uid)));
     taches.versetsMoi = nb(F.query(col('interpretations'), F.where('auteurUid', '==', uid)));
     taches.notes = nb(F.query(col('notes'), F.where('auteurUid', '==', uid)));
-    // Livres de travail : trois au plus, d'identifiant <uid>_1 à <uid>_3 (firestore.rules, monLivre).
-    taches.livres = Promise.all([1, 2, 3].map((i) => avecDelai(F.getDoc(F.doc(db, `livresTravail/${uid}_${i}`))).then((d) => (d.exists() ? 1 : 0), () => null)))
-      .then((l) => (l.every((x) => x == null) ? null : l.reduce((t, x) => t + (x || 0), 0)));
     // Mes propositions Biblio par type (une seule requête, comme la liste Biblio).
     taches.biblio = avecDelai(F.getDocs(F.query(col('biblio'), F.where('proposeParUid', '==', uid))))
       .then((s) => s.docs.map((d) => d.data().type), () => null);
@@ -57,15 +54,11 @@ async function calculerComptes() {
   const cles = Object.keys(taches);
   const r = Object.fromEntries((await Promise.all(Object.values(taches))).map((v, i) => [cles[i], v]));
   const types = r.biblio || null;
-  const parType = (t) => (types ? types.filter((x) => x === t).length : null);
   return {
     lexique: { total: r.lexiqueTotal, moi: r.lexiqueMoi },
     versets: { total: r.versetsTotal, moi: r.versetsMoi },
     notes: r.notes,
-    livres: r.livres == null && types == null ? null : (r.livres || 0) + (parType('livre') || 0),
-    audio: parType('audio'),
-    video: parType('video'),
-    site: parType('site'),
+    biblio: types ? types.length : null, // mes ressources proposées (tuile La bibliothèque)
     valider: r.valider,
   };
 }
@@ -87,11 +80,6 @@ const etatTuiles = () => ({
 
 // ---------- Accueil (#/) ----------
 const AIDE_MOT_ENTIER = '<p>Le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p>';
-const AIDE_ESPACES = `<p><b>📖 Le Coran</b> : le texte arabe des 6 236 versets et sa translittération.</p>
-<p><b>💬 Les interprétations</b> : celles des membres d'Alfamous et les traductions de Tanzil que tu as choisies (3 au plus,
-menu ☰ › Interprétations Tanzil). Sous chaque verset trouvé, le texte qui contient le mot s'ouvre, surligné.</p>
-<p><b>🌳 Le lexique</b> : comme dans la page Lexique, chez tous les auteurs : le nom de l'entrée, son texte ou son auteur contient
-ce que tu écris. Les cases « entiers » et « qui se suivent » n'y servent pas.</p>`;
 const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
 const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';
 
@@ -106,9 +94,8 @@ export function vueAccueil(contenu) {
   // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
   // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
   $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous">${sous}</p>`;
-  // Frère de « Apprendre à lire » : même forme (18 déc. 2026)
-  const partager = '<p class="acc-apprendre">Une ressource à partager ? <a href="#/biblio/proposer"><b>➕ Partager</b></a></p>';
-  $('#accueil-suite').innerHTML = apprendre + partager;
+  // « Partager une ressource » n'est plus ici (21 déc. 2026) : le bouton est dans La bibliothèque.
+  $('#accueil-suite').innerHTML = apprendre;
   contenu.innerHTML = `<h2 class="acc-question">Que veux-tu faire ?</h2>
     <div id="accueil-tuiles">${tuilesHtml(etatTuiles())}</div>`;
   placerRecherche(true);
@@ -140,26 +127,21 @@ function equiperReglages() {
   };
   libelle('mot-entier', 'mots entiers', 'Mots entiers', AIDE_MOT_ENTIER);
   libelle('contigus', 'mots qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
-  // L'ampoule de l'espace est juste après le bouton de choix (Le Coran ▾), en dehors du menu qui s'ouvre dessous.
-  const boutonEspace = $('#mode-bouton');
-  if (boutonEspace && !boutonEspace.dataset.clair) {
-    boutonEspace.dataset.clair = '1';
-    boutonEspace.insertAdjacentHTML('afterend', ampouleTitre('Rechercher dans', AIDE_ESPACES));
-  }
 }
 
 // ---------- Menu ☰ ----------
 let nbContact = 0;
-// Section du menu ☰ choisie par la personne (une seule ouverte à la fois) : gardée pendant la visite, le menu étant
-// redessiné à chaque page ; null = celle de la page ouverte, '' = toutes repliées.
-let familleOuverte = null;
+// Menu ☰ : sections fermées sauf celle de la page ouverte ; ce que la personne ouvre ou replie vaut tant qu'elle reste sur
+// la page (le menu est redessiné à chaque page et quand les compteurs arrivent).
+const ouvertes = new Set();
+const repliees = new Set();
 surMajRecents(() => majMenu()); // la copie du compte vient de changer la liste
 export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
   if (!zone) return;
   const html = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
-    comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouverte: familleOuverte });
+    comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouvertes: [...ouvertes], repliees: [...repliees] });
   // Récents : les dernières commandes ouvertes (gardées sur l'appareil) ; au tiroir ☰ seulement, pas au menu central.
   zone.innerHTML = recentsHtml(recentsServices(noterPage(location.hash), session.niveau), location.hash) + html;
   // Ordinateur : même menu, toutes les familles dépliées au centre de l'en-tête (sans « name » : une seule
@@ -203,16 +185,14 @@ export function initAccueil() {
   const pied = $('#pied-services');
   if (pied) pied.innerHTML = piedHtml();
   $('#bouton-menu')?.addEventListener('click', (e) => { e.stopPropagation(); ouvrirMenu($('#menu').hidden); });
-  // Section dépliée : les autres se replient (une seule ouverte ; « name » le fait déjà dans les navigateurs récents) ;
-  // le choix est retenu. L'événement « toggle » ne remonte pas : écoute en capture.
-  $('#menu')?.addEventListener('toggle', (e) => {
-    const d = e.target.closest?.('details[data-famille]');
+  // Section pliée ou dépliée par la personne (clic ou Entrée sur son titre) : le choix est retenu.
+  $('#menu')?.addEventListener('click', (e) => {
+    const d = e.target.closest('summary')?.closest('details[data-famille]');
     if (!d) return;
-    if (d.open) {
-      familleOuverte = d.dataset.famille;
-      $('#menu').querySelectorAll('details[data-famille][open]').forEach((x) => { if (x !== d) x.open = false; });
-    } else if (familleOuverte === d.dataset.famille || !$('#menu').querySelector('details[data-famille][open]')) familleOuverte = '';
-  }, true);
+    const f = d.dataset.famille; // « open » dit encore l'état d'avant le clic
+    (d.open ? repliees : ouvertes).add(f);
+    (d.open ? ouvertes : repliees).delete(f);
+  });
   // Fil d'Ariane : la famille ouvre le menu ☰ (toutes les pages de la famille y sont).
   $('#ariane')?.addEventListener('click', (e) => { if (e.target.closest('[data-menu-ouvrir]')) { e.stopPropagation(); ouvrirMenu(true); } });
   document.addEventListener('click', (e) => {
@@ -226,7 +206,7 @@ export function initAccueil() {
     if (e.key === 'Escape' && !$('#menu')?.hidden) { ouvrirMenu(false); $('#bouton-menu')?.focus(); }
   });
   // Nouvelle page : le menu se refermera, et se rouvrira sur la famille de cette page.
-  window.addEventListener('hashchange', () => { familleOuverte = null; ouvrirMenu(false); });
+  window.addEventListener('hashchange', () => { ouvertes.clear(); repliees.clear(); ouvrirMenu(false); });
   surChangement(() => { comptesDe = { cle: '', quand: 0 }; majMenu(); });
   majMenu();
 }

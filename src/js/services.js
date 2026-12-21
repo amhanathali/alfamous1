@@ -13,35 +13,32 @@
 import { echapper } from './commentaires-format.js';
 
 export const FAMILLES = {
-  coran: '📖 Lire et explorer le Coran',
-  autres: '📚 Lire ce que d\'autres ont écrit',
-  atelier: '✍️ Mon atelier',
+  // Deux familles (21 déc. 2026) : Lire, puis Écrire et échanger ; ensuite Apprendre, Réglages et Info+. Pas de « Mon
+  // atelier » : La bibliothèque contient aussi ce qui est à soi (livres, manuscrits, audios…).
+  coran: '📖 Lire',
+  autres: '✍️ Écrire et échanger',
   apprendre: '🎓 Apprendre',
   modo: '🛡️ Modération',
-  reglages: '⚙️ Mes réglages',
-  aide: '❓ Aide et contact',
+  reglages: '⚙️ Réglages',
+  aide: 'ℹ️ Info+', // « Info+ » : pour ne pas doubler la page Aide
 };
 
 export const SERVICES = [
   { f: 'coran', ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
   { f: 'coran', ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', adr: '#/lexique', compte: 'lexique', actif: /^#\/lexique(\/|$)/ },
-  { f: 'coran', ico: '💬', titre: 'Les versets interprétés', desc: 'Ce que les membres ont compris', adr: '#/tafsir/versets', compte: 'versets',
+  { f: 'coran', ico: '💬', titre: 'Les interprétations', desc: 'Membres et Tanzil', adr: '#/tafsir/versets', compte: 'versets',
     actif: /^#\/tafsir(?!\/donnees)(\/|$)/ },
   { f: 'coran', ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
-  { f: 'autres', ico: '📰', titre: 'Articles', desc: 'Études et réflexions', adr: '#/articles', actif: /^#\/articles?(\/|$|\?)/ },
+  { f: 'autres', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },
   // « Forum » devient « Discussions » (décision 7) ; adresses #/discussions et #/discussion/<id> (étape 4), les anciennes
   // #/forum et #/fil/<id> y renvoient (adresseDiscussions, plus bas).
   { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/discussions', pied: 'Parler', actif: /^#\/discussions?(\/|$|\?)/ },
   { f: 'autres', ico: '🗣️', titre: 'Témoignages', desc: 'Ce que la lecture a changé', adr: '#/temoignages', actif: /^#\/temoignages?(\/|$|\?)/ },
   // Un seul formulaire pour partager un article, un livre, un audio, une vidéo, une image ou un site (18 déc. 2026).
-  { f: 'autres', tuile: false, ico: '➕', titre: 'Partager une ressource', desc: 'Un fichier ou un lien', adr: '#/biblio/proposer', actif: /^#\/biblio\/(proposer|nouveau)(\?|$)/ },
-  { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', actif: /^#\/biblio$/ },
-  { f: 'atelier', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },
-  { f: 'atelier', role: 'membre', ico: '📕', titre: 'Mes livres', desc: 'À lire · Mes manuscrits', adr: '#/biblio?type=livre', compte: 'livres',
-    actif: /^#\/biblio(\?type=livre|\/livre\/)/ },
-  { f: 'atelier', role: 'membre', ico: '🎧', titre: 'Mes audios', desc: 'Enregistrements proposés', adr: '#/biblio?type=audio', compte: 'audio', vide: true },
-  { f: 'atelier', role: 'membre', ico: '🎬', titre: 'Mes vidéos', desc: 'Vidéos proposées', adr: '#/biblio?type=video', compte: 'video', vide: true },
-  { f: 'atelier', role: 'membre', ico: '🔗', titre: 'Mes sites', desc: 'Liens proposés', adr: '#/biblio?type=site', compte: 'site', vide: true },
+  // menu: false : la page existe (fil d'Ariane, récents) mais n'a plus d'entrée au menu ; le bouton est dans La bibliothèque.
+  { f: 'autres', tuile: false, menu: false, ico: '➕', titre: 'Nouvelle ressource', desc: 'Un fichier ou un lien', adr: '#/biblio/proposer', actif: /^#\/biblio\/(proposer|nouveau)(\?|$)/ },
+  // Une seule entrée pour toutes les ressources : « Les miens » est un filtre de la page (21 déc. 2026).
+  { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', compte: 'biblio', actif: /^#\/(biblio($|\?|\/livre\/)|articles?($|\/|\?))/ },
   { f: 'apprendre', ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre', pied: 'Apprendre', apprendre: true,
     actif: /^#\/apprendre(\/|$|\?)/ },
   { f: 'apprendre', tuile: false, ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', pied: 'Apprendre', actif: /^#\/sons(\/|$)/ },
@@ -80,6 +77,7 @@ export function texteCompte(cle, c) {
     return [pluriel(c.total, mot), c.moi ? `dont ${nombre(c.moi)} à moi` : ''].filter(Boolean).join(' · ');
   }
   if (cle === 'valider') return c ? `${nombre(c)} en attente` : 'rien en attente';
+  if (cle === 'biblio') return c ? `${nombre(c)} à moi` : '';
   return c ? nombre(c) : '';
 }
 
@@ -114,14 +112,14 @@ function tuileHtml(s, { comptes, apprendreFini, apprendreOuvert }) {
 
 // ---------- Menu ☰ ----------
 // Même liste que les tuiles ; en plus, les réglages et l'aide. Visiteur : « Se connecter » en tête.
-// Une section dépliable par famille (14 déc. 2026, demande de l'auteur : le menu était trop long), une seule ouverte à
-// la fois (15 déc.) : celle que la personne a ouverte (ouverte : clé de la famille, '' = toutes repliées), sinon celle
-// de la page ouverte. Une section repliée montre le total de ses pastilles (messages non lus, ajouts à valider).
-export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {}, ouverte = null } = {}) {
+// Une section dépliable par famille. Les sections sont fermées, sauf celle de la page ouverte (21 déc. 2026) ; ouvertes et
+// repliees : ce que la personne a ouvert ou replié depuis qu'elle est sur cette page.
+// Une section repliée montre le total de ses pastilles (messages non lus, ajouts à valider).
+export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {}, ouvertes = [], repliees = [] } = {}) {
   let html = connecte ? '' : '<button type="button" class="tiroir-connexion" data-compte="connexion">🔑 Se connecter / créer un compte</button>';
   const sections = [];
   for (const [f, nom] of Object.entries(FAMILLES)) {
-    const liste = SERVICES.filter((s) => s.f === f && permis(s, niveau));
+    const liste = SERVICES.filter((s) => s.f === f && s.menu !== false && permis(s, niveau));
     if (!liste.length) continue;
     let total = 0;
     let ici = false;
@@ -133,20 +131,20 @@ export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 
       return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico${s.ico === '🎓' ? ' emoji-sombre' : ''}" aria-hidden="true">${s.ico}</span>`
         + `<span class="tiroir-txt">${s.titre}</span>${nb ? `<span class="onglet-nb">${nombre(nb)}</span>` : ''}</a>`;
     }).join('');
-    sections.push({ f, ici, debut: `<details class="tiroir-famille" data-famille="${f}" name="menu-familles"`,
+    sections.push({ f, ici, debut: `<details class="tiroir-famille" data-famille="${f}"`,
       fin: `><summary><span class="tiroir-txt">${nom}</span>${total ? `<span class="onglet-nb tiroir-nb-famille">${nombre(total)}</span>` : ''}</summary>`
         + `<div class="tiroir-commandes">${liens}</div></details>` });
   }
-  const choisie = ouverte ?? sections.find((x) => x.ici)?.f ?? '';
-  html += sections.map((x) => `${x.debut}${x.f === choisie ? ' open' : ''}${x.fin}`).join('');
+  const ouvre = (x) => !repliees.includes(x.f) && (x.ici || ouvertes.includes(x.f));
+  html += sections.map((x) => `${x.debut}${ouvre(x) ? ' open' : ''}${x.fin}`).join('');
   return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
 }
 
 // ---------- Récents (section du menu ☰, 19 déc. 2026) ----------
 // Les commandes ouvertes en dernier (le plus récent en tête), gardées sur l'appareil. Par défaut — et pour compléter
-// jusqu'à trois — Notes, Audio, Partager ; un visiteur, qui n'a pas « Mes notes », reçoit à la place des pages publiques.
-export const RECENTS_DEFAUT = ['#/notes', '#/biblio?type=audio', '#/biblio/proposer'];
-const RECENTS_COMPLEMENT = ['#/sourates', '#/lexique', '#/articles'];
+// jusqu'à trois — Notes, La bibliothèque, Lexique ; un visiteur, qui n'a pas « Mes notes », reçoit à la place des pages publiques.
+export const RECENTS_DEFAUT = ['#/notes', '#/biblio', '#/lexique'];
+const RECENTS_COMPLEMENT = ['#/sourates', '#/discussions', '#/temoignages'];
 export const RECENTS_MIN = 3;
 export const RECENTS_MAX = 5;
 
@@ -211,6 +209,7 @@ export function adresseDiscussions(h) {
 // Remplace les bandeaux de sous-pages (#sous-menu, #sous-menu-2) : « Accueil › Famille › Page ». La page ouverte vient de
 // la même liste ; une sous-page (une note, une fiche de la bibliothèque, une étape d'Apprendre…) remonte à son service.
 const PARENTS = [
+  [/^#\/articles?(\/|\?|$)/, '#/biblio'], // les articles sont une sous-page de La bibliothèque
   [/^#\/biblio(\/|\?|$)/, '#/biblio'],
   [/^#\/tafsir\/donnees(\/|$)/, '#/tafsir/donnees'],
   [/^#\/contact(\/|\?|$)/, '#/contact'], // ex. « À valider » ouvert par un membre : Contact

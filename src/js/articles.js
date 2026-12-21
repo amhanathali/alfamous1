@@ -22,14 +22,12 @@ import { assainisseur, texteBrut } from './articles-assainir.js';
 import { cheminDepuisUrl, nomStockage } from './notes-riches-outils.js';
 import { versDocx, markdownVersHtml, texteVersHtml } from './articles-import.js';
 import { surlignerDans, allerAuPassage, avecTerme, plages, extrait } from './surligner.js';
-import { articlesProposes, ligne as ligneBiblio, trouve as trouveBiblio } from './biblio.js';
+import { articlesProposes, ligne as ligneBiblio, trouve as trouveBiblio, barreTypes, vueMiens } from './biblio.js';
 import { creerPanneau, normaliserContexte, developperRefs, verset, fenetreDossier } from './articles-contexte.js';
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, boutonsDecision, lierDecisions } from './validation.js';
 import { titreService } from './services.js';
-import { lienBibliotheque } from './aides-outils.js';
 
 const PAR_PAGE = 30;
-let filtreVisible = 'tous'; // tous | publics | prives, gardé pendant la visite
 // Filtre de la liste, gardé pendant la visite et passé à l'article ouvert (?q=) pour y être surligné.
 let filtreArticles = '';
 const LIBELLES_CONNUS = ['Les mots du Coran', 'Développement personnel', 'Société', 'Politique', 'Divers', 'Conférences',
@@ -142,31 +140,36 @@ async function vueListe(contenu, params) {
     const vus = publies.filter(garde);
     // Articles d'autres sites (Biblio) : ni famille ni libellé, donc cachés quand on filtre par l'un d'eux.
     const ailleurs = famille || libelle ? [] : proposes.publics.filter((r) => trouveBiblio(r, f));
-    const prives = [...travail.filter(garde).map(ligne), ...proposes.miens.filter((r) => trouveBiblio(r, f)).map((r) => ligneBiblio(r, f))];
     const membre = session.utilisateur && session.niveau >= 1;
-    const vue = membre ? filtreVisible : 'publics';
+    // « Les miens » : mes brouillons, mes liens proposés et mes articles publiés (l'admin voit sinon tous les brouillons).
+    const uid = session.utilisateur?.uid;
+    const miensSeuls = !!membre && vueMiens.actif;
+    const brouillons = miensSeuls ? travail.filter((a) => a.auteurUid === uid) : travail;
+    const prives = [...brouillons.filter(garde).map(ligne), ...proposes.miens.filter((r) => trouveBiblio(r, f)).map((r) => ligneBiblio(r, f))];
+    const montres = miensSeuls ? vus.filter((a) => a.auteurUid === uid) : vus;
+    const liensMontres = miensSeuls ? ailleurs.filter((r) => r.proposeParUid === uid) : ailleurs;
     const libs = [...new Set([...LIBELLES_CONNUS, ...publies.flatMap((a) => a.libelles || [])])];
     contenu.innerHTML = `
       ${horsLigne ? bandeauHorsLigne() : ''}
-      <div class="titre"><h1>${titreService('#/articles')}</h1><span class="resume">${famille ? echapper(FAMILLES[famille]) : 'toutes les familles'}${libelle ? ` · « ${echapper(libelle)} »` : ''} · les plus récents d'abord</span></div>
-      ${lienBibliotheque()}
+      <div class="titre"><h1>${titreService('#/biblio', 'La bibliothèque › Articles')}</h1><span class="resume">${famille ? echapper(FAMILLES[famille]) : 'toutes les familles'}${libelle ? ` · « ${echapper(libelle)} »` : ''} · les plus récents d'abord</span></div>
+      ${barreTypes('article')}
       <div class="barre-outils">
         <div class="filtres">${[['', 'Toutes'], ...Object.entries(FAMILLES)].map(([k, t]) => `<a class="filtre${famille === k ? ' actif' : ''}" href="${lienFiltre(k, libelle)}">${echapper(t)}</a>`).join('')}</div>
         <div class="gauche">${redacteur() ? '<a class="btn principal" href="#/articles/nouveau">+ Nouvel article</a>' : ''}
-          ${membre ? '<a class="btn" href="#/biblio/proposer?type=article">Partager un article</a>' : ''}</div>
+          ${membre ? '<a class="btn" href="#/biblio/proposer?type=article">+ Lien d’article</a>' : ''}</div>
       </div>
-      ${membre ? `<div class="barre-outils"><div class="filtres">${[['tous', 'Tous'], ['publics', 'Publics'], ['prives', 'Privés']].map(([k, t]) => `<button type="button" data-visible="${k}" class="${vue === k ? 'actif' : ''}">${t}</button>`).join('')}</div></div>` : ''}
+      ${membre ? `<div class="barre-outils"><div class="filtres"><button type="button" data-visible="prives" aria-pressed="${miensSeuls}" class="${miensSeuls ? 'actif' : ''}">Les miens</button></div></div>` : ''}
       <div class="barre-outils"><input class="art-recherche" type="search" data-aide="filtre-articles" placeholder="Filtrer les articles…" value="${echapper(filtreArticles)}" aria-label="Filtrer"></div>
       <div class="libelles-filtre">Libellés : ${libs.map((l) => `<a class="${libelle === l ? 'actif' : ''}" href="${lienFiltre(famille, libelle === l ? '' : l)}">${echapper(l)}</a>`).join('')}</div>
-      ${vue === 'prives' || (vue === 'tous' && travail.length + proposes.miens.length) ? `<details class="bloc travail" open><summary>Articles privés · ${prives.length} <small>(tant que vous ne les rendez pas publics)</small></summary>
+      ${miensSeuls || travail.length + proposes.miens.length ? `<details class="bloc travail" open><summary>Articles privés · ${prives.length} <small>(tant que vous ne les rendez pas publics)</small></summary>
         <div class="liste-fils">${prives.join('') || '<p class="vide">Aucun.</p>'}</div></details>` : ''}
-      ${vue === 'prives' ? '' : `<div class="liste-fils">${vus.map(ligne).join('') || '<p class="vide">Aucun article.</p>'}</div>`}
-      ${ailleurs.length && vue !== 'prives' ? `<h2 class="art-ailleurs">Sur d'autres sites</h2><div class="liste-fils">${ailleurs.map((r) => ligneBiblio(r, f)).join('')}</div>` : ''}
-      ${suite && vue !== 'prives' ? '<button class="plus" type="button" data-plus>Articles plus anciens</button>' : ''}`;
+      <div class="liste-fils">${montres.map(ligne).join('') || '<p class="vide">Aucun article.</p>'}</div>
+      ${liensMontres.length ? `<h2 class="art-ailleurs">Sur d'autres sites</h2><div class="liste-fils">${liensMontres.map((r) => ligneBiblio(r, f)).join('')}</div>` : ''}
+      ${suite ? '<button class="plus" type="button" data-plus>Articles plus anciens</button>' : ''}`;
     contenu.querySelectorAll('.art-ligne .art-titre, .art-ligne .art-resume').forEach((el) => surlignerDans(el, filtre()));
-    contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { filtreVisible = b.dataset.visible; dessiner(); }));
+    contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { vueMiens.actif = !vueMiens.actif; dessiner(); }));
     const champ = contenu.querySelector('.art-recherche');
-    if (vue === 'prives') compteFiltre(champ, prives.length, travail.length + proposes.miens.length);
+    if (miensSeuls) compteFiltre(champ, prives.length + montres.length, brouillons.length + proposes.miens.length + publies.filter((a) => a.auteurUid === uid).length, { plus: !!suite });
     else compteFiltre(champ, vus.length, publies.length, { plus: !!suite });
     champ.addEventListener('input', () => { filtreArticles = champ.value; const pos = champ.selectionStart; dessiner(); const c = contenu.querySelector('.art-recherche'); c.focus(); c.setSelectionRange(pos, pos); });
     contenu.querySelector('[data-plus]')?.addEventListener('click', async (e) => {

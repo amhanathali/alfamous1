@@ -27,7 +27,9 @@ export function idYoutube(url) {
   return /^[\w-]{11}$/.test(id || '') ? id : '';
 }
 // Libellé du bouton unique des pages (et de l'accueil) : « Partager un livre », « Partager une ressource » sans type.
-export const libelleBoutonPartager = (type) => `Partager ${NOMS_BIBLIO[type]?.un ?? 'une ressource'}`;
+// Le formulaire crée l'élément (brouillon privé, puis publication) : « + Nouveau… », pas « Partager » (21 déc. 2026).
+const NOUVEAU = { article: 'Lien d\'article', livre: 'Nouveau livre', audio: 'Nouvel audio', video: 'Nouvelle vidéo', image: 'Nouvelle image', site: 'Nouveau site' };
+export const libelleBoutonPartager = (type) => `+ ${NOUVEAU[type] ?? 'Nouvelle ressource'}`;
 // Champs du contenu d'une fiche (ceux que l'on modifie, et que garde l'historique versions/{n}).
 export const CHAMPS_CONTENU = ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens'];
 export const STATUTS_BIBLIO = { privee: 'privée', proposee: 'proposée', publiee: 'publiée', refusee: 'refusée', masquee: 'masquée' };

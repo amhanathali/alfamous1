@@ -68,21 +68,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
         </button>
       </div>
-      <!-- Barre du bas (comme la référence) : espace de recherche, les deux cases côte à côte, bouton Chercher à droite.
-           L'espace se choisit dans un menu qui s'ouvre vers le haut ; libellés et ampoules : accueil.js ; menu : app.js. -->
+      <!-- Barre du bas : les deux cases côte à côte (libellés et ampoules : accueil.js). Le champ cherche dans le Coran, puis,
+           si rien n'est trouvé, dans les interprétations (21 déc. 2026) : plus de choix d'espace. -->
       <div class="barre-recherche">
-        <!-- Mot « Filtrer » à gauche de l'icône de filtres (curseurs), noire, puis le choix d'espace. -->
-        <span class="filtrer-titre">Filtrer</span>
-        <svg class="icone-filtres" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h9M16 7h5M3 17h5M12 17h9"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
-        <div class="choix-mode" id="bascule">
-          <button type="button" id="mode-bouton" class="mode-bouton" aria-haspopup="true" aria-expanded="false" aria-controls="modes-menu"><span id="mode-nom">📖 Le Coran</span> <span aria-hidden="true">▾</span></button>
-          <div id="modes-menu" class="modes-menu" role="menu" aria-label="Rechercher dans" hidden>
-            <p class="filtres-titre">Je recherche des mots dans :</p>
-            <button type="button" role="menuitemradio" data-mode="coran" aria-checked="true">📖 Le Coran</button>
-            <button type="button" role="menuitemradio" data-mode="interpretations" aria-checked="false">💬 Les interprétations</button>
-            <button type="button" role="menuitemradio" data-mode="lexique" aria-checked="false">🌳 Le lexique</button>
-          </div>
-        </div>
         <label><input id="mot-entier" type="checkbox"> entiers</label>
         <label><input id="contigus" type="checkbox"> qui se suivent</label>
       </div>

@@ -21,7 +21,7 @@ export function reglerTraductions(liste, defaut, active) {
 export const mesTraductions = () => choisies.map((id) => dispo.find((t) => t.id === id)).filter(Boolean);
 
 export const AIDE_TRADUCTIONS = `Choisissez ${TRADUCTIONS_MAX} traductions au plus : elles apparaissent sous chaque verset, en gris, pour comparer avec
-  les interprétations des membres, et on peut y chercher (« dans 💬 Les interprétations », sous le champ de recherche). Elles viennent de <a href="https://tanzil.net/trans/" target="_blank" rel="noopener">tanzil.net</a>,
+  les interprétations des membres, et on peut y chercher : le champ de recherche les parcourt quand rien ne se trouve dans le Coran. On peut aussi les lire une à une dans la page Les interprétations (menu « Auteur »). Elles viennent de <a href="https://tanzil.net/trans/" target="_blank" rel="noopener">tanzil.net</a>,
   pour un usage non commercial, et ne sont pas vérifiées. Ce choix vaut sur cet appareil. Pour une autre traduction de Tanzil,
   demandez-la à l'auteur (?&nbsp;›&nbsp;Contact).`;
 

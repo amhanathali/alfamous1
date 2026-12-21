@@ -51,6 +51,17 @@ export async function departDepuisSaisie(saisie, { sourates, texte }) {
   return { erreur: AIDE_SAISIE };
 }
 
+// Départ du bouton Réciter quand la saisie ne désigne aucun passage (21 déc. 2026) : le dernier verset lu (« s:v », gardé
+// sur l'appareil), sinon 1:1. nbVersets : index = numéro de sourate (0 inutilisé). Renvoie { s, v, reprise }.
+export function departParDefaut(dernier, nbVersets = []) {
+  const m = /^(\d{1,3}):(\d{1,3})$/.exec(String(dernier ?? '').trim());
+  if (m) {
+    const s = Number(m[1]); const v = Number(m[2]);
+    if (s >= 1 && s <= 114 && v >= 1 && v <= (nbVersets[s] ?? 286)) return { s, v, reprise: true };
+  }
+  return { s: 1, v: 1, reprise: false };
+}
+
 // ---------- Messages d'échec (robustesse, 7 déc. 2026) : jamais de lecture muette ----------
 // Chaque échec dit ce qui se passe et quoi essayer ; la fenêtre propose « Réessayer » (etat.echec).
 export const DELAI_SILENCE = 10000; // ms sans aucun son après le lancement : on prévient

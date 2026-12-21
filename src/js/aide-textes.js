@@ -16,7 +16,7 @@ const NOTE_ROLE = { membre: 'membres', modo: 'modérateurs', admin: 'admin' };
 export const CARTE_MENU = Object.entries(FAMILLES).map(([f, nom]) => ({
   nom,
   href: SERVICES.find((x) => x.f === f)?.adr ?? '#/',
-  enfants: SERVICES.filter((x) => x.f === f).map((x) => ({ nom: x.titre, href: x.adr, note: NOTE_ROLE[x.role] })),
+  enfants: SERVICES.filter((x) => x.f === f && x.menu !== false).map((x) => ({ nom: x.titre, href: x.adr, note: NOTE_ROLE[x.role] })),
 }));
 
 // Toutes les adresses de la carte, à plat (tests).
@@ -59,15 +59,15 @@ export const JE_VEUX = [
     garde-la privée tant que tu cherches.`],
   ['ouvrir une discussion', `<a href="#/notes">Notes</a> › ta note › Publier dans les Discussions : elle devient une
     <a href="#/discussions">discussion</a>. Tu peux la dépublier tant que personne n'a répondu.`],
-  ['écrire un article (modérateur)', `<a href="#/articles">Articles</a> › Nouvel article, ou, depuis une note mûre,
+  ['écrire un article (modérateur)', `<a href="#/articles">La bibliothèque › Articles</a> › Nouvel article, ou, depuis une note mûre,
     « Transformer en article » › complète le Contexte › Dossier pour IA (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.`],
   ['proposer un article (membre)', `Écris-le dans une <a href="#/notes">note</a> avec son Contexte, puis publie-la au
     <a href="#/discussions">Discussions</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article
-    déjà paru sur un autre site : <a href="#/biblio/proposer?type=article">Partager un article</a>.`],
-  ['partager un article, un livre, un audio, une vidéo, une image ou un site', `<a href="#/biblio/proposer">Partager une ressource</a>
+    déjà paru sur un autre site : <a href="#/biblio/proposer?type=article">+ Lien d'article</a>.`],
+  ['partager un article, un livre, un audio, une vidéo, une image ou un site', `<a href="#/biblio/proposer">+ Nouvelle ressource</a>
     (accueil, menu ☰, menu de la loupe, ou le bouton « Partager » de chaque page) : dépose un fichier ou colle un lien, puis
     « Envoyer ». Résumé d'au moins 200 caractères pour la publier, accès gratuit et légal. Un modérateur publie.`],
-  ['écrire un livre', `<a href="#/biblio?type=livre">Mes livres</a> › + Nouveau livre (courriel vérifié) : dépose
+  ['écrire un livre', `<a href="#/biblio?type=livre">La bibliothèque › Livres</a> › + Nouveau livre (courriel vérifié) : dépose
     ton manuscrit Word (.docx) ou PDF, choisis « Le travailler comme manuscrit (privé) », vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
     et exporte le livre en .docx. Une fois publié (accès gratuit et légal), propose-le dans la même page.`],
   ['commenter un article', `Ouvre l'<a href="#/articles">article</a> › Commentaires › écris.`],
@@ -130,7 +130,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           Exemples : ${ex('رحم غفر', true)} (deux racines), ${ex('رحمن رحيم', true)} (deux mots).</li>
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
           Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
-        <li><span aria-hidden="true">ℹ️</span> Après « Filtrer », choisis <b>où</b> chercher : 📖 <b>Le Coran</b> (le texte arabe et sa translittération), 💬 <b>Les interprétations</b> (celles des membres et tes traductions Tanzil) ou 🌳 <b>Le lexique</b> (tous les auteurs). Si rien ne se trouve dans le mode choisi, la page propose les deux autres.</li>
+        <li><span aria-hidden="true">ℹ️</span> Le champ cherche d'abord dans 📖 <b>le Coran</b> (le texte arabe et sa translittération). Si rien ne s'y trouve, il cherche tout seul dans 💬 <b>les interprétations</b> (celles des membres et tes traductions Tanzil), et un bouton propose 🌳 <b>le lexique</b> (tous les auteurs). Le bouton 🔍… liste les pages qui ont leur propre champ ou filtre.</li>
         <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>loupe …</b> ouvre les autres recherches (Sourates, Lexique, Articles, Discussions, Témoignages, Bibliothèque, Sons, Contact) : pour le Lexique et les Sourates, ta saisie passe dans leur filtre ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données).</li>
         <li>La fiche d'une racine montre ses versets, ses <b>amis</b> (les mots des mêmes versets) et ses <b>amis contigus</b>
           (collés au mot, juste avant ou juste après).</li>
@@ -186,7 +186,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           lettres latines (« kahf », « kawthar » ou « kawtar ») ou en arabe (« الكهف », « كهف ») ; Entrée ouvre la première sourate affichée.</li>
       </ul>`],
     ] },
-    { id: 'tafsir', icone: '📖', titre: 'Lire et explorer le Coran', sous: [
+    { id: 'tafsir', icone: '📖', titre: 'Lire', sous: [
       ['Lexique', `<ul>
         <li>La page <a href="#/lexique">Lexique</a> réunit les <b>interprétations</b> des membres pour un mot, une racine ou une expression.
           Le sens d'un mot se déduit de ses occurrences dans le Coran : les interprétations restent celles de leurs auteurs.</li>
@@ -208,8 +208,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           <b>racines du verset</b>. Une interprétation couvre <b>tout le verset</b> : une seule par membre et par verset.</li>
         <li>Courriel vérifié : écris la tienne, puis modifie-la quand tu veux (les versions précédentes restent dans l'historique).
           Ton interprétation apparaît dans la rangée « Interprétations Alfamous » sous le verset, à ton nom.</li>
-        <li>La page <a href="#/tafsir/versets">Versets</a> : la liste des versets interprétés, <b>tes versets</b> d'abord
-          (menu <b>Auteur</b> pour voir ceux d'un autre membre ou de tous), à filtrer par sourate (<code>2</code>), verset
+        <li>La page <a href="#/tafsir/versets">Les interprétations</a> : la liste des versets interprétés, <b>tes versets</b> d'abord
+          (menu <b>Auteur</b> pour voir ceux d'un autre membre, de tous, ou une de tes 3 traductions Tanzil), à filtrer par sourate (<code>2</code>), verset
           (<code>2:255</code>), nom ou mot. Un clic ouvre la <b>fiche du verset</b> (aussi par le lien « Fiche du verset » sous
           chaque verset) : ses interprétations, les <b>racines du verset</b> avec leurs interprétations du lexique (ajoute la tienne
           pour une racine, ou modifie-la). Laissée vide, elle marque la racine <b>À étudier</b>.</li>
@@ -220,7 +220,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           « Je veux… », la marche à suivre pour chaque besoin (interpréter, proposer, témoigner…) ; et les questions fréquentes.</li>
       </ul>`],
     ] },
-    { id: 'biblio', icone: '📚', titre: 'La bibliothèque, mon atelier et Apprendre', sous: [
+    { id: 'biblio', icone: '📚', titre: 'Écrire, échanger et apprendre', sous: [
       ['Mes Notes', `<ul>
         <li>La page <a href="#/notes">Notes</a> (connecté) garde tes notes <b>privées</b>, liées si tu veux à un verset, une racine,
           une entrée du lexique ou un article.</li>
@@ -250,13 +250,13 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           modérateur ne peut plus être retiré par son auteur. Les modérateurs peuvent masquer ; l'administrateur peut supprimer.</li>
       </ul>`],
       ['Articles', `<ul>
-        <li>La page <a href="#/articles">Articles</a> présente les articles publiés : filtre par texte (titre, résumé et texte complet),
+        <li>La page <a href="#/articles">La bibliothèque › Articles</a> présente les articles publiés : filtre par texte (titre, résumé et texte complet),
           famille et libellé ; « Articles plus anciens » complète la liste. Les membres connectés commentent un article.</li>
         <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
-        <li>« Partager un article » (membres) : un article d'un autre site, ou un PDF, privé lui aussi jusqu'à sa publication par un modérateur.</li>
+        <li>« + Lien d'article » (membres) : un article d'un autre site, ou un PDF, privé lui aussi jusqu'à sa publication par un modérateur.</li>
       </ul>`],
       ['Mes livres (livre de travail)', `<ul>
-        <li>Dans <a href="#/biblio?type=livre">Mes livres</a> (Mon atelier) : tes livres en cours, privés (toi seul).
+        <li>Dans <a href="#/biblio?type=livre">La bibliothèque › Livres</a> (onglet Mes manuscrits) : tes livres en cours, privés (toi seul).
           Courriel vérifié ; 3 livres au plus, fichier Word de 10 Mo au plus (PDF : 60 Mo).</li>
         <li><b>Nouveau livre</b> : dépose ton .docx (ou un PDF) dans le formulaire « Partager », sur « Le travailler comme manuscrit (privé) ». L'application le découpe selon tes titres et le compare à ta table des matières.
           Un <b>PDF</b> ne garde que le texte : les titres sont reconnus à la taille des lettres, les paragraphes recousus, en-têtes et
@@ -389,7 +389,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           qui s'ouvre ; la fiche d'un mot a aussi 🔊 🎙 sur le mot et sur chacune de ses syllabes.</li>
       </ul>`],
     ] },
-    { id: 'aide', icone: '❓', titre: 'Aide et contact (À propos, Aide, Discussions, Contact)', sous: [
+    { id: 'aide', icone: '❓', titre: 'Info+ (À propos, Aide, Discussions, Contact)', sous: [
       ['À propos', `<ul>
         <li>La page <a href="#/apropos">À propos</a> : le mot maître (chokr et kofr), la mission d'Alfamous, comment y prendre part,
           installer l'application et lire sans réseau, sources et remerciements.</li>
@@ -416,7 +416,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Pour écrire par courriel, hors de l'application : <a href="mailto:${courriel}">${courriel}</a>.</li>
       </ul>`],
     ] },
-    { id: 'moi', icone: '⚙️', titre: 'Mes réglages et mon compte', sous: [
+    { id: 'moi', icone: '⚙️', titre: 'Réglages et mon compte', sous: [
       ['Mes données', `<ul>
         <li>La page <a href="#/tafsir/donnees">Mes données</a> réunit tes traductions, ta récitation, l'export et l'import.</li>
         <li><b>Interprétations Tanzil</b> : trois traductions de tanzil.net au plus, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>

@@ -48,7 +48,7 @@ export const AIDES = {
         <li>Verset : <code>3:1</code> ou <code>3.1</code> ; plusieurs versets : <code>3:1-2</code> ou <code>3.1-2</code>.</li>
         <li>Plusieurs termes (espace ou <code>+</code>) : les versets contiennent <b>tous</b> les termes.</li>
         <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي non tapées sont ignorées.</li>
-        <li>Après « Filtrer », un bouton choisit <b>où</b> chercher : 📖 <b>Le Coran</b>, 💬 <b>Les interprétations</b> (membres et tes traductions Tanzil) ou 🌳 <b>Le lexique</b>. Si rien ne se trouve, la page propose les deux autres.</li>
+        <li>Le champ cherche dans 📖 <b>le Coran</b> ; si rien ne s'y trouve, il cherche dans 💬 <b>les interprétations</b> (membres et tes traductions Tanzil), et un bouton propose 🌳 <b>le lexique</b>.</li>
         <li>Entrée, ou la flèche → dans le champ, lance la recherche. <b>Réciter</b> lit un passage ; la <b>loupe …</b> ouvre les autres recherches, la <b>roue …</b> tes réglages.</li>
         <li>Mots <b>entiers</b> et mots <b>qui se suivent</b> : cases sous le champ (grisées pour Le lexique).</li>
       </ul>`,
@@ -61,7 +61,7 @@ export const AIDES = {
   },
   'filtre-lexique': filtre('Filtrer le lexique', 'les clés et le texte des interprétations',
     { plus: '<li>Se combine avec les boutons Racines du Coran et Expressions.</li><li>Une saisie faite dans la recherche principale (loupe …) arrive ici.</li>' }),
-  'filtre-tafsir': filtre('Filtrer les versets interprétés', 'le nom de la sourate, les noms des auteurs et le texte des interprétations',
+  'filtre-tafsir': filtre('Filtrer les interprétations', 'le nom de la sourate, les noms des auteurs et le texte des interprétations',
     { plus: '<li>Un nombre seul (<code>2</code>) garde une sourate ; <code>2:255</code> ou <code>2.255</code>, un verset.</li><li>Se combine avec le menu Auteur.</li>' }),
   serie: {
     titre: 'Enregistrer en série',

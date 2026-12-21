@@ -2777,3 +2777,15 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
   form.ecrire textarea, form.editeur textarea[name="texte"] { min-height: 8.5em; line-height: 1.4; }
   form.ecrire .btn, .ecrire-bas .btn, form.editeur .editeur-bas .btn { min-height: 44px; }
 }
+
+/* Structure des pages (21 déc. 2026) : Réciter toujours visible, avec son point de départ ; bandeau « rien dans le Coran ». */
+.rangee-bas .ecouter-champ small { font-size: 12px; font-weight: 500; opacity: .75; }
+.bandeau-repli { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-doux); font-size: 14px; }
+/* Aide : rubriques fermées jusqu'à ce qu'on les choisisse. */
+.aide-rubrique > summary { cursor: pointer; }
+.aide-rubrique > summary h2 { display: inline; }
+/* Nouvelle ressource : × en haut à droite du cadre (en plus d'Annuler en bas), cible de 44 px. */
+.bib-editeur { position: relative; }
+.bib-fermer { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 26px; line-height: 1; color: var(--texte); text-decoration: none; }
+.bib-fermer:hover, .bib-fermer:focus-visible { background: var(--accent-doux); }
+.bib-editeur > .source > .aide:first-child { padding-right: 44px; }
