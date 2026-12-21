@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Liste sous le champ de recherche plus courte** (21 déc. 2026, demande de l’auteur) : cinq suggestions environ puis défilement (au lieu de 60 % de l’écran, ce qui la faisait passer sous le clavier du téléphone), et un × en haut à droite pour la fermer. Toucher le champ ou taper la rouvre.
 - **Politique de sécurité du contenu appliquée** (21 déc. 2026, suite du lot E) : elle bloque désormais au lieu de seulement signaler ; `'wasm-unsafe-eval'` ajouté pour le décodage des images des PDF scannés.
 - **Annuaire des noms en un document** (21 déc. 2026, lot I de l’audit) : les suggestions « @ » et les notifications lisent un résumé tenu par la fonction `annuaireProfils` au lieu de tous les profils.
 - **Suppressions par paquets** (21 déc. 2026, lot G de l’audit) : supprimer une discussion, un article, un commentaire, une interprétation, une fiche ou un message ne se heurte plus à la limite de 500 écritures de Firestore.
