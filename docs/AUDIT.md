@@ -245,5 +245,9 @@ Laissés de côté sauf demande : S6 (App Check), S7, S9, S10, V3, V5, C5, C6, C
 | B | En production (14 déc. 2026) : P2, E1 | #121 |
 | C | En production (14 déc. 2026) : C3, P4 — production déjà migrée ; règle gardée stricte (raison dans firestore.rules) | #122 |
 | D | En production (14 déc. 2026) : S2, S8 (+ articles non publiés d'un membre absents de l'export) | #123 |
-| E | En production (14 déc. 2026) : S3 — en-têtes ; CSP en rapport seulement (à rendre bloquante après observation) | #124 |
-| F | Sur l'essai (14 déc. 2026) : S5 liste blanche ; S4 ménage nocturne des dossiers orphelins (les règles ne comptent pas) | #125 |
+| E | En production : S3 — en-têtes (14 déc. 2026) ; CSP bloquante (21 déc. 2026) | #124, #161 |
+| F | En production (14 déc. 2026) : S5 liste blanche ; S4 ménage nocturne des dossiers orphelins (les règles ne comptent pas) | #125 |
+| G | En production (21 déc. 2026) : C1 — fonction commune côté client, paquets de 450 écritures (pas de fonction serveur) | #160 |
+| H | En production (21 déc. 2026) : V6, V7, V1 (pages chargées à la demande) ; minification à la construction | #158, #159 |
+| I | En production (21 déc. 2026) : annuaire des noms (V2 en partie, V4) ; interprétations et commentaires encore lus en entier | #160 |
+| J | En production (14 déc. 2026) : ergonomie | #126 à #129 |
