@@ -722,7 +722,7 @@ export async function supprimerArticle(id) {
   const { supprimerCommentaire } = await import('./commentaires.js');
   for (const c of coms.docs) await supprimerCommentaire(c.id);
   const lot = F.writeBatch(db);
-  for (const sous of ['versions', 'atelier']) {
+  for (const sous of ['versions', 'atelier', 'signalements']) { // signalements : modération simple, 19 déc. 2026
     (await F.getDocs(F.collection(db, `articles/${id}/${sous}`))).docs.forEach((d) => lot.delete(d.ref));
   }
   if (art.slug) lot.delete(F.doc(db, `slugs/${art.slug}`));
@@ -733,7 +733,7 @@ export async function supprimerArticle(id) {
 // Fenêtre de confirmation commune (page de l'article) ; apres() : suite une fois supprimé.
 function confirmerSuppressionArticle(a, apres) {
   ouvrirFenetre(`<h2>Supprimer « ${echapper(a.titre || 'Sans titre')} » ?</h2>
-    <p>L'article, son historique, ses images et fichiers, son adresse et ses commentaires sont effacés définitivement.
+    <p>L'article, son historique, ses signalements, ses images et fichiers, son adresse et ses commentaires sont effacés définitivement.
       Cette action ne peut pas être annulée.</p>
     <p class="aide">Pour le retirer de façon réversible, utilisez plutôt « Rendre privé » dans l'éditeur.</p><p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
