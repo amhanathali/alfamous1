@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **« En faire un article »** (21 déc. 2026) : dans « Nouvelle ressource », un Word (.docx) peut maintenant devenir un article. Un brouillon privé s’ouvre dans l’éditeur avec le titre, le texte et les images, et le fichier d’origine est rangé dans le contexte.
 - **Fichiers audio MP3 : titre, auteur et année préremplis** (21 déc. 2026) : « Nouvelle ressource » lit les étiquettes ID3 du fichier, comme les propriétés d’un PDF ou d’un Word.
 - **Fenêtres et bulles lisibles dans les deux thèmes** (21 déc. 2026) : les liens, les messages d’erreur et de réussite et le bouton principal y étaient presque illisibles (contraste de 1,7 à 2,5) ; leurs couleurs suivent maintenant le fond du popup (au moins 4,5).
 - **Racines autour de صلو reclassées** (21 déc. 2026, boîte de dépôt du 20 déc., 29 mots décidés par l’auteur) : صلي → وصل (22), صلو → وصل (3), صلو → فصل (2), وصل → صلو (2). Résultat : صلو 99 mots / 90 versets, فصل 43 / 42, وصل 35 / 33, صلي 2 / 2. Les sens du mot à mot sont inchangés.
