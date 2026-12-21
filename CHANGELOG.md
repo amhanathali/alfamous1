@@ -1,7 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
-- **Démarrage plus léger, étape 1** (21 déc. 2026, lot H de l’audit) : icônes et logo compressés (environ 860 Ko → 250 Ko), même apparence.
+- **Démarrage plus léger, étape 1** (21 déc. 2026, lot H de l’audit) : icônes et logo compressés (environ 860 Ko → 250 Ko), même apparence. L’ancien fond « ciel » de la recherche (image d’aperçu filigranée d’une banque d’images, plus affichée depuis le fond bois) est retiré.
 - **Fichiers audio MP3 : titre, auteur et année préremplis** (21 déc. 2026) : « Nouvelle ressource » lit les étiquettes ID3 du fichier, comme les propriétés d’un PDF ou d’un Word.
 - **Fenêtres et bulles lisibles dans les deux thèmes** (21 déc. 2026) : les liens, les messages d’erreur et de réussite et le bouton principal y étaient presque illisibles (contraste de 1,7 à 2,5) ; leurs couleurs suivent maintenant le fond du popup (au moins 4,5).
 - **Racines autour de صلو reclassées** (21 déc. 2026, boîte de dépôt du 20 déc., 29 mots décidés par l’auteur) : صلي → وصل (22), صلو → وصل (3), صلو → فصل (2), وصل → صلو (2). Résultat : صلو 99 mots / 90 versets, فصل 43 / 42, وصل 35 / 33, صلي 2 / 2. Les sens du mot à mot sont inchangés.
