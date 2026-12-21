@@ -788,7 +788,13 @@ a.btn { text-decoration: none; display: inline-block; }
 .serie-verset input { width: 7em; }
 
 /* ---------- Historique sous le champ de recherche (phase 3) ---------- */
-.historique { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); padding: 4px 0; font-size: 15px; max-height: 60vh; overflow-y: auto; }
+.historique { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); padding: 4px 0; font-size: 15px; }
+.historique-tete { display: flex; align-items: center; }
+.historique-tete h4 { flex: 1; }
+.historique-fermer { flex: none; width: 36px; height: 32px; background: none; border: 0; color: var(--texte); font-size: 24px; line-height: 1; cursor: pointer; border-radius: 6px; }
+.historique-fermer:hover, .historique-fermer:focus-visible { background: var(--accent-doux); }
+/* Cinq lignes environ, la suivante à demi visible pour annoncer le défilement (clavier du téléphone ouvert). */
+.historique-defile { max-height: min(13rem, 36vh); max-height: min(13rem, 36dvh); overflow-y: auto; overscroll-behavior: contain; }
 .historique h4 { margin: 6px 12px 2px; font-size: 12px; color: var(--discret); font-weight: 600; display: flex; justify-content: space-between; }
 .historique h4 button { background: none; border: 0; color: var(--discret); font: inherit; cursor: pointer; text-decoration: underline; }
 .historique-ligne { display: flex; align-items: stretch; }

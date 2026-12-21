@@ -4,6 +4,7 @@
 //   privé historiques/{uid} (lu et écrit par son seul titulaire ; firestore.rules), fusionné avec la copie locale.
 // 50 recherches au plus, la plus récente en premier ; ensuite les clés du lexique qui commencent par la saisie.
 // Chaque recherche récente se retire seule (× ou touche Suppr, 6 déc. 2026) ; « Effacer » les retire toutes.
+// Liste courte (cinq lignes environ, puis défilement) avec un × de fermeture en haut à droite (21 déc. 2026).
 import { firebase, avecDelai } from './firebase.js';
 import { session, surChangement } from './compte.js';
 import { echapper } from './commentaires-format.js';
@@ -85,6 +86,7 @@ let actif = -1;
 let tape = false; // à l'arrivée dans le champ : toutes les recherches récentes ; ensuite, filtrées par la saisie
 
 async function dessiner() {
+  if (ferme) return;
   const zone = $('#historique');
   const saisie = tape ? $('#requete').value.trim() : '';
   const q = saisie.toLowerCase();
@@ -93,18 +95,25 @@ async function dessiner() {
   if (saisie) {
     try { lexique = (await clesLexique()).filter((k) => k.startsWith(saisie) && k !== saisie).sort((a, b) => a.localeCompare(b, 'ar')).slice(0, 8); } catch { /* lexique indisponible */ }
   }
-  if ((tape && $('#requete').value.trim() !== saisie) || document.activeElement !== $('#requete')) return; // saisie changée entre-temps
+  if (ferme || (tape && $('#requete').value.trim() !== saisie) || document.activeElement !== $('#requete')) return; // saisie changée entre-temps
   const ligne = (q2, href, note, retirable = false) => `<div class="historique-ligne"><a href="${href}" data-historique="${echapper(q2)}" role="option"><span dir="ltr" class="${estArabe(q2) ? 'police-ar' : ''}">${echapper(q2)}</span><small>${note}</small></a>${retirable
     ? `<button type="button" class="historique-retirer" data-historique-retirer="${echapper(q2)}" aria-label="Retirer « ${echapper(q2)} » des recherches récentes" title="Retirer de la liste">×</button>` : ''}</div>`;
   const note = session.utilisateur ? 'toutes vos machines' : 'ce navigateur';
-  zone.innerHTML = (recentes.length ? `<h4>Recherches récentes <button type="button" data-historique-effacer>Effacer</button></h4>
-      ${recentes.map((x) => ligne(x.q, `#/q/${encodeURIComponent(x.q)}`, note, true)).join('')}` : '')
-    + (lexique.length ? `<h4>Lexique</h4>${lexique.map((k) => ligne(k, `#/lexique/${encodeURIComponent(k)}`, 'entrée du lexique')).join('')}` : '');
+  // En-tête fixe (titre, « Effacer », × de fermeture) ; seules les lignes défilent.
+  const titre = recentes.length ? 'Recherches récentes <button type="button" data-historique-effacer>Effacer</button>' : 'Lexique';
+  const lignes = recentes.map((x) => ligne(x.q, `#/q/${encodeURIComponent(x.q)}`, note, true)).join('')
+    + (lexique.length ? `${recentes.length ? '<h4>Lexique</h4>' : ''}${lexique.map((k) => ligne(k, `#/lexique/${encodeURIComponent(k)}`, 'entrée du lexique')).join('')}` : '');
+  zone.innerHTML = lignes ? `<div class="historique-tete"><h4>${titre}</h4><button type="button" class="historique-fermer" data-historique-fermer aria-label="Fermer la liste" title="Fermer">×</button></div>
+    <div class="historique-defile">${lignes}</div>` : '';
   zone.hidden = !zone.innerHTML;
   actif = -1;
 }
 
 function fermer() { $('#historique').hidden = true; actif = -1; }
+// Fermée à la demande (× ou Échap) : ne pas la rouvrir avant une nouvelle saisie ou un nouveau toucher du champ.
+let ferme = false;
+function congedier() { ferme = true; fermer(); }
+function rouvrir() { ferme = false; dessiner(); }
 
 // Retirer des recherches récentes (une, ou toutes avec « Effacer ») ; synchronisé sur toutes les machines du membre.
 function retirer(qs) {
@@ -130,17 +139,19 @@ export function initHistorique({ lexique } = {}) {
   champ.setAttribute('aria-controls', 'historique');
   champ.addEventListener('focus', () => {
     tape = false;
+    ferme = false;
     // Une autre machine a pu ajouter des recherches : relecture au plus une fois par minute.
     if (session.utilisateur && Date.now() - derniereLecture > 60000) synchroniser().then(dessiner);
     dessiner();
   });
-  champ.addEventListener('input', () => { tape = true; dessiner(); });
+  champ.addEventListener('input', () => { tape = true; rouvrir(); });
+  champ.addEventListener('click', () => { if ($('#historique').hidden) rouvrir(); });
   champ.addEventListener('blur', () => setTimeout(fermer, 150));
   champ.addEventListener('keydown', (e) => {
     if ($('#historique').hidden) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); deplacer(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); deplacer(-1); }
-    else if (e.key === 'Escape') { fermer(); }
+    else if (e.key === 'Escape') { congedier(); }
     else if (e.key === 'Delete' && actif >= 0) {
       // Suppr sur une recherche récente surlignée : la retirer (comme ×)
       const b = $('#historique').querySelectorAll('a')[actif]?.parentElement.querySelector('[data-historique-retirer]');
@@ -155,6 +166,7 @@ export function initHistorique({ lexique } = {}) {
   $('#historique').addEventListener('mousedown', (e) => e.preventDefault()); // garder le champ actif
   $('#historique').addEventListener('click', (e) => {
     if (e.target.closest('[data-historique-effacer]')) { retirer(liste.map((x) => x.q)); dessiner(); return; }
+    if (e.target.closest('[data-historique-fermer]')) { congedier(); return; }
     const r = e.target.closest('[data-historique-retirer]');
     if (r) { e.preventDefault(); retirer([r.dataset.historiqueRetirer]); dessiner(); return; }
     if (e.target.closest('a')) { fermer(); champ.blur(); }
