@@ -99,14 +99,15 @@ const options = () => ({
   motEntier: $('#mot-entier').checked,
   contigus: $('#contigus').checked,
 });
-// Où chercher (15 déc. 2026) : 📖 Le Coran / 💬 Les interprétations (membres + traductions choisies) / 🌳 Le lexique, gardé sur l'appareil.
-const modeRecherche = () => modeValide(preferences.lire('rechercheMode', 'coran'));
+// Où chercher (21 déc. 2026, structure des pages) : le champ cherche dans le Coran ; si rien n'est trouvé, dans les
+// interprétations (membres et Tanzil), sans clic. Le lexique se cherche par son bouton « Chercher aussi dans… » ou dans sa page.
+// Le choix d'un bouton ne vaut que pour la recherche ouverte : une nouvelle saisie repart du Coran.
+let modeForce = null; // { q, mode }
+const requeteOuverte = () => { const m = location.hash.match(/^#\/q\/([^?]*)/); return m ? decodeURIComponent(m[1]).trim() : ''; };
+const modeRecherche = () => (modeForce && modeForce.q === requeteOuverte() ? modeForce.mode : 'coran');
 function majBascule() {
-  const m = modeRecherche();
-  document.querySelectorAll('#modes-menu [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
-  $('#mode-nom').textContent = document.querySelector(`#modes-menu [data-mode="${m}"]`).textContent;
   // Le lexique se cherche comme dans sa page : « entiers » et « qui se suivent » n'y servent pas, donc grisés.
-  for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = m === 'lexique';
+  for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = modeRecherche() === 'lexique';
 }
 // Translittération : une section pliable sous chaque verset (ouverte d'office, fermée ou ouverte localement) ; plus de
 // bouton « Aa » ni de réglage global (chantier affichage des versets, 16 déc. 2026).
@@ -385,6 +386,8 @@ async function vueMots(termes, langue) {
     resultats = chercherLatin(texte, termes, { motEntier: o.motEntier, contigus: o.contigus }).map((r) => ({ ...r, latin: true }));
     if (o.contigus && !resultats.length) sans = chercherLatin(texte, termes, { motEntier: o.motEntier }).length;
   }
+  // Rien dans le Coran : on cherche dans les interprétations, avec un bandeau qui le dit.
+  if (!resultats.length) return vueMotsTextes(termes, true);
   const ou = langue === 'ar' ? 'texte arabe' : 'translittération';
   const occ = resultats.reduce((t, r) => t + r.positions.length, 0);
   const cleR = resultats.length ? cleRecherche({ type: 'mots', termes, langue }) : null;
@@ -401,7 +404,7 @@ const titreTermes = (termes, langue) => termes.map((t) => (langue === 'ar' ? `<s
 const aideAutresModes = (actuel) => `Aucun verset ne correspond. Essaie de chercher dans ${boutonsAutresModes(actuel)}.`;
 
 // « Les interprétations » : celles des membres d'Alfamous + mes traductions Tanzil choisies (3 au plus), réunies.
-async function vueMotsTextes(termes) {
+async function vueMotsTextes(termes, repli = false) {
   message('Recherche dans les interprétations et mes traductions…');
   const o = options();
   const mes = mesTraductions();
@@ -420,8 +423,9 @@ async function vueMotsTextes(termes) {
   await afficherVersets(resultats, {
     titre: `<h1>${titreTermes(termes, langue)}</h1>`,
     resume: `${pluriel(resultats.length, 'verset')} · ${MODES.interpretations.ico} ${ou} · ${modeTexte()}${sansTrad}`,
+    avant: repli ? `<p class="bandeau-repli" role="status">Rien dans le Coran pour « <b>${echapper(termes.join(' '))}</b> ». Voici les interprétations (membres et Tanzil) qui contiennent ce texte. Chercher aussi dans ${boutonsAutresModes('interpretations', ['coran'])}.</p>` : '',
     surligner: false,
-    vide: o.contigus ? aideContigus(sans, 'interpretations') : `Aucun verset ne correspond dans les interprétations.${sansTrad} Chercher dans ${boutonsAutresModes('interpretations')}.`,
+    vide: o.contigus ? aideContigus(sans, 'interpretations') : `Aucun verset ne correspond non plus dans les interprétations.${sansTrad}${repli ? '' : ` Chercher dans ${boutonsAutresModes('interpretations')}.`}`,
   });
 }
 contenu.addEventListener('click', (e) => {
@@ -429,7 +433,7 @@ contenu.addEventListener('click', (e) => {
   if (b) choisirMode(b.dataset.modeAller);
 });
 function choisirMode(m) {
-  preferences.ecrire('rechercheMode', modeValide(m));
+  modeForce = { q: requeteOuverte(), mode: modeValide(m) };
   majBascule();
   if (/^#\/q\//.test(location.hash)) router();
 }
@@ -591,6 +595,8 @@ function lierSommaire() {
   contenu.querySelectorAll('[data-aide-vers]').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
     const cible = a.dataset.aideVers === 'haut' ? contenu.querySelector('.aide-sommaire') : contenu.querySelector(`#aide-${a.dataset.aideVers}`);
+    const rubrique = cible?.closest('details');
+    if (rubrique) rubrique.open = true; // une rubrique fermée s'ouvre quand on la choisit
     cible?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }));
 }
@@ -621,13 +627,13 @@ function vueAide() {
   const rubriques = rubriquesAide({ courriel: COURRIEL_CONTACT });
   const profil = session.utilisateur ? `#/profil/${encodeURIComponent(session.utilisateur.uid)}` : '#/moi';
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide')}</h1><span class="resume">une rubrique par entrée du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
-    <section class="carte-cadre" aria-labelledby="carte-titre"><h2 id="carte-titre" class="carte-titre">Carte du menu</h2>${carteMenuHtml(profil)}</section>
     <nav class="aide-sommaire" aria-label="Sommaire de l'aide">${rubriques.map((r) => `<div><a href="#/aide" data-aide-vers="${r.id}"><span aria-hidden="true">${r.icone}</span> ${r.titre}</a>
       <span class="aide-sous">${r.sous.map(([t], k) => `<a href="#/aide" data-aide-vers="${r.id}-${k}">${t}</a>`).join(' · ')}</span></div>`).join('')}</nav>
-    <div class="aide-page">${rubriques.map((r) => `<section class="aide-rubrique" id="aide-${r.id}">
-      <h2><span aria-hidden="true">${r.icone}</span> ${r.titre}</h2>
+    <section class="carte-cadre" aria-labelledby="carte-titre"><h2 id="carte-titre" class="carte-titre">Carte du menu</h2>${carteMenuHtml(profil)}</section>
+    <div class="aide-page">${rubriques.map((r) => `<details class="aide-rubrique" id="aide-${r.id}">
+      <summary><h2><span aria-hidden="true">${r.icone}</span> ${r.titre}</h2></summary>
       ${r.sous.map(([t, html], k) => `<h3 id="aide-${r.id}-${k}">${t}</h3>${html}`).join('')}
-      <p class="aide-haut"><a href="#/aide" data-aide-vers="haut">↑ Sommaire</a></p></section>`).join('')}</div>`;
+      <p class="aide-haut"><a href="#/aide" data-aide-vers="haut">↑ Sommaire</a></p></details>`).join('')}</div>`;
   lierSommaire();
 }
 
@@ -1050,6 +1056,7 @@ async function router() {
   const versetCible = m?.[2] ?? null;
   $('#requete').value = q;
   majChamp();
+  majBascule();
   try {
     if (!q) { document.title = "Alfamous — l'atelier du codex"; return vueAccueilGuide(contenu); }
     document.title = `${q} — Alfamous`;
@@ -1106,6 +1113,7 @@ champ.addEventListener('keydown', (e) => { if (e.key === 'Escape' && champ.value
 
 $('#formulaire').addEventListener('submit', (e) => {
   e.preventDefault();
+  modeForce = null; // une nouvelle saisie repart du Coran
   const cible = lienRequete($('#requete').value.trim());
   if (location.hash === cible) router(); else location.hash = cible;
 });
@@ -1186,24 +1194,6 @@ initSite();
 initAccueil();
 initRangees(contenu);
 majBascule();
-// Menu des espaces (📖 / 💬 / 🌳) sous « dans » : s'ouvre au bouton, se ferme au choix, en dehors ou avec Échap.
-function ouvrirModes(ouvrir) {
-  $('#modes-menu').hidden = !ouvrir;
-  $('#mode-bouton').setAttribute('aria-expanded', String(ouvrir));
-  if (ouvrir) $('#modes-menu [aria-checked="true"]')?.focus();
-}
-$('#mode-bouton')?.addEventListener('click', () => ouvrirModes($('#modes-menu').hidden));
-$('#modes-menu')?.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-mode]');
-  if (!b) return;
-  ouvrirModes(false);
-  $('#mode-bouton').focus();
-  choisirMode(b.dataset.mode);
-});
-document.addEventListener('click', (e) => { if (!e.target.closest('#bascule') && !$('#modes-menu').hidden) ouvrirModes(false); });
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !$('#modes-menu').hidden) { ouvrirModes(false); $('#mode-bouton').focus(); }
-});
 initHistorique({ lexique: clesLexique });
 initSelection({ traduction: () => traductionActive });
 initArticlesLiens(contenu);

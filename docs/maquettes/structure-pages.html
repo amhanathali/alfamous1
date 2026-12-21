@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — structure des pages (21 déc. 2026)</title>
+<style>
+  :root { --fond:#16181c; --carte:#1f2328; --bord:#3a3f47; --texte:#eceae4; --doux:#9aa0a8; --accent:#e8a64a; --ok:#6fcf97; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:#0e0f11; color:var(--texte); font:15px/1.45 system-ui, sans-serif; }
+  h1 { font-size:22px; margin:0 0 4px; } .sous { color:var(--doux); margin:0 0 20px; max-width:70ch; }
+  .vues { display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:28px; align-items:start; }
+  figure { margin:0; } figcaption { font-weight:700; margin:0 0 8px; } figcaption small { display:block; color:var(--doux); font-weight:400; }
+  .tel { background:var(--fond); border:1px solid var(--bord); border-radius:22px; padding:14px; width:360px; max-width:100%; }
+  .note { background:#2b2414; border:1px dashed var(--accent); color:#f3d9a4; border-radius:10px; padding:8px 10px; margin:10px 0 0; font-size:13px; }
+  .nouveau { color:var(--ok); font-weight:700; font-size:12px; } .retire { color:#ef8a8a; text-decoration:line-through; }
+  .carte { background:linear-gradient(160deg,#4a3a2a,#2a2118); border-radius:18px; padding:12px; }
+  .champ { background:#f1ece3; color:#222; border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; }
+  .ligne { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0 0; font-size:13px; }
+  .puce { border:1px solid var(--bord); border-radius:999px; padding:4px 10px; background:rgba(255,255,255,.08); }
+  .bas { display:flex; justify-content:space-between; align-items:center; margin-top:12px; }
+  .btn { background:#2d2218; border:1px solid #6b5535; color:#fff; border-radius:999px; padding:8px 14px; font-weight:600; }
+  .btn.grand { background:var(--accent); color:#1b1305; border-color:var(--accent); }
+  .btn small { font-weight:400; opacity:.8; }
+  .pop { background:var(--carte); border:1px solid var(--bord); border-radius:14px; padding:10px; margin-top:10px; }
+  .pop p { margin:0 0 6px; color:var(--doux); font-size:13px; } .pop a, .menu a { display:block; padding:7px 6px; color:var(--texte); text-decoration:none; border-radius:8px; }
+  .pop a:hover { background:#2a2f36; }
+  .menu h3 { margin:12px 0 2px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--doux); }
+  .menu .recents { background:#23272d; border-radius:10px; padding:6px; }
+  .menu details { border-top:1px solid var(--bord); margin-top:8px; padding-top:6px; } .menu summary { cursor:pointer; color:var(--doux); }
+  .tuiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .tuile { background:var(--carte); border:1px solid var(--bord); border-radius:12px; padding:10px; }
+  .tuile b { display:block; } .tuile small { color:var(--doux); } .tuile .n { color:var(--accent); font-size:12px; display:block; }
+  .tuiles + h3, h3.fam { margin:14px 0 6px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--doux); }
+  select { width:100%; background:#fff; color:#111; border-radius:8px; padding:8px; border:0; font-size:15px; }
+  .liste .l { border-top:1px solid var(--bord); padding:8px 2px; } .liste .l b { margin-right:8px; } .liste .l span { color:var(--doux); }
+  .bandeau { background:#16301f; border:1px solid #2f6b44; border-radius:10px; padding:8px 10px; margin:10px 0; font-size:13px; }
+  ul.regles { max-width:75ch; } ul.regles li { margin:4px 0; }
+</style>
+</head>
+<body>
+<h1>Structure des pages — maquette à valider</h1>
+<p class="sous">Sept vues sur téléphone. En <span class="nouveau">vert</span> : ce qui change. En <span class="retire">barré</span> : ce qui disparaît. Les encadrés en pointillés sont mes hypothèses : dis-moi celles que tu veux autrement.</p>
+
+<ul class="regles">
+  <li><b>Règle 1 — une page, un nom, une place.</b> Le même nom et la même icône à l'accueil (tuiles), au menu ☰ et au pied de page.</li>
+  <li><b>Règle 2 — trois verbes.</b> <b>Lire</b> (le Coran, ce qu'on y comprend) · <b>Échanger</b> (ce que d'autres ont écrit) · <b>Mon atelier</b> (ce que je produis). Puis Apprendre, et Réglages &amp; aide en bas.</li>
+  <li><b>Règle 3 — la recherche fait une chose.</b> Le champ cherche dans le Coran ; s'il ne trouve rien, il cherche dans les interprétations. Le bouton 🔍… liste les pages qui ont leur propre filtre.</li>
+</ul>
+
+<div class="vues">
+
+<figure><figcaption>1. Accueil — carte de recherche<small>Plus de choix « Le Coran ▾ ». Réciter toujours visible.</small></figcaption>
+<div class="tel">
+  <div class="carte">
+    <div class="champ"><span style="color:#777">Verset, page, mot ou racine…</span><span>💡 ⌨</span></div>
+    <div class="ligne"><span class="puce">☐ mots entiers 💡</span><span class="puce">☐ mots qui se suivent 💡</span>
+      <span class="retire puce">📖 Le Coran ▾ 💡</span></div>
+    <div class="bas">
+      <span class="btn grand">▶ Réciter <small>1:1</small></span>
+      <span><span class="btn">⚙ …</span> <span class="btn">🔍 …</span></span>
+    </div>
+  </div>
+  <div class="note">Hypothèse : le bouton Réciter affiche d'où il part (« 1:1 », « 2:255 », « 36:12 reprise »), pour que le choix soit visible. La ligne « Filtrer » et son icône disparaissent avec le choix d'espace ; les deux cases restent.</div>
+</div></figure>
+
+<figure><figcaption>2. Réciter — où il commence<small>Ordre de priorité</small></figcaption>
+<div class="tel">
+  <div class="pop">
+    <p>Si le champ contient…</p>
+    <a><b>2:255</b> (un verset, un décimal) → <span class="nouveau">lit à partir de 2:255</span></a>
+    <a><b>36</b> (sourate) ou <b>p 3</b> (page) → comme aujourd'hui</a>
+    <a><b>champ vide ou un mot</b> → <span class="nouveau">reprend après le dernier verset lu</span></a>
+    <a><b>jamais rien lu</b> → <span class="nouveau">1:1</span></a>
+  </div>
+  <div class="note">Hypothèse : « dernier verset lu » = le dernier verset que l'écoute a atteint, gardé sur cet appareil (nouveau : rien ne le garde aujourd'hui). Un mot arabe ou français tapé dans le champ ne change pas le départ.</div>
+</div></figure>
+
+<figure><figcaption>3. Résultats — le Coran d'abord<small>Aucune réponse dans le Coran → les interprétations, sans clic</small></figcaption>
+<div class="tel">
+  <div class="bandeau">Rien dans le Coran pour « <b>patience en famille</b> ». <b>Voici les interprétations</b> qui contiennent ce texte (membres et Tanzil). <a style="display:inline;color:#9fd6b0">Chercher aussi dans le lexique</a></div>
+  <div class="liste">
+    <div class="l"><b>12:18</b><span>Yusuf</span><br>… <mark style="background:#e8a64a55;color:inherit">patience</mark> convenable … (Hamidullah)</div>
+    <div class="l"><b>70:5</b><span>al-Ma‘ārij</span><br>Prends donc une <mark style="background:#e8a64a55;color:inherit">patience</mark> … (membre)</div>
+  </div>
+  <div class="note">Le lexique n'est plus un « espace » de recherche : il se cherche dans sa page (via 🔍…). Le bandeau propose le lien quand rien n'est trouvé.</div>
+</div></figure>
+
+<figure><figcaption>4. Le bouton 🔍 … <small>Seulement les pages qui ont un champ ou un filtre</small></figcaption>
+<div class="tel">
+  <div class="pop">
+    <p>Rechercher ou filtrer dans :</p>
+    <a>🗂️ Les sourates</a><a>🌳 Le lexique</a><a><span class="nouveau">💬 Les interprétations</span></a><a>📰 Articles</a><a>🗨️ Discussions</a><a>🗣️ Témoignages</a><a>📚 La bibliothèque</a><a>📝 Mes notes</a><a>🎵 Les sons</a><a>✉️ Contact</a>
+    <a class="retire">➕ Partager une ressource</a>
+  </div>
+  <div class="note">Ajout : « Les interprétations » (la page Versets a un filtre et n'y était pas). Retrait : « Partager une ressource ». Le bouton ➕ Partager de l'accueil (sous la carte) : je le garde, sauf si tu veux aussi l'enlever. Je le propose plutôt <b>dans la page La bibliothèque</b> (là où vivent les ressources).</div>
+</div></figure>
+
+<figure><figcaption>5. Page « Les interprétations » (ex-Versets)<small>Le sélecteur reçoit les 3 auteurs Tanzil choisis</small></figcaption>
+<div class="tel">
+  <h2 style="margin:0 0 6px">💬 Les interprétations</h2>
+  <label style="font-size:13px;color:var(--doux)">Auteur</label>
+  <select><option>✓ Mes versets</option><option>Tous les auteurs</option>
+    <optgroup label="Alfamous"><option>Afrukh Ifereles</option></optgroup>
+    <optgroup label="Tanzil — mes 3 choix (exemple)"><option>Hamidullah (fr)</option><option>Sahih International (en)</option><option>Piccardo (fr)</option></optgroup></select>
+  <div class="liste" style="margin-top:8px">
+    <div class="l"><b>1:1</b><span>al-Fātiḥa</span><br>Au nom d'Allah, le Tout Miséricordieux … <span>(Hamidullah)</span></div>
+    <div class="l"><b>1:2</b><span>al-Fātiḥa</span><br>Louange à Allah, Seigneur de … </div>
+  </div>
+  <p style="font-size:13px;color:var(--doux)">Pas les bons auteurs ? <a style="color:var(--accent)">Choisir mes 3 traductions Tanzil</a></p>
+  <div class="note">Hypothèses : (1) un auteur Tanzil montre ses 6 236 versets, par pages de 50 comme aujourd'hui ; (2) la page s'appelle « Les interprétations » (elle contient maintenant les membres <b>et</b> Tanzil) — dis-moi si tu préfères garder « Les versets interprétés » ; (3) le choix des 3 se fait d'ici, sans passer par le menu ☰. « Interprétations Tanzil » ne reste donc que dans Réglages.</div>
+</div></figure>
+
+<figure><figcaption>6. Menu ☰ — même ordre que l'accueil<small>Trois verbes, puis le reste replié</small></figcaption>
+<div class="tel menu">
+  <div class="recents"><b style="font-size:12px;color:var(--doux)">RÉCENTS</b><a>🌳 Le lexique</a><a>💬 Les interprétations</a><a>📝 Mes notes</a></div>
+  <h3>📖 Lire</h3><a>🗂️ Les sourates</a><a>🌳 Le lexique</a><a>💬 Les interprétations</a><a>📊 Les mots en chiffres</a>
+  <h3>🗨️ Échanger</h3><a>📰 Articles</a><a>🗨️ Discussions</a><a>🗣️ Témoignages</a><a>📚 La bibliothèque</a>
+  <h3>✍️ Mon atelier</h3><a>📝 Mes notes</a><a>📕 Mes livres</a><a>🎧 Mes ressources <small style="color:var(--doux)">audios · vidéos · sites</small></a>
+  <h3>🎓 Apprendre</h3><a>🎓 Apprendre à lire</a><a>🎵 Les sons · ⌨️ Clavier parlant · 🎙 Ma voix</a>
+  <details><summary>⚙ Réglages &amp; aide</summary><a>🌍 Interprétations Tanzil</a><a>🔊 Ma récitation</a><a>💾 Mes données</a><a>👤 Mon compte · 🔔 Notifications</a><a>❔ Aide · 📖 FAQ · ℹ️ À propos · ✉️ Contact</a></details>
+  <div class="note">Changements : les familles s'appellent par des verbes (« Lire », « Échanger », « Mon atelier ») au lieu de « Lire et explorer le Coran / Lire ce que d'autres ont écrit » ; plus d'accordéon à une seule famille ouverte : tout est visible, Réglages &amp; aide replié. Mes audios, vidéos et sites deviennent <b>une seule entrée « Mes ressources »</b> (3 aujourd'hui, jamais utilisés tous les trois). « Partager une ressource » quitte le menu.</div>
+</div></figure>
+
+<figure><figcaption>7. Accueil — panneaux (tuiles)<small>Identiques au menu, avec les nombres</small></figcaption>
+<div class="tel">
+  <h3 class="fam">📖 Lire</h3>
+  <div class="tuiles"><div class="tuile">🗂️<b>Les sourates</b><small>Lire verset par verset</small></div><div class="tuile">🌳<b>Le lexique</b><span class="n">350 définitions · 309 à moi</span><small>Les racines et leur sens</small></div>
+    <div class="tuile">💬<b>Les interprétations</b><span class="n">421 · dont 400 à moi</span><small>Membres et Tanzil</small></div><div class="tuile">📊<b>Les mots en chiffres</b><small>Ce qu'on lit le plus</small></div></div>
+  <h3 class="fam">🗨️ Échanger</h3>
+  <div class="tuiles"><div class="tuile">📰<b>Articles</b></div><div class="tuile">🗨️<b>Discussions</b></div><div class="tuile">🗣️<b>Témoignages</b></div><div class="tuile">📚<b>La bibliothèque</b><small>+ ➕ Partager</small></div></div>
+  <h3 class="fam">✍️ Mon atelier</h3>
+  <div class="tuiles"><div class="tuile">📝<b>Mes notes</b><span class="n">2</span></div><div class="tuile">📕<b>Mes livres</b><span class="n">3</span></div><div class="tuile">🎧<b>Mes ressources</b><span class="n">9 · audios, vidéos, sites</span></div></div>
+  <div class="note">« Que veux-tu faire ? » devient trois paquets de verbes, dans l'ordre du menu. Comme aujourd'hui : « Apprendre à lire » en bandeau tant que le parcours n'est pas fini ; modérateur : « À valider » en plus.</div>
+</div></figure>
+
+</div>
+</body>
+</html>

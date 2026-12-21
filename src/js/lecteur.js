@@ -4,7 +4,7 @@
 import * as D from './donnees.js';
 import { analyserRequete } from './recherche.js';
 import { NOMS_SOURATES } from './sourates.js';
-import { creerLecteur, departDepuisSaisie, versetVoisin } from './lecteur-outils.js';
+import { creerLecteur, departDepuisSaisie, departParDefaut, versetVoisin } from './lecteur-outils.js';
 import { planEcoute, adresseSource, adresseSecours, libelleSource, debloquer } from './recitation-source.js';
 import { messageBlocage, avecVoixSysteme, MESSAGES_RECITATION } from './recitation-outils.js';
 import { avecVoix, adresseVoix, voixDisponible } from './voix-systeme.js';
@@ -198,6 +198,8 @@ async function majFenetre(etat) {
   el('etat').classList.toggle('echec', !!etat.echec);
   el('echec').hidden = !etat.echec;
   if (etat.echec && fenetre.classList.contains('reduit')) reduire(false);
+  // Dernier verset lu : retenu sur l'appareil (départ du bouton Réciter, champ vide).
+  if (etat.enLecture && preferences.lire('lecteurDernier', '') !== cle) { preferences.ecrire('lecteurDernier', cle); document.dispatchEvent(new Event('lecteur-dernier')); }
   if (cle === dernierVerset) return;
   dernierVerset = cle;
   if (motEnCours?.cle !== cle) oublierMot();
@@ -286,32 +288,40 @@ async function suivre(s, v, { naviguerSiAbsent = true } = {}) {
 }
 const versDepuis = (s, v) => `#/q/${v === 1 ? s : `${s}:${v}-${nbVersets[s]}`}`;
 
-// ---------- Recherche principale : ▶ Écouter dans le champ ----------
-// Visible quand la saisie désigne un verset (2:255), une plage (2:1-5), une sourate (36) ou une page (p 3) ;
-// le clic passe par le bouton data-ecouter habituel (même fenêtre, même source, même message si l'écoute est fermée).
+// ---------- Recherche principale : ▶ Réciter dans le champ ----------
+// Toujours visible (21 déc. 2026). Départ : le verset, la plage, la sourate ou la page que désigne la saisie (2:255, 2:1-5,
+// 36, p 3) ; sinon le dernier verset lu ; sinon 1:1. Le départ est écrit sur le bouton. Le clic passe par le bouton
+// data-ecouter habituel (même fenêtre, même source, même message si l'écoute est fermée).
 export const REFERENCES_ECOUTABLES = ['versets', 'sourate', 'page'];
 function initEcouteChamp(sourates) {
   const champ = document.getElementById('requete');
   const bouton = document.getElementById('ecouter-champ');
   if (!champ || !bouton) return;
-  bouton.innerHTML = `${ICONE_LIRE}<span>Réciter</span>`;
+  bouton.hidden = false;
   let jeton = 0;
   const maj = async () => {
     const n = ++jeton;
     const r = analyserRequete(champ.value);
-    const depart = REFERENCES_ECOUTABLES.includes(r.type)
+    let depart = REFERENCES_ECOUTABLES.includes(r.type)
       ? await departDepuisSaisie(champ.value, { sourates, texte: D.texte }).catch(() => ({}))
       : {};
     if (n !== jeton) return; // une saisie plus récente a déjà répondu
-    bouton.hidden = !depart.s;
-    if (!depart.s) { delete bouton.dataset.ecouter; return; }
-    bouton.dataset.ecouter = `${depart.s}:${depart.v}`;
-    const quoi = r.type === 'page' ? `la page ${r.page}` : r.type === 'sourate' ? `la sourate ${r.sourate}` : `le verset ${depart.s}:${depart.v}`;
-    bouton.title = `Écouter ${quoi}`;
-    bouton.setAttribute('aria-label', `Écouter à partir de ${quoi}`.replace('de le ', 'du '));
+    let quoi;
+    if (depart.s) quoi = r.type === 'page' ? `la page ${r.page}` : r.type === 'sourate' ? `la sourate ${r.sourate}` : `le verset ${depart.s}:${depart.v}`;
+    else {
+      const d = departParDefaut(preferences.lire('lecteurDernier', ''), nbVersets);
+      depart = d;
+      quoi = d.reprise ? `le dernier verset lu, ${d.s}:${d.v}` : 'le début du Coran, 1:1';
+    }
+    const cle = `${depart.s}:${depart.v}`;
+    bouton.dataset.ecouter = cle;
+    bouton.innerHTML = `${ICONE_LIRE}<span>Réciter</span><small>${cle}</small>`;
+    bouton.title = `Écouter à partir de ${quoi}`.replace('de le ', 'du ');
+    bouton.setAttribute('aria-label', bouton.title);
   };
   champ.addEventListener('input', maj);
   champ.addEventListener('requete-changee', maj);
+  document.addEventListener('lecteur-dernier', maj);
   maj();
 }
 

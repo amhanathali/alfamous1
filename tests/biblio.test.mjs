@@ -120,10 +120,10 @@ test('typeDuLien : déduit du lien quand il le dit, vide sinon', () => {
 });
 
 test('libelleBoutonPartager : un seul bouton, nommé d\'après la page', () => {
-  assert.equal(libelleBoutonPartager(''), 'Partager une ressource');
-  assert.equal(libelleBoutonPartager('livre'), 'Partager un livre');
-  assert.equal(libelleBoutonPartager('video'), 'Partager une vidéo');
-  assert.equal(libelleBoutonPartager('inconnu'), 'Partager une ressource');
+  assert.equal(libelleBoutonPartager(''), '+ Nouvelle ressource');
+  assert.equal(libelleBoutonPartager('livre'), '+ Nouveau livre');
+  assert.equal(libelleBoutonPartager('video'), '+ Nouvelle vidéo');
+  assert.equal(libelleBoutonPartager('inconnu'), '+ Nouvelle ressource');
 });
 
 test('promptIa : un type connu est donné dans le texte et n\'est plus demandé', () => {

@@ -25,7 +25,7 @@ import {
   usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien, libelleBoutonPartager, idYoutube,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
-import { ampouleTitre, lienBibliotheque } from './aides-outils.js';
+import { ampouleTitre } from './aides-outils.js';
 import { selecteurLangue } from './langues-choix.js';
 import { titreService } from './services.js';
 import { voitLesAttentes, pastilleAttente } from './validation.js';
@@ -37,7 +37,11 @@ const parDate = (a, b) => (b.creeLe?.toMillis?.() ?? 0) - (a.creeLe?.toMillis?.(
 let filtreTexte = '';
 let filtreType = '';
 let filtreLangue = '';
-let filtreVisible = 'tous'; // tous | publics | prives
+// « Les miens » (mes ressources, privées et publiques) : le choix vaut pour toutes les sous-pages, Articles compris.
+export const vueMiens = { actif: false };
+// Les sous-pages de La bibliothèque : mêmes boutons partout ; Articles est la page #/articles (articles.js).
+export const barreTypes = (actif = '') => `<div class="barre-outils"><div class="filtres bib-types">${[['', 'Tous les types'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])]
+  .map(([k, l]) => `<a class="filtre${actif === k ? ' actif' : ''}" data-type="${k}" href="${k === 'article' ? '#/articles' : k ? `#/biblio?type=${k}` : '#/biblio'}">${l}</a>`).join('')}</div></div>`;
 // Mes livres (lot J, étape 3 ; maquette v3) : deux onglets, « Mes manuscrits » (livres de travail, livres.js) et « À lire ».
 let ongletLivres = 'manuscrits';
 
@@ -49,14 +53,16 @@ export async function routeBiblio(contenu) {
   const q = new URLSearchParams(qs || '').get('q') || '';
   if (chemin === '#/biblio') {
     const type = new URLSearchParams(qs || '').get('type') || '';
-    filtreType = TYPES_BIBLIO[type] ? type : ''; // pages Livres, Audio, Vidéo, Sites du menu
+    if (type === 'article') { location.replace('#/articles'); return true; }
+    filtreType = TYPES_BIBLIO[type] ? type : ''; // sous-pages Livres, Audio, Vidéo, Images, Sites
     document.title = 'Biblio — Alfamous'; await vueListe(contenu); return true; }
   if (chemin === '#/biblio/proposer' || chemin === '#/biblio/nouveau') {
     const type = new URLSearchParams(qs || '').get('type') || '';
     // #/biblio/nouveau (ancienne adresse des modérateurs) ouvre le même formulaire : « C'est ma création » en est une case.
-    document.title = 'Partager une ressource — Alfamous';
+    document.title = 'Nouvelle ressource — Alfamous';
     // mode=manuscrit (bouton « + Nouveau livre » de Mes manuscrits) : le choix « le travailler comme manuscrit » est déjà coché
-    const mode = new URLSearchParams(qs || '').get('mode') === 'manuscrit' ? 'manuscrit' : '';
+    const demande = new URLSearchParams(qs || '').get('mode');
+    const mode = ['manuscrit', 'lien'].includes(demande) ? demande : ''; // « + Lien de livre » : mode=lien
     await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', mode });
     return true;
   }
@@ -149,33 +155,33 @@ async function vueListe(contenu) {
   liste = duType(liste); miennes = duType(miennes);
   const dessinerListe = () => {
     const t = filtreTexte.trim();
-    const vue = membre ? filtreVisible : 'publics';
-    const base = [...(vue === 'publics' ? [] : miennes), ...(vue === 'prives' ? [] : liste)];
+    const vue = !membre ? 'publics' : vueMiens.actif ? 'prives' : 'tous';
+    const base = vue === 'publics' ? liste : [...miennes, ...(vue === 'prives' ? liste.filter(mienne) : liste)];
     const vus = base.filter((r) => (!filtreLangue || r.langue === filtreLangue) && trouve(r, t));
     contenu.querySelector('.titre .resume').textContent = `${pluriel(liste.length, 'ressource publique').replace('ressource publiques', 'ressources publiques')} · plus récentes d'abord`;
-    contenu.querySelectorAll('[data-visible]').forEach((b) => b.classList.toggle('actif', b.dataset.visible === vue));
+    contenu.querySelectorAll('[data-visible]').forEach((b) => { b.classList.toggle('actif', vue === 'prives'); b.setAttribute('aria-pressed', String(vue === 'prives')); });
     compteFiltre(contenu.querySelector('.filtre-biblio'), vus.length, base.length);
     const zone = contenu.querySelector('.liste-fils');
     zone.innerHTML = vus.map((r) => ligne(r, t)).join('')
       || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien à vous pour l\'instant.' : 'Aucune ressource pour l\'instant : partagez la première !'}</p>`;
     zone.querySelectorAll('.art-titre, .art-resume, .art-meta').forEach((el) => surlignerDans(el, t));
   };
-  const types = [['', 'Tous les types'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])];
-  // Tête commune (maquette v3, vue 7) : icône + titre + 💡. Un membre voit « Mes livres », « Mes audios »… (ses tuiles).
+  // Tête commune (maquette v3, vue 7) : icône + titre + 💡.
   const adrType = filtreType ? `#/biblio?type=${filtreType}` : '#/biblio';
-  const titre = membre && filtreType && filtreType !== 'article' ? titreService(adrType) : titreService(filtreType ? adrType : '#/biblio', noms?.page ?? 'La bibliothèque');
+  const titre = titreService('#/biblio', noms ? `La bibliothèque › ${noms.page}` : 'La bibliothèque');
   const livresMembre = filtreType === 'livre' && membre;
   contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; une fois publié, un modérateur peut le masquer.`)}<span class="resume"></span></div>
-    ${filtreType ? lienBibliotheque() : membre ? '<p class="aide">Pour une note écrite ou dictée : <a href="#/notes">Mes notes</a>.</p>' : ''}
+    ${!filtreType && membre ? '<p class="aide">Pour une note écrite ou dictée : <a href="#/notes">Mes notes</a>.</p>' : ''}
+    ${barreTypes(filtreType)}
     ${attente ? `<p class="bib-attente">Modération : <b>${pluriel(attente, 'proposition')}</b> en attente — <a href="#/biblio/valider">voir la file</a></p>`
       : session.niveau >= 2 ? '<p class="aide"><a href="#/biblio/valider">File de validation</a> (aucune proposition en attente).</p>' : ''}
-    ${livresMembre ? `<div class="filtres onglets-livres" role="group" aria-label="Mes livres">${[['manuscrits', 'Mes manuscrits'], ['alire', 'À lire']].map(([k, l]) => `<button type="button" data-livres-onglet="${k}" aria-pressed="${ongletLivres === k}" class="${ongletLivres === k ? 'actif' : ''}">${l}</button>`).join('')}</div>` : ''}
+    ${livresMembre ? `<div class="barre-outils"><div class="filtres onglets-livres" role="group" aria-label="Mes livres">${[['manuscrits', 'Mes manuscrits'], ['alire', 'À lire']].map(([k, l]) => `<button type="button" data-livres-onglet="${k}" aria-pressed="${ongletLivres === k}" class="${ongletLivres === k ? 'actif' : ''}">${l}</button>`).join('')}</div>
+      <div class="gauche"><a class="btn principal" data-livre="nouveau" href="#/biblio/proposer?type=livre&mode=manuscrit">+ Nouveau livre</a> <a class="btn" href="#/biblio/proposer?type=livre&mode=lien">+ Lien de livre</a></div></div>` : ''}
     ${filtreType === 'livre' ? '<div class="mes-livres-zone"></div>' : ''}
     <div class="bib-a-lire">
     <div class="barre-outils">
-      ${noms ? '' : `<div class="filtres">${types.map(([k, l]) => `<button type="button" data-type="${k}" class="${filtreType === k ? 'actif' : ''}">${l}</button>`).join('')}</div>`}
-      ${membre ? `<div class="filtres">${[['tous', 'Tout'], ['prives', 'Les miens'], ['publics', 'Publics']].map(([k, l]) => `<button type="button" data-visible="${k}">${l}</button>`).join('')}</div>` : ''}
-      ${membre ? `<div class="gauche"><a class="btn principal" href="#/biblio/proposer${filtreType ? `?type=${filtreType}` : ''}">${libelleBoutonPartager(filtreType)}</a></div>`
+      ${membre ? '<div class="filtres"><button type="button" data-visible="prives" aria-pressed="false">Les miens</button></div>' : ''}
+      ${livresMembre ? '' : membre ? `<div class="gauche"><a class="btn principal" href="#/biblio/proposer${filtreType ? `?type=${filtreType}` : ''}">${libelleBoutonPartager(filtreType)}</a></div>`
         : session.utilisateur ? '<span class="aide">Vérifiez votre courriel pour partager.</span>'
           : '<button class="lien-bouton" type="button" data-compte="connexion">Se connecter pour partager</button>'}
     </div>
@@ -194,10 +200,7 @@ async function vueListe(contenu) {
   };
   contenu.querySelectorAll('[data-livres-onglet]').forEach((b) => b.addEventListener('click', () => { ongletLivres = b.dataset.livresOnglet; montrerOnglet(); }));
   montrerOnglet();
-  contenu.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
-    location.hash = b.dataset.type === 'article' ? '#/articles' : b.dataset.type ? `#/biblio?type=${b.dataset.type}` : '#/biblio'; // le menu suit
-  }));
-  contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { filtreVisible = b.dataset.visible; dessinerListe(); }));
+  contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { vueMiens.actif = !vueMiens.actif; dessinerListe(); }));
   contenu.querySelector('.choix-langue').addEventListener('change', (e) => { filtreLangue = e.target.value; dessinerListe(); });
   contenu.querySelector('.filtre-biblio').addEventListener('input', (e) => { filtreTexte = e.target.value; dessinerListe(); });
   dessinerListe();
@@ -519,6 +522,8 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   }
   const L = LIMITES_BIBLIO;
   const retour = id ? `#/biblio/${id}` : pageDe(type);
+  // « + Lien d'article » et « + Nouveau site » : le type est celui du bouton quand le lien n'en dit rien.
+  const typeDemande = type === 'article' || type === 'site' || (type === 'livre' && mode === 'lien') ? type : '';
   const deMoi = r.origine === 'creee';
   const brouillon = !id || r.statut === 'privee'; // fiche privée : brouillon à enregistrement automatique
   const usage0 = id ? usageDe(r) : 'autre'; // case « En relation avec l'analyse coranique » décochée par défaut
@@ -530,11 +535,12 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
   const seulLien = !id && type === 'site';
 
   contenu.innerHTML = `
-    <div class="titre"><h1>${id ? 'Modifier la fiche' : 'Partager une ressource'}</h1>${id ? '' : ampouleTitre('Partager une ressource', seulLien
+    <div class="titre"><h1>${id ? 'Modifier la fiche' : 'Nouvelle ressource'}</h1>${id ? '' : ampouleTitre('Nouvelle ressource', seulLien
           ? 'Collez le <b>lien</b> du site. Il reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères.'
           : 'Partagez un <b>fichier</b> (PDF, EPUB, audio, vidéo, image, 100 Mo au plus), un <b>lien</b>, ou enregistrez directement un <b>audio</b>, une <b>vidéo</b> ou une <b>photo</b>. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères (vous pouvez le dicter). Pour une simple note, écrite ou dictée, utilisez <a href="#/notes">Mes notes</a>.')}
       <span class="resume">${brouillon ? 'brouillon privé : enregistré automatiquement' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
+      <a class="bib-fermer" href="${retour}" aria-label="Fermer" title="Fermer">×</a>
       <div class="source">
         ${!id ? '<p class="aide">Pour une simple note écrite ou dictée : <a href="#/notes">Mes notes</a>.</p>' : ''}
         ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
@@ -666,7 +672,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     form.querySelector('#envoyer-indice').hidden = pret;
   };
   form.url.addEventListener('input', () => {
-    if (!form.fichier?.files[0] && form.type) form.type.value = typeDuLien(form.url.value); // lien : type deviné, sinon vide
+    if (!form.fichier?.files[0] && form.type) form.type.value = typeDuLien(form.url.value) || typeDemande; // lien : type deviné, sinon celui du bouton
     majIa(); majEnvoyer();
   });
   form.titre.addEventListener('input', () => {
@@ -754,7 +760,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       if (pn === 'enreg') lancer(k);
     };
     onglets.addEventListener('click', (e) => { const b = e.target.closest('[data-source]'); if (b) montrer(b.dataset.source); });
-    montrer(['audio', 'video', 'image'].includes(type) ? type : 'fichier'); // la page Mes audios / vidéos / images ouvre son enregistreur
+    montrer(['audio', 'video', 'image'].includes(type) ? type : type === 'article' || mode === 'lien' ? 'lien' : 'fichier'); // la sous-page audios / vidéos / images ouvre son enregistreur, les articles leur lien
   }
 
   // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----
@@ -777,7 +783,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
     }
     if (f && (f.size > L.fichier || fichierInterdit(typeDuFichier(f.name, f.type)))) { msg.textContent = f.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus.` : 'Ce type de fichier n\'est pas accepté.'; return; }
     // Le fichier commande le type ; un lien le donne s'il le dit, sinon le champ reste vide (choisi avant la publication)
-    const typeChoisi = f ? devinerType(f) : typeDuLien(form.url.value.trim());
+    const typeChoisi = f ? devinerType(f) : typeDuLien(form.url.value.trim()) || typeDemande;
     const creation = !!form.querySelector('#ma-creation')?.checked; // modérateurs : origine « creee »
     if (creation && (typeChoisi === 'site' || (!f && !lienValide(form.url.value)))) { msg.textContent = 'Un site n\'est pas une création : décochez « C\'est ma création ».'; return; }
     if (!(f && priseEnregistree && f.name === priseEnregistree.name && f.size === priseEnregistree.size) && !(await attester(!!f, creation))) return;

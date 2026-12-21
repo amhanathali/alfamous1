@@ -23,8 +23,8 @@ test('chaque service a une famille connue, une icône, un titre et une adresse u
 test('chaque service visible est dans le menu ☰ ; les tuiles en sont un sous-ensemble', () => {
   for (const etat of [visiteur, membre, modo, admin]) {
     const menu = new Set(liens(menuHtml(etat)));
-    for (const s of SERVICES.filter((x) => permis(x, etat.niveau))) assert.ok(menu.has(s.adr), `${s.titre} absent du menu (niveau ${etat.niveau})`);
-    for (const h of liens(tuilesHtml({ ...etat, comptes: { audio: 1, video: 1, site: 1 } }))) assert.ok(menu.has(h), `tuile hors menu : ${h}`);
+    for (const s of SERVICES.filter((x) => permis(x, etat.niveau) && x.menu !== false)) assert.ok(menu.has(s.adr), `${s.titre} absent du menu (niveau ${etat.niveau})`);
+    for (const h of liens(tuilesHtml({ ...etat, comptes: { biblio: 1 } }))) assert.ok(menu.has(h), `tuile hors menu : ${h}`);
   }
 });
 
@@ -50,10 +50,11 @@ test('une seule entrée « Discussions », et plus aucun « Forum » (C2, décis
   assert.doesNotMatch(menu + tuilesHtml(admin) + piedHtml(), /Forum/);
 });
 
-test('tuiles cachées tant qu\'elles sont vides ; elles reviennent dès qu\'il y a quelque chose', () => {
-  assert.ok(!liens(tuilesHtml(membre)).includes('#/biblio?type=audio'));
-  assert.ok(!liens(tuilesHtml({ ...membre, comptes: { audio: 0 } })).includes('#/biblio?type=audio'));
-  assert.ok(liens(tuilesHtml({ ...membre, comptes: { audio: 2 } })).includes('#/biblio?type=audio'));
+test('La bibliothèque : une seule entrée pour toutes les ressources, avec « N à moi »', () => {
+  // La bibliothèque est toujours là ; son nombre (« à moi ») n'apparaît que s'il y a quelque chose.
+  assert.ok(liens(tuilesHtml(membre)).includes('#/biblio'));
+  assert.doesNotMatch(tuilesHtml({ ...membre, comptes: { biblio: 0 } }), /à moi/);
+  assert.match(tuilesHtml({ ...membre, comptes: { biblio: 2 } }), /class="acc-nb">2 à moi</);
 });
 
 test('nombres : toujours ceux des données, rien d\'écrit en dur (C3)', () => {
@@ -106,13 +107,13 @@ test('fil d\'Ariane : page ouverte, sous-pages, droits', async () => {
   assert.equal(t('#/note/abc'), 'Mes notes');
   assert.equal(t('#/discussion/x'), 'Discussions');
   assert.equal(t('#/biblio/xyz'), 'La bibliothèque');
-  assert.equal(t('#/biblio?type=livre'), 'Mes livres');
-  assert.equal(t('#/biblio?type=livre', 0), 'La bibliothèque', 'visiteur : pas de « Mes livres »');
+  assert.equal(t('#/biblio?type=livre'), 'La bibliothèque', 'les livres sont dans La bibliothèque');
+  assert.equal(t('#/biblio/livre/abc'), 'La bibliothèque');
   assert.equal(t('#/tafsir/donnees/recitation'), 'Ma récitation');
   assert.equal(t('#/contact?onglet=valider'), 'À valider');
   assert.equal(t('#/contact?onglet=valider', 1), 'Contact', 'membre : À valider réservé aux modérateurs');
   const h = arianeHtml('#/notes', 1);
-  assert.match(h, /<a href="#\/">Accueil<\/a> › <button[^>]*data-menu-ouvrir>Mon atelier<\/button> › <span aria-current="page">Mes notes<\/span>/);
+  assert.match(h, /<a href="#\/">Accueil<\/a> › <button[^>]*data-menu-ouvrir>Écrire et échanger<\/button> › <span aria-current="page">Mes notes<\/span>/);
   assert.match(arianeHtml('#/note/abc', 1), /<a href="#\/notes">Mes notes<\/a>/);
   assert.equal(arianeHtml('#/', 1), '');
 });
@@ -128,42 +129,62 @@ test('anciennes adresses #/forum et #/fil/<id> renvoyées', async () => {
   assert.equal(adresseDiscussions('#/forums'), null);
 });
 
-// Menu ☰ en sections dépliables (14 déc. 2026) : seule la famille de la page ouverte est dépliée.
-test('menu ☰ : une section dépliable par famille, celle de la page ouverte dépliée', () => {
-  const m = menuHtml({ niveau: 1, connecte: true, hash: '#/notes' });
-  const ouvertes = [...m.matchAll(/<details class="tiroir-famille" data-famille="(\w+)" name="menu-familles" open>/g)].map((x) => x[1]);
-  assert.deepEqual(ouvertes, ['atelier']);
-  assert.equal((m.match(/<details class="tiroir-famille"/g) || []).length, 6, 'membre : six familles (sans Modération)');
-  assert.deepEqual([...menuHtml({ niveau: 1, connecte: true, hash: '#/' }).matchAll(/ open>/g)], [], 'accueil : tout replié');
-  // Une seule ouverte : celle que la personne a choisie l'emporte sur celle de la page ; '' = toutes repliées.
-  const choix = menuHtml({ niveau: 1, connecte: true, hash: '#/notes', ouverte: 'aide' });
-  assert.deepEqual([...choix.matchAll(/data-famille="(\w+)" name="menu-familles" open>/g)].map((x) => x[1]), ['aide']);
-  assert.doesNotMatch(menuHtml({ niveau: 1, connecte: true, hash: '#/notes', ouverte: '' }), / open>/);
-  assert.match(choix, /<details class="tiroir-famille" data-famille="atelier" name="menu-familles"><summary>/, 'même nom : exclusives dans le navigateur');
+// Menu ☰ en sections dépliables (21 déc. 2026) : tout est ouvert, sauf « Réglages et aide » (ouverte avec sa page).
+test('menu ☰ : trois verbes ; sections fermées sauf celle de la page ouverte', () => {
+  const ouvertes = (m) => [...m.matchAll(/<details class="tiroir-famille" data-famille="(\w+)" open>/g)].map((x) => x[1]);
+  const notes = { niveau: 1, connecte: true, hash: '#/notes' };
+  assert.deepEqual(ouvertes(menuHtml(notes)), ['autres']);
+  assert.equal((menuHtml(notes).match(/<details class="tiroir-famille"/g) || []).length, 5, 'membre : cinq familles (sans Modération)');
+  assert.deepEqual(ouvertes(menuHtml({ ...notes, hash: '#/' })), [], 'accueil : tout fermé');
+  assert.deepEqual(Object.values(FAMILLES).slice(0, 2), ['📖 Lire', '✍️ Écrire et échanger']);
+  // Réglages et Info+ sont séparés ; Info+ réunit À propos, Aide, FAQ et Contact.
+  assert.equal(FAMILLES.reglages, '⚙️ Réglages');
+  assert.equal(FAMILLES.aide, 'ℹ️ Info+');
+  assert.deepEqual(SERVICES.filter((s) => s.f === 'aide').map((s) => s.titre), ['À propos', 'Aide', 'FAQ', 'Contact']);
+  // Ce que la personne ouvre ou replie est gardé ; une section peut être repliée même sur sa page.
+  assert.deepEqual(ouvertes(menuHtml({ ...notes, ouvertes: ['coran'] })), ['coran', 'autres']);
+  assert.deepEqual(ouvertes(menuHtml({ ...notes, repliees: ['autres'] })), []);
   // Section repliée : le total de ses pastilles sur son titre.
-  assert.match(menuHtml({ niveau: 1, connecte: true, hash: '#/', nbContact: 2 }), /data-famille="aide" name="menu-familles"><summary>.*?<span class="onglet-nb tiroir-nb-famille">2<\/span><\/summary>/);
+  assert.match(menuHtml({ niveau: 1, connecte: true, hash: '#/', nbContact: 2 }), /data-famille="aide"><summary>.*?<span class="onglet-nb tiroir-nb-famille">2<\/span><\/summary>/);
+});
+
+test('structure des pages : mêmes noms partout, une seule bibliothèque, plus de « Partager une ressource » au menu', () => {
+  const menu = menuHtml(membre);
+  assert.match(menu, />Les interprétations</);
+  assert.doesNotMatch(menu + tuilesHtml(membre) + piedHtml(), /Les versets interprétés|Mon atelier|Mes livres|Mes audios|Mes vidéos|Mes sites|Mes ressources|Partager une ressource/);
+  assert.ok(!liens(menu).includes('#/biblio/proposer'));
+  // La page existe toujours : fil d'Ariane et récents la connaissent.
+  assert.equal(SERVICES.find((s) => s.adr === '#/biblio/proposer')?.menu, false);
+  // La bibliothèque est marquée ouverte pour ses types (audio, vidéo, site), pas pour Mes livres.
+  for (const h of ['#/biblio', '#/biblio?type=audio', '#/biblio?type=video', '#/biblio?type=site']) {
+    assert.match(menuHtml({ ...membre, hash: h }), /href="#\/biblio"[^>]*class="actif"/, h);
+  }
+  assert.match(menuHtml({ ...membre, hash: '#/biblio?type=livre' }), /href="#\/biblio"[^>]*class="actif"/);
+  const t = tuilesHtml(membre);
+  for (const nom of ['📖 Lire', '✍️ Écrire et échanger']) assert.ok(t.includes(`<h2>${nom}</h2>`), nom);
 });
 
 // ---------- Récents du menu ☰ (19 déc. 2026) ----------
 import { noterRecent, recentsServices, recentsHtml, fusionnerRecents, normaliserRecents, RECENTS_DEFAUT } from '../src/js/services.js';
 const adrs = (l) => l.map((s) => s.adr);
 
-test('récents : par défaut Notes, Audio, Partager (membre)', () => {
+test('récents : par défaut Notes, La bibliothèque, Lexique (membre)', () => {
   assert.deepEqual(adrs(recentsServices([], 1)), RECENTS_DEFAUT);
 });
 
 test('récents : visiteur sans « Mes notes » : défauts permis, complétés par des pages publiques jusqu\'à trois', () => {
   const l = adrs(recentsServices([], 0));
   assert.equal(l.length, 3);
-  assert.ok(!l.includes('#/notes') && !l.includes('#/biblio?type=audio'));
-  assert.ok(l.includes('#/biblio/proposer'));
+  assert.ok(!l.includes('#/notes') && l.includes('#/biblio'));
+  assert.ok(l.includes('#/lexique'));
+  assert.ok(!l.includes('#/biblio/proposer'));
 });
 
 test('récents : la page ouverte passe en tête, sans doublon ; accueil et résultats ne comptent pas', () => {
   let h = noterRecent([], '#/lexique', 1, 100);
-  h = noterRecent(h, '#/articles', 1, 200);
+  h = noterRecent(h, '#/discussions', 1, 200);
   h = noterRecent(h, '#/lexique', 1, 300);
-  assert.deepEqual(h.map((x) => x.a), ['#/lexique', '#/articles']);
+  assert.deepEqual(h.map((x) => x.a), ['#/lexique', '#/discussions']);
   assert.equal(h[0].t, 300);
   assert.deepEqual(noterRecent(h, '#/', 1), h);
   assert.deepEqual(noterRecent(h, '#/q/sabr', 1), h);
@@ -172,16 +193,16 @@ test('récents : la page ouverte passe en tête, sans doublon ; accueil et résu
 });
 
 test('récents : l\'historique prime, les défauts complètent jusqu\'à trois, cinq au plus', () => {
-  assert.deepEqual(adrs(recentsServices([{ a: '#/lexique', t: 5 }], 1)), ['#/lexique', '#/notes', '#/biblio?type=audio']);
-  const six = ['#/sourates', '#/lexique', '#/articles', '#/discussions', '#/temoignages', '#/stats'].map((a, i) => ({ a, t: 100 - i }));
+  assert.deepEqual(adrs(recentsServices([{ a: '#/lexique', t: 5 }], 1)), ['#/lexique', '#/notes', '#/biblio']);
+  const six = ['#/sourates', '#/lexique', '#/discussions', '#/discussions', '#/temoignages', '#/stats'].map((a, i) => ({ a, t: 100 - i }));
   assert.equal(recentsServices(six, 0).length, 5);
 });
 
 test('récents : fusion de deux appareils — la dernière ouverture de chaque page l\'emporte', () => {
   const telephone = [{ a: '#/notes', t: 300 }, { a: '#/lexique', t: 100 }];
-  const ordinateur = [{ a: '#/lexique', t: 400 }, { a: '#/articles', t: 200 }];
+  const ordinateur = [{ a: '#/lexique', t: 400 }, { a: '#/discussions', t: 200 }];
   assert.deepEqual(fusionnerRecents(telephone, ordinateur), [
-    { a: '#/lexique', t: 400 }, { a: '#/notes', t: 300 }, { a: '#/articles', t: 200 }]);
+    { a: '#/lexique', t: 400 }, { a: '#/notes', t: 300 }, { a: '#/discussions', t: 200 }]);
   // Entrées invalides ignorées ; ancien format (adresses seules) toléré.
   assert.deepEqual(normaliserRecents(['#/notes', { a: 'http://x', t: 1 }, { a: '#/lexique' }, null]), [{ a: '#/notes', t: 0 }]);
 });
@@ -197,4 +218,10 @@ test('récents : html — section avec liens, page ouverte marquée ; rien si vi
   assert.deepEqual(liens(h), RECENTS_DEFAUT);
   assert.match(h, /class="actif"/);
   assert.equal(recentsHtml([], ''), '');
+});
+
+test('Articles : sous-page de La bibliothèque, sans entrée au menu', async () => {
+  const { serviceOuvert } = await import('../src/js/services.js');
+  assert.ok(!SERVICES.some((s) => s.titre === 'Articles'));
+  for (const h of ['#/articles', '#/article/abc', '#/articles?famille=x']) assert.equal(serviceOuvert(h, 1)?.titre, 'La bibliothèque', h);
 });

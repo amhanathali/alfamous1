@@ -77,10 +77,8 @@ export async function sectionMesLivres(zone) {
       <span class="puce-livre">${pluriel(l.nbChapitres || 0, 'chapitre')}</span>${l.lieCoran ? '<span class="puce-livre">Lié au Coran</span>' : ''}
       ${l.remarquesOuvertes ? `<span class="compte-remarques" title="Remarques ouvertes">💬 ${pluriel(l.remarquesOuvertes, 'remarque ouverte', 'remarques ouvertes')}</span>` : ''}
       <span class="prive">modifié le ${dateCourte(l.modifieLe)}</span></a>`).join('') || '<p class="aide">Aucun livre pour l\'instant. Importe un manuscrit Word : il est découpé en chapitres, que tu travailles un par un (avec ou sans IA), puis tu ré-exportes le livre en Word.</p>'}
-    <div class="bas-livres"><button class="btn principal" type="button" data-livre="nouveau" ${plein ? 'disabled' : ''}>+ Nouveau livre</button>
-      ${plein ? `<span class="aide">${LIMITES_LIVRES.livres} livres au plus : supprime-en un pour en importer un autre.</span>` : ''}</div></div>`;
-  // « + Nouveau livre » passe par le formulaire unique « Partager une ressource », réglé sur « manuscrit » (18 déc. 2026).
-  zone.querySelector('[data-livre="nouveau"]')?.addEventListener('click', () => { location.hash = '#/biblio/proposer?type=livre&mode=manuscrit'; });
+    ${plein ? `<p class="aide">${LIMITES_LIVRES.livres} livres au plus : supprime-en un pour en importer un autre.</p>` : ''}</div>`;
+  // « + Nouveau livre » est en haut de la sous-page Livres (biblio.js) ; il ouvre le formulaire unique sur « manuscrit ».
 }
 
 // ---------- Nouveau livre ----------
