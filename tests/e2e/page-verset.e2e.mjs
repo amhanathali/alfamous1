@@ -22,8 +22,8 @@ export default async function (n) {
   verifier('fil d\'Ariane : Accueil › Sourate 112 › verset 1, voisin suivant 112:2', await evaluer(
     "const a = document.querySelector('#contenu nav.ariane'); return !!a && /Accueil/.test(a.textContent) && /Sourate 112/.test(a.textContent) && /verset 1/.test(a.textContent) && !!a.querySelector('a[href*=\"112%3A2\"], a[href*=\"112:2\"]');"),
     await evaluer("return document.querySelector('#contenu nav.ariane')?.innerHTML || '';"));
-  verifier('aide mot à mot : section pliable, fermée par défaut, libellé « établie par Amghar Azemni » et ampoule', await evaluer(
-    `const m = document.querySelector('${carte} details.sec-mam'); return !!m && !m.open && /Aide mot à mot — établie par Amghar Azemni/.test(m.querySelector('summary').textContent) && /pas le sens du verset/.test(m.querySelector('template.ampoule-contenu').innerHTML);`));
+  verifier('aide mot à mot : section pliable, fermée par défaut, libellé « Interprétation mot à mot » et ampoule', await evaluer(
+    `const m = document.querySelector('${carte} details.sec-mam'); return !!m && !m.open && /Interprétation mot à mot/.test(m.querySelector('summary').textContent) && /pas le sens du verset/.test(m.querySelector('template.ampoule-contenu').innerHTML);`));
   verifier('translittération : section pliable, fermée par défaut, sans bouton « Aa »', !(await trVisible()) && !(await evaluer(`return !!document.querySelector('[data-tr], .bouton-aa');`)));
   await clic(`${carte} details.sec-mam > summary`);
   verifier('aide mot à mot dépliée : un mot par ligne (4 lignes, en colonne)', await evaluer(`const mots = [...document.querySelectorAll('${carte} .mam-mot')]; return mots.length === 4 && mots.every((b) => b.getBoundingClientRect().width > 200) && mots[1].getBoundingClientRect().top > mots[0].getBoundingClientRect().top;`));

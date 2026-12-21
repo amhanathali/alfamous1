@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **« Interprétation mot à mot »** (21 déc. 2026, demande de l’auteur) : nouveau titre de la section, avec la source de la voix (Quran Foundation) pour les membres ; Amghar Azemni est nommé dans l’ampoule, avec la précision qu’il s’agit d’une interprétation et non d’une traduction.
 - **La voix humaine pour les mots** (21 déc. 2026, demande de l’auteur) : pour un membre, la fiche d’un mot, le menu d’un mot sélectionné et Apprendre › Lire un verset (« Mot à mot », mot touché) font entendre le son de Quran Foundation. La voix de l’appareil ne sert plus qu’en secours (son injoignable, hors connexion), aussi dans l’aide mot à mot, et pour les visiteurs.
 - **Aide mot à mot d’un verset long** (21 déc. 2026, demande de l’auteur) : la liste des mots défile dans son cadre au lieu d’allonger la page ; pendant l’écoute, elle suit le mot en cours.
 - **Écouter ce mot** (21 déc. 2026) : dans l’aide mot à mot d’un verset, les membres connectés ont un bouton 🔊 par mot et « ▶ Écouter le verset mot à mot » (mot en cours surligné, pause, reprise, arrêt). Sons de Quran Foundation, avec son autorisation écrite, lus directement chez elle, sans copie. Quand deux mots n’en font qu’un chez elle (2:181, 8:6, 13:37, 37:130), un seul son les couvre. Les fichiers sont lus dans l’ordre des mots (les liens de leur API, décalés après un signe de pause, ne sont pas utilisés).

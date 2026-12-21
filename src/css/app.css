@@ -2092,7 +2092,8 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 /* Écoute mot à mot (mots-audio.js) : membres connectés seulement. */
 .mam-ligne { display: flex; align-items: center; gap: 6px; }
 .mam-ligne .mam-mot { flex: 1; min-width: 0; }
-.mam-son, .mam-ecoute { display: none; }
+.mam-son, .mam-ecoute, .mam-source { display: none; }
+html[data-connecte] .mam-source { display: inline; font-weight: 400; }
 html[data-connecte] .mam-son { display: block; flex: none; width: 44px; height: 44px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); cursor: pointer; font-size: 18px; }
 html[data-connecte] .mam-barre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 html[data-connecte] .mam-mention { display: block; font-size: 12px; color: var(--discret); margin: 6px 0; }
