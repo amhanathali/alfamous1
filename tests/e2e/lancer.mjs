@@ -12,7 +12,7 @@ import { ouvrirNavigateur, RACINE, BASE, BASE_DIST, pause } from './navigateur.m
 
 const DOSSIER = join(RACINE, 'tests', 'e2e');
 const CAPTURES = join(RACINE, '.e2e-captures');
-const DELAI = 180_000; // un scénario bloqué au-delà : échec, on passe au suivant
+const DELAI = 180_000; // un scénario bloqué au-delà : échec, on passe au suivant (options.delai : un scénario long, 20 déc. 2026)
 
 const filtres = process.argv.slice(2);
 // Scénarios d'audit (audit-*, docs/AUDIT.md) : environ 5 min, lancés seulement s'ils sont nommés
@@ -51,7 +51,7 @@ async function passer(module, nom) {
     let minuterie;
     await Promise.race([
       module.default(n),
-      new Promise((_, rejeter) => { minuterie = setTimeout(() => rejeter(new Error(`plus de ${DELAI / 1000} s`)), DELAI); }),
+      new Promise((_, rejeter) => { minuterie = setTimeout(() => rejeter(new Error(`plus de ${(module.options?.delai || DELAI) / 1000} s`)), module.options?.delai || DELAI); }),
     ]).finally(() => clearTimeout(minuterie));
   } catch (err) {
     if (!n) return [{ nom: 'ouverture de Chrome', ok: false, detail: err.message }];
