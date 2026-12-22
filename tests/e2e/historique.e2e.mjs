@@ -7,7 +7,8 @@ export default async function (n) {
   const ouvrir = async () => {
     await evaluer("document.querySelector('#requete').blur(); return 1;");
     await pause(250);
-    await evaluer("document.querySelector('#requete').focus(); return 1;");
+    // Le champ doit contenir du texte (vide, la liste reste fermée) ; sans événement « input », toutes les récentes s'affichent.
+    await evaluer("const c = document.querySelector('#requete'); c.value = 'x'; c.focus(); return 1;");
     await attendre("!document.querySelector('#historique').hidden", 5000);
   };
   const recentes = () => evaluer("return [...document.querySelectorAll('#historique .historique-ligne a')].map((a) => a.dataset.historique).join(',');");
@@ -19,6 +20,25 @@ export default async function (n) {
   await attendre("document.querySelector('#requete')", 15000);
   await evaluer("Object.keys(localStorage).filter((k) => k.startsWith('historique')).forEach((k) => localStorage.removeItem(k)); return 1;");
   for (const q of ['sabr', '2:255', 'kitab']) await chercher(q);
+  // Champ vide : pas de liste, ni au focus ni au toucher ; elle s'ouvre à la saisie et se referme quand on efface tout.
+  await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.blur(); return 1;");
+  await pause(250);
+  await evaluer("document.querySelector('#requete').focus(); return 1;");
+  await pause(500);
+  verifier('champ vide : aucune liste de suggestions', await evaluer("return document.querySelector('#historique').hidden;"));
+  await cmd('Input.insertText', { text: 's' });
+  await attendre("!document.querySelector('#historique').hidden", 5000);
+  verifier('une lettre saisie : la liste s\'ouvre', (await recentes()).includes('sabr'), await recentes());
+  await cmd('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+  await cmd('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+  await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
+  await pause(500);
+  verifier('champ effacé : la liste se referme', await evaluer("return document.querySelector('#historique').hidden;"));
+  await cmd('Input.insertText', { text: ' ' });
+  await attendre("!document.querySelector('#historique').hidden", 5000);
+  verifier('une espace saisie : la liste s\'ouvre avec toutes les récentes', (await recentes()).includes('sabr') && (await recentes()).includes('kitab'), await recentes());
+  await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
+  await pause(300);
   await ouvrir();
   verifier('trois recherches récentes, chacune avec ×', (await recentes()) === 'kitab,2:255,sabr'
     && (await evaluer("return document.querySelectorAll('#historique [data-historique-retirer]').length;")) === 3, await recentes());
