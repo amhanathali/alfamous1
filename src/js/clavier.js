@@ -1,6 +1,6 @@
 // Clavier arabe (et latin) à l'écran.
 // Une icône collée à chaque champ de saisie de texte (champs texte, zones de texte, éditeur d'article)
-// ouvre un clavier arabe compact : flottant et déplaçable par sa barre du haut, ou ancré en bas de l'écran.
+// ouvre un clavier arabe compact, fixe, ancré en bas de l'écran (il ne se déplace plus : 22 déc. 2026).
 // Pages : lettres (arabes ou latines) ; chiffres et symboles ; voyelles et signes. Le bouton « abc / أبج » change
 // d'alphabet ; le bouton de conversion translittère le champ (ou la sélection) depuis l'alphabet du clavier vers
 // l'autre, puis le clavier passe à cet autre alphabet (translitteration.js). Ancrage, position et alphabet sont gardés
@@ -13,8 +13,6 @@ import { arabeVersLatin, latinVersArabe, lettrePour } from './translitteration.j
 import { premierPlan } from './superposition.js';
 import { creerHistorique } from './historique-saisie.js';
 
-const ICONE_ANCRER = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="15" width="16" height="5" rx="1"/><path d="M12 4v8M8.5 8.5 12 12l3.5-3.5"/></svg>';
-const ICONE_DETACHER = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M8 19h8"/></svg>';
 
 // Page des lettres : disposition arabe usuelle (PC) et hamzas portées.
 export const RANGEES = [
@@ -173,7 +171,7 @@ function majOutils() {
   griser('vider', h && (h.vide ? h.vide() : !cible.value));
 }
 
-// Préférences d'affichage (par navigateur) : ancré ou flottant, position du clavier flottant.
+// Préférences d'affichage (par navigateur) : alphabet du clavier.
 const pref = {
   lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } },
   ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* navigation privée */ } },
@@ -184,7 +182,6 @@ let cible = null; // champ relié au clavier ouvert
 let modeAvant = null; // valeur d'inputmode avant l'ouverture (null = absent)
 let page = 'arabe';
 let alphabet = 'arabe'; // page des lettres : 'arabe' ou 'latin'
-let ancre = false;
 
 // Majuscules du clavier latin (10 déc. 2026) : ⇧ vaut pour la lettre suivante ; deux appuis rapprochés les verrouillent (⇪).
 const TOUCHE_MAJ = '<button type="button" tabindex="-1" data-action="maj" class="clavier-maj"></button>';
@@ -299,15 +296,13 @@ function creerPanneau() {
   panneau.setAttribute('role', 'group');
   panneau.setAttribute('aria-label', 'Clavier arabe');
   panneau.hidden = true;
-  panneau.innerHTML = `<div class="clavier-titre" data-poignee title="Glisser pour déplacer le clavier">
+  panneau.innerHTML = `<div class="clavier-titre">
       <span class="clavier-nom">Clavier arabe</span>
-      <span class="clavier-poignee" aria-hidden="true"></span>
       <span class="clavier-outils">
         <button type="button" tabindex="-1" data-action="annuler" class="clavier-outil" title="Annuler" aria-label="Annuler">↶</button>
         <button type="button" tabindex="-1" data-action="retablir" class="clavier-outil" title="Rétablir" aria-label="Rétablir">↷</button>
         <button type="button" tabindex="-1" data-action="vider" class="clavier-outil" title="Effacer tout le champ (↶ pour annuler)" aria-label="Effacer tout le champ">🗑</button>
       </span>
-      <button type="button" tabindex="-1" data-action="ancrer" class="clavier-outil"></button>
       <button type="button" tabindex="-1" data-action="fermer" class="clavier-outil clavier-fermer" title="Fermer le clavier arabe (retour au clavier du système)" aria-label="Fermer le clavier arabe">×</button>
     </div>
     <div class="clavier-rangees">
@@ -343,7 +338,6 @@ function creerPanneau() {
       else { fermer(false); return; }
     }
     if (b.dataset.action === 'fermer') { fermer(true); return; }
-    if (b.dataset.action === 'ancrer') { ancreForcee = false; ancrer(!ancre); return; } // choix de l'utilisateur : enregistré
     if (b.dataset.action === 'page') { changerPage(page === b.dataset.vers ? alphabet : b.dataset.vers); return; }
     if (b.dataset.action === 'maj') { appuyerMaj(); return; }
     if (b.dataset.action === 'alphabet') { changerAlphabet(autre(alphabet), true, true); return; }
@@ -362,15 +356,13 @@ function creerPanneau() {
     } else if (b.dataset.action === 'arriere') effacerArriere(cible);
     else if (b.dataset.action === 'entree') entree(cible);
   });
-  brancherDeplacement(panneau.querySelector('[data-poignee]'));
   brancherCurseur();
-  window.addEventListener('resize', () => { if (!panneau.hidden && !ancre) placer(positionActuelle()); majMarge(); });
+  window.addEventListener('resize', majMarge);
   // Le clavier suit la langue du mot visé par le curseur (déplacement, clic, frappe).
   for (const type of ['selectionchange', 'input', 'keyup', 'pointerup']) document.addEventListener(type, planifierSuivi, true);
   document.body.append(panneau);
   const choisi = pref.lire('clavierAlphabet');
   changerAlphabet(ALPHABETS.includes(choisi) ? choisi : 'arabe', false, true);
-  ancrer(pref.lire('clavierAncre') === true, false);
 }
 
 const autre = (a) => (a === 'arabe' ? 'latin' : 'arabe');
@@ -417,73 +409,11 @@ function changerAlphabet(nom, enregistrer = true, versLettres = false) {
   if (!panneau.hidden) majMarge();
 }
 
-// Ancré : pleine largeur en bas, la page garde de la place dessous. Flottant : petite fenêtre déplaçable.
-function ancrer(oui, enregistrer = true) {
-  ancre = oui;
-  if (enregistrer) pref.ecrire('clavierAncre', oui);
-  panneau.classList.toggle('ancre', oui);
-  const b = panneau.querySelector('[data-action="ancrer"]');
-  b.innerHTML = oui ? ICONE_DETACHER : ICONE_ANCRER;
-  b.title = oui ? 'Détacher (clavier flottant, déplaçable)' : 'Ancrer en bas de l\'écran';
-  b.setAttribute('aria-label', b.title);
-  panneau.querySelector('[data-poignee]').title = oui ? '' : 'Glisser pour déplacer le clavier';
-  majMarge();
-  if (oui) { panneau.style.left = ''; panneau.style.top = ''; } else if (!panneau.hidden) { placer(pref.lire('clavierPosition')); if (cible) eviter(cible); }
-}
-
+// Pleine largeur en bas ; la page garde de la place dessous.
 function majMarge() {
   const ouvert = !!panneau && !panneau.hidden;
-  document.body.classList.toggle('clavier-ouvert', ouvert && ancre);
+  document.body.classList.toggle('clavier-ouvert', ouvert);
   if (ouvert) document.documentElement.style.setProperty('--hauteur-clavier', `${panneau.offsetHeight}px`);
-}
-
-// Clavier flottant : position ramenée dans la fenêtre ; par défaut, centré en bas.
-const positionActuelle = () => (panneau.style.left ? { x: parseFloat(panneau.style.left), y: parseFloat(panneau.style.top) } : pref.lire('clavierPosition'));
-function placer(pos) {
-  const l = panneau.offsetWidth; const h = panneau.offsetHeight;
-  const W = document.documentElement.clientWidth; const H = window.innerHeight;
-  const x = pos ? pos.x : (W - l) / 2;
-  const y = pos ? pos.y : H - h - 12;
-  panneau.style.left = `${Math.round(Math.max(4, Math.min(x, W - l - 4)))}px`;
-  panneau.style.top = `${Math.round(Math.max(4, Math.min(y, H - h - 4)))}px`;
-}
-
-// Ne pas cacher le champ : si le clavier flottant le recouvre, il se place juste dessous (ou dessus).
-function eviter(champ) {
-  const c = champ.getBoundingClientRect(); const p = panneau.getBoundingClientRect();
-  const cache = (r) => !(r.bottom <= p.top || r.top >= p.bottom || r.right <= p.left || r.left >= p.right);
-  if (!cache(c)) {
-    // Fenêtre : ne pas cacher non plus ses boutons du bas (Annuler, Envoyer) s'il y a la place au-dessus du champ.
-    const bas = champ.closest('dialog')?.querySelector('.fenetre-bas')?.getBoundingClientRect();
-    if (bas && cache(bas) && c.top - 12 >= p.height) placer({ x: p.left, y: c.top - 8 - p.height });
-    return;
-  }
-  const H = window.innerHeight;
-  placer({ x: p.left, y: c.bottom + 8 + p.height <= H ? c.bottom + 8 : c.top - 8 - p.height });
-}
-
-// Déplacement à la souris ou au doigt par la barre du haut (clavier flottant seulement).
-function brancherDeplacement(poignee) {
-  let depart = null;
-  poignee.addEventListener('pointerdown', (e) => {
-    if (ancre || e.target.closest('button') || e.button > 0) return;
-    const r = panneau.getBoundingClientRect();
-    depart = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
-    poignee.setPointerCapture?.(e.pointerId);
-    panneau.classList.add('deplace');
-    e.preventDefault();
-  });
-  poignee.addEventListener('pointermove', (e) => {
-    if (depart?.id === e.pointerId) placer({ x: e.clientX - depart.dx, y: e.clientY - depart.dy });
-  });
-  const finir = (e) => {
-    if (depart?.id !== e.pointerId) return;
-    depart = null;
-    panneau.classList.remove('deplace');
-    pref.ecrire('clavierPosition', positionActuelle());
-  };
-  poignee.addEventListener('pointerup', finir);
-  poignee.addEventListener('pointercancel', finir);
 }
 
 // Barre d'espace : glisser le doigt (ou la souris) déplace le curseur, comme sur iPhone ; un simple appui écrit une espace.
@@ -582,12 +512,8 @@ function delier(refocus) {
   if (refocus && champ.isConnected && !champ.disabled) { champ.blur(); champ.focus({ preventScroll: true }); }
 }
 
-// options.ancre : ancrer (true) ou faire flotter (false) le clavier le temps de cet écran, sans changer la préférence
-// enregistrée (clavier parlant : le tableau au-dessus du clavier) ; la préférence revient à la fermeture.
-let ancreForcee = false;
-export function ouvrir(champ, options = {}) {
+export function ouvrir(champ) {
   if (!panneau) creerPanneau();
-  if (options.ancre != null && options.ancre !== ancre) { ancrer(options.ancre, false); ancreForcee = true; }
   // Champ dans une fenêtre (dialog modale) : la fenêtre passe au-dessus de tout et rend le reste de la page inactif ;
   // le clavier s'installe donc dans la fenêtre pour rester devant et cliquable. Il revient dans la page à la fermeture.
   premierPlan(panneau, champ);
@@ -598,7 +524,6 @@ export function ouvrir(champ, options = {}) {
   panneau.hidden = false;
   majMarge();
   if (!champ.closest('.entete')) champ.scrollIntoView?.({ block: 'nearest' });
-  if (!ancre) { if (etaitFerme) placer(pref.lire('clavierPosition')); eviter(champ); }
   suivreLangue();
   majOutils();
   if (etaitFerme) document.dispatchEvent(new document.defaultView.Event('clavier-ouvert')); // la fenêtre de lecture se réduit
@@ -608,7 +533,6 @@ export function fermer(refocus = true) {
   if (!panneau || panneau.hidden) return;
   panneau.hidden = true;
   reglerMaj(0);
-  if (ancreForcee) { ancreForcee = false; ancrer(pref.lire('clavierAncre') === true, false); }
   majMarge();
   delier(refocus);
 }
@@ -658,7 +582,6 @@ export function suivre(nouveau) {
     if (cible !== nouveau) return;
     equiperClavier(nouveau);
     boutonDe(nouveau)?.setAttribute('aria-pressed', 'true');
-    if (!ancre && !panneau.hidden) eviter(nouveau);
   }, 0);
 }
 

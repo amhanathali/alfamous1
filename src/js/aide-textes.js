@@ -134,7 +134,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>loupe …</b> ouvre les autres recherches (Sourates, Lexique, Articles, Discussions, Témoignages, Bibliothèque, Sons, Contact) : pour le Lexique et les Sourates, ta saisie passe dans leur filtre ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données).</li>
         <li>La fiche d'une racine montre ses versets, ses <b>amis</b> (les mots des mêmes versets) et ses <b>amis contigus</b>
           (collés au mot, juste avant ou juste après).</li>
-        <li><b>Recherches récentes</b> : la liste qui s'ouvre sous le champ (50 au plus ; membre : sur toutes tes machines).
+        <li><b>Recherches récentes</b> : la liste qui s'ouvre sous le champ dès que tu y écris une lettre ou une espace (50 au plus ; membre : sur toutes tes machines).
           <b>×</b> au bout d'une ligne la retire (au clavier : ↓ puis Suppr) ; « Effacer » les retire toutes.</li>
       </ul>
       <p class="exemples-aide">Exemples de saisie : ${ex('2:255')} ${ex('2:255-257')} ${ex('p 50')} ${ex('رحم', true)} ${ex('رحم غفر', true)} ${ex('رحمن رحيم', true)} ${ex('r:كتب')} ${ex('sabr')}</p>`],
@@ -479,9 +479,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Clavier arabe', `<ul>
         <li>L'icône de clavier, collée à chaque champ de saisie, ouvre un <b>clavier arabe</b> compact ; le clavier du téléphone est
           alors masqué. Dans une fenêtre, le clavier se place devant elle.</li>
-        <li>Barre du haut : fais-la <b>glisser</b> pour déplacer le clavier (sa place est gardée) ; <b>↶</b> annule,
-          <b>↷</b> rétablit, <b>🗑</b> efface tout le champ (↶ le remet) ; l'icône suivante l'<b>ancre</b> en bas de l'écran ou le rend
-          flottant ; <b>×</b> ferme le clavier arabe et rend le clavier habituel.</li>
+        <li>Le clavier est fixe, en bas de l'écran. Barre du haut : <b>↶</b> annule,
+          <b>↷</b> rétablit, <b>🗑</b> efface tout le champ (↶ le remet) ; <b>×</b> ferme le clavier arabe et rend le clavier habituel.</li>
         <li>Rangée du bas : <b>123</b> chiffres et symboles ; <b>◌َ</b> voyelles et ponctuation arabe
           (le même bouton, devenu <b>أبج</b>, revient aux lettres) ; <b>:</b> et <b>@</b> sont toujours là (verset, mention d'un
           membre) ; <b>+</b> sépare des termes de recherche ; <b>⌫</b> efface ; <b>↵</b> lance la recherche (ou passe à la ligne dans un texte).</li>

@@ -1203,32 +1203,22 @@ input.a-compteur::-webkit-search-cancel-button { display: none; }
 /* Le panneau : petite fenêtre flottante, déplaçable par sa barre ; ou ancré en bas (la page garde de la place). */
 body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 .clavier-ar {
-  position: fixed; z-index: 1000; width: min(440px, calc(100vw - 8px)); background: var(--surface);
-  border: 1px solid var(--bordure); border-radius: 12px; box-shadow: 0 10px 32px rgba(0, 0, 0, .22);
-  padding: 0 5px 6px; user-select: none; -webkit-user-select: none; left: 50%; bottom: 12px;
+  position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; width: auto; background: var(--surface);
+  border: 2px solid var(--accent); border-width: 2px 0 0; border-radius: 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, .12);
+  padding: 0 5px calc(6px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none;
 }
-.clavier-ar:not(.ancre) { bottom: auto; }
-/* Clavier ancré dans une fenêtre : la fenêtre se raccourcit au-dessus du clavier (et défile si besoin). */
-.fenetre:has(> .clavier-ar.ancre:not([hidden])) { margin-top: 8px; margin-bottom: calc(var(--hauteur-clavier, 220px) + 8px); max-height: calc(100dvh - var(--hauteur-clavier, 220px) - 24px); }
-.clavier-ar.deplace { opacity: .92; box-shadow: 0 14px 40px rgba(0, 0, 0, .3); }
-.clavier-ar.ancre {
-  left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 0; border-width: 2px 0 0; border-color: var(--accent);
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, .12); padding-bottom: calc(6px + env(safe-area-inset-bottom));
-}
-/* Barre du haut : nom, poignée, ancrer / détacher, fermer. */
-.clavier-titre { display: flex; align-items: center; gap: 4px; height: 38px; cursor: grab; touch-action: none; }
-.clavier-ar.deplace .clavier-titre { cursor: grabbing; }
-.clavier-ar.ancre .clavier-titre { cursor: default; }
+/* Clavier dans une fenêtre : la fenêtre se raccourcit au-dessus du clavier (et défile si besoin). */
+.fenetre:has(> .clavier-ar:not([hidden])) { margin-top: 8px; margin-bottom: calc(var(--hauteur-clavier, 220px) + 8px); max-height: calc(100dvh - var(--hauteur-clavier, 220px) - 24px); }
+/* Barre du haut : nom, outils, fermer. */
+.clavier-titre { display: flex; align-items: center; gap: 4px; height: 38px; }
 .clavier-nom { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 12px/1.3 var(--latin); color: var(--discret); padding-left: 4px; }
-.clavier-poignee { width: 44px; height: 4px; border-radius: 2px; background: var(--bordure); }
-.clavier-ar.ancre .clavier-poignee { visibility: hidden; }
 .clavier-ar .clavier-outil {
   flex: none; width: 36px; height: 32px; border: 0; background: transparent; color: var(--discret);
   display: grid; place-items: center; font: 400 20px/1 var(--latin); border-radius: 6px;
 }
 .clavier-ar .clavier-outil:hover { background: var(--accent-doux); color: var(--accent); }
 .clavier-ar .clavier-outil svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* Annuler, rétablir, effacer le champ : à l'écart d'ancrer et de fermer. */
+/* Annuler, rétablir, effacer le champ : à l'écart de la fermeture. */
 .clavier-outils { display: flex; gap: 2px; margin: 0 6px; padding: 0 6px; border-right: 1px solid var(--bordure); border-left: 1px solid var(--bordure); }
 .clavier-ar .clavier-outils .clavier-outil { color: var(--texte); cursor: pointer; }
 .clavier-ar [data-action='vider'] { font-size: 16px; }
@@ -1380,21 +1370,21 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .menu-terme button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .menu-terme-defile button:hover { background: var(--discret); }
 .menu-terme [hidden] { display: none !important; }
-/* Popups (fiche d'un mot, fenêtres, infobulles) : thème inverse de la page, comme le menu des termes (16 déc. 2026).
+/* Popups (fiche d'un mot, fenêtres, infobulles, clavier arabe depuis le 22 déc. 2026) : thème inverse de la page, comme le menu des termes (16 déc. 2026).
    Page claire → popup sombre ; page sombre → popup clair. L'accent reste le brun, lisible sur les deux. */
-.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu {
+.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar {
   --fond: #15171a; --surface: #1d2024; --texte: #e8e6e1; --discret: #a3a8b0; --bordure: #30343a;
   --accent: #8a4b16; --accent-doux: #3a2b1d; --champ-fond: #282d33; --champ-bord: #8d939c; --ombre: none; color-scheme: dark;
   --lien: #e8b27d; --msg-erreur: #ff8a80; --msg-ok: #8fd19e;
   color: var(--texte);
 }
-:root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) {
+:root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar) {
   --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
   --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
     --lien: #8a4b16; --msg-erreur: #b42318; --msg-ok: #1f6b35;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) {
+  :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar) {
     --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
     --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
     --lien: #8a4b16; --msg-erreur: #b42318; --msg-ok: #1f6b35;

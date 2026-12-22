@@ -16,7 +16,7 @@ export default async function (n) {
   // Le clavier à l'écran se relie au tableau juste après s'être ouvert : attendre (échec aléatoire sur GitHub, 4 déc. 2026).
   await attendre("document.querySelector('#tableau').getAttribute('inputmode') === 'none'", 5000).catch(() => {});
   verifier('tableau relié au clavier (clavier du système masqué)', (await evaluer("return document.querySelector('#tableau').getAttribute('inputmode');")) === 'none');
-  verifier('clavier ancré en bas sur cet écran', await evaluer("return document.querySelector('.clavier-ar').classList.contains('ancre');"));
+  verifier('clavier fixe, ancré en bas', await evaluer("const k = document.querySelector('.clavier-ar'); const s = getComputedStyle(k); return s.position === 'fixed' && Math.round(k.getBoundingClientRect().bottom) === window.innerHeight;"));
   verifier('mode muet par défaut', /Muet/.test(await evaluer("return document.querySelector('[data-cp=\"mode\"]').textContent;")));
   verifier('titre de l\'onglet', /Clavier parlant/.test(await evaluer('return document.title;')));
 
@@ -77,6 +77,6 @@ export default async function (n) {
   verifier('Effacer : le second clic vide le tableau', (await valeur()) === '');
   await evaluer("location.hash = '#/sons'; return 1;");
   await attendre("location.hash === '#/sons' && document.querySelector('.son-carte')", 8000);
-  verifier('vers Sons : retour à la liste, clavier fermé, préférence flottante rendue', await evaluer("return document.querySelector('.clavier-ar').hidden && !document.querySelector('.clavier-ar').classList.contains('ancre') && localStorage.getItem('clavierAncre') === null;"));
+  verifier('vers Sons : retour à la liste, clavier fermé', await evaluer("return document.querySelector('.clavier-ar').hidden;"));
   await capture('5-liste-bouton');
 }
