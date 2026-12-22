@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Clavier arabe en thème inverse** (22 déc. 2026) : comme les autres popups, il est sombre sur une page claire et clair sur une page sombre.
 - **Lire un verset, trois lectures** (21 déc. 2026, demande de l’auteur) : « Lire » suivi de trois boutons audio, **Normal** (sans pause entre les mots), **Mots** (pause entre les mots) et **Syllabes**. Plus de réglage de pause, de « Laisser le temps de répéter » ni de « Continuer au verset suivant » (pause fixée à 0,3 s). Les boutons n’ont pas d’autre texte que leur nom (l’explication est dans l’ampoule). « Ma récitation » affiche la récitation choisie (mise à jour dès que le compte et le réglage sont chargés), avec un lien « Choisir une autre récitation ».
 - **Apprendre › Lire un verset, plus simple** (21 déc. 2026, demande de l’auteur) : la lecture « Normale » enchaîne les sons de Quran Foundation (voix de l’appareil en secours, depuis le mot où le son manque). Plus de bouton ⚙ : les réglages sont toujours visibles (la case « Continuer au verset suivant » reste) ; « Ouvrir le verset » devient la puce de référence en haut à gauche du cadre du verset ; « Récitateur » devient « Ma récitation ».
 - **Voix des mots** (21 déc. 2026) : dans Tafsir › Mes données › Ma récitation, choix entre Quran Foundation (d’office) et la voix de l’appareil, pour le mot à mot, la fiche d’un mot et Apprendre ; il suit le membre sur tous ses appareils (champ `voixMots`, règles Firestore).
