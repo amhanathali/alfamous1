@@ -78,9 +78,17 @@ function placer() {
 function dessiner() {
   const { ul, choix, i } = liste;
   premierPlan(ul, liste.champ); // au-dessus du clavier à l'écran, même ouvert après la liste
+  const defil = ul.scrollTop; // la liste est redessinée à chaque touche : garder sa position
   ul.innerHTML = choix.map((n, k) => `<li role="option"${k === i ? ' class="choisi" aria-selected="true"' : ''} data-k="${k}"></li>`).join('');
   ul.querySelectorAll('li').forEach((li, k) => { li.textContent = choix[k]; });
   placer();
+  // Plus de quatre suggestions : la liste défile ; la ligne choisie (flèches ↑ ↓) reste visible.
+  ul.scrollTop = defil;
+  const choisi = ul.querySelector('li.choisi');
+  if (choisi) {
+    if (choisi.offsetTop < ul.scrollTop) ul.scrollTop = choisi.offsetTop - 4;
+    else if (choisi.offsetTop + choisi.offsetHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = choisi.offsetTop + choisi.offsetHeight - ul.clientHeight + 4;
+  }
   // Le navigateur remonte souvent le champ juste après la frappe (iPhone) : la liste est replacée un peu plus tard,
   // puis à chaque défilement ou changement de taille.
   clearTimeout(liste.reprise);

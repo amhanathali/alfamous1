@@ -1,7 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
-- **Suggestions « @ » collées au « @ »** (22 déc. 2026) : la liste se place sous le « @ » (sinon au-dessus), dans la zone réellement visible, et se replace quand la page défile ou que l’écran change (l’iPhone remonte le champ après la frappe, la liste restait en arrière).
+- **Suggestions « @ » collées au « @ »** (22 déc. 2026) : la liste se place sous le « @ » (sinon au-dessus), dans la zone réellement visible, et se replace quand la page défile ou que l’écran change (l’iPhone remonte le champ après la frappe, la liste restait en arrière) ; au-delà de quatre suggestions, la liste défile.
 - **Clavier arabe en thème inverse** (22 déc. 2026) : comme les autres popups, il est sombre sur une page claire et clair sur une page sombre.
 - **Recherche principale : plus de suggestions quand le champ est vide** (22 déc. 2026) : la liste des recherches récentes ne s’ouvre qu’à partir du premier caractère (une espace suffit, et montre toutes les récentes) ; l’essai `historique` et l’aide suivent.
 - **Clavier arabe fixe** (22 déc. 2026, demande de l’auteur) : il ne se déplace plus. La poignée de déplacement, le bouton « ancrer / détacher » et les préférences `clavierAncre` et `clavierPosition` sont supprimés ; il est toujours ancré en bas de l’écran.
