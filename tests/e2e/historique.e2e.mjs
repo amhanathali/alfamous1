@@ -34,6 +34,11 @@ export default async function (n) {
   await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
   await pause(500);
   verifier('champ effacé : la liste se referme', await evaluer("return document.querySelector('#historique').hidden;"));
+  await cmd('Input.insertText', { text: ' ' });
+  await attendre("!document.querySelector('#historique').hidden", 5000);
+  verifier('une espace saisie : la liste s\'ouvre avec toutes les récentes', (await recentes()).includes('sabr') && (await recentes()).includes('kitab'), await recentes());
+  await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
+  await pause(300);
   await ouvrir();
   verifier('trois recherches récentes, chacune avec ×', (await recentes()) === 'kitab,2:255,sabr'
     && (await evaluer("return document.querySelectorAll('#historique [data-historique-retirer]').length;")) === 3, await recentes());

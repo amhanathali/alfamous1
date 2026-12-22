@@ -88,8 +88,8 @@ let tape = false; // à l'arrivée dans un champ qui contient déjà du texte : 
 async function dessiner() {
   if (ferme) return;
   const zone = $('#historique');
-  // Champ vide : aucune liste (22 déc. 2026). Elle s'ouvre dès qu'il y a du texte.
-  if (!$('#requete').value.trim()) { zone.hidden = true; actif = -1; return; }
+  // Champ vide : aucune liste (22 déc. 2026). Elle s'ouvre dès qu'il y a un caractère, une espace comprise (toutes les récentes).
+  if (!$('#requete').value) { zone.hidden = true; actif = -1; return; }
   const saisie = tape ? $('#requete').value.trim() : '';
   const q = saisie.toLowerCase();
   const recentes = liste.filter((x) => !q || x.q.toLowerCase().includes(q)).slice(0, 12);
