@@ -66,13 +66,21 @@ function placer() {
   const { ul, choix } = liste;
   const r = rectCurseur();
   const { haut: min, bas } = zoneVisible();
-  const h = ul.offsetHeight || 40 * choix.length;
-  ul.style.left = `${Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 328))}px`;
+  // Largeur et abscisse d'abord : la hauteur ne se mesure qu'une fois la largeur définitive (sinon les noms passent à la ligne).
+  const left = Math.round(Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 328)));
+  ul.style.maxWidth = `${Math.min(320, window.innerWidth - 16)}px`;
+  ul.style.left = `${left}px`;
+  const h = ul.getBoundingClientRect().height || 40 * choix.length;
   const dessous = r.bottom + 2;
   const dessus = r.top - h - 2;
-  const top = dessous + h <= bas ? dessous : dessus >= min ? dessus : Math.max(min, Math.min(dessous, bas - h));
-  ul.style.top = `${Math.round(top)}px`;
-  ul.style.maxWidth = `${Math.min(320, window.innerWidth - 16)}px`;
+  const top = Math.round(dessous + h <= bas ? dessous : dessus >= min ? dessus : Math.max(min, Math.min(dessous, bas - h)));
+  ul.style.top = `${top}px`;
+  // Position mesurée : si le conteneur décale les éléments « fixes » (fenêtre qui défile sur iPhone, bloc transformé…), l'écart
+  // entre la place voulue et la place réelle est rattrapé.
+  const a = ul.getBoundingClientRect();
+  const dx = Math.round(a.left - left); const dy = Math.round(a.top - top);
+  if (Math.abs(dx) > 1) ul.style.left = `${left - dx}px`;
+  if (Math.abs(dy) > 1) ul.style.top = `${top - dy}px`;
 }
 
 function dessiner() {
