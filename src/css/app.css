@@ -2814,3 +2814,16 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .bib-fermer { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 26px; line-height: 1; color: var(--texte); text-decoration: none; }
 .bib-fermer:hover, .bib-fermer:focus-visible { background: var(--accent-doux); }
 .bib-editeur > .source > .aide:first-child { padding-right: 44px; }
+
+/* Atelier de posts (admin) : étapes, cartes de pages, résultat, pages d'un carrousel dans la Biblio. */
+.atelier-etapes, .atelier-choix { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.atelier label { display: block; margin: 10px 0; }
+.atelier textarea, .atelier input[type="text"], .atelier input[type="number"] { width: 100%; box-sizing: border-box; }
+.atelier-page { margin: 12px 0; padding: 12px; }
+.atelier-refs { display: flex; flex-wrap: wrap; gap: 8px; }
+.atelier-refs input { width: 6.5em; }
+.atelier-verset .arabe { font-size: 1.5rem; line-height: 2.2; margin: 8px 0; }
+.atelier-vue { display: flex; align-items: center; gap: 8px; }
+.atelier-image { max-width: 100%; max-height: 70vh; flex: 1; min-width: 0; object-fit: contain; border-radius: 8px; }
+.bib-pages { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+.bib-page { height: 70vh; max-width: 90%; flex: none; scroll-snap-align: start; border-radius: 8px; }

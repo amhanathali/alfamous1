@@ -257,6 +257,7 @@ async function vueFiche(contenu, id, q = '') {
       ${r.url ? `<p><a class="bib-lien" href="${echapper(r.url)}" target="_blank" rel="noopener noreferrer">${idYoutube(r.url) ? 'Ouvrir sur YouTube' : 'Ouvrir la ressource'} ↗</a>
         <span class="aide">${echapper(domaine(r.url))}${r.origine === 'creee' ? '' : ' · accès gratuit et légal (attesté par la personne qui l\'a proposée)'}</span></p>` : ''}
       ${r.fichier ? '<div data-fichier><p class="aide">Chargement du fichier…</p></div>' : ''}
+      ${r.fichiers?.length ? '<div data-pages class="bib-pages"><p class="aide">Chargement des pages…</p></div>' : ''}
       ${r.resume ? `<div class="bloc"><h2>Résumé</h2><div class="corps-art bib-resume" dir="auto">${texteEnParagraphes(r.resume)}</div></div>` : ''}
       ${r.utilite ? `<div class="bloc"><h2>Utile pour la recherche coranique</h2><div class="corps-art bib-utilite" dir="auto">${texteEnParagraphes(r.utilite)}</div></div>` : ''}
       ${r.liens.length ? `<div class="bloc"><h2>Lié à</h2><p class="art-meta">${puceLiens(r.liens)}</p></div>` : ''}
@@ -271,11 +272,21 @@ async function vueFiche(contenu, id, q = '') {
   if (!premierTitre) allerAuPassage(premier);
   const msg = contenu.querySelector('.form-msg');
   if (r.fichier) montrerFichier(contenu.querySelector('[data-fichier]'), r.fichier);
+  if (r.fichiers?.length) montrerPages(contenu.querySelector('[data-pages]'), r.fichiers);
   if (r.statut === 'publiee') compter(`biblio:${r.id}`); // journal des clics : une consultation par session
   contenu.querySelectorAll('[data-bib]').forEach((b) => b.addEventListener('click', async () => {
     msg.textContent = '';
     try { await agir(contenu, r, b.dataset.bib); } catch (e) { msg.textContent = messageErreur(e); }
   }));
+}
+
+// Pages d'un carrousel (images privées de Storage) : défilement horizontal.
+async function montrerPages(zone, chemins) {
+  try {
+    const { st, S } = await stockage();
+    const urls = await Promise.all(chemins.map((c) => S.getDownloadURL(S.ref(st, c))));
+    zone.innerHTML = urls.map((u, i) => `<img class="bib-page" src="${echapper(u)}" alt="Page ${i + 1} sur ${urls.length}" loading="lazy">`).join('');
+  } catch (e) { zone.innerHTML = erreurHtml(e); }
 }
 
 // Fichier d'une fiche créée : lecteur audio ou vidéo, sinon un lien.
