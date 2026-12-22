@@ -307,7 +307,7 @@ export async function vueClavierParlant(contenu) {
   requestAnimationFrame(() => {
     if (!ta.isConnected) return;
     ajuster();
-    ouvrirClavier(ta, { ancre: true }); // le tableau au-dessus du clavier, ancré en bas le temps de cet écran
+    ouvrirClavier(ta); // le tableau au-dessus du clavier, ancré en bas
     ta.setSelectionRange(ta.value.length, ta.value.length);
   });
 }
