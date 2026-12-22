@@ -1,7 +1,9 @@
 // Biblio : fonctions pures (testées par npm test, tests/biblio.test.mjs), mêmes bornes que les règles Firestore.
 import { normaliserCle } from './lexique-outils.js';
 
-export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', image: 'Image', site: 'Site' };
+export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', image: 'Image', carrousel: 'Carrousel', site: 'Site' };
+// Types proposés dans le formulaire et la barre de filtres : sans « carrousel », réservé à l'Atelier de posts (admin, étape 1).
+export const TYPES_BIBLIO_CHOIX = Object.fromEntries(Object.entries(TYPES_BIBLIO).filter(([k]) => k !== 'carrousel'));
 export const LANGUES_BIBLIO = { fr: 'français', en: 'anglais', ar: 'arabe', ber: 'tamazight', autre: 'autre langue' };
 export const LIMITES_BIBLIO = {
   titre: 200, auteurs: 200, annee: 20, url: 1000, resumeMin: 200, resumeMax: 3000, utilite: 1000, liens: 20, lien: 100, motif: 500, fichier: 100 * 1024 * 1024,
@@ -13,6 +15,7 @@ export const NOMS_BIBLIO = {
   audio: { page: 'Audio', un: 'un audio', nouveau: 'Nouvel audio' },
   video: { page: 'Vidéo', un: 'une vidéo', nouveau: 'Nouvelle vidéo' },
   image: { page: 'Images', un: 'une image', nouveau: 'Nouvelle image' },
+  carrousel: { page: 'Carrousels', un: 'un carrousel', nouveau: 'Nouveau carrousel' },
   site: { page: 'Sites', un: 'un site' },
 };
 // Identifiant d'une vidéo YouTube (watch?v=, youtu.be/, /embed/, /shorts/, /live/) ; '' si le lien n'est pas YouTube.
@@ -28,7 +31,7 @@ export function idYoutube(url) {
 }
 // Libellé du bouton unique des pages (et de l'accueil) : « Partager un livre », « Partager une ressource » sans type.
 // Le formulaire crée l'élément (brouillon privé, puis publication) : « + Nouveau… », pas « Partager » (21 déc. 2026).
-const NOUVEAU = { article: 'Lien d\'article', livre: 'Nouveau livre', audio: 'Nouvel audio', video: 'Nouvelle vidéo', image: 'Nouvelle image', site: 'Nouveau site' };
+const NOUVEAU = { article: 'Lien d\'article', livre: 'Nouveau livre', audio: 'Nouvel audio', video: 'Nouvelle vidéo', image: 'Nouvelle image', carrousel: 'Nouveau carrousel', site: 'Nouveau site' };
 export const libelleBoutonPartager = (type) => `+ ${NOUVEAU[type] ?? 'Nouvelle ressource'}`;
 // Champs du contenu d'une fiche (ceux que l'on modifie, et que garde l'historique versions/{n}).
 export const CHAMPS_CONTENU = ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens'];

@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Atelier de posts, étape 1 : règles du carrousel** (22 déc. 2026, maquette validée par l'auteur, modèle « Carte brune » ; maquette et note dans le dépôt privé `atelier-posts`). Nouveau type de fiche Biblio `carrousel` (**admin seulement** pour l'instant) avec un champ `fichiers` : 1 à 10 chemins d'images dans `biblio/{uid}/{fiche}/pages/` ; `storage.rules` : images png, jpeg ou webp de 5 Mo au plus, écrites par l'admin ; brouillons `ateliers/{uid}/posts/{id}` (admin, chez lui). Le type n'est ni proposé dans le formulaire « Nouvelle ressource » ni dans les filtres de la Biblio. Aucun écran pour l'instant : seules les règles, les types et les tests (6 tests de règles) sont posés.
 - **Suggestions « @ » : position mesurée** (22 déc. 2026) : la liste mesure sa place réelle après l’avoir posée et rattrape l’écart (fenêtre qui défile sur iPhone : la liste restait en haut, hors de vue) ; sa hauteur est mesurée une fois la largeur fixée.
 - **Suggestions « @ » collées au « @ »** (22 déc. 2026) : la liste se place sous le « @ » (sinon au-dessus), dans la zone réellement visible, et se replace quand la page défile ou que l’écran change (l’iPhone remonte le champ après la frappe, la liste restait en arrière) ; au-delà de quatre suggestions, la liste défile.
 - **Clavier arabe en thème inverse** (22 déc. 2026) : comme les autres popups, il est sombre sur une page claire et clair sur une page sombre.

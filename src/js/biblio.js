@@ -21,7 +21,7 @@ import { plages, surlignerDans, allerAuPassage, extrait, avecTerme } from './sur
 import { texteEnParagraphes } from './temoignages-outils.js';
 import { signatureHtml } from './profil-outils.js';
 import {
-  TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
+  TYPES_BIBLIO, TYPES_BIBLIO_CHOIX, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
   usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien, libelleBoutonPartager, idYoutube,
 } from './biblio-outils.js';
@@ -41,7 +41,7 @@ let filtreLangue = '';
 // « Les miens » (mes ressources, privées et publiques) : le choix vaut pour toutes les sous-pages, Articles compris.
 export const vueMiens = { actif: false };
 // Les sous-pages de La bibliothèque : mêmes boutons partout ; Articles est la page #/articles (articles.js).
-export const barreTypes = (actif = '') => `<div class="barre-outils"><div class="filtres bib-types">${[['', 'Tous les types'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])]
+export const barreTypes = (actif = '') => `<div class="barre-outils"><div class="filtres bib-types">${[['', 'Tous les types'], ...Object.entries(TYPES_BIBLIO_CHOIX).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])]
   .map(([k, l]) => `<a class="filtre${actif === k ? ' actif' : ''}" data-type="${k}" href="${k === 'article' ? '#/articles' : k ? `#/biblio?type=${k}` : '#/biblio'}">${l}</a>`).join('')}</div></div>`;
 // Mes livres (lot J, étape 3 ; maquette v3) : deux onglets, « Mes manuscrits » (livres de travail, livres.js) et « À lire ».
 let ongletLivres = 'manuscrits';
@@ -570,7 +570,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       <div data-suite${id ? '' : ' hidden'}>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
       <div class="grille2">
-        <label>Type<select name="type" required>${options(TYPES_BIBLIO, r.type, 'Choisir…')}</select></label>
+        <label>Type<select name="type" required>${options(TYPES_BIBLIO_CHOIX, r.type, 'Choisir…')}</select></label>
         <label>Langue${selecteurLangue({ nom: 'langue', titre: 'Langue de la ressource', valeur: r.langue, avecAutre: true, attrs: 'required' })}</label>
         <label>Auteur(s) <small>(facultatif)</small><input type="text" name="auteurs" maxlength="${L.auteurs}" value="${echapper(r.auteurs)}" dir="auto"></label>
         <label>Année <small>(facultatif)</small><input type="text" name="annee" maxlength="${L.annee}" value="${echapper(r.annee)}"></label>

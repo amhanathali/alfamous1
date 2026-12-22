@@ -746,29 +746,56 @@ service cloud.firestore {
     // Privée (11 déc. 2026) : lue de son seul auteur ; le résumé de 200 caractères et le lien ne sont exigés que pour la
     // rendre publique. origine « creee » (modérateurs) : contenu à soi, avec un fichier ou un lien, résumé libre.
     function origineBib(d) { return d.get('origine', 'proposee'); }
+    // Carrousel (Atelier de posts, 22 déc. 2026) : 1 à 10 images dans biblio/{uid}/{fiche}/pages/, au lieu d'un seul fichier.
+    function aFichiersBib(d) { return d.get('fichier', null) != null || d.get('fichiers', []).size() > 0; }
     function pretBib(d) {
       // Un lien OU un fichier suffit ; le résumé de 200 caractères est exigé pour une proposition (pas pour une fiche créée).
       // Le type est exigé pour une proposition (une fiche privée peut le laisser vide, le lien ne le disant pas).
       return (origineBib(d) == 'creee'
-        ? (d.url != '' || d.get('fichier', null) != null)
-        : ((d.url != '' || d.get('fichier', null) != null) && d.resume.size() >= 200))
-        && d.type in ['article', 'livre', 'audio', 'video', 'image', 'site'];
+        ? (d.url != '' || aFichiersBib(d))
+        : ((d.url != '' || aFichiersBib(d)) && d.resume.size() >= 200))
+        && d.type in ['article', 'livre', 'audio', 'video', 'image', 'carrousel', 'site'];
     }
     function contenuBibValide(d) {
       return (d.statut == 'privee' || pretBib(d))
         && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
-        && (d.type in ['article', 'livre', 'audio', 'video', 'image', 'site'] || (d.statut == 'privee' && d.type == ''))
+        && (d.type in ['article', 'livre', 'audio', 'video', 'image', 'carrousel', 'site'] || (d.statut == 'privee' && d.type == ''))
         && d.auteurs is string && d.auteurs.size() <= 200
         && d.langue in ['fr', 'en', 'ar', 'ber', 'autre']
         && d.annee is string && d.annee.size() <= 20
         && d.url is string && d.url.size() <= 1000 && (d.url == '' || d.url.matches('^https://[^ ]+$'))
         && d.resume is string && d.resume.size() <= 3000
         && d.utilite is string && d.utilite.size() <= 1000
-        && d.liens is list && d.liens.size() <= 20;
+        && d.liens is list && d.liens.size() <= 20
+        // Pendant l'étape 1 de l'Atelier de posts, seul l'admin range un carrousel.
+        && (d.type != 'carrousel' || niveau() >= 3);
     }
     function memeContenuBib(a, b) {
       return a.titre == b.titre && a.type == b.type && a.auteurs == b.auteurs && a.langue == b.langue
         && a.annee == b.annee && a.url == b.url && a.resume == b.resume && a.utilite == b.utilite && a.liens == b.liens;
+    }
+
+    // Atelier de posts (22 déc. 2026, étape 1) : brouillons PRIVÉS, lus et écrits par leur auteur, admin seulement.
+    // ateliers/{uid}/posts/{id} { titre, source, format, modele, script[], corrections, creeLe, modifieLe }
+    function postAtelierValide(d) {
+      return d.keys().hasOnly(['titre', 'source', 'format', 'modele', 'script', 'corrections', 'creeLe', 'modifieLe'])
+        && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
+        && d.source is map && d.source.keys().hasOnly(['type', 'ref', 'texte'])
+        && d.source.type in ['article', 'note', 'fichier', 'texte']
+        && d.source.ref is string && d.source.ref.size() <= 200
+        && d.source.texte is string && d.source.texte.size() <= 60000
+        && d.format in ['carrousel', 'image']
+        && d.modele in ['page-claire', 'nuit', 'carte-brune']
+        && d.script is list && d.script.size() >= 1 && d.script.size() <= 10
+        && d.corrections is int && d.corrections >= 0 && d.corrections <= 200
+        && d.modifieLe == request.time;
+    }
+    match /ateliers/{uid}/posts/{id} {
+      allow read, delete: if niveau() >= 3 && moi() == uid;
+      allow create: if niveau() >= 3 && moi() == uid && postAtelierValide(request.resource.data)
+        && request.resource.data.creeLe == request.time;
+      allow update: if niveau() >= 3 && moi() == uid && postAtelierValide(request.resource.data)
+        && request.resource.data.creeLe == resource.data.creeLe;
     }
 
     match /biblio/{id} {
@@ -787,6 +814,21 @@ service cloud.firestore {
             && d.fichier.nom is string && d.fichier.nom.size() <= 200
             && d.fichier.type is string && d.fichier.type.size() <= 100);
       }
+      // Pages d'un carrousel : liste de chemins Storage (« biblio/{uid}/{fiche}/pages/{nom} »). Le type et la taille des images
+      // sont contrôlés par storage.rules. i = position : les règles ne bouclent pas, et chaque contrôle compte dans la limite de 1000.
+      function pageBibValide(d, i, motif) {
+        return d.fichiers.size() <= i || (d.fichiers[i] is string && d.fichiers[i].matches(motif));
+      }
+      function fichiersBibValide(d) {
+        let motif = '^biblio/' + moi() + '/' + id + '/pages/[^/]+$';
+        return d.get('fichiers', null) == null
+          || (d.proposeParUid == moi() && d.fichiers is list && d.fichiers.size() <= 10
+            && d.type == 'carrousel' && d.get('fichier', null) == null
+            && pageBibValide(d, 0, motif) && pageBibValide(d, 1, motif) && pageBibValide(d, 2, motif) && pageBibValide(d, 3, motif)
+            && pageBibValide(d, 4, motif) && pageBibValide(d, 5, motif) && pageBibValide(d, 6, motif) && pageBibValide(d, 7, motif)
+            && pageBibValide(d, 8, motif) && pageBibValide(d, 9, motif));
+      }
+      function fichiersInchange() { return resource.data.get('fichiers', null) == request.resource.data.get('fichiers', null); }
       function fichierInchange() { return resource.data.get('fichier', null) == request.resource.data.get('fichier', null); }
       function champsBib() {
         return ['titre', 'type', 'auteurs', 'langue', 'annee', 'url', 'resume', 'utilite', 'liens', 'gratuit', 'statut',
@@ -801,7 +843,7 @@ service cloud.firestore {
 
       allow create: if niveau() >= 1
         && monNom().size() > 0
-        && request.resource.data.keys().hasOnly(champsBib().concat(['origine', 'fichier']))
+        && request.resource.data.keys().hasOnly(champsBib().concat(['origine', 'fichier', 'fichiers']))
         && request.resource.data.keys().hasAll(champsBib())
         && contenuBibValide(request.resource.data)
         && request.resource.data.gratuit == true
@@ -809,6 +851,7 @@ service cloud.firestore {
         && (origineBib(request.resource.data) == 'proposee'
           || (origineBib(request.resource.data) == 'creee' && request.resource.data.type != 'site'))
         && fichierBibValide(request.resource.data)
+        && fichiersBibValide(request.resource.data)
         && request.resource.data.motifRefus == ''
         && request.resource.data.proposeParUid == moi()
         && request.resource.data.proposeParNom == monNom()
@@ -829,10 +872,11 @@ service cloud.firestore {
               // Brouillon privé : enregistrement automatique sans version (la version est écrite à la publication)
               || (resource.data.statut == 'privee' && request.resource.data.nbVersions == resource.data.nbVersions))
           && (fichierInchange() || fichierBibValide(request.resource.data))
+          && (fichiersInchange() || fichiersBibValide(request.resource.data))
           && ((niveau() >= 2 && resource.data.statut != 'privee'
-              && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'fichier'])))
+              && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'fichier', 'fichiers'])))
             || (proposantLibre(resource.data)
-              && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'statut', 'motifRefus', 'fichier']))
+              && changes(champsContenuBib().concat(['modifieLe', 'nbVersions', 'statut', 'motifRefus', 'fichier', 'fichiers']))
               && request.resource.data.statut in ['privee', 'proposee']
               && request.resource.data.motifRefus == ''));
       }
