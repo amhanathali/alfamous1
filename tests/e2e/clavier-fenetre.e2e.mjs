@@ -17,7 +17,7 @@ export default async function (n) {
 
   await attendre("document.querySelectorAll('.son-syllabe').length === 7", 15000);
   verifier('écran tactile reconnu (pointer: coarse)', await evaluer("return matchMedia('(pointer: coarse)').matches;"));
-  await evaluer("localStorage.setItem('clavierAncre', 'true'); const m = await import('./js/firebase.js'); const { auth, A } = await m.firebase(); await A.signInWithEmailAndPassword(auth, 'membre@essai.local', 'essai123'); return 1;");
+  await evaluer("const m = await import('./js/firebase.js'); const { auth, A } = await m.firebase(); await A.signInWithEmailAndPassword(auth, 'membre@essai.local', 'essai123'); return 1;");
   await attendre("document.querySelector('#syl-a [data-sons=\"enregistrer\"]')", 15000);
   await toucher('#syl-a [data-sons="enregistrer"]');
   await attendre("document.querySelector('#fenetre[open] input[name=\"syllabe\"]')");

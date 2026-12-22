@@ -88,7 +88,7 @@ test('ouvrir masque le clavier du système ; fermer remet l\'inputmode d\'avant'
   fermer();
 });
 
-test('clavier compact : trois pages de trois rangées ; ancrer / détacher', () => {
+test('clavier compact : trois pages de trois rangées ; fixe (ni poignée, ni bouton d\'ancrage)', () => {
   const { SIGNES: signes } = mod;
   assert.equal(signes.length, 3);
   assert.equal(signes.every((r) => r.length === 12), true);
@@ -100,11 +100,7 @@ test('clavier compact : trois pages de trois rangées ; ancrer / détacher', () 
   assert.equal(versSignes.textContent, 'أبج', 'le même bouton ramène aux lettres');
   versSignes.click();
   assert.equal(p.querySelector('[data-page="arabe"]').hidden, false);
-  const ancre = p.classList.contains('ancre');
-  p.querySelector('[data-action="ancrer"]').click();
-  assert.equal(p.classList.contains('ancre'), !ancre);
-  p.querySelector('[data-action="ancrer"]').click();
-  assert.equal(p.classList.contains('ancre'), ancre);
+  assert.equal(p.querySelector('[data-action="ancrer"], [data-poignee], .clavier-poignee'), null, 'plus de déplacement ni d\'ancrage');
   fermer(false);
   assert.equal(p.hidden, true);
 });
