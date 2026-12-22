@@ -315,7 +315,9 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .moi-supprimer { margin: 16px 0 0; }
 .mc-profil { margin: 0 0 10px; font-size: 15px; }
 .mention-liste { position: fixed; z-index: 100001; color: var(--texte); list-style: none; margin: 0; padding: 4px; min-width: 180px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; box-shadow: var(--ombre); }
-.mention-liste li { color: var(--texte); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; }
+/* Quatre suggestions visibles au plus (22 déc. 2026) : au-delà, la liste défile (4 lignes de 36 px, marges et bord). */
+.mention-liste { max-height: 154px; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
+.mention-liste li { color: var(--texte); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; line-height: 24px; }
 .mention-liste li.choisi, .mention-liste li:hover { background: var(--accent-doux); }
 .badge-niveau { font-size: 12px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0 8px; }
 .lien-bouton.alerte { color: #b42318; }

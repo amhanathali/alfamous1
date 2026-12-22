@@ -39,28 +39,78 @@ async function chargerNoms(forcer = false) {
 
 // ---------- Liste de suggestions ----------
 let liste = null; // { ul, champ, debut, curseur, choix, i }
-function fermer() { liste?.ul.remove(); liste = null; }
+function fermer() {
+  if (liste) {
+    liste.ul.remove();
+    for (const [cible, type, fn, opts] of liste.ecoutes || []) cible.removeEventListener(type, fn, opts);
+    clearTimeout(liste.reprise);
+  }
+  liste = null;
+}
+
+// Zone réellement visible, en coordonnées de la page (fenêtre visuelle : sur iPhone, le clavier du système et le zoom la
+// réduisent sans changer window.innerHeight) ; le clavier arabe à l'écran, ancré en bas, la réduit encore.
+function zoneVisible() {
+  const vv = window.visualViewport;
+  const haut = (vv ? vv.offsetTop : 0) + 4;
+  const kb = document.querySelector('.clavier-ar:not([hidden])');
+  const kbHaut = kb && kb.getBoundingClientRect().top > 0 ? kb.getBoundingClientRect().top : Infinity;
+  const bas = Math.min(vv ? vv.offsetTop + vv.height : window.innerHeight, window.innerHeight, kbHaut) - 4;
+  return { haut, bas };
+}
+
+// Collée au « @ » : sous sa ligne ; sinon au-dessus, pour que la liste reste visible (dessiner la place, et la replace
+// quand la page défile ou que l'écran change, comme l'iPhone qui remonte le champ après la frappe).
+function placer() {
+  if (!liste || !liste.ul.isConnected) return;
+  const { ul, choix } = liste;
+  const r = rectCurseur();
+  const { haut: min, bas } = zoneVisible();
+  const h = ul.offsetHeight || 40 * choix.length;
+  ul.style.left = `${Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 328))}px`;
+  const dessous = r.bottom + 2;
+  const dessus = r.top - h - 2;
+  const top = dessous + h <= bas ? dessous : dessus >= min ? dessus : Math.max(min, Math.min(dessous, bas - h));
+  ul.style.top = `${Math.round(top)}px`;
+  ul.style.maxWidth = `${Math.min(320, window.innerWidth - 16)}px`;
+}
 
 function dessiner() {
   const { ul, choix, i } = liste;
   premierPlan(ul, liste.champ); // au-dessus du clavier à l'écran, même ouvert après la liste
+  const defil = ul.scrollTop; // la liste est redessinée à chaque touche : garder sa position
   ul.innerHTML = choix.map((n, k) => `<li role="option"${k === i ? ' class="choisi" aria-selected="true"' : ''} data-k="${k}"></li>`).join('');
   ul.querySelectorAll('li').forEach((li, k) => { li.textContent = choix[k]; });
-  // La liste suit le curseur de l'éditeur (pas le clavier à l'écran) : sous la ligne du curseur, ou au-dessus
-  // s'il n'y a pas de place en dessous (le clavier à l'écran, ancré en bas, recouvre le bas de l'éditeur).
-  const r = rectCurseur();
-  const kb = document.querySelector('.clavier-ar:not([hidden])');
-  const bas = Math.min(window.innerHeight, kb && kb.getBoundingClientRect().top > 0 ? kb.getBoundingClientRect().top : Infinity) - 4;
-  const h = ul.offsetHeight || 40 * choix.length;
-  ul.style.left = `${Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 328))}px`;
-  const haut = r.bottom + 2 + h > bas && r.top - h - 2 > 4 ? r.top - h - 2 : r.bottom + 2;
-  ul.style.top = `${Math.max(4, Math.min(haut, bas - h))}px`;
-  ul.style.maxWidth = `${Math.min(320, window.innerWidth - 16)}px`;
+  placer();
+  // Plus de quatre suggestions : la liste défile ; la ligne choisie (flèches ↑ ↓) reste visible.
+  ul.scrollTop = defil;
+  const choisi = ul.querySelector('li.choisi');
+  if (choisi) {
+    if (choisi.offsetTop < ul.scrollTop) ul.scrollTop = choisi.offsetTop - 4;
+    else if (choisi.offsetTop + choisi.offsetHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = choisi.offsetTop + choisi.offsetHeight - ul.clientHeight + 4;
+  }
+  // Le navigateur remonte souvent le champ juste après la frappe (iPhone) : la liste est replacée un peu plus tard,
+  // puis à chaque défilement ou changement de taille.
+  clearTimeout(liste.reprise);
+  liste.reprise = setTimeout(() => { placer(); liste.reprise = setTimeout(placer, 350); }, 80);
+  if (!liste.ecoutes) {
+    const suivre = () => placer();
+    liste.ecoutes = [[window, 'scroll', suivre, true], [window, 'resize', suivre, false]];
+    if (window.visualViewport) liste.ecoutes.push([window.visualViewport, 'resize', suivre, false], [window.visualViewport, 'scroll', suivre, false]);
+    for (const [cible, type, fn, opts] of liste.ecoutes) cible.addEventListener(type, fn, opts);
+  }
 }
 
-// Position du curseur : éditeur mis en forme = sa sélection ; champ de texte = miroir invisible du texte jusqu'au curseur.
+// Position du « @ » qui commence la mention (à défaut, du curseur) : éditeur mis en forme = sa lettre ; champ de texte =
+// miroir invisible du texte jusqu'à lui.
 function rectCurseur() {
   const { champ } = liste;
+  if (liste.noeud?.isConnected && Number.isInteger(liste.debut) && liste.debut < liste.noeud.data.length) {
+    const a = document.createRange();
+    a.setStart(liste.noeud, liste.debut); a.setEnd(liste.noeud, liste.debut + 1);
+    const q = a.getClientRects()[0];
+    if (q && q.height) return q;
+  }
   if (liste.noeud?.isConnected && getSelection().rangeCount) {
     // Curseur seul : le navigateur ne donne souvent aucun rectangle ; on mesure le caractère juste avant.
     const g = getSelection().getRangeAt(0);
@@ -77,7 +127,7 @@ function rectCurseur() {
   const m = document.createElement('div');
   for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'padding', 'borderWidth', 'boxSizing', 'whiteSpace', 'overflowWrap', 'wordBreak', 'tabSize', 'direction']) m.style[p] = s[p];
   Object.assign(m.style, { position: 'fixed', visibility: 'hidden', left: '0', top: '0', width: `${c.width}px`, whiteSpace: 'pre-wrap', overflowWrap: 'break-word' });
-  m.textContent = champ.value.slice(0, champ.selectionStart);
+  m.textContent = champ.value.slice(0, Number.isInteger(liste.debut) ? liste.debut : champ.selectionStart);
   const fin = document.createElement('span'); fin.textContent = '\u200b'; m.append(fin);
   document.body.append(m);
   const f = fin.getBoundingClientRect(); const o = m.getBoundingClientRect();
