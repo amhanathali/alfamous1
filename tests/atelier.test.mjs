@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   lireRef, verifierRef, analyserScript, typerPages, extraitArabe, blocage, demandeFabrication, liensDuScript, titreDuPost, nomPage,
-  octetsDeBase64, LIMITES_ATELIER, promptPourClaude,
+  octetsDeBase64, LIMITES_ATELIER, promptPourClaude, htmlEnTexte, sourceEnregistree,
 } from '../src/js/atelier-outils.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../donnees/${f}`, import.meta.url), 'utf8'));
@@ -129,4 +129,19 @@ test('promptPourClaude : consignes, titre et texte, pages bornées', () => {
   assert.match(p, /ne tape JAMAIS le texte arabe/);
   assert.ok(p.endsWith('Un texte.'));
   assert.match(promptPourClaude({ nbPages: 1 }), /1 page à partir/);
+});
+
+test('htmlEnTexte : un paragraphe par bloc, entités décodées, scripts retirés', () => {
+  const t = htmlEnTexte('<h1>Titre</h1><p>Un&nbsp;texte &laquo;&nbsp;cité&nbsp;&raquo;.</p><script>x()</script><ul><li>a</li><li>b &amp; c</li></ul>');
+  assert.equal(t, 'Titre\n\nUn texte « cité ».\n\na\n\nb & c');
+  assert.equal(htmlEnTexte(null), '');
+  assert.equal(htmlEnTexte('x'.repeat(70000)).length, LIMITES_ATELIER.source);
+});
+
+test('sourceEnregistree : article et note gardent leur id, une page web garde son adresse, le reste est « texte »', () => {
+  assert.deepEqual(sourceEnregistree({ type: 'article', ref: 'abc' }), { type: 'article', ref: 'abc' });
+  assert.deepEqual(sourceEnregistree({ type: 'note', ref: 'n1' }), { type: 'note', ref: 'n1' });
+  assert.deepEqual(sourceEnregistree({ type: 'lien', ref: 'https://exemple.com/a' }), { type: 'texte', ref: 'https://exemple.com/a' });
+  assert.deepEqual(sourceEnregistree({ type: 'texte', ref: 'x' }), { type: 'texte', ref: '' });
+  assert.deepEqual(sourceEnregistree(null), { type: 'texte', ref: '' });
 });

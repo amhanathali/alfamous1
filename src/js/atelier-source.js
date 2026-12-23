@@ -50,9 +50,9 @@ export function oublierLocal() {
   try { ['atelier-source', 'atelier-script'].forEach((c) => effacerBrouillon(window.localStorage, cleBrouillon('#/atelier', c))); } catch { /* sans stockage local */ }
 }
 
-function confirmerRemplacement() {
+export function confirmerRemplacement(de = 'du fichier') {
   return new Promise((ok) => {
-    ouvrirFenetre(`<h2>Remplacer ton texte ?</h2><p>Le champ contient déjà du texte : celui du fichier va le remplacer.</p>
+    ouvrirFenetre(`<h2>Remplacer ton texte ?</h2><p>Le champ contient déjà du texte : celui ${de} va le remplacer.</p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-remplacer>Remplacer</button></div>`);
     const f = document.getElementById('fenetre');
     let choisi = false;

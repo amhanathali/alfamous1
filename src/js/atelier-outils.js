@@ -165,3 +165,21 @@ Titre : ${String(titre).trim() || '(à proposer)'}
 Texte :
 ${String(texte).trim()}`;
 }
+
+// Texte d'un article du site (HTML) → texte simple, un paragraphe par bloc, séparés par une ligne vide.
+export function htmlEnTexte(html) {
+  const t = String(html ?? '')
+    .replace(/<(style|script|template)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|section)>|<br\s*\/?>/gi, '\n\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').replace(/&rsquo;/g, '’').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#0?39;/g, '\'').replace(/&amp;/g, '&');
+  return t.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, LIMITES_ATELIER.source);
+}
+
+// Brouillon enregistré : type de source et référence (id de l'article ou de la note, ou adresse de la page).
+export function sourceEnregistree(source) {
+  const s = source || {};
+  if (s.type === 'article' || s.type === 'note') return { type: s.type, ref: String(s.ref || '').slice(0, 300) };
+  return { type: 'texte', ref: s.type === 'lien' ? String(s.ref || '').slice(0, 300) : '' };
+}

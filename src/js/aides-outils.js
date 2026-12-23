@@ -181,6 +181,7 @@ export const AIDES = {
       <li>Modifiable quand vous voulez ; ${PRESENTATION_MAX.toLocaleString('fr-CA')} caractères au plus.</li></ul>${RENVOIS}${MENTIONS}`,
   },
   'atelier-titre': { titre: 'Titre du post', html: '<p>Un nom pour retrouver ce post dans tes brouillons. Il n’est pas écrit sur les pages. Quand tu déposes un fichier, son nom est proposé ici.</p>' },
+  'atelier-adresse': { titre: 'Adresse de la page', html: '<p>L’adresse complète d’une page web publique, qui commence par https://. Le serveur en lit le texte (sans les menus ni les images) et le met dans le champ « texte source », où tu peux le corriger. Une page réservée aux membres ou chargée par script ne peut pas être lue : colle alors son texte.</p>' },
   'atelier-source': {
     titre: 'Le texte du post',
     html: `<ul><li>Colle ton texte (article, note…), écris-le ou dicte-le ; tu peux aussi <b>déposer un fichier</b> Word, PDF, texte ou Markdown au-dessus : son texte arrive ici, et tu peux le modifier.</li>

@@ -16,11 +16,13 @@ import * as D from './donnees.js';
 import {
   LIMITES_ATELIER, MODELES_ATELIER, MODELE_ATELIER_DEFAUT, SIGNATURE_DEFAUT, analyserScript, extraitArabe, blocage,
   demandeFabrication, liensDuScript, titreDuPost, nomPage, octetsDeBase64, promptPourClaude,
+  sourceEnregistree,
 } from './atelier-outils.js';
+import { sourcesHtml, brancherSources } from './atelier-sources.js';
 
 const etat = {
   ecran: 'texte', titre: '', texte: '', format: 'carrousel', nbPages: 7, signature: SIGNATURE_DEFAUT, modele: MODELE_ATELIER_DEFAUT,
-  scriptBrut: '', pages: [], extraits: {}, sourates: null, images: [], index: 0, brouillons: null, brouillonId: null, rangee: null,
+  scriptBrut: '', source: { type: 'texte', ref: '', liste: null, filtre: '', adresse: '', erreur: '' }, pages: [], extraits: {}, sourates: null, images: [], index: 0, brouillons: null, brouillonId: null, rangee: null,
 };
 const ECRANS = [['texte', '1 · Texte'], ['format', '2 · Format'], ['script', '3 · Script'], ['resultat', '4 · Résultat']];
 
@@ -57,7 +59,7 @@ function dessiner(contenu) {
   const corps = { texte: ecranTexte, format: ecranFormat, script: ecranScript, resultat: ecranResultat }[etat.ecran]();
   contenu.innerHTML = `<section class="atelier-posts"><div class="titre"><h1>Atelier de posts</h1>${ampouleTitre('Atelier de posts', AIDE_PAGE)}</div>${barre()}${corps}<p class="message" data-msg role="status"></p></section>`;
   lier(contenu);
-  if (etat.ecran === 'texte') brancherFichier(contenu);
+  if (etat.ecran === 'texte') { brancherFichier(contenu); brancherSources(contenu, etat); }
   if (etat.ecran === 'format' && etat.format === 'video') V.chargerInfo(contenu);
   if (etat.ecran === 'script' && etat.format !== 'video') chargerArabe(contenu);
 }
@@ -72,6 +74,7 @@ function ecranTexte() {
     <button type="button" class="btn" data-effacer-bro="${echapper(b.id)}" aria-label="Effacer le brouillon « ${echapper(b.titre || 'Sans titre')} »" title="Effacer ce brouillon">×</button></li>`).join('');
   return `<h2>Quel texte veux-tu mettre en post ?</h2>
     <label>Titre du post<input type="text" name="titre" data-aide="atelier-titre" data-champ="titre" maxlength="${LIMITES_ATELIER.titre}" value="${echapper(etat.titre)}"></label>
+    ${sourcesHtml(etat)}
     ${htmlDepot({ nom: 'fichier', accept: FORMATS_ATELIER, titre: 'Dépose un fichier ici', aide: `Word (.docx), PDF, texte (.txt) ou Markdown (.md) · ${POIDS_MAX_ATELIER / 1048576} Mo au plus · ${LIMITES_ATELIER.source.toLocaleString('fr-CA')} caractères au plus` })}
     <label>Le texte source (article, note…)<textarea name="texte" data-aide="atelier-source" data-champ="texte" rows="10">${echapper(etat.texte)}</textarea></label>
     <p class="aide" data-compte-source aria-live="polite"></p>
@@ -184,7 +187,7 @@ async function sauverBrouillon(contenu) {
     const ref = etat.brouillonId ? F.doc(col, etat.brouillonId) : F.doc(col);
     const script = etat.pages.map((p) => (p.t === 'verset' ? `Verset ${p.de}-${p.a}\n${p.fr}` : `${p.texte}${p.ref ? ` (${p.ref})` : ''}`));
     await F.setDoc(ref, {
-      titre: titreDuPost(etat.titre, etat.pages), source: { type: 'texte', ref: '', texte: etat.texte },
+      titre: titreDuPost(etat.titre, etat.pages), source: { ...sourceEnregistree(etat.source), texte: etat.texte },
       format: etat.format, modele: etat.modele, script, corrections: 0, creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(),
     });
     etat.brouillonId = ref.id; oublierLocal(); msg(contenu, 'Brouillon gardé.');
@@ -294,7 +297,9 @@ function lier(contenu) {
 
 function reprendre(contenu, id) {
   const b = (etat.brouillons || []).find((x) => x.id === id); if (!b) return;
-  etat.brouillonId = id; etat.titre = b.titre; etat.texte = b.source?.texte || ''; etat.format = b.format; etat.modele = b.modele;
+  etat.brouillonId = id; etat.titre = b.titre; etat.texte = b.source?.texte || '';
+  const web = b.source?.type === 'texte' && /^https:/.test(b.source.ref || '');
+  etat.source = { type: web ? 'lien' : b.source?.type || 'texte', ref: b.source?.ref || '', liste: null, filtre: '', adresse: web ? b.source.ref : '', erreur: '' }; etat.format = b.format; etat.modele = b.modele;
   etat.scriptBrut = (b.script || []).join('\n\n');
   etat.pages = analyserScript(etat.scriptBrut);
   etat.ecran = 'script'; dessiner(contenu);
