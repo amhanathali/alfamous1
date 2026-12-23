@@ -10,6 +10,10 @@ Git, publication, tests longs : `CLAUDE.md`. Quel composant réutiliser : [refer
 **à lire avant de créer ou de modifier un élément d'interface**.
 
 ## 1. Avant de coder
+0. **Vérifier que la demande concerne le chantier en cours.** Sinon, le dire **avant** de la traiter : « Cette demande sort du
+   chantier « … » : ouvre une nouvelle conversation », avec un titre et un prompt court prêts à coller. Je ne la commence pas ici,
+   sauf si l'auteur le demande quand même. Une précision, une correction ou une suite du chantier n'est pas un nouveau sujet ;
+   en cas de doute, une seule question.
 1. **Dire ce que j'ai compris**, en 2 à 5 lignes : le but, ce qui change à l'écran, ce qui ne change pas, la durée estimée.
    - Correction précise et réversible : je l'écris, puis je continue.
    - Nouvel écran, nouvelle fonction, suppression, données ou droits, demande à deux sens : **j'attends le « oui »**.
