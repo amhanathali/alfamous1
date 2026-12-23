@@ -180,6 +180,22 @@ export const AIDES = {
       <li>N'y mettez ni courriel ni téléphone : ils restent privés dans « Mon compte ».</li>
       <li>Modifiable quand vous voulez ; ${PRESENTATION_MAX.toLocaleString('fr-CA')} caractères au plus.</li></ul>${RENVOIS}${MENTIONS}`,
   },
+  'atelier-titre': { titre: 'Titre du post', html: '<p>Un nom pour retrouver ce post dans tes brouillons. Il n’est pas écrit sur les pages. Quand tu déposes un fichier, son nom est proposé ici.</p>' },
+  'atelier-source': {
+    titre: 'Le texte du post',
+    html: `<ul><li>Colle ton texte (article, note…), écris-le ou dicte-le ; tu peux aussi <b>déposer un fichier</b> Word, PDF, texte ou Markdown au-dessus : son texte arrive ici, et tu peux le modifier.</li>
+      <li>Si le champ contient déjà du texte, l’application te demande avant de le remplacer.</li>
+      <li>60 000 caractères au plus. Un texte plus long n’est jamais coupé en silence : tu es prévenu.</li>
+      <li>Le texte reste sur ton appareil jusqu’à « Garder le brouillon », ou jusqu’à ce que tu le ranges dans la Biblio.</li></ul>`,
+  },
+  'atelier-pages': { titre: 'Nombre de pages', html: '<p>Combien de pages tu demandes pour le script (de 2 à 10). C’est un souhait : tu pourras ajouter ou retirer des pages à l’étape 3. Pour « Une image », une seule page est fabriquée.</p>' },
+  'atelier-signature': { titre: 'Signature', html: '<p>Écrite en bas de chaque page. Tu peux la changer ou la garder telle quelle.</p>' },
+  'atelier-script': {
+    titre: 'Le script',
+    html: `<ul><li>Colle ici le script préparé par Claude. Une page par paragraphe, séparés par une ligne vide.</li>
+      <li>Un verset : une ligne « Verset 39:17-18 », puis ta traduction. L’arabe n’est jamais tapé : il est copié des données du site.</li>
+      <li>Tu pourras tout corriger page par page avant de fabriquer les images.</li></ul>`,
+  },
   ecrire: { titre: 'Écrire', html: `${RENVOIS}${MENTIONS}` },
 };
 

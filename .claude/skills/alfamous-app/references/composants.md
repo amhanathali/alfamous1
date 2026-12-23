@@ -20,7 +20,8 @@ et on corrige cette page dans la même PR.
 | Brouillon local de 7 jours | `brancherBrouillon` (posé par l'éditeur commun) | `brouillon-champ.js` |
 | Hauteur des champs d'écriture | automatique (`tailleEditeur`) ; ne pas fixer `rows` à la main | `taille-editeur.js` |
 | Mention « @ », clavier arabe | automatiques | `mentions.js`, `clavier.js` |
-| Dépôt de fichier | zone `data-depot` : glisser-déposer, « Choisir un fichier », « Retirer » | `biblio.js` (à extraire, voir plus bas) |
+| Dépôt de fichier | `htmlDepot(options)` puis `brancherDepot(zone, surChange)` : glisser-déposer, « Choisir un fichier », « Retirer » | `depot-fichier.js` |
+| Texte d'un fichier déposé (contrôles, lecture) | `verifierFichier`, `lireFichier`, `verifierTexte` | `atelier-fichier.js` |
 | Titre, auteur, année, résumé d'un fichier | `extraireDuFichier(fichier)` (ne rend pas le texte complet) | `biblio-extraction.js` |
 | Texte complet d'un Word ou d'un PDF | `versDocx(arrayBuffer, …)` (Word) ; `lirePdf(fichier)` (PDF) | `articles-import.js`, `livres-pdf.js` |
 | Choix de la langue | `selecteurLangue(options)` | `langues-choix.js` |
@@ -66,7 +67,6 @@ Retirer la ligne quand c'est réglé.
   .clavier-ar`) dans plusieurs règles. Un oubli par nouvelle surface : `.clavier-ar` manque encore aux règles de lisibilité ;
   `.tiroir` (menus ☰ et loupe) et `.avis` n'y sont pas. Cible : une classe commune `.surface-inverse` et un test.
 - **Listes longues** : même défaut, liste de classes énumérées. Cible : une classe commune.
-- **Dépôt de fichier** : enfermé dans `biblio.js`. L'extraire (`depot-fichier.js`) au prochain usage.
 - **`ouvrirFenetre`** vit dans `compte.js`, importée de partout. Cible : `fenetre.js`.
 - **`confirm` / `alert` / `prompt`** : 7 appels (`contact.js` 3, `profil.js`, `recitation.js`, `notifications.js`, `editeur-riche.js`).
 - **Vouvoiement** encore présent dans beaucoup de textes (`contact.js`, `aides-outils.js`, `compte.js`, `biblio.js`…).

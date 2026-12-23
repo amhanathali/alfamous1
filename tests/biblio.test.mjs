@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { typeDuFichier } from '../src/js/biblio-outils.js';
 import {
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, memeContenu, domaine, LIMITES_BIBLIO,
-  usageDe, lienValide, promptIa, urlFichierPublic, typeDuLien, libelleBoutonPartager, idYoutube,
+  usageDe, lienValide, promptIa, urlFichierPublic, typeDuLien, libelleBoutonPartager, idYoutube, TYPES_BIBLIO, TYPES_BIBLIO_CHOIX, NOMS_BIBLIO,
 } from '../src/js/biblio-outils.js';
 
 const RESUME = 'x'.repeat(LIMITES_BIBLIO.resumeMin);
@@ -165,4 +165,12 @@ test('sélecteur de langue commun : options, valeur choisie, option vide, code',
   assert.equal((h.match(/<option/g) || []).length, LANGUES_CHOIX.length + 1);
   assert.match(optionsLangues({ vide: 'Toutes langues' }), /^<option value="" selected>Toutes langues/);
   assert.match(optionsLangues({ langues: [{ code: 'kab', nom: 'Kabyle' }], avecCode: true }), /Kabyle \(kab\)/);
+});
+
+test('carrousel (Atelier de posts) : type connu, mais jamais proposé dans le formulaire ni les filtres', () => {
+  assert.equal(TYPES_BIBLIO.carrousel, 'Carrousel');
+  assert.equal(NOMS_BIBLIO.carrousel.un, 'un carrousel');
+  assert.equal(libelleBoutonPartager('carrousel'), '+ Nouveau carrousel');
+  assert.equal('carrousel' in TYPES_BIBLIO_CHOIX, false);
+  assert.deepEqual(Object.keys(TYPES_BIBLIO_CHOIX), Object.keys(TYPES_BIBLIO).filter((k) => k !== 'carrousel'));
 });

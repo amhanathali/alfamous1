@@ -110,6 +110,15 @@ service firebase.storage {
       return fiche.proposeParUid == uid && (fiche.statut == 'publiee' || (niveau() >= 1 && fiche.statut == 'proposee')
         || (niveau() >= 2 && fiche.statut != 'privee'));
     }
+    // Pages d'un carrousel (Atelier de posts, 22 déc. 2026) : biblio/{uid}/{fiche}/pages/, 10 images (png, jpeg, webp) de 5 Mo
+    // au plus. Lues comme le fichier d'une fiche ; écrites par leur auteur, admin seulement pendant l'étape 1.
+    match /biblio/{uid}/{id}/pages/{page} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || ficheBibLisible(uid, id);
+      allow create: if niveau() >= 3 && request.auth.uid == uid && quotaOk(uid)
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|webp)');
+      allow delete: if (request.auth != null && request.auth.uid == uid) || niveau() >= 3;
+    }
     match /biblio/{uid}/{id}/{fichier} {
       allow read: if (request.auth != null && request.auth.uid == uid) || ficheBibLisible(uid, id);
       allow create: if niveau() >= 1 && request.auth.uid == uid && quotaOk(uid)

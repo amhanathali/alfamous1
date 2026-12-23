@@ -21,13 +21,14 @@ import { plages, surlignerDans, allerAuPassage, extrait, avecTerme } from './sur
 import { texteEnParagraphes } from './temoignages-outils.js';
 import { signatureHtml } from './profil-outils.js';
 import {
-  TYPES_BIBLIO, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
+  TYPES_BIBLIO, TYPES_BIBLIO_CHOIX, NOMS_BIBLIO, LANGUES_BIBLIO, LIMITES_BIBLIO, STATUTS_BIBLIO,
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, contenuDe, memeContenu, domaine,
   usageDe, lienValide, promptIa, urlFichierPublic, typeDuFichier, typeDuLien, libelleBoutonPartager, idYoutube,
 } from './biblio-outils.js';
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 import { selecteurLangue } from './langues-choix.js';
+import { htmlDepot, brancherDepot } from './depot-fichier.js';
 import { titreService } from './services.js';
 import { voitLesAttentes, pastilleAttente } from './validation.js';
 
@@ -41,7 +42,7 @@ let filtreLangue = '';
 // « Les miens » (mes ressources, privées et publiques) : le choix vaut pour toutes les sous-pages, Articles compris.
 export const vueMiens = { actif: false };
 // Les sous-pages de La bibliothèque : mêmes boutons partout ; Articles est la page #/articles (articles.js).
-export const barreTypes = (actif = '') => `<div class="barre-outils"><div class="filtres bib-types">${[['', 'Tous les types'], ...Object.entries(TYPES_BIBLIO).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])]
+export const barreTypes = (actif = '') => `<div class="barre-outils"><div class="filtres bib-types">${[['', 'Tous les types'], ...Object.entries(TYPES_BIBLIO_CHOIX).map(([k, l]) => [k, `${l}s`.replace('Audios', 'Audio')])]
   .map(([k, l]) => `<a class="filtre${actif === k ? ' actif' : ''}" data-type="${k}" href="${k === 'article' ? '#/articles' : k ? `#/biblio?type=${k}` : '#/biblio'}">${l}</a>`).join('')}</div></div>`;
 // Mes livres (lot J, étape 3 ; maquette v3) : deux onglets, « Mes manuscrits » (livres de travail, livres.js) et « À lire ».
 let ongletLivres = 'manuscrits';
@@ -257,6 +258,7 @@ async function vueFiche(contenu, id, q = '') {
       ${r.url ? `<p><a class="bib-lien" href="${echapper(r.url)}" target="_blank" rel="noopener noreferrer">${idYoutube(r.url) ? 'Ouvrir sur YouTube' : 'Ouvrir la ressource'} ↗</a>
         <span class="aide">${echapper(domaine(r.url))}${r.origine === 'creee' ? '' : ' · accès gratuit et légal (attesté par la personne qui l\'a proposée)'}</span></p>` : ''}
       ${r.fichier ? '<div data-fichier><p class="aide">Chargement du fichier…</p></div>' : ''}
+      ${r.fichiers?.length ? '<div data-pages class="bib-pages"><p class="aide">Chargement des pages…</p></div>' : ''}
       ${r.resume ? `<div class="bloc"><h2>Résumé</h2><div class="corps-art bib-resume" dir="auto">${texteEnParagraphes(r.resume)}</div></div>` : ''}
       ${r.utilite ? `<div class="bloc"><h2>Utile pour la recherche coranique</h2><div class="corps-art bib-utilite" dir="auto">${texteEnParagraphes(r.utilite)}</div></div>` : ''}
       ${r.liens.length ? `<div class="bloc"><h2>Lié à</h2><p class="art-meta">${puceLiens(r.liens)}</p></div>` : ''}
@@ -271,11 +273,21 @@ async function vueFiche(contenu, id, q = '') {
   if (!premierTitre) allerAuPassage(premier);
   const msg = contenu.querySelector('.form-msg');
   if (r.fichier) montrerFichier(contenu.querySelector('[data-fichier]'), r.fichier);
+  if (r.fichiers?.length) montrerPages(contenu.querySelector('[data-pages]'), r.fichiers);
   if (r.statut === 'publiee') compter(`biblio:${r.id}`); // journal des clics : une consultation par session
   contenu.querySelectorAll('[data-bib]').forEach((b) => b.addEventListener('click', async () => {
     msg.textContent = '';
     try { await agir(contenu, r, b.dataset.bib); } catch (e) { msg.textContent = messageErreur(e); }
   }));
+}
+
+// Pages d'un carrousel (images privées de Storage) : défilement horizontal.
+async function montrerPages(zone, chemins) {
+  try {
+    const { st, S } = await stockage();
+    const urls = await Promise.all(chemins.map((c) => S.getDownloadURL(S.ref(st, c))));
+    zone.innerHTML = urls.map((u, i) => `<img class="bib-page" src="${echapper(u)}" alt="Page ${i + 1} sur ${urls.length}" loading="lazy">`).join('');
+  } catch (e) { zone.innerHTML = erreurHtml(e); }
 }
 
 // Fichier d'une fiche créée : lecteur audio ou vidéo, sinon un lien.
@@ -545,12 +557,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
           ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['audio', '🎙 Audio'], ['video', '🎬 Vidéo'], ['image', '📷 Image']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
         <div data-panneau="fichier">
-        ${!id && !seulLien ? `<div class="depot" data-depot>
-          <strong>Déposez un fichier ici</strong><br>
-          ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
-          <div class="aide">PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus</div>
-          <p class="fichier-ok" data-fichier-ok hidden>✓ <span data-nom></span> <button class="lien-bouton" type="button" data-retirer>Retirer</button></p>
-        </div>` : ''}
+        ${!id && !seulLien ? htmlDepot({ nom: 'fichier', accept: formats, titre: 'Déposez un fichier ici', aide: `PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus` }) : ''}
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
         </div>
         ${!id && !seulLien ? `<div data-panneau="enreg" hidden>
@@ -570,7 +577,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       <div data-suite${id ? '' : ' hidden'}>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
       <div class="grille2">
-        <label>Type<select name="type" required>${options(TYPES_BIBLIO, r.type, 'Choisir…')}</select></label>
+        <label>Type<select name="type" required>${options(TYPES_BIBLIO_CHOIX, r.type, 'Choisir…')}</select></label>
         <label>Langue${selecteurLangue({ nom: 'langue', titre: 'Langue de la ressource', valeur: r.langue, avecAutre: true, attrs: 'required' })}</label>
         <label>Auteur(s) <small>(facultatif)</small><input type="text" name="auteurs" maxlength="${L.auteurs}" value="${echapper(r.auteurs)}" dir="auto"></label>
         <label>Année <small>(facultatif)</small><input type="text" name="annee" maxlength="${L.annee}" value="${echapper(r.annee)}"></label>
@@ -708,20 +715,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       form.querySelector('[data-aide-lien]').textContent = f ? 'Le lien vers le fichier est créé à la publication.' : '';
       majIa(); majEnvoyer();
     };
-    form.fichier.addEventListener('change', majFichier);
-    depot.querySelector('[data-retirer]').addEventListener('click', () => { form.fichier.value = ''; majFichier(); });
-    // Glisser-déposer : le fichier déposé remplace celui de l'input, puis le même traitement que « Choisir »
-    depot.addEventListener('dragenter', (e) => { e.preventDefault(); depot.classList.add('survol'); });
-    depot.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; depot.classList.add('survol'); });
-    depot.addEventListener('dragleave', (e) => { if (!depot.contains(e.relatedTarget)) depot.classList.remove('survol'); });
-    depot.addEventListener('drop', (e) => {
-      e.preventDefault();
-      depot.classList.remove('survol');
-      const f = e.dataTransfer.files?.[0];
-      if (!f) return;
-      form.fichier.files = e.dataTransfer.files;
-      form.fichier.dispatchEvent(new Event('change'));
-    });
+    brancherDepot(depot, () => majFichier());
   }
 
   // Trois façons de partager, un onglet chacune : un fichier, un lien, ou enregistrer (voix ou caméra). Un seul à la fois :

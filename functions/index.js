@@ -31,6 +31,7 @@ import { defineSecret } from 'firebase-functions/params';
 // Clé de l'API YouTube Data (secret Firebase, restreinte à cette API) : la page YouTube vue d'un serveur n'a pas la description (LOGIN_REQUIRED).
 const CLE_YOUTUBE = defineSecret('YOUTUBE_API_KEY');
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
+import * as IA from './atelier-ia-outils.js';
 
 initializeApp();
 setGlobalOptions({ region: 'northamerica-northeast1', maxInstances: 2 });
@@ -38,7 +39,7 @@ setGlobalOptions({ region: 'northamerica-northeast1', maxInstances: 2 });
 // Erreurs « métier » → erreurs lisibles côté navigateur (message en français).
 const enveloppe = (f) => async (req) => {
   try { return await f(req); } catch (e) {
-    if (e instanceof ErreurMembres) throw new HttpsError(e.code, e.message);
+    if (e instanceof ErreurMembres || e instanceof IA.ErreurIA) throw new HttpsError(e.code, e.message);
     throw e;
   }
 };
@@ -363,3 +364,70 @@ export const menageFichiers = onSchedule({ schedule: 'every day 04:45', timeZone
   const effaces = await menageStockage();
   if (effaces.length) logger.info('menageFichiers', effaces);
 });
+
+
+// ---------- Atelier de posts : « Traiter automatiquement » (23 déc. 2026, functions/atelier-ia-outils.js) ----------
+// Admin seulement pour l'instant (atelierIA/config : ouvertMembres). Le texte de l'auteur est envoyé à l'API Claude d'Anthropic avec
+// la clé du secret ANTHROPIC_API_KEY (jamais dans Git ni dans le navigateur) ; la réponse est un SCRIPT (texte), rien n'est publié.
+// Compteur et plafond mensuel : atelierIA/usage-AAAA-MM (+ membres/{uid}). Collection fermée aux clients (aucune règle).
+// Aucun appel n'est répété tout seul : un échec n'est jamais facturé deux fois. Le texte des membres n'est jamais journalisé.
+const CLE_ANTHROPIC = defineSecret('ANTHROPIC_API_KEY');
+export const traiterTexte = onCall({ timeoutSeconds: 120, memory: '256MiB', secrets: [CLE_ANTHROPIC] }, enveloppe(async (req) => {
+  if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
+  if (req.auth.token?.email_verified !== true) throw new ErreurMembres('permission-denied', 'Vérifie ton courriel.');
+  const uid = req.auth.uid;
+  const niveau = Number.isInteger(req.auth.token?.niveau) ? req.auth.token.niveau : 1;
+  const db = getFirestore();
+  const cfgDoc = await db.doc('atelierIA/config').get();
+  const cfg = IA.configDe(cfgDoc.exists ? cfgDoc.data() : null);
+  const maintenant = Date.now();
+  const refMois = db.doc(`atelierIA/usage-${IA.moisDe(maintenant)}`);
+  const refMembre = refMois.collection('membres').doc(uid);
+
+  if (req.data?.mode === 'etat') {
+    const [m, mb] = await Promise.all([refMois.get(), refMembre.get()]);
+    const utilise = Number(m.data()?.cout) || 0;
+    return { actif: cfg.actif, ouvert: niveau >= 3 || cfg.ouvertMembres, utilise: Math.round(utilise * 1000) / 1000, plafond: cfg.plafondUsd,
+      restants: niveau >= 3 ? null : Math.max(0, cfg.quotaMembre - (mb.data()?.appels || 0)), modele: cfg.modele, prixEntree: cfg.prixEntree, prixSortie: cfg.prixSortie };
+  }
+
+  const d = IA.validerDemande(req.data);
+  const { systeme, utilisateur } = IA.messages(d);
+  const reserve = IA.coutReserve(systeme, utilisateur, cfg);
+  await db.runTransaction(async (tr) => {
+    const [m, mb] = await Promise.all([tr.get(refMois), tr.get(refMembre)]);
+    const v = IA.autoriser({ cfg, niveau, mois: m.data(), membre: mb.data(), maintenant, reserve });
+    if (!v.ok) throw new IA.ErreurIA(v.code, v.message);
+    tr.set(refMois, { reserve: FieldValue.increment(reserve) }, { merge: true });
+    tr.set(refMembre, { enCours: maintenant }, { merge: true });
+  });
+
+  let reussi = null;
+  try {
+    const cle = CLE_ANTHROPIC.value();
+    if (!cle) throw new IA.ErreurIA('failed-precondition', 'Le service n’est pas encore configuré. Utilise « Copier la demande pour Claude » (gratuit).');
+    let rep;
+    try {
+      rep = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': cle, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: cfg.modele, max_tokens: IA.MAX_SORTIE, system: systeme, messages: [{ role: 'user', content: utilisateur }] }),
+        signal: AbortSignal.timeout(100000),
+      });
+    } catch (e) { throw new IA.ErreurIA('unavailable', 'Le service ne répond pas. Réessaie dans une minute, ou utilise « Copier la demande pour Claude » (gratuit).'); }
+    if (!rep.ok) { logger.warn('traiterTexte', { statut: rep.status }); throw IA.erreurDeStatut(rep.status); }
+    const json = await rep.json();
+    const usage = { entree: Number(json.usage?.input_tokens) || 0, sortie: Number(json.usage?.output_tokens) || 0 };
+    const cout = IA.coutDe(usage, cfg);
+    reussi = { cout, usage };
+    const script = IA.nettoyerScript(json);
+    logger.info('traiterTexte', { niveau, ...usage, cout, pages: d.nbPages });
+    return { script, usage, cout: Math.round(cout * 10000) / 10000, modele: cfg.modele };
+  } finally {
+    // Libère la réserve et verse le coût réel (même si la réponse a été refusée après coup : l'appel a eu lieu).
+    await db.runTransaction(async (tr) => {
+      tr.set(refMois, { reserve: FieldValue.increment(-reserve), ...(reussi ? { cout: FieldValue.increment(reussi.cout), appels: FieldValue.increment(1) } : {}) }, { merge: true });
+      tr.set(refMembre, { enCours: 0, ...(reussi ? { cout: FieldValue.increment(reussi.cout), appels: FieldValue.increment(1) } : {}) }, { merge: true });
+    }).catch((e) => logger.error('traiterTexte : compteur non mis à jour', { erreur: String(e.message || e).slice(0, 120) }));
+  }
+}));

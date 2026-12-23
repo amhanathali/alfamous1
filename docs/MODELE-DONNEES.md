@@ -442,6 +442,7 @@ Ressources gratuites et légales (articles, livres, audio, vidéos, sites) utile
 | `statut` | texte | `privee` (lue de son seul auteur), `proposee`, `publiee`, `refusee`, `masquee` |
 | `origine` | texte | `proposee` (lien ; défaut si absent) ou `creee` (modérateurs : livre, audio, vidéo ; résumé libre) |
 | `fichier` | objet | `null` ou `{ chemin, nom, type, taille }` : fichier d'une fiche créée, Storage `biblio/{uid}/{fiche}/` |
+| `fichiers` | liste | Carrousel seulement (type `carrousel`, **admin** pendant l'étape 1 de l'Atelier de posts, 22 déc. 2026) : 1 à 10 chemins Storage `biblio/{uid}/{fiche}/pages/{nom}` (png, jpeg ou webp, 5 Mo au plus, contrôlés par `storage.rules`) ; jamais avec `fichier`. Le résumé de 200 caractères n'est pas exigé (fiche créée) |
 | `motifRefus` | texte | Motif d'un refus (obligatoire) ou d'un masquage (facultatif) ; `''` sinon |
 | `proposeParUid`, `proposeParNom` | texte | Compte et nom (du jeton) de la personne qui propose |
 | `valideParNom`, `valideLe` | texte, horodatage | Dernière décision d'un modérateur (publier, refuser, masquer) |
@@ -470,6 +471,17 @@ Opérations :
 - **Retirer sa proposition** (proposée ou refusée) ou **supprimer** (admin) : la fiche et son historique, en un lot.
 - **Articles** : « + Depuis Biblio » (panneau Contexte) ajoute une source `{ titre, url, note, publique, biblio, resume }` ;
   le résumé passe dans le Dossier pour IA, jamais dans le document public de l'article.
+
+## Atelier de posts (22 déc. 2026, étape 1 : admin seulement)
+`ateliers/{uid}/posts/{id}` : brouillon d'un post `{ titre, source{type, ref, texte}, format (carrousel|image), modele (page-claire|nuit|carte-brune), script[] (1 à 10 pages), corrections, creeLe, modifieLe }`.
+Lu, écrit et supprimé par son auteur, **admin seulement** (`niveau() >= 3`), chez lui (`ateliers/{son uid}/…`). Texte source : 60 000 caractères au plus.
+Le moteur de création (dépôt privé `atelier-posts`) n'écrit pas ici : il est appelé côté serveur (étape suivante).
+
+### Traitement automatique du script (23 déc. 2026) — `atelierIA/…`, fermé à tous les clients
+Écrit et lu **seulement par la fonction `traiterTexte`** (aucune règle : tout refus pour un client, admin compris ; testé).
+- `atelierIA/config` : `{ actif (interrupteur de retrait rapide), ouvertMembres (faux : admins seulement), plafondUsd (5), quotaMembre (3 par mois), modele, prixEntree, prixSortie }` ; absent = valeurs par défaut de `functions/atelier-ia-outils.js`. L'auteur le modifie dans la console Firebase.
+- `atelierIA/usage-AAAA-MM` : `{ cout (dollars), reserve (en cours), appels }` ; sous-collection `membres/{uid}` : `{ cout, appels, enCours (verrou, 3 minutes) }`.
+- Aucun texte de membre n'y est gardé ni journalisé : seulement des nombres.
 
 ## Livres de travail (Biblio › Mes livres, 12 déc. 2026)
 Privés : seul le propriétaire lit et écrit (admins compris dans le refus). Niveau 1 au moins.

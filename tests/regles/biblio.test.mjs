@@ -348,3 +348,90 @@ test('fiche automatique : aucun client n\'en crée une', async () => {
   const d = db('membre');
   await assertFails(lotAvecLimite(d, 'membre', (b) => b.set(doc(d, 'biblio/art_x'), nouvelle('membre', { origine: 'auto' }))));
 });
+
+// ---------- Carrousel de l'Atelier de posts (22 déc. 2026, étape 1 : admin seulement) ----------
+const page = (uid, id, n) => `biblio/${uid}/${id}/pages/p${n}.png`;
+const carrousel = (p, id, n = 7, extra = {}) => nouvelle(p, {
+  type: 'carrousel', url: '', resume: '', statut: 'privee', origine: 'creee',
+  fichiers: Array.from({ length: n }, (_, i) => page(PROFILS[p].uid, id, i + 1)), ...extra,
+});
+
+test('carrousel : l\'admin range 1 à 10 images dans pages/ de sa fiche ; 11 images ou un autre dossier refusés', async () => {
+  await assertSucceeds(proposer('admin', 'c1', carrousel('admin', 'c1')), '7 images');
+  await assertSucceeds(proposer('admin', 'c2', carrousel('admin', 'c2', 10)), '10 images');
+  await assertFails(proposer('admin', 'c3', carrousel('admin', 'c3', 11)), '11 images');
+  await assertFails(proposer('admin', 'c4', carrousel('admin', 'c4', 3, { fichiers: [page('modo', 'c4', 1)] })), 'dossier d\'un autre');
+  await assertFails(proposer('admin', 'c5', carrousel('admin', 'c5', 3, { fichiers: ['biblio/admin/c5/p1.png'] })), 'hors de pages/');
+  await assertFails(proposer('admin', 'c6', carrousel('admin', 'c6', 3, { fichiers: [{ chemin: page('admin', 'c6', 1) }] })), 'pas un chemin');
+  await assertFails(proposer('admin', 'c7', carrousel('admin', 'c7', 3, { fichiers: [page('admin', 'c7', 1), 'https://exemple.org/x.png'] })), 'lien externe');
+  await assertFails(proposer('admin', 'c8', carrousel('admin', 'c8', 3, { fichier: { chemin: 'biblio/admin/c8/a.pdf', nom: 'a.pdf', type: 'application/pdf', taille: 10 } })), 'fichier et fichiers ensemble');
+});
+
+test('carrousel : un membre ou un modérateur n\'en crée pas ; « fichiers » refusé sur un autre type', async () => {
+  await assertFails(proposer('membre', 'c9', carrousel('membre', 'c9')), 'membre');
+  await assertFails(proposer('modo', 'c10', carrousel('modo', 'c10')), 'modérateur');
+  await assertFails(proposer('admin', 'c11', carrousel('admin', 'c11', 3, { type: 'image' })), 'fichiers sur une fiche image');
+});
+
+test('carrousel : publié par son auteur sans lien ni résumé de 200 caractères, lu par un visiteur', async () => {
+  await assertSucceeds(proposer('admin', 'c12', carrousel('admin', 'c12')));
+  await assertFails(getDoc(doc(db(null), 'biblio/c12')), 'privé : pas de lecture publique');
+  await assertSucceeds(updateDoc(doc(db('admin'), 'biblio/c12'), {
+    statut: 'publiee', motifRefus: '', valideParNom: PROFILS.admin.name, valideLe: serverTimestamp(), url: '',
+  }), 'publication');
+  await assertSucceeds(getDoc(doc(db(null), 'biblio/c12')));
+});
+
+test('pages d\'un carrousel dans Storage : l\'admin seulement, images de 5 Mo au plus ; lecture publique une fois publié', async () => {
+  const envoyer = (p, chemin, type = 'image/png') => uploadString(ref(st(p), chemin), 'AAAA', 'base64', { contentType: type });
+  await assertSucceeds(envoyer('admin', 'biblio/admin/c13/pages/p1.png'), 'admin');
+  await assertSucceeds(envoyer('admin', 'biblio/admin/c13/pages/p2.webp', 'image/webp'));
+  await assertFails(envoyer('admin', 'biblio/admin/c13/pages/p3.pdf', 'application/pdf'), 'pas une image');
+  await assertFails(envoyer('admin', 'biblio/admin/c13/pages/p4.gif', 'image/gif'), 'gif refusé');
+  await assertFails(envoyer('membre', 'biblio/membre/c13/pages/p1.png'), 'membre');
+  await assertFails(envoyer('modo', 'biblio/modo/c13/pages/p1.png'), 'modérateur');
+  await assertFails(envoyer('admin', 'biblio/modo/c13/pages/p1.png'), 'dossier d\'un autre');
+  await semer('biblio/c13', { ...carrousel('admin', 'c13'), creeLe: T0 });
+  await assertFails(getBytes(ref(st(null), 'biblio/admin/c13/pages/p1.png')), 'privé : visiteur refusé');
+  await assertSucceeds(getBytes(ref(st('admin'), 'biblio/admin/c13/pages/p1.png')), 'son auteur');
+  await semer('biblio/c13', { ...carrousel('admin', 'c13'), creeLe: T0, statut: 'publiee' });
+  await assertSucceeds(getBytes(ref(st(null), 'biblio/admin/c13/pages/p1.png')), 'publié : visiteur');
+});
+
+// ---------- Brouillons de l'Atelier de posts : ateliers/{uid}/posts/{id}, admin seul, chez soi ----------
+const POST = (extra = {}) => ({
+  titre: 'ʿabd', source: { type: 'article', ref: 'abd', texte: 'Texte' }, format: 'carrousel', modele: 'carte-brune',
+  script: [{ t: 'couv', texte: 'Et si ?' }], corrections: 0, creeLe: serverTimestamp(), modifieLe: serverTimestamp(), ...extra,
+});
+
+test('atelier : brouillon lu et écrit par l\'admin chez lui ; membre, modérateur, visiteur et autre dossier refusés', async () => {
+  await assertSucceeds(setDoc(doc(db('admin'), 'ateliers/admin/posts/a1'), POST()), 'admin');
+  await assertSucceeds(getDoc(doc(db('admin'), 'ateliers/admin/posts/a1')));
+  await assertFails(setDoc(doc(db('admin'), 'ateliers/modo/posts/a2'), POST()), 'chez un autre');
+  for (const p of ['membre', 'modo']) {
+    await assertFails(setDoc(doc(db(p), `ateliers/${PROFILS[p].uid}/posts/a3`), POST()), p);
+    await assertFails(getDoc(doc(db(p), 'ateliers/admin/posts/a1')), `lecture ${p}`);
+  }
+  await assertFails(getDoc(doc(db(null), 'ateliers/admin/posts/a1')), 'visiteur');
+});
+
+test('atelier IA : le réglage, le plafond et les compteurs (atelierIA/…) sont fermés à tous les clients, admin compris ; seul le serveur les touche', async () => {
+  for (const p of ['membre', 'modo', 'admin']) {
+    for (const chemin of ['atelierIA/config', 'atelierIA/usage-2026-12', 'atelierIA/usage-2026-12/membres/membre']) {
+      await assertFails(getDoc(doc(db(p), chemin)), `lecture ${p} ${chemin}`);
+      await assertFails(setDoc(doc(db(p), chemin), { plafondUsd: 9999, ouvertMembres: true }), `écriture ${p} ${chemin}`);
+    }
+  }
+  await assertFails(getDoc(doc(db(null), 'atelierIA/config')), 'visiteur');
+});
+
+test('atelier : bornes du brouillon (11 pages, modèle inconnu, champ en trop refusés) ; suppression par l\'admin', async () => {
+  const ecrire = (id, extra) => setDoc(doc(db('admin'), `ateliers/admin/posts/${id}`), POST(extra));
+  await assertFails(ecrire('b1', { script: Array.from({ length: 11 }, () => ({ t: 'texte', texte: 'x' })) }), '11 pages');
+  await assertFails(ecrire('b2', { script: [] }), 'script vide');
+  await assertFails(ecrire('b3', { modele: 'rouge' }), 'modèle inconnu');
+  await assertFails(ecrire('b4', { format: 'video' }), 'format inconnu');
+  await assertFails(ecrire('b5', { clé: 1 }), 'champ en trop');
+  await assertSucceeds(ecrire('b6', {}));
+  await assertSucceeds(deleteDoc(doc(db('admin'), 'ateliers/admin/posts/b6')));
+});
