@@ -797,6 +797,12 @@ service cloud.firestore {
       allow update: if niveau() >= 3 && moi() == uid && postAtelierValide(request.resource.data)
         && request.resource.data.creeLe == resource.data.creeLe;
     }
+    // Vidéos de l'Atelier de posts (23 déc. 2026) : ateliers/{uid}/videos/{id}, état d'une vidéo HeyGen (statut, pourcent, coût, fiche).
+    // Lues par leur auteur admin pour reprendre l'attente au retour ; ÉCRITES PAR LE SERVEUR SEULEMENT (fonction atelierVideo).
+    match /ateliers/{uid}/videos/{id} {
+      allow read: if niveau() >= 3 && moi() == uid;
+      allow write: if false;
+    }
 
     match /biblio/{id} {
       function bib() { return get(/databases/$(database)/documents/biblio/$(id)).data; }

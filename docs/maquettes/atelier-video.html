@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Atelier de posts : vidéo (23 déc. 2026)</title>
+<style>
+/* Maquette seulement : rien n'est branché. Les montants sont des EXEMPLES (prix HeyGen à confirmer par l'auteur). */
+:root { --fond: #faf6ef; --surface: #fff; --texte: #2b2118; --discret: #6b5d4f; --bordure: #d9cdbd; --accent: #8a5a1f; --accent-doux: #f3e6d0; --danger: #b42318; }
+[data-theme="sombre"] { --fond: #1c1712; --surface: #272019; --texte: #f1e8da; --discret: #b9ab98; --bordure: #4a3f33; --accent: #e0b373; --accent-doux: #3a2e1e; --danger: #ff8a7a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 12px 14px 80px; }
+h1 { font-size: 22px; margin: 4px 0; } h2 { font-size: 18px; margin: 16px 0 8px; } h3 { font-size: 16px; margin: 12px 0 4px; }
+.titre { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+.aide { color: var(--discret); font-size: 14px; }
+.btn { min-height: 44px; min-width: 44px; padding: 5px 14px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); font-size: 15px; cursor: pointer; }
+.btn.principal { background: var(--accent); border-color: var(--accent); color: var(--fond); font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.filtres { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; margin: 8px 0 14px; }
+.filtres button { min-height: 44px; flex: 1 1 auto; white-space: nowrap; padding: 2px 8px; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--discret); font-size: 14px; cursor: pointer; }
+.filtres button.actif { border-color: var(--accent); color: var(--accent); background: var(--accent-doux); font-weight: 600; }
+label { display: block; margin: 10px 0; }
+input[type=text], input[type=number], select, textarea { width: 100%; font-size: 16px; padding: 8px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--texte); }
+.carte { border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); padding: 12px; margin: 10px 0; }
+.liste { max-height: 190px; overflow: auto; border: 1px solid var(--bordure); border-radius: 8px; }
+.liste button { display: block; width: 100%; min-height: 44px; text-align: left; border: 0; border-bottom: 1px solid var(--bordure); background: var(--surface); color: var(--texte); padding: 6px 10px; font-size: 15px; cursor: pointer; }
+.liste button.actif { background: var(--accent-doux); font-weight: 600; }
+.ampoule { min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 20px; cursor: pointer; }
+.bulle { background: var(--texte); color: var(--fond); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 4px 0 10px; }
+.bulle[hidden], [hidden] { display: none !important; }
+.cout { font-size: 20px; font-weight: 700; }
+.jauge { height: 10px; border-radius: 5px; background: var(--accent-doux); overflow: hidden; } .jauge i { display: block; height: 100%; background: var(--accent); }
+.ecran { display: none; } .ecran.visible { display: block; }
+.fond-fenetre { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 12px; }
+.fenetre { position: relative; max-width: 460px; width: 100%; border-radius: 14px; padding: 18px; background: var(--texte); color: var(--fond); }
+.fenetre .btn { background: transparent; color: var(--fond); border-color: var(--fond); } .fenetre .btn.principal { background: var(--fond); color: var(--texte); }
+.fermer { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
+.video { aspect-ratio: 9 / 16; max-height: 60vh; margin: 8px auto; border-radius: 12px; background: #000; color: #fff; display: grid; place-items: center; text-align: center; padding: 12px; }
+.bandeau { background: var(--accent-doux); border: 1px dashed var(--accent); border-radius: 8px; padding: 8px 10px; font-size: 14px; margin: 8px 0; }
+.scene .btn { float: right; }
+</style>
+</head>
+<body>
+<main>
+<div class="titre"><h1>Atelier de posts</h1>
+  <span><button class="ampoule" data-aide="a-page" aria-label="À savoir sur cette page" title="À savoir">💡</button>
+  <button class="btn" id="theme" type="button">Thème : clair</button></span></div>
+<div class="bulle" id="a-page" hidden>Maquette. Tu choisis un texte, tu corriges un script, tu valides, puis tu confirmes le coût avant chaque vidéo. Rien n’est publié tout seul : la vidéo est rangée en privé dans la Bibliothèque.</div>
+<p class="bandeau">Maquette cliquable : les montants et les noms sont des exemples. <b>Mode essai</b> : réponses simulées, aucune dépense.</p>
+
+<nav class="filtres" aria-label="Étapes">
+  <button class="actif" data-vers="e1">1 · Texte</button><button data-vers="e2">2 · Format</button><button data-vers="e3">3 · Script</button><button data-vers="e4">4 · Résultat</button>
+</nav>
+
+<!-- 1 · Texte -->
+<section class="ecran visible" id="e1">
+  <h2>Quel texte veux-tu utiliser ? <button class="ampoule" data-aide="a-e1" aria-label="À savoir : le texte">💡</button></h2>
+  <div class="bulle" id="a-e1" hidden>Choisis une de tes notes ou un de tes articles, dépose un fichier, ou colle un texte. Le texte n’est jamais coupé : s’il est trop long, l’application te le dit.</div>
+  <div class="filtres" role="group" aria-label="D’où vient le texte"><button class="actif" data-source="note">Une note</button><button data-source="article">Un article</button><button data-source="fichier">Un fichier</button><button data-source="coller">Coller</button></div>
+  <div id="p-note" data-panneau="note"><label>Chercher dans mes notes <input type="text" placeholder="Un mot du titre…"></label>
+    <div class="liste" role="listbox" aria-label="Mes notes">
+      <button class="actif">Note · Pourquoi « ʿabd » ne veut pas dire esclave</button><button>Note · Idées pour Ramadan</button><button>Note · Ṣalāt : le lien</button><button>Note · Brouillon sur ʿilm</button><button>Note · Remarques d’un lecteur</button>
+    </div><p class="aide">5 / 38 notes affichées</p></div>
+  <div data-panneau="article" hidden><label>Chercher dans mes articles <input type="text" placeholder="Un mot du titre…"></label>
+    <div class="liste" role="listbox" aria-label="Mes articles">
+      <button class="actif">Article · ʿAbd : le chercheur de vérité dans l’ordre coranique</button><button>Article · Racine ṣ-l-w</button><button>Article · Identité amazighe</button>
+    </div><p class="aide">3 / 11 articles affichés</p></div>
+  <div data-panneau="fichier" hidden><div class="depot"><strong>Dépose un fichier ici</strong><br>ou <button class="btn" type="button">Choisir un fichier</button>
+    <div class="aide">Word (.docx), PDF, texte (.txt) ou Markdown (.md) · 20 Mo au plus · 60 000 caractères au plus</div></div></div>
+  <div data-panneau="coller" hidden><p class="aide">Colle ou écris ton texte dans le champ ci-dessous.</p></div>
+  <p class="aide">Le texte choisi arrive dans le champ ci-dessous ; tu peux le modifier.</p>
+  <label>Le texte source <textarea rows="5" id="source">Et si ʿabd ne voulait pas dire « esclave » ? Tout le monde suit quelqu’un…</textarea></label>
+  <p class="aide" id="compte-src">412 / 60 000 caractères</p>
+  <p><button class="btn principal" data-vers="e2">Suivant ›</button></p>
+</section>
+
+<!-- 2 · Format -->
+<section class="ecran" id="e2">
+  <h2>Quel format ? <button class="ampoule" data-aide="a-e2" aria-label="À savoir : le format">💡</button></h2>
+  <div class="bulle" id="a-e2" hidden><b>Vidéo</b> : une personne (avatar) lit ton script à la caméra. Elle ne récite pas les versets en arabe : leur référence est dite en français. Chaque vidéo est payante : le coût est annoncé avant l’envoi. <b>Carrousel</b> et <b>Une image</b> : comme dans la maquette du 22 décembre, sans frais.</div>
+  <div class="filtres" role="radiogroup" aria-label="Format"><button role="radio" data-fmt="carrousel">Carrousel</button><button role="radio" data-fmt="image">Une image</button><button class="actif" role="radio" data-fmt="video">Vidéo</button></div>
+  <div id="options-video">
+    <label>Durée visée pour le script
+      <select id="duree"><option value="30">30 secondes</option><option value="60" selected>1 minute</option><option value="90">1 min 30</option></select></label>
+    <label>Format de l’image <select><option>Vertical 9:16 (téléphone)</option><option>Carré 1:1</option><option>Horizontal 16:9</option></select></label>
+    <label>Avatar <select><option>Amha (mon avatar)</option><option>Présentateur 2</option></select></label>
+    <label>Voix <select><option>Ma voix (français)</option><option>Voix 2 (français)</option></select></label>
+    <p class="aide">Estimation d’après la durée visée : <b id="est"></b> (exemple, tarif à confirmer). Le montant exact se calcule sur ton script et se confirme avant l’envoi.</p>
+    <h3>Compteur du mois <button class="ampoule" data-aide="a-cpt" aria-label="À savoir : le compteur">💡</button></h3>
+    <div class="bulle" id="a-cpt" hidden>Ce que les vidéos ont coûté ce mois-ci, face au plafond de 15 $. Au plafond, l’option se ferme : le script et les images restent disponibles.</div>
+    <div class="carte"><div class="jauge" aria-label="Usage du mois"><i id="jauge-mois"></i></div><p class="aide" id="txt-mois"></p></div>
+  </div>
+  <p><button class="btn" data-vers="e1">‹ Précédent</button> <button class="btn principal" data-vers="e3">Suivant ›</button></p>
+</section>
+
+<!-- 3 · Script -->
+<section class="ecran" id="e3">
+  <h2>Script <button class="ampoule" data-aide="a-e3" aria-label="À savoir : le script">💡</button></h2>
+  <div class="bulle" id="a-e3" hidden>Le script est proposé à partir de ton texte. Tu le corriges <span class="u">scène</span> par <span class="u">scène</span>. <b>Rien n’est envoyé tant que tu n’as pas cliqué « Je valide ce script ».</b> Si tu modifies, ajoutes ou retires une <span class="u">scène</span> après avoir validé, la validation est retirée.</div>
+  <div class="filtres" role="group" aria-label="Préparer le script"><button class="actif" data-voie="gratuit">Gratuit : avec claude.ai</button><button data-voie="auto">Automatique (payant)</button></div>
+  <p class="aide" id="voie-txt">Tu copies la demande, tu la colles dans claude.ai, puis tu rapportes la réponse ici.</p>
+  <p><button class="btn" type="button">Copier la demande pour Claude</button> <button class="btn" type="button" hidden id="btn-auto">Traiter automatiquement</button></p>
+  <div id="scenes"></div>
+  <p><button class="btn" type="button" id="ajouter">＋ Ajouter une <span class="u">scène</span></button></p>
+  <p class="aide seulement-video">Durée estimée à voix normale : <b id="s-duree"></b> · <span id="s-mots"></span> / 1 500 mots · la vidéo coûtera environ <b id="s-cout"></b> (exemple).</p>
+  <p><button class="btn" data-vers="e2">‹ Précédent</button> <button class="btn" type="button">Garder le brouillon</button>
+    <button class="btn principal" id="valider">Je valide ce script</button>
+    <button class="btn principal" id="generer" disabled>Générer la vidéo…</button></p>
+  <p class="aide" id="msg3" role="status"></p>
+</section>
+
+<!-- 4 · Résultat -->
+<section class="ecran" id="e4">
+  <h2>Résultat <button class="ampoule" data-aide="a-e4" aria-label="À savoir : le résultat">💡</button></h2>
+  <div id="r-video">
+    <div class="bulle" id="a-e4" hidden>La vidéo se prépare chez HeyGen (2 à 10 minutes). Tu peux fermer cette page : au retour, elle reprend où elle en est. À la fin, l’application copie la vidéo dans la Bibliothèque, en privé : tu n’as rien à ranger.</div>
+    <div class="carte" id="encours"><p><b>La vidéo se prépare…</b> <span class="aide">(simulation)</span></p>
+      <div class="jauge" aria-hidden="true"><i id="barre"></i></div>
+      <p class="aide" id="etat-v" role="status"></p>
+      <p><button class="btn" id="annuler-v" type="button">Arrêter d’attendre</button> <button class="btn" id="reprendre-v" type="button" hidden>Reprendre l’attente</button></p>
+      <p class="aide">« Arrêter d’attendre » ne rembourse pas : si HeyGen a commencé, le coût reste compté.</p></div>
+    <div class="carte" id="prete" hidden>
+      <div class="video"><span>▶︎ Vidéo simulée<br>9:16 · <span id="r-duree"></span></span></div>
+      <p><button class="btn" type="button">Télécharger</button> <button class="btn principal" type="button" id="ouvrir-fiche">Ouvrir la fiche</button></p>
+      <p class="aide">✓ Copiée dans la Bibliothèque : fiche <b>privée</b> de type vidéo. Rien n’est publié.</p>
+      <p class="aide">Coût de cette vidéo : <b id="r-cout"></b> (exemple) · ce mois-ci : <b id="r-mois"></b>.</p>
+    </div>
+  </div>
+  <div id="r-pages" hidden><div class="carte"><p><b>Pages fabriquées.</b> Résultat comme dans la maquette du 22 décembre (aucun frais).</p></div></div>
+  <p><button class="btn" data-vers="e3">‹ Corriger le script</button></p>
+</section>
+</main>
+
+<!-- Fenêtre de confirmation du coût (thème inverse de la page) -->
+<div class="fond-fenetre" id="fen" hidden><div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="fen-t">
+  <button class="fermer" id="fen-x" aria-label="Fermer">×</button>
+  <h2 id="fen-t" style="margin-top:0">Générer cette vidéo ?</h2>
+  <p id="fen-1"></p>
+  <p class="cout" id="fen-cout"></p>
+  <p id="fen-2"></p>
+  <p style="font-size:14px" id="fen-3">C’est payant et non remboursable une fois commencé. Rien n’est publié : la vidéo reste privée.</p>
+  <p><button class="btn" id="fen-non" type="button">Annuler</button> <button class="btn principal" id="fen-oui" type="button"></button></p>
+</div></div>
+
+<script>
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const TARIF = 4.83, PLAFOND = 15, MOTS_MAX = 1500; // exemples ; le tarif réel sera celui de l'auteur
+const $f = (x) => `${x.toFixed(2).replace('.', ',')} $`;
+const mmss = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}` : `${s} s`);
+const etat = { fmt: 'video', valide: false, lancee: false, utilise: 9.66, videos: 2, scenes: [
+  'Et si ʿabd ne voulait pas dire « esclave » ? Dans ma lecture du Coran, ce mot décrit autre chose : quelqu’un qui choisit d’abord, puis qui suit. Voyons pourquoi.',
+  'Tout le monde suit quelqu’un : un chef, des ancêtres, une idée, une habitude. La vraie question n’est donc pas de savoir si l’on suit, mais qui l’on suit, et si l’on a écouté avant de suivre. Le mot ʿabd décrit cette place : celle de celui qui se range derrière quelqu’un ou quelque chose.',
+  'Dans la sourate 39, versets 17 et 18, il est question de ceux qui écoutent la parole, puis en suivent le meilleur. Ils écoutent d’abord, ils choisissent ensuite, puis ils suivent.',
+  'Et toi, qui suis-tu ? Et as-tu écouté avant de suivre ? Dis-le moi en commentaire.'] };
+const mots = (t) => t.trim().split(/\s+/).filter(Boolean).length;
+const secondes = (t) => Math.max(1, Math.round(mots(t) / 2.5)); // 150 mots par minute
+const total = () => ({ mots: etat.scenes.reduce((a, t) => a + mots(t), 0), sec: etat.scenes.reduce((a, t) => a + secondes(t), 0) });
+const coutDe = (sec) => Math.max(0.01, Math.round(sec / 60 * TARIF * 100) / 100);
+const reste = () => Math.round((PLAFOND - etat.utilise) * 100) / 100;
+
+function majMois() {
+  $('#jauge-mois').style.width = `${Math.min(100, etat.utilise / PLAFOND * 100)}%`;
+  $('#txt-mois').textContent = `${$f(etat.utilise)} utilisés sur ${$f(PLAFOND)} · ${etat.videos} vidéo${etat.videos > 1 ? 's' : ''} ce mois-ci · à ${$f(PLAFOND)}, l’option se ferme.`;
+}
+function rendreScenes() {
+  const mot = etat.fmt === 'video' ? 'Scène' : 'Page';
+  $('#scenes').innerHTML = etat.scenes.map((t, i) => `<article class="carte scene"><button class="btn" data-retirer="${i}" aria-label="Retirer la ${mot.toLowerCase()} ${i + 1}" title="Retirer">×</button>
+    <span class="aide">${mot} ${i + 1}${etat.fmt === 'video' ? ` · ${secondes(t)} s` : ''}</span>
+    <textarea rows="3" data-i="${i}" aria-label="Texte de la ${mot.toLowerCase()} ${i + 1}">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea></article>`).join('');
+  $('#ajouter').textContent = `＋ Ajouter une ${mot.toLowerCase()}`;
+  $$('.u').forEach((x) => { x.textContent = mot.toLowerCase(); });
+  majTotaux();
+}
+function majTotaux() {
+  const t = total();
+  $('#s-duree').textContent = mmss(t.sec); $('#s-mots').textContent = t.mots; $('#s-cout').textContent = $f(coutDe(t.sec));
+  const trop = t.mots > MOTS_MAX;
+  $('#msg3').textContent = trop ? `Le script dépasse ${MOTS_MAX} mots : raccourcis-le, il ne sera pas coupé tout seul.` : $('#msg3').textContent;
+  $('#valider').disabled = trop;
+}
+function invalider(msg) { etat.valide = false; $('#valider').textContent = 'Je valide ce script'; $('#generer').disabled = true; $('#msg3').textContent = msg || 'Script modifié : valide-le de nouveau.'; }
+function majMenu() { const b = $('nav [data-vers="e4"]'); b.disabled = !etat.lancee; b.title = etat.lancee ? '' : 'Disponible après la validation du script'; }
+function aller(id) { if (id === 'e4' && !etat.lancee) return; $$('.ecran').forEach((e) => e.classList.toggle('visible', e.id === id)); $$('nav [data-vers]').forEach((b) => b.classList.toggle('actif', b.dataset.vers === id)); scrollTo(0, 0); }
+function formatChoisi(f) {
+  etat.fmt = f; const v = f === 'video';
+  $('#options-video').hidden = !v; $$('.seulement-video').forEach((x) => { x.hidden = !v; });
+  $('#generer').textContent = v ? 'Générer la vidéo…' : 'Fabriquer les pages';
+  $('#r-video').hidden = !v; $('#r-pages').hidden = v;
+  $('#a-e3').querySelector('b').textContent = v ? 'Rien n’est envoyé tant que tu n’as pas cliqué « Je valide ce script ».' : 'Les versets exigent ta validation avant de fabriquer les pages.';
+  rendreScenes(); invalider('');
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.vers) aller(b.dataset.vers);
+  if (b.dataset.aide) { const x = document.getElementById(b.dataset.aide); x.hidden = !x.hidden; }
+  if (b.dataset.source) { $$('[data-source]').forEach((x) => x.classList.toggle('actif', x === b)); $$('[data-panneau]').forEach((p) => { p.hidden = p.dataset.panneau !== b.dataset.source; }); }
+  if (b.parentElement.classList.contains('liste')) { [...b.parentElement.children].forEach((x) => x.classList.toggle('actif', x === b)); $('#source').value = `${b.textContent.replace(/^(Note|Article) · /, '')} — texte repris, modifiable.`; }
+  if (b.dataset.fmt) { $$('[data-fmt]').forEach((x) => x.classList.toggle('actif', x === b)); formatChoisi(b.dataset.fmt); }
+  if (b.dataset.voie) { $$('[data-voie]').forEach((x) => x.classList.toggle('actif', x === b)); const a = b.dataset.voie === 'auto'; $('#btn-auto').hidden = !a;
+    $('#voie-txt').textContent = a ? 'Un clic : le script est proposé par l’IA de Claude (payant, quelques cents, annoncé avant l’envoi). Tu le corriges ensuite comme d’habitude.' : 'Tu copies la demande, tu la colles dans claude.ai, puis tu rapportes la réponse ici.'; }
+  if (b.dataset.retirer !== undefined) { etat.scenes.splice(Number(b.dataset.retirer), 1); rendreScenes(); invalider(); }
+});
+$('#ajouter').onclick = () => { etat.scenes.push(''); rendreScenes(); invalider(); $$('#scenes textarea').pop().focus(); };
+$('#scenes').addEventListener('input', (e) => { etat.scenes[Number(e.target.dataset.i)] = e.target.value; invalider(); majTotaux(); });
+$('#source').addEventListener('input', (e) => { const n = e.target.value.length; $('#compte-src').textContent = `${n.toLocaleString('fr-CA')} / 60 000 caractères`; });
+$('#theme').onclick = () => { const s = document.documentElement.dataset.theme === 'sombre'; document.documentElement.dataset.theme = s ? '' : 'sombre'; $('#theme').textContent = `Thème : ${s ? 'clair' : 'sombre'}`; };
+const majEst = () => { $('#est').textContent = `environ ${$f(coutDe(Number($('#duree').value)))}`; };
+$('#duree').onchange = majEst;
+$('#valider').onclick = () => { etat.valide = true; $('#valider').textContent = '✓ Script validé'; $('#generer').disabled = false; $('#msg3').textContent = etat.fmt === 'video' ? 'Script validé. Rien n’est encore envoyé : le coût te sera demandé.' : 'Script validé.'; };
+
+const fermer = () => { $('#fen').hidden = true; };
+$('#generer').onclick = () => {
+  if (!etat.valide) return;
+  if (etat.fmt !== 'video') { etat.lancee = true; majMenu(); aller('e4'); return; }
+  const t = total(), c = coutDe(t.sec);
+  $('#fen-t').textContent = c > reste() ? 'Plafond du mois' : 'Générer cette vidéo ?';
+  $('#fen-1').textContent = `Ton script validé (${t.mots} mots, environ ${mmss(t.sec)}) part chez HeyGen, avec ton avatar « Amha » et ta voix française.`;
+  $('#fen-cout').textContent = `Coût : environ ${$f(c)}`;
+  if (c > reste()) {
+    $('#fen-2').textContent = `Il ne reste que ${$f(reste())} ce mois-ci sur ${$f(PLAFOND)} : cette vidéo ne peut pas partir. Raccourcis le script, ou reviens le mois prochain.`;
+    $('#fen-3').hidden = true; $('#fen-oui').hidden = true;
+  } else {
+    $('#fen-2').textContent = `Ce mois-ci : ${$f(etat.utilise)} utilisés sur ${$f(PLAFOND)}. Il restera ${$f(Math.round((reste() - c) * 100) / 100)} après cette vidéo.`;
+    $('#fen-3').hidden = false; $('#fen-oui').hidden = false; $('#fen-oui').textContent = `Générer (${$f(c)})`;
+  }
+  $('#fen').hidden = false; ($('#fen-oui').hidden ? $('#fen-non') : $('#fen-oui')).focus();
+};
+$('#fen-x').onclick = fermer; $('#fen-non').onclick = fermer; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); });
+
+let p = 0, minuterie = null;
+function attendre() {
+  clearInterval(minuterie); $('#annuler-v').hidden = false; $('#reprendre-v').hidden = true;
+  minuterie = setInterval(() => {
+    p += 17;
+    if (p >= 100) { clearInterval(minuterie); $('#encours').hidden = true; $('#prete').hidden = false; return; }
+    $('#barre').style.width = `${p}%`; $('#etat-v').textContent = `${p < 50 ? 'Envoyée à HeyGen' : 'Préparation de la vidéo'} · ${p} %`;
+  }, 900);
+}
+$('#fen-oui').onclick = () => {
+  const t = total(), c = coutDe(t.sec); fermer();
+  etat.utilise = Math.round((etat.utilise + c) * 100) / 100; etat.videos += 1; majMois(); // le coût est compté dès l’envoi
+  $('#r-duree').textContent = mmss(t.sec); $('#r-cout').textContent = $f(c); $('#r-mois').textContent = `${$f(etat.utilise)} sur ${$f(PLAFOND)}`;
+  etat.lancee = true; majMenu(); $('#encours').hidden = false; $('#prete').hidden = true; p = 15; $('#barre').style.width = '15%'; $('#etat-v').textContent = 'Envoyée à HeyGen · 15 %';
+  aller('e4'); attendre();
+};
+$('#annuler-v').onclick = () => { clearInterval(minuterie); $('#annuler-v').hidden = true; $('#reprendre-v').hidden = false; $('#etat-v').textContent = 'Tu n’attends plus. La vidéo se retrouvera ici à ton retour, et le coût reste compté.'; };
+$('#reprendre-v').onclick = attendre;
+$('#ouvrir-fiche').onclick = () => { $('#ouvrir-fiche').textContent = '(maquette : la fiche s’ouvrirait ici)'; };
+majEst(); majMois(); majMenu(); formatChoisi('video');
+</script>
+</body>
+</html>

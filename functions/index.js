@@ -32,6 +32,7 @@ import { defineSecret } from 'firebase-functions/params';
 const CLE_YOUTUBE = defineSecret('YOUTUBE_API_KEY');
 import { validerDemande, comptable, recherchePubliable, SEUIL_RECHERCHE_PALMARES } from './clics-outils.js';
 import * as IA from './atelier-ia-outils.js';
+import { gererVideo } from './atelier-video.js';
 
 initializeApp();
 setGlobalOptions({ region: 'northamerica-northeast1', maxInstances: 2 });
@@ -431,3 +432,12 @@ export const traiterTexte = onCall({ timeoutSeconds: 120, memory: '256MiB', secr
     }).catch((e) => logger.error('traiterTexte : compteur non mis à jour', { erreur: String(e.message || e).slice(0, 120) }));
   }
 }));
+
+
+// ---------- Atelier de posts : format « Vidéo » avec HeyGen (23 déc. 2026, functions/atelier-video.js) ----------
+// Admin seulement. Clé dans le secret HEYGEN_API_KEY (jamais dans Git ni dans le navigateur). Mode simulé par défaut
+// (atelierVideo/config › simule) : aucun appel à HeyGen. Compteur et plafond mensuel : atelierVideo/usage-AAAA-MM (collection
+// fermée aux clients). Les vidéos en préparation sont lisibles par leur auteur admin : ateliers/{uid}/videos/{id} (écriture serveur seule).
+const CLE_HEYGEN = defineSecret('HEYGEN_API_KEY');
+export const atelierVideo = onCall({ timeoutSeconds: 300, memory: '512MiB', secrets: [CLE_HEYGEN] },
+  enveloppe((req) => gererVideo(req, { cle: CLE_HEYGEN.value(), db: getFirestore(), bucket: getStorage().bucket() })));

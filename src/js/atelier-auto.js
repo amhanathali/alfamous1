@@ -13,7 +13,7 @@ const appeler = async (donnees) => {
 export const etatService = () => appeler({ mode: 'etat' });
 
 // { script, usage, cout, modele } ; lève une erreur au message lisible (plafond atteint, service occupé…).
-export const lancerTraitement = ({ titre, texte, format, nbPages }) => appeler({ mode: 'traiter', titre, texte, format, nbPages });
+export const lancerTraitement = ({ titre, texte, format, nbPages, duree }) => appeler({ mode: 'traiter', titre, texte, format, nbPages, duree });
 
 // Interprétation de l'auteur pour chaque verset (interpretations/{s}-{v}_{uid}) : ['texte', '', …]. Absente ou masquée → ''.
 export async function lireInterpretations(uid, refs) {

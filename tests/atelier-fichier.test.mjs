@@ -42,7 +42,7 @@ test('l’Atelier de posts a sa propre classe : .atelier (grille des éditeurs N
 });
 
 test('toute classe employée par l’Atelier a une règle (ou est un composant commun) ; plus de « chip » ni de <details> maison', () => {
-  const js = lire('src/js/atelier.js');
+  const js = lire('src/js/atelier.js') + lire('src/js/atelier-source.js') + lire('src/js/atelier-video.js');
   assert.ok(!/class="[^"]*\bchip\b/.test(js), 'la classe chip n’a aucune règle : employer .filtres ou .btn');
   assert.ok(!/<details/.test(js), 'ampoule : ampouleTitre ou data-aide, jamais un <details> maison');
   const css = lire('src/css/app.css');
@@ -51,9 +51,9 @@ test('toute classe employée par l’Atelier a une règle (ou est un composant c
 });
 
 test('champs de l’Atelier : chaque champ de saisie porte un name (éditeur commun, brouillon) ou data-aide="non" s’il est dans une page du script', () => {
-  const js = lire('src/js/atelier.js');
-  const champs = [...js.matchAll(/<(input type="(?:text|number)"|textarea)([^>]*)>/g)];
-  assert.ok(champs.length >= 8);
+  const js = lire('src/js/atelier.js') + lire('src/js/atelier-video.js');
+  const champs = [...js.matchAll(/<(input type="(?:text|number)"|textarea|select)([^>]*)>/g)];
+  assert.ok(champs.length >= 12);
   for (const [t, , attrs] of champs.map((m) => [m[0], m[1], m[2]])) {
     assert.ok(/\bname="/.test(attrs) || /data-aide="non"/.test(attrs), `champ sans name : ${t.slice(0, 80)}`);
   }
@@ -74,7 +74,7 @@ test('la zone de dépôt est commune : Biblio et Atelier passent par depot-fichi
 });
 
 test('l’écran Texte offre les deux voies : copie gratuite expliquée, traitement automatique payant, avec progression et Annuler', () => {
-  const js = lire('src/js/atelier.js');
+  const js = lire('src/js/atelier-source.js') + lire('src/js/atelier.js');
   assert.match(js, /data-copier-demande/);
   assert.match(js, /data-auto/);
   assert.match(js, /data-annuler-auto/);

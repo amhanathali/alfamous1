@@ -425,6 +425,21 @@ test('atelier IA : le réglage, le plafond et les compteurs (atelierIA/…) sont
   await assertFails(getDoc(doc(db(null), 'atelierIA/config')), 'visiteur');
 });
 
+test('atelier vidéo : l\'état d\'une vidéo est lu par son auteur admin seulement, écrit par personne côté navigateur ; atelierVideo/… fermé à tous', async () => {
+  await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'ateliers/admin/videos/v1'), { statut: 'en_cours', cout: 4.83 }); });
+  await assertSucceeds(getDoc(doc(db('admin'), 'ateliers/admin/videos/v1')));
+  for (const p of ['membre', 'modo']) await assertFails(getDoc(doc(db(p), 'ateliers/admin/videos/v1')), p);
+  await assertFails(getDoc(doc(db(null), 'ateliers/admin/videos/v1')), 'visiteur');
+  await assertFails(getDoc(doc(db('admin'), 'ateliers/modo/videos/v1')), 'chez un autre');
+  for (const p of ['membre', 'modo', 'admin']) {
+    await assertFails(setDoc(doc(db(p), `ateliers/${PROFILS[p].uid}/videos/v2`), { statut: 'prete', cout: 0 }), `écriture ${p}`);
+    await assertFails(setDoc(doc(db(p), 'atelierVideo/config'), { plafondUsd: 9999, simule: false }), `config ${p}`);
+    await assertFails(getDoc(doc(db(p), 'atelierVideo/usage-2026-12')), `usage ${p}`);
+  }
+  await assertFails(updateDoc(doc(db('admin'), 'ateliers/admin/videos/v1'), { cout: 0 }), 'remise à zéro du coût');
+  await assertFails(deleteDoc(doc(db('admin'), 'ateliers/admin/videos/v1')), 'effacement');
+});
+
 test('atelier : bornes du brouillon (11 pages, modèle inconnu, champ en trop refusés) ; suppression par l\'admin', async () => {
   const ecrire = (id, extra) => setDoc(doc(db('admin'), `ateliers/admin/posts/${id}`), POST(extra));
   await assertFails(ecrire('b1', { script: Array.from({ length: 11 }, () => ({ t: 'texte', texte: 'x' })) }), '11 pages');

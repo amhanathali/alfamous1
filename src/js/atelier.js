@@ -6,7 +6,9 @@ import { firebase, stockage } from './firebase.js';
 import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { htmlDepot } from './depot-fichier.js';
-import { lierSource, majCompte, oublierLocal, brancherFichier, suiteGratuite, auto, annulerAuto, LIM } from './atelier-source.js';
+import { lierSource, majCompte, oublierLocal, brancherFichier, suiteGratuite, auto, annulerAuto, voiesHtml, LIM } from './atelier-source.js';
+import * as V from './atelier-video.js';
+import { promptVideoPourClaude } from './atelier-video-outils.js';
 import { FORMATS_ATELIER, POIDS_MAX_ATELIER } from './atelier-fichier.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { ajouterLimite } from './limite.js';
@@ -29,10 +31,12 @@ export async function routeAtelier(contenu) {
   document.title = 'Atelier de posts — Alfamous';
   if (!session.pret) { contenu.innerHTML = '<p class="message">Chargement…</p>'; return true; }
   if (session.niveau < 3) { contenu.innerHTML = '<p class="message">Réservé aux admins.</p>'; return true; }
-  lierSource({ etat, msg, dessiner, fabriquer, libererImages });
+  lierSource({ etat, msg, dessiner, fabriquer, libererImages, appliquerScriptVideo: V.appliquerScript });
+  V.lierVideo({ etat, dessiner, msg });
   etat.sourates = etat.sourates || await D.sourates();
   if (!etat.brouillons) await chargerBrouillons();
   dessiner(contenu);
+  V.reprendreVideo(contenu); // une vidéo en préparation est reprise là où elle en était
   return true;
 }
 
@@ -46,7 +50,7 @@ async function chargerBrouillons() {
 
 function barre() {
   const i = ECRANS.findIndex(([k]) => k === etat.ecran);
-  return `<nav class="filtres atelier-etapes" aria-label="Étapes">${ECRANS.map(([k, n], j) => `<button type="button" class="${k === etat.ecran ? 'actif' : ''}"${k === etat.ecran ? ' aria-current="step"' : ''} data-ecran="${k}"${j > i && k === 'resultat' ? ' disabled' : ''}>${n}</button>`).join('')}</nav>`;
+  return `<nav class="filtres atelier-etapes" aria-label="Étapes">${ECRANS.map(([k, n], j) => `<button type="button" class="${k === etat.ecran ? 'actif' : ''}"${k === etat.ecran ? ' aria-current="step"' : ''} data-ecran="${k}"${j > i && k === 'resultat' && !(etat.format === 'video' && V.ev.videoId) ? ' disabled' : ''}>${n}</button>`).join('')}</nav>`;
 }
 
 function dessiner(contenu) {
@@ -54,19 +58,13 @@ function dessiner(contenu) {
   contenu.innerHTML = `<section class="atelier-posts"><div class="titre"><h1>Atelier de posts</h1>${ampouleTitre('Atelier de posts', AIDE_PAGE)}</div>${barre()}${corps}<p class="message" data-msg role="status"></p></section>`;
   lier(contenu);
   if (etat.ecran === 'texte') brancherFichier(contenu);
-  if (etat.ecran === 'script') chargerArabe(contenu);
+  if (etat.ecran === 'format' && etat.format === 'video') V.chargerInfo(contenu);
+  if (etat.ecran === 'script' && etat.format !== 'video') chargerArabe(contenu);
 }
 
 // ---------- Écrans ----------
 const AIDE_PAGE = `<p>Tu donnes un texte ; l’application en fait un carrousel ou une image, en quatre étapes : <b>1 · Texte</b>, <b>2 · Format</b>, <b>3 · Script</b> (tu corriges page par page), <b>4 · Résultat</b> (tu télécharges ou tu ranges dans la Biblio).</p>
   <p>Rien n’est publié tout seul : le résultat reste une fiche privée de la Biblio.</p>`;
-const AIDE_VOIES = `<p><b>Gratuit</b> (ton abonnement Claude suffit) :</p>
-  <ol><li>Clique « Copier la demande pour Claude » : la demande, avec ton texte, est copiée.</li>
-    <li>Ouvre <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a> et colle la demande dans une conversation.</li>
-    <li>Claude répond avec le script. Copie sa réponse en entier.</li>
-    <li>Reviens ici, va à l’étape <b>3 · Script</b>, colle la réponse et clique « Lire le script ».</li></ol>
-  <p>La demande tient compte du format et du nombre de pages de l’étape 2 (7 pages tant que tu n’as rien changé).</p>
-  <p><b>Automatique</b> (payant, à l’usage) : un clic fait tout, sans claude.ai. L’application te dit le coût avant d’envoyer ton texte. Un seul arrêt si ton texte cite un verset : tu relis et tu valides la traduction.</p>`;
 const radio = (actif) => `${actif ? 'actif' : ''}" role="radio" aria-checked="${actif ? 'true' : 'false'}`;
 
 function ecranTexte() {
@@ -77,29 +75,20 @@ function ecranTexte() {
     ${htmlDepot({ nom: 'fichier', accept: FORMATS_ATELIER, titre: 'Dépose un fichier ici', aide: `Word (.docx), PDF, texte (.txt) ou Markdown (.md) · ${POIDS_MAX_ATELIER / 1048576} Mo au plus · ${LIMITES_ATELIER.source.toLocaleString('fr-CA')} caractères au plus` })}
     <label>Le texte source (article, note…)<textarea name="texte" data-aide="atelier-source" data-champ="texte" rows="10">${echapper(etat.texte)}</textarea></label>
     <p class="aide" data-compte-source aria-live="polite"></p>
-    <h3>Préparer le script${ampouleTitre('Deux façons de préparer le script', AIDE_VOIES)}</h3>
-    <div class="atelier-voies">
-      <div class="atelier-voie"><h4>Gratuit, avec ton abonnement Claude</h4>
-        <p class="aide">Tu copies la demande, tu la colles dans claude.ai, puis tu rapportes la réponse à l’étape 3.</p>
-        <button type="button" class="btn" data-copier-demande>Copier la demande pour Claude</button></div>
-      <div class="atelier-voie"><h4>Automatique, payant</h4>
-        <p class="aide">Un clic : l’application prépare le script, puis les pages. Le coût est annoncé avant l’envoi.</p>
-        <button type="button" class="btn" data-auto>Traiter automatiquement</button></div>
-    </div>
-    <p class="atelier-progression" data-progression role="status" hidden><span data-etape></span> <button type="button" class="btn" data-annuler-auto>Annuler</button></p>
-    <p data-suite-gratuite class="aide" hidden></p>
+    ${voiesHtml()}
     <p><button type="button" class="btn principal" data-ecran="format">Suivant ›</button></p>
     ${bro ? `<h3>Brouillons</h3><ul class="atelier-brouillons">${bro}</ul>` : ''}`;
 }
 
 function ecranFormat() {
   const f = etat.format;
-  return `<h2>Quel format ?${ampouleTitre('Format', '<p><b>Carrousel</b> : plusieurs pages à faire défiler. <b>Une image</b> : seule la première page (la couverture) est fabriquée.</p>')}</h2>
+  return `<h2>Quel format ?${ampouleTitre('Format', '<p><b>Carrousel</b> : plusieurs pages à faire défiler. <b>Une image</b> : seule la première page (la couverture) est fabriquée. <b>Vidéo</b> : un avatar lit ton script à la caméra (payant, réservé aux admins : le coût est confirmé avant chaque vidéo).</p>')}</h2>
     <div class="filtres atelier-choix" role="radiogroup" aria-label="Format">
       <button type="button" class="${radio(f === 'carrousel')}" data-format="carrousel">Carrousel</button>
-      <button type="button" class="${radio(f === 'image')}" data-format="image">Une image</button></div>
-    <label>Nombre de pages demandé à Claude<input type="number" name="pages" data-aide="atelier-pages" data-champ="nbPages" min="2" max="${LIMITES_ATELIER.pagesMax}" value="${etat.nbPages}"></label>
-    <label>Signature<input type="text" name="signature" data-aide="atelier-signature" data-champ="signature" maxlength="${LIMITES_ATELIER.signature}" value="${echapper(etat.signature)}"></label>
+      <button type="button" class="${radio(f === 'image')}" data-format="image">Une image</button>
+      <button type="button" class="${radio(f === 'video')}" data-format="video">Vidéo</button></div>
+    ${f === 'video' ? V.optionsVideo() : `<label>Nombre de pages demandé à Claude<input type="number" name="pages" data-aide="atelier-pages" data-champ="nbPages" min="2" max="${LIMITES_ATELIER.pagesMax}" value="${etat.nbPages}"></label>
+    <label>Signature<input type="text" name="signature" data-aide="atelier-signature" data-champ="signature" maxlength="${LIMITES_ATELIER.signature}" value="${echapper(etat.signature)}"></label>`}
     <p><button type="button" class="btn" data-ecran="texte">‹ Précédent</button> <button type="button" class="btn principal" data-ecran="script">Suivant ›</button></p>`;
 }
 
@@ -123,6 +112,7 @@ function carte(p, i) {
 }
 
 function ecranScript() {
+  if (etat.format === 'video') return V.ecranScriptVideo();
   return `<h2>Script${ampouleTitre('Le script', '<p>Une carte par page. Tu changes le texte, tu retires ou tu ajoutes des pages. Pour un verset, tu donnes la référence : l’arabe est copié des données du site. <b>Ta traduction française doit être validée</b> (bouton sous chaque verset) avant de fabriquer les pages.</p>')}</h2>
     ${etat.pages.length ? '' : `<p class="aide">Tu as copié la demande et ouvert claude.ai ? Colle ici la réponse de Claude.</p>
       <label>Colle ici le script de Claude<textarea name="texte" data-aide="atelier-script" data-champ="scriptBrut" rows="10">${echapper(etat.scriptBrut)}</textarea></label>
@@ -137,6 +127,7 @@ function ecranScript() {
 }
 
 function ecranResultat() {
+  if (etat.format === 'video') return V.ecranResultatVideo();
   if (!etat.images.length) return '<h2>Résultat</h2><p class="aide">Rien n’est encore fabriqué.</p><p><button type="button" class="btn" data-ecran="script">‹ Retour au script</button></p>';
   const i = etat.index; const n = etat.images.length;
   return `<h2>Résultat${ampouleTitre('Le résultat', '<p>Les flèches (ou ← →) font défiler les pages. Les boutons de modèle changent l’habillage et refabriquent les pages. « Ranger dans la Biblio » crée une fiche <b>privée</b> : rien n’est publié.</p>')}</h2>
@@ -248,13 +239,14 @@ function lier(contenu) {
     const b = e.target.closest('button'); if (!b) return;
     sauverChamps(contenu);
     const d = b.dataset;
+    if (await V.actionVideo(contenu, d)) return;
     if ((etat.ecran === 'texte' && d.ecran && d.ecran !== 'texte') || 'copierDemande' in d || 'auto' in d) {
       if (etat.texte.length > LIM) { majCompte(contenu); msg(contenu, `Le texte dépasse ${LIM.toLocaleString('fr-CA')} caractères : raccourcis-le, il ne sera pas coupé tout seul.`); return; }
     }
     if (d.ecran) { etat.ecran = d.ecran; dessiner(contenu); return; }
     if (d.format) { etat.format = d.format; dessiner(contenu); return; }
     if ('copierDemande' in d) {
-      try { await navigator.clipboard.writeText(promptPourClaude({ titre: etat.titre, texte: etat.texte, nbPages: etat.format === 'image' ? 1 : etat.nbPages })); suiteGratuite(contenu); }
+      try { await navigator.clipboard.writeText(etat.format === 'video' ? promptVideoPourClaude({ titre: etat.titre, texte: etat.texte, duree: V.ev.duree }) : promptPourClaude({ titre: etat.titre, texte: etat.texte, nbPages: etat.format === 'image' ? 1 : etat.nbPages })); suiteGratuite(contenu); }
       catch { msg(contenu, 'Copie impossible ici.'); }
       return;
     }
@@ -282,6 +274,7 @@ function lier(contenu) {
   // Frappe : on garde la valeur dans l'état sans redessiner (le curseur ne bouge pas) ; modifier le français retire la validation.
   contenu.addEventListener('input', (e) => {
     const c = e.target; if (!c.closest?.('.atelier-posts')) return;
+    if (V.entreeVideo(c, contenu)) return;
     if (c.dataset.champ) { etat[c.dataset.champ] = c.type === 'number' ? Number(c.value) || 7 : c.value; if (c.dataset.champ === 'texte') majCompte(contenu); return; }
     if (c.dataset.page === undefined) return;
     const p = etat.pages[Number(c.dataset.page)]; p[c.dataset.k] = c.value; if (c.dataset.k === 'fr') p.depuisInterpretation = false;
@@ -289,6 +282,7 @@ function lier(contenu) {
   });
   // Changer une référence ou un mot : l'arabe est relu des données.
   contenu.addEventListener('change', (e) => {
+    if (e.target.closest?.('.atelier-posts') && V.entreeVideo(e.target, contenu)) return;
     const c = e.target; if (!c.closest?.('.atelier-posts') || c.dataset.page === undefined || !['de', 'a', 'motDebut', 'motFin'].includes(c.dataset.k)) return;
     chargerArabe(contenu);
   });

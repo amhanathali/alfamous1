@@ -6,12 +6,35 @@ import { messageErreur } from './commentaires-format.js';
 import { cleBrouillon, effacerBrouillon } from './brouillon-local.js';
 import { brancherDepot } from './depot-fichier.js';
 import { LIMITES_ATELIER } from './atelier-outils.js';
+import { ampouleTitre } from './aides-outils.js';
 import { verifierFichier, verifierTexte, lireFichier } from './atelier-fichier.js';
 import { etatService, lancerTraitement, lireInterpretations, demanderAccord } from './atelier-auto.js';
 import { pagesDepuisScript, refsDuVerset, proposerFr } from './atelier-auto-outils.js';
 
-let etat; let msg; let dessiner; let fabriquer; let libererImages;
-export function lierSource(c) { ({ etat, msg, dessiner, fabriquer, libererImages } = c); }
+let etat; let msg; let dessiner; let fabriquer; let libererImages; let appliquerScriptVideo;
+export function lierSource(c) { ({ etat, msg, dessiner, fabriquer, libererImages, appliquerScriptVideo } = c); }
+
+// ---------- Préparer le script : les deux voies (écran Texte, et écran Script de la vidéo) ----------
+export const AIDE_VOIES = `<p><b>Gratuit</b> (ton abonnement Claude suffit) :</p>
+  <ol><li>Clique « Copier la demande pour Claude » : la demande, avec ton texte, est copiée.</li>
+    <li>Ouvre <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a> et colle la demande dans une conversation.</li>
+    <li>Claude répond avec le script. Copie sa réponse en entier.</li>
+    <li>Reviens ici, va à l’étape <b>3 · Script</b>, colle la réponse et clique « Lire le script ».</li></ol>
+  <p>La demande tient compte du format choisi à l’étape 2 (carrousel de 7 pages, tant que tu n’as rien changé ; durée visée pour une vidéo).</p>
+  <p><b>Automatique</b> (payant, à l’usage) : un clic fait tout, sans claude.ai. L’application te dit le coût avant d’envoyer ton texte. Un seul arrêt si ton texte cite un verset : tu relis et tu valides la traduction.</p>`;
+
+export const voiesHtml = () => `
+    <h3>Préparer le script${ampouleTitre('Deux façons de préparer le script', AIDE_VOIES)}</h3>
+    <div class="atelier-voies">
+      <div class="atelier-voie"><h4>Gratuit, avec ton abonnement Claude</h4>
+        <p class="aide">Tu copies la demande, tu la colles dans claude.ai, puis tu rapportes la réponse à l’étape 3.</p>
+        <button type="button" class="btn" data-copier-demande>Copier la demande pour Claude</button></div>
+      <div class="atelier-voie"><h4>Automatique, payant</h4>
+        <p class="aide">Un clic : l’application prépare le script (puis les pages d’un carrousel). Le coût est annoncé avant l’envoi.</p>
+        <button type="button" class="btn" data-auto>Traiter automatiquement</button></div>
+    </div>
+    <p class="atelier-progression" data-progression role="status" hidden><span data-etape></span> <button type="button" class="btn" data-annuler-auto>Annuler</button></p>
+    <p data-suite-gratuite class="aide" hidden></p>`;
 
 // ---------- Texte source : compteur, fichier déposé ----------
 export const LIM = LIMITES_ATELIER.source;
@@ -102,8 +125,15 @@ export async function auto(contenu) {
   const suivi = { annule: false }; enCours = suivi;
   montrerEtape(contenu, 'Préparation du script… (10 à 40 secondes)');
   try {
-    const r = await lancerTraitement({ titre: etat.titre, texte: etat.texte, format: etat.format, nbPages: etat.nbPages });
+    const r = await lancerTraitement({ titre: etat.titre, texte: etat.texte, format: etat.format, nbPages: etat.nbPages, duree: etat.dureeVisee });
     if (suivi.annule) return;
+    if (etat.format === 'video') { // vidéo : le script arrive en scènes à corriger ; rien n'est validé ni généré d'office
+      appliquerScriptVideo(r.script);
+      if (location.hash !== '#/atelier') return;
+      enCours = null; etat.ecran = 'script'; dessiner(contenu);
+      msg(contenu, 'Script prêt. Corrige-le, puis valide-le : aucune vidéo n’est générée sans ta validation et ta confirmation du coût.');
+      return;
+    }
     const { pages, problemes } = pagesDepuisScript(r.script, etat.sourates);
     etat.pages = pages; etat.scriptBrut = r.script; libererImages(); etat.rangee = null;
     await proposerLesFrancais();

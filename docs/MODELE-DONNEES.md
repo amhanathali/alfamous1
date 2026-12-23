@@ -483,6 +483,11 @@ Le moteur de création (dépôt privé `atelier-posts`) n'écrit pas ici : il es
 - `atelierIA/usage-AAAA-MM` : `{ cout (dollars), reserve (en cours), appels }` ; sous-collection `membres/{uid}` : `{ cout, appels, enCours (verrou, 3 minutes) }`.
 - Aucun texte de membre n'y est gardé ni journalisé : seulement des nombres.
 
+### Vidéos de l'Atelier de posts (HeyGen, 23 déc. 2026)
+- `atelierVideo/config` : `{ actif, simule (vrai par défaut : aucune dépense), ouvertMembres (faux), plafondUsd (15), tarifMinuteUsd, motsParMinute (150), motsMax (1500), avatarId, voiceId }` ; absent = valeurs par défaut de `functions/atelier-video-outils.js`. Fermé à tous les clients ; réglé dans la console Firebase.
+- `atelierVideo/usage-AAAA-MM` : `{ cout, appels }` (coût compté à l'envoi, rendu en cas d'échec). Fermé à tous les clients.
+- `ateliers/{uid}/videos/{id}` : `{ titre, statut (creation | en_cours | rangement | prete | echec), simule, format, mots, sec, cout, scenes[], heygenId, pourcent, duree, ficheId, erreur, rembourse, creeLe, creeLeMs }`. **Lu par son auteur admin, écrit par le serveur seul** (`allow write: if false`). La fiche créée dans `biblio/` est privée, de type `video`, fichier dans `biblio/{uid}/{fiche}/`.
+
 ## Livres de travail (Biblio › Mes livres, 12 déc. 2026)
 Privés : seul le propriétaire lit et écrit (admins compris dans le refus). Niveau 1 au moins.
 

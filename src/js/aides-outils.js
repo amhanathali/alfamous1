@@ -190,6 +190,10 @@ export const AIDES = {
   },
   'atelier-pages': { titre: 'Nombre de pages', html: '<p>Combien de pages tu demandes pour le script (de 2 à 10). C’est un souhait : tu pourras ajouter ou retirer des pages à l’étape 3. Pour « Une image », une seule page est fabriquée.</p>' },
   'atelier-signature': { titre: 'Signature', html: '<p>Écrite en bas de chaque page. Tu peux la changer ou la garder telle quelle.</p>' },
+  'atelier-video-duree': { titre: 'Durée visée', html: '<p>La longueur que tu veux pour la vidéo. Elle sert à proposer le script (environ 150 mots par minute) ; le coût réel se calcule sur le script que tu valides.</p>' },
+  'atelier-video-format': { titre: 'Format de l’image', html: '<p><b>Vertical</b> pour un téléphone (réseaux sociaux), <b>carré</b> pour un fil, <b>horizontal</b> pour un écran d’ordinateur ou YouTube.</p>' },
+  'atelier-video-avatar': { titre: 'Avatar', html: '<p>La personne qui parlera à la caméra. La liste vient de ton compte HeyGen (en mode essai : des avatars fictifs).</p>' },
+  'atelier-video-voix': { titre: 'Voix', html: '<p>La voix française qui lira ton script. La liste vient de ton compte HeyGen (en mode essai : une voix fictive).</p>' },
   'atelier-script': {
     titre: 'Le script',
     html: `<ul><li>Colle ici le script préparé par Claude. Une page par paragraphe, séparés par une ligne vide.</li>
