@@ -2824,6 +2824,11 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-etapes { flex-wrap: nowrap; overflow-x: auto; gap: 4px; margin: 8px 0 16px; }
 .atelier-etapes button { flex: 1 1 auto; padding: 2px 8px; }
 .atelier-choix { margin: 8px 0 16px; gap: 8px; }
+.atelier-voies { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 12px; }
+@media (max-width: 640px) { .atelier-voies { grid-template-columns: 1fr; } }
+.atelier-voie { padding: 12px; border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); }
+.atelier-voie h4 { margin: 0 0 6px; font-size: 15px; }
+.atelier-progression { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; color: var(--discret); }
 .atelier-brouillons { list-style: none; padding: 0; margin: 0; }
 .atelier-brouillons li { display: flex; align-items: center; gap: 8px; }
 .atelier-brouillons .lien-bouton { min-height: 44px; text-align: left; }

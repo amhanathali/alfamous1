@@ -3,11 +3,11 @@
 // Le dessin des pages se fait sur le serveur (fonction « fabriquerPages » du dépôt privé amhanathali/atelier-posts) ;
 // ici : l'arabe des versets est copié des données du site, jamais tapé ; les images reviennent en PNG, puis sont rangées dans la Biblio.
 import { firebase, stockage } from './firebase.js';
-import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
-import { cleBrouillon, effacerBrouillon } from './brouillon-local.js';
+import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
-import { htmlDepot, brancherDepot } from './depot-fichier.js';
-import { FORMATS_ATELIER, POIDS_MAX_ATELIER, verifierFichier, verifierTexte, lireFichier } from './atelier-fichier.js';
+import { htmlDepot } from './depot-fichier.js';
+import { lierSource, majCompte, oublierLocal, brancherFichier, suiteGratuite, auto, annulerAuto, LIM } from './atelier-source.js';
+import { FORMATS_ATELIER, POIDS_MAX_ATELIER } from './atelier-fichier.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { ajouterLimite } from './limite.js';
 import * as D from './donnees.js';
@@ -29,6 +29,7 @@ export async function routeAtelier(contenu) {
   document.title = 'Atelier de posts — Alfamous';
   if (!session.pret) { contenu.innerHTML = '<p class="message">Chargement…</p>'; return true; }
   if (session.niveau < 3) { contenu.innerHTML = '<p class="message">Réservé aux admins.</p>'; return true; }
+  lierSource({ etat, msg, dessiner, fabriquer, libererImages });
   etat.sourates = etat.sourates || await D.sourates();
   if (!etat.brouillons) await chargerBrouillons();
   dessiner(contenu);
@@ -59,6 +60,13 @@ function dessiner(contenu) {
 // ---------- Écrans ----------
 const AIDE_PAGE = `<p>Tu donnes un texte ; l’application en fait un carrousel ou une image, en quatre étapes : <b>1 · Texte</b>, <b>2 · Format</b>, <b>3 · Script</b> (tu corriges page par page), <b>4 · Résultat</b> (tu télécharges ou tu ranges dans la Biblio).</p>
   <p>Rien n’est publié tout seul : le résultat reste une fiche privée de la Biblio.</p>`;
+const AIDE_VOIES = `<p><b>Gratuit</b> (ton abonnement Claude suffit) :</p>
+  <ol><li>Clique « Copier la demande pour Claude » : la demande, avec ton texte, est copiée.</li>
+    <li>Ouvre <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a> et colle la demande dans une conversation.</li>
+    <li>Claude répond avec le script. Copie sa réponse en entier.</li>
+    <li>Reviens ici, va à l’étape <b>3 · Script</b>, colle la réponse et clique « Lire le script ».</li></ol>
+  <p>La demande tient compte du format et du nombre de pages de l’étape 2 (7 pages tant que tu n’as rien changé).</p>
+  <p><b>Automatique</b> (payant, à l’usage) : un clic fait tout, sans claude.ai. L’application te dit le coût avant d’envoyer ton texte. Un seul arrêt si ton texte cite un verset : tu relis et tu valides la traduction.</p>`;
 const radio = (actif) => `${actif ? 'actif' : ''}" role="radio" aria-checked="${actif ? 'true' : 'false'}`;
 
 function ecranTexte() {
@@ -69,8 +77,18 @@ function ecranTexte() {
     ${htmlDepot({ nom: 'fichier', accept: FORMATS_ATELIER, titre: 'Dépose un fichier ici', aide: `Word (.docx), PDF, texte (.txt) ou Markdown (.md) · ${POIDS_MAX_ATELIER / 1048576} Mo au plus · ${LIMITES_ATELIER.source.toLocaleString('fr-CA')} caractères au plus` })}
     <label>Le texte source (article, note…)<textarea name="texte" data-aide="atelier-source" data-champ="texte" rows="10">${echapper(etat.texte)}</textarea></label>
     <p class="aide" data-compte-source aria-live="polite"></p>
-    <p><button type="button" class="btn" data-copier-demande>Copier la demande pour Claude</button>
-      <button type="button" class="btn principal" data-ecran="format">Suivant ›</button></p>
+    <h3>Préparer le script${ampouleTitre('Deux façons de préparer le script', AIDE_VOIES)}</h3>
+    <div class="atelier-voies">
+      <div class="atelier-voie"><h4>Gratuit, avec ton abonnement Claude</h4>
+        <p class="aide">Tu copies la demande, tu la colles dans claude.ai, puis tu rapportes la réponse à l’étape 3.</p>
+        <button type="button" class="btn" data-copier-demande>Copier la demande pour Claude</button></div>
+      <div class="atelier-voie"><h4>Automatique, payant</h4>
+        <p class="aide">Un clic : l’application prépare le script, puis les pages. Le coût est annoncé avant l’envoi.</p>
+        <button type="button" class="btn" data-auto>Traiter automatiquement</button></div>
+    </div>
+    <p class="atelier-progression" data-progression role="status" hidden><span data-etape></span> <button type="button" class="btn" data-annuler-auto>Annuler</button></p>
+    <p data-suite-gratuite class="aide" hidden></p>
+    <p><button type="button" class="btn principal" data-ecran="format">Suivant ›</button></p>
     ${bro ? `<h3>Brouillons</h3><ul class="atelier-brouillons">${bro}</ul>` : ''}`;
 }
 
@@ -99,13 +117,15 @@ function carte(p, i) {
       <label>1<sup>er</sup> mot<input type="number" data-aide="non" min="1" data-page="${i}" data-k="motDebut" value="${echapper(p.motDebut)}" placeholder="tous"></label>
       <label>dernier mot<input type="number" data-aide="non" min="1" data-page="${i}" data-k="motFin" value="${echapper(p.motFin)}" placeholder="tous"></label></div>
     <p class="arabe" lang="ar" dir="rtl" data-arabe="${i}">…</p>
+    ${p.fr && p.depuisInterpretation ? '<p class="aide">Reprise de ton interprétation de ce verset : relis-la, adapte-la, puis valide.</p>' : p.sansInterpretation ? '<p class="aide">Tu n’as pas écrit d’interprétation pour ce verset (ou elle est trop longue ici) : écris ta traduction.</p>' : ''}
     <label>Traduction française (la tienne)<textarea data-aide="non" data-page="${i}" data-k="fr" rows="3" maxlength="${LIMITES_ATELIER.fr}">${echapper(p.fr)}</textarea></label>
     <p><button type="button" class="btn${p.valide ? ' principal' : ''}" data-valider="${i}">${p.valide ? '✓ Traduction validée' : 'Je valide cette traduction'}</button></p></article>`;
 }
 
 function ecranScript() {
   return `<h2>Script${ampouleTitre('Le script', '<p>Une carte par page. Tu changes le texte, tu retires ou tu ajoutes des pages. Pour un verset, tu donnes la référence : l’arabe est copié des données du site. <b>Ta traduction française doit être validée</b> (bouton sous chaque verset) avant de fabriquer les pages.</p>')}</h2>
-    ${etat.pages.length ? '' : `<label>Colle ici le script de Claude<textarea name="texte" data-aide="atelier-script" data-champ="scriptBrut" rows="10">${echapper(etat.scriptBrut)}</textarea></label>
+    ${etat.pages.length ? '' : `<p class="aide">Tu as copié la demande et ouvert claude.ai ? Colle ici la réponse de Claude.</p>
+      <label>Colle ici le script de Claude<textarea name="texte" data-aide="atelier-script" data-champ="scriptBrut" rows="10">${echapper(etat.scriptBrut)}</textarea></label>
       <p><button type="button" class="btn principal" data-analyser>Lire le script</button></p>`}
     <div class="atelier-pages">${etat.pages.map(carte).join('')}</div>
     ${etat.pages.length ? `<p><button type="button" class="btn" data-ajouter-page>＋ Page de texte</button>
@@ -144,56 +164,6 @@ async function chargerArabe(contenu) {
     } catch (e) { etat.extraits[i] = { erreur: 'Le texte de la sourate n’a pas pu être lu.' }; }
     if (zone) zone.innerHTML = etat.extraits[i].ar ? echapper(etat.extraits[i].ar) : `<span class="erreur" dir="ltr" lang="fr">${echapper(etat.extraits[i].erreur)}</span>`;
   }
-}
-
-// ---------- Texte source : compteur, fichier déposé ----------
-const LIM = LIMITES_ATELIER.source;
-function majCompte(contenu) {
-  const z = contenu.querySelector('[data-compte-source]'); if (!z) return;
-  const n = etat.texte.length;
-  z.textContent = `${n.toLocaleString('fr-CA')} / ${LIM.toLocaleString('fr-CA')} caractères${n > LIM ? ' — trop long : raccourcis le texte pour continuer.' : ''}`;
-  z.classList.toggle('erreur', n > LIM);
-}
-
-// Les brouillons locaux des champs sont effacés une fois le travail gardé ailleurs (brouillon enregistré ou fiche rangée).
-function oublierLocal() {
-  try { ['atelier-source', 'atelier-script'].forEach((c) => effacerBrouillon(window.localStorage, cleBrouillon('#/atelier', c))); } catch { /* sans stockage local */ }
-}
-
-function confirmerRemplacement() {
-  return new Promise((ok) => {
-    ouvrirFenetre(`<h2>Remplacer ton texte ?</h2><p>Le champ contient déjà du texte : celui du fichier va le remplacer.</p>
-      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-remplacer>Remplacer</button></div>`);
-    const f = document.getElementById('fenetre');
-    let choisi = false;
-    f.querySelector('[data-remplacer]').addEventListener('click', () => { choisi = true; fermerFenetre(); });
-    f.addEventListener('close', () => ok(choisi), { once: true });
-  });
-}
-
-const signaler = (champ) => { champ.dispatchEvent(new Event('input', { bubbles: true })); };
-
-async function traiterFichier(contenu, f, depot) {
-  const rejeter = (t) => { depot.input.value = ''; depot.afficher(null); msg(contenu, t); };
-  const probleme = verifierFichier(f); if (probleme) { rejeter(probleme); return; }
-  msg(contenu, 'Lecture du fichier…');
-  let lu;
-  try { lu = await lireFichier(f, (p, t) => msg(contenu, `Lecture du PDF : page ${p} / ${t}…`)); }
-  catch (e) { rejeter(`Je n’ai pas pu lire ce fichier : ${messageErreur(e)}`); return; }
-  const v = verifierTexte(lu.texte, LIM); if (v.erreur) { rejeter(v.erreur); return; }
-  const champ = contenu.querySelector('textarea[data-champ="texte"]');
-  if (champ.value.trim() && champ.value.trim() !== v.texte && !(await confirmerRemplacement())) { rejeter('Ton texte est gardé : le fichier n’a pas été repris.'); return; }
-  champ.value = v.texte; champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
-  const titre = contenu.querySelector('input[data-champ="titre"]');
-  if (titre && !titre.value.trim() && lu.titre) { titre.value = lu.titre; signaler(titre); }
-  depot.afficher(f);
-  msg(contenu, `Texte repris de « ${f.name} » : ${v.texte.length.toLocaleString('fr-CA')} caractères. Tu peux le modifier.`);
-}
-
-function brancherFichier(contenu) {
-  majCompte(contenu);
-  const zone = contenu.querySelector('[data-depot]'); if (!zone) return;
-  const depot = brancherDepot(zone, (f) => { if (f) traiterFichier(contenu, f, depot); else { depot.afficher(null); msg(contenu, ''); } });
 }
 
 // ---------- Actions ----------
@@ -278,16 +248,18 @@ function lier(contenu) {
     const b = e.target.closest('button'); if (!b) return;
     sauverChamps(contenu);
     const d = b.dataset;
-    if ((etat.ecran === 'texte' && d.ecran && d.ecran !== 'texte') || 'copierDemande' in d) {
+    if ((etat.ecran === 'texte' && d.ecran && d.ecran !== 'texte') || 'copierDemande' in d || 'auto' in d) {
       if (etat.texte.length > LIM) { majCompte(contenu); msg(contenu, `Le texte dépasse ${LIM.toLocaleString('fr-CA')} caractères : raccourcis-le, il ne sera pas coupé tout seul.`); return; }
     }
     if (d.ecran) { etat.ecran = d.ecran; dessiner(contenu); return; }
     if (d.format) { etat.format = d.format; dessiner(contenu); return; }
     if ('copierDemande' in d) {
-      try { await navigator.clipboard.writeText(promptPourClaude({ titre: etat.titre, texte: etat.texte, nbPages: etat.format === 'image' ? 1 : etat.nbPages })); msg(contenu, 'Demande copiée : colle-la dans claude.ai.'); }
+      try { await navigator.clipboard.writeText(promptPourClaude({ titre: etat.titre, texte: etat.texte, nbPages: etat.format === 'image' ? 1 : etat.nbPages })); suiteGratuite(contenu); }
       catch { msg(contenu, 'Copie impossible ici.'); }
       return;
     }
+    if ('auto' in d) { await auto(contenu); return; }
+    if ('annulerAuto' in d) { annulerAuto(contenu); return; }
     if ('analyser' in d) { etat.pages = analyserScript(etat.scriptBrut); if (!etat.pages.length) msg(contenu, 'Je ne trouve aucune page dans ce texte.'); else dessiner(contenu); return; }
     if ('recommencer' in d) { etat.pages = []; dessiner(contenu); return; }
     if (d.supprPage !== undefined) { etat.pages.splice(Number(d.supprPage), 1); dessiner(contenu); return; }
@@ -312,7 +284,7 @@ function lier(contenu) {
     const c = e.target; if (!c.closest?.('.atelier-posts')) return;
     if (c.dataset.champ) { etat[c.dataset.champ] = c.type === 'number' ? Number(c.value) || 7 : c.value; if (c.dataset.champ === 'texte') majCompte(contenu); return; }
     if (c.dataset.page === undefined) return;
-    const p = etat.pages[Number(c.dataset.page)]; p[c.dataset.k] = c.value;
+    const p = etat.pages[Number(c.dataset.page)]; p[c.dataset.k] = c.value; if (c.dataset.k === 'fr') p.depuisInterpretation = false;
     if (p.t === 'verset' && c.dataset.k === 'fr' && p.valide) { p.valide = false; const bt = contenu.querySelector(`[data-valider="${c.dataset.page}"]`); if (bt) { bt.textContent = 'Je valide cette traduction'; bt.classList.remove('principal'); } }
   });
   // Changer une référence ou un mot : l'arabe est relu des données.

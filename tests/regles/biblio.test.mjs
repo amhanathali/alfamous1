@@ -415,6 +415,16 @@ test('atelier : brouillon lu et écrit par l\'admin chez lui ; membre, modérate
   await assertFails(getDoc(doc(db(null), 'ateliers/admin/posts/a1')), 'visiteur');
 });
 
+test('atelier IA : le réglage, le plafond et les compteurs (atelierIA/…) sont fermés à tous les clients, admin compris ; seul le serveur les touche', async () => {
+  for (const p of ['membre', 'modo', 'admin']) {
+    for (const chemin of ['atelierIA/config', 'atelierIA/usage-2026-12', 'atelierIA/usage-2026-12/membres/membre']) {
+      await assertFails(getDoc(doc(db(p), chemin)), `lecture ${p} ${chemin}`);
+      await assertFails(setDoc(doc(db(p), chemin), { plafondUsd: 9999, ouvertMembres: true }), `écriture ${p} ${chemin}`);
+    }
+  }
+  await assertFails(getDoc(doc(db(null), 'atelierIA/config')), 'visiteur');
+});
+
 test('atelier : bornes du brouillon (11 pages, modèle inconnu, champ en trop refusés) ; suppression par l\'admin', async () => {
   const ecrire = (id, extra) => setDoc(doc(db('admin'), `ateliers/admin/posts/${id}`), POST(extra));
   await assertFails(ecrire('b1', { script: Array.from({ length: 11 }, () => ({ t: 'texte', texte: 'x' })) }), '11 pages');

@@ -41,6 +41,7 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Biblio : proposer une ressource ; modifier ou retirer sa proposition tant qu'elle n'est pas publiée ; signaler un lien mort | — | ✓ | ✓ | ✓ |
 | Biblio : publier, refuser (motif), masquer, modifier toute fiche ; voir les signalements | — | — | ✓ | ✓ |
 | Biblio : ranger un **carrousel** (images d'un post de l'Atelier de posts) et tenir ses brouillons d'atelier ; privés tant qu'ils ne sont pas publiés (étape 1, 22 déc. 2026) | — | — | — | ✓ |
+| Atelier de posts : « Traiter automatiquement » (le texte part à l'API Claude d'Anthropic ; payant à l'usage, plafond de 5 $ par mois, un traitement à la fois) ; ouvrable aux membres plus tard (`atelierIA/config` › `ouvertMembres`, quota par membre) | — | — | — | ✓ |
 | Biblio › Mes livres : créer (3 au plus, .docx de 10 Mo au plus), travailler, exporter, supprimer **ses** livres de travail ; privés : ni modérateurs ni admins ne les lisent | — | ✓ | ✓ | ✓ |
 | Remarques ancrées d'un chapitre (ajouter, répondre, résoudre, supprimer) : le propriétaire du livre seul (invités plus tard) | — | ✓ | ✓ | ✓ |
 | Articles : créer, modifier, publier (membre : en attente de validation), retirer **ses** articles ; panneau Contexte et fichiers (13 déc. 2026 ; avant : niveau 2) | — | ✓ | ✓ | ✓ |

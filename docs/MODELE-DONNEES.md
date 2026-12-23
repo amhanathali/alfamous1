@@ -477,6 +477,12 @@ Opérations :
 Lu, écrit et supprimé par son auteur, **admin seulement** (`niveau() >= 3`), chez lui (`ateliers/{son uid}/…`). Texte source : 60 000 caractères au plus.
 Le moteur de création (dépôt privé `atelier-posts`) n'écrit pas ici : il est appelé côté serveur (étape suivante).
 
+### Traitement automatique du script (23 déc. 2026) — `atelierIA/…`, fermé à tous les clients
+Écrit et lu **seulement par la fonction `traiterTexte`** (aucune règle : tout refus pour un client, admin compris ; testé).
+- `atelierIA/config` : `{ actif (interrupteur de retrait rapide), ouvertMembres (faux : admins seulement), plafondUsd (5), quotaMembre (3 par mois), modele, prixEntree, prixSortie }` ; absent = valeurs par défaut de `functions/atelier-ia-outils.js`. L'auteur le modifie dans la console Firebase.
+- `atelierIA/usage-AAAA-MM` : `{ cout (dollars), reserve (en cours), appels }` ; sous-collection `membres/{uid}` : `{ cout, appels, enCours (verrou, 3 minutes) }`.
+- Aucun texte de membre n'y est gardé ni journalisé : seulement des nombres.
+
 ## Livres de travail (Biblio › Mes livres, 12 déc. 2026)
 Privés : seul le propriétaire lit et écrit (admins compris dans le refus). Niveau 1 au moins.
 

@@ -72,3 +72,20 @@ test('la zone de dépôt est commune : Biblio et Atelier passent par depot-fichi
     assert.ok(!/addEventListener\('dragover'/.test(js), `${f} ne redéfinit pas le glisser-déposer`);
   }
 });
+
+test('l’écran Texte offre les deux voies : copie gratuite expliquée, traitement automatique payant, avec progression et Annuler', () => {
+  const js = lire('src/js/atelier.js');
+  assert.match(js, /data-copier-demande/);
+  assert.match(js, /data-auto/);
+  assert.match(js, /data-annuler-auto/);
+  assert.match(js, /Gratuit, avec ton abonnement Claude/);
+  assert.match(js, /Automatique, payant/);
+  const etapes = js.match(/const AIDE_VOIES = `[\s\S]*?`;/)[0];
+  assert.equal((etapes.match(/<li>/g) || []).length, 4, 'la procédure gratuite compte 4 étapes');
+  assert.match(etapes, /claude\.ai/);
+  assert.match(etapes, /3 · Script/);
+});
+
+test('atelier.js reste sous 400 lignes (sorti : atelier-source.js, atelier-fichier.js)', () => {
+  assert.ok(lire('src/js/atelier.js').split('\n').length <= 400);
+});
