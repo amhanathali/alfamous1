@@ -1,0 +1,73 @@
+# Composants communs d'Alfamous1
+
+À lire avant de créer ou de modifier un élément d'interface. Relevé du code le 23 déc. 2026 : en cas d'écart, le code fait foi,
+et on corrige cette page dans la même PR.
+
+## Quel composant pour quel besoin
+
+| Besoin | À utiliser | Où (`src/js/` sauf mention) |
+| --- | --- | --- |
+| Fenêtre, formulaire, confirmation | `ouvrirFenetre(html)` (pose le ×), `fermerFenetre()` ; boutons dans `.fenetre-bas`, `data-fermer` | `compte.js` |
+| Message dans une fenêtre | `direDans(conteneur, message)` et une zone `.form-msg` | `avis.js` |
+| Avis en bas de l'écran | `avis(message)` | `avis.js` |
+| Bulle, menu, suggestions au premier plan | `premierPlan(bulle, reference)` ; pas de `z-index` fixe | `superposition.js` |
+| Ampoule d'un titre ou d'une section | `ampouleTitre(titre, html)` | `aides-outils.js` |
+| Ampoule d'un champ | attribut `data-aide="<clé>"` et texte dans `AIDES` | `aides-outils.js`, `aides.js` |
+| Compteur « affichés / total » | `compteFiltre(champ, affiches, total)` | `aides.js` |
+| Texte simple à écrire | `<textarea name="texte" data-aide="…">` : l'éditeur commun se pose seul | `champs.js`, `editeur.js` |
+| Texte mis en forme | `creerEditeurRiche(o)`, `barreRiche(reglage)` | `editeur-riche.js` |
+| Dictée | `brancherDictee` (posée par l'éditeur commun) | `dictee-champ.js` |
+| Brouillon local de 7 jours | `brancherBrouillon` (posé par l'éditeur commun) | `brouillon-champ.js` |
+| Hauteur des champs d'écriture | automatique (`tailleEditeur`) ; ne pas fixer `rows` à la main | `taille-editeur.js` |
+| Mention « @ », clavier arabe | automatiques | `mentions.js`, `clavier.js` |
+| Dépôt de fichier | zone `data-depot` : glisser-déposer, « Choisir un fichier », « Retirer » | `biblio.js` (à extraire, voir plus bas) |
+| Titre, auteur, année, résumé d'un fichier | `extraireDuFichier(fichier)` (ne rend pas le texte complet) | `biblio-extraction.js` |
+| Texte complet d'un Word ou d'un PDF | `versDocx(arrayBuffer, …)` (Word) ; `lirePdf(fichier)` (PDF) | `articles-import.js`, `livres-pdf.js` |
+| Choix de la langue | `selecteurLangue(options)` | `langues-choix.js` |
+| Liste longue | classes de « Listes longues » (`--liste-max`, `--liste-max-2`) ; position retrouvée par `initListes` | `src/css/app.css`, `listes.js` |
+| Terme trouvé surligné | `surlignerDans(racine, terme)` | `surligner.js` |
+| Page, menu, tuile, fil d'Ariane | une ligne dans `SERVICES` | `services.js` |
+| Chargement à la demande d'une page | `pageDifferee` | `app.js` |
+| Texte saisi affiché, erreur lisible | `echapper(t)`, `messageErreur(e)` | `commentaires-format.js` |
+| HTML riche | `assainisseur()` | `articles-assainir.js` |
+| Lecture du serveur avec délai | `avecDelai`, `lireDoc`, `lireDocs`, `avecRelance` | `firebase.js` |
+| Suppression avec sous-collections | `supprimerEnLots` | `suppression-lots.js` |
+
+## Minimum par genre d'élément
+
+**Recueil de texte** (l'exemple à ne pas refaire : un `<textarea>` nu avec « colle ton texte »)
+- écrire, coller, dicter ; clavier arabe, mention, verset ; annuler, rétablir, tout effacer, copier ;
+- pour un texte source : déposer ou choisir un fichier (Word, PDF, texte), dont le texte remplit le champ et reste modifiable ;
+- demander avant de remplacer un texte déjà saisi ;
+- brouillon gardé, repris au retour, **effacé après un envoi réussi** ;
+- limite visible, jamais de texte coupé en silence ; ampoule ; hauteur qui suit le texte puis défilement.
+- Piège : l'éditeur commun ne se pose que sur les noms de `CHAMPS_SIMPLES` (`texte`, `resume`, `utilite`), et le brouillon que sur
+  `texte`. Un champ sans `name` n'a ni barre, ni dictée, ni brouillon.
+
+**Fenêtre ou formulaire** : ×, « Annuler », Échap ; titre ; ampoule ; un bouton principal ; message d'erreur dans la fenêtre ; premier
+champ actif ; bouton désactivé pendant l'envoi ; retour à l'écran d'avant dans son état.
+
+**Liste** : filtre avec ampoule et compteur ; défilement dans le cadre ; état vide utile ; position et filtre retrouvés ; tri
+annoncé ; chargement par tranches si elle grandit.
+
+**Surface temporaire** : `premierPlan`, ×, Échap, clic ailleurs ; thème inverse ; reste dans l'écran avec le clavier ouvert ; focus
+rendu au bouton d'origine.
+
+**Page** : titre et ampoule ; ligne dans `SERVICES` ; quatre états ; droits par niveau, avec un message qui dit pourquoi et quoi faire ;
+rubrique d'Aide à jour.
+
+**Parcours par étapes** : étapes visibles sur une ligne ; retour sans perte ; brouillon ; le bouton « Suivant » dit ce qui manque.
+
+## Dette connue (23 déc. 2026)
+Ne pas copier ces cas comme modèles. À corriger quand on touche à la zone, ou dans un chantier à part accepté par l'auteur.
+Retirer la ligne quand c'est réglé.
+
+- **Thème inverse** : `app.css` énumère les surfaces (`.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu,
+  .clavier-ar`) dans plusieurs règles. Un oubli par nouvelle surface : `.clavier-ar` manque encore aux règles de lisibilité ;
+  `.tiroir` (menus ☰ et loupe) et `.avis` n'y sont pas. Cible : une classe commune `.surface-inverse` et un test.
+- **Listes longues** : même défaut, liste de classes énumérées. Cible : une classe commune.
+- **Dépôt de fichier** : enfermé dans `biblio.js`. L'extraire (`depot-fichier.js`) au prochain usage.
+- **`ouvrirFenetre`** vit dans `compte.js`, importée de partout. Cible : `fenetre.js`.
+- **`confirm` / `alert` / `prompt`** : 7 appels (`contact.js` 3, `profil.js`, `recitation.js`, `notifications.js`, `editeur-riche.js`).
+- **Vouvoiement** encore présent dans beaucoup de textes (`contact.js`, `aides-outils.js`, `compte.js`, `biblio.js`…).
+- **`.atelier`** est la grille commune des éditeurs (Notes, Articles, Livres) : ne pas s'en servir pour un autre écran.

@@ -2,8 +2,13 @@
 
 Application « atelier du codex » (alfamous.ca). Dépôt `amhanathali/alfamous1`. Projet en français (réponses, commentaires du code).
 
+Standards d'interface, de code et de méthode, chargés à chaque conversation (demande de l'auteur, 23 déc. 2026) :
+
+@.claude/skills/alfamous-app/SKILL.md
+
 ## Ce que l'auteur demande, et ce que je fais
-- **Une demande de modification** : je trouve les fichiers concernés, je modifie, je fais tourner `npm run apercu` (aperçu
+- **Une demande de modification** : je dis ce que j'ai compris et la durée estimée (skill, section 1), je trouve les fichiers
+  concernés, je modifie, je fais tourner `npm run apercu` (aperçu
   local : F5 pour voir), puis les tests ciblés en arrière-plan. Je dis en une phrase ce que j'ai changé.
 - **« Publie »** : je mets la version validée sur l'essai (`npm run publier`). Je ne fais que ce qui a changé.
 - **« Publie en production »** : `npm run publier -- prod`. Possible seulement si la version est passée sur l'essai.
