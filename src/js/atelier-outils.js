@@ -13,3 +13,11 @@ export function htmlEnTexte(html) {
     .replace(/&quot;/g, '"').replace(/&#0?39;/g, '\'').replace(/&amp;/g, '&');
   return t.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, LIMITES_ATELIER.source);
 }
+
+// Ajouter un document à la suite du texte déjà écrit : une ligne vide entre les deux, le titre du document ouvrant son texte.
+// Rend { texte } ou { trop: true } si le total dépasse la limite (rien n'est coupé en silence).
+export function ajouterAuTexte(actuel, texte, titre, max = LIMITES_ATELIER.source) {
+  const bloc = titre ? `${titre}\n\n${String(texte).trim()}` : String(texte).trim();
+  const total = String(actuel).trim() ? `${String(actuel).trim()}\n\n${bloc}` : bloc;
+  return total.length > max ? { trop: true } : { texte: total };
+}

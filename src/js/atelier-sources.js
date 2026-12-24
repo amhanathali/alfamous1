@@ -6,7 +6,7 @@ import { session } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
-import { reprendreDocument } from './atelier-source.js';
+import { reprendreDocument, phraseReprise } from './atelier-source.js';
 
 // « Une page web » : lue par la fonction lirePage, réservée aux admins pour l'instant (dépôt privé) ; les membres ont les autres sources.
 export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['lien', 'Une page web']];
@@ -68,9 +68,10 @@ export function brancherSources(contenu, etat) {
   // Texte et titre du document choisi : comme le fichier déposé (confirmation avant d'écraser).
   async function reprendre(texte, titre, ref) {
     if (!texte.trim()) { msg('Cette source n’a pas de texte à reprendre.'); return; }
-    if (!(await reprendreDocument(contenu, texte, titre, 'de cette source'))) { msg('Ton texte et ton titre sont gardés : rien n’a été repris.'); return; }
+    const r = await reprendreDocument(contenu, texte, titre, 'de cette source');
+    if (!r.ok) { msg(phraseReprise(r, texte.length)); return; }
     etat.source.ref = ref;
-    msg(`${Math.min(texte.length, LIMITES_ATELIER.source).toLocaleString('fr-CA')} caractères repris, avec le titre. Tu peux les modifier.`);
+    msg(phraseReprise(r, texte.length));
     dessinerZone();
   }
 

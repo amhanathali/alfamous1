@@ -58,7 +58,7 @@ const ligneInterp = (z) => `- ${z.auteurNom}, ${z.date} : ${une(z.texte)}`;
 
 // d : voir atelier-dossier.js (lecture). Champs : titre, texte, format, reperes {versets, racines, mots, motsCles},
 // versets [{ref, ar, tr, introuvable, interpretations:{defs, erreur}}], racines [blocs ci-dessus + lexique:{defs, erreur}],
-// articles [{titre, resume, adresse}] | null (non demandés), commentaires [...] | null, notes [...] | null, incomplets [texte], date.
+// articles [{titre, resume, adresse}] | null (non demandés), commentaires [...] | null, mesCommentaires (texte de l'auteur, facultatif), incomplets [texte], date.
 export function assembler(d) {
   const lim = LIMITES_DOSSIER[d.format] || LIMITES_DOSSIER.court;
   const L = [`# Dossier — « ${d.titre || 'Sans titre'} »`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire. Format : ${FORMATS[d.format] || FORMATS.court}.`];
@@ -69,6 +69,8 @@ export function assembler(d) {
     const coupe = t.length > lim.texteSource;
     L.push('', '## Texte à étudier', coupe ? `${t.slice(0, lim.texteSource)}\n(… texte coupé à ${nombre(lim.texteSource)} caractères sur ${nombre(t.length)} : le format « Complet » le garde en entier)` : t);
   }
+
+  if ((d.mesCommentaires || '').trim()) L.push('', '## Mes commentaires (note de l\'auteur pour toi)', d.mesCommentaires.trim());
 
   const r = d.reperes || {};
   const traite = [];
@@ -127,11 +129,6 @@ export function assembler(d) {
     const g = borner(d.commentaires, lim.commentaires);
     if (!g.gardes.length) L.push('(aucun commentaire)');
     L.push(...g.gardes.map((c) => `- ${c.auteurNom}, ${c.date}, sur « ${c.articleTitre} » : ${une(c.texte)}`), ...reste(g.reste, 'commentaire'));
-  }
-  if (d.notes) {
-    L.push('', '## Tes notes privées liées (incluses sur ta demande : retire-les avant de partager le dossier)');
-    if (!d.notes.length) L.push('(aucune note liée)');
-    for (const n of d.notes) L.push('', `### ${n.titre}`, une(n.texte).slice(0, lim.texteSource));
   }
   return L.join('\n');
 }

@@ -1,26 +1,25 @@
 // Atelier d'interprétation, lot 2 : repérer ce que contient le texte, puis rassembler le dossier (sans IA, gratuit).
 // L'assemblage du texte est dans atelier-dossier-outils.js (pur, testé) ; les lectures Firestore dans dossier-briques.js.
 // Ici : l'écran (pastilles, format, cases, résultat) et la lecture des données de l'application.
-import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { reperer } from './references.js';
 import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
-import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe, notesLiees } from './dossier-briques.js';
+import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
 import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille } from './atelier-dossier-outils.js';
 
-export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true, notes: false }, texte: '', etat: 'repos', erreur: '' });
+export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
 
 const AIDE_REPERAGE = `<p>Alfamous lit ton texte et repère ce qu'il peut rassembler : des <b>versets</b> (<code>2.255</code>, <code>3:2-5</code>), des <b>racines</b> écrites en arabe sans voyelles, des <b>mots-clés</b> avec #.</p>
   <p><b>À quoi ça sert :</b> chaque mot arabe de ton texte est ramené à sa <b>racine</b> (يَعْبُدُونَ → عبد), car c'est la racine qui permet de rassembler ses occurrences, ses amis et son lexique. Seules les racines significatives sont retenues : un mot dont la racine n'a que 1 ou 2 lettres (« qui », « dans »…) est un mot de liaison, il est ignoré.</p>
   <p>Clique une pastille pour la retirer du dossier (re-clique pour la remettre). Une référence qui n'existe pas, ou un mot que le Coran ne contient pas, est marqué et n'est pas utilisé.</p>`;
 const AIDE_DOSSIER = `<p>Le dossier est un texte que tu copies dans ton IA. Alfamous le construit sans IA, avec ce que l'application sait déjà : versets, occurrences, amis des racines, lexique, interprétations, articles liés.</p>
   <p><b>Court</b> (conseillé) : l'essentiel, il tient dans une conversation. <b>Complet</b> : tout, mais il peut être très long. Les mots de liaison (« qui », « dans »…) sont dans un bloc à part.</p>
-  <p>Tes notes privées ne sont jamais ajoutées sans ta case cochée. Les traductions de Tanzil ne sont jamais incluses.</p>`;
+  <p><b>Mes commentaires</b> : ta propre note pour ton IA (ce que tu cherches, ce que tu as déjà compris, une consigne). Elle est ajoutée au dossier telle que tu l'écris. Les traductions de Tanzil ne sont jamais incluses.</p>`;
 
-const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', 'Les articles liés'], ['commentaires', 'Les commentaires visibles'], ['notes', 'Mes notes privées liées']];
+const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', 'Les articles liés'], ['commentaires', 'Les commentaires visibles']];
 let indexFormes = null; // formes du Coran → racines, construit une fois (114 fichiers déjà en mémoire pour les amis)
 const NOM_TYPE = { verset: 'Verset', racine: 'Racine', mot: 'Mot', 'mot-cle': 'Mot-clé' };
 
@@ -32,6 +31,7 @@ export function dossierHtml(d) {
     <h3 class="atelier-sous-titre">Le dossier à copier${ampouleTitre('Le dossier', AIDE_DOSSIER)}</h3>
     <div class="filtres atelier-choix" role="radiogroup" aria-label="Taille du dossier">${Object.entries(FORMATS).map(([k, n]) => `<button type="button" class="${d.format === k ? 'actif' : ''}" role="radio" aria-checked="${d.format === k}" data-format="${k}">${n}</button>`).join('')}</div>
     <div class="atelier-cases">${CASES.map(([k, n]) => `<label class="case-ligne"><input type="checkbox" name="dossier-${k}" data-aide="non" data-option="${k}"${d.options[k] ? ' checked' : ''}> <span>${n}</span></label>`).join('')}</div>
+    <label>Mes commentaires <small>(note supplémentaire pour ton IA)</small><textarea name="dossier-mes-commentaires" data-aide="atelier-commentaires" data-mes-commentaires rows="3" maxlength="5000">${echapper(d.mesCommentaires)}</textarea></label>
     <p><button type="button" class="btn principal" data-rassembler>Rassembler le dossier</button></p>
     <div data-zone-dossier>${resultatHtml(d)}</div>
   </div>`;
@@ -113,14 +113,13 @@ async function lire(etat) {
       lexique: d.options.lexique ? await lexiqueDe(r).then((defs) => ({ defs }), (e) => ({ defs: [], erreur: messageErreur(e) })) : null,
     });
   }
-  let articles = null; let commentaires = null; let notes = null;
+  let articles = null; let commentaires = null;
   if (d.options.articles || d.options.commentaires) {
     const liste = await essayer(incomplets, 'Articles liés indisponibles', () => articlesLies({ racines, refs: gardes }), []);
     if (d.options.articles) articles = liste;
     if (d.options.commentaires) commentaires = await essayer(incomplets, 'Commentaires indisponibles', () => commentairesDe(liste, 5), []);
   }
-  if (d.options.notes && session.utilisateur) notes = await essayer(incomplets, 'Notes privées indisponibles', () => notesLiees(session.utilisateur.uid, [...gardes, ...racines]), []);
-  return assembler({ titre: etat.titre, texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, notes, incomplets });
+  return assembler({ titre: etat.titre, texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
 }
 
 // ---------- Écran ----------
@@ -168,6 +167,7 @@ export function brancherDossier(contenu, etat) {
     if (dans(e) && e.target.dataset.option) etat.dossier.options[e.target.dataset.option] = e.target.checked;
   });
   contenu.addEventListener('input', (e) => {
+    if (dans(e) && 'mesCommentaires' in e.target.dataset) { etat.dossier.mesCommentaires = e.target.value; return; }
     if (!dans(e) || e.target.name !== 'dossier') return;
     etat.dossier.texte = e.target.value;
     const t = contenu.querySelector('[data-taille-dossier]'); if (t) t.textContent = phraseTaille(tailleDossier(e.target.value));

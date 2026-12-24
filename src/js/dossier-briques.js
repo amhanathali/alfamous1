@@ -1,5 +1,5 @@
 // Briques de lecture communes aux « dossiers pour IA » (Firestore) : interprétations du lexique et des versets, articles qui
-// étudient une racine ou citent un verset, commentaires visibles, notes privées liées. Utilisées par le dossier d'un article
+// étudient une racine ou citent un verset, commentaires visibles. Utilisées par le dossier d'un article
 // (articles-contexte.js) et par l'Atelier d'interprétation (atelier-dossier.js). Chaque fonction lit, met en forme, et laisse
 // remonter l'erreur : c'est l'appelant qui la signale dans le dossier (jamais d'échec silencieux).
 import { firebase, avecDelai } from './firebase.js';
@@ -55,12 +55,4 @@ export async function commentairesDe(articles, nbArticles = 5) {
     for (const c of visibles((await avecDelai(F.getDocs(q))).docs)) sortie.push({ ...c, articleTitre: a.titre });
   }
   return sortie;
-}
-
-// Notes privées de la personne liées à l'un de ces versets ou de ces racines (champ « lien » de la note).
-export async function notesLiees(uid, cles) {
-  const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'notes'), F.where('auteurUid', '==', uid), F.limit(300))));
-  return snap.docs.map((d) => d.data()).filter((n) => !n.masque && n.lien && cles.includes(n.lien.cle))
-    .map((n) => ({ titre: n.titre || 'Sans titre', texte: n.texte || '' }));
 }

@@ -4,7 +4,7 @@ import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { messageErreur } from './commentaires-format.js';
 import { cleBrouillon, effacerBrouillon } from './brouillon-local.js';
 import { brancherDepot } from './depot-fichier.js';
-import { LIMITES_ATELIER } from './atelier-outils.js';
+import { LIMITES_ATELIER, ajouterAuTexte } from './atelier-outils.js';
 import { verifierFichier, verifierTexte, lireFichier } from './atelier-fichier.js';
 
 const msg = (contenu, t) => { const m = contenu.querySelector('[data-msg]'); if (m) m.textContent = t; };
@@ -36,20 +36,55 @@ export function confirmerRemplacement(de = 'du fichier', { titre = true, texte =
   });
 }
 
-// Met le texte et le titre du document choisi dans les champs (fichier, article, note, page web). Le titre suit toujours le document ;
-// s'il y avait déjà un autre titre ou un autre texte, une fenêtre demande avant d'écraser. Rend true si c'est repris.
+// Le champ contient déjà du texte : ajouter à la suite (on réunit plusieurs documents) ou remplacer. Rend 'ajouter', 'remplacer' ou null.
+function choisirAjoutOuRemplacement(de) {
+  return new Promise((ok) => {
+    ouvrirFenetre(`<h2>Il y a déjà du texte</h2><p>Que fais-tu du texte ${de} ?</p>
+      <p class="aide"><b>Ajouter à la suite</b> garde ton texte et place celui-ci après, avec son titre en tête. <b>Remplacer</b> efface ton texte actuel et le titre prend celui du document.</p>
+      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger" data-choix="remplacer">Remplacer</button><button type="button" class="btn principal" data-choix="ajouter">Ajouter à la suite</button></div>`);
+    const f = document.getElementById('fenetre');
+    let choisi = null;
+    f.querySelectorAll('[data-choix]').forEach((b) => b.addEventListener('click', () => { choisi = b.dataset.choix; fermerFenetre(); }));
+    f.addEventListener('close', () => ok(choisi), { once: true });
+  });
+}
+
+// Met le document choisi (fichier, article, note, page web) dans les champs.
+//  - champ vide : le texte et le titre du document y entrent ;
+//  - texte déjà présent : la personne choisit d'ajouter à la suite (le titre du document ouvre son texte, le titre du champ ne
+//    bouge que s'il est vide) ou de remplacer (le titre suit alors le document, avec confirmation s'il y en avait un autre) ;
+//  - texte absent mais autre titre déjà écrit : confirmation avant d'écraser le titre.
+// Rend { ok: true, mode: 'ajout' | 'remplacement' | 'nouveau' } ou { ok: false, raison: 'annule' | 'trop-long' }.
 export async function reprendreDocument(contenu, texte, titre, de) {
   const champ = contenu.querySelector('textarea[data-champ="texte"]');
   const champTitre = contenu.querySelector('input[data-champ="titre"]');
-  if (!champ) return false;
-  const nouveauTexte = texte.slice(0, LIMITES_ATELIER.source);
+  if (!champ) return { ok: false, raison: 'annule' };
   const nouveauTitre = (titre || '').slice(0, LIMITES_ATELIER.titre);
-  const texteChange = !!champ.value.trim() && champ.value.trim() !== nouveauTexte.trim();
+  const actuel = champ.value.trim();
+  let mode = 'nouveau';
+  if (actuel && actuel !== texte.trim()) {
+    mode = await choisirAjoutOuRemplacement(de);
+    if (!mode) return { ok: false, raison: 'annule' };
+  }
+  if (mode === 'ajouter') {
+    const fusion = ajouterAuTexte(actuel, texte, nouveauTitre);
+    if (fusion.trop) return { ok: false, raison: 'trop-long' };
+    champ.value = fusion.texte; champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
+    if (champTitre && !champTitre.value.trim() && nouveauTitre) { champTitre.value = nouveauTitre; signaler(champTitre); }
+    return { ok: true, mode: 'ajout' };
+  }
   const titreChange = !!nouveauTitre && !!champTitre?.value.trim() && champTitre.value.trim() !== nouveauTitre;
-  if ((texteChange || titreChange) && !(await confirmerRemplacement(de, { titre: titreChange, texte: texteChange }))) return false;
-  champ.value = nouveauTexte; champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
+  if (mode === 'nouveau' && titreChange && !(await confirmerRemplacement(de, { titre: true, texte: false }))) return { ok: false, raison: 'annule' };
+  champ.value = texte.slice(0, LIMITES_ATELIER.source); champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
   if (champTitre && nouveauTitre) { champTitre.value = nouveauTitre; signaler(champTitre); }
-  return true;
+  return { ok: true, mode: mode === 'remplacer' ? 'remplacement' : 'nouveau' };
+}
+
+// Phrase de compte rendu après la reprise (ou la raison du refus).
+export function phraseReprise(r, n) {
+  if (!r.ok) return r.raison === 'trop-long' ? `Ajouter ce texte dépasserait ${LIM.toLocaleString('fr-CA')} caractères : ton texte est gardé, rien n’a été ajouté. Raccourcis-le ou remplace.` : 'Ton texte et ton titre sont gardés : rien n’a été repris.';
+  const k = Math.min(n, LIM).toLocaleString('fr-CA');
+  return r.mode === 'ajout' ? `Ajouté à la suite : ${k} caractères, avec le titre du document en tête.` : `${k} caractères repris. Tu peux les modifier.`;
 }
 
 const signaler = (champ) => { champ.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -62,9 +97,10 @@ async function traiterFichier(contenu, f, depot) {
   try { lu = await lireFichier(f, (p, t) => msg(contenu, `Lecture du PDF : page ${p} / ${t}…`)); }
   catch (e) { rejeter(`Je n’ai pas pu lire ce fichier : ${messageErreur(e)}`); return; }
   const v = verifierTexte(lu.texte, LIM); if (v.erreur) { rejeter(v.erreur); return; }
-  if (!(await reprendreDocument(contenu, v.texte, lu.titre, 'du fichier'))) { rejeter('Ton texte et ton titre sont gardés : le fichier n’a pas été repris.'); return; }
+  const r = await reprendreDocument(contenu, v.texte, lu.titre, 'du fichier');
+  if (!r.ok) { rejeter(phraseReprise(r, v.texte.length)); return; }
   depot.afficher(f);
-  msg(contenu, `Texte repris de « ${f.name} » : ${v.texte.length.toLocaleString('fr-CA')} caractères. Tu peux le modifier.`);
+  msg(contenu, r.mode === 'ajout' ? `« ${f.name} » ajouté à la suite : ${v.texte.length.toLocaleString('fr-CA')} caractères, avec son titre en tête.` : `Texte repris de « ${f.name} » : ${v.texte.length.toLocaleString('fr-CA')} caractères. Tu peux le modifier.`);
 }
 
 export function brancherFichier(contenu) {
