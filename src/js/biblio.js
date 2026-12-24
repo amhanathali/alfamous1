@@ -28,6 +28,7 @@ import {
 import { fichierInterdit, nomStockage } from './notes-riches-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 import { selecteurLangue } from './langues-choix.js';
+import { htmlDepot, brancherDepot } from './depot-fichier.js';
 import { titreService } from './services.js';
 import { voitLesAttentes, pastilleAttente } from './validation.js';
 
@@ -545,12 +546,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
           ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['audio', '🎙 Audio'], ['video', '🎬 Vidéo'], ['image', '📷 Image']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
         <div data-panneau="fichier">
-        ${!id && !seulLien ? `<div class="depot" data-depot>
-          <strong>Déposez un fichier ici</strong><br>
-          ou <label class="btn depot-choisir">Choisir un fichier<input type="file" name="fichier" accept="${formats}" class="sr-seul"></label>
-          <div class="aide">PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus</div>
-          <p class="fichier-ok" data-fichier-ok hidden>✓ <span data-nom></span> <button class="lien-bouton" type="button" data-retirer>Retirer</button></p>
-        </div>` : ''}
+        ${!id && !seulLien ? htmlDepot({ nom: 'fichier', accept: formats, titre: 'Déposez un fichier ici', aide: `PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus` }) : ''}
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
         </div>
         ${!id && !seulLien ? `<div data-panneau="enreg" hidden>
@@ -708,20 +704,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       form.querySelector('[data-aide-lien]').textContent = f ? 'Le lien vers le fichier est créé à la publication.' : '';
       majIa(); majEnvoyer();
     };
-    form.fichier.addEventListener('change', majFichier);
-    depot.querySelector('[data-retirer]').addEventListener('click', () => { form.fichier.value = ''; majFichier(); });
-    // Glisser-déposer : le fichier déposé remplace celui de l'input, puis le même traitement que « Choisir »
-    depot.addEventListener('dragenter', (e) => { e.preventDefault(); depot.classList.add('survol'); });
-    depot.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; depot.classList.add('survol'); });
-    depot.addEventListener('dragleave', (e) => { if (!depot.contains(e.relatedTarget)) depot.classList.remove('survol'); });
-    depot.addEventListener('drop', (e) => {
-      e.preventDefault();
-      depot.classList.remove('survol');
-      const f = e.dataTransfer.files?.[0];
-      if (!f) return;
-      form.fichier.files = e.dataTransfer.files;
-      form.fichier.dispatchEvent(new Event('change'));
-    });
+    brancherDepot(depot, () => majFichier());
   }
 
   // Trois façons de partager, un onglet chacune : un fichier, un lien, ou enregistrer (voix ou caméra). Un seul à la fois :
