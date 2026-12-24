@@ -76,7 +76,7 @@ export function assembler(d) {
   if (d.racines?.length) traite.push(`${mot(d.racines.length, 'racine')}`);
   L.push('', '## Ce qui a été repéré', traite.length ? `Traité : ${traite.join(', ')}.` : 'Rien à traiter : aucun verset ni aucune racine.');
   if (r.motsCles?.length) L.push(`Mots-clés de l'auteur : ${r.motsCles.join(' ')}`);
-  if (r.mots?.length) L.push(`Mots arabes non reconnus comme racines (écris la racine sans voyelles pour les étudier) : ${r.mots.join(' ')}`);
+  if (r.mots?.length) L.push(`Mots arabes du texte absents du Coran (racine introuvable, donc non étudiés) : ${r.mots.join(' ')}`);
 
   if (d.versets?.length) {
     L.push('', '## Versets (arabe puis translittération, copiés des données)');

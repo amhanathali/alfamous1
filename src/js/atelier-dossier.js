@@ -6,6 +6,7 @@ import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { reperer } from './references.js';
+import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe, notesLiees } from './dossier-briques.js';
 import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille } from './atelier-dossier-outils.js';
@@ -13,12 +14,14 @@ import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille } from
 export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true, notes: false }, texte: '', etat: 'repos', erreur: '' });
 
 const AIDE_REPERAGE = `<p>Alfamous lit ton texte et repère ce qu'il peut rassembler : des <b>versets</b> (<code>2.255</code>, <code>3:2-5</code>), des <b>racines</b> écrites en arabe sans voyelles, des <b>mots-clés</b> avec #.</p>
-  <p>Clique une pastille pour la retirer du dossier (re-clique pour la remettre). Une référence qui n'existe pas est marquée et ne sera pas utilisée.</p>`;
+  <p><b>À quoi ça sert :</b> chaque mot arabe de ton texte est ramené à sa <b>racine</b> (يَعْبُدُونَ → عبد), car c'est la racine qui permet de rassembler ses occurrences, ses amis et son lexique. Seules les racines significatives sont retenues : un mot dont la racine n'a que 1 ou 2 lettres (« qui », « dans »…) est un mot de liaison, il est ignoré.</p>
+  <p>Clique une pastille pour la retirer du dossier (re-clique pour la remettre). Une référence qui n'existe pas, ou un mot que le Coran ne contient pas, est marqué et n'est pas utilisé.</p>`;
 const AIDE_DOSSIER = `<p>Le dossier est un texte que tu copies dans ton IA. Alfamous le construit sans IA, avec ce que l'application sait déjà : versets, occurrences, amis des racines, lexique, interprétations, articles liés.</p>
   <p><b>Court</b> (conseillé) : l'essentiel, il tient dans une conversation. <b>Complet</b> : tout, mais il peut être très long. Les mots de liaison (« qui », « dans »…) sont dans un bloc à part.</p>
   <p>Tes notes privées ne sont jamais ajoutées sans ta case cochée. Les traductions de Tanzil ne sont jamais incluses.</p>`;
 
 const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', 'Les articles liés'], ['commentaires', 'Les commentaires visibles'], ['notes', 'Mes notes privées liées']];
+let indexFormes = null; // formes du Coran → racines, construit une fois (114 fichiers déjà en mémoire pour les amis)
 const NOM_TYPE = { verset: 'Verset', racine: 'Racine', mot: 'Mot', 'mot-cle': 'Mot-clé' };
 
 export function dossierHtml(d) {
@@ -37,7 +40,9 @@ export function dossierHtml(d) {
 function reperesHtml(d) {
   if (!d.reperes) return '<p class="aide">Clique « Repérer » pour voir ce qu\'Alfamous trouve dans ton texte.</p>';
   if (!d.reperes.length) return '<p class="aide">Rien de repéré : écris un verset (<code>2.255</code>), une racine en arabe (<code>عبد</code>) ou un #mot-clé, puis repère à nouveau.</p>';
-  return `<div class="atelier-reperes">${d.reperes.map((x) => `<button type="button" class="atelier-repere${x.retire ? ' retire' : ''}${x.ok ? '' : ' refuse'}" data-repere="${echapper(x.cle)}" aria-pressed="${!x.retire && x.ok}"${x.ok ? '' : ' disabled'} title="${x.ok ? (x.retire ? 'Retiré du dossier : clique pour le remettre' : 'Dans le dossier : clique pour le retirer') : 'Introuvable dans le Coran'}"><small>${NOM_TYPE[x.type]}</small> <span dir="auto">${echapper(x.cle)}</span>${x.ok ? '' : ' <small>introuvable</small>'}</button>`).join('')}</div>`;
+  const sens = (x) => (!x.ok ? 'introuvable' : x.type === 'mot' ? (x.inconnu ? 'racine introuvable' : x.liaison ? `mot de liaison (${x.racine})` : `→ racine ${x.racine}`) : x.liaison ? 'mot de liaison' : '');
+  const titre = (x) => (!x.ok ? 'Introuvable dans le Coran' : x.liaison ? 'Mot de liaison, mis de côté : clique pour l’ajouter quand même' : x.inconnu ? 'Ce mot n’est pas dans le Coran : sa racine est inconnue' : x.retire ? 'Retiré du dossier : clique pour le remettre' : 'Dans le dossier : clique pour le retirer');
+  return `<div class="atelier-reperes">${d.reperes.map((x) => `<button type="button" class="atelier-repere${x.retire ? ' retire' : ''}${x.ok && !x.inconnu ? '' : ' refuse'}" data-repere="${echapper(x.cle)}" aria-pressed="${!x.retire && x.ok}"${x.ok && !x.inconnu ? '' : ' disabled'} title="${echapper(titre(x))}"><small>${NOM_TYPE[x.type]}</small> <span dir="auto">${echapper(x.cle)}</span> <small>${echapper(sens(x))}</small></button>`).join('')}</div>${d.coupees ? `<p class="aide">${d.coupees} racine${d.coupees > 1 ? 's' : ''} de plus trouvée${d.coupees > 1 ? 's' : ''} dans ton texte, remise${d.coupees > 1 ? 's' : ''} de côté (40 au plus) : clique pour les ajouter.</p>` : ''}`;
 }
 
 function resultatHtml(d) {
@@ -53,8 +58,11 @@ function resultatHtml(d) {
 async function repererTexte(etat) {
   const [sourates, R] = await Promise.all([D.sourates(), D.racines()]);
   const liste = reperer(`${etat.titre}\n${etat.texte}`, { sourates, racines: new Set(Object.keys(R)) });
+  if (!indexFormes) indexFormes = indexerFormes(await D.toutLeTexte());
+  const { reperes, coupees } = enrichirReperes(liste, indexFormes);
   const avant = new Map((etat.dossier.reperes || []).map((x) => [x.cle, x.retire]));
-  etat.dossier.reperes = liste.map((x) => ({ ...x, retire: !!avant.get(x.cle) }));
+  etat.dossier.reperes = reperes.map((x) => ({ ...x, retire: avant.has(x.cle) ? avant.get(x.cle) : !!x.retireParDefaut }));
+  etat.dossier.coupees = coupees;
 }
 
 async function lireVersets(refs, textesDe) {
@@ -81,8 +89,9 @@ async function lire(etat) {
   const maxVersets = d.format === 'court' ? 40 : 200;
   if (refs.length > maxVersets) incomplets.push(`Trop de versets (${refs.length}) : les ${maxVersets} premiers seulement.`);
   const gardes = refs.slice(0, maxVersets);
-  const racines = actifs.filter((x) => x.type === 'racine').map((x) => x.cle);
-  const rep = { mots: actifs.filter((x) => x.type === 'mot').map((x) => x.cle), motsCles: actifs.filter((x) => x.type === 'mot-cle').map((x) => x.cle) };
+  // Racines du dossier : celles écrites telles quelles et celles trouvées derrière les mots (une seule fois chacune).
+  const racines = [...new Set(actifs.flatMap((x) => (x.type === 'racine' ? [x.cle] : x.type === 'mot' && x.racine ? [x.racine] : [])))];
+  const rep = { mots: d.reperes.filter((x) => x.type === 'mot' && x.inconnu).map((x) => x.cle), motsCles: actifs.filter((x) => x.type === 'mot-cle').map((x) => x.cle) };
 
   const textes = racines.length ? await D.toutLeTexte() : null; // 114 fichiers, gardés en mémoire
   const R = racines.length ? await D.racines() : {};
