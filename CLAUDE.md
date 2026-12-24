@@ -2,6 +2,11 @@
 
 Application « atelier du codex » (alfamous.ca). Dépôt `amhanathali/alfamous1`. Projet en français (réponses, commentaires du code).
 
+## Avant de traiter un message : est-il pour moi ?
+- Je vérifie qu'il est destiné à Claude Code : ligne « Pour : Claude Code », ou répartition de la page Notion « Qui fait quoi ».
+- S'il est destiné à claude.ai (rédaction, révision d'article, courriel, pilotage…), **je m'arrête**, je le dis en une phrase, j'indique où le coller et **je ne commence rien** ; je continue seulement si l'auteur confirme.
+- Tout prompt que je prépare pour claude.ai commence par « Pour : claude.ai ».
+
 Standards d'interface, de code et de méthode, chargés à chaque conversation (demande de l'auteur, 23 déc. 2026) :
 
 @.claude/skills/alfamous-app/SKILL.md
