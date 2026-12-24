@@ -104,6 +104,22 @@ export function brancherSources(contenu, etat) {
       } catch (err) { msg(messageErreur(err)); } finally { b.disabled = false; }
     }
   });
+  // Venu d'un article (#/atelier?article=<id>) : la liste se charge, puis l'article est repris comme si on l'avait choisi.
+  contenu.addEventListener('atelier:article', async (e) => {
+    const s = etat.source, id = e.detail;
+    dessinerZone();
+    try {
+      s.liste = await lireListe.article();
+      let x = s.liste.find((y) => y.id === id);
+      if (!x) { // au-delà des 60 premiers : lecture directe
+        const { db, F } = await firebase();
+        const d = await F.getDoc(F.doc(db, 'articles', id));
+        if (d.exists()) x = { id, titre: d.data().titre || 'Sans titre', texte: htmlEnTexte(d.data().corps) };
+      }
+      dessinerZone();
+      if (x) await reprendre(x.texte, x.titre, x.id); else msg('Je ne retrouve pas cet article : choisis-le dans la liste.');
+    } catch (err) { s.erreur = messageErreur(err); dessinerZone(); }
+  });
   contenu.addEventListener('input', (e) => {
     if (!dans(e) || !('filtreSource' in e.target.dataset)) return;
     etat.source.filtre = e.target.value; dessinerZone();

@@ -17,7 +17,7 @@ const AIDE_PAGE = `<p>Tu choisis un texte ou des mots ; Alfamous rassemble les v
   <p>Rien n’est publié tout seul : tu relis et tu valides chaque texte.</p>`;
 
 export async function routeAtelier(contenu) {
-  if (location.hash !== '#/atelier') return false;
+  if (!/^#\/atelier(\?|$)/.test(location.hash)) return false;
   document.title = 'Atelier d’interprétation — Alfamous';
   if (!session.pret) { contenu.innerHTML = '<p class="message">Chargement…</p>'; return true; }
   if (!session.utilisateur) {
@@ -36,6 +36,9 @@ export async function routeAtelier(contenu) {
 }
 
 function dessiner(contenu) {
+  // #/atelier?article=<id> : venu du bas d'un article, qui devient la source du texte.
+  const article = new URLSearchParams(location.hash.split('?')[1] || '').get('article');
+  if (article) Object.assign(etat.source, { type: 'article', ref: article, liste: null, filtre: '', erreur: '' });
   contenu.innerHTML = `<section class="atelier-interp">
     <div class="titre"><h1>Atelier d’interprétation</h1>${ampouleTitre('Atelier d’interprétation', AIDE_PAGE)}</div>
     <p class="atelier-devise">Tu choisis, Alfamous rassemble, ton IA étudie avec toi, tu publies.</p>
@@ -62,6 +65,7 @@ function dessiner(contenu) {
   brancherFichier(contenu);
   brancherSources(contenu, etat);
   brancher(contenu);
+  if (article) contenu.dispatchEvent(new CustomEvent('atelier:article', { detail: article }));
 }
 
 // Frappe : l'état suit les champs (le texte reste si l'on revient sur la page).

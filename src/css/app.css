@@ -1978,6 +1978,8 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .acc-exemples a { padding: 2px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); text-decoration: none; }
 .acc-exemples .ampoule-titre { position: static; transform: none; }
 .acc-apprendre { display: inline-block; margin: 12px auto 0; background: var(--accent-doux); border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+.acc-atelier { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; }
+.acc-atelier .ampoule-titre { position: static; transform: none; margin: 0; }
 .acc-question { text-align: center; margin: 6px 0 4px; font-size: 22px; }
 .acc-famille h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--discret); margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
 .acc-famille h2::after { content: ''; flex: 1; height: 1px; background: var(--bordure); }
@@ -2829,3 +2831,6 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-sources { list-style: none; margin: 0 0 12px; padding: 0; max-height: 14rem; overflow-y: auto; border: 1px solid var(--bordure); border-radius: 8px; }
 .atelier-sources li { padding: 4px 10px; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .atelier-sources .lien-bouton.actif { font-weight: 700; }
+
+/* Article : « Interpréter avec une IA », au-dessus des commentaires */
+.article-atelier { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
