@@ -22,6 +22,8 @@ et on corrige cette page dans la même PR.
 | Mention « @ », clavier arabe | automatiques | `mentions.js`, `clavier.js` |
 | Dépôt de fichier | `htmlDepot(options)` puis `brancherDepot(zone, surChange)` : glisser-déposer, « Choisir un fichier », « Retirer » | `depot-fichier.js` |
 | Texte d'un fichier déposé (contrôles, lecture) | `verifierFichier`, `lireFichier`, `verifierTexte` | `atelier-fichier.js` |
+| Lire pour un dossier IA (lexique, interprétations de versets, articles liés, commentaires, notes liées) | `lexiqueDe`, `interpretationsDe`, `articlesLies`, `commentairesDe`, `notesLiees` | `dossier-briques.js` (articles et atelier) |
+| Mots de liaison (classer les amis d'une racine) | `estLiaison`, `separerLiaison` | `mots-liaison.js` |
 | Titre, auteur, année, résumé d'un fichier | `extraireDuFichier(fichier)` (ne rend pas le texte complet) | `biblio-extraction.js` |
 | Texte complet d'un Word ou d'un PDF | `versDocx(arrayBuffer, …)` (Word) ; `lirePdf(fichier)` (PDF) | `articles-import.js`, `livres-pdf.js` |
 | Choix de la langue | `selecteurLangue(options)` | `langues-choix.js` |
