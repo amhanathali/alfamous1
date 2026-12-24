@@ -47,6 +47,7 @@ import { etatGarde, garderTextes, garderImages, initGardeCommunaute } from './ga
 import { initFileAttente } from './file-attente.js';
 import { messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
+import { resoudreSerie, texteRef } from './references.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -319,6 +320,17 @@ async function vueSourate(s, de = 1, a = null) {
   await afficherVersets(items, { titre: `<h1>${s}. ${echapper(lat)} <span class="ar" lang="ar">${echapper(ar)}</span></h1>`, resume: plage, avant: basmala, surligner: false });
   contenu.insertAdjacentHTML('beforeend', `<nav class="nav">${s > 1 ? `<a href="${lienRequete(String(s - 1))}">← ${s - 1}. ${echapper(nomSourate(s - 1)[1])}</a>` : '<span></span>'}
     ${s < 114 ? `<a href="${lienRequete(String(s + 1))}">${s + 1}. ${echapper(nomSourate(s + 1)[1])} →</a>` : ''}</nav>`);
+}
+
+// Série de versets donnés par leurs références (« 2.87 5.46 1.2-5 »), dans l'ordre saisi, sans doublon. Ce qui n'existe pas est nommé.
+async function vueSerie(refs) {
+  const { versets, manquants } = resoudreSerie(refs, await D.sourates());
+  const noms = manquants.map((x) => `<b>${echapper(x)}</b>`).join(', ');
+  const liste = refs.map(texteRef).join(' ');
+  if (!versets.length) return message(`Ces versets n'existent pas : ${manquants.join(', ')}.`);
+  refs.forEach((r) => versetsComptes(r.s, r.de, r.a).forEach(compter));
+  const avant = manquants.length ? `<p class="bandeau-repli" role="status">Je ne trouve pas ${noms}. Les autres versets sont affichés.</p>` : '';
+  await afficherVersets(versets, { titre: '<h1>Série de versets</h1>', resume: `${pluriel(versets.length, 'verset')} · ${echapper(liste.length > 70 ? `${liste.slice(0, 70).replace(/ \S*$/, '')} …` : liste)}`, avant, surligner: false });
 }
 
 async function vuePage(p) {
@@ -1086,6 +1098,7 @@ async function router() {
       { motsSeulement: options().motEntier || modeRecherche() !== 'coran' });
     if (r.type === 'versets') return await vueSourate(r.sourate, r.de, r.a);
     if (r.type === 'sourate') return await vueSourate(r.sourate);
+    if (r.type === 'serie') return await vueSerie(r.refs);
     if (r.type === 'page') return await vuePage(r.page);
     // « Le lexique » : mots ou racines, cherchés comme dans la page Lexique (« r: » et « m: » n'y ont pas de sens).
     if (modeRecherche() === 'lexique' && r.termes) return await chercherDansLexique(nouvellePage(), r.termes.join(' '));

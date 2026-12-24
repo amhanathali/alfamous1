@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Recherche : une série de versets** (24 déc. 2026, lot 1 de l'Atelier élargi). Le champ de recherche accepte plusieurs versets d'un coup, par exemple « 2.87 5.46 57.27 1.2-5 3:14 » (ou avec « + ») : ils s'affichent dans l'ordre saisi, sans doublon, avec les mêmes cartes que les autres listes. Un verset qui n'existe pas (2.300) est nommé, jamais omis en silence. Dès qu'un morceau n'est pas une référence (un mot, « ; », une virgule entre deux références), la recherche reste celle d'avant. Même lecture des références pour le repérage de l'Atelier d'interprétation (références simples et plages, racines, mots-clés « # », sans « 3.14 % » ni dates), dans le nouveau module references.js. L'adresse de la recherche redonne la même série. Exemple ajouté dans l'aide de la recherche.
 - **Suggestions « @ » : position mesurée** (22 déc. 2026) : la liste mesure sa place réelle après l’avoir posée et rattrape l’écart (fenêtre qui défile sur iPhone : la liste restait en haut, hors de vue) ; sa hauteur est mesurée une fois la largeur fixée.
 - **Suggestions « @ » collées au « @ »** (22 déc. 2026) : la liste se place sous le « @ » (sinon au-dessus), dans la zone réellement visible, et se replace quand la page défile ou que l’écran change (l’iPhone remonte le champ après la frappe, la liste restait en arrière) ; au-delà de quatre suggestions, la liste défile.
 - **Clavier arabe en thème inverse** (22 déc. 2026) : comme les autres popups, il est sombre sur une page claire et clair sur une page sombre.
