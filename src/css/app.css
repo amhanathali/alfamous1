@@ -2831,6 +2831,15 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-sources { list-style: none; margin: 0 0 12px; padding: 0; max-height: 14rem; overflow-y: auto; border: 1px solid var(--bordure); border-radius: 8px; }
 .atelier-sources li { padding: 4px 10px; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .atelier-sources .lien-bouton.actif { font-weight: 700; }
+/* Atelier d'interprétation : repérage et dossier (lot 2) */
+.atelier-interp h2 .ampoule-titre, .atelier-interp h3 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; margin-left: 4px; }
+.atelier-reperes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.atelier-repere { min-height: 44px; padding: 4px 12px; border: 1px solid var(--bordure); border-radius: 999px; background: var(--accent-doux); color: var(--texte); cursor: pointer; font-size: 16px; }
+.atelier-repere small { color: var(--discret); }
+.atelier-repere.retire { opacity: .55; text-decoration: line-through; background: var(--surface); }
+.atelier-repere.refuse { border-style: dashed; background: var(--surface); cursor: not-allowed; }
+.atelier-cases { margin: 4px 0 12px; }
+.atelier-dossier textarea.dossier { min-height: 16rem; font: 16px/1.5 ui-monospace, Consolas, monospace; white-space: pre; overflow: auto; }
 
 /* Article : « Interpréter avec une IA », au-dessus des commentaires */
 .article-atelier { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }

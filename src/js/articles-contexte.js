@@ -10,6 +10,7 @@ import { normaliserCle } from './lexique-outils.js';
 import { FAMILLES } from './articles-outils.js';
 import { texteBrut } from './articles-assainir.js';
 import * as D from './donnees.js';
+import { lexiqueDe } from './dossier-briques.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const TYPES_VERIF = { fait: 'fait', deduction: 'déduction', hypothese: 'hypothèse' };
@@ -384,14 +385,12 @@ export async function construireDossier(d, article) {
   }
   if (cles.length) {
     L.push('', '## Lexique — interprétations publiées (Firestore, avec signature et date)');
-    const { db, F } = await firebase();
     for (const k of cles) {
       L.push('', `### ${k}`);
       try {
-        const q = F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', k), F.orderBy('creeLe', 'desc'));
-        const defs = (await avecDelai(F.getDocs(q))).docs.map((z) => z.data()).filter((z) => !z.masque && z.texte);
+        const defs = await lexiqueDe(k); // brique commune avec l'Atelier d'interprétation (dossier-briques.js)
         if (!defs.length) L.push('(aucune interprétation publiée)');
-        for (const z of defs) L.push(`- ${z.auteurNom}, ${dateCourte(z.creeLe)} : ${z.texte.replace(/\s+/g, ' ')}`);
+        for (const z of defs) L.push(`- ${z.auteurNom}, ${z.date} : ${z.texte.replace(/\s+/g, ' ')}`);
       } catch (e) { L.push(`(lexique indisponible : ${messageErreur(e)})`); }
     }
   }
