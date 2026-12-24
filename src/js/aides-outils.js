@@ -181,6 +181,15 @@ export const AIDES = {
       <li>Modifiable quand vous voulez ; ${PRESENTATION_MAX.toLocaleString('fr-CA')} caractères au plus.</li></ul>${RENVOIS}${MENTIONS}`,
   },
   ecrire: { titre: 'Écrire', html: `${RENVOIS}${MENTIONS}` },
+  'atelier-titre': { titre: 'Titre', html: '<p>Un nom pour retrouver ce travail. Quand tu déposes un fichier ou que tu choisis un article ou une note, son titre est proposé ici si le champ est vide.</p>' },
+  'atelier-source': {
+    titre: 'Le texte à étudier',
+    html: `<ul><li>Colle ton texte, écris-le ou dicte-le ; tu peux aussi <b>déposer un fichier</b> Word, PDF, texte ou Markdown : son texte arrive ici, et tu peux le modifier.</li>
+      <li>Si le champ contient déjà du texte, l’application te demande avant de le remplacer.</li>
+      <li>60 000 caractères au plus. Un texte plus long n’est jamais coupé en silence : tu es prévenu.</li>
+      <li>Le texte reste sur ton appareil, 7 jours, si tu quittes la page par erreur.</li></ul>`,
+  },
+  'atelier-adresse': { titre: 'Adresse de la page', html: '<p>L’adresse complète d’une page web publique, qui commence par https://. Le serveur en lit le texte (sans les menus ni les images) et le met dans le champ « texte source », où tu peux le corriger. Une page réservée aux membres ou chargée par script ne peut pas être lue : colle alors son texte.</p>' },
 };
 
 // Quelle aide pour ce champ ? d = { tag, type, name, aide (data-aide), id } ; null = aucune.

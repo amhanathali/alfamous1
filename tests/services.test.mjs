@@ -225,3 +225,12 @@ test('Articles : sous-page de La bibliothèque, sans entrée au menu', async () 
   assert.ok(!SERVICES.some((s) => s.titre === 'Articles'));
   for (const h of ['#/articles', '#/article/abc', '#/articles?famille=x']) assert.equal(serviceOuvert(h, 1)?.titre, 'La bibliothèque', h);
 });
+
+test('Atelier d’interprétation : famille Apprendre, après « Apprendre à lire », visible du visiteur', () => {
+  const i = SERVICES.findIndex((x) => x.adr === '#/atelier');
+  assert.ok(i > 0);
+  assert.equal(SERVICES[i].f, 'apprendre');
+  assert.equal(SERVICES[i - 1].adr, '#/apprendre');
+  assert.ok(permis(SERVICES[i], 0));
+  assert.ok(estActif(SERVICES[i], '#/atelier?article=abc'));
+});

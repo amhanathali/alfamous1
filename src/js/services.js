@@ -41,6 +41,8 @@ export const SERVICES = [
   { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', compte: 'biblio', actif: /^#\/(biblio($|\?|\/livre\/)|articles?($|\/|\?))/ },
   { f: 'apprendre', ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre', pied: 'Apprendre', apprendre: true,
     actif: /^#\/apprendre(\/|$|\?)/ },
+  // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; ouvert à tous (le visiteur y trouve « Connecte-toi »).
+  { f: 'apprendre', ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?|$)/ },
   { f: 'apprendre', tuile: false, ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', pied: 'Apprendre', actif: /^#\/sons(\/|$)/ },
   { f: 'apprendre', tuile: false, ico: '⌨️', titre: 'Clavier parlant', desc: 'Chaque touche dite à voix haute', adr: '#/clavier', pied: 'Apprendre' },
   { f: 'apprendre', tuile: false, ico: '🎙', titre: 'Ma voix', desc: 'S\'enregistrer', adr: '#/voix' },

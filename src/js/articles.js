@@ -27,6 +27,9 @@ import { articlesProposes, ligne as ligneBiblio, trouve as trouveBiblio, barreTy
 import { creerPanneau, normaliserContexte, developperRefs, verset, fenetreDossier } from './articles-contexte.js';
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, boutonsDecision, lierDecisions } from './validation.js';
 import { titreService } from './services.js';
+import { ampouleTitre } from './aides-outils.js';
+
+const AIDE_INTERPRETER = '<p>Le Coran s\'adresse à tous, pas seulement aux érudits. Cet article devient le texte de départ de l\'Atelier d\'interprétation : ton IA l\'étudie avec toi, puis tu peux publier ce que tu as trouvé (au lexique, sur un verset, en commentaire). Rien n\'est publié sans ton accord.</p>';
 
 const PAR_PAGE = 30;
 // Filtre de la liste, gardé pendant la visite et passé à l'article ouvert (?q=) pour y être surligné.
@@ -223,6 +226,7 @@ async function vueLecture(contenu, cle, q = '') {
       ${sources.length ? `<div class="pied-art sources-art"><b>Sources</b><ul>${sources.map((s) => `<li>${s.url && /^https?:/.test(s.url) ? `<a href="${echapper(s.url)}" target="_blank" rel="noopener noreferrer">${echapper(s.titre || s.url)}</a>` : echapper(s.titre)}${s.note ? ` — ${echapper(s.note)}` : ''}</li>`).join('')}</ul></div>` : ''}
     </article>
     ${(a.liens || []).length ? '<div class="bloc articles-lies"><h2>Articles liés</h2><div class="liste-fils" data-lies></div></div>' : ''}
+    ${enLigne(a) ? `<p class="article-atelier"><a class="btn" href="#/atelier?article=${encodeURIComponent(a.id)}">🔎 Interpréter avec une IA</a>${ampouleTitre('Interpréter avec une IA', AIDE_INTERPRETER)}</p>` : ''}
     ${enLigne(a) ? `<div class="bloc article-coms"><section class="commentaires" data-com-type="article" data-com-cle="${echapper(a.id)}"><p class="aide">Chargement…</p></section></div>` : ''}`;
   lierVersets(contenu.querySelector('.corps-art'));
   // Journal des clics : une lecture par session (l'auteur compte aussi).
