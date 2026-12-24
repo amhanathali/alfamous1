@@ -47,7 +47,7 @@ export const SERVICES = [
   { f: 'modo', role: 'modo', ico: '✅', titre: 'À valider', desc: 'Contributions en attente', adr: '#/contact?onglet=valider', compte: 'valider',
     actif: /^#\/contact\?onglet=valider$/ },
   { f: 'modo', role: 'admin', ico: '👥', titre: 'Membres', desc: 'Niveaux et comptes', adr: '#/membres' },
-  { f: 'modo', role: 'admin', ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Étudier avec ton IA', adr: '#/atelier' },
+  { f: 'autres', role: 'membre', ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Étudier avec ton IA, enrichir les sens', adr: '#/atelier' },
   { f: 'reglages', tuile: false, ico: '🌍', titre: 'Interprétations Tanzil', desc: 'Jusqu\'à 3, pour comparer', adr: '#/tafsir/donnees/traductions' },
   { f: 'reglages', tuile: false, role: 'membre', ico: '🔊', titre: 'Ma récitation', desc: 'Choisir mon récitateur', adr: '#/tafsir/donnees/recitation' },
   { f: 'reglages', tuile: false, role: 'membre', ico: '💾', titre: 'Mes données', desc: 'Exporter, importer', adr: '#/tafsir/donnees' },

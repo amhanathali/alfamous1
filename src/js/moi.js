@@ -28,7 +28,8 @@ export function routeMoi(contenu) {
         <button type="button" class="btn" data-compte="moncompte">Nom, courriel, mot de passe</button>
         <button type="button" class="btn" data-compte="notifications">🔔 Notifications</button>
         <a class="btn" href="#/profil/${encodeURIComponent(u.uid)}">Qui suis-je (profil public)</a>
-        ${n >= 3 ? '<a class="btn" href="#/membres">Membres</a><a class="btn" href="#/atelier">Atelier d’interprétation</a>' : ''}
+        <a class="btn" href="#/atelier">Atelier d’interprétation</a>
+        ${n >= 3 ? '<a class="btn" href="#/membres">Membres</a>' : ''}
       </div>
       <p class="moi-supprimer"><button type="button" class="lien-bouton danger" data-compte="supprimer">Supprimer mon compte</button></p>
     </section>`;

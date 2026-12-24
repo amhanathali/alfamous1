@@ -1,4 +1,4 @@
-// Atelier d'interprétation (admin pour l'instant), route #/atelier. Maquette : docs/maquettes/atelier-interpretation.html.
+// Atelier d'interprétation (ouvert à tous les membres connectés : chacun enrichit les sens des mots et des versets), route #/atelier. Maquette : docs/maquettes/atelier-interpretation.html.
 // Un seul écran. Les quatre étapes décrivent le parcours du membre : tu choisis, Alfamous rassemble (sans IA), ton IA étudie
 // avec toi, tu publies. Ce lot : la saisie (texte collé, fichier, article, note, page web). Le repérage, la collecte et le
 // prompt viennent aux lots suivants.
@@ -20,7 +20,17 @@ export async function routeAtelier(contenu) {
   if (location.hash !== '#/atelier') return false;
   document.title = 'Atelier d’interprétation — Alfamous';
   if (!session.pret) { contenu.innerHTML = '<p class="message">Chargement…</p>'; return true; }
-  if (session.niveau < 3) { contenu.innerHTML = '<p class="message">Réservé aux admins.</p>'; return true; }
+  if (!session.utilisateur) {
+    contenu.innerHTML = `<p class="message">Connecte-toi pour utiliser l’Atelier d’interprétation : tu étudies un mot, une racine ou un verset avec ton IA, puis tu publies ce que tu as trouvé pour enrichir les sens d’Alfamous.<br>
+      <button class="btn principal" data-compte="connexion">Se connecter</button>
+      <button class="btn" data-compte="inscription">Créer un compte</button></p>`;
+    return true;
+  }
+  if (session.niveau < 1) {
+    contenu.innerHTML = `<p class="message">Vérifie ton courriel pour utiliser l’Atelier d’interprétation.
+      <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>`;
+    return true;
+  }
   dessiner(contenu);
   return true;
 }

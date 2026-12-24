@@ -988,7 +988,7 @@ async function router() {
     try { await pageDifferee(chargerMembres, (m, page) => m.routeMembres(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
-  // Atelier d'interprétation (#/atelier, admins seulement pour l'instant)
+  // Atelier d'interprétation (#/atelier, membres connectés)
   if (location.hash === '#/atelier') {
     $('#requete').value = ''; majChamp();
     try { await pageDifferee(() => import('./atelier.js'), (m, page) => m.routeAtelier(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }

@@ -8,7 +8,9 @@ import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { confirmerRemplacement } from './atelier-source.js';
 
+// « Une page web » : lue par la fonction lirePage, réservée aux admins pour l'instant (dépôt privé) ; les membres ont les autres sources.
 export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['lien', 'Une page web']];
+const sourcesVisibles = () => SOURCES.filter(([k]) => k !== 'lien' || session.niveau >= 3);
 const AIDE = `<p>D'où vient le texte à étudier ? <b>Coller un texte</b> ou <b>déposer un fichier</b> (ci-dessous) ; <b>un article</b> du site (publié ou privé) ;
   <b>une de tes notes</b> ; <b>une page web</b> (adresse https://, lue sur le serveur).</p>
   <p>Dans tous les cas le texte arrive dans le champ « texte source » : tu peux le corriger avant de passer au format. Une page web qui se charge par script
@@ -20,7 +22,8 @@ const lireListe = {
     const c = (...w) => F.getDocs(F.query(F.collection(db, 'articles'), ...w, F.limit(60)));
     const [pub, priv] = await Promise.all([
       c(F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc')),
-      c(F.where('statut', 'in', ['brouillon', 'retire']), F.orderBy('modifieLe', 'desc')).catch(() => ({ docs: [] })),
+      // Articles privés : les siens (règles) ; l'admin les voit tous.
+      c(F.where('statut', 'in', ['brouillon', 'retire']), ...(session.niveau >= 3 ? [] : [F.where('auteurUid', '==', session.utilisateur.uid)]), F.orderBy('modifieLe', 'desc')).catch(() => ({ docs: [] })),
     ]);
     return [...pub.docs.map((d) => [d, 'publié']), ...priv.docs.map((d) => [d, 'privé'])]
       .map(([d, info]) => ({ id: d.id, titre: d.data().titre || 'Sans titre', info, texte: htmlEnTexte(d.data().corps) }));
@@ -50,7 +53,7 @@ const zoneHtml = (s) => {
 };
 
 export const sourcesHtml = (etat) => `<h3 class="atelier-sous-titre">D'où vient le texte ?${ampouleTitre('Source du texte', AIDE)}</h3>
-  <div class="filtres atelier-choix" role="radiogroup" aria-label="Source du texte">${SOURCES.map(([k, n]) => `<button type="button" class="${etat.source.type === k ? 'actif' : ''}" role="radio" aria-checked="${etat.source.type === k}" data-source="${k}">${n}</button>`).join('')}</div>
+  <div class="filtres atelier-choix" role="radiogroup" aria-label="Source du texte">${sourcesVisibles().map(([k, n]) => `<button type="button" class="${etat.source.type === k ? 'actif' : ''}" role="radio" aria-checked="${etat.source.type === k}" data-source="${k}">${n}</button>`).join('')}</div>
   <div data-zone-source>${zoneHtml(etat.source)}</div>`;
 
 let lieA = null;
