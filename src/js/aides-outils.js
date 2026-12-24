@@ -41,11 +41,12 @@ const filtre = (titre, ou, { accents = true, plus = '' } = {}) => ({
 export const AIDES = {
   recherche: {
     titre: 'Comment chercher',
-    html: `<div class="exemples">${['2:255', '2:255-257', '3.1', '3.1-2', '19', 'p 50', 'رحم', 'رحم غفر', 'رحمن رحيم', 'r:كتب', 'sabr']
+    html: `<div class="exemples">${['2:255', '2:255-257', '3.1', '3.1-2', '2.87 5.46 1.2-5', '19', 'p 50', 'رحم', 'رحم غفر', 'رحمن رحيم', 'r:كتب', 'sabr']
       .map((q) => `<button type="button" data-exemple="${q}"${/[؀-ۿ]/.test(q) && !q.includes(':') ? ' lang="ar"' : ''}>${q}</button>`).join('')}</div>
       <ul>
         <li>Un verset, une sourate, une page, des mots en arabe ou en lettres latines, des racines.</li>
         <li>Verset : <code>3:1</code> ou <code>3.1</code> ; plusieurs versets : <code>3:1-2</code> ou <code>3.1-2</code>.</li>
+        <li>Plusieurs versets d'un coup : <code>2.87 5.46 1.2-5 3:14</code> (espace ou <code>+</code>), affichés dans cet ordre ; un verset qui n'existe pas est nommé. Avec autre chose qu'un verset, c'est une recherche de mots.</li>
         <li>Plusieurs termes (espace ou <code>+</code>) : les versets contiennent <b>tous</b> les termes.</li>
         <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي non tapées sont ignorées.</li>
         <li>Le champ cherche dans 📖 <b>le Coran</b> ; si rien ne s'y trouve, il cherche dans 💬 <b>les interprétations</b> (membres et tes traductions Tanzil), et un bouton propose 🌳 <b>le lexique</b>.</li>

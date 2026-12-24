@@ -4,6 +4,7 @@
 //   - « mots contigus » : les termes se suivent (fenêtre de k mots, ordre libre) ;
 //   - « mot entier » : égalité stricte au lieu de « contient » ;
 //   - racines : égalité stricte, sur les racines du verset (alignées mot à mot sur le texte).
+import { lireSerie } from './references.js';
 import { normaliserArabe, normaliserLatin, estArabe, aDesVoyelles, calculerAwy } from './arabe.js';
 
 // ---------- Analyse de la requête ----------
@@ -25,6 +26,9 @@ export function analyserRequete(brute, racinesConnues = null, { motsSeulement = 
   if (m) return { type: 'sourate', sourate: +m[1] };
   m = q.match(/^p(?:age)?\s*(\d{1,3})$/i);
   if (m) return { type: 'page', page: +m[1] };
+  // Série de versets (« 2.87 5.46 1.2-5 3:14 ») : seulement des références séparées par espace ou « + » ; sinon recherche normale.
+  const serie = lireSerie(q);
+  if (serie) return { type: 'serie', refs: serie };
 
   const termes = (t) => t.split(/[\s+]+/).map((x) => x.trim()).filter(Boolean);
   m = q.match(/^(r|racines?)\s*:\s*(.+)$/i);
