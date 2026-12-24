@@ -5,6 +5,7 @@ import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { reperer } from './references.js';
+import { titreDuTexte } from './atelier-outils.js';
 import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
@@ -57,7 +58,7 @@ function resultatHtml(d) {
 // ---------- Lecture ----------
 async function repererTexte(etat) {
   const [sourates, R] = await Promise.all([D.sourates(), D.racines()]);
-  const liste = reperer(`${etat.titre}\n${etat.texte}`, { sourates, racines: new Set(Object.keys(R)) });
+  const liste = reperer(etat.texte, { sourates, racines: new Set(Object.keys(R)) });
   if (!indexFormes) indexFormes = indexerFormes(await D.toutLeTexte());
   const { reperes, coupees } = enrichirReperes(liste, indexFormes);
   const avant = new Map((etat.dossier.reperes || []).map((x) => [x.cle, x.retire]));
@@ -119,7 +120,7 @@ async function lire(etat) {
     if (d.options.articles) articles = liste;
     if (d.options.commentaires) commentaires = await essayer(incomplets, 'Commentaires indisponibles', () => commentairesDe(liste, 5), []);
   }
-  return assembler({ titre: etat.titre, texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
+  return assembler({ titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
 }
 
 // ---------- Écran ----------
@@ -148,7 +149,7 @@ export function brancherDossier(contenu, etat) {
       d.format = b.dataset.format;
       contenu.querySelectorAll('[data-format]').forEach((x) => { const on = x.dataset.format === d.format; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
     } else if ('rassembler' in b.dataset) {
-      if (!etat.texte.trim() && !etat.titre.trim()) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
+      if (!etat.texte.trim()) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
       msg(''); d.etat = 'charge'; dessinerD();
       const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
       try { d.texte = await lire(etat); d.etat = 'pret'; } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }

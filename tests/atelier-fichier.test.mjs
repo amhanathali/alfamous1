@@ -53,14 +53,14 @@ test('toute classe employée par l’Atelier a une règle ; plus de « chip » ;
 test('champs de l’Atelier : chaque champ de saisie porte un name (éditeur commun, brouillon) ou data-aide="non"', () => {
   const js = lire('src/js/atelier.js') + lire('src/js/atelier-sources.js');
   const champs = [...js.matchAll(/<(input type="(?:text|number|url|search)"|textarea|select)([^>]*)>/g)];
-  assert.ok(champs.length >= 4);
+  assert.ok(champs.length >= 3);
   for (const m of champs) assert.ok(/\bname="/.test(m[2]) || /data-aide="non"/.test(m[2]) || /data-filtre-source/.test(m[2]), `champ sans name : ${m[0].slice(0, 80)}`);
   assert.match(js, /name="texte" data-aide="atelier-source"/);
 });
 
 test('les textes d’aide des champs de l’Atelier existent', () => {
   const aides = lire('src/js/aides-outils.js');
-  for (const k of ['atelier-titre', 'atelier-source', 'atelier-adresse']) assert.match(aides, new RegExp(`'${k}':`), k);
+  for (const k of ['atelier-source', 'atelier-adresse']) assert.match(aides, new RegExp(`'${k}':`), k);
 });
 
 test('la zone de dépôt est commune : Biblio et Atelier passent par depot-fichier.js, sans copie du glisser-déposer', () => {

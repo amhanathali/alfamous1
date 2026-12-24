@@ -4,7 +4,7 @@ import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { messageErreur } from './commentaires-format.js';
 import { cleBrouillon, effacerBrouillon } from './brouillon-local.js';
 import { brancherDepot } from './depot-fichier.js';
-import { LIMITES_ATELIER, ajouterAuTexte } from './atelier-outils.js';
+import { LIMITES_ATELIER, ajouterAuTexte, avecTitre } from './atelier-outils.js';
 import { verifierFichier, verifierTexte, lireFichier } from './atelier-fichier.js';
 
 const msg = (contenu, t) => { const m = contenu.querySelector('[data-msg]'); if (m) m.textContent = t; };
@@ -23,24 +23,11 @@ export function oublierLocal() {
   try { ['atelier-source', 'atelier-script'].forEach((c) => effacerBrouillon(window.localStorage, cleBrouillon('#/atelier', c))); } catch { /* sans stockage local */ }
 }
 
-// Le titre suit le document choisi, et le texte aussi : la fenêtre prévient de ce qui sera écrasé (le titre, le texte, ou les deux).
-export function confirmerRemplacement(de = 'du fichier', { titre = true, texte = true } = {}) {
-  const quoi = titre && texte ? 'Le titre et le texte' : texte ? 'Le texte' : 'Le titre';
-  return new Promise((ok) => {
-    ouvrirFenetre(`<h2>Remplacer ton ${titre && texte ? 'titre et ton texte' : texte ? 'texte' : 'titre'} ?</h2><p>${quoi} ${de} ${titre && texte ? 'vont' : 'va'} remplacer ce que tu as déjà écrit : ton ${titre && texte ? 'titre et ton texte actuels seront perdus' : texte ? 'texte actuel sera perdu' : 'titre actuel sera perdu'}.</p>
-      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-remplacer>Remplacer</button></div>`);
-    const f = document.getElementById('fenetre');
-    let choisi = false;
-    f.querySelector('[data-remplacer]').addEventListener('click', () => { choisi = true; fermerFenetre(); });
-    f.addEventListener('close', () => ok(choisi), { once: true });
-  });
-}
-
 // Le champ contient déjà du texte : ajouter à la suite (on réunit plusieurs documents) ou remplacer. Rend 'ajouter', 'remplacer' ou null.
 function choisirAjoutOuRemplacement(de) {
   return new Promise((ok) => {
     ouvrirFenetre(`<h2>Il y a déjà du texte</h2><p>Que fais-tu du texte ${de} ?</p>
-      <p class="aide"><b>Ajouter à la suite</b> garde ton texte et place celui-ci après, avec son titre en tête. <b>Remplacer</b> efface ton texte actuel et le titre prend celui du document.</p>
+      <p class="aide"><b>Ajouter à la suite</b> garde ton texte et place celui-ci après, avec son titre en tête. <b>Remplacer</b> efface ton texte actuel.</p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger" data-choix="remplacer">Remplacer</button><button type="button" class="btn principal" data-choix="ajouter">Ajouter à la suite</button></div>`);
     const f = document.getElementById('fenetre');
     let choisi = null;
@@ -49,35 +36,28 @@ function choisirAjoutOuRemplacement(de) {
   });
 }
 
-// Met le document choisi (fichier, article, note, page web) dans les champs.
-//  - champ vide : le texte et le titre du document y entrent ;
-//  - texte déjà présent : la personne choisit d'ajouter à la suite (le titre du document ouvre son texte, le titre du champ ne
-//    bouge que s'il est vide) ou de remplacer (le titre suit alors le document, avec confirmation s'il y en avait un autre) ;
-//  - texte absent mais autre titre déjà écrit : confirmation avant d'écraser le titre.
+// Met le document choisi (fichier, article, note, page web) dans le champ « texte » ; son titre ouvre son texte.
+//  - champ vide : le document y entre ;
+//  - texte déjà présent : la personne choisit d'ajouter à la suite ou de remplacer.
 // Rend { ok: true, mode: 'ajout' | 'remplacement' | 'nouveau' } ou { ok: false, raison: 'annule' | 'trop-long' }.
 export async function reprendreDocument(contenu, texte, titre, de) {
   const champ = contenu.querySelector('textarea[data-champ="texte"]');
-  const champTitre = contenu.querySelector('input[data-champ="titre"]');
   if (!champ) return { ok: false, raison: 'annule' };
-  const nouveauTitre = (titre || '').slice(0, LIMITES_ATELIER.titre);
+  const nouveau = avecTitre(texte, titre);
   const actuel = champ.value.trim();
   let mode = 'nouveau';
-  if (actuel && actuel !== texte.trim()) {
+  if (actuel && actuel !== nouveau && actuel !== texte.trim()) {
     mode = await choisirAjoutOuRemplacement(de);
     if (!mode) return { ok: false, raison: 'annule' };
   }
+  let valeur = nouveau.slice(0, LIMITES_ATELIER.source);
   if (mode === 'ajouter') {
-    const fusion = ajouterAuTexte(actuel, texte, nouveauTitre);
+    const fusion = ajouterAuTexte(actuel, texte, titre);
     if (fusion.trop) return { ok: false, raison: 'trop-long' };
-    champ.value = fusion.texte; champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
-    if (champTitre && !champTitre.value.trim() && nouveauTitre) { champTitre.value = nouveauTitre; signaler(champTitre); }
-    return { ok: true, mode: 'ajout' };
+    valeur = fusion.texte;
   }
-  const titreChange = !!nouveauTitre && !!champTitre?.value.trim() && champTitre.value.trim() !== nouveauTitre;
-  if (mode === 'nouveau' && titreChange && !(await confirmerRemplacement(de, { titre: true, texte: false }))) return { ok: false, raison: 'annule' };
-  champ.value = texte.slice(0, LIMITES_ATELIER.source); champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
-  if (champTitre && nouveauTitre) { champTitre.value = nouveauTitre; signaler(champTitre); }
-  return { ok: true, mode: mode === 'remplacer' ? 'remplacement' : 'nouveau' };
+  champ.value = valeur; champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
+  return { ok: true, mode: mode === 'ajouter' ? 'ajout' : mode === 'remplacer' ? 'remplacement' : 'nouveau' };
 }
 
 // Phrase de compte rendu après la reprise (ou la raison du refus).
