@@ -23,15 +23,33 @@ export function oublierLocal() {
   try { ['atelier-source', 'atelier-script'].forEach((c) => effacerBrouillon(window.localStorage, cleBrouillon('#/atelier', c))); } catch { /* sans stockage local */ }
 }
 
-export function confirmerRemplacement(de = 'du fichier') {
+// Le titre suit le document choisi, et le texte aussi : la fenêtre prévient de ce qui sera écrasé (le titre, le texte, ou les deux).
+export function confirmerRemplacement(de = 'du fichier', { titre = true, texte = true } = {}) {
+  const quoi = titre && texte ? 'Le titre et le texte' : texte ? 'Le texte' : 'Le titre';
   return new Promise((ok) => {
-    ouvrirFenetre(`<h2>Remplacer ton texte ?</h2><p>Le champ contient déjà du texte : celui ${de} va le remplacer.</p>
+    ouvrirFenetre(`<h2>Remplacer ton ${titre && texte ? 'titre et ton texte' : texte ? 'texte' : 'titre'} ?</h2><p>${quoi} ${de} ${titre && texte ? 'vont' : 'va'} remplacer ce que tu as déjà écrit : ton ${titre && texte ? 'titre et ton texte actuels seront perdus' : texte ? 'texte actuel sera perdu' : 'titre actuel sera perdu'}.</p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-remplacer>Remplacer</button></div>`);
     const f = document.getElementById('fenetre');
     let choisi = false;
     f.querySelector('[data-remplacer]').addEventListener('click', () => { choisi = true; fermerFenetre(); });
     f.addEventListener('close', () => ok(choisi), { once: true });
   });
+}
+
+// Met le texte et le titre du document choisi dans les champs (fichier, article, note, page web). Le titre suit toujours le document ;
+// s'il y avait déjà un autre titre ou un autre texte, une fenêtre demande avant d'écraser. Rend true si c'est repris.
+export async function reprendreDocument(contenu, texte, titre, de) {
+  const champ = contenu.querySelector('textarea[data-champ="texte"]');
+  const champTitre = contenu.querySelector('input[data-champ="titre"]');
+  if (!champ) return false;
+  const nouveauTexte = texte.slice(0, LIMITES_ATELIER.source);
+  const nouveauTitre = (titre || '').slice(0, LIMITES_ATELIER.titre);
+  const texteChange = !!champ.value.trim() && champ.value.trim() !== nouveauTexte.trim();
+  const titreChange = !!nouveauTitre && !!champTitre?.value.trim() && champTitre.value.trim() !== nouveauTitre;
+  if ((texteChange || titreChange) && !(await confirmerRemplacement(de, { titre: titreChange, texte: texteChange }))) return false;
+  champ.value = nouveauTexte; champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
+  if (champTitre && nouveauTitre) { champTitre.value = nouveauTitre; signaler(champTitre); }
+  return true;
 }
 
 const signaler = (champ) => { champ.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -44,11 +62,7 @@ async function traiterFichier(contenu, f, depot) {
   try { lu = await lireFichier(f, (p, t) => msg(contenu, `Lecture du PDF : page ${p} / ${t}…`)); }
   catch (e) { rejeter(`Je n’ai pas pu lire ce fichier : ${messageErreur(e)}`); return; }
   const v = verifierTexte(lu.texte, LIM); if (v.erreur) { rejeter(v.erreur); return; }
-  const champ = contenu.querySelector('textarea[data-champ="texte"]');
-  if (champ.value.trim() && champ.value.trim() !== v.texte && !(await confirmerRemplacement())) { rejeter('Ton texte est gardé : le fichier n’a pas été repris.'); return; }
-  champ.value = v.texte; champ.dispatchEvent(new Event('editeur:base')); signaler(champ);
-  const titre = contenu.querySelector('input[data-champ="titre"]');
-  if (titre && !titre.value.trim() && lu.titre) { titre.value = lu.titre; signaler(titre); }
+  if (!(await reprendreDocument(contenu, v.texte, lu.titre, 'du fichier'))) { rejeter('Ton texte et ton titre sont gardés : le fichier n’a pas été repris.'); return; }
   depot.afficher(f);
   msg(contenu, `Texte repris de « ${f.name} » : ${v.texte.length.toLocaleString('fr-CA')} caractères. Tu peux le modifier.`);
 }

@@ -6,7 +6,7 @@ import { session } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
-import { confirmerRemplacement } from './atelier-source.js';
+import { reprendreDocument } from './atelier-source.js';
 
 // « Une page web » : lue par la fonction lirePage, réservée aux admins pour l'instant (dépôt privé) ; les membres ont les autres sources.
 export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['lien', 'Une page web']];
@@ -65,16 +65,12 @@ export function brancherSources(contenu, etat) {
   const zone = () => contenu.querySelector('[data-zone-source]');
   const dessinerZone = () => { const z = zone(); if (z) z.innerHTML = zoneHtml(etat.source); };
 
-  // Met le texte dans le champ comme le fait le fichier déposé : confirmation avant de remplacer, titre proposé s'il est vide.
+  // Texte et titre du document choisi : comme le fichier déposé (confirmation avant d'écraser).
   async function reprendre(texte, titre, ref) {
-    const champ = contenu.querySelector('textarea[data-champ="texte"]'); if (!champ) return;
     if (!texte.trim()) { msg('Cette source n’a pas de texte à reprendre.'); return; }
-    if (champ.value.trim() && champ.value.trim() !== texte && !(await confirmerRemplacement('de cette source'))) { msg('Ton texte est gardé : rien n’a été repris.'); return; }
-    champ.value = texte.slice(0, LIMITES_ATELIER.source); champ.dispatchEvent(new Event('editeur:base')); champ.dispatchEvent(new Event('input', { bubbles: true }));
-    const t = contenu.querySelector('input[data-champ="titre"]');
-    if (t && !t.value.trim() && titre) { t.value = titre.slice(0, LIMITES_ATELIER.titre); t.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (!(await reprendreDocument(contenu, texte, titre, 'de cette source'))) { msg('Ton texte et ton titre sont gardés : rien n’a été repris.'); return; }
     etat.source.ref = ref;
-    msg(`${Math.min(texte.length, LIMITES_ATELIER.source).toLocaleString('fr-CA')} caractères repris. Tu peux les modifier.`);
+    msg(`${Math.min(texte.length, LIMITES_ATELIER.source).toLocaleString('fr-CA')} caractères repris, avec le titre. Tu peux les modifier.`);
     dessinerZone();
   }
 
