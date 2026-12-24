@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { estLiaison, separerLiaison, LETTRES_ISOLEES } from '../src/js/mots-liaison.js';
-import { assembler, LIMITES_DOSSIER, tailleDossier, phraseTaille, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
+import { assembler, LIMITES_DOSSIER, limitesPour, tailleDossier, phraseTaille, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
 
 const racines = JSON.parse(readFileSync(new URL('../donnees/racines.json', import.meta.url), 'utf8'));
 
@@ -113,4 +113,11 @@ test('écran du dossier : champs nommés, aucune case sans data-aide, module de 
   assert.ok(!/\b(alert|confirm|prompt)\(/.test(src));
   assert.ok(!/collection\(db,/.test(src), 'les lectures Firestore sont dans dossier-briques.js');
   assert.ok(!/D\.traduction\b|traductions\//.test(src + readFileSync(new URL('../src/js/dossier-briques.js', import.meta.url), 'utf8')), 'jamais de traduction Tanzil dans le dossier');
+});
+
+test('beaucoup de racines : le format court résume chacune, le complet ne change pas', () => {
+  assert.equal(limitesPour('court', 3).amis, LIMITES_DOSSIER.court.amis);
+  assert.ok(limitesPour('court', 20).amis < LIMITES_DOSSIER.court.amis);
+  assert.ok(limitesPour('court', 20).exemples < LIMITES_DOSSIER.court.exemples);
+  assert.equal(limitesPour('complet', 20).amis, LIMITES_DOSSIER.complet.amis);
 });

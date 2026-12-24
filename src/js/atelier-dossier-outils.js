@@ -59,9 +59,16 @@ const ligneInterp = (z) => `- ${z.auteurNom}, ${z.date} : ${une(z.texte)}`;
 // d : voir atelier-dossier.js (lecture). Champs : titre, texte, format, reperes {versets, racines, mots, motsCles},
 // versets [{ref, ar, tr, introuvable, interpretations:{defs, erreur}}], racines [blocs ci-dessus + lexique:{defs, erreur}],
 // articles [{titre, resume, adresse}] | null (non demandés), commentaires [...] | null, mesCommentaires (texte de l'auteur, facultatif), incomplets [texte], date.
+// Beaucoup de racines à étudier : le format court réduit la part de chacune (sinon le dossier devient immense).
+export const NB_RACINES_RESSERRE = 6;
+export function limitesPour(format, nbRacines = 0) {
+  const base = LIMITES_DOSSIER[format] || LIMITES_DOSSIER.court;
+  return format === 'complet' || nbRacines <= NB_RACINES_RESSERRE ? base : { ...base, formes: 4, amis: 6, contigus: 5, liaison: 4, exemples: 2, interpretations: 2 };
+}
+
 export function assembler(d) {
-  const lim = LIMITES_DOSSIER[d.format] || LIMITES_DOSSIER.court;
-  const L = [`# Dossier — « ${d.titre || 'Sans titre'} »`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire. Format : ${FORMATS[d.format] || FORMATS.court}.`];
+  const lim = limitesPour(d.format, d.racines?.length || 0);
+  const L = [`# Dossier — « ${d.titre || 'Sans titre'} »`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire. Format : ${FORMATS[d.format] || FORMATS.court}${d.format !== 'complet' && (d.racines?.length || 0) > NB_RACINES_RESSERRE ? ` (beaucoup de racines : ${d.racines.length} ; chacune est donc résumée)` : ''}.`];
   if (d.incomplets?.length) L.push('', '## ⚠ Dossier incomplet', ...d.incomplets.map((t) => `- ${t}`));
 
   const t = d.texte || '';

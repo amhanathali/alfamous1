@@ -2833,7 +2833,7 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-sources .lien-bouton.actif { font-weight: 700; }
 /* Atelier d'interprétation : repérage et dossier (lot 2) */
 .atelier-interp h2 .ampoule-titre, .atelier-interp h3 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; margin-left: 4px; }
-.atelier-reperes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.atelier-reperes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; max-height: 22rem; overflow-y: auto; }
 .atelier-repere { min-height: 44px; padding: 4px 12px; border: 1px solid var(--bordure); border-radius: 999px; background: var(--accent-doux); color: var(--texte); cursor: pointer; font-size: 16px; }
 .atelier-repere small { color: var(--discret); }
 .atelier-repere.retire { opacity: .55; text-decoration: line-through; background: var(--surface); }

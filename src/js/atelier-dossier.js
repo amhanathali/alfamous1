@@ -43,7 +43,13 @@ function reperesHtml(d) {
   if (!d.reperes.length) return '<p class="aide">Rien de repéré : écris un verset (<code>2.255</code>), une racine en arabe (<code>عبد</code>) ou un #mot-clé, puis repère à nouveau.</p>';
   const sens = (x) => (!x.ok ? 'introuvable' : x.type === 'mot' ? (x.inconnu ? 'racine introuvable' : x.liaison ? `mot de liaison (${x.racine})` : `→ racine ${x.racine}`) : x.liaison ? 'mot de liaison' : '');
   const titre = (x) => (!x.ok ? 'Introuvable dans le Coran' : x.liaison ? 'Mot de liaison, mis de côté : clique pour l’ajouter quand même' : x.inconnu ? 'Ce mot n’est pas dans le Coran : sa racine est inconnue' : x.retire ? 'Retiré du dossier : clique pour le remettre' : 'Dans le dossier : clique pour le retirer');
-  return `<div class="atelier-reperes">${d.reperes.map((x) => `<button type="button" class="atelier-repere${x.retire ? ' retire' : ''}${x.ok && !x.inconnu ? '' : ' refuse'}" data-repere="${echapper(x.cle)}" aria-pressed="${!x.retire && x.ok}"${x.ok && !x.inconnu ? '' : ' disabled'} title="${echapper(titre(x))}"><small>${NOM_TYPE[x.type]}</small> <span dir="auto">${echapper(x.cle)}</span> <small>${echapper(sens(x))}</small></button>`).join('')}</div>${d.coupees ? `<p class="aide">${d.coupees} racine${d.coupees > 1 ? 's' : ''} de plus trouvée${d.coupees > 1 ? 's' : ''} dans ton texte, remise${d.coupees > 1 ? 's' : ''} de côté (40 au plus) : clique pour les ajouter.</p>` : ''}`;
+  return `<div class="atelier-reperes">${d.reperes.map((x) => `<button type="button" class="atelier-repere${x.retire ? ' retire' : ''}${x.ok && !x.inconnu ? '' : ' refuse'}" data-repere="${echapper(x.cle)}" aria-pressed="${!x.retire && x.ok}"${x.ok && !x.inconnu ? '' : ' disabled'} title="${echapper(titre(x))}"><small>${NOM_TYPE[x.type]}</small> <span dir="auto">${echapper(x.cle)}</span> <small>${echapper(sens(x))}</small></button>`).join('')}</div>${compteReperes(d.reperes)}`;
+}
+
+// « N repérés, dont M dans le dossier » : la liste défile dans son cadre quand elle est longue.
+function compteReperes(l) {
+  const dedans = l.filter((x) => x.ok && !x.inconnu && !x.retire).length;
+  return `<p class="aide" role="status">${l.length} repérés, dont ${dedans} dans le dossier.</p>`;
 }
 
 function resultatHtml(d) {
@@ -60,10 +66,9 @@ async function repererTexte(etat) {
   const [sourates, R] = await Promise.all([D.sourates(), D.racines()]);
   const liste = reperer(etat.texte, { sourates, racines: new Set(Object.keys(R)) });
   if (!indexFormes) indexFormes = indexerFormes(await D.toutLeTexte());
-  const { reperes, coupees } = enrichirReperes(liste, indexFormes);
+  const reperes = enrichirReperes(liste, indexFormes);
   const avant = new Map((etat.dossier.reperes || []).map((x) => [x.cle, x.retire]));
   etat.dossier.reperes = reperes.map((x) => ({ ...x, retire: avant.has(x.cle) ? avant.get(x.cle) : !!x.retireParDefaut }));
-  etat.dossier.coupees = coupees;
 }
 
 async function lireVersets(refs, textesDe) {

@@ -5,13 +5,16 @@
 // Fonctions pures : tests/mots-racines.test.mjs.
 import { estLiaison } from './mots-liaison.js';
 
-// Sans voyelles ni signes coraniques ; alef et alef maqṣūra ramenés à une seule forme.
+// Sans voyelles ni signes coraniques ; alef et alef maqṣūra ramenés à une forme ; l'alef madda (آ) est écrit « hamza + alef »,
+// comme le fait le Coran (ءَامَنُوا).
 export const normaliserMot = (m) => String(m ?? '')
   .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
-  .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+  .replace(/\u0622/g, '\u0621\u0627')
+  .replace(/[\u0623\u0625\u0671]/g, '\u0627')
   .replace(/\u0649/g, '\u064A');
-// Le Coran écrit souvent l'alef long par un petit alef (الصَّٰبِرِينَ) : seconde clé, sans aucun alef.
-const sansAlef = (f) => f.replace(/\u0627/g, '');
+// Seconde clé, plus tolérante : ni alef ni hamza (le Coran écrit l'alef long par un petit alef, الصَّٰبِرِينَ ; on tape آمنوا,
+// أمنوا ou امنوا pour ءَامَنُوا) ; le hamza sur waw ou sur ya est ramené à la lettre.
+const squelette = (f) => f.replace(/[\u0621\u0627]/g, '').replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A');
 
 // Préfixes collés au mot (et, alors, par, pour, comme, futur, article) : essayés du plus long au plus court.
 const PREFIXES = ['وبال', 'فبال', 'ولل', 'وال', 'فال', 'بال', 'كال', 'لل', 'ال', 'و', 'ف', 'ب', 'ل', 'ك', 'س'];
@@ -27,7 +30,7 @@ export function indexerFormes(textes) {
     for (const x of versets) {
       const mots = x.ar.split(/\s+/);
       if (mots.length !== x.racines.length) continue;
-      mots.forEach((w, i) => { const f = normaliserMot(w); noter(exact, f, x.racines[i]); noter(sans, sansAlef(f), x.racines[i]); });
+      mots.forEach((w, i) => { const f = normaliserMot(w); noter(exact, f, x.racines[i]); noter(sans, squelette(f), x.racines[i]); });
     }
   }
   return { exact, sans };
@@ -39,7 +42,7 @@ export function racinesDuMot(mot, index) {
   if (!f) return [];
   const essais = [f, ...PREFIXES.filter((p) => f.startsWith(p) && f.length - p.length >= 2).map((p) => f.slice(p.length))];
   for (const e of essais) {
-    const trouve = index.exact.get(e) || index.sans.get(sansAlef(e));
+    const trouve = index.exact.get(e) || index.sans.get(squelette(e));
     if (trouve) return [...trouve].map(([racine, n]) => ({ racine, n })).sort((a, b) => b.n - a.n);
   }
   return [];
@@ -55,19 +58,15 @@ export function racineRetenue(mot, index) {
 }
 
 // Complète les étiquettes de reperer() (references.js) : chaque mot arabe reçoit sa racine ; les racines et mots de liaison
-// sont marqués (et retirés d'office du dossier : la personne peut les remettre). max : nombre de racines gardées parmi les mots.
-export function enrichirReperes(reperes, index, { max = 40 } = {}) {
-  let gardees = 0; let coupees = 0;
-  const sortie = reperes.map((x) => {
+// sont marqués (et retirés d'office du dossier : la personne peut les remettre). Aucun plafond : une racine significative
+// trouvée n'est jamais mise de côté (sa taille dans le dossier est réglée par le format Court ou Complet).
+export function enrichirReperes(reperes, index) {
+  return reperes.map((x) => {
     if (x.type === 'racine') return estLiaison(x.cle) ? { ...x, liaison: true, retireParDefaut: true } : x;
     if (x.type !== 'mot') return x;
     const r = racineRetenue(x.cle, index);
-    if (r.racine) {
-      if (gardees >= max) { coupees++; return { ...x, racine: r.racine, retireParDefaut: true }; }
-      gardees++; return { ...x, racine: r.racine, autres: r.autres };
-    }
+    if (r.racine) return { ...x, racine: r.racine, autres: r.autres };
     if (r.liaison) return { ...x, racine: r.liaison, liaison: true, retireParDefaut: true };
     return { ...x, inconnu: true, retireParDefaut: true };
   });
-  return { reperes: sortie, coupees };
 }
