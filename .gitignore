@@ -42,3 +42,6 @@ functions/.secret.local
 # Sauvegardes locales des scripts de données (contenu des membres) : jamais dans Git.
 sauvegardes/
 .essais-tmp/
+
+# Clés et secrets : jamais dans Git (règle 3)
+cles/
