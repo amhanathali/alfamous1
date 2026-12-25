@@ -28,6 +28,7 @@ import { creerPanneau, normaliserContexte, developperRefs, verset, fenetreDossie
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, boutonsDecision, lierDecisions } from './validation.js';
 import { titreService } from './services.js';
 import { ampouleTitre } from './aides-outils.js';
+import { racinesLexiqueHtml, aVoirHtml, chargerAVoir } from './articles-pied.js';
 
 const AIDE_INTERPRETER = '<p>Le Coran s\'adresse à tous, pas seulement aux érudits. Cet article devient le texte de départ de l\'Atelier d\'interprétation : ton IA l\'étudie avec toi, puis tu peux publier ce que tu as trouvé (au lexique, sur un verset, en commentaire). Rien n\'est publié sans ton accord.</p>';
 
@@ -223,9 +224,11 @@ async function vueLecture(contenu, cle, q = '') {
       ${imageOk(a.image) && !String(a.corps || '').includes(echapper(a.image)) ? `<img class="couverture" src="${echapper(a.image)}" alt="">` : ''}
       <div class="corps-art">${a.statut === 'brouillon' ? '<p class="aide">Article privé : le texte de travail est dans l\'éditeur.</p>' : assainir(a.corps)}</div>
       ${(a.versets || []).length ? `<div class="pied-art"><span>Versets cités :</span>${a.versets.map((r) => `<a class="lien-cible" href="${lienRequete(r)}">${echapper(r)}</a>`).join('')}</div>` : ''}
+      ${racinesLexiqueHtml(a)}
       ${sources.length ? `<div class="pied-art sources-art"><b>Sources</b><ul>${sources.map((s) => `<li>${s.url && /^https?:/.test(s.url) ? `<a href="${echapper(s.url)}" target="_blank" rel="noopener noreferrer">${echapper(s.titre || s.url)}</a>` : echapper(s.titre)}${s.note ? ` — ${echapper(s.note)}` : ''}</li>`).join('')}</ul></div>` : ''}
     </article>
     ${(a.liens || []).length ? '<div class="bloc articles-lies"><h2>Articles liés</h2><div class="liste-fils" data-lies></div></div>' : ''}
+    ${enLigne(a) ? aVoirHtml(a) : ''}
     ${enLigne(a) ? `<p class="article-atelier"><a class="btn" href="#/atelier?article=${encodeURIComponent(a.id)}">🔎 Interpréter avec une IA</a>${ampouleTitre('Interpréter avec une IA', AIDE_INTERPRETER)}</p>` : ''}
     ${enLigne(a) ? `<div class="bloc article-coms"><section class="commentaires" data-com-type="article" data-com-cle="${echapper(a.id)}"><p class="aide">Chargement…</p></section></div>` : ''}`;
   lierVersets(contenu.querySelector('.corps-art'));
@@ -239,6 +242,7 @@ async function vueLecture(contenu, cle, q = '') {
   if (enLigne(a)) afficherCommentaires(contenu.querySelector('.commentaires'));
   lierDecisions(contenu, { titre: () => a.titre, apres: () => vueLecture(contenu, cle, q), apresSuppression: () => { location.hash = '#/articles'; } });
   if ((a.liens || []).length) articlesLies(contenu.querySelector('[data-lies]'), a.liens);
+  if (enLigne(a)) chargerAVoir(contenu, a);
   contenu.querySelector('[data-historique]')?.addEventListener('click', () => fenetreHistorique(a, null));
   contenu.querySelector('[data-masquer-art]')?.addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;

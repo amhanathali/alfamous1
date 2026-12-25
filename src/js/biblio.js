@@ -588,7 +588,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
         <label>Pourquoi c'est utile à la recherche coranique <small>(facultatif)</small>
           <textarea name="utilite" maxlength="${L.utilite}" dir="auto" rows="2">${echapper(r.utilite)}</textarea></label>
         <label>Versets, racines ou entrées du lexique liés <small>(facultatif)</small>
-          <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience"></label>
+          <input type="text" name="liens" data-aide="biblio-liens" dir="auto" value="${echapper(liensEnTexte(r.liens))}" placeholder="2:153 · صبر · lexique:patience · a:adresse-de-l-article"></label>
       </div>
       </div>
       <div class="editeur-bas">

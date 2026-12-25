@@ -1,6 +1,20 @@
 {
   "indexes": [
     {
+      "collectionGroup": "biblio",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "liens",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "statut",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "compteurs",
       "queryScope": "COLLECTION",
       "fields": [

@@ -1,5 +1,6 @@
 // Règles de Biblio (docs/MODELE-DONNEES.md, docs/DROITS.md) : npm run test:regles
 import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { lotAvecLimite } from './limite.mjs';
@@ -347,4 +348,15 @@ test('fiche automatique : ni son auteur, ni un modérateur ne la modifient ou la
 test('fiche automatique : aucun client n\'en crée une', async () => {
   const d = db('membre');
   await assertFails(lotAvecLimite(d, 'membre', (b) => b.set(doc(d, 'biblio/art_x'), nouvelle('membre', { origine: 'auto' }))));
+});
+
+// Bas d'article (lot 6) : « À voir, à écouter » lit les fiches liées par « a:adresse », publiées seulement.
+test('fiches liées à un article : le visiteur lit les publiées, jamais une privée ou proposée', async () => {
+  const fiche = (statut, plus = {}) => ({ titre: 'T', type: 'livre', auteurs: '', langue: 'fr', annee: '', url: 'https://x.ca/', resume: 'r'.repeat(200), utilite: '', liens: ['a:mon-article'], gratuit: true, statut, proposeParUid: 'membre', proposeParNom: 'Membre Essai', ...plus });
+  await semer('biblio/pub', fiche('publiee')); await semer('biblio/pri', fiche('privee')); await semer('biblio/prop', fiche('proposee'));
+  const lues = await assertSucceeds(getDocs(query(collection(db(null), 'biblio'), where('liens', 'array-contains', 'a:mon-article'), where('statut', '==', 'publiee'))));
+  assert.deepEqual(lues.docs.map((d) => d.id), ['pub']);
+  await assertFails(getDocs(query(collection(db(null), 'biblio'), where('liens', 'array-contains', 'a:mon-article'))));
+  await assertFails(getDoc(doc(db(null), 'biblio/pri')));
+  await assertSucceeds(getDocs(query(collection(db('membre'), 'biblio'), where('liens', 'array-contains', 'a:mon-article'), where('statut', '==', 'publiee'))));
 });

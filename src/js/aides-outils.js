@@ -172,7 +172,7 @@ export const AIDES = {
   },
   'biblio-liens': {
     titre: 'Liens',
-    html: `<ul><li>Un verset (<code>2:153</code>), une racine en arabe (<span lang="ar">صبر</span>), ou <code>lexique:</code> suivi d'une entrée du lexique.</li>
+    html: `<ul><li>Un verset (<code>2:153</code>), une racine en arabe (<span lang="ar">صبر</span>), ou <code>lexique:</code> suivi d'une entrée du lexique, ou <code>a:</code> suivi de l'adresse d'un article d'Alfamous (par exemple <code>a:mon-article</code>) : la fiche s'affiche alors au bas de cet article, dans « À voir, à écouter ».</li>
       <li>Séparés par « · » ou une virgule.</li></ul>`,
   },
   presentation: {

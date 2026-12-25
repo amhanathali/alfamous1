@@ -35,8 +35,12 @@ export const CHAMPS_CONTENU = ['titre', 'type', 'auteurs', 'langue', 'annee', 'u
 export const STATUTS_BIBLIO = { privee: 'privée', proposee: 'proposée', publiee: 'publiée', refusee: 'refusée', masquee: 'masquée' };
 
 // Liens d'une fiche, saisis séparés par « · », virgule, point-virgule ou saut de ligne :
-//   « 2:153 » verset ; « r:صبر » ou un mot arabe seul racine ; « l:… » ou « lexique:… » (ou tout autre texte) entrée du lexique.
-// Forme enregistrée : « 2:153 », « r:صبر », « l:clé » (doublons retirés, 20 au plus).
+//   « 2:153 » verset ; « r:صبر » ou un mot arabe seul racine ; « a:adresse-de-l-article » ou « article:… » article d'Alfamous
+//   (son adresse lisible) ; « l:… » ou « lexique:… » (ou tout autre texte) entrée du lexique.
+// Forme enregistrée : « 2:153 », « r:صبر », « l:clé », « a:adresse » (doublons retirés, 20 au plus).
+// Adresse lisible d'un article (même règle que les articles : minuscules, chiffres, tirets).
+export const SLUG_ARTICLE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const lienArticle = (slug) => `a:${slug}`;
 export function analyserLiens(texte) {
   const sortie = [];
   for (const brut of String(texte || '').split(/[·,;\n،]+/)) {
@@ -46,6 +50,7 @@ export function analyserLiens(texte) {
     const v = t.match(/^(\d{1,3})\s*:\s*(\d{1,3})$/);
     if (v) l = `${Number(v[1])}:${Number(v[2])}`;
     else if (/^r\s*:/i.test(t)) l = `r:${normaliserCle(t.replace(/^r\s*:/i, '')).replace(/\s/g, '')}`;
+    else if (/^(a|article)\s*:/i.test(t)) { const slug = t.replace(/^(a|article)\s*:/i, '').trim().toLowerCase(); if (!SLUG_ARTICLE.test(slug)) continue; l = `a:${slug}`; }
     else if (/^(l|lexique)\s*:/i.test(t)) l = `l:${normaliserCle(t.replace(/^(l|lexique)\s*:/i, ''))}`;
     else if (/^[ء-يٱً-ٰٟ]+$/.test(t)) l = `r:${normaliserCle(t)}`;
     else l = `l:${normaliserCle(t)}`;
@@ -57,12 +62,13 @@ export function analyserLiens(texte) {
 }
 
 // Liens enregistrés → texte du champ de saisie (inverse d'analyserLiens).
-export const liensEnTexte = (liens = []) => liens.map((l) => (l.startsWith('r:') ? l.slice(2) : l.startsWith('l:') ? `lexique:${l.slice(2)}` : l)).join(' · ');
+export const liensEnTexte = (liens = []) => liens.map((l) => (l.startsWith('r:') ? l.slice(2) : l.startsWith('l:') ? `lexique:${l.slice(2)}` : l)).join(' · '); // « a:adresse » reste tel quel
 
 // Un lien → { href, libelle, arabe } pour l'affichage.
 export function cibleLien(l) {
   const q = (x) => `#/q/${encodeURIComponent(x)}`;
   if (l.startsWith('r:')) return { href: q(l), libelle: 'racine', cle: l.slice(2), arabe: true };
+  if (l.startsWith('a:')) return { href: `#/article/${encodeURIComponent(l.slice(2))}`, libelle: 'article', cle: l.slice(2), arabe: false };
   if (l.startsWith('l:')) return { href: `#/lexique/${encodeURIComponent(l.slice(2))}`, libelle: 'lexique', cle: l.slice(2), arabe: /[؀-ۿ]/.test(l) };
   return { href: q(l), libelle: 'verset', cle: l, arabe: false };
 }
