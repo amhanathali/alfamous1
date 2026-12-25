@@ -82,3 +82,11 @@ test('un membre ne modifie rien ; personne ne supprime ; les versions ne sont li
   await assertFails(getDoc(doc(db('m', 2), 'consignes/etudier/versions/1')));
   await assertSucceeds(getDoc(doc(db('admin', 3), 'consignes/etudier/versions/1')));
 });
+
+test('lier la consigne à sa note : seul noteId change, par l\'admin seulement', async () => {
+  await semer({ majPar: 'admin' });
+  await assertSucceeds(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'abc123' }, { merge: true }));
+  await assertFails(setDoc(doc(db('m', 2), 'consignes/etudier'), { noteId: 'abc123' }, { merge: true }));
+  await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'abc123', texte: 'changé sans version' }, { merge: true }));
+  await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'x'.repeat(41) }, { merge: true }));
+});

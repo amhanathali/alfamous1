@@ -24,6 +24,7 @@ import { FAMILLES } from './articles-outils.js';
 import { installerEditeurNote, htmlNote, piecesHtml, effacerFichiersNote } from './notes-riches.js';
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, confirmerPublication, boutonsDecision, lierDecisions } from './validation.js';
 import { majMenu } from './accueil.js';
+import { estAdmin, panneauSkill, estSkill } from './consignes-admin.js';
 import { selecteurLangue, lierLangueParlee } from './langues-choix.js';
 import { titreAuto } from './biblio-outils.js';
 
@@ -289,6 +290,11 @@ async function vueEditeur(contenu, id, params) {
   const oublierCopie = () => { clearTimeout(minuterie); effacerCopie(n.id); };
   form.addEventListener('input', garderCopie);
   // Panneau Contexte, réglage Note (articles-contexte.js).
+  // Note « Skill_… » de l'admin : mise à jour d'une consigne de l'Atelier d'interprétation (consignes-admin.js).
+  if (n.id && !n.publie && estAdmin() && estSkill(n.titre)) {
+    const zoneSkill = document.createElement('section'); zoneSkill.className = 'atelier-skill'; form.insertAdjacentElement('afterend', zoneSkill);
+    panneauSkill(zoneSkill, n);
+  }
   const aside = contenu.querySelector('aside.contexte');
   let panneau = null;
   if (contexteLisible) {
