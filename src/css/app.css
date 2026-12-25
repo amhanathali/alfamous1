@@ -2856,6 +2856,9 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-consignes .case-ligne { min-height: 44px; align-items: center; }
 .atelier-consignes .aide { margin: 6px 0; }
 .atelier-consignes .message { margin: 8px 0; }
+.articles-a-voir .a-voir-ligne { display: block; padding: 10px 0; border-bottom: 1px solid var(--bordure); text-decoration: none; color: var(--texte); min-height: 44px; }
+.articles-a-voir .a-voir-ligne .art-titre { display: block; font-weight: 600; color: var(--lien); }
+.articles-a-voir .a-voir-ligne .art-meta, .articles-a-voir .a-voir-ligne .aide { display: block; }
 .atelier-retour textarea { width: 100%; font-size: 16px; }
 .atelier-retour-blocs { display: grid; gap: 12px; }
 .retour-bloc { border: 1px solid var(--bordure); border-radius: 8px; padding: 10px 12px; }

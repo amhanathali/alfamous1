@@ -447,7 +447,7 @@ Ressources gratuites et légales (articles, livres, audio, vidéos, sites) utile
 | `url` | texte | `https://…`, 1 000 caractères au plus |
 | `resume` | texte | **200** à 3 000 caractères (200 exigés pour rendre public) : de quoi ça traite, ce que ça apporte, ses limites |
 | `utilite` | texte | « Pourquoi c'est utile à la recherche coranique », facultatif (1 000 au plus) |
-| `liens` | liste | 20 au plus : `2:153` (verset), `r:صبر` (racine), `l:clé` (entrée du lexique) |
+| `liens` | liste | 20 au plus : `2:153` (verset), `r:صبر` (racine), `l:clé` (entrée du lexique), `a:adresse` (article d'Alfamous, par son adresse lisible : la fiche paraît au bas de l'article, « À voir, à écouter ») ; index `liens` + `statut` |
 | `gratuit` | booléen | Attestation « accès gratuit et légal » : toujours `true` |
 | `statut` | texte | `privee` (lue de son seul auteur), `proposee`, `publiee`, `refusee`, `masquee` |
 | `origine` | texte | `proposee` (lien ; défaut si absent) ou `creee` (modérateurs : livre, audio, vidéo ; résumé libre) |
