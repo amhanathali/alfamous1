@@ -65,6 +65,15 @@ Lecture publique. Sous-collections et opérations **identiques aux commentaires*
 l'admin seulement. Requêtes : `where cle ==` (section sous le verset), `where auteurUid ==` (texte d'un membre choisi
 dans l'en-tête) ; index simples, aucun index composé.
 
+### `consignes/{id}` — consignes de l'Atelier d'interprétation (24 déc. 2026)
+`{ titre, description, genre, ordre, actif, texte, version, majLe, majPar, noteId? }` : les consignes collées en tête du
+dossier pour l'IA (`genre` : `commune` toujours ajoutée, `tache` une seule à la fois, `ajout` case facultative). `texte` : 1 à 8 000
+caractères, avec les emplacements `{choix}`, `{titre}`, `{pages}` remplis par l'application. Lecture : membres connectés.
+Création et modification : admin seulement (`version` +1, `majLe` et `majPar` vérifiés) ; jamais supprimée (`actif: false` la retire de
+l'atelier). Mise en place des six textes de départ : `npm run installer:consignes`.
+**`consignes/{id}/versions/{n}`** `{ texte, le, raison, par }` : l'ancien texte (version `n`), écrit dans le même lot que la
+modification, avec la raison. Lecture et création : admin ; jamais modifié ni supprimé.
+
 ### `interpretes/{uid}` — annuaire des interprètes
 `{ nom, dernier, majLe }` : membres qui ont interprété au moins un verset (catégorie **Alfamous** du menu de l'en-tête).
 Lecture publique. Écrit par le membre dans le lot où il publie une interprétation : `dernier` = identifiant de cette

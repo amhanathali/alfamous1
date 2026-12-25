@@ -2840,6 +2840,13 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-repere.refuse { border-style: dashed; background: var(--surface); cursor: not-allowed; }
 .atelier-cases { margin: 4px 0 12px; }
 .atelier-dossier textarea.dossier { min-height: 16rem; font: 16px/1.5 ui-monospace, Consolas, monospace; white-space: pre; overflow: auto; }
+/* Atelier d'interprétation, lot 3 : « Que doit faire ton IA ? » (consignes.js) */
+.atelier-consignes { margin: 16px 0; }
+.atelier-consignes select { width: 100%; min-height: 44px; font-size: 16px; }
+.atelier-consignes .case-ligne { min-height: 44px; align-items: center; }
+.atelier-consignes .aide { margin: 6px 0; }
+.atelier-consignes .message { margin: 8px 0; }
+.fenetre textarea.dossier { width: 100%; min-height: 16rem; font: 16px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow: auto; }
 
 /* Article : « Interpréter avec une IA », au-dessus des commentaires */
 .article-atelier { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }

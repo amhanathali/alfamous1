@@ -11,8 +11,9 @@ import { brancherFichier, majCompte } from './atelier-source.js';
 import { sourcesHtml, brancherSources } from './atelier-sources.js';
 import { LIMITES_ATELIER } from './atelier-outils.js';
 import { dossierInitial, dossierHtml, brancherDossier } from './atelier-dossier.js';
+import { consignesInitial, brancherConsignes } from './consignes.js';
 
-const etat = { texte: '', dossier: dossierInitial(), source: { type: 'texte', ref: '', liste: null, filtre: '', adresse: '', erreur: '' } };
+const etat = { texte: '', dossier: dossierInitial(), consignes: consignesInitial(), source: { type: 'texte', ref: '', liste: null, filtre: '', adresse: '', erreur: '' } };
 
 const AIDE_PAGE = `<p>Tu choisis un texte ou des mots ; Alfamous rassemble les versets, le lexique et les articles liés, sans appeler d’IA ; tu copies le résultat dans ton IA ; puis tu publies ce que tu as trouvé.</p>
   <p>Rien n’est publié tout seul : tu relis et tu valides chaque texte.</p>`;
@@ -58,14 +59,15 @@ function dessiner(contenu) {
       ${htmlDepot({ nom: 'fichier', accept: FORMATS_ATELIER, titre: 'Dépose un fichier ici', aide: `Word (.docx), PDF, texte (.txt) ou Markdown (.md) · ${POIDS_MAX_ATELIER / 1048576} Mo au plus · son texte arrive dans le champ ci-dessous` })}
       <label>Le texte à étudier<textarea name="texte" data-aide="atelier-source" data-champ="texte" rows="10">${echapper(etat.texte)}</textarea></label>
       <p class="aide" data-compte-source aria-live="polite"></p>
-      <p class="aide">Le prompt à copier avec le dossier arrive à la prochaine étape.</p>
+      <p class="aide">Ensuite : repère ce que contient ton texte, choisis ce que doit faire ton IA, rassemble le dossier et copie le tout dans ton IA.</p>
     </div>
-    ${dossierHtml(etat.dossier)}
+    ${dossierHtml(etat)}
     <p class="message" data-msg role="status"></p>
   </section>`;
   brancherFichier(contenu);
   brancherSources(contenu, etat);
   brancherDossier(contenu, etat);
+  brancherConsignes(contenu, etat);
   brancher(contenu);
   if (article) contenu.dispatchEvent(new CustomEvent('atelier:article', { detail: article }));
 }

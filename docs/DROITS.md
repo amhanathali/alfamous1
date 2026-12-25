@@ -56,6 +56,11 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Supprimer **son** compte (Mon compte ; mot de passe demandé) : le privé est effacé, les contenus publiés restent, signés de son nom (réservé), ou sont effacés s'il le choisit, après export | ✓ (compte) | ✓ | ✓ | un autre admin change d'abord son niveau |
 | Supprimer définitivement ; changer le niveau d'un membre (onglet « Membres », pas le sien) | — | — | — | ✓ |
 
+
+## Consignes de l'Atelier d'interprétation (24 déc. 2026)
+Collection `consignes` : lue par tout membre connecté (niveau 1 et plus) ; créée et modifiée par l'admin seulement, avec l'ancienne
+version gardée dans `versions/{n}` (lisible de l'admin seulement) ; jamais supprimée. Testé dans `tests/regles/consignes.test.mjs`.
+
 ## Modèle simple (19 déc. 2026, décision de l'auteur)
 Tout membre connecté (niveau 1) écrit et **publie tout de suite** : note, fil, article, fiche Biblio (article, livre, image, audio,
 vidéo, site). Plus de validation préalable. Il peut **signaler** (articles, fils, commentaires, fiches Biblio ; une fois, pas le sien).

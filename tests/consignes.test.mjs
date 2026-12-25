@@ -1,0 +1,110 @@
+// Atelier d'interprétation, lot 3 : consignes pour l'IA (fonctions pures, textes de départ, garde-fous de l'écran).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
+import { classer, tacheConseillee, emplacementsDe, remplir, valeursConsignes, assemblerConsignes, joindre, formatConseille, tailleCompletEstimee, pagesPublication, AUCUNE, EMPLACEMENTS, LIMITE_CONSIGNE, SEPARATEUR_DOSSIER } from '../src/js/consignes-outils.js';
+import { elementsActifs, assembler, LIMITES_DOSSIER, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
+
+test('textes de départ : six consignes, genres valides, ordres et identifiants uniques, taille permise', () => {
+  assert.equal(CONSIGNES_DEPART.length, 6);
+  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.id)).size, 6);
+  for (const c of CONSIGNES_DEPART) {
+    assert.match(c.id, /^[a-z0-9_-]{1,40}$/);
+    assert.ok(['commune', 'tache', 'ajout'].includes(c.genre), c.id);
+    assert.ok(c.titre.length >= 1 && c.titre.length <= 120 && c.description.length <= 300, c.id);
+    assert.ok(Number.isInteger(c.ordre) && c.ordre >= 0 && c.ordre <= 100, c.id);
+    assert.ok(c.texte.length >= 1 && c.texte.length <= LIMITE_CONSIGNE, `${c.id} : ${c.texte.length}`);
+  }
+  assert.equal(CONSIGNES_DEPART.filter((c) => c.genre === 'commune').length, 1);
+});
+
+test('textes de départ : seuls les emplacements {choix} {titre} {pages} existent, et tous se remplissent', () => {
+  for (const c of CONSIGNES_DEPART) {
+    for (const e of emplacementsDe(c.texte)) assert.ok(EMPLACEMENTS.includes(e), `${c.id} : {${e}}`);
+    assert.ok(!/\{[^}]*\}/.test(remplir(c.texte, {})), c.id);
+  }
+});
+
+test('classer : actives seulement, par ordre, rangées par genre', () => {
+  const l = classer([{ id: 'b', genre: 'tache', ordre: 2, texte: 'x' }, { id: 'a', genre: 'tache', ordre: 1, texte: 'x' }, { id: 'c', genre: 'commune', ordre: 0, texte: 'x' },
+    { id: 'd', genre: 'ajout', ordre: 5, texte: 'x', actif: false }, { id: 'e', genre: 'ajout', ordre: 6, texte: 'x' }, null, { id: 'f', genre: 'tache' }]);
+  assert.deepEqual(l.taches.map((t) => t.id), ['a', 'b']);
+  assert.deepEqual(l.communes.map((t) => t.id), ['c']);
+  assert.deepEqual(l.ajouts.map((t) => t.id), ['e']);
+  assert.deepEqual(classer(undefined), { communes: [], taches: [], ajouts: [] });
+});
+
+test('tâche conseillée : article → réviser, racines → étudier, versets seuls → verset, sinon rien', () => {
+  const taches = classer(CONSIGNES_DEPART).taches;
+  assert.equal(tacheConseillee({ sourceArticle: true, racines: 2 }, taches), 'reviser');
+  assert.equal(tacheConseillee({ racines: 1, versets: 3 }, taches), 'etudier');
+  assert.equal(tacheConseillee({ versets: 1 }, taches), 'verset');
+  assert.equal(tacheConseillee({}, taches), '');
+  assert.equal(tacheConseillee({ racines: 1 }, [{ id: 'verset' }]), '', 'tâche retirée par l\'admin : pas de conseil');
+});
+
+test('assemblage : règles communes, tâche, ajouts cochés ; vide si aucune consigne', () => {
+  const liste = CONSIGNES_DEPART.map((c) => ({ ...c, actif: true }));
+  const valeurs = valeursConsignes({ tache: 'etudier', texte: 'Titre\nCorps', racines: ['عبد', 'قول'], versets: ['2:178'], origine: 'https://alfamous.ca/' });
+  assert.equal(valeurs.choix, 'عبد قول');
+  const t = assemblerConsignes({ liste, tache: 'etudier', ajouts: [], valeurs });
+  assert.ok(t.startsWith(liste[0].texte.slice(0, 40)) && t.includes('عبد قول') && !/\{[^}]*\}/.test(t));
+  assert.ok(!t.includes(liste.find((c) => c.id === 'publier').texte.slice(0, 60)));
+  const p = assemblerConsignes({ liste, tache: 'etudier', ajouts: ['publier'], valeurs });
+  assert.ok(p.length > t.length && p.includes('https://alfamous.ca/#/lexique'));
+  assert.equal(assemblerConsignes({ liste, tache: AUCUNE, valeurs }), '');
+  assert.equal(assemblerConsignes({ liste, tache: '', valeurs }), '');
+  assert.equal(assemblerConsignes({ liste, tache: 'inconnue', valeurs }), '');
+  assert.equal(valeursConsignes({ tache: 'verset', texte: 'T', versets: ['2:178', '2:179'] }).choix, '2.178 2.179');
+  assert.equal(valeursConsignes({ tache: 'reviser', texte: 'Mon article\nSuite' }).choix, 'Mon article');
+  assert.equal(remplir('a {choix} b', {}), 'a (non précisé) b');
+  assert.ok(pagesPublication('https://x.ca/', '2.178').includes('https://x.ca/#/q/2.178'));
+});
+
+test('joindre : consignes puis séparateur puis dossier ; le dossier seul sans consigne', () => {
+  assert.equal(joindre('', 'DOSSIER'), 'DOSSIER');
+  const j = joindre('REGLES', 'DOSSIER');
+  assert.ok(j.indexOf('REGLES') < j.indexOf(SEPARATEUR_DOSSIER) && j.indexOf(SEPARATEUR_DOSSIER) < j.indexOf('DOSSIER', 8));
+});
+
+test('format conseillé : « Complet » pour étudier et réviser sous la limite, « Court » ailleurs', () => {
+  assert.equal(formatConseille('etudier', 50000), 'complet');
+  assert.equal(formatConseille('reviser', TAILLE_LONGUE), 'complet');
+  assert.equal(formatConseille('etudier', TAILLE_LONGUE + 1), 'court');
+  assert.equal(formatConseille('verset', 1000), 'court');
+  assert.equal(formatConseille('etudier', 0), 'court');
+  assert.ok(tailleCompletEstimee([10]) > 3000);
+});
+
+test('éléments repérés actifs : versets, racines (aussi celles des mots), mots inconnus, mots-clés', () => {
+  const e = elementsActifs([
+    { type: 'verset', ok: true, refs: ['2:178', '2:179'] }, { type: 'verset', ok: true, refs: ['2:178'], retire: true },
+    { type: 'racine', ok: true, cle: 'عبد' }, { type: 'mot', ok: true, racine: 'قول', cle: 'قالوا' }, { type: 'racine', ok: true, cle: 'علم', retire: true },
+    { type: 'mot', inconnu: true, cle: 'xyz' }, { type: 'mot-cle', ok: true, cle: '#sabr' }]);
+  assert.deepEqual(e.versets, ['2:178', '2:179']);
+  assert.deepEqual(e.racines.sort(), ['عبد', 'قول'].sort());
+  assert.deepEqual(e.mots, ['xyz']);
+  assert.deepEqual(e.motsCles, ['#sabr']);
+});
+
+test('texte entier (réviser) : gardé en entier sans modifier les limites partagées', () => {
+  const long = 'م'.repeat(LIMITES_DOSSIER.court.texteSource + 500);
+  const base = { titre: 'T', texte: long, format: 'court', date: '1/1/2027', reperes: { mots: [], motsCles: [] }, incomplets: [], versets: [], racines: [], articles: [], commentaires: [], mesCommentaires: '' };
+  const coupe = assembler(base);
+  const entier = assembler({ ...base, texteEntier: true });
+  assert.ok(coupe.includes('texte coupé') && !entier.includes('texte coupé'));
+  assert.equal(LIMITES_DOSSIER.court.texteSource, 3000, 'la constante partagée ne change pas');
+  assert.ok(assembler(base).includes('texte coupé'), 'après un « entier », le court coupe toujours');
+});
+
+test('écran des consignes : champs nommés, ampoule, aucune boîte du navigateur, quatre états', () => {
+  const src = readFileSync(new URL('../src/js/consignes.js', import.meta.url), 'utf8');
+  assert.ok(!/\b(alert|confirm|prompt)\s*\(/.test(src.replace(/\/\/.*$/gm, '')));
+  assert.match(src, /name="consigne-tache"/);
+  assert.match(src, /name="consigne-ajout-/);
+  assert.match(src, /ampouleTitre/);
+  assert.match(src, /Réessayer/);
+  assert.match(src, /Continuer sans consigne/);
+  assert.match(src, /collection\(db, 'consignes'\)/);
+});

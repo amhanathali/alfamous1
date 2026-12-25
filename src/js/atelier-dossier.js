@@ -9,7 +9,8 @@ import { titreDuTexte } from './atelier-outils.js';
 import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
-import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille } from './atelier-dossier-outils.js';
+import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, elementsActifs } from './atelier-dossier-outils.js';
+import { consignesHtml, texteTotal, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 
 export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
 
@@ -24,17 +25,19 @@ const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', '
 let indexFormes = null; // formes du Coran → racines, construit une fois (114 fichiers déjà en mémoire pour les amis)
 const NOM_TYPE = { verset: 'Verset', racine: 'Racine', mot: 'Mot', 'mot-cle': 'Mot-clé' };
 
-export function dossierHtml(d) {
+export function dossierHtml(etat) {
+  const d = etat.dossier;
   return `<div class="carte atelier-dossier">
     <h2>Ce que ton texte contient${ampouleTitre('Repérage du texte', AIDE_REPERAGE)}</h2>
     <p><button type="button" class="btn" data-reperer>Repérer</button></p>
     <div data-zone-reperes>${reperesHtml(d)}</div>
+    ${consignesHtml(etat)}
     <h3 class="atelier-sous-titre">Le dossier à copier${ampouleTitre('Le dossier', AIDE_DOSSIER)}</h3>
     <div class="filtres atelier-choix" role="radiogroup" aria-label="Taille du dossier">${Object.entries(FORMATS).map(([k, n]) => `<button type="button" class="${d.format === k ? 'actif' : ''}" role="radio" aria-checked="${d.format === k}" data-format="${k}">${n}</button>`).join('')}</div>
     <div class="atelier-cases">${CASES.map(([k, n]) => `<label class="case-ligne"><input type="checkbox" name="dossier-${k}" data-aide="non" data-option="${k}"${d.options[k] ? ' checked' : ''}> <span>${n}</span></label>`).join('')}</div>
     <label>Mes commentaires <small>(note supplémentaire pour ton IA)</small><textarea name="dossier-mes-commentaires" data-aide="atelier-commentaires" data-mes-commentaires rows="3" maxlength="5000">${echapper(d.mesCommentaires)}</textarea></label>
     <p><button type="button" class="btn principal" data-rassembler>Rassembler le dossier</button></p>
-    <div data-zone-dossier>${resultatHtml(d)}</div>
+    <div data-zone-dossier>${resultatHtml(etat)}</div>
   </div>`;
 }
 
@@ -52,12 +55,13 @@ function compteReperes(l) {
   return `<p class="aide" role="status">${l.length} repérés, dont ${dedans} dans le dossier.</p>`;
 }
 
-function resultatHtml(d) {
+function resultatHtml(etat) {
+  const d = etat.dossier;
   if (d.etat === 'charge') return '<p class="aide" role="status">Rassemblement du dossier…</p>';
   if (d.etat === 'erreur') return `<p class="message erreur" role="alert">${echapper(d.erreur)} <button type="button" class="lien-bouton" data-rassembler>Réessayer</button></p>`;
   if (d.etat !== 'pret') return '<p class="aide">Le dossier apparaîtra ici : tu pourras le relire et le corriger avant de le copier.</p>';
   return `<label>Le dossier<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
-    <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte)))}</p>
+    <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(texteTotal(etat, d.texte))))}</p>
     <p><button type="button" class="btn principal" data-copier-dossier>Copier</button> <button type="button" class="btn" data-telecharger-dossier>Télécharger (.md)</button></p>`;
 }
 
@@ -90,14 +94,14 @@ async function lire(etat) {
   const d = etat.dossier; const lim = LIMITES_DOSSIER[d.format]; const incomplets = [];
   if (etat.source?.erreur) incomplets.push(`La source choisie n'a pas pu être lue (${etat.source.erreur}) : seul le texte présent est utilisé.`);
   await repererTexte(etat); // le texte a pu changer depuis le dernier repérage ; les pastilles retirées le restent
-  const actifs = d.reperes.filter((x) => x.ok && !x.retire);
-  const refs = [...new Set(actifs.filter((x) => x.type === 'verset').flatMap((x) => x.refs))];
+  const el = elementsActifs(d.reperes);
+  const refs = el.versets;
   const maxVersets = d.format === 'court' ? 40 : 200;
   if (refs.length > maxVersets) incomplets.push(`Trop de versets (${refs.length}) : les ${maxVersets} premiers seulement.`);
   const gardes = refs.slice(0, maxVersets);
   // Racines du dossier : celles écrites telles quelles et celles trouvées derrière les mots (une seule fois chacune).
-  const racines = [...new Set(actifs.flatMap((x) => (x.type === 'racine' ? [x.cle] : x.type === 'mot' && x.racine ? [x.racine] : [])))];
-  const rep = { mots: d.reperes.filter((x) => x.type === 'mot' && x.inconnu).map((x) => x.cle), motsCles: actifs.filter((x) => x.type === 'mot-cle').map((x) => x.cle) };
+  const racines = el.racines;
+  const rep = { mots: el.mots, motsCles: el.motsCles };
 
   const textes = racines.length ? await D.toutLeTexte() : null; // 114 fichiers, gardés en mémoire
   const R = racines.length ? await D.racines() : {};
@@ -125,7 +129,15 @@ async function lire(etat) {
     if (d.options.articles) articles = liste;
     if (d.options.commentaires) commentaires = await essayer(incomplets, 'Commentaires indisponibles', () => commentairesDe(liste, 5), []);
   }
-  return assembler({ titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
+  return assembler({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
+}
+
+// Copie dans le presse-papiers ; à défaut, l'ancienne méthode (zone cachée). Rend true si c'est copié.
+async function copierTexte(texte) {
+  try { await navigator.clipboard.writeText(texte); return true; } catch { /* essai suivant */ }
+  const z = document.createElement('textarea'); z.value = texte; z.setAttribute('readonly', ''); z.style.cssText = 'position:fixed;left:-9999px';
+  document.body.appendChild(z); z.select();
+  try { return document.execCommand('copy'); } catch { return false; } finally { z.remove(); }
 }
 
 // ---------- Écran ----------
@@ -137,7 +149,7 @@ export function brancherDossier(contenu, etat) {
   const zoneR = () => contenu.querySelector('[data-zone-reperes]');
   const zoneD = () => contenu.querySelector('[data-zone-dossier]');
   const dessinerR = () => { const z = zoneR(); if (z) z.innerHTML = reperesHtml(etat.dossier); };
-  const dessinerD = () => { const z = zoneD(); if (z) z.innerHTML = resultatHtml(etat.dossier); };
+  const dessinerD = () => { const z = zoneD(); if (z) z.innerHTML = resultatHtml(etat); };
   const msg = (t) => { const m = contenu.querySelector('[data-msg]'); if (m) m.textContent = t; };
 
   contenu.addEventListener('click', async (e) => {
@@ -155,17 +167,23 @@ export function brancherDossier(contenu, etat) {
       contenu.querySelectorAll('[data-format]').forEach((x) => { const on = x.dataset.format === d.format; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
     } else if ('rassembler' in b.dataset) {
       if (!etat.texte.trim()) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
-      msg(''); d.etat = 'charge'; dessinerD();
+      msg('');
+      if (etat.consignes.etat === 'pret' && !etat.consignes.choisi) {
+        try { await repererTexte(etat); } catch { /* le dossier le redira */ }
+        dessinerR(); await rafraichirConsignes(contenu, etat);
+        if (!tacheEffective(etat)) { msg('Choisis d’abord ce que doit faire ton IA (ou « Aucune consigne »), dans « Que doit faire ton IA ? ».'); contenu.querySelector('[data-consigne-tache]')?.focus(); return; }
+      }
+      d.etat = 'charge'; dessinerD();
       const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
       try { d.texte = await lire(etat); d.etat = 'pret'; } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
       if (bouton) bouton.disabled = false;
-      dessinerR(); dessinerD();
+      dessinerR(); dessinerD(); await rafraichirConsignes(contenu, etat);
     } else if ('copierDossier' in b.dataset) {
       const zone = contenu.querySelector('textarea.dossier');
-      try { await navigator.clipboard.writeText(zone.value); msg('Copié : colle-le dans ton IA.'); } catch { zone.select(); msg('Copie refusée par le navigateur : le texte est sélectionné, fais Ctrl+C.'); }
+      msg(await copierTexte(texteTotal(etat, zone.value)) ? 'Copié, consignes comprises : colle-le dans ton IA.' : 'Copie refusée par le navigateur : utilise « Télécharger (.md) ».');
     } else if ('telechargerDossier' in b.dataset) {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([contenu.querySelector('textarea.dossier').value], { type: 'text/markdown;charset=utf-8' }));
+      a.href = URL.createObjectURL(new Blob([texteTotal(etat, contenu.querySelector('textarea.dossier').value)], { type: 'text/markdown;charset=utf-8' }));
       a.download = 'dossier-atelier.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
   });
@@ -176,6 +194,6 @@ export function brancherDossier(contenu, etat) {
     if (dans(e) && 'mesCommentaires' in e.target.dataset) { etat.dossier.mesCommentaires = e.target.value; return; }
     if (!dans(e) || e.target.name !== 'dossier') return;
     etat.dossier.texte = e.target.value;
-    const t = contenu.querySelector('[data-taille-dossier]'); if (t) t.textContent = phraseTaille(tailleDossier(e.target.value));
+    majTaille(contenu, etat);
   });
 }

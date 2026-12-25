@@ -1,0 +1,65 @@
+// Atelier d'interprétation, lot 3 : les consignes données à l'IA, collées en tête du dossier.
+// Les consignes viennent de la collection Firestore « consignes » (docs/MODELE-DONNEES.md) : la lecture est dans consignes.js ;
+// ici, des fonctions pures (tests/consignes.test.mjs) : tâche conseillée, emplacements, assemblage, taille.
+//
+// Trois genres : « commune » (règles toujours ajoutées), « tache » (une seule à la fois : deux tâches donneraient des ordres
+// contraires à l'IA), « ajout » (case facultative, décochée au départ).
+import { titreDuTexte } from './atelier-outils.js';
+import { TAILLE_LONGUE } from './atelier-dossier-outils.js';
+
+export const AUCUNE = 'aucune'; // « aucune consigne » : le dossier part seul
+export const EMPLACEMENTS = ['choix', 'titre', 'pages'];
+export const LIMITE_CONSIGNE = 8000;
+export const SEPARATEUR_DOSSIER = '=== DOSSIER ===';
+
+// Consignes à montrer : actives, dans l'ordre. { communes, taches, ajouts }.
+export function classer(liste) {
+  const actives = (liste || []).filter((c) => c && c.actif !== false && typeof c.texte === 'string').sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
+  return { communes: actives.filter((c) => c.genre === 'commune'), taches: actives.filter((c) => c.genre === 'tache'), ajouts: actives.filter((c) => c.genre === 'ajout') };
+}
+
+// Tâche choisie d'avance : texte venu d'un article → réviser ; au moins une racine → étudier ; seulement des versets →
+// interpréter ; rien de repéré → '' (le membre choisit). Rend l'identifiant, s'il existe parmi les tâches proposées.
+export function tacheConseillee({ sourceArticle = false, racines = 0, versets = 0 }, taches = []) {
+  const id = sourceArticle ? 'reviser' : racines > 0 ? 'etudier' : versets > 0 ? 'verset' : '';
+  return taches.some((t) => t.id === id) ? id : '';
+}
+
+// Emplacements {choix} {titre} {pages} d'un texte, et ce qui reste d'accolades après remplissage.
+export const emplacementsDe = (texte) => [...String(texte).matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
+export function remplir(texte, valeurs = {}) {
+  return String(texte).replace(/\{(choix|titre|pages)\}/g, (_, k) => (valeurs[k] && String(valeurs[k]).trim()) || '(non précisé)');
+}
+
+// Pages où publier, selon l'adresse du site (essai ou production).
+export function pagesPublication(origine, premierVerset = '2.178') {
+  const o = String(origine || '').replace(/\/$/, '');
+  return [`- Au lexique : ${o}/#/lexique (la fiche du mot)`, `- Interprétation d'un verset : ${o}/#/q/${premierVerset} (la page du verset)`,
+    `- En commentaire : la page de l'article concerné, ${o}/#/articles`, `- Nouvel article : ${o}/#/articles/nouveau`, `- Discussion : ${o}/#/discussions`].join('\n');
+}
+
+// Ce que remplissent {choix}, {titre} et {pages}.
+export function valeursConsignes({ tache, texte, racines = [], versets = [], origine = '' }) {
+  const choix = tache === 'etudier' ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
+  return { choix, titre: titreDuTexte(texte), pages: pagesPublication(origine, (versets[0] || '2:178').replace(':', '.')) };
+}
+
+// Texte des consignes : règles communes, puis la tâche, puis les ajouts cochés. '' si « aucune consigne » ou rien de choisi.
+export function assemblerConsignes({ liste, tache, ajouts = [], valeurs = {} }) {
+  if (!tache || tache === AUCUNE) return '';
+  const { communes, taches, ajouts: possibles } = classer(liste);
+  const t = taches.find((x) => x.id === tache);
+  if (!t) return '';
+  const morceaux = [...communes, t, ...possibles.filter((a) => ajouts.includes(a.id))].map((c) => remplir(c.texte, valeurs).trim());
+  return morceaux.join('\n\n');
+}
+
+// Ce que reçoit l'IA : les consignes d'abord, le dossier ensuite.
+export const joindre = (consignes, dossier) => (consignes ? `${consignes}\n\n${SEPARATEUR_DOSSIER}\n\n${dossier}` : dossier);
+
+// « Complet » est conseillé pour étudier et réviser, tant que le dossier reste sous la limite de taille.
+export function formatConseille(tache, tailleComplet) {
+  return ['etudier', 'reviser'].includes(tache) && tailleComplet > 0 && tailleComplet <= TAILLE_LONGUE ? 'complet' : 'court';
+}
+// Estimation (caractères) du dossier complet : n = nombre d'emplois de chaque racine. Sert à conseiller, pas à découper.
+export const tailleCompletEstimee = (emplois) => 3000 + emplois.reduce((s, n) => s + 1500 + Math.min(n, 400) * 230 + 12000, 0);

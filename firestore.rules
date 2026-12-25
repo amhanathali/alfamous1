@@ -545,6 +545,44 @@ service cloud.firestore {
       }
     }
 
+    // ---------- Consignes de l'Atelier d'interprétation (lot 3, docs/MODELE-DONNEES.md) ----------
+    // consignes/{id} : les consignes collées en tête du dossier pour l'IA. Lisibles des membres connectés ; créées et
+    // modifiées par l'admin seulement. Chaque modification garde l'ancien texte dans versions/{n} (n = l'ancienne version),
+    // dans le même lot, avec la raison du changement. Jamais supprimées : « actif » à faux les retire de l'atelier.
+    function consigneValide(d) {
+      return d.keys().hasOnly(['titre', 'description', 'genre', 'ordre', 'actif', 'texte', 'version', 'majLe', 'majPar', 'noteId'])
+        && d.keys().hasAll(['titre', 'description', 'genre', 'ordre', 'actif', 'texte', 'version', 'majLe', 'majPar'])
+        && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 120
+        && d.description is string && d.description.size() <= 300
+        && d.genre in ['commune', 'tache', 'ajout']
+        && d.ordre is int && d.ordre >= 0 && d.ordre <= 100
+        && d.actif is bool
+        && d.texte is string && d.texte.size() >= 1 && d.texte.size() <= 8000
+        && d.version is int && d.version >= 1
+        && d.majLe == request.time && d.majPar == moi()
+        && (!('noteId' in d.keys()) || (d.noteId is string && d.noteId.size() <= 40));
+    }
+    match /consignes/{id} {
+      function anc() { return get(/databases/$(database)/documents/consignes/$(id)).data; }
+      allow read: if niveau() >= 1;
+      allow create: if niveau() >= 3 && id.matches('^[a-z0-9_-]{1,40}$')
+        && consigneValide(request.resource.data) && request.resource.data.version == 1;
+      allow update: if niveau() >= 3 && consigneValide(request.resource.data)
+        && request.resource.data.version == resource.data.version + 1
+        && existsAfter(/databases/$(database)/documents/consignes/$(id)/versions/$(string(resource.data.version)));
+      allow delete: if false;
+      match /versions/{n} {
+        allow read: if niveau() >= 3;
+        allow create: if niveau() >= 3
+          && n == string(anc().version)
+          && request.resource.data.keys().hasOnly(['texte', 'le', 'raison', 'par'])
+          && request.resource.data.texte == anc().texte
+          && request.resource.data.raison is string && request.resource.data.raison.size() >= 1 && request.resource.data.raison.size() <= 300
+          && request.resource.data.le == request.time && request.resource.data.par == moi();
+        allow update, delete: if false;
+      }
+    }
+
     // interpretes/{uid} { nom, dernier, majLe } : membres qui ont interprété au moins un verset (catégorie « Alfamous »
     // du menu de l'en-tête). Lisible par tous ; écrit par le membre dans le lot où il publie une interprétation
     // (« dernier » = cette interprétation, qui doit exister après le lot et être la sienne) ; effacé par l'admin.
