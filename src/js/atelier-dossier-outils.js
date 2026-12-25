@@ -4,6 +4,7 @@
 // Deux formats : « court » (par défaut : l'essentiel, de quoi tenir dans une conversation) et « complet » (tout ce que
 // l'application sait). Les mots de liaison sont toujours dans un bloc à part, jamais retirés.
 import { separerLiaison } from './mots-liaison.js';
+import { AVERTISSEMENT_TAILLE } from './croiser-outils.js';
 
 export const FORMATS = { court: 'Court', complet: 'Complet' };
 // Limites par format. « complet » n'est pas sans fin : un seuil de sécurité évite un texte de plusieurs Mo.
@@ -163,9 +164,15 @@ export function assembler(d) {
 }
 
 // Taille du dossier : nombre de caractères et avertissement s'il est très long.
-export function tailleDossier(texte) {
+// limite : 120 000 caractères en général ; 40 000 pour un dépôt de croisement (consignes comprises, décision de l'auteur du 25 déc. 2026).
+// Un dépôt de croisement a une limite plus courte (40 000 caractères, consignes comprises) que le dossier classique.
+export const limiteDossier = (d) => (d?.depot ? AVERTISSEMENT_TAILLE : TAILLE_LONGUE);
+export function tailleDossier(texte, limite = TAILLE_LONGUE) {
   const n = String(texte || '').length;
-  return { n, long: n > TAILLE_LONGUE };
+  return { n, long: n > limite };
 }
+
+// Ce qui a servi à rassembler le dossier : s'il change ensuite (source, tâche, texte, options), le champ montre un dossier d'avant (26 déc. 2026).
+export const signatureDossier = (etat, tache) => JSON.stringify([etat.texte, etat.source?.type, etat.source?.ref, etat.source?.depot || null, tache || '', etat.epreuve || null, etat.dossier?.options, etat.dossier?.format]);
 
 export const phraseTaille = (t) => `${nombre(t.n)} caractères${t.long ? ` — très long : certaines IA le refuseront. Choisis « Court », retire des éléments, ou télécharge le fichier (.md).` : '.'}`;

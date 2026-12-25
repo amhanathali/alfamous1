@@ -56,7 +56,7 @@ export function phraseStatut(e) {
     const morceaux = [r ? `${r} ${r > 1 ? 'versets' : 'verset'} sur ${e.total} ${r > 1 ? 'résistent' : 'résiste'}` : '', n ? `${n} ne ${n > 1 ? 'se décident' : 'se décide'} pas` : ''].filter(Boolean).join(', ');
     return `mis à l'épreuve par ${e.par}${quand ? `, le ${quand}` : ''} · ${morceaux || pluriel(e.total, 'verset', 'versets')}`;
   }
-  return `provisoire · ${pluriel(e.etudies || 0, 'verset étudié', 'versets étudiés')} sur ${e.total || 0}${r ? ` · ${pluriel(r, 'référence résiste', 'références résistent')}` : ''}`;
+  return `provisoire · ${complet ? pluriel(e.classes, 'verset classé', 'versets classés') : pluriel(e.etudies || 0, 'verset étudié', 'versets étudiés')} sur ${e.total || 0}${r ? ` · ${pluriel(r, 'référence résiste', 'références résistent')}` : ''}`;
 }
 
 // Un texte qui change fait retomber le statut : « éprouvé » ne survit jamais à une modification du texte.

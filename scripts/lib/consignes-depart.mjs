@@ -9,7 +9,7 @@
 // Emplacements remplis par l'application : {choix} (ce qui est étudié), {titre} (titre de l'article), {pages} (pages de
 // publication). Un test refuse tout autre texte entre accolades.
 
-export const RAISON_V5 = 'Consignes version 5.4 (éprouver : une raison de résistance n\'est jamais la traduction courante du mot)';
+export const RAISON_V5 = 'Consignes version 5.4 (éprouver : une raison de résistance n\'est jamais la traduction courante du mot ; verset : les articles joints ont une place)';
 export const VERSION_DEPART = 5;
 
 export const CONSIGNES_DEPART = [
@@ -188,12 +188,12 @@ Les versets croisés sont ta matière principale, pas du hors tâche : ils montr
 Le dossier ne contient pas tous les emplois de ces mots : tu proposes une lecture, tu n'établis pas le sens d'une racine.
 
 PHASE 2, dans cet ordre :
-1. DÉJÀ DANS ALFAMOUS : chaque interprétation du verset, avec son auteur et sa date. « Rien » si c'est vide.
+1. DÉJÀ DANS ALFAMOUS : chaque interprétation du verset, avec son auteur et sa date ; puis, pour chaque article joint, une ligne : ce qu'il dit du verset étudié ou du mot décisif. « Rien » si c'est vide. Ce sont des avis : ne les reprends pas comme preuves.
 2. MOTS DÉCISIFS : pour chaque mot choisi, tous les versets croisés qui le contiennent, et ce que le mot y fait (qui agit, sur quoi, avec ou contre quoi). Lexique vide : le mot reste en translittération. Ne le remplace pas par sa traduction courante (« soumis », « croyant », « criminel ») : si tu l'emploies, montre le verset qui l'impose.
 3. CROISEMENTS : pour chaque paire de mots, les versets où ils sont ensemble. Si une paire ne se trouve que dans le verset étudié, écris-le : aucun autre verset ne la confirme.
 4. LECTURE PROPOSÉE : une phrase en français, avec en translittération les mots dont le sens n'est pas établi.
 5. APPUIS : les versets croisés qui soutiennent la lecture, avec la raison en une ligne ; puis ceux du contexte, à part.
-6. AUTRE LECTURE : la plus sérieuse, et le verset qui permettrait de choisir.
+6. AUTRE LECTURE : la plus sérieuse, et le verset qui permettrait de choisir. Si ta lecture contredit un article joint, dis-le ici.
 7. QUESTIONS : trois au plus, pour moi.
 
 PHASE 4, un bloc par verset, 4 000 caractères au plus. Pour le verset 2.178, la forme est :

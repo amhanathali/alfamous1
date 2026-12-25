@@ -44,7 +44,7 @@ export async function articlesLies({ racines = [], refs = [] }) {
     ajouter(await avecDelai(F.getDocs(q)), (a) => (a.versets || []).some((v) => refs.includes(v)));
   }
   return [...vus.values()].sort((a, b) => ms(b.publieLe) - ms(a.publieLe))
-    .map((a) => ({ id: a.id, titre: a.titre || 'Sans titre', resume: a.resume || '', adresse: adresseArticle(a.slug), racines: [...(a.racines || []), ...(a.lexique || [])], texte: texteDuCorps(a.corps) }));
+    .map((a) => ({ id: a.id, titre: a.titre || 'Sans titre', resume: a.resume || '', adresse: adresseArticle(a.slug), racines: [...(a.racines || []), ...(a.lexique || [])], versets: Array.isArray(a.versets) ? a.versets : [], texte: texteDuCorps(a.corps) }));
 }
 
 // Commentaires visibles sous les premiers articles (au plus `nbArticles`).

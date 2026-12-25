@@ -9,7 +9,7 @@ import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, remplacerConsignes, formatConseille, tailleCompletEstimee, AUCUNE } from './consignes-outils.js';
-import { elementsActifs, tailleDossier, phraseTaille } from './atelier-dossier-outils.js';
+import { elementsActifs, tailleDossier, phraseTaille, limiteDossier } from './atelier-dossier-outils.js';
 
 export const consignesInitial = () => ({ etat: 'repos', erreur: '', liste: null, tache: '', choisi: false, ajouts: [], lecture: null });
 
@@ -120,7 +120,7 @@ export async function rafraichirConsignes(contenu, etat) {
 
 export function majTaille(contenu, etat) {
   const t = contenu.querySelector('[data-taille-dossier]'); const z = contenu.querySelector('textarea.dossier');
-  if (t && z) t.textContent = phraseTaille(tailleDossier(z.value));
+  if (t && z) t.textContent = phraseTaille(tailleDossier(z.value, limiteDossier(etat.dossier)));
 }
 
 // ---------- Branchement ----------

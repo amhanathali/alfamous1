@@ -61,6 +61,36 @@ export function repartirArticles(articles, racine, limite = LIMITE_ARTICLES) { /
   return { etudient, autres, coupes, caracteres: total };
 }
 
+// Dépôt d'un VERSET (correction du 26 déc. 2026) : la limite porte sur le dossier entier, pas sur les articles seuls.
+// Priorité : les articles qui citent le verset étudié, puis ceux qui étudient un des mots décisifs ; trois textes entiers au plus
+// et dans le budget restant (limite − le reste du dossier) ; les autres : titre et adresse, « non exigés ».
+export const MAX_ARTICLES_VERSET = 3;
+export const RESERVE_CONSIGNES = 7500; // consignes ajoutées en haut du champ (≈ caractères), comptées dans les 40 000
+export function repartirArticlesVerset(articles, mots, ref, budget, max = MAX_ARTICLES_VERSET) {
+  const liste = Array.isArray(articles) ? articles : [];
+  const norm = (r) => String(r).replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
+  const cherchees = mots.map(norm);
+  const cite = (a) => (a.versets || []).includes(ref);
+  const etudie = (a) => (a.racines || []).some((r) => cherchees.includes(norm(r)));
+  const concernes = liste.filter((a) => cite(a) || etudie(a));
+  const ordre = [...concernes.filter(cite), ...concernes.filter((a) => !cite(a))]; // à égalité : du plus récent au plus ancien (ordre reçu)
+  let total = 0; let joints = 0; let coupes = 0;
+  const etudient = ordre.map((a) => {
+    const n = (a.texte || '').length;
+    if (!a.texte) return a;
+    if (joints >= max || total + n > Math.max(0, budget)) { coupes++; return { ...a, texte: '' }; }
+    total += n; joints++; return a;
+  });
+  return { etudient, autres: liste.length - concernes.length, coupes, caracteres: total, cites: concernes.filter(cite).length, max };
+}
+function phraseArticlesVerset(articles, art) {
+  if (!articles) return 'non demandés';
+  if (!art.etudient.length && !art.autres) return 'aucun article relié à ces mots, et aucun ne cite ce verset';
+  if (!art.etudient.length) return `aucun article ne cite ce verset ni n'étudie ses mots (${mot(art.autres, 'autre')} en lien lointain, non joint${art.autres > 1 ? 's' : ''}, non exigé${art.autres > 1 ? 's' : ''})`;
+  const n = art.etudient.length; const joints = n - art.coupes;
+  return `${mot(n, 'article')} ${n > 1 ? 'se rapportent' : 'se rapporte'} à ce verset ou à ses mots décisifs (${art.cites} le ${art.cites > 1 ? 'citent' : 'cite'}, les autres étudient un mot) ; texte entier joint pour ${mot(joints, 'article')} (${art.max} au plus, dans la limite de taille), ${art.coupes ? `${mot(art.coupes, 'autre')} avec titre et adresse seulement, non exigé${art.coupes > 1 ? 's' : ''}` : 'aucun autre'}${art.autres ? `, et ${mot(art.autres, 'article')} sans lien avec le verset ni ses mots (non joint${art.autres > 1 ? 's' : ''}, non exigé${art.autres > 1 ? 's' : ''})` : ''}`;
+}
+
 // Phrase d'inventaire et section des articles (racine croisée comme verset croisé). qui : « la racine سلم » ou « un des mots décisifs ».
 function phraseArticles(articles, art, qui, citent, vide) {
   if (!articles) return 'non demandés';
@@ -71,7 +101,7 @@ function phraseArticles(articles, art, qui, citent, vide) {
 function sectionArticles(L, art, qui) {
   if (!art.etudient.length) return;
   L.push('', `## Articles qui étudient ${qui} (déjà publiés, texte entier ; ce sont des avis signés, pas des preuves)`);
-  for (const a of art.etudient) L.push('', `### ${a.titre}${a.adresse ? ` — ${a.adresse}` : ''}`, a.texte ? a.texte : `(texte non joint : ${a.resume ? une(a.resume) : 'ouvre l\'adresse'})`);
+  for (const a of art.etudient) L.push('', `### ${a.titre}${a.adresse ? ` — ${a.adresse}` : ''}`, a.texte ? a.texte : `(texte non joint, non exigé : ${a.resume ? une(a.resume) : 'ouvre l\'adresse'})`);
 }
 
 export function assemblerCroise(d) {
@@ -122,6 +152,12 @@ export function assemblerCroise(d) {
 //   contexte:[{ref, ar}] (deux avant, deux après : non comptés), lexiques:[{racine, defs, erreur}], interpretations:[{auteurNom, date, texte}] | null,
 //   mesCommentaires, code, preuves[], incomplets[], nbCroises, horsListe }
 export function assemblerVerset(d) {
+  // Première passe sans article : sa taille dit ce qui reste de la limite pour les textes d'articles (dossier entier, consignes comprises).
+  const sans = construireVerset(d, { etudient: [], autres: 0, coupes: 0, caracteres: 0, cites: 0, max: MAX_ARTICLES_VERSET }, true).length;
+  const art = repartirArticlesVerset(d.articles, (d.mots || []).map((m) => m.mot), d.ref, LIMITE_ARTICLES - RESERVE_CONSIGNES - sans - 600);
+  return construireVerset(d, art, false);
+}
+function construireVerset(d, art, passeSeche) {
   const V = d.versets || []; const nb = V.length; const C = d.contexte || []; const mots = d.mots || [];
   const L = [`# Dépôt — verset ${refPoint(d.ref)} croisé avec ${mots.map((m) => m.mot).join(', ') || 'aucun mot'}`,
     `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire.`];
@@ -131,11 +167,10 @@ export function assemblerVerset(d) {
   L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(Math.max(0, nb - 1), 'verset')} croisé${nb > 2 ? 's' : ''} par les mots décisifs.`);
   if (d.horsListe) L.push(`- ${mot(d.horsListe, 'verset')} choisi${d.horsListe > 1 ? 's' : ''} par ailleurs (autre recherche) ne ${d.horsListe > 1 ? 'sont' : 'est'} pas joint${d.horsListe > 1 ? 's' : ''}.`);
   L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
-  L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} (${nombre(m.total)} versets${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(', ') : 'aucun'}.`);
+  L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} : dans ${V.filter((v) => (v.via || []).includes(m.mot)).length} des ${nb} versets joints (${nombre(m.total)} dans le Coran${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(' ; ') : 'aucun'}.`);
   if ((d.paires || []).length) L.push(`- Versets qui réunissent chaque paire de mots, en plus du verset étudié : ${d.paires.map(phrasePaire).join(' ; ')}.`);
   for (const m of mots.filter((x) => x.total > TRES_FREQUENT)) L.push(`- Mot très fréquent : ${m.mot} (${nombre(m.total)} versets) rapproche peu : les versets rapprochés seulement par ce mot ne prouvent presque rien.`);
-  const art = repartirArticles(d.articles, mots.map((m) => m.mot));
-  L.push(`- Articles : ${phraseArticles(d.articles, art, 'un des mots décisifs', 'le verset étudié ou ses mots', 'aucun article relié à ces mots, et aucun ne cite ce verset')}.`);
+  L.push(`- Articles : ${passeSeche ? '' : phraseArticlesVerset(d.articles, art)}.`);
   L.push(`- Mot à mot signé et interprétations : ${d.interpretations ? (d.interpretations.length ? `${mot(d.interpretations.length, 'interprétation')} jointe${d.interpretations.length > 1 ? 's' : ''}, avis signés : le mot à mot qu'elles contiennent n'est pas une donnée établie` : 'aucune interprétation') : 'non demandées'}.`);
   for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
   L.push(`- Commentaires du membre : ${(d.mesCommentaires || '').trim() ? 'oui, section « Mes commentaires »' : 'aucun'}.`);

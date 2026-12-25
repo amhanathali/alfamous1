@@ -80,7 +80,7 @@ test('articles : sans racine étudiée dans aucun article, le dossier le dit', (
 });
 test('articles : articlesLies rend les racines et le texte de chaque article', () => {
   const s = lire('dossier-briques.js');
-  assert.match(s, /racines: \[\.\.\.\(a\.racines \|\| \[\]\), \.\.\.\(a\.lexique \|\| \[\]\)\], texte: texteDuCorps\(a\.corps\)/);
+  assert.match(s, /racines: \[\.\.\.\(a\.racines \|\| \[\]\), \.\.\.\(a\.lexique \|\| \[\]\)\], versets: Array\.isArray\(a\.versets\) \? a\.versets : \[\], texte: texteDuCorps\(a\.corps\)/);
 });
 
 // ---------- 4 et 5 : câblage ----------

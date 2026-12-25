@@ -78,3 +78,9 @@ test('garde : la fenêtre du statut montre les deux textes et exige la case « C
   assert.match(w, /Ton interprétation publiée/); assert.match(w, /Sens éprouvé/);
   assert.match(w, /C’est bien le sens que j’ai éprouvé/); assert.match(w, /data-statut-ok disabled/);
 });
+
+test('tout est classé mais pas encore confirmé : « 65 versets classés sur 65 », pas « étudiés » (détail du 26 déc.)', () => {
+  const e = fabriquerEpreuve({ total: 65, etudies: 65, classes: 65, resistent: [], nbResistent: 0, nbNeSaisPas: 0 }, { par: 'N', le: null });
+  assert.equal(e.statut, 'provisoire');
+  assert.equal(phraseStatut(e), 'provisoire · 65 versets classés sur 65');
+});

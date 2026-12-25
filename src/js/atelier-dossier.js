@@ -9,7 +9,7 @@ import { titreDuTexte } from './atelier-outils.js';
 import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
-import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, elementsActifs } from './atelier-dossier-outils.js';
+import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier } from './atelier-dossier-outils.js';
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
 import { lireDepotCroise } from './depot-croise.js';
@@ -76,13 +76,16 @@ function etMaintenantHtml() {
   </div>`;
 }
 
+const marquer = (etat) => { etat.dossier.signature = signatureDossier(etat, tacheEffective(etat)); };
+
 function resultatHtml(etat) {
   const d = etat.dossier;
   if (d.etat === 'charge') return '<p class="aide" role="status">Rassemblement du dossier…</p>';
   if (d.etat === 'erreur') return `<p class="message erreur" role="alert">${echapper(d.erreur)} <button type="button" class="lien-bouton" data-rassembler>Réessayer</button></p>`;
   if (d.etat !== 'pret') return '<p class="aide">Le dossier apparaîtra ici : tu pourras le relire et le corriger avant de le copier.</p>';
-  return `<label>Texte à copier-coller dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
-    <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte)))}</p>
+  return `<p class="croiser-alerte" data-dossier-ancien role="status" hidden>Dossier d’avant : tu as changé la source, la tâche ou le texte depuis. Rassemble de nouveau avant de copier.</p>
+    <label>Texte à copier-coller dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
+    <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte, limiteDossier(d))))}</p>
     <p class="aide">Les consignes sont en haut, avant la ligne <code>=== DOSSIER ===</code>. Le bouton « Copier » sous le champ copie tout.</p>
     <p><button type="button" class="btn principal" data-telecharger-dossier>Télécharger (.md)</button></p>
     ${d.copie ? etMaintenantHtml() : ''}`;
@@ -170,7 +173,7 @@ export async function lancerEpreuve(contenu, etat, ep) {
   if (r.vide) return r;
   await attendreConsignes(etat);
   etat.epreuve = ep; c.tache = 'eprouver'; c.choisi = true;
-  d.haut = texteConsignes(etat); d.texte = joindre(d.haut, r.texte); d.depot = r.depot; d.etat = 'pret'; d.copie = false;
+  d.haut = texteConsignes(etat); d.texte = joindre(d.haut, r.texte); d.depot = r.depot; d.etat = 'pret'; d.copie = false; marquer(etat);
   const z = contenu.querySelector('[data-zone-dossier]'); if (z) z.innerHTML = resultatHtml(etat);
   await rafraichirConsignes(contenu, etat);
   z?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -189,6 +192,12 @@ export function brancherDossier(contenu, etat) {
   const dessinerD = () => { const z = zoneD(); if (z) z.innerHTML = resultatHtml(etat); };
   const dessinerSuite = () => { const z = zoneD(); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml()); };
   const msg = (t) => { const m = contenu.querySelector('[data-msg]'); if (m) m.textContent = t; };
+  // Dossier d'avant (26 déc. 2026) : le champ garde l'ancien dossier quand on change de source ou de tâche ; on le dit au-dessus.
+  const veiller = setInterval(() => {
+    if (!contenu.isConnected) { clearInterval(veiller); return; }
+    const a = contenu.querySelector('[data-dossier-ancien]'); const d = etat.dossier;
+    if (a && d.etat === 'pret' && d.signature) a.hidden = d.signature === signatureDossier(etat, tacheEffective(etat));
+  }, 400);
 
   contenu.addEventListener('click', async (e) => {
     if (!dans(e)) return;
@@ -220,7 +229,7 @@ export function brancherDossier(contenu, etat) {
       }
       d.copie = false; d.etat = 'charge'; dessinerD();
       const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
-      try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
+      try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; marquer(etat); } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
       if (bouton) bouton.disabled = false;
       dessinerR(); dessinerD(); await rafraichirConsignes(contenu, etat);
     } else if ('telechargerDossier' in b.dataset) {

@@ -77,7 +77,7 @@ test('dépôt du verset : texte entier des articles qui étudient un des mots d�
   const r = repartirArticles([art('a', ['سلم'], 'TEXTE A'), art('b', ['جرم', 'x'], 'TEXTE B'), art('c', ['كفر'], 'TEXTE C')], TROIS);
   assert.deepEqual(r.etudient.map((x) => x.titre), ['a', 'b']); assert.equal(r.autres, 1);
   const t = assemblerVerset(verset({ articles: [art('a', ['سلم'], 'TEXTE A'), art('b', ['جرم'], 'TEXTE B'), art('c', ['كفر'], 'TEXTE C')] }).d);
-  assert.match(t, /- Articles : 2 articles qui étudient un des mots décisifs, texte entier joint, et 1 autre cite seulement le verset étudié ou ses mots \(non joint, non exigé\)\./);
+  assert.match(t, /- Articles : 2 articles se rapportent à ce verset ou à ses mots décisifs \(0 le cite, les autres étudient un mot\) ; texte entier joint pour 2 articles \(3 au plus, dans la limite de taille\), aucun autre, et 1 article sans lien avec le verset ni ses mots \(non joint, non exigé\)\./);
   assert.match(t, /## Articles qui étudient un des mots décisifs[^\n]*\n\n### a — [^\n]*\nTEXTE A\n\n### b — [^\n]*\nTEXTE B/);
   assert.ok(!t.includes('TEXTE C') && !t.includes('Résumé à ne pas joindre'));
   assert.match(assemblerVerset(verset({ articles: [] }).d), /- Articles : aucun article relié à ces mots, et aucun ne cite ce verset\./);
