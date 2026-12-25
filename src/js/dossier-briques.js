@@ -4,6 +4,7 @@
 // remonter l'erreur : c'est l'appelant qui la signale dans le dossier (jamais d'échec silencieux).
 import { firebase, avecDelai } from './firebase.js';
 import { dateCourte } from './commentaires-format.js';
+import { adresseArticle } from './atelier-dossier-outils.js';
 
 const ms = (q) => (q?.toMillis ? q.toMillis() : 0);
 // Textes publiés seulement (ni masqués, ni vides), du plus récent au plus ancien : { auteurNom, date, texte, creeLe }.
@@ -24,7 +25,6 @@ export async function interpretationsDe(ref) {
   return visibles((await avecDelai(F.getDocs(F.query(F.collection(db, 'interpretations'), F.where('cle', '==', ref))))).docs);
 }
 
-const adresseArticle = (a) => a.slug || a.id;
 
 // Articles publiés qui étudient une racine (champs « racines » et « lexique ») ou citent un des versets.
 export async function articlesLies({ racines = [], refs = [] }) {
@@ -43,7 +43,7 @@ export async function articlesLies({ racines = [], refs = [] }) {
     ajouter(await avecDelai(F.getDocs(q)), (a) => (a.versets || []).some((v) => refs.includes(v)));
   }
   return [...vus.values()].sort((a, b) => ms(b.publieLe) - ms(a.publieLe))
-    .map((a) => ({ id: a.id, titre: a.titre || 'Sans titre', resume: a.resume || '', adresse: `adresse ${adresseArticle(a)}` }));
+    .map((a) => ({ id: a.id, titre: a.titre || 'Sans titre', resume: a.resume || '', adresse: adresseArticle(a.slug) }));
 }
 
 // Commentaires visibles sous les premiers articles (au plus `nbArticles`).

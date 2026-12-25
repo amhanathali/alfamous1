@@ -2856,6 +2856,10 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-consignes .case-ligne { min-height: 44px; align-items: center; }
 .atelier-consignes .aide { margin: 6px 0; }
 .atelier-consignes .message { margin: 8px 0; }
+.atelier-suite { margin: 12px 0; padding: 12px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--accent-doux); }
+.atelier-suite h3 { margin: 0 0 6px; }
+.atelier-suite ol { margin: 0 0 6px; padding-left: 1.4em; }
+.atelier-suite li { margin: 4px 0; }
 
 /* Article : « Interpréter avec une IA », au-dessus des commentaires */
 .article-atelier { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }

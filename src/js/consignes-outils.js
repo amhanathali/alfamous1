@@ -31,17 +31,19 @@ export function remplir(texte, valeurs = {}) {
   return String(texte).replace(/\{(choix|titre|pages)\}/g, (_, k) => (valeurs[k] && String(valeurs[k]).trim()) || '(non précisé)');
 }
 
-// Pages où publier, selon l'adresse du site (essai ou production).
-export function pagesPublication(origine, premierVerset = '2.178') {
+// Pages exactes où publier, avec l'adresse du site en cours (essai ou production). Les exemples prennent la première
+// racine et le premier verset du dossier ; à défaut, un modèle à compléter.
+export function pagesPublication(origine, { verset = '', racine = '' } = {}) {
   const o = String(origine || '').replace(/\/$/, '');
-  return [`- Au lexique : ${o}/#/lexique (la fiche du mot)`, `- Interprétation d'un verset : ${o}/#/q/${premierVerset} (la page du verset)`,
+  const v = String(verset || '').replace('.', ':') || '<sourate:verset>';
+  return [`- Au lexique : ${o}/#/lexique/${racine || '<racine en arabe>'} (la fiche du mot)`, `- Interprétation d'un verset : ${o}/#/tafsir/${v} (la page du verset)`,
     `- En commentaire : la page de l'article concerné, ${o}/#/articles`, `- Nouvel article : ${o}/#/articles/nouveau`, `- Discussion : ${o}/#/discussions`].join('\n');
 }
 
 // Ce que remplissent {choix}, {titre} et {pages}.
 export function valeursConsignes({ tache, texte, racines = [], versets = [], origine = '' }) {
   const choix = tache === 'etudier' ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
-  return { choix, titre: titreDuTexte(texte), pages: pagesPublication(origine, (versets[0] || '2:178').replace(':', '.')) };
+  return { choix, titre: titreDuTexte(texte), pages: pagesPublication(origine, { verset: versets[0], racine: racines[0] }) };
 }
 
 // Texte des consignes : règles communes, puis la tâche, puis les ajouts cochés. '' si « aucune consigne » ou rien de choisi.

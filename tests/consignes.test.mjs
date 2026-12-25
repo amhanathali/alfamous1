@@ -59,7 +59,10 @@ test('assemblage : règles communes, tâche, ajouts cochés ; vide si aucune con
   assert.equal(valeursConsignes({ tache: 'verset', texte: 'T', versets: ['2:178', '2:179'] }).choix, '2.178 2.179');
   assert.equal(valeursConsignes({ tache: 'reviser', texte: 'Mon article\nSuite' }).choix, 'Mon article');
   assert.equal(remplir('a {choix} b', {}), 'a (non précisé) b');
-  assert.ok(pagesPublication('https://x.ca/', '2.178').includes('https://x.ca/#/q/2.178'));
+  const pp = pagesPublication('https://x.ca/', { verset: '2.178', racine: 'عبد' });
+  assert.ok(pp.includes('https://x.ca/#/tafsir/2:178') && pp.includes('https://x.ca/#/lexique/عبد') && !pp.includes('#/q/'));
+  assert.ok(pagesPublication('https://x.ca', {}).includes('#/lexique/<racine en arabe>'), 'sans exemple : un modèle à compléter');
+  assert.equal(valeursConsignes({ tache: 'etudier', texte: 'T', racines: ['عبد'], versets: ['2:178'], origine: 'https://x.ca' }).pages, pagesPublication('https://x.ca', { verset: '2:178', racine: 'عبد' }));
 });
 
 test('joindre : consignes puis séparateur puis dossier ; le dossier seul sans consigne', () => {

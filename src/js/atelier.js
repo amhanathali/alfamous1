@@ -48,7 +48,7 @@ function dessiner(contenu) {
       <ol>
         <li><b>Tu choisis</b> : un mot, une racine, un verset, un article, ou ton propre texte.</li>
         <li><b>Alfamous rassemble</b> : les versets, les mots voisins, le lexique, les interprétations et les articles liés. Aucune IA n’est appelée, c’est gratuit.</li>
-        <li><b>Tu copies le prompt</b> et tu le colles dans ton IA (Claude, conseillé, ou une autre). Elle étudie avec toi et cherche les versets qui contredisent ton idée.</li>
+        <li><b>Tu copies le texte</b> et tu le colles dans ton IA (Claude, ChatGPT, Gemini ou une autre). Il contient déjà les consignes : l’IA étudie avec toi et cherche les versets qui contredisent ton idée.</li>
         <li><b>Tu publies le résultat</b> : au lexique, sur un verset, en article, en commentaire, dans une discussion ou ailleurs dans Alfamous. Colle-le toi-même ou, si ton IA sait utiliser un navigateur, laisse-la le faire : elle te demandera de te connecter à Alfamous, puis ton accord sur le texte exact. Ne lui donne jamais ton mot de passe. Tout est signé de ton nom.</li>
       </ol>
       <p><b>Ce que l’atelier ne fait pas</b> : il ne donne pas le sens à ta place et ne crée ni images, ni vidéos, ni publications pour les réseaux sociaux. Une IA peut se tromper : vérifie les versets.</p>
