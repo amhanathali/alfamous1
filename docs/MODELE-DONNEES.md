@@ -431,6 +431,17 @@ Anciennes collections (Contact par courriel et infolettre, jusqu'au 29 nov. 2026
 (public « Modérateurs ») et `abonnes`, `infolettre`, `envoisInfolettre`, `limitesContact`, `courrielsEssai` sont
 effacés par `scripts/migrer-contact.mjs`.
 
+## Propositions de modification d'un article (lot 5b, 25 déc. 2026)
+
+### `propositions/{articleId}_{uid}`
+Un document par membre et par article (identifiant fixe) : une nouvelle proposition, après une décision, remplace l'ancienne.
+`article`, `articleTitre`, `articleSlug`, `articleAuteurUid` (copiés de l'article à l'envoi), `parUid`, `parNom`, `titre`, `corps` (HTML assaini),
+`pourquoi` (1 à 500), `baseVersions` (nbVersions de l'article au moment de l'envoi : sert à avertir l'auteur si l'article a changé),
+`statut` (`attente` | `acceptee` | `refusee` ; retirer = supprimer le document), `motif` (refus), `creeLe`, `decideLe`, `decidePar`, `decideParNom`.
+
+### `articles/{id}/credits/{auto}`
+Écrit dans le lot qui accepte une proposition : `proposition`, `parUid`, `parNom`, `le`. Lu par tous avec l'article publié ; donne la ligne « Amélioré avec la proposition de X ».
+
 ## Biblio (onglet Biblio)
 Ressources gratuites et légales (articles, livres, audio, vidéos, sites) utiles à la recherche coranique. Un membre
 (niveau ≥ 1) propose ; un modérateur (≥ 2) publie, refuse avec motif ou masque ; l'admin supprime. Maquette :

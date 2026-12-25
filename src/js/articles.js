@@ -227,6 +227,7 @@ async function vueLecture(contenu, cle, q = '') {
       ${racinesLexiqueHtml(a)}
       ${sources.length ? `<div class="pied-art sources-art"><b>Sources</b><ul>${sources.map((s) => `<li>${s.url && /^https?:/.test(s.url) ? `<a href="${echapper(s.url)}" target="_blank" rel="noopener noreferrer">${echapper(s.titre || s.url)}</a>` : echapper(s.titre)}${s.note ? ` — ${echapper(s.note)}` : ''}</li>`).join('')}</ul></div>` : ''}
     </article>
+    ${a.statut === 'publie' ? '<div class="propositions-art" data-propositions></div>' : ''}
     ${(a.liens || []).length ? '<div class="bloc articles-lies"><h2>Articles liés</h2><div class="liste-fils" data-lies></div></div>' : ''}
     ${enLigne(a) ? aVoirHtml(a) : ''}
     ${enLigne(a) ? `<p class="article-atelier"><a class="btn" href="#/atelier?article=${encodeURIComponent(a.id)}">🔎 Interpréter avec une IA</a>${ampouleTitre('Interpréter avec une IA', AIDE_INTERPRETER)}</p>` : ''}
@@ -243,6 +244,7 @@ async function vueLecture(contenu, cle, q = '') {
   lierDecisions(contenu, { titre: () => a.titre, apres: () => vueLecture(contenu, cle, q), apresSuppression: () => { location.hash = '#/articles'; } });
   if ((a.liens || []).length) articlesLies(contenu.querySelector('[data-lies]'), a.liens);
   if (enLigne(a)) chargerAVoir(contenu, a);
+  if (a.statut === 'publie') import('./propositions.js').then((m) => m.chargerPropositions(contenu.querySelector('[data-propositions]'), a, () => vueLecture(contenu, cle, q))).catch(() => {});
   contenu.querySelector('[data-historique]')?.addEventListener('click', () => fenetreHistorique(a, null));
   contenu.querySelector('[data-masquer-art]')?.addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
@@ -780,7 +782,7 @@ export async function supprimerArticle(id) {
   const { supprimerCommentaire } = await import('./commentaires.js');
   for (const c of coms.docs) await supprimerCommentaire(c.id);
   const rattaches = [];
-  for (const sous of ['versions', 'atelier', 'signalements']) { // signalements : modération simple, 19 déc. 2026
+  for (const sous of ['versions', 'atelier', 'signalements', 'credits']) { // signalements : modération simple, 19 déc. 2026
     (await F.getDocs(F.collection(db, `articles/${id}/${sous}`))).docs.forEach((d) => rattaches.push(d.ref));
   }
   const finals = [...(art.slug ? [F.doc(db, `slugs/${art.slug}`)] : []), F.doc(db, `articles/${id}`)];

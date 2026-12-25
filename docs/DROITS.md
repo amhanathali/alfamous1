@@ -36,6 +36,9 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Sons : enregistrer sa voix (10 s, public, signé) ; supprimer la sienne | — | ✓ | ✓ | ✓ |
 | Sons : supprimer la voix d'un autre membre | — | — | ✓ | ✓ |
 | Lire les articles publiés ; commenter un article publié (comme un verset) | lire | ✓ | ✓ | ✓ |
+| Proposer une modification de l'article publié d'un autre (une seule en attente par article ; retirable) ; lire ses propositions | — | ✓ | ✓ | ✓ |
+| Décider d'une proposition sur **son** article (accepter : l'article, sa version et le crédit changent dans le même lot ; refuser : motif). L'admin décide aussi en rattrapage ; les modérateurs, non | — | ✓ (le sien) | ✓ (le sien) | ✓ (tous) |
+| Lire les crédits « Amélioré avec la proposition de X » d'un article publié | lire | ✓ | ✓ | ✓ |
 | Témoignages : lire | ✓ | ✓ | ✓ | ✓ |
 | Témoignages : publier (signé ou « Masquer mon nom ») ; modifier le sien (historique conservé) ; retirer le sien (définitif, sauf s'il est masqué) | — | ✓ | ✓ | ✓ |
 | Témoignages : masquer (réversible) ; savoir qui a écrit un témoignage anonyme | — | — | masquer | ✓ |

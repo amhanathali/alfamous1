@@ -6,9 +6,10 @@ export const MENTIONS_MAX = 10; // personnes prévenues au plus par texte
 export const PAR_HEURE_MAX = 30; // notifications envoyées au plus par auteur et par heure
 export const EXTRAIT_MAX = 140;
 // moderation : acceptation ou refus d'un de ses ajouts en attente (13 déc. 2026).
-export const TYPES = ['mention', 'reponse', 'commentaire', 'interpretation', 'moderation'];
+// proposition : modification proposée à son article, puis décision sur sa proposition (lot 5b, 24 déc. 2026).
+export const TYPES = ['mention', 'reponse', 'commentaire', 'interpretation', 'moderation', 'proposition'];
 // Réglages par défaut : tout, sauf « on interprète un verset que j'ai aussi interprété » (décoché, maquette).
-export const REGLAGES_DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, moderation: true, tout: false };
+export const REGLAGES_DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, moderation: true, proposition: true, tout: false };
 
 const lettre = (c) => !!c && /[\p{L}\p{N}_]/u.test(c);
 

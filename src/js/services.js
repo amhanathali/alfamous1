@@ -30,6 +30,8 @@ export const SERVICES = [
     actif: /^#\/tafsir(?!\/donnees)(\/|$)/ },
   { f: 'coran', ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
   { f: 'autres', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },
+  // Corrections proposées aux articles des autres (lot 5b, 24 déc. 2026) : dans le menu, pas parmi les tuiles.
+  { f: 'autres', role: 'membre', tuile: false, ico: '✎', titre: 'Mes propositions', desc: 'Corrections proposées aux articles', adr: '#/propositions', actif: /^#\/propositions$/ },
   // « Forum » devient « Discussions » (décision 7) ; adresses #/discussions et #/discussion/<id> (étape 4), les anciennes
   // #/forum et #/fil/<id> y renvoient (adresseDiscussions, plus bas).
   { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/discussions', pied: 'Parler', actif: /^#\/discussions?(\/|$|\?)/ },
