@@ -20,8 +20,10 @@ export function classer(liste) {
 
 // Tâche choisie d'avance : texte venu d'un article → réviser ; au moins une racine → étudier ; seulement des versets →
 // interpréter ; rien de repéré → '' (le membre choisit). Rend l'identifiant, s'il existe parmi les tâches proposées.
-export function tacheConseillee({ sourceArticle = false, racines = 0, versets = 0 }, taches = []) {
-  const id = sourceArticle ? 'reviser' : racines > 0 ? 'etudier' : versets > 0 ? 'verset' : '';
+export function tacheConseillee({ sourceArticle = false, racines = 0, versets = 0, croisement = false }, taches = []) {
+  // Un croisement de mots : « Étudier par croisement ». Des racines écrites ou collées : « Étudier un mot ou une racine » (dossier complet).
+  const racine = croisement ? 'etudier' : taches.some((t) => t.id === 'etudier-mot') ? 'etudier-mot' : 'etudier';
+  const id = sourceArticle ? 'reviser' : racines > 0 ? racine : versets > 0 ? 'verset' : '';
   return taches.some((t) => t.id === id) ? id : '';
 }
 
@@ -42,7 +44,7 @@ export function pagesPublication(origine, { verset = '', racine = '' } = {}) {
 
 // Ce que remplissent {choix}, {titre} et {pages}.
 export function valeursConsignes({ tache, texte, racines = [], versets = [], origine = '' }) {
-  const choix = tache === 'etudier' ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
+  const choix = ['etudier', 'etudier-mot', 'eprouver'].includes(tache) ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
   return { choix, titre: titreDuTexte(texte), pages: pagesPublication(origine, { verset: versets[0], racine: racines[0] }) };
 }
 
@@ -75,7 +77,7 @@ export function remplacerConsignes(champ, ancien, nouveau) {
 
 // « Complet » est conseillé pour étudier et réviser, tant que le dossier reste sous la limite de taille.
 export function formatConseille(tache, tailleComplet) {
-  return ['etudier', 'reviser'].includes(tache) && tailleComplet > 0 && tailleComplet <= TAILLE_LONGUE ? 'complet' : 'court';
+  return ['etudier', 'etudier-mot', 'reviser'].includes(tache) && tailleComplet > 0 && tailleComplet <= TAILLE_LONGUE ? 'complet' : 'court';
 }
 // Estimation (caractères) du dossier complet : n = nombre d'emplois de chaque racine. Sert à conseiller, pas à découper.
 export const tailleCompletEstimee = (emplois) => 3000 + emplois.reduce((s, n) => s + 1500 + Math.min(n, 400) * 230 + 12000, 0);

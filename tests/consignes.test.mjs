@@ -3,12 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
+import { CONSIGNES_V2 } from '../scripts/lib/consignes-depart-v2.mjs';
 import { classer, tacheConseillee, emplacementsDe, remplir, valeursConsignes, assemblerConsignes, joindre, formatConseille, tailleCompletEstimee, pagesPublication, AUCUNE, EMPLACEMENTS, LIMITE_CONSIGNE, SEPARATEUR_DOSSIER } from '../src/js/consignes-outils.js';
 import { elementsActifs, assembler, LIMITES_DOSSIER, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
 
-test('textes de départ : six consignes, genres valides, ordres et identifiants uniques, taille permise', () => {
-  assert.equal(CONSIGNES_DEPART.length, 6);
-  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.id)).size, 6);
+test('textes de départ : huit consignes (version 5.1), genres valides, ordres et identifiants uniques, taille permise', () => {
+  assert.equal(CONSIGNES_DEPART.length, 8);
+  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.id)).size, 8);
+  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.ordre)).size, 8);
   for (const c of CONSIGNES_DEPART) {
     assert.match(c.id, /^[a-z0-9_-]{1,40}$/);
     assert.ok(['commune', 'tache', 'ajout'].includes(c.genre), c.id);
@@ -38,7 +40,9 @@ test('classer : actives seulement, par ordre, rangées par genre', () => {
 test('tâche conseillée : article → réviser, racines → étudier, versets seuls → verset, sinon rien', () => {
   const taches = classer(CONSIGNES_DEPART).taches;
   assert.equal(tacheConseillee({ sourceArticle: true, racines: 2 }, taches), 'reviser');
-  assert.equal(tacheConseillee({ racines: 1, versets: 3 }, taches), 'etudier');
+  assert.equal(tacheConseillee({ racines: 1, versets: 3 }, taches), 'etudier-mot', 'racines écrites ou collées : dossier complet');
+  assert.equal(tacheConseillee({ racines: 1, versets: 3, croisement: true }, taches), 'etudier', 'croisement de mots : étudier par croisement');
+  assert.equal(tacheConseillee({ racines: 1 }, taches.filter((t) => t.id !== 'etudier-mot')), 'etudier', 'sans la tâche « mot ou racine » : celle du croisement');
   assert.equal(tacheConseillee({ versets: 1 }, taches), 'verset');
   assert.equal(tacheConseillee({}, taches), '');
   assert.equal(tacheConseillee({ racines: 1 }, [{ id: 'verset' }]), '', 'tâche retirée par l\'admin : pas de conseil');
@@ -161,18 +165,46 @@ import { CONSIGNES_V1 } from '../scripts/lib/consignes-depart-v1.mjs';
 
 test('version 2 : les six consignes ont changé, sans nouvel emplacement, et lisent les adresses d\'Alfamous', () => {
   assert.equal(CONSIGNES_V1.length, 6);
-  for (const c of CONSIGNES_DEPART) {
+  for (const c of CONSIGNES_V2) {
     const v1 = CONSIGNES_V1.find((x) => x.id === c.id);
     assert.ok(v1, c.id); assert.notEqual(v1.texte, c.texte, `${c.id} change`);
     assert.deepEqual([c.genre, c.ordre, c.titre], [v1.genre, v1.ordre, v1.titre]);
   }
-  const commune = CONSIGNES_DEPART.find((c) => c.id === 'commune').texte;
+  const commune = CONSIGNES_V2.find((c) => c.id === 'commune').texte;
   assert.ok(commune.includes('=== DOSSIER ===') && commune.includes('https://alfamous.ca/articles/') && commune.includes('aucun abonnement'));
+});
+
+test('version 5.1 : négation, famille unique, sens non convenu, référence jamais numéro ; deux tâches « étudier » distinctes', () => {
+  const par = (id) => CONSIGNES_DEPART.find((c) => c.id === id);
+  const e = par('etudier').texte;
+  for (const x of ['Attention à la négation', 'jamais dans les deux', 'pas par sa traduction courante', 'pas de sens unique trouvé', 'Cite tous les versets communs annoncés', 'jamais son numéro dans le dossier']) assert.ok(e.includes(x), x);
+  assert.notEqual(par('etudier').titre, par('etudier-mot').titre);
+  assert.ok(par('etudier-mot').texte.includes('STATUT : à valider') && par('etudier-mot').texte.includes('FAMILLES : range chaque verset annoncé'));
+  assert.equal(valeursConsignes({ tache: 'etudier-mot', texte: 'T', racines: ['عبد'] }).choix, 'عبد');
+});
+
+test('version 5 : protocole strict, croisement et épreuve, mêmes adresses publiques', () => {
+  const par = (id) => CONSIGNES_DEPART.find((c) => c.id === id);
+  const commune = par('commune').texte;
+  for (const x of ['PHASE 1. CONTRÔLE DES DONNÉES', '[CONTRÔLE]', 'CODE DE FIN', 'PREUVES DE LECTURE', 'FIN DU DOSSIER', 'https://alfamous.ca/articles/', 'aucun autre outil']) assert.ok(commune.includes(x), x);
+  assert.ok(par('etudier').texte.includes('[LEXIQUE عبد]') && par('etudier').texte.includes('STATUT : provisoire') && par('etudier').texte.includes('BASE :'));
+  assert.ok(par('eprouver').texte.includes('[ÉPREUVE عبد]') && par('eprouver').genre === 'tache');
+  for (const id of ['etudier', 'eprouver']) assert.equal(valeursConsignes({ tache: id, texte: 'T', racines: ['سلم'] }).choix, 'سلم');
+  assert.equal(valeursConsignes({ tache: 'reviser', texte: 'Mon article' }).titre, 'Mon article');
+  assert.ok(par('reviser').texte.includes('« {titre} »'));
 });
 
 test('mise à jour des consignes : jamais d\'écrasement d\'une consigne ou d\'une note modifiée', () => {
   const v1 = 'ancien'; const v2 = 'nouveau';
   const p = (existante, noteTexte) => planifier({ existante, noteTexte, precedent: v1, nouveau: v2 }).action;
+  // Plusieurs versions déjà posées par le script : une consigne en version 2 (texte de la v2) passe à la v5 si personne n'y a touché.
+  const q = (existante, noteTexte) => planifier({ existante, noteTexte, precedents: [{ texte: 'v1', versionMax: 1 }, { texte: 'v2', versionMax: 2 }], nouveau: 'v5' }).action;
+  assert.equal(q({ texte: 'v2', version: 2 }), 'mettre');
+  assert.equal(q({ texte: 'v2', version: 1 }), 'mettre', 'créée directement en v2');
+  assert.equal(q({ texte: 'v1', version: 1 }), 'mettre');
+  assert.equal(q({ texte: 'v2', version: 3 }), 'garder', 'l\'admin a publié depuis');
+  assert.equal(q({ texte: 'v2', version: 2, noteId: 'n' }, 'v2 retouchée'), 'garder', 'note Skill_ modifiée');
+  assert.equal(q({ texte: 'v2', version: 2, noteId: 'n' }, 'v2'), 'mettre');
   assert.equal(p(null), 'creer');
   assert.equal(p({ texte: v2, version: 2 }), 'a-jour');
   assert.equal(p({ texte: v1, version: 1 }), 'mettre');

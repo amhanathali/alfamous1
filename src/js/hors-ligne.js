@@ -5,6 +5,7 @@
 //    qui les garde ; fait d'office, en arrière-plan, dans l'application installée ;
 //  - bandeau « Hors ligne » quand le réseau manque.
 import * as D from './donnees.js';
+import { marquerNouvelleVersion } from './version-attente.js';
 
 const NB_FICHIERS_CORAN = 114 * 2 + 1; // texte/ et mots/ de chaque sourate, racines.json
 let invitation = null; // événement beforeinstallprompt gardé
@@ -124,6 +125,7 @@ export function initHorsLigne() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     // Première installation : rien à dire. Nouvelle version : proposer de recharger (sans couper une saisie en cours).
     if (!dejaControlee) return;
+    marquerNouvelleVersion();
     const b = bandeau('mise-a-jour', 'Nouvelle version d\'Alfamous. <button type="button" class="btn">Recharger</button> <button type="button" class="fermer" aria-label="Fermer">×</button>');
     b.querySelector('.btn').addEventListener('click', () => location.reload());
     b.querySelector('.fermer').addEventListener('click', () => b.remove());

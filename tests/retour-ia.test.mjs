@@ -93,7 +93,7 @@ test('écran du retour : champs nommés, ampoule, aucune boîte du navigateur, a
   assert.ok(!/\b(alert|confirm|prompt)\s*\(/.test(src.replace(/\/\/.*$/gm, '')));
   assert.match(src, /name="retour-texte"/); assert.match(src, /ampouleTitre/); assert.match(src, /Réessayer/); assert.match(src, /data-fermer>Annuler/);
   assert.ok(!/publierCommentaire|publierInterpretation|envoyer\(/.test(src.replace(/\/\/.*$/gm, '')), 'jamais de publication sans la page du membre');
-  assert.equal((src.match(/btn principal/g) || []).length, 3 - 1, 'un bouton principal par fenêtre seulement');
+  assert.equal((src.match(/btn principal/g) || []).length, 3, 'un bouton principal par fenêtre seulement (remplacer, créer un brouillon, éprouver sur tous)');
   const page = readFileSync(new URL('../src/js/atelier.js', import.meta.url), 'utf8');
   assert.match(page, /retourHtml\(etat\)/); assert.match(page, /brancherRetour\(contenu, etat\)/);
 });

@@ -9,7 +9,7 @@ import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, remplacerConsignes, formatConseille, tailleCompletEstimee, AUCUNE } from './consignes-outils.js';
-import { elementsActifs, tailleDossier, phraseTaille } from './atelier-dossier-outils.js';
+import { elementsActifs, tailleDossier, phraseTaille, limiteDossier } from './atelier-dossier-outils.js';
 
 export const consignesInitial = () => ({ etat: 'repos', erreur: '', liste: null, tache: '', choisi: false, ajouts: [], lecture: null });
 
@@ -45,14 +45,17 @@ export function tacheEffective(etat) {
   const c = etat.consignes;
   if (c.etat !== 'pret') return AUCUNE;
   if (c.choisi) return c.tache;
+  if (etat.source?.depot) { const t = etat.source.depot.verset ? 'verset' : 'etudier'; return classer(c.liste).taches.some((x) => x.id === t) ? t : AUCUNE; } // dépôt d'un croisement (racine ou verset)
   const el = elementsActifs(etat.dossier.reperes || []);
-  return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length }, classer(c.liste).taches);
+  return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, classer(c.liste).taches);
 }
 
 export function texteConsignes(etat) {
   const c = etat.consignes; if (c.etat !== 'pret') return '';
   const tache = tacheEffective(etat); const el = elementsActifs(etat.dossier.reperes || []);
-  return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs: valeursConsignes({ tache, texte: etat.texte, racines: el.racines, versets: el.versets, origine: location.origin }) });
+  const valeurs = valeursConsignes({ tache, texte: etat.texte, racines: etat.epreuve ? [etat.epreuve.racine] : etat.source?.depot?.racine ? [etat.source.depot.racine] : el.racines, versets: etat.source?.depot?.verset ? [etat.source.depot.verset] : el.versets, origine: location.origin });
+  if (tache === 'eprouver' && etat.epreuve) valeurs.choix = etat.epreuve.sens; // « Sens à éprouver : … »
+  return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs });
 }
 // « Rassembler » attend la fin de la lecture : jamais de dossier parti sans consignes sans que le membre le sache.
 export async function attendreConsignes(etat) { if (etat.consignes.etat === 'charge' || etat.consignes.etat === 'repos') await etat.consignes.lecture; }
@@ -97,7 +100,7 @@ export async function rafraichirConsignes(contenu, etat) {
   const sel = zone.querySelector('[data-consigne-tache]'); if (!sel) return;
   const { taches } = classer(c.liste);
   const el = elementsActifs(etat.dossier.reperes || []);
-  const conseillee = tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length }, taches);
+  const conseillee = etat.source?.depot?.verset ? 'verset' : tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, taches);
   [...sel.options].forEach((o) => { const t = taches.find((x) => x.id === o.value); if (t) o.textContent = `${t.titre}${t.id === conseillee ? ' (conseillé)' : ''}`; });
   const actuelle = c.choisi ? c.tache : conseillee;
   if (sel.value !== actuelle) sel.value = actuelle;
@@ -105,7 +108,7 @@ export async function rafraichirConsignes(contenu, etat) {
   zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : '';
   const conseil = zone.querySelector('[data-consigne-conseil]');
   conseil.innerHTML = '';
-  if (etat.dossier.format === 'court' && ['etudier', 'reviser'].includes(actuelle) && el.racines.length) {
+  if (etat.dossier.format === 'court' && ['etudier', 'etudier-mot', 'reviser'].includes(actuelle) && el.racines.length) {
     try {
       const R = await D.racines();
       const taille = tailleCompletEstimee(el.racines.map((r) => (R[r] || []).length));
@@ -117,7 +120,7 @@ export async function rafraichirConsignes(contenu, etat) {
 
 export function majTaille(contenu, etat) {
   const t = contenu.querySelector('[data-taille-dossier]'); const z = contenu.querySelector('textarea.dossier');
-  if (t && z) t.textContent = phraseTaille(tailleDossier(z.value));
+  if (t && z) t.textContent = phraseTaille(tailleDossier(z.value, limiteDossier(etat.dossier)));
 }
 
 // ---------- Branchement ----------
@@ -131,7 +134,7 @@ export async function brancherConsignes(contenu, etat, lire = lireConsignes) { /
     lie = contenu;
     contenu.addEventListener('change', (e) => {
       const c = etat.consignes;
-      if (e.target.matches?.('[data-consigne-tache]')) { c.tache = e.target.value; c.choisi = e.target.value !== ''; rafraichirConsignes(contenu, etat); appliquerConsignes(contenu, etat, { demander: true }); }
+      if (e.target.matches?.('[data-consigne-tache]')) { c.tache = e.target.value; c.choisi = e.target.value !== ''; if (c.tache !== 'eprouver') etat.epreuve = null; rafraichirConsignes(contenu, etat); appliquerConsignes(contenu, etat, { demander: true }); }
       else if (e.target.dataset?.consigneAjout) {
         const id = e.target.dataset.consigneAjout; c.ajouts = e.target.checked ? [...new Set([...c.ajouts, id])] : c.ajouts.filter((x) => x !== id);
         majTaille(contenu, etat); appliquerConsignes(contenu, etat, { demander: true });

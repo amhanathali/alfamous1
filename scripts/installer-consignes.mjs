@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Atelier d'interprétation, lot 3 : installe les six consignes de départ dans la collection « consignes », ou les passe à la
-// version 2 quand elles n'ont jamais été modifiées (une consigne ou une note Skill_ modifiée par l'admin n'est jamais écrasée).
+// version 5 (protocole strict, croisement des mots) quand elles n'ont jamais été modifiées (une consigne ou une note Skill_ modifiée par l'admin n'est jamais écrasée).
 //
 //   npm run installer:consignes                            émulateurs : montre ce qui serait fait
 //   npm run installer:consignes -- --ecrire                émulateurs : le fait
@@ -13,8 +13,13 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
-import { CONSIGNES_DEPART, RAISON_V2 } from './lib/consignes-depart.mjs';
+import { CONSIGNES_DEPART, RAISON_V5 } from './lib/consignes-depart.mjs';
 import { CONSIGNES_V1 } from './lib/consignes-depart-v1.mjs';
+import { CONSIGNES_V2 } from './lib/consignes-depart-v2.mjs';
+import { CONSIGNES_V5 } from './lib/consignes-depart-v5.mjs';
+import { CONSIGNES_V51 } from './lib/consignes-depart-v51.mjs';
+import { CONSIGNES_V52 } from './lib/consignes-depart-v52.mjs';
+import { CONSIGNES_V53 } from './lib/consignes-depart-v53.mjs';
 import { planifier } from './lib/consignes-miseajour.mjs';
 import { noteEnConsigne, consigneEnHtml, comparer, nbChangements } from '../src/js/consignes-notes-outils.js';
 
@@ -56,16 +61,25 @@ for (const c of CONSIGNES_DEPART) {
     noteTexte = n.exists ? noteEnConsigne(n.data().html ?? consigneEnHtml(n.data().texte)) : null;
     if (!n.exists) noteRef = null;
   }
-  const precedent = CONSIGNES_V1.find((x) => x.id === c.id)?.texte ?? '';
-  const { action, pourquoi } = planifier({ existante, noteTexte, precedent, nouveau: c.texte });
+  // Textes déjà posés par ce script : la version 1 (créée à 1), la version 2 (créée à 1 ou passée de 1 à 2).
+  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
+  const { action, pourquoi } = planifier({ existante, noteTexte, precedents, nouveau: c.texte });
   compte[action]++;
   if (action === 'garder') {
     const { ajoutes, retires } = nbChangements(comparer(existante.texte, c.texte));
-    console.log(`${c.id} « ${c.titre} » : LAISSÉE TELLE QUELLE (${pourquoi}). Texte en service : version ${existante.version}, ${existante.texte.length} caractères ; la version 2 ajouterait ${ajoutes} ligne(s) et en retirerait ${retires}.`);
+    console.log(`${c.id} « ${c.titre} » : LAISSÉE TELLE QUELLE (${pourquoi}). Texte en service : version ${existante.version}, ${existante.texte.length} caractères ; la dernière version ajouterait ${ajoutes} ligne(s) et en retirerait ${retires}.`);
     continue;
   }
-  if (action === 'a-jour') { console.log(`${c.id} : ${pourquoi}.`); continue; }
-  console.log(`${c.id} « ${c.titre} » (${c.genre}, ordre ${c.ordre}) : ${action === 'creer' ? 'à installer' : 'à passer en version 2'}, ${c.texte.length} caractères.`);
+  // Titre, description, ordre et genre : mis à jour seulement s'ils sont encore ceux d'une version de départ (jamais ceux que l'admin a changés).
+  const meta = (x) => `${x.genre}|${x.ordre}|${x.titre}|${x.description}`;
+  const metaAJour = existante && meta(existante) !== meta(c) && [CONSIGNES_V1, CONSIGNES_V2, CONSIGNES_V5, CONSIGNES_V51, CONSIGNES_V52, CONSIGNES_V53].some((l) => { const x = l.find((y) => y.id === c.id); return x && meta(x) === meta(existante); });
+  const champsMeta = { genre: c.genre, ordre: c.ordre, titre: c.titre, description: c.description };
+  if (action === 'a-jour') {
+    console.log(`${c.id} : ${pourquoi}${metaAJour ? ` ; titre, description et ordre mis à jour (« ${c.titre} », ordre ${c.ordre})` : ''}.`);
+    if (metaAJour && ecrire) await ref.update(champsMeta);
+    continue;
+  }
+  console.log(`${c.id} « ${c.titre} » (${c.genre}, ordre ${c.ordre}) : ${action === 'creer' ? 'à installer' : 'à passer à la dernière version'}, ${c.texte.length} caractères.`);
   if (!ecrire) continue;
   if (action === 'creer') {
     await ref.set({ titre: c.titre, description: c.description, genre: c.genre, ordre: c.ordre, actif: true, texte: c.texte, version: 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
@@ -73,10 +87,10 @@ for (const c of CONSIGNES_DEPART) {
   }
   // Mise à jour : l'ancien texte est gardé dans versions/{n}, dans le même lot ; la note (inchangée) reçoit le nouveau texte.
   const lot = db.batch();
-  lot.set(ref.collection('versions').doc(String(existante.version)), { texte: existante.texte, le: FieldValue.serverTimestamp(), raison: RAISON_V2, par: 'script' });
-  lot.update(ref, { texte: c.texte, version: existante.version + 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
+  lot.set(ref.collection('versions').doc(String(existante.version)), { texte: existante.texte, le: FieldValue.serverTimestamp(), raison: RAISON_V5, par: 'script' });
+  lot.update(ref, { texte: c.texte, ...(metaAJour ? champsMeta : {}), version: existante.version + 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
   if (noteRef) lot.update(noteRef, { texte: c.texte, html: consigneEnHtml(c.texte), modifieLe: FieldValue.serverTimestamp() });
   await lot.commit();
 }
-console.log(`${compte.creer} à installer, ${compte.mettre} à passer en version 2, ${compte['a-jour']} déjà à jour, ${compte.garder} laissée(s) telle(s) quelle(s)${ecrire ? ' : fait.' : ' (rien écrit : ajoutez --ecrire).'}`);
+console.log(`${compte.creer} à installer, ${compte.mettre} à passer à la dernière version, ${compte['a-jour']} déjà à jour, ${compte.garder} laissée(s) telle(s) quelle(s)${ecrire ? ' : fait.' : ' (rien écrit : ajoutez --ecrire).'}`);
 process.exit(0);

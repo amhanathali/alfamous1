@@ -24,7 +24,7 @@ import { fenetreSerie } from './serie-voix.js';
 import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
 import { initHistorique, noterRecherche } from './historique.js';
-import { initSelection, caseChoisir } from './selection.js';
+import { initSelection, caseChoisir, barreListe } from './selection.js';
 import { routeMoi, estRouteMoi } from './moi.js';
 import { initNotifications, routeNotifications } from './notifications.js';
 import { initNavigation } from './navigation.js';
@@ -51,6 +51,7 @@ import { resoudreSerie, texteRef } from './references.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
+import { initCroiser } from './croiser.js';
 import { initPartage, boutonPartagerApp } from './partage.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
@@ -110,7 +111,7 @@ function majBascule() {
 async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.', motAMot = false }) {
   const zone = cible || contenu;
   if (!cible) zone.innerHTML = `<div class="titre">${titre}<span class="resume">${resume || ''}</span></div>${avant}`;
-  zone.insertAdjacentHTML('beforeend', '<div class="liste"></div>');
+  zone.insertAdjacentHTML('beforeend', `${barreListe(items.map((it) => `${it.s}:${it.v}`))}<div class="liste"></div>`); // « Tout choisir » (selection.js)
   const liste = zone.querySelector('.liste:last-of-type');
   if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; return; }
   let affiches = 0;
@@ -498,7 +499,7 @@ async function vueRacine(R) {
       <button role="tab" data-onglet="formes">Déclinaisons <small>${dec.formes.length}</small></button>
     </div>
     <div class="onglet" id="o-versets"></div>
-    <div class="onglet" id="o-amis" hidden><p class="aide">Racines présentes dans les mêmes versets. N = nombre de paires (occurrence de ${echapper(R)}, mot ami) ; lien = N / distance moyenne. Cliquez un en-tête pour trier.</p><div class="t"></div></div>
+    <div class="onglet" id="o-amis" hidden><p class="aide">Racines présentes dans les mêmes versets. N = nombre de paires (occurrence de ${echapper(R)}, mot ami) ; lien = N / distance moyenne. Cliquez un en-tête pour trier.</p><div class="t"></div><div class="croiser-zone"></div></div>
     <div class="onglet" id="o-contigus" hidden><p class="aide">Racines des mots immédiatement voisins (distance 1).</p><div class="t"></div></div>
     <div class="onglet" id="o-formes" hidden></div>`;
 
@@ -520,6 +521,7 @@ async function vueRacine(R) {
     dessiner();
   };
   brancher('o-amis', amis);
+  initCroiser($('#o-amis .croiser-zone'), R); // panneau « Croiser les mots » sous les amis (croiser.js)
   brancher('o-contigus', contigus);
   // Déclinaisons
   $('#o-formes').innerHTML = `<p class="aide">Formes du texte portant la racine, par fréquence.</p>

@@ -9,9 +9,15 @@ import { titreDuTexte } from './atelier-outils.js';
 import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
-import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, elementsActifs } from './atelier-dossier-outils.js';
+import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier } from './atelier-dossier-outils.js';
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
+import { lireDepotCroise } from './depot-croise.js';
+import { preparerEpreuve } from './epreuve.js';
+import { fenetreSensPropre } from './epreuve-propre.js';
+import { nouvelleVersionAttend } from './version-attente.js';
+import { ouvrirFenetre, fermerFenetre } from './compte.js';
+import { genererCode, garderDepot } from './depot-croise-outils.js';
 
 export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
 
@@ -62,22 +68,24 @@ function etMaintenantHtml() {
     <h3>Et maintenant ?</h3>
     <ol>
       <li>Ouvre l’IA de ton choix (Claude, ChatGPT, Gemini ou une autre).</li>
-      <li>Colle le texte dans une nouvelle conversation et envoie-le.</li>
-      <li>Si c’est trop long pour la conversation, joins plutôt le fichier téléchargé (« Télécharger (.md) »).</li>
-      <li>Discute avec l’IA, puis écris « rédige » quand tu es prêt.</li>
-      <li>Reviens publier dans Alfamous.</li>
+      <li>Colle le texte dans une nouvelle conversation et envoie-le. Ton IA peut transformer un long collage en fichier joint : c’est normal, envoie-le.</li>
+      <li>Elle répond d’abord par une fiche de contrôle. Lis-la, puis laisse-la continuer ; discute avec elle et écris « rédige » quand tu es prêt.</li>
+      <li>Reviens dans Alfamous et colle ici toute sa réponse, fiche comprise : Alfamous la compare au dossier avant que tu publies.</li>
     </ol>
     <button type="button" class="lien-bouton" data-masquer-suite>Masquer</button>
   </div>`;
 }
+
+const marquer = (etat) => { etat.dossier.signature = signatureDossier(etat, tacheEffective(etat)); };
 
 function resultatHtml(etat) {
   const d = etat.dossier;
   if (d.etat === 'charge') return '<p class="aide" role="status">Rassemblement du dossier…</p>';
   if (d.etat === 'erreur') return `<p class="message erreur" role="alert">${echapper(d.erreur)} <button type="button" class="lien-bouton" data-rassembler>Réessayer</button></p>`;
   if (d.etat !== 'pret') return '<p class="aide">Le dossier apparaîtra ici : tu pourras le relire et le corriger avant de le copier.</p>';
-  return `<label>Texte à copier-coller dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
-    <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte)))}</p>
+  return `<p class="croiser-alerte" data-dossier-ancien role="status" hidden>Dossier d’avant : tu as changé la source, la tâche ou le texte depuis. Rassemble de nouveau avant de copier.</p>
+    <label>Texte à copier-coller dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
+    <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte, limiteDossier(d))))}</p>
     <p class="aide">Les consignes sont en haut, avant la ligne <code>=== DOSSIER ===</code>. Le bouton « Copier » sous le champ copie tout.</p>
     <p><button type="button" class="btn principal" data-telecharger-dossier>Télécharger (.md)</button></p>
     ${d.copie ? etMaintenantHtml() : ''}`;
@@ -111,6 +119,8 @@ async function essayer(incomplets, quoi, f, defaut = null) {
 async function lire(etat) {
   const d = etat.dossier; const lim = LIMITES_DOSSIER[d.format]; const incomplets = [];
   if (etat.source?.erreur) incomplets.push(`La source choisie n'a pas pu être lue (${etat.source.erreur}) : seul le texte présent est utilisé.`);
+  if (etat.epreuve && tacheEffective(etat) === 'eprouver') { const r = await preparerEpreuve(etat, etat.epreuve); if (!r.vide) { d.depot = r.depot; return r.texte; } }
+  if (etat.source?.depot) { d.depot = null; return lireDepotCroise(etat, incomplets); } // dépôt version 4 d'un croisement
   await repererTexte(etat); // le texte a pu changer depuis le dernier repérage ; les pastilles retirées le restent
   const el = elementsActifs(d.reperes);
   const refs = el.versets;
@@ -147,7 +157,27 @@ async function lire(etat) {
     if (d.options.articles) articles = liste;
     if (d.options.commentaires) commentaires = await essayer(incomplets, 'Commentaires indisponibles', () => commentairesDe(liste, 5), []);
   }
-  return assembler({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
+  const texte = assembler({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
+  // Fin du dossier : le code que l'IA doit recopier (consignes version 4). Ce dossier ne numérote pas ses versets : pas de preuve.
+  const code = genererCode();
+  d.depot = { genre: 'classique', code, preuves: [], nbVersets: versets.length, refs: [], racine: '', communs: {}, le: Date.now() };
+  garderDepot(localStorage, d.depot);
+  return `${texte}\n\nPREUVES DEMANDÉES : aucune (ce dossier ne numérote pas ses versets).\nFIN DU DOSSIER. Code : ${code}`;
+}
+
+// Lot F : met dans le texte à copier le dépôt de l'épreuve (consignes « Éprouver un sens » + versets restants).
+// Rend le résultat de preparerEpreuve ({ vide } quand rien ne reste : l'appelant propose alors tous les versets).
+export async function lancerEpreuve(contenu, etat, ep) {
+  const c = etat.consignes; const d = etat.dossier;
+  const r = await preparerEpreuve(etat, ep);
+  if (r.vide) return r;
+  await attendreConsignes(etat);
+  etat.epreuve = ep; c.tache = 'eprouver'; c.choisi = true;
+  d.haut = texteConsignes(etat); d.texte = joindre(d.haut, r.texte); d.depot = r.depot; d.etat = 'pret'; d.copie = false; marquer(etat);
+  const z = contenu.querySelector('[data-zone-dossier]'); if (z) z.innerHTML = resultatHtml(etat);
+  await rafraichirConsignes(contenu, etat);
+  z?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return r;
 }
 
 // ---------- Écran ----------
@@ -162,6 +192,12 @@ export function brancherDossier(contenu, etat) {
   const dessinerD = () => { const z = zoneD(); if (z) z.innerHTML = resultatHtml(etat); };
   const dessinerSuite = () => { const z = zoneD(); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml()); };
   const msg = (t) => { const m = contenu.querySelector('[data-msg]'); if (m) m.textContent = t; };
+  // Dossier d'avant (26 déc. 2026) : le champ garde l'ancien dossier quand on change de source ou de tâche ; on le dit au-dessus.
+  const veiller = setInterval(() => {
+    if (!contenu.isConnected) { clearInterval(veiller); return; }
+    const a = contenu.querySelector('[data-dossier-ancien]'); const d = etat.dossier;
+    if (a && d.etat === 'pret' && d.signature) a.hidden = d.signature === signatureDossier(etat, tacheEffective(etat));
+  }, 400);
 
   contenu.addEventListener('click', async (e) => {
     if (!dans(e)) return;
@@ -180,8 +216,10 @@ export function brancherDossier(contenu, etat) {
       d.format = b.dataset.format;
       contenu.querySelectorAll('[data-format]').forEach((x) => { const on = x.dataset.format === d.format; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
     } else if ('rassembler' in b.dataset) {
-      if (!etat.texte.trim()) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
+      if (!etat.texte.trim() && !(etat.consignes.tache === 'eprouver' && !etat.epreuve)) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
       msg('');
+      if (nouvelleVersionAttend() && !etat.versionIgnoree) { avertirVersion(etat, b); return; }
+      if (etat.consignes.tache === 'eprouver' && !etat.epreuve) { sensPropre(contenu, etat, msg, dessinerD); return; }
       if (etat.consignes.etat === 'charge') { msg('Je lis encore les consignes…'); b.disabled = true; await attendreConsignes(etat); b.disabled = false; msg(''); }
       if (etat.consignes.etat === 'erreur') { msg('Les consignes n’ont pas pu être lues : clique « Réessayer », ou « Continuer sans consigne » pour que le dossier parte seul.'); contenu.querySelector('[data-consignes]')?.scrollIntoView({ block: 'nearest' }); return; }
       if (etat.consignes.etat === 'pret' && !etat.consignes.choisi) {
@@ -191,7 +229,7 @@ export function brancherDossier(contenu, etat) {
       }
       d.copie = false; d.etat = 'charge'; dessinerD();
       const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
-      try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
+      try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; marquer(etat); } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
       if (bouton) bouton.disabled = false;
       dessinerR(); dessinerD(); await rafraichirConsignes(contenu, etat);
     } else if ('telechargerDossier' in b.dataset) {
@@ -208,5 +246,25 @@ export function brancherDossier(contenu, etat) {
     if (!dans(e) || e.target.name !== 'dossier') return;
     etat.dossier.texte = e.target.value;
     majTaille(contenu, etat);
+  });
+}
+
+// Correction 5 : une nouvelle version attend. La page tourne avec l'ancien code, mais les consignes lues sont les nouvelles.
+function avertirVersion(etat, bouton) {
+  ouvrirFenetre(`<h2>Une nouvelle version d’Alfamous attend</h2>
+    <p>Cette page tourne encore avec l’ancienne version. Les consignes sont les nouvelles : le dossier risque de ne pas leur correspondre. Recharge la page, puis rassemble de nouveau.</p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-quand-meme>Rassembler quand même</button><button type="button" class="btn principal" data-recharger-version>Recharger la page</button></div>`);
+  const f = document.getElementById('fenetre');
+  f.querySelector('[data-recharger-version]').addEventListener('click', () => location.reload());
+  f.querySelector('[data-quand-meme]').addEventListener('click', () => { etat.versionIgnoree = true; fermerFenetre(); bouton.click(); });
+}
+
+// Correction 4 : éprouver son propre sens, sans étude. La racine proposée vient du texte repéré.
+function sensPropre(contenu, etat, msg, dessinerD) {
+  const racine = (etat.dossier.reperes || []).find((x) => x.type === 'racine' && !x.retire)?.cle || '';
+  fenetreSensPropre({ racine: String(racine).replace(/^r:/, '') }, async (ep) => {
+    const d = etat.dossier; d.etat = 'charge'; d.copie = false; dessinerD();
+    try { await lancerEpreuve(contenu, etat, { racine: ep.racine, sens: ep.sens, tous: true }); }
+    catch (err) { d.etat = 'erreur'; d.erreur = `L’épreuve n’a pas pu être préparée : ${messageErreur(err)}`; msg(d.erreur); }
   });
 }

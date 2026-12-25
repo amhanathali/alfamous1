@@ -11,18 +11,24 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { idInterpretation } from './interpretations-outils.js';
 import { FAMILLES } from './articles-outils.js';
-import { lireReponse, controler, indexerArabe, cleRacine, cleVerset, texteSimple, avecMention } from './retour-ia-outils.js';
+import { controlesDepot, epreuveProposee } from './retour-controle-outils.js';
+import { lancerEpreuve } from './atelier-dossier.js';
+import { lireDepots, trouverDepot } from './depot-croise-outils.js';
+import { chiffresEpreuve } from './epreuve-statut-outils.js';
+import { peutNoterStatut, noterStatut } from './retour-ia-statut.js';
+import { lireReponse, controler, contenuVerifie, indexerArabe, cleRacine, cleVerset, texteSimple, avecMention } from './retour-ia-outils.js';
 
 export const retourInitial = () => ({ texte: '', etat: 'repos', erreur: '', blocs: null, hors: 0 });
 
 const AIDE = `<p>Quand ton IA t'a donné sa réponse finale (après ton « rédige »), colle-la ici. Alfamous repère les blocs entre crochets, <b>vérifie les versets et l'arabe</b> contre le Coran, puis te propose où les ranger.</p>
+  <p><b>Éprouver un sens</b> : quand l'étude donne un sens, le bouton « Éprouver ce sens sur les versets restants » prépare un nouveau dossier avec les versets qui n'ont pas servi à le trouver. Tu le copies dans une <b>nouvelle conversation</b> : l'IA cherche ceux qui font tomber le sens.</p>
   <p><b>Rien n'est publié tout seul.</b> Pour un mot ou un verset, la page s'ouvre avec le texte déjà écrit : tu le relis, tu le changes, puis tu publies toi-même. Un article devient un <b>brouillon privé</b>.</p>
   <p>Un bloc qui contient un verset inexistant ou un arabe qui n'est pas dans le Coran est refusé, avec la raison. Corrige le texte collé et relis.</p>`;
 
-const NOMS = { LEXIQUE: 'Lexique', VERSET: 'Verset', COMMENTAIRE: 'Commentaire', ARTICLE: 'Article' };
+const NOMS = { LEXIQUE: 'Lexique', VERSET: 'Verset', COMMENTAIRE: 'Commentaire', ARTICLE: 'Article', ÉPREUVE: 'Épreuve', CONTRÔLE: 'Fiche de contrôle' };
 const ACTIONS = { LEXIQUE: 'Au lexique', VERSET: 'Interprétation d’un verset', COMMENTAIRE: 'En commentaire', ARTICLE: 'Nouvel article' };
 const SOUS_TITRE = {
-  LEXIQUE: (b) => `racine ${b.cle}`, VERSET: (b) => `verset ${b.cle}`, COMMENTAIRE: () => 'sous l’article', ARTICLE: (b) => b.titre || 'sans titre',
+  LEXIQUE: (b) => `racine ${b.cle}`, ÉPREUVE: (b) => `racine ${b.cle}`, CONTRÔLE: () => 'lecture du dépôt', VERSET: (b) => `verset ${b.cle}`, COMMENTAIRE: () => 'sous l’article', ARTICLE: (b) => b.titre || 'sans titre',
 };
 
 // ---------- Affichage ----------
@@ -49,16 +55,30 @@ function listeHtml(etat) {
     <div class="atelier-retour-blocs">${r.blocs.map((b) => blocHtml(b, etat)).join('')}</div>`;
 }
 
+// Dit ce qui a été vérifié, et seulement cela.
+function verifieHtml(v) {
+  if (!v || (!v.refs && !v.lignes)) return '<p class="aide">Rien à vérifier dans ce bloc : aucune référence de verset, aucun verset cité en entier.</p>';
+  const p = [];
+  if (v.refs) p.push(`${v.refs} référence${v.refs > 1 ? 's' : ''} de versets existe${v.refs > 1 ? 'nt' : ''}`);
+  if (v.lignes) p.push(`${v.lignes} verset${v.lignes > 1 ? 's' : ''} cité${v.lignes > 1 ? 's' : ''} en entier se trouve${v.lignes > 1 ? 'nt' : ''} dans le Coran`);
+  return `<p class="aide retour-ok">✓ Vérifié : ${p.join(' ; ')}. Les mots arabes isolés ne sont pas contrôlés.</p>`;
+}
+
 function blocHtml(b, etat) {
   const apercu = b.type === 'ARTICLE' ? b.html : b.corps;
   const sansArticle = b.type === 'COMMENTAIRE' && !(etat.source?.type === 'article' && etat.source.ref);
   const bloque = b.erreurs.length > 0 || sansArticle;
+  const eprouver = b.erreurs.length ? null : epreuveProposee(b); // lot F : éprouver le sens sur les versets restants
+  const sansAction = !ACTIONS[b.type]; // épreuve et fiche de contrôle : lues et comparées, jamais publiées ici
   return `<section class="retour-bloc${b.erreurs.length ? ' refuse' : ''}" aria-label="${echapper(NOMS[b.type])}">
     <h3>${echapper(NOMS[b.type])} · ${echapper(SOUS_TITRE[b.type](b))}</h3>
-    ${b.erreurs.length ? `<ul class="retour-erreurs" role="alert">${b.erreurs.map((e) => `<li>${echapper(e)}</li>`).join('')}</ul>` : '<p class="aide retour-ok">✓ Versets et arabe vérifiés contre le Coran.</p>'}
+    ${b.erreurs.length ? `<ul class="retour-erreurs" role="alert">${b.erreurs.map((e) => `<li>${echapper(e)}</li>`).join('')}</ul>` : verifieHtml(b.verifie)}
     ${sansArticle && !b.erreurs.length ? '<p class="aide">Un commentaire se publie sous un article : choisis d’abord cet article comme source, dans « D’où vient le texte ? ».</p>' : ''}
+    ${(b.notes || []).length ? `<ul class="retour-notes">${b.notes.map((n) => `<li class="${n.niveau === 'ok' ? 'retour-ok' : 'retour-avert'}">${n.niveau === 'ok' ? '✓' : '⚠'} ${echapper(n.texte)}${n.renvoi ? ` <button type="button" class="lien-bouton" data-copier-renvoi="${echapper(n.renvoi)}">Copier ce que je renvoie à l’IA</button>` : ''}</li>`).join('')}</ul>` : ''}
     <div class="retour-texte" tabindex="0" aria-label="Texte du bloc">${echapper(apercu.length > 1500 ? `${apercu.slice(0, 1500)}\n(… ${apercu.length.toLocaleString('fr-CA')} caractères en tout)` : apercu)}</div>
-    <p><button type="button" class="btn" data-reponse-ia-agir="${b.id}"${bloque ? ' disabled' : ''}>${echapper(ACTIONS[b.type])}</button></p>
+    ${eprouver ? `<p><button type="button" class="btn" data-epreuve="${b.id}">${echapper(eprouver.libelle)}</button></p>` : ''}
+    ${peutNoterStatut(b) ? `<p><button type="button" class="btn" data-statut-epreuve="${b.id}" title="Noter « provisoire » ou « éprouvé » sur ton interprétation du lexique">Noter le statut sur mon interprétation</button></p>` : ''}
+    ${sansAction ? '' : `<p><button type="button" class="btn" data-reponse-ia-agir="${b.id}"${bloque ? ' disabled' : ''}>${echapper(ACTIONS[b.type])}</button></p>`}
   </section>`;
 }
 
@@ -67,7 +87,7 @@ let contexteControle = null; // { racines, sourates, index } : chargé une fois,
 async function charger() {
   if (contexteControle) return contexteControle;
   const [R, sourates, tout] = await Promise.all([D.racines(), D.sourates(), D.toutLeTexte()]);
-  contexteControle = { racines: new Set(Object.keys(R)), sourates, index: indexerArabe([...tout.values()].sort((a, b) => a.sourate - b.sourate)) };
+  contexteControle = { racines: new Set(Object.keys(R)), R, sourates, index: indexerArabe([...tout.values()].sort((a, b) => a.sourate - b.sourate)) };
   return contexteControle;
 }
 
@@ -77,7 +97,18 @@ async function lireLaReponse(etat) {
     const ctx = await charger();
     const lue = lireReponse(r.texte);
     r.hors = lue.hors;
-    r.blocs = lue.blocs.map((b) => ({ ...b, erreurs: controler(b, ctx) }));
+    // Le dépôt d'origine : celui de la page, sinon celui que le stockage local a gardé (le rechargement ne perd plus le contrôle).
+    const depots = [etat.dossier?.depot, ...lireDepots(window.localStorage)].filter(Boolean);
+    const fiche = lue.blocs.find((b) => b.type === 'CONTRÔLE');
+    const codeFiche = (/[A-Z]{3}-\d{4}/.exec(String(fiche?.corps || '').toUpperCase()) || [])[0] || '';
+    const genres = { ÉPREUVE: ['epreuve'], LEXIQUE: ['croisement', 'classique'], VERSET: ['verset', 'croisement', 'classique'], CONTRÔLE: [] };
+    r.blocs = lue.blocs.map((b) => {
+      const dep = genres[b.type] ? trouverDepot(depots, genres[b.type], codeFiche) : null;
+      const ctrl = dep ? { ...dep, contientRacine: (ref) => (ctx.R[dep.racine] || []).some((z) => z.startsWith(`${ref}:`)) } : null;
+      // Statut de l'épreuve (lot G) : chiffres d'un bloc ÉPREUVE ; statut provisoire d'un bloc LEXIQUE (versets étudiés sur le total de la racine).
+      const statut = b.type === 'ÉPREUVE' ? chiffresEpreuve(b, dep) : b.type === 'LEXIQUE' && dep?.refs?.length ? { total: (ctx.R[dep.racine] || []).length, etudies: dep.refs.length } : null;
+      return { ...b, erreurs: controler(b, ctx), verifie: contenuVerifie(b, ctx), notes: controlesDepot(b, ctrl), statut };
+    });
     r.etat = 'pret';
   } catch (e) { r.etat = 'erreur'; r.erreur = `Je n’ai pas pu vérifier la réponse : ${messageErreur(e)}`; }
 }
@@ -91,11 +122,12 @@ async function auLexique(b) {
   const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle), F.where('auteurUid', '==', session.utilisateur.uid))));
   const mienne = snap.docs.map((d) => ({ id: d.id, ...d.data() })).find((c) => !c.masque);
   const page = `#/lexique/${encodeURIComponent(cle)}`;
-  if (!mienne) { (await import('./commentaires.js')).poserBrouillonCommentaire('lexique', cle, texte); location.hash = page; return; }
+  const prov = b.statut?.total ? { statut: 'provisoire', total: b.statut.total, etudies: Math.min(b.statut.etudies, b.statut.total), classes: Math.min(b.statut.etudies, b.statut.total), resistent: [] } : null;
+  if (!mienne) { (await import('./commentaires.js')).poserBrouillonCommentaire('lexique', cle, texte, prov); location.hash = page; return; }
   fenetreRemplacer({
     titre: `Tu as déjà interprété « ${cle} »`, actuel: mienne.texte, nouveau: texte,
     note: 'Une interprétation par membre et par entrée : la tienne sera remplacée. L’ancienne reste dans l’historique.', bouton: 'Remplacer mon interprétation',
-    agir: async () => { await (await import('./commentaires.js')).modifierCommentaire(mienne, texte); avis('Ton interprétation est remplacée.'); allerA(page); },
+    agir: async () => { await (await import('./commentaires.js')).modifierCommentaire(mienne, texte, prov); avis('Ton interprétation est remplacée.'); allerA(page); },
   });
 }
 
@@ -158,6 +190,22 @@ function fenetreRemplacer({ titre, actuel, nouveau, note, bouton, agir }) {
   });
 }
 
+// ---------- Épreuve (lot F) ----------
+// Éprouver le sens d'un bloc sur les versets restants. Si tous ont déjà servi, on propose tous les versets, dans une nouvelle conversation.
+async function epreuve(contenu, etat, bouton) {
+  const b = etat.retour.blocs?.find((x) => x.id === bouton.dataset.epreuve); const p = b && epreuveProposee(b); if (!p) return;
+  bouton.disabled = true;
+  try {
+    const r = await lancerEpreuve(contenu, etat, p);
+    if (r.vide) {
+      ouvrirFenetre(`<h2>Tous les versets ont servi</h2>
+        <p>Les <b>${r.total}</b> versets de la racine ont déjà servi à trouver ce sens : il n’en reste aucun pour l’éprouver. Tu peux l’éprouver sur tous, dans <b>une nouvelle conversation</b> avec ton IA.</p>
+        <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-epreuve-tous>Éprouver sur les ${r.total} versets</button></div>`);
+      document.querySelector('#fenetre [data-epreuve-tous]')?.addEventListener('click', async () => { fermerFenetre(); await lancerEpreuve(contenu, etat, { ...p, tous: true }); avis('Dossier d’épreuve prêt : copie-le dans une nouvelle conversation.'); });
+    } else avis(`Dossier d’épreuve prêt (${r.restants} versets) : copie-le dans une nouvelle conversation avec ton IA.${r.sansEtude ? ' Le dossier de l’étude est introuvable : tous les versets sont joints.' : ''}`);
+  } catch (er) { avis(`Je n’ai pas pu préparer l’épreuve : ${messageErreur(er)}`); } finally { bouton.disabled = false; }
+}
+
 // ---------- Branchement ----------
 let lie = null;
 export function brancherRetour(contenu, etat) {
@@ -172,6 +220,12 @@ export function brancherRetour(contenu, etat) {
       lire.disabled = true; etat.retour.etat = 'lecture'; dessiner();
       await lireLaReponse(etat); lire.disabled = false; dessiner(); return;
     }
+    const ep = e.target.closest?.('[data-epreuve]');
+    if (ep) { await epreuve(contenu, etat, ep); return; }
+    const st = e.target.closest?.('[data-statut-epreuve]');
+    if (st) { const b = etat.retour.blocs?.find((x) => x.id === st.dataset.statutEpreuve); if (b) { st.disabled = true; try { await noterStatut(b); } catch (er) { avis(`Je n’ai pas pu continuer : ${messageErreur(er)}`); } finally { st.disabled = false; } } return; }
+    const renvoi = e.target.closest?.('[data-copier-renvoi]');
+    if (renvoi) { try { await navigator.clipboard.writeText(renvoi.dataset.copierRenvoi); avis('Texte copié : colle-le à ton IA.'); } catch { avis('Je n’ai pas pu copier : sélectionne le texte à la main.'); } return; }
     const agir = e.target.closest?.('[data-reponse-ia-agir]');
     if (!agir) return;
     const b = etat.retour.blocs?.find((x) => x.id === agir.dataset.reponseIaAgir); if (!b || b.erreurs.length) return;

@@ -141,7 +141,7 @@ test('dossier qui se suffit : adresses complètes de production pour les article
 
 test('« Et maintenant ? » et « Comment ça marche » : le texte, sans abonnement obligatoire', () => {
   const dossier = readFileSync(new URL('../src/js/atelier-dossier.js', import.meta.url), 'utf8');
-  for (const m of ['Ouvre l’IA de ton choix (Claude, ChatGPT, Gemini ou une autre)', 'Colle le texte dans une nouvelle conversation', 'joins plutôt le fichier téléchargé', 'écris « rédige »', 'Reviens publier dans Alfamous']) assert.ok(dossier.includes(m), m);
+  for (const m of ['Ouvre l’IA de ton choix (Claude, ChatGPT, Gemini ou une autre)', 'Colle le texte dans une nouvelle conversation', 'transformer un long collage en fichier joint : c’est normal, envoie-le', 'écris « rédige »', 'colle ici toute sa réponse, fiche comprise']) assert.ok(dossier.includes(m), m);
   assert.ok(!/abonnement|payant/i.test(dossier.slice(dossier.indexOf('function etMaintenantHtml'), dossier.indexOf('function resultatHtml'))));
   const page = readFileSync(new URL('../src/js/atelier.js', import.meta.url), 'utf8');
   assert.ok(page.includes('Tu copies le texte') && !page.includes('Tu copies le prompt') && page.includes('contient déjà les consignes'));

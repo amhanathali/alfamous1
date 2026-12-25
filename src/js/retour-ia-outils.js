@@ -4,9 +4,12 @@
 import { reperer } from './references.js';
 import { LIMITES } from './articles-outils.js';
 
-export const TYPES = ['LEXIQUE', 'VERSET', 'COMMENTAIRE', 'ARTICLE'];
+export const TYPES = ['LEXIQUE', 'VERSET', 'COMMENTAIRE', 'ARTICLE', 'ÉPREUVE', 'CONTRÔLE'];
+// ÉPREUVE (éprouver un sens) et CONTRÔLE (fiche de lecture du dépôt) ne se publient pas : Alfamous les lit et les compare au dépôt.
+const TYPE_LU = { EPREUVE: 'ÉPREUVE', CONTROLE: 'CONTRÔLE' };
 export const LIMITE_BLOC = 4000; // caractères : la limite des consignes pour un bloc de texte simple
-const OUVERTURE = /^\s*\[\s*(LEXIQUE|VERSET|COMMENTAIRE|ARTICLE)(?:[\s:]+([^\]]*?))?\s*\]\s*$/i;
+export const LIMITE_EPREUVE = 12000; // l'épreuve n'est pas publiée : un bloc complet sur 127 versets fait ~7 600 caractères (essai réel, 25 déc. 2026)
+const OUVERTURE = /^\s*\[\s*(LEXIQUE|VERSET|COMMENTAIRE|ARTICLE|[ÉE]PREUVE|CONTR[ÔO]LE)(?:[\s:]+([^\]]*?))?\s*\]\s*$/i;
 const FERMETURE = /^\s*\[\s*FIN\s*\]\s*$/i;
 
 // Les IA mettent parfois les repères en gras, en citation ou dans un bloc de code : on le tolère.
@@ -20,7 +23,7 @@ export function lireReponse(texte) {
     if (/^\s*`{3}/.test(brute)) return; // clôtures de code ```txt
     const l = nettoyerLigne(brute);
     const o = OUVERTURE.exec(l);
-    if (o) { if (courant) blocs.push(courant); courant = { type: o[1].toUpperCase(), cle: (o[2] || '').trim(), lignes: [], ferme: false, ligne: i + 1 }; return; }
+    if (o) { if (courant) blocs.push(courant); courant = { type: ((x) => TYPE_LU[x] || x)(o[1].toUpperCase()), cle: (o[2] || '').trim(), lignes: [], ferme: false, ligne: i + 1 }; return; }
     if (FERMETURE.test(l)) { if (courant) { courant.ferme = true; blocs.push(courant); courant = null; } return; }
     if (courant) courant.lignes.push(brute.replace(/\s+$/, '')); else if (brute.trim()) hors++;
   });
@@ -77,9 +80,9 @@ export function controler(bloc, ctx) {
     else if (bloc.titre.length > LIMITES.titre) e.push(`Le titre dépasse ${LIMITES.titre} caractères.`);
     if (bloc.titre && !bloc.html) e.push('Il manque le texte de l’article.');
     if (bloc.html.length > LIMITES.corps) e.push('L’article est trop long.');
-  } else if (bloc.corps.length > LIMITE_BLOC) e.push(`Ce bloc fait ${bloc.corps.length.toLocaleString('fr-CA')} caractères : ${LIMITE_BLOC.toLocaleString('fr-CA')} au plus.`);
-  if (bloc.type === 'LEXIQUE') {
-    if (!cleRacine(bloc.cle)) e.push('La racine manque : « [LEXIQUE عبد] ».');
+  } else if (bloc.corps.length > (bloc.type === 'ÉPREUVE' ? LIMITE_EPREUVE : LIMITE_BLOC)) e.push(`Ce bloc fait ${bloc.corps.length.toLocaleString('fr-CA')} caractères : ${(bloc.type === 'ÉPREUVE' ? LIMITE_EPREUVE : LIMITE_BLOC).toLocaleString('fr-CA')} au plus.`);
+  if (bloc.type === 'LEXIQUE' || bloc.type === 'ÉPREUVE') {
+    if (!cleRacine(bloc.cle)) e.push(`La racine manque : « [${bloc.type} عبد] ».`);
     else if (ctx.racines && !ctx.racines.has(cleRacine(bloc.cle))) e.push(`« ${bloc.cle} » n’est pas une racine du Coran dans les données d’Alfamous.`);
   }
   if (bloc.type === 'VERSET') {
@@ -94,6 +97,14 @@ export function controler(bloc, ctx) {
   }
   if (ctx.index) for (const l of lignesCitees(texte)) if (!dansLeCoran(l, ctx.index)) e.push(`Cet arabe ne correspond à aucun verset : « ${l.length > 60 ? `${l.slice(0, 60)}…` : l} ». Recopie-le du dossier, ou ajoute un mot en français sur la ligne si ce n’est pas un verset.`);
   return [...new Set(e)];
+}
+
+// Ce que le contrôle a réellement vérifié dans un bloc : références de versets qui existent, versets cités en entier trouvés dans le Coran.
+// Un mot arabe isolé, ou une ligne de moins de quatre mots, n'est pas vérifié : le dire évite de laisser croire à un contrôle total.
+export function contenuVerifie(bloc, ctx) {
+  const texte = bloc.type === 'ARTICLE' ? sansBalises(bloc.html) : bloc.corps;
+  const refs = new Set(reperer(texte, { sourates: ctx.sourates || [] }).filter((x) => x.type === 'verset' && x.ok).map((x) => x.cle)).size;
+  return { refs, lignes: lignesCitees(texte).length };
 }
 
 // Racine d'une clé de bloc : sans voyelles ni espaces (عَبَدَ → عبد).

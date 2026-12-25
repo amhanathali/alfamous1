@@ -249,10 +249,12 @@ async function vueFiche(contenu, cle) {
   contenu.innerHTML = `<div class="titre"><h1>Tafsir ${cle}</h1><span class="resume">${echapper(nomSourate(s))} · verset ${v} sur ${nb.get(s)}</span>${boutonPartager({ titre: `Tafsir ${cle} — Alfamous`, cible: lienFiche(cle), classe: 'lien-bouton' })}</div>
     ${nav}<div class="fiche-tafsir">${carte}</div>
     <section class="bloc racines-verset" data-cle="${cle}"><h2>Racines du verset</h2><p class="aide">Chargement…</p></section>
+    <section class="bloc croiser-verset-zone" data-cle="${cle}"></section>
     ${lienDonnees()}${nav}`;
   // Fiche complète : interprétations ouvertes d'office, racines du verset.
   contenu.querySelector('.fiche-tafsir .bouton-int')?.click();
   afficherRacinesVerset(contenu.querySelector('.racines-verset'));
+  import('./croiser-verset.js').then((m) => m.initCroiserVerset(contenu.querySelector('.croiser-verset-zone'), cle)); // lot D : croiser les mots du verset (chargé à la demande)
 }
 
 // ---------- Exporter ----------
