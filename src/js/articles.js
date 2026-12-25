@@ -813,7 +813,7 @@ export async function brouillonDepuisNote(note) {
   const uid = session.utilisateur.uid;
   const titre = note.titre.slice(0, LIMITES.titre);
   const contexte = normaliserContexte(note.contexte);
-  contexte.notes.push({ id: note.id, titre: note.titre || 'Sans titre' });
+  if (note.id) contexte.notes.push({ id: note.id, titre: note.titre || 'Sans titre' }); // sans note : brouillon venu d'une réponse d'IA
   const base = { titre, famille: note.famille, libelles: [], resume: '', image: null };
   const ref = F.doc(F.collection(db, 'articles'));
   await avecDelai(F.setDoc(ref, {

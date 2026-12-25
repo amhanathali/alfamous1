@@ -18,6 +18,8 @@ import { signatureHtml } from './profil-outils.js';
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const listes = new Map(); // « type|cle » → commentaires chargés (pour les actions)
 const brouillons = new Map();
+// Texte préparé ailleurs (réponse d'une IA, Atelier d'interprétation) : le formulaire de la page le montre ; rien n'est publié.
+export const poserBrouillonCommentaire = (type, cle, texte) => { brouillons.set(`${type}|${cle}`, texte); };
 
 // ---------- Section des commentaires ----------
 async function charger(zone) {

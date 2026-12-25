@@ -2856,6 +2856,14 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-consignes .case-ligne { min-height: 44px; align-items: center; }
 .atelier-consignes .aide { margin: 6px 0; }
 .atelier-consignes .message { margin: 8px 0; }
+.atelier-retour textarea { width: 100%; font-size: 16px; }
+.atelier-retour-blocs { display: grid; gap: 12px; }
+.retour-bloc { border: 1px solid var(--bordure); border-radius: 8px; padding: 10px 12px; }
+.retour-bloc.refuse { border-color: var(--msg-erreur); }
+.retour-bloc h3 { margin: 0 0 6px; font-size: 1.05em; }
+.retour-erreurs { margin: 4px 0; padding-left: 1.2em; color: var(--msg-erreur); }
+.retour-ok { color: var(--msg-ok); }
+.retour-texte { max-height: 14rem; overflow: auto; white-space: pre-wrap; background: var(--accent-doux); border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
 .atelier-suite { margin: 12px 0; padding: 12px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--accent-doux); }
 .atelier-suite h3 { margin: 0 0 6px; }
 .atelier-suite ol { margin: 0 0 6px; padding-left: 1.4em; }
