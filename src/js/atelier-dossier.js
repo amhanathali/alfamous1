@@ -76,7 +76,7 @@ function resultatHtml(etat) {
   if (d.etat === 'charge') return '<p class="aide" role="status">Rassemblement du dossier…</p>';
   if (d.etat === 'erreur') return `<p class="message erreur" role="alert">${echapper(d.erreur)} <button type="button" class="lien-bouton" data-rassembler>Réessayer</button></p>`;
   if (d.etat !== 'pret') return '<p class="aide">Le dossier apparaîtra ici : tu pourras le relire et le corriger avant de le copier.</p>';
-  return `<label>Texte à copier dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
+  return `<label>Texte à copier-coller dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
     <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte)))}</p>
     <p class="aide">Les consignes sont en haut, avant la ligne <code>=== DOSSIER ===</code>. Le bouton « Copier » sous le champ copie tout.</p>
     <p><button type="button" class="btn principal" data-telecharger-dossier>Télécharger (.md)</button></p>

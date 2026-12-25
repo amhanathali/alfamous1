@@ -155,3 +155,31 @@ test('chargement des consignes : deux zones successives pendant la même lecture
   assert.ok(z2.querySelector('select[name="consigne-tache"]'), 'la liste s\'affiche dans la zone actuelle');
   assert.ok(!/Chargement des consignes/.test(z2.textContent));
 });
+
+import { planifier } from '../scripts/lib/consignes-miseajour.mjs';
+import { CONSIGNES_V1 } from '../scripts/lib/consignes-depart-v1.mjs';
+
+test('version 2 : les six consignes ont changé, sans nouvel emplacement, et lisent les adresses d\'Alfamous', () => {
+  assert.equal(CONSIGNES_V1.length, 6);
+  for (const c of CONSIGNES_DEPART) {
+    const v1 = CONSIGNES_V1.find((x) => x.id === c.id);
+    assert.ok(v1, c.id); assert.notEqual(v1.texte, c.texte, `${c.id} change`);
+    assert.deepEqual([c.genre, c.ordre, c.titre], [v1.genre, v1.ordre, v1.titre]);
+  }
+  const commune = CONSIGNES_DEPART.find((c) => c.id === 'commune').texte;
+  assert.ok(commune.includes('=== DOSSIER ===') && commune.includes('https://alfamous.ca/articles/') && commune.includes('aucun abonnement'));
+});
+
+test('mise à jour des consignes : jamais d\'écrasement d\'une consigne ou d\'une note modifiée', () => {
+  const v1 = 'ancien'; const v2 = 'nouveau';
+  const p = (existante, noteTexte) => planifier({ existante, noteTexte, precedent: v1, nouveau: v2 }).action;
+  assert.equal(p(null), 'creer');
+  assert.equal(p({ texte: v2, version: 2 }), 'a-jour');
+  assert.equal(p({ texte: v1, version: 1 }), 'mettre');
+  assert.equal(p({ texte: v1, version: 1, noteId: 'n' }, v1), 'mettre');
+  assert.equal(p({ texte: v1, version: 1, noteId: 'n' }, null), 'mettre', 'note introuvable : rien à protéger');
+  assert.equal(p({ texte: v1, version: 1, noteId: 'n' }, 'ancien modifié par l\'admin'), 'garder');
+  assert.equal(p({ texte: 'modifié', version: 1 }), 'garder');
+  assert.equal(p({ texte: v1, version: 3 }), 'garder', 'une version publiée depuis par l\'admin');
+  assert.equal(p({ texte: v1 + '\n', version: 1 }), 'mettre', 'espaces de fin sans importance');
+});
