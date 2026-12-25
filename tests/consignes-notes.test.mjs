@@ -76,3 +76,10 @@ test('écran de l\'admin : réservé au niveau 3, jamais de boîte du navigateur
   const consignes = readFileSync(new URL('../src/js/consignes.js', import.meta.url), 'utf8');
   assert.ok(!/skill/i.test(consignes.replace(/\/\/.*$/gm, '').replace(/data-skill[-\w]*|brancherModifier|modifierHtml|zoneSkill/g, '')), 'le mot « skill » ne paraît pas à l’écran du membre');
 });
+
+test('note d\'une consigne supprimée : le refus de lecture veut dire « n\'existe plus », la note est recréée', () => {
+  const src = readFileSync(new URL('../src/js/consignes-admin.js', import.meta.url), 'utf8');
+  const i = src.indexOf('async function noteExiste');
+  assert.match(src.slice(i, i + 500), /permission-denied['"]\) return false/);
+  assert.match(src, /if \(c\.noteId && await noteExiste\(c\.noteId\)\) return c\.noteId;/);
+});

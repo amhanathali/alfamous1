@@ -127,9 +127,11 @@ async function fenetreVersions({ note, c, liste, apres }) {
 }
 
 // ---------- Depuis « Lire les consignes » : ouvrir (ou créer) la note d'une consigne ----------
+// Une note supprimée ne se lit pas : pour les règles, un document absent n'a pas d'auteur, donc la lecture est refusée
+// (« permission-denied »). Ce refus veut dire « elle n'existe plus » : la consigne garde son texte, la note se recrée.
 async function noteExiste(id) {
   const { db, F } = await firebase();
-  return (await avecDelai(F.getDoc(F.doc(db, `notes/${id}`)))).exists();
+  try { return (await avecDelai(F.getDoc(F.doc(db, `notes/${id}`)))).exists(); } catch (e) { if (e?.code === 'permission-denied') return false; throw e; }
 }
 
 // Rend l'identifiant de la note de la consigne ; la crée (privée, au nom de l'admin) et la lie si elle n'existe pas.
