@@ -1,0 +1,132 @@
+// Atelier d'interprétation, lot 3 : le bloc « Que doit faire ton IA ? » (liste déroulante de tâches, ajouts facultatifs,
+// « Lire les consignes »). Les consignes sont lues dans la collection Firestore « consignes » (membres connectés) et collées
+// en tête du dossier ; le calcul du texte est dans consignes-outils.js (pur, testé). Le mot « skill » n'apparaît jamais à
+// l'écran : on dit « consignes ».
+import { firebase, avecDelai } from './firebase.js';
+import { ouvrirFenetre } from './compte.js';
+import { ampouleTitre } from './aides-outils.js';
+import { echapper, messageErreur } from './commentaires-format.js';
+import * as D from './donnees.js';
+import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, joindre, formatConseille, tailleCompletEstimee, AUCUNE } from './consignes-outils.js';
+import { elementsActifs, tailleDossier, phraseTaille } from './atelier-dossier-outils.js';
+
+export const consignesInitial = () => ({ etat: 'repos', erreur: '', liste: null, tache: '', choisi: false, ajouts: [] });
+
+const AIDE_CONSIGNES = `<p>Les consignes sont ce que ton IA lit en premier : <b>ce qu'elle doit faire</b> (étudier un mot, interpréter un verset, réviser un article, écrire un article) et les règles d'Alfamous (le sens se déduit du Coran, rien de mémoire…).</p>
+  <p>Choisis <b>une seule tâche</b> : deux tâches ensemble donneraient des ordres contraires. Alfamous en conseille une selon ce que tu as donné ; dès que tu choisis, il ne change plus ton choix.</p>
+  <p>« Lire les consignes » montre le texte exact. Le champ « Mes commentaires » reste l'endroit où tu écris ta propre demande.</p>`;
+
+// ---------- Lecture ----------
+async function lireConsignes() {
+  const { db, F } = await firebase();
+  const snap = await avecDelai(F.getDocs(F.collection(db, 'consignes')));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+async function charger(etat) {
+  const c = etat.consignes; c.etat = 'charge'; c.erreur = '';
+  try {
+    c.liste = await lireConsignes();
+    c.etat = classer(c.liste).taches.length ? 'pret' : 'erreur';
+    if (c.etat === 'erreur') c.erreur = 'Aucune consigne n’est installée pour l’instant.';
+  } catch (e) { c.etat = 'erreur'; c.erreur = `Je n’ai pas pu lire les consignes : ${messageErreur(e)}`; }
+}
+
+// ---------- Choix ----------
+export function tacheEffective(etat) {
+  const c = etat.consignes;
+  if (c.etat !== 'pret') return AUCUNE;
+  if (c.choisi) return c.tache;
+  const el = elementsActifs(etat.dossier.reperes || []);
+  return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length }, classer(c.liste).taches);
+}
+
+export function texteConsignes(etat) {
+  const c = etat.consignes; if (c.etat !== 'pret') return '';
+  const tache = tacheEffective(etat); const el = elementsActifs(etat.dossier.reperes || []);
+  return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs: valeursConsignes({ tache, texte: etat.texte, racines: el.racines, versets: el.versets, origine: location.origin }) });
+}
+// Ce que reçoit l'IA : consignes d'abord, dossier ensuite (la taille affichée compte les deux).
+export const texteTotal = (etat, dossier) => joindre(texteConsignes(etat), dossier);
+
+// ---------- Affichage ----------
+export function consignesHtml(etat) {
+  const c = etat.consignes;
+  const tete = `<h2>Que doit faire ton IA ?${ampouleTitre('Les consignes', AIDE_CONSIGNES)}</h2>`;
+  const bloc = (corps) => `<div class="atelier-consignes" data-consignes>${tete}${corps}</div>`;
+  if (c.etat === 'repos' || c.etat === 'charge') return bloc('<p class="aide" role="status">Chargement des consignes…</p>');
+  if (c.etat === 'erreur') return bloc(`<p class="message erreur" role="alert">${echapper(c.erreur)} <button type="button" class="lien-bouton" data-consignes-recharger>Réessayer</button> <button type="button" class="lien-bouton" data-consignes-sans>Continuer sans consigne</button></p>`);
+  if (c.etat === 'sans') return bloc('<p class="aide">Sans consigne : le dossier part seul. <button type="button" class="lien-bouton" data-consignes-recharger>Charger les consignes</button></p>');
+  const { taches, ajouts } = classer(c.liste);
+  return bloc(`<label>Ce que ton IA fera<select name="consigne-tache" data-aide="non" data-consigne-tache>
+      <option value="">Choisis…</option>${taches.map((t) => `<option value="${echapper(t.id)}">${echapper(t.titre)}</option>`).join('')}<option value="${AUCUNE}">Aucune consigne</option></select></label>
+    <p class="aide" data-consigne-desc aria-live="polite"></p>
+    ${ajouts.map((a) => `<label class="case-ligne"><input type="checkbox" name="consigne-ajout-${echapper(a.id)}" data-aide="non" data-consigne-ajout="${echapper(a.id)}"${c.ajouts.includes(a.id) ? ' checked' : ''}> <span>${echapper(a.titre)} <small>${echapper(a.description || '')}</small></span></label>`).join('')}
+    <p><button type="button" class="lien-bouton" data-lire-consignes>Lire les consignes</button></p>
+    <p class="aide" data-consigne-conseil aria-live="polite"></p>`);
+}
+
+// Met à jour la liste (valeur, « (conseillé) »), la description, le conseil de format et la taille, sans redessiner.
+export async function rafraichirConsignes(contenu, etat) {
+  const c = etat.consignes; const zone = contenu.querySelector('[data-consignes]'); if (!zone || c.etat !== 'pret') return;
+  const sel = zone.querySelector('[data-consigne-tache]'); if (!sel) return;
+  const { taches } = classer(c.liste);
+  const el = elementsActifs(etat.dossier.reperes || []);
+  const conseillee = tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length }, taches);
+  [...sel.options].forEach((o) => { const t = taches.find((x) => x.id === o.value); if (t) o.textContent = `${t.titre}${t.id === conseillee ? ' (conseillé)' : ''}`; });
+  const actuelle = c.choisi ? c.tache : conseillee;
+  if (sel.value !== actuelle) sel.value = actuelle;
+  const t = taches.find((x) => x.id === actuelle);
+  zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : '';
+  const conseil = zone.querySelector('[data-consigne-conseil]');
+  conseil.innerHTML = '';
+  if (etat.dossier.format === 'court' && ['etudier', 'reviser'].includes(actuelle) && el.racines.length) {
+    try {
+      const R = await D.racines();
+      const taille = tailleCompletEstimee(el.racines.map((r) => (R[r] || []).length));
+      if (formatConseille(actuelle, taille) === 'complet') conseil.innerHTML = `Pour cette tâche, le format « Complet » est conseillé : le dossier resterait sous la limite (environ ${(Math.round(taille / 1000) * 1000).toLocaleString('fr-CA')} caractères). <button type="button" class="lien-bouton" data-format="complet">Passer en Complet</button>`;
+    } catch { /* le conseil est facultatif */ }
+  }
+  majTaille(contenu, etat);
+}
+
+export function majTaille(contenu, etat) {
+  const t = contenu.querySelector('[data-taille-dossier]'); const z = contenu.querySelector('textarea.dossier');
+  if (t && z) t.textContent = phraseTaille(tailleDossier(texteTotal(etat, z.value)));
+}
+
+// ---------- Branchement ----------
+let lie = null;
+export async function brancherConsignes(contenu, etat) {
+  const redessiner = () => { const z = contenu.querySelector('[data-consignes]'); if (z) z.outerHTML = consignesHtml(etat); rafraichirConsignes(contenu, etat); };
+  const recharger = async () => { await charger(etat); redessiner(); };
+  if (lie !== contenu) {
+    lie = contenu;
+    contenu.addEventListener('change', (e) => {
+      const c = etat.consignes;
+      if (e.target.matches?.('[data-consigne-tache]')) { c.tache = e.target.value; c.choisi = e.target.value !== ''; rafraichirConsignes(contenu, etat); }
+      else if (e.target.dataset?.consigneAjout) {
+        const id = e.target.dataset.consigneAjout; c.ajouts = e.target.checked ? [...new Set([...c.ajouts, id])] : c.ajouts.filter((x) => x !== id);
+        majTaille(contenu, etat);
+      }
+    });
+    contenu.addEventListener('click', (e) => {
+      const b = e.target.closest?.('button'); if (!b) return;
+      if ('consignesRecharger' in b.dataset) recharger();
+      else if ('consignesSans' in b.dataset) { etat.consignes.etat = 'sans'; redessiner(); majTaille(contenu, etat); }
+      else if ('lireConsignes' in b.dataset) {
+        const t = texteConsignes(etat);
+        ouvrirFenetre(`<h2>Les consignes</h2><p class="aide">Voici le texte exact qui sera placé avant ton dossier.</p>
+          <textarea class="dossier" readonly name="consignes-lues" data-aide="non" aria-label="Les consignes">${echapper(t || 'Aucune consigne n’est choisie : le dossier part seul.')}</textarea>
+          <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>`);
+        document.getElementById('fenetre')?.classList.add('large');
+      }
+    });
+    // Le conseil dépend du repérage, du texte et de la source : mis à jour après chaque geste, sans changer un choix déjà fait.
+    let attente = null;
+    const bientot = () => { clearTimeout(attente); attente = setTimeout(() => rafraichirConsignes(contenu, etat), 200); };
+    contenu.addEventListener('click', bientot);
+    contenu.addEventListener('input', bientot);
+  }
+  if (etat.consignes.etat === 'repos') await recharger(); else rafraichirConsignes(contenu, etat);
+}

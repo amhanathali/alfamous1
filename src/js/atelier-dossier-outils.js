@@ -14,6 +14,19 @@ export const LIMITES_DOSSIER = {
 // Au-delà, le dossier est signalé comme très long (certaines IA le refuseront).
 export const TAILLE_LONGUE = 120000;
 
+// Ce qui est vraiment dans le dossier d'après les pastilles du repérage : versets, racines (écrites ou trouvées derrière un mot),
+// mots absents du Coran, mots-clés. Partagé par la lecture du dossier et par les consignes (consignes.js).
+export function elementsActifs(reperes) {
+  const tous = reperes || [];
+  const actifs = tous.filter((x) => x.ok && !x.retire);
+  return {
+    versets: [...new Set(actifs.filter((x) => x.type === 'verset').flatMap((x) => x.refs || []))],
+    racines: [...new Set(actifs.flatMap((x) => (x.type === 'racine' ? [x.cle] : x.type === 'mot' && x.racine ? [x.racine] : [])))],
+    mots: tous.filter((x) => x.type === 'mot' && x.inconnu).map((x) => x.cle),
+    motsCles: actifs.filter((x) => x.type === 'mot-cle').map((x) => x.cle),
+  };
+}
+
 const nombre = (n) => Number(n).toLocaleString('fr-CA');
 const mot = (n, singulier, pluriel = `${singulier}s`) => `${nombre(n)} ${n > 1 ? pluriel : singulier}`;
 const une = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
@@ -67,7 +80,9 @@ export function limitesPour(format, nbRacines = 0) {
 }
 
 export function assembler(d) {
-  const lim = limitesPour(d.format, d.racines?.length || 0);
+  const lim = { ...limitesPour(d.format, d.racines?.length || 0) };
+  // Réviser un article : le texte est lu en entier dans les deux formats (on ne révise pas un article à moitié lu).
+  if (d.texteEntier) lim.texteSource = LIMITES_DOSSIER.complet.texteSource;
   const L = [`# Dossier — « ${d.titre || 'Sans titre'} »`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire. Format : ${FORMATS[d.format] || FORMATS.court}${d.format !== 'complet' && (d.racines?.length || 0) > NB_RACINES_RESSERRE ? ` (beaucoup de racines : ${d.racines.length} ; chacune est donc résumée)` : ''}.`];
   if (d.incomplets?.length) L.push('', '## ⚠ Dossier incomplet', ...d.incomplets.map((t) => `- ${t}`));
 
