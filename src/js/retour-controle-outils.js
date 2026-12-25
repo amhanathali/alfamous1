@@ -115,20 +115,27 @@ export function couvertureCroisements(corps, communs) {
 }
 
 // Résumé d'un bloc [ÉPREUVE] : combien de versets dans chaque rubrique, l'avis et le sens précisé.
-export function resumeEpreuve(corps) {
+// `attendus` (références du dossier) : seuls ces versets sont comptés, un verset inventé ne « tient » jamais.
+export function resumeEpreuve(corps, attendus = null) {
   const r = Object.fromEntries(lireRubriques(corps, 'ÉPREUVE').map((x) => [x.nom, x.texte]));
-  const n = (nom) => new Set(referencesDe(r[nom] || '')).size;
+  const dedans = attendus ? new Set(attendus) : null;
+  const n = (nom) => new Set(referencesDe(r[nom] || '').filter((x) => !dedans || dedans.has(x))).size;
   const avis = sansAccent(r.AVIS || '');
   const precis = String(r['SENS PRÉCISÉ'] || '').trim();
   return { tient: n('TIENT'), resiste: n('RÉSISTE'), nesaispas: n('NE SAIS PAS'), avis: avis.startsWith('GARDER') ? 'garder' : avis.startsWith('PRECISER') ? 'préciser' : avis.startsWith('ABANDONNER') ? 'abandonner' : '', sensPrecise: /^(rien|aucun|—|-)?\.?$/i.test(precis) ? '' : precis, sens: String(r['SENS ÉPROUVÉ'] || '').trim() };
 }
 
 // Texte à renvoyer à l'IA quand des versets manquent.
-export function demandeRenvoi(manquants, type) {
-  const liste = manquants.slice(0, 40).map(refPoint).join(', ');
-  const suite = manquants.length > 40 ? `, … (${manquants.length - 40} de plus)` : '';
+// Texte à renvoyer à l'IA : les absents, mais aussi les versets inventés ou hors dossier (à retirer) et les versets classés deux fois.
+const listeRefs = (l) => { const s = l.slice(0, 40).map(refPoint).join(', '); return l.length > 40 ? `${s}, … (${l.length - 40} de plus)` : s; };
+export function demandeRenvoi(manquants, type, { hors = [], doubles = [] } = {}) {
   const ou = type === 'ÉPREUVE' ? 'TIENT, RÉSISTE ou NE SAIS PAS' : 'FAMILLES ou NON CLASSÉS';
-  return `Il manque ${manquants.length} verset${manquants.length > 1 ? 's' : ''} dans ${ou} : ${liste}${suite}. Redonne le bloc entier, avec chacun de ces versets classé une seule fois.`;
+  const p = [];
+  if (manquants.length) p.push(`Il manque ${manquants.length} verset${manquants.length > 1 ? 's' : ''} dans ${ou} : ${listeRefs(manquants)}.`);
+  if (hors.length) p.push(`Retire ${listeRefs(hors)} : ${hors.length > 1 ? 'ces versets ne sont' : 'ce verset n\'est'} pas dans le dossier (inventé${hors.length > 1 ? 's' : ''} ou hors sujet).`);
+  if (doubles.length) p.push(`Classe une seule fois ${listeRefs(doubles)} : ${doubles.length > 1 ? 'ces versets sont' : 'ce verset est'} dans plus d'un endroit.`);
+  p.push(manquants.length && !hors.length && !doubles.length ? 'Redonne le bloc entier, avec chacun de ces versets classé une seule fois.' : 'Redonne le bloc entier, corrigé.');
+  return p.join(' ');
 }
 
 // « STATUT : établi » écrit par une IA : seul le membre peut le décider ; Alfamous le lit « à valider ».
@@ -161,9 +168,10 @@ export function controlesDepot(bloc, depot) {
   if (bloc.type === 'LEXIQUE' && depot.refs?.length) {
     const c = couverture(bloc.corps, 'LEXIQUE', ['FAMILLES', 'NON CLASSÉS'], depot.refs, { contientRacine: depot.contientRacine });
     notes.push({ niveau: c.complet ? 'ok' : 'avert', texte: `${c.phrase} (familles et non classés).` });
-    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}${c.manquants.length > 30 ? ', …' : ''}.`, renvoi: demandeRenvoi(c.manquants, 'LEXIQUE') });
-    if (c.hors.length) notes.push({ niveau: 'avert', texte: `Versets cités qui ne sont pas dans le dépôt : ${c.hors.slice(0, 15).map(refPoint).join(', ')}.` });
-    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois (deux familles, ou une famille et NON CLASSÉS) : ${c.doubles.slice(0, 15).map(refPoint).join(', ')}.` });
+    const renvoi = demandeRenvoi(c.manquants, 'LEXIQUE', c); let donne = false; const une = () => (donne ? undefined : ((donne = true), renvoi));
+    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}${c.manquants.length > 30 ? ', …' : ''}.`, renvoi: une() });
+    if (c.hors.length) notes.push({ niveau: 'avert', texte: `Versets cités qui ne sont pas dans le dépôt : ${c.hors.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: une() });
+    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois (deux familles, ou une famille et NON CLASSÉS) : ${c.doubles.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: une() });
     for (const x of couvertureCroisements(bloc.corps, depot.communs)) notes.push({ niveau: 'avert', texte: x.trouve ? `CROISEMENTS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refPoint).join(', ')}.` : `CROISEMENTS : le mot ${x.mot} n'est pas traité (versets communs : ${x.manquants.slice(0, 15).map(refPoint).join(', ')}).`, renvoi: `Dans CROISEMENTS, ${x.mot} : cite aussi ${x.manquants.map(refPoint).join(', ')}. Redonne le bloc entier.` });
     if (c.sansRacine.length) notes.push({ niveau: 'avert', texte: `Ces versets ne contiennent pas la racine ${depot.racine} : ${c.sansRacine.slice(0, 15).map(refPoint).join(', ')}.` });
     const s = statutLu(bloc.corps);
@@ -171,11 +179,13 @@ export function controlesDepot(bloc, depot) {
   }
   if (bloc.type === 'ÉPREUVE' && depot.refs?.length) {
     const c = couverture(bloc.corps, 'ÉPREUVE', ['TIENT', 'RÉSISTE', 'NE SAIS PAS'], depot.refs);
-    const r = resumeEpreuve(bloc.corps);
-    notes.push({ niveau: c.complet && !c.doubles.length ? 'ok' : 'avert', texte: `${c.classes.length} versets éprouvés sur ${depot.refs.length} : ${r.tient} tiennent, ${r.resiste} résistent, ${r.nesaispas} ne se décident pas${r.avis ? ` ; avis : ${r.avis}` : ''}.` });
+    const r = resumeEpreuve(bloc.corps, depot.refs);
+    notes.push({ niveau: c.complet && !c.doubles.length && !c.hors.length ? 'ok' : 'avert', texte: `${c.classes.length} versets éprouvés sur ${depot.refs.length} : ${r.tient} tiennent, ${r.resiste} résistent, ${r.nesaispas} ne se décident pas${r.avis ? ` ; avis : ${r.avis}` : ''}.` });
     if (c.complet && depot.etudies > 0) notes.push({ niveau: 'ok', texte: `Avec les ${depot.etudies} versets déjà étudiés, le sens a été confronté aux ${depot.etudies + depot.refs.length} versets de la racine${r.resiste ? ` ; ${r.resiste} résistent` : ''}. Ce statut reste le tien : Alfamous ne l'enregistre pas encore.` });
-    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}.`, renvoi: demandeRenvoi(c.manquants, 'ÉPREUVE') });
-    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois : ${c.doubles.slice(0, 15).map(refPoint).join(', ')}.` });
+    const renvoi = demandeRenvoi(c.manquants, 'ÉPREUVE', c); let donne = false; const une = () => (donne ? undefined : ((donne = true), renvoi));
+    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}.`, renvoi: une() });
+    if (c.hors.length) notes.push({ niveau: 'avert', texte: `Versets cités qui ne sont pas dans le dossier (non comptés) : ${c.hors.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: une() });
+    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois : ${c.doubles.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: une() });
   }
   return notes;
 }

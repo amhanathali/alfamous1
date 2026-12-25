@@ -43,6 +43,22 @@ const ligneDef = (z) => `- ${z.auteurNom}, ${z.date} : ${une(z.texte)}`;
 // d : { titre, date, racine, totalRacine, mots:[{mot, marque, communs, total}], voisins, versets:[{ref, ar, via[], voisins[{ref, ar, mot}]}],
 //   nbCroisement (taille de la liste croisée), horsListe (choisis qui ne sont pas dans cette liste : non joints),
 //   lexiques:[{racine, defs, erreur}], articles:[{titre, resume, adresse}] | null, mesCommentaires, code, preuves[] }
+// Articles du dossier : ceux dont une des racines est la racine étudiée (texte entier, tant que ce texte tient dans LIMITE_ARTICLES
+// caractères en tout, du plus récent au plus ancien) ; les autres (ils citent seulement un verset) ne sont que comptés.
+export const LIMITE_ARTICLES = 40000;
+export function repartirArticles(articles, racine, limite = LIMITE_ARTICLES) {
+  const liste = Array.isArray(articles) ? articles : [];
+  const etudient = []; let autres = 0; let total = 0; let coupes = 0;
+  const norm = (r) => String(r).replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
+  for (const a of liste) {
+    if (!(a.racines || []).some((r) => norm(r) === norm(racine))) { autres++; continue; }
+    const n = (a.texte || '').length;
+    if (a.texte && total + n > limite) { etudient.push({ ...a, texte: '' }); coupes++; continue; }
+    total += n; etudient.push(a);
+  }
+  return { etudient, autres, coupes, caracteres: total };
+}
+
 export function assemblerCroise(d) {
   const V = d.versets || []; const nb = V.length;
   const voisins = new Map(); V.forEach((v) => (v.voisins || []).forEach((x) => voisins.set(x.ref, x)));
@@ -59,7 +75,8 @@ export function assemblerCroise(d) {
   L.push(`- Versets voisins joints pour le contexte : ${nombre(voisins.size)} (marqués « voisin », jamais comptés parmi les emplois de la racine).`);
   L.push(`- Mots croisés : ${mots.length ? mots.map((m) => `${m.mot} (${m.communs} en commun)`).join(', ') : 'aucun'}.`);
   for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
-  L.push(`- Articles : ${d.articles ? (d.articles.length ? `${mot(d.articles.length, 'article')} relié${d.articles.length > 1 ? 's' : ''} à ces racines ou citant ces versets ; titre, résumé et adresse seulement (le texte entier n'est pas joint : ouvre l'adresse ou demande-le)` : 'aucun article relié à ces racines, et aucun ne cite ces versets') : 'non demandés'}.`);
+  const art = repartirArticles(d.articles, d.racine);
+  L.push(`- Articles : ${d.articles ? (art.etudient.length || art.autres ? `${art.etudient.length ? `${mot(art.etudient.length, 'article')} qui étudie${art.etudient.length > 1 ? 'nt' : ''} la racine ${d.racine}, texte entier joint${art.coupes ? ` (${mot(art.coupes, 'article')} sans texte joint : dossier trop long, adresse seulement)` : ''}` : `aucun article n'étudie la racine ${d.racine}`}${art.autres ? `, et ${mot(art.autres, 'autre')} cite${art.autres > 1 ? 'nt' : ''} seulement un ou des versets choisis (non joint${art.autres > 1 ? 's' : ''}, non exigé${art.autres > 1 ? 's' : ''})` : ''}` : 'aucun article relié à ces racines, et aucun ne cite ces versets') : 'non demandés'}.`);
   L.push(`- Commentaires du membre : ${(d.mesCommentaires || '').trim() ? 'oui, section « Mes commentaires »' : 'aucun'}.`);
   L.push('', `PREUVES DEMANDÉES : ${phrasePreuves(d.preuves || [])}.`);
 
@@ -81,8 +98,9 @@ export function assemblerCroise(d) {
     L.push('', '## Lexique (interprétations publiées, avis signés et non des preuves)');
     for (const x of d.lexiques.filter((y) => y.defs?.length)) L.push('', `### ${x.racine}`, ...x.defs.map(ligneDef));
   }
-  if (d.articles?.length) {
-    L.push('', '## Articles liés (déjà publiés)', ...d.articles.map((a) => `- ${a.titre}${a.resume ? ` — ${une(a.resume)}` : ''}${a.adresse ? ` — ${a.adresse}` : ' (pas de page publique)'}`));
+  if (art.etudient.length) {
+    L.push('', `## Articles qui étudient la racine ${d.racine} (déjà publiés, texte entier ; ce sont des avis signés, pas des preuves)`);
+    for (const a of art.etudient) L.push('', `### ${a.titre}${a.adresse ? ` — ${a.adresse}` : ''}`, a.texte ? a.texte : `(texte non joint : ${a.resume ? une(a.resume) : 'ouvre l\'adresse'})`);
   }
   L.push('', `FIN DU DOSSIER. Code : ${d.code}`);
   return L.join('\n');

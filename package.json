@@ -25,6 +25,7 @@
     "migrer:hors-texte": "node scripts/migrer-hors-texte.mjs",
     "migrer:attente": "node scripts/migrer-attente.mjs",
     "installer:consignes": "node scripts/installer-consignes.mjs",
+    "remplir:racines": "node scripts/remplir-racines-articles.mjs",
     "migrer:fiches-articles": "node scripts/migrer-fiches-articles.mjs",
     "menage:stockage": "node scripts/menage-stockage.mjs",
     "importer": "node scripts/importer.mjs",

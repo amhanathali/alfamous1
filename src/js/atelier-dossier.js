@@ -14,6 +14,9 @@ import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafra
 import { joindre } from './consignes-outils.js';
 import { lireDepotCroise } from './depot-croise.js';
 import { preparerEpreuve } from './epreuve.js';
+import { fenetreSensPropre } from './epreuve-propre.js';
+import { nouvelleVersionAttend } from './version-attente.js';
+import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { genererCode, garderDepot } from './depot-croise-outils.js';
 
 export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
@@ -204,8 +207,10 @@ export function brancherDossier(contenu, etat) {
       d.format = b.dataset.format;
       contenu.querySelectorAll('[data-format]').forEach((x) => { const on = x.dataset.format === d.format; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
     } else if ('rassembler' in b.dataset) {
-      if (!etat.texte.trim()) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
+      if (!etat.texte.trim() && !(etat.consignes.tache === 'eprouver' && !etat.epreuve)) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
       msg('');
+      if (nouvelleVersionAttend() && !etat.versionIgnoree) { avertirVersion(etat, b); return; }
+      if (etat.consignes.tache === 'eprouver' && !etat.epreuve) { sensPropre(contenu, etat, msg, dessinerD); return; }
       if (etat.consignes.etat === 'charge') { msg('Je lis encore les consignes…'); b.disabled = true; await attendreConsignes(etat); b.disabled = false; msg(''); }
       if (etat.consignes.etat === 'erreur') { msg('Les consignes n’ont pas pu être lues : clique « Réessayer », ou « Continuer sans consigne » pour que le dossier parte seul.'); contenu.querySelector('[data-consignes]')?.scrollIntoView({ block: 'nearest' }); return; }
       if (etat.consignes.etat === 'pret' && !etat.consignes.choisi) {
@@ -232,5 +237,25 @@ export function brancherDossier(contenu, etat) {
     if (!dans(e) || e.target.name !== 'dossier') return;
     etat.dossier.texte = e.target.value;
     majTaille(contenu, etat);
+  });
+}
+
+// Correction 5 : une nouvelle version attend. La page tourne avec l'ancien code, mais les consignes lues sont les nouvelles.
+function avertirVersion(etat, bouton) {
+  ouvrirFenetre(`<h2>Une nouvelle version d’Alfamous attend</h2>
+    <p>Cette page tourne encore avec l’ancienne version. Les consignes sont les nouvelles : le dossier risque de ne pas leur correspondre. Recharge la page, puis rassemble de nouveau.</p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-quand-meme>Rassembler quand même</button><button type="button" class="btn principal" data-recharger-version>Recharger la page</button></div>`);
+  const f = document.getElementById('fenetre');
+  f.querySelector('[data-recharger-version]').addEventListener('click', () => location.reload());
+  f.querySelector('[data-quand-meme]').addEventListener('click', () => { etat.versionIgnoree = true; fermerFenetre(); bouton.click(); });
+}
+
+// Correction 4 : éprouver son propre sens, sans étude. La racine proposée vient du texte repéré.
+function sensPropre(contenu, etat, msg, dessinerD) {
+  const racine = (etat.dossier.reperes || []).find((x) => x.type === 'racine' && !x.retire)?.cle || '';
+  fenetreSensPropre({ racine: String(racine).replace(/^r:/, '') }, async (ep) => {
+    const d = etat.dossier; d.etat = 'charge'; d.copie = false; dessinerD();
+    try { await lancerEpreuve(contenu, etat, { racine: ep.racine, sens: ep.sens, tous: true }); }
+    catch (err) { d.etat = 'erreur'; d.erreur = `L’épreuve n’a pas pu être préparée : ${messageErreur(err)}`; msg(d.erreur); }
   });
 }

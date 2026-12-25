@@ -3,7 +3,7 @@
 // Ici : choisir ces versets et assembler le dépôt (calculs purs dans depot-croise-outils.js). Rien n'est enregistré dans Firestore
 // (le statut « éprouvé » partagé vient avec le lot G) : le résultat se lit au retour de l'IA (retour-controle-outils.js).
 import * as D from './donnees.js';
-import { indexerTexte, versetsDe } from './croiser-outils.js';
+import { indexerTexte, versetsDe, nettoyerRacine } from './croiser-outils.js';
 import { assemblerEpreuve, genererCode, choisirPreuves, depotPourControle, garderDepot, lireDepots, trouverDepot } from './depot-croise-outils.js';
 
 let idx = null;
@@ -33,4 +33,11 @@ export async function preparerEpreuve(etat, ep) {
   const depot = depotPourControle('epreuve', { code, preuves, versets, racine: ep.racine, etudies });
   garderDepot(window.localStorage, depot);
   return { texte, depot, restants: versets.length, etudies, total: tous.length, sansEtude: etudiesRefs === null && !ep.tous };
+}
+
+// « Éprouver mon propre sens » : la racine écrite par le membre (avec ou sans voyelles) et combien de versets la contiennent.
+export async function racineConnue(saisie) {
+  const racine = nettoyerRacine(String(saisie || '').trim().split(/[\s,،;]+/)[0] || '');
+  if (!racine) return { racine: '', total: 0 };
+  return { racine, total: versetsDe(await index(), racine).length };
 }

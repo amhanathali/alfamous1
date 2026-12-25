@@ -52,7 +52,8 @@ test('dépôt : inventaire en tête, versets numérotés, preuves, voisins marqu
   assert.match(t, /hypothèse de départ du membre, jamais un fait/);
   assert.ok(t.includes('Voisin, pour le contexte, non compté : 36.59 (contient جرم)'));
   assert.ok(!/ZARB|translittération/i.test(t));
-  assert.ok(t.includes('muslim VS mujrim — https://alfamous.ca/articles/x/'));
+  assert.match(t, /aucun article n'étudie la racine سلم, et 1 autre cite seulement/); // cet article n'a pas la racine : compté, pas résumé
+  assert.ok(!t.includes('muslim VS mujrim'));
   // références au format 2.178 : jamais 2:178 dans les en-têtes
   assert.ok(!/#### n° \d+ — \d+:\d+/.test(t));
 });
