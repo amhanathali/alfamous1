@@ -7,3 +7,6 @@
 .sel-choix li { margin: 6px 0; }
 /* L'ampoule commune est posée en absolu par défaut : ici elle suit le texte. */
 .sel-liste .ampoule-titre, .sel-titre .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
+/* Téléphone : la barre du bas ne garde que « N versets choisis » ; l'avis ne la recouvre pas. */
+@media (max-width: 600px) { .barre-copie .sel-detail { display: none; } }
+body:has(.barre-copie:not([hidden])) .avis { bottom: calc(92px + env(safe-area-inset-bottom)); }

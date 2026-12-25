@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   etatVide, chargerEtat, exporterEtat, choisis, choisir, decocher, toutChoisir, simulerToutChoisir, toutDeselectionner,
-  reajusterAuto, vider, compter, statutDe, estChoisi, cloner,
+  reajusterAuto, vider, compter, statutDe, estChoisi, cloner, oublierEcartes, phraseVider,
 } from '../src/js/selection-etat.js';
 
 const L = ['2:1', '2:2', '2:3', '2:4', '2:5'];
@@ -77,14 +77,47 @@ test('Remplacer retire aussi les automatiques de la liste qui ne sont plus dans 
   assert.equal(r.retires, 2); assert.equal(r.ajoutes, 1);
 });
 
-test('Tout désélectionner ne retire que les automatiques', () => {
+test('Tout désélectionner ne retire que les automatiques de la liste affichée, jamais ceux d\'une autre recherche', () => {
   const e = etatVide();
-  choisir(e, '2:1'); toutChoisir(e, ['2:2', '2:3'], 'l'); decocher(e, '2:4');
-  assert.equal(toutDeselectionner(e), 2);
-  assert.deepEqual(choisis(e), ['2:1']);
+  choisir(e, '2:1'); toutChoisir(e, ['2:2', '2:3'], 'A'); toutChoisir(e, ['9:1', '9:2'], 'B'); decocher(e, '2:4');
+  const listeA = ['2:1', '2:2', '2:3', '2:4'];
+  assert.equal(toutDeselectionner(e, listeA, 'A'), 2);
+  assert.deepEqual(choisis(e), ['2:1', '9:1', '9:2'], 'la liste B garde ses automatiques, la liste A garde son choix à la main');
   assert.equal(statutDe(e, '2:4'), 'ecarte', 'un écarté reste écarté');
-  assert.deepEqual(e.autoActif, {});
-  assert.equal(toutDeselectionner(e), 0);
+  assert.equal(e.autoActif.A, undefined); assert.equal(e.autoActif.B, true, 'le « Tout choisir » de B reste actif');
+  assert.equal(toutDeselectionner(e, listeA, 'A'), 0, 'rien à retirer : le bouton est désactivé dans l\'écran');
+  assert.equal(compter(e, listeA).autoListe, 0);
+  assert.equal(compter(e, ['9:1', '9:2']).autoListe, 2);
+  // Et dans l'autre sens.
+  assert.equal(toutDeselectionner(e, ['9:1', '9:2'], 'B'), 2);
+  assert.deepEqual(choisis(e), ['2:1']);
+});
+
+test('Oublier les écartés : seulement ceux de la liste, « Tout choisir » peut alors les reprendre', () => {
+  const e = etatVide();
+  decocher(e, '2:1'); decocher(e, '2:2'); decocher(e, '9:9'); choisir(e, '2:3');
+  assert.equal(compter(e, ['2:1', '2:2', '2:3']).ecartesListe, 2);
+  assert.equal(oublierEcartes(e, ['2:1', '2:2', '2:3']), 2);
+  assert.equal(statutDe(e, '2:1'), ''); assert.equal(statutDe(e, '9:9'), 'ecarte', 'un écarté d\'ailleurs reste');
+  assert.equal(statutDe(e, '2:3'), 'manuel');
+  toutChoisir(e, ['2:1', '2:2', '2:3'], 'l');
+  assert.deepEqual(choisis(e), ['2:1', '2:2', '2:3']);
+  // Il ne reste que des écartés : choisis() est vide, mais on peut tout oublier.
+  const f = etatVide(); decocher(f, '2:1');
+  assert.deepEqual(choisis(f), []);
+  assert.equal(oublierEcartes(f, ['2:1']), 1);
+  assert.deepEqual(f, etatVide());
+});
+
+test('fenêtre « Vider » : la phrase se lit bien quand tout est à la main, quand rien ne l\'est, ou un mélange', () => {
+  const c = (manuel, auto) => ({ total: manuel + auto, manuel, auto });
+  assert.equal(phraseVider(c(1, 0)), 'Le verset que tu as coché est retiré.');
+  assert.equal(phraseVider(c(2, 0)), 'Les 2 versets que tu as cochés sont retirés.');
+  assert.equal(phraseVider(c(0, 1)), 'Le verset choisi est retiré.');
+  assert.equal(phraseVider(c(0, 125)), 'Les 125 versets choisis sont retirés.');
+  assert.equal(phraseVider(c(1, 1)), '2 versets sont retirés, dont 1 que tu as coché toi-même.');
+  assert.equal(phraseVider(c(2, 125)), '127 versets sont retirés, dont 2 que tu as cochés toi-même.');
+  assert.doesNotMatch(phraseVider(c(1, 0)), /y compris/);
 });
 
 test('liste modifiée : seuls les automatiques sont recalculés, jamais un choix à la main ni un écarté', () => {
@@ -121,6 +154,8 @@ test('selection.js : garde l\'ancien format « selection » (lu par articles-lie
   assert.match(src, /sessionStorage\.setItem\('selection', JSON\.stringify\(x\.refs\)\)/);
   assert.match(src, /sessionStorage\.setItem\('selection:statuts'/);
   assert.match(src, /data-copie="vider-confirme"/);
+  assert.match(src, /toutDeselectionner\(etat, info\.refs, info\.origine\)/, 'Tout désélectionner vise la liste affichée');
+  assert.match(src, /data-sel-oublier/);
   assert.doesNotMatch(src, /\b(alert|confirm|prompt)\(/);
   const liens = readFileSync(new URL('../src/js/articles-liens.js', import.meta.url), 'utf8');
   assert.match(liens, /sessionStorage\.getItem\('selection'\)/);

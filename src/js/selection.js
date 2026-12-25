@@ -12,7 +12,7 @@ import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
 import {
   etatVide, chargerEtat, exporterEtat, choisis as refsChoisies, estChoisi, choisir, decocher, toutChoisir, simulerToutChoisir,
-  toutDeselectionner, vider, compter,
+  toutDeselectionner, oublierEcartes, phraseVider, vider, compter,
 } from './selection-etat.js';
 
 const $ = (s) => document.querySelector(s);
@@ -53,7 +53,8 @@ export function barreListe(refs) {
     <span class="sel-liste-compte" aria-live="polite"></span>
     <button type="button" class="btn" data-sel-tout>Tout choisir (${refs.length})</button>
     <button type="button" class="btn" data-sel-aucun>Tout désélectionner</button>
-    ${ampouleTitre('Choisir tous les versets', `« Tout choisir » ajoute à ta sélection tous les versets de cette liste, même ceux qui ne sont pas encore affichés. Ce que tu as coché à la main est gardé ; un verset que tu as décoché reste décoché. « Tout désélectionner » retire seulement les versets choisis par « Tout choisir » ; « Vider », dans la barre du bas, efface tout.`)}
+    <button type="button" class="btn" data-sel-oublier hidden>Oublier les écartés</button>
+    ${ampouleTitre('Choisir tous les versets', `« Tout choisir » ajoute à ta sélection tous les versets de cette liste, même ceux qui ne sont pas encore affichés. Ce que tu as coché à la main est gardé ; un verset que tu as décoché reste décoché. « Tout désélectionner » retire seulement les versets choisis par « Tout choisir » dans cette liste. « Oublier les écartés » rend ceux que tu avais décochés à « Tout choisir ». « Vider », dans la barre du bas, efface tout.`)}
   </div>`;
 }
 
@@ -66,7 +67,8 @@ function majListes() {
     const html = `<b>${c.dansListe}</b> choisi${c.dansListe > 1 ? 's' : ''} sur ${info.refs.length}${c.ecartesListe ? ` · ${c.ecartesListe} écarté${c.ecartesListe > 1 ? 's' : ''} à la main` : ''}${autres}`;
     const zone = z.querySelector('.sel-liste-compte');
     if (zone.dataset.dernier !== html) { zone.dataset.dernier = html; zone.innerHTML = html; }
-    z.querySelector('[data-sel-aucun]').disabled = !c.auto;
+    z.querySelector('[data-sel-aucun]').disabled = !c.autoListe;
+    z.querySelector('[data-sel-oublier]').hidden = !c.ecartesListe;
   });
 }
 
@@ -85,7 +87,8 @@ function majBarre() {
   const n = liste.length;
   const { auto } = compter(etat, []);
   const texte = liste.length > 6 ? `${liste.slice(0, 6).join(', ')}…` : liste.join(', ');
-  barre.querySelector('.gauche').innerHTML = `<b>${n}</b> verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} <small>(${texte})</small>${auto ? ` <small>· ${auto} par « Tout choisir »</small>` : ''}`;
+  // Sur téléphone, seul « N versets choisis » reste : le détail passerait sur plusieurs lignes et pousserait Copier et Vider (selection.css).
+  barre.querySelector('.gauche').innerHTML = `<b>${n}</b> verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} <small class="sel-detail">(${texte})${auto ? ` · ${auto} par « Tout choisir »` : ''}</small>`;
 }
 
 const majTout = () => { majCartes(); majBarre(); majListes(); };
@@ -184,7 +187,7 @@ function appliquerChoix(remplacer) {
 function confirmerVider() {
   const c = compter(etat, []);
   ouvrirFenetre(`<h2>Vider la sélection ?</h2>
-    <p><b>${c.total}</b> verset${c.total > 1 ? 's sont retirés' : ' est retiré'}${c.manuel ? `, <b>y compris ${pluriel(c.manuel, 'verset')} que tu as coché${c.manuel > 1 ? 's' : ''} toi-même</b>` : ''}. Les versets que tu avais décochés sont oubliés aussi.</p>
+    <p>${phraseVider(c)} Les versets que tu avais décochés sont oubliés aussi.</p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
       <button type="button" class="btn principal danger-plein" data-copie="vider-confirme">Vider</button></div>`);
 }
@@ -210,8 +213,15 @@ export function initSelection({ traduction } = {}) {
     const tout = e.target.closest('[data-sel-tout]');
     if (tout) { toutChoisirListe(Number(tout.closest('[data-sel-liste]').dataset.selListe)); return; }
     if (e.target.closest('[data-sel-aucun]')) {
-      const n = toutDeselectionner(etat); garder(); majTout();
-      avis(n ? `${pluriel(n, 'choix automatique')} retiré${n > 1 ? 's' : ''}. Ce que tu as coché à la main est gardé (« Vider » efface tout).` : 'Aucun choix automatique à retirer.');
+      const info = listes.get(Number(e.target.closest('[data-sel-liste]').dataset.selListe)); if (!info) return;
+      const n = toutDeselectionner(etat, info.refs, info.origine); garder(); majTout();
+      avis(n ? `${pluriel(n, 'choix automatique')} retiré${n > 1 ? 's' : ''} de cette liste. Ce que tu as coché à la main, et ce qui vient d'une autre recherche, est gardé.` : 'Aucun choix automatique à retirer dans cette liste.');
+      return;
+    }
+    if (e.target.closest('[data-sel-oublier]')) {
+      const info = listes.get(Number(e.target.closest('[data-sel-liste]').dataset.selListe)); if (!info) return;
+      const n = oublierEcartes(etat, info.refs); garder(); majTout();
+      avis(`${pluriel(n, 'verset')} décoché${n > 1 ? 's' : ''} oublié${n > 1 ? 's' : ''} : « Tout choisir » peut le${n > 1 ? 's' : ''} reprendre.`);
       return;
     }
     if (e.target.closest('[data-sel-completer]')) { appliquerChoix(false); return; }

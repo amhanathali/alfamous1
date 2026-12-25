@@ -71,12 +71,27 @@ export function simulerToutChoisir(etat, refs, origine, options) {
   const copie = cloner(etat); toutChoisir(copie, refs, origine, options); return choisis(copie).length;
 }
 
-// « Tout désélectionner » : ne retire que les choix automatiques.
-export function toutDeselectionner(etat) {
-  let n = 0;
-  for (const [ref, e] of Object.entries(etat.refs)) if (e.s === 'auto') { delete etat.refs[ref]; n++; }
-  etat.autoActif = {};
+// « Tout désélectionner » : ne retire que les choix automatiques DE LA LISTE affichée (refs), jamais ceux d'une autre
+// recherche. `origine` : la liste, dont le « Tout choisir » n'est plus actif.
+export function toutDeselectionner(etat, refs, origine) {
+  const liste = new Set(refs); let n = 0;
+  for (const [ref, e] of Object.entries(etat.refs)) if (e.s === 'auto' && liste.has(ref)) { delete etat.refs[ref]; n++; }
+  if (origine) delete etat.autoActif[origine];
   return n;
+}
+// « Oublier les écartés » : les versets décochés de cette liste redeviennent ordinaires (« Tout choisir » peut les reprendre).
+export function oublierEcartes(etat, refs) {
+  const liste = new Set(refs); let n = 0;
+  for (const [ref, e] of Object.entries(etat.refs)) if (e.s === 'ecarte' && liste.has(ref)) { delete etat.refs[ref]; n++; }
+  return n;
+}
+// Phrase de la fenêtre « Vider » : c = compter(etat).
+export function phraseVider(c) {
+  const n = c.total; const m = c.manuel;
+  if (!n) return 'Tu avais décoché des versets : ils sont oubliés.';
+  if (m === n) return n === 1 ? 'Le verset que tu as coché est retiré.' : `Les ${n} versets que tu as cochés sont retirés.`;
+  if (!m) return n === 1 ? 'Le verset choisi est retiré.' : `Les ${n} versets choisis sont retirés.`;
+  return `${n} versets sont retirés, dont ${m} que tu as coché${m > 1 ? 's' : ''} toi-même.`;
 }
 
 // La liste d'une origine a changé (un mot décoché, des versets voisins) : seuls les automatiques sont recalculés.
