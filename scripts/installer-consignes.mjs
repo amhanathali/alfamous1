@@ -18,6 +18,7 @@ import { CONSIGNES_V1 } from './lib/consignes-depart-v1.mjs';
 import { CONSIGNES_V2 } from './lib/consignes-depart-v2.mjs';
 import { CONSIGNES_V5 } from './lib/consignes-depart-v5.mjs';
 import { CONSIGNES_V51 } from './lib/consignes-depart-v51.mjs';
+import { CONSIGNES_V52 } from './lib/consignes-depart-v52.mjs';
 import { planifier } from './lib/consignes-miseajour.mjs';
 import { noteEnConsigne, consigneEnHtml, comparer, nbChangements } from '../src/js/consignes-notes-outils.js';
 
@@ -60,7 +61,7 @@ for (const c of CONSIGNES_DEPART) {
     if (!n.exists) noteRef = null;
   }
   // Textes déjà posés par ce script : la version 1 (créée à 1), la version 2 (créée à 1 ou passée de 1 à 2).
-  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
+  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
   const { action, pourquoi } = planifier({ existante, noteTexte, precedents, nouveau: c.texte });
   compte[action]++;
   if (action === 'garder') {
@@ -70,7 +71,7 @@ for (const c of CONSIGNES_DEPART) {
   }
   // Titre, description, ordre et genre : mis à jour seulement s'ils sont encore ceux d'une version de départ (jamais ceux que l'admin a changés).
   const meta = (x) => `${x.genre}|${x.ordre}|${x.titre}|${x.description}`;
-  const metaAJour = existante && meta(existante) !== meta(c) && [CONSIGNES_V1, CONSIGNES_V2, CONSIGNES_V5, CONSIGNES_V51].some((l) => { const x = l.find((y) => y.id === c.id); return x && meta(x) === meta(existante); });
+  const metaAJour = existante && meta(existante) !== meta(c) && [CONSIGNES_V1, CONSIGNES_V2, CONSIGNES_V5, CONSIGNES_V51, CONSIGNES_V52].some((l) => { const x = l.find((y) => y.id === c.id); return x && meta(x) === meta(existante); });
   const champsMeta = { genre: c.genre, ordre: c.ordre, titre: c.titre, description: c.description };
   if (action === 'a-jour') {
     console.log(`${c.id} : ${pourquoi}${metaAJour ? ` ; titre, description et ordre mis à jour (« ${c.titre} », ordre ${c.ordre})` : ''}.`);

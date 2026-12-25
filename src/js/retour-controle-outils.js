@@ -177,6 +177,14 @@ export function controlesDepot(bloc, depot) {
     const s = statutLu(bloc.corps);
     if (s.corrige) notes.push({ niveau: 'avert', texte: 'Ton IA a écrit « établi » : seul toi peux le décider. Alfamous le lit « à valider ».' });
   }
+  if (bloc.type === 'VERSET' && depot.refs?.length) {
+    // Sans bloquer : un mot moitié latin, moitié arabe (« jرم »), et les références qui ne sont pas dans le dossier (joints ou contexte).
+    const meles = [...new Set(String(bloc.corps).match(/\S*(?:[A-Za-z][\u0600-\u06FF]|[\u0600-\u06FF][A-Za-z])\S*/g) || [])];
+    if (meles.length) notes.push({ niveau: 'avert', texte: `Mot moitié en lettres latines, moitié en arabe (copie ratée) : ${meles.slice(0, 8).map((m) => `« ${m} »`).join(', ')}.`, renvoi: `Ces mots sont mal écrits : ${meles.slice(0, 8).map((m) => `« ${m} »`).join(', ')}. Recopie-les du dossier signe par signe, ou donne seulement la référence. Redonne le bloc entier.` });
+    const connus = new Set([...depot.refs, ...(depot.contexte || [])]);
+    const hors = [...new Set(referencesDe(bloc.corps))].filter((r) => !connus.has(r));
+    if (hors.length) notes.push({ niveau: 'avert', texte: `Références qui ne sont pas dans le dossier : ${hors.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: `Retire ${hors.slice(0, 15).map(refPoint).join(', ')} : ${hors.length > 1 ? 'ces versets ne sont' : 'ce verset n\'est'} pas dans le dossier. Redonne le bloc entier.` });
+  }
   if (bloc.type === 'ÉPREUVE' && depot.refs?.length) {
     const c = couverture(bloc.corps, 'ÉPREUVE', ['TIENT', 'RÉSISTE', 'NE SAIS PAS'], depot.refs);
     const r = resumeEpreuve(bloc.corps, depot.refs);

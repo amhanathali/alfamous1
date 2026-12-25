@@ -8,6 +8,7 @@ export const TYPES = ['LEXIQUE', 'VERSET', 'COMMENTAIRE', 'ARTICLE', 'ÉPREUVE',
 // ÉPREUVE (éprouver un sens) et CONTRÔLE (fiche de lecture du dépôt) ne se publient pas : Alfamous les lit et les compare au dépôt.
 const TYPE_LU = { EPREUVE: 'ÉPREUVE', CONTROLE: 'CONTRÔLE' };
 export const LIMITE_BLOC = 4000; // caractères : la limite des consignes pour un bloc de texte simple
+export const LIMITE_EPREUVE = 12000; // l'épreuve n'est pas publiée : un bloc complet sur 127 versets fait ~7 600 caractères (essai réel, 25 déc. 2026)
 const OUVERTURE = /^\s*\[\s*(LEXIQUE|VERSET|COMMENTAIRE|ARTICLE|[ÉE]PREUVE|CONTR[ÔO]LE)(?:[\s:]+([^\]]*?))?\s*\]\s*$/i;
 const FERMETURE = /^\s*\[\s*FIN\s*\]\s*$/i;
 
@@ -79,7 +80,7 @@ export function controler(bloc, ctx) {
     else if (bloc.titre.length > LIMITES.titre) e.push(`Le titre dépasse ${LIMITES.titre} caractères.`);
     if (bloc.titre && !bloc.html) e.push('Il manque le texte de l’article.');
     if (bloc.html.length > LIMITES.corps) e.push('L’article est trop long.');
-  } else if (bloc.corps.length > LIMITE_BLOC) e.push(`Ce bloc fait ${bloc.corps.length.toLocaleString('fr-CA')} caractères : ${LIMITE_BLOC.toLocaleString('fr-CA')} au plus.`);
+  } else if (bloc.corps.length > (bloc.type === 'ÉPREUVE' ? LIMITE_EPREUVE : LIMITE_BLOC)) e.push(`Ce bloc fait ${bloc.corps.length.toLocaleString('fr-CA')} caractères : ${(bloc.type === 'ÉPREUVE' ? LIMITE_EPREUVE : LIMITE_BLOC).toLocaleString('fr-CA')} au plus.`);
   if (bloc.type === 'LEXIQUE' || bloc.type === 'ÉPREUVE') {
     if (!cleRacine(bloc.cle)) e.push(`La racine manque : « [${bloc.type} عبد] ».`);
     else if (ctx.racines && !ctx.racines.has(cleRacine(bloc.cle))) e.push(`« ${bloc.cle} » n’est pas une racine du Coran dans les données d’Alfamous.`);

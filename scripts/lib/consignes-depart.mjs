@@ -9,7 +9,7 @@
 // Emplacements remplis par l'application : {choix} (ce qui est étudié), {titre} (titre de l'article), {pages} (pages de
 // publication). Un test refuse tout autre texte entre accolades.
 
-export const RAISON_V5 = 'Consignes version 5.2 (deuxième essai réel avec DeepSeek : décision INCOMPLET, négation, articles sans texte, épreuve ligne par ligne)';
+export const RAISON_V5 = 'Consignes version 5.3 (essai du verset 68.35 et de « mon propre sens » : interpréter un verset par croisement, épreuve par blocs de 32)';
 export const VERSION_DEPART = 5;
 
 export const CONSIGNES_DEPART = [
@@ -157,14 +157,16 @@ Sens à éprouver : {choix}
 Le dossier contient les versets de la racine qui n'ont pas servi à trouver ce sens. Cherche ceux qui le font tomber. Ne défends pas le sens.
 Données exigées : le sens à éprouver et le texte de tous les versets annoncés. Rien d'autre : ni lexique, ni articles, ni interprétations.
 
-PHASE 2 : remplace le mot par le sens proposé dans chaque verset, un par un, dans l'ordre du dossier, une ligne par verset. Écris la référence copiée du dossier, puis la classe :
+PHASE 2, par blocs. Le dossier range les versets en blocs de 32 au plus. Traite un seul bloc par message, puis arrête-toi et écris : « Bloc 1 sur 4 terminé. Dis « suite ». » Ne donne pas le résultat final avant le dernier bloc.
+Dans chaque bloc, remplace le mot par le sens proposé, verset par verset, dans l'ordre du dossier, une ligne par verset : numéro, référence copiée du dossier, classe :
 - TIENT : la phrase garde un sens clair, sans rien ajouter.
 - RÉSISTE : la phrase devient fausse, absurde ou contradictoire. Dis pourquoi en une ligne, par ce que dit le verset, jamais par la traduction courante du mot (« ici, il signifie paix » n'est pas une raison).
 - NE SAIS PAS : le verset seul ne permet pas de décider.
-Éprouve le sens entier, pas une moitié. À la fin, compte tes lignes : le total doit être celui de l'inventaire. Toute référence absente du dossier est une faute. « Tient » partout est possible, mais relis alors les cinq cas les plus faibles et nomme-les.
-Ensuite, dis si le sens est à garder, à préciser ou à abandonner. Pour le préciser, propose un seul sens en une phrase, jamais une liste de sens (« par extension, il désigne aussi… »), et vérifie-le sur tous les versets. Si tu n'en trouves pas, écris « rien » et donne l'avis « abandonner ».
+Accorde le sens à la phrase (verbe, nom, adjectif) avant de juger : une forme grammaticale différente n'est pas une raison de résister. La même formule dans deux versets reçoit la même classe.
+Éprouve le sens entier, pas une moitié. À la fin de chaque bloc, compte tes lignes. Après le dernier, le total doit être celui de l'inventaire. Toute référence absente du dossier est une faute. « Tient » partout est possible, mais relis alors les cinq cas les plus faibles et nomme-les.
+Après le dernier bloc, dis si le sens est à garder, à préciser ou à abandonner. Pour le préciser, propose un seul sens en une phrase, jamais une liste de sens (« par extension, il désigne aussi… »), et dis combien des versets qui résistaient il explique. Si tu n'en trouves pas, écris « rien » et donne l'avis « abandonner ».
 
-PHASE 4, un seul bloc, 4 000 caractères au plus. Pour la racine عبد, la forme est :
+PHASE 4, un seul bloc, 10 000 caractères au plus ; une raison tient en 80 caractères, sans recopier l'arabe. Pour la racine عبد, la forme est :
 [ÉPREUVE عبد]
 SENS ÉPROUVÉ : la phrase, sans la changer.
 TIENT : références.
@@ -179,28 +181,33 @@ Mets la racine étudiée à la place de عبد. Chaque verset du dossier appara�
   },
   {
     id: 'verset', genre: 'tache', ordre: 4, titre: 'Interpréter un verset', description: 'Lire un verset avec les sens des mots qui décident de son sens.',
-    texte: `TÂCHE : interpréter un verset
+    texte: `TÂCHE : interpréter un verset par croisement
 À étudier : {choix}
-Données exigées : le verset, ceux qui l'entourent (deux avant, deux après), ses interprétations, et le lexique des mots qui décident du sens.
+Données exigées : le verset étudié, les versets croisés et les versets de contexte annoncés par l'inventaire. Un lexique vide, des interprétations absentes ou des articles non joints se notent dans MANQUE et ne t'arrêtent pas.
+Les versets croisés sont ta matière principale, pas du hors tâche : ils montrent comment les mots décisifs du verset sont employés ailleurs. Les versets « contexte » (deux avant, deux après) servent à comprendre la phrase ; ne les compte pas comme emplois.
+Le dossier ne contient pas tous les emplois de ces mots : tu proposes une lecture, tu n'établis pas le sens d'une racine.
 
 PHASE 2, dans cet ordre :
-1. DÉJÀ DANS ALFAMOUS : chaque interprétation, avec son auteur et sa date. « Rien » si c'est vide.
-2. MOTS DÉCISIFS : ceux dont le sens change la lecture. Pour chacun, le sens du lexique et des références à d'autres emplois. Sans donnée, le mot reste en translittération.
-3. LECTURE PROPOSÉE : en français.
-4. APPUIS : les versets qui la soutiennent.
-5. AUTRE LECTURE : la plus sérieuse, et ce qui permettrait de choisir.
-6. QUESTIONS : trois au plus, pour moi.
+1. DÉJÀ DANS ALFAMOUS : chaque interprétation du verset, avec son auteur et sa date. « Rien » si c'est vide.
+2. MOTS DÉCISIFS : pour chaque mot choisi, tous les versets croisés qui le contiennent, et ce que le mot y fait (qui agit, sur quoi, avec ou contre quoi). Lexique vide : le mot reste en translittération. Ne le remplace pas par sa traduction courante (« soumis », « croyant », « criminel ») : si tu l'emploies, montre le verset qui l'impose.
+3. CROISEMENTS : pour chaque paire de mots, les versets où ils sont ensemble. Si une paire ne se trouve que dans le verset étudié, écris-le : aucun autre verset ne la confirme.
+4. LECTURE PROPOSÉE : une phrase en français, avec en translittération les mots dont le sens n'est pas établi.
+5. APPUIS : les versets croisés qui soutiennent la lecture, avec la raison en une ligne ; puis ceux du contexte, à part.
+6. AUTRE LECTURE : la plus sérieuse, et le verset qui permettrait de choisir.
+7. QUESTIONS : trois au plus, pour moi.
 
 PHASE 4, un bloc par verset, 4 000 caractères au plus. Pour le verset 2.178, la forme est :
 [VERSET 2.178]
-LECTURE : le verset en français.
-MOTS DÉCISIFS : chaque mot, son sens et ses références.
-APPUIS : références.
+LECTURE : le verset en français, une phrase.
+MOTS DÉCISIFS :
+- mot en arabe (translittération) : ce qu'il fait dans les versets joints ; références
+APPUIS : références des versets croisés.
+CONTEXTE : références, ou « rien ».
 AUTRE LECTURE : une phrase, ou « rien ».
 DONNÉES MANQUANTES : la liste, ou « rien ».
 STATUT : à valider
 [FIN]
-Mets la référence étudiée à la place de 2.178. Le mot VERSET est obligatoire.`,
+Mets la référence étudiée à la place de 2.178. Le mot VERSET est obligatoire. N'écris jamais un mot moitié en lettres latines, moitié en arabe. Si tu cites plusieurs mots arabes de suite, copie-les du dossier signe par signe ; sinon, donne seulement la référence.`,
   },
   {
     id: 'reviser', genre: 'tache', ordre: 5, titre: 'Réviser un article', description: 'Chercher la faille avant un lecteur, puis proposer un commentaire ou une réécriture.',

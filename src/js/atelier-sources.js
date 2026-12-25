@@ -69,9 +69,9 @@ export function brancherSources(contenu, etat) {
   const dessinerZone = () => { const z = zone(); if (z) z.innerHTML = zoneHtml(etat.source); };
 
   // Texte et titre du document choisi : comme le fichier déposé (confirmation avant d'écraser).
-  async function reprendre(texte, titre, ref) {
+  async function reprendre(texte, titre, ref, options = {}) {
     if (!texte.trim()) { msg('Cette source n’a pas de texte à reprendre.'); return; }
-    const r = await reprendreDocument(contenu, texte, titre, 'de cette source');
+    const r = await reprendreDocument(contenu, texte, titre, 'de cette source', options);
     if (!r.ok) { msg(phraseReprise(r, texte.length)); return; }
     etat.source.ref = ref;
     msg(phraseReprise(r, texte.length));
@@ -81,7 +81,7 @@ export function brancherSources(contenu, etat) {
   // Un croisement : si le membre n'a pas tout choisi, on le lui dit avant de continuer (« Choisir les 48 » ou « Continuer avec 2 »).
   async function choisirCroisement(x) {
     const verset = !!x.croiseV; const c = x.croiseV || x.croise; // un verset croisé (lot D) ou une racine croisée
-    const reprendreCe = async () => { etat.source.depot = verset ? { verset: c.ref, etat: c.etat } : { racine: c.racine, etat: c.etat }; await reprendre(x.texte, x.titre, x.id); };
+    const reprendreCe = async () => { etat.source.depot = verset ? { verset: c.ref, etat: c.etat } : { racine: c.racine, etat: c.etat }; await reprendre(x.texte, x.titre, x.id, { remplacerD: true }); };
     const { liste, choisis } = await (verset ? versetEtChoix(c) : croisementEtChoix(c));
     if (choisis.length === liste.length) { await reprendreCe(); return; }
     ouvrirFenetre(`<h2>Tous les versets du croisement ?</h2>
@@ -110,7 +110,7 @@ export function brancherSources(contenu, etat) {
       }
     } else if (b.dataset.choisirSource) {
       const x = s.liste?.find((y) => y.id === b.dataset.choisirSource);
-      if (x && (x.croise || x.croiseV)) await choisirCroisement(x); else if (x) { s.depot = null; await reprendre(x.texte, x.titre, x.id); }
+      if (x && (x.croise || x.croiseV)) await choisirCroisement(x); else if (x) { s.depot = null; await reprendre(x.texte, x.titre, x.id, { remplacerD: s.type === 'recherches' }); }
     } else if ('lireLien' in b.dataset) {
       s.adresse = contenu.querySelector('input[name="adresse"]')?.value.trim() || '';
       if (!s.adresse) { msg('Colle d’abord l’adresse de la page.'); return; }

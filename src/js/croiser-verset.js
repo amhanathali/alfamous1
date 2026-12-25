@@ -6,7 +6,7 @@ import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { caseChoisir, barreListe, statutVerset, reajusterListe } from './selection.js';
 import { indexerTexte, caracteresVersets, tropLong, refPoint } from './croiser-outils.js';
-import { croiserVerset, motsDecisifs, normaliserEtatVerset, MOTS_CONSEILLES } from './croiser-verset-outils.js';
+import { croiserVerset, motsDecisifs, normaliserEtatVerset, phrasePaire, peutCroiser, MOTS_CONSEILLES, TRES_FREQUENT } from './croiser-verset-outils.js';
 
 const CONSIGNES_APPROX = 6500; // consigne commune + « interpréter un verset » (≈ caractères)
 const nb = (n) => n.toLocaleString('fr-CA');
@@ -54,20 +54,24 @@ export async function initCroiserVerset(zone, ref) {
     $('[data-crv-mots]').innerHTML = possibles.map((m) => {
       const id = `crv-${[...m.racine].map((x) => x.codePointAt(0).toString(16)).join('')}`;
       return `<div class="croiser-mot"><label for="${id}"><input type="checkbox" id="${id}" name="${id}" data-crv-mot="${echapper(m.racine)}"${etat.mots.includes(m.racine) ? ' checked' : ''}>
-        ${mot(m.racine)} <span class="discret">${pluriel(m.total, 'verset')}${m.rare ? ' · mot rare' : ''}</span></label></div>`;
+        ${mot(m.racine)} <span class="discret">${pluriel(m.total, 'verset')}${m.rare ? ' · mot rare' : ''}${m.total > TRES_FREQUENT ? ' · mot très fréquent : il rapproche peu' : ''}</span></label></div>`;
     }).join('');
     $('[data-crv-rare]').checked = etat.rareTous;
   }
   function majTotal(c) {
     const chars = caracteresVersets(c.versets) + caracteresVersets(c.contexte);
     const total = chars + CONSIGNES_APPROX;
-    $('[data-crv-total]').innerHTML = etat.mots.length
-      ? `<b>${nb(c.versets.length)}</b> verset${c.versets.length > 1 ? 's' : ''} (le verset étudié et ${pluriel(c.nbCroises, 'autre')} croisé${c.nbCroises > 1 ? 's' : ''}) et ${pluriel(c.contexte.length, 'verset')} de contexte (non compté${c.contexte.length > 1 ? 's' : ''}), ≈ ${nb(chars)} caractères.
+    const pret = peutCroiser(c, etat.mots);
+    const frequents = possibles.filter((m) => etat.mots.includes(m.racine) && m.total > TRES_FREQUENT);
+    $('[data-crv-total]').innerHTML = !etat.mots.length ? 'Coche deux mots pour croiser (ou un mot rare).'
+      : !pret ? 'Coche un deuxième mot pour croiser (ou un mot rare, qui apporte tous ses versets).'
+      : `<b>${nb(c.versets.length)}</b> verset${c.versets.length > 1 ? 's' : ''} (le verset étudié et ${pluriel(c.nbCroises, 'autre')} croisé${c.nbCroises > 1 ? 's' : ''}) et ${pluriel(c.contexte.length, 'verset')} de contexte (non compté${c.contexte.length > 1 ? 's' : ''}), ≈ ${nb(chars)} caractères.
         <span class="discret">Dossier complet avec les consignes : ≈ ${nb(total)} caractères.</span>
+        <br>Versets qui réunissent chaque paire, en plus du verset étudié : ${c.paires.map((p) => `<span class="discret">${phrasePaire({ ...p, a: p.a, b: p.b })}</span>`).join(' · ')}.
+        ${frequents.length ? `<br><span class="croiser-alerte">${frequents.map((m) => mot(m.racine)).join(' ')} : mot très fréquent (plus de ${TRES_FREQUENT} versets), il rapproche peu : les versets croisés ne prouvent presque rien par lui.</span>` : ''}
         ${etat.mots.length > MOTS_CONSEILLES ? `<br><span class="croiser-alerte">Plus de ${MOTS_CONSEILLES} mots : le dossier grossit vite.</span>` : ''}
-        ${tropLong(total) ? '<br><span class="croiser-alerte">Dossier long : certaines IA coupent la fin. Retire un mot.</span>' : ''}`
-      : 'Coche au moins un mot pour voir combien de versets restent.';
-    $('[data-crv-voir]').disabled = !etat.mots.length;
+        ${tropLong(total) ? '<br><span class="croiser-alerte">Dossier long : certaines IA coupent la fin. Retire un mot.</span>' : ''}`;
+    $('[data-crv-voir]').disabled = !pret;
   }
   const puce = (x) => {
     const s = statutVerset(x.ref);

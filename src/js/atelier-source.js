@@ -24,11 +24,11 @@ export function oublierLocal() {
 }
 
 // Le champ contient déjà du texte : ajouter à la suite (on réunit plusieurs documents) ou remplacer. Rend 'ajouter', 'remplacer' ou null.
-function choisirAjoutOuRemplacement(de) {
+function choisirAjoutOuRemplacement(de, remplacerD = false) {
   return new Promise((ok) => {
     ouvrirFenetre(`<h2>Il y a déjà du texte</h2><p>Que fais-tu du texte ${de} ?</p>
       <p class="aide"><b>Ajouter à la suite</b> garde ton texte et place celui-ci après, avec son titre en tête. <b>Remplacer</b> efface ton texte actuel.</p>
-      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger" data-choix="remplacer">Remplacer</button><button type="button" class="btn principal" data-choix="ajouter">Ajouter à la suite</button></div>`);
+      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>${remplacerD ? '<button type="button" class="btn" data-choix="ajouter">Ajouter à la suite</button><button type="button" class="btn principal" data-choix="remplacer">Remplacer</button>' : '<button type="button" class="btn danger" data-choix="remplacer">Remplacer</button><button type="button" class="btn principal" data-choix="ajouter">Ajouter à la suite</button>'}</div>`);
     const f = document.getElementById('fenetre');
     let choisi = null;
     f.querySelectorAll('[data-choix]').forEach((b) => b.addEventListener('click', () => { choisi = b.dataset.choix; fermerFenetre(); }));
@@ -40,14 +40,14 @@ function choisirAjoutOuRemplacement(de) {
 //  - champ vide : le document y entre ;
 //  - texte déjà présent : la personne choisit d'ajouter à la suite ou de remplacer.
 // Rend { ok: true, mode: 'ajout' | 'remplacement' | 'nouveau' } ou { ok: false, raison: 'annule' | 'trop-long' }.
-export async function reprendreDocument(contenu, texte, titre, de) {
+export async function reprendreDocument(contenu, texte, titre, de, { remplacerD = false } = {}) { // remplacerD : « Remplacer » est le bouton principal (une recherche remplace l'étude d'avant, elle ne s'y mélange pas)
   const champ = contenu.querySelector('textarea[data-champ="texte"]');
   if (!champ) return { ok: false, raison: 'annule' };
   const nouveau = avecTitre(texte, titre);
   const actuel = champ.value.trim();
   let mode = 'nouveau';
   if (actuel && actuel !== nouveau && actuel !== texte.trim()) {
-    mode = await choisirAjoutOuRemplacement(de);
+    mode = await choisirAjoutOuRemplacement(de, remplacerD);
     if (!mode) return { ok: false, raison: 'annule' };
   }
   let valeur = nouveau.slice(0, LIMITES_ATELIER.source);

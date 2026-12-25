@@ -124,13 +124,14 @@ export async function lireDepotVerset(etat, incomplets) {
   const lexiques = d.options.lexique
     ? await Promise.all(ce.mots.map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
     : [];
+  const articles = d.options.articles ? await essayer('Articles liés indisponibles', () => articlesLies({ racines: ce.mots, refs: [ref] }), []) : null;
   const interpretations = d.options.commentaires ? await essayer('Interprétations du verset indisponibles', () => interpretationsDe(ref), []) : null;
   const code = genererCode(); const preuves = choisirPreuves(versets.length);
   if (versets.length < 2 && !calcul.rares.length) incomplets.push('Aucun verset croisé n\'est choisi : seul le verset étudié est joint. Reviens au verset et « Tout choisir ».');
   const texte = assemblerVerset({
-    date: new Date().toLocaleString('fr-CA'), ref, mots, versets, contexte: calcul.contexte, lexiques, interpretations, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
+    date: new Date().toLocaleString('fr-CA'), ref, mots, versets, contexte: calcul.contexte, lexiques, interpretations, articles, paires: calcul.paires, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
   });
-  d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [] });
+  d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [], contexte: calcul.contexte });
   garderDepot(localStorage, d.depot);
   return texte;
 }

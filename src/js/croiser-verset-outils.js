@@ -6,6 +6,7 @@ import { croiserMots, versetsAutour, motsSignificatifs, versetsDe, SEUIL_RARE } 
 
 export const VOISINS_VERSET = 2; // contexte : deux avant, deux après (décision de la maquette, 25 déc. 2026)
 export const MOTS_CONSEILLES = 3; // plus de trois mots décisifs : le dépôt grossit vite
+export const TRES_FREQUENT = 300; // un mot dans plus de 300 versets rapproche peu (essai réel : جعل, 311 versets)
 
 // Ce que la session garde pour un verset : les mots décisifs cochés, « mot rare : tous ses versets », et si les résultats sont ouverts.
 export function normaliserEtatVerset(brut, motsDuVerset = null) {
@@ -30,8 +31,16 @@ export function croiserVerset(idx, ref, mots, { rareTous = true } = {}) {
   const versets = [{ ref, ar: idx.liste[i].ar, etude: true, via: via(ref) }, ...croises];
   const dedans = new Set(versets.map((x) => x.ref));
   const contexte = versetsAutour(idx, ref, VOISINS_VERSET).filter((x) => !x.centre && !dedans.has(x.ref)).map((x) => ({ ref: x.ref, ar: x.ar }));
-  return { paires: base.paires, versets, rares: base.rares, contexte, nbCroises: croises.length };
+  // « autres » : les versets qui réunissent la paire, sans compter le verset étudié (qui réunit toujours ses propres mots).
+  const paires = base.paires.map((p) => ({ ...p, autres: Math.max(0, p.n - ((via(ref).includes(p.a) && via(ref).includes(p.b)) ? 1 : 0)) }));
+  return { paires, versets, rares: base.rares, contexte, nbCroises: croises.length };
 }
+
+// « سلم + جرم : seulement le verset étudié (aucun autre verset ne les réunit) » ou « سلم + جعل : 7 autres versets ».
+export const phrasePaire = (p) => `${p.a} + ${p.b} : ${p.autres === 0 ? 'seulement le verset étudié (aucun autre verset ne les réunit)' : `${p.autres} autre${p.autres > 1 ? 's' : ''} verset${p.autres > 1 ? 's' : ''}`}`;
+
+// Peut-on croiser ? Deux mots au moins, ou un mot rare dont tous les versets sont pris.
+export const peutCroiser = (c, mots) => mots.length >= 2 || c.rares.length > 0;
 
 // Même mot dans combien de versets du Coran (affiché à côté de chaque mot).
 export const totalMot = (idx, racine) => versetsDe(idx, racine).length;
