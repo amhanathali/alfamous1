@@ -9,11 +9,16 @@ export const TAILLE_SAISIE_MAX = 20000;
 
 // Suivi des lectures : echec() renvoie true une seule fois, quand le seuil est atteint ; succes() remet à zéro
 // (et permet de reparler plus tard si cela se reproduit).
+// echec(debut, maintenant) : une lecture lancée avant le dernier échec compté fait partie de la même « vague » (deux lectures
+// lancées ensemble qui échouent ne font qu'un échec « de suite »). Sans les deux instants, chaque échec compte.
 export function creerSuivi(seuil = SEUIL_ECHECS) {
-  let n = 0; let dit = false;
+  let n = 0; let dit = false; let dernier = -Infinity;
   return {
-    echec() { n += 1; if (n >= seuil && !dit) { dit = true; return true; } return false; },
-    succes() { n = 0; dit = false; },
+    echec(debut, maintenant) {
+      if (Number.isFinite(debut) && Number.isFinite(maintenant)) { if (debut < dernier) return false; dernier = maintenant; }
+      n += 1; if (n >= seuil && !dit) { dit = true; return true; } return false;
+    },
+    succes() { n = 0; dit = false; dernier = -Infinity; },
     get compte() { return n; },
   };
 }

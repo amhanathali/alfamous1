@@ -58,3 +58,14 @@ test('champ présent à la sortie : son texte est gardé même avant la fin du d
   dom.window.dispatchEvent(new dom.window.Event('pagehide'));
   assert.equal(lireBrouillon(dom.window.localStorage, cle)?.texte, 'Tapé à l\'instant');
 });
+
+test('champ retiré avant la fin du délai de 400 ms : sa minuterie n\'écrit rien', async () => {
+  dom.window.localStorage.clear();
+  const a = champ('', ''); brancherBrouillon(a.t, a.boite);
+  taper(a.t, 'Texte du champ retiré');
+  a.boite.remove(); // la page se redessine avant l'écriture différée
+  const b = champ('', ''); brancherBrouillon(b.t, b.boite);
+  taper(b.t, 'Texte du champ qui le remplace'); await attendre(250);
+  await attendre(450); // la minuterie de a arrive après celle de b
+  assert.equal(lireBrouillon(dom.window.localStorage, cle)?.texte, 'Texte du champ qui le remplace');
+});

@@ -34,13 +34,15 @@ export function brancherBrouillon(champ, boite) {
   });
 
   let minuterie = null;
-  const garder = () => { clearTimeout(minuterie); ecrireBrouillon(s, cle, champ.value); };
+  // Le délai de 400 ms et la sortie de page n'écrivent que si le champ est encore dans la page : un champ retiré n'écrase
+  // pas le brouillon de celui qui l'a remplacé.
+  const garder = () => { clearTimeout(minuterie); if (!champ.isConnected) { retirer(); return; } ecrireBrouillon(s, cle, champ.value); };
   champ.addEventListener('input', () => {
     clearTimeout(minuterie); minuterie = setTimeout(garder, 400);
   });
   // Un champ retiré de la page (page redessinée) ne doit plus rien écrire : sinon, au rechargement, son ancien texte
   // remplacerait le brouillon du champ qui l'a remplacé (texte perdu, 26 déc. 2026). Ses écouteurs se retirent seuls.
-  const surSortie = () => { if (!champ.isConnected) { retirer(); return; } garder(); };
+  const surSortie = () => garder();
   const surVisibilite = () => { if (document.visibilityState === 'hidden') surSortie(); };
   const retirer = () => { window.removeEventListener('pagehide', surSortie); document.removeEventListener('visibilitychange', surVisibilite); };
   window.addEventListener('pagehide', surSortie);

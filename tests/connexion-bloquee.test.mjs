@@ -85,7 +85,7 @@ test('le message dit que la lecture et l\'écriture hors connexion sont coupées
 
 test('branchement : avecRelance compte les échecs de lecture et ouvre la fenêtre ; app.js remet les saisies', () => {
   const fb = readFileSync(new URL('../src/js/firebase.js', import.meta.url), 'utf8');
-  assert.match(fb, /suiviLectures\.echec\(\)/);
+  assert.match(fb, /suiviLectures\.echec\(/);
   assert.match(fb, /import\('\.\/connexion-bloquee\.js'\)/);
   const app = readFileSync(new URL('../src/js/app.js', import.meta.url), 'utf8');
   assert.match(app, /initConnexionBloquee\(\)/);
@@ -122,4 +122,21 @@ test('fenêtre du texte non remis : « Copier » et jamais « remis » sans l\'�
   const ecran = readFileSync(new URL('../src/js/connexion-bloquee.js', import.meta.url), 'utf8');
   assert.match(ecran, /montrerNonRemis/); assert.match(ecran, />Copier</);
   assert.match(ecran, /if \(!nonRemis\.length && !ecartes\.length\)/);
+});
+
+test('suivi : deux lectures lancées ensemble ne font qu\'un échec ; une lecture lancée après le premier échec compte', () => {
+  const s = creerSuivi();
+  // A et B partent à 0 ; A échoue à 8000, B à 8010 : même vague
+  assert.equal(s.echec(0, 8000), false);
+  assert.equal(s.echec(0, 8010), false);
+  assert.equal(s.compte, 1);
+  // C est lancée à 9000 (après le premier échec) et échoue à 17000 : deuxième échec de suite
+  assert.equal(s.echec(9000, 17000), true);
+  s.succes();
+  assert.equal(s.echec(0, 100), false); // tout est remis à zéro par une réussite
+});
+test('suivi : la lecture de la fenêtre passe ses instants de départ et de fin', () => {
+  const fb = readFileSync(new URL('../src/js/firebase.js', import.meta.url), 'utf8');
+  assert.match(fb, /suiviLectures\.echec\(debut, performance\.now\(\)\)/);
+  assert.equal((fb.match(/catch \(e\) \{ lectureEchouee\(e, debut\)/g) || []).length, 2, 'avecRelance et lireDelai');
 });
