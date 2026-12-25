@@ -55,7 +55,21 @@ export function assemblerConsignes({ liste, tache, ajouts = [], valeurs = {} }) 
 }
 
 // Ce que reçoit l'IA : les consignes d'abord, le dossier ensuite.
-export const joindre = (consignes, dossier) => (consignes ? `${consignes}\n\n${SEPARATEUR_DOSSIER}\n\n${dossier}` : dossier);
+export const LIGNE_DOSSIER = `\n\n${SEPARATEUR_DOSSIER}\n\n`;
+export const joindre = (consignes, dossier) => (consignes ? `${consignes}${LIGNE_DOSSIER}${dossier}` : dossier);
+// Le champ unique « Texte à copier » : ce qui est au-dessus de la ligne de séparation, et le dossier en dessous.
+export function decouper(texte) {
+  const t = String(texte ?? ''); const i = t.indexOf(LIGNE_DOSSIER);
+  return i < 0 ? { haut: '', dossier: t, separe: false } : { haut: t.slice(0, i), dossier: t.slice(i + LIGNE_DOSSIER.length), separe: true };
+}
+// Change seulement la partie au-dessus de la ligne. `ancien` : les consignes telles qu'Alfamous les avait posées ;
+// conflit = le membre les a modifiées (ou a retiré la ligne) : il faut lui demander avant de les remplacer.
+export function remplacerConsignes(champ, ancien, nouveau) {
+  const { haut, dossier, separe } = decouper(champ);
+  const intact = separe ? haut === ancien : !ancien;
+  const texte = joindre(nouveau, dossier);
+  return { texte, change: texte !== champ, conflit: !intact && texte !== champ };
+}
 
 // « Complet » est conseillé pour étudier et réviser, tant que le dossier reste sous la limite de taille.
 export function formatConseille(tache, tailleComplet) {

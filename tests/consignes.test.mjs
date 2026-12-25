@@ -108,3 +108,47 @@ test('écran des consignes : champs nommés, ampoule, aucune boîte du navigateu
   assert.match(src, /Continuer sans consigne/);
   assert.match(src, /collection\(db, 'consignes'\)/);
 });
+
+import { decouper, remplacerConsignes, LIGNE_DOSSIER } from '../src/js/consignes-outils.js';
+import { JSDOM } from 'jsdom';
+
+test('champ unique : découper et remplacer seulement la partie au-dessus de la ligne', () => {
+  const champ = joindre('CONSIGNES A', 'DOSSIER');
+  assert.deepEqual(decouper(champ), { haut: 'CONSIGNES A', dossier: 'DOSSIER', separe: true });
+  assert.deepEqual(decouper('DOSSIER'), { haut: '', dossier: 'DOSSIER', separe: false });
+  // intacte : remplacée sans question, le dossier ne bouge pas
+  let r = remplacerConsignes(champ, 'CONSIGNES A', 'CONSIGNES B');
+  assert.equal(r.texte, joindre('CONSIGNES B', 'DOSSIER')); assert.ok(r.change && !r.conflit);
+  // modifiée par le membre : conflit
+  r = remplacerConsignes(champ.replace('CONSIGNES A', 'MES CONSIGNES'), 'CONSIGNES A', 'CONSIGNES B');
+  assert.ok(r.conflit);
+  // dossier modifié seulement : pas de conflit, dossier conservé
+  r = remplacerConsignes(joindre('CONSIGNES A', 'DOSSIER corrigé'), 'CONSIGNES A', 'CONSIGNES B');
+  assert.ok(!r.conflit && r.texte.endsWith('DOSSIER corrigé'));
+  // « aucune consigne » : le dossier part seul ; puis une tâche s'ajoute au-dessus
+  assert.equal(remplacerConsignes(champ, 'CONSIGNES A', '').texte, 'DOSSIER');
+  r = remplacerConsignes('DOSSIER', '', 'CONSIGNES B');
+  assert.equal(r.texte, `CONSIGNES B${LIGNE_DOSSIER}DOSSIER`); assert.ok(!r.conflit);
+  // rien ne change : pas de question
+  assert.ok(!remplacerConsignes(champ, 'CONSIGNES A', 'CONSIGNES A').change);
+  // ligne de séparation retirée par le membre : on demande avant
+  assert.ok(remplacerConsignes('DOSSIER sans ligne', 'CONSIGNES A', 'CONSIGNES B').conflit);
+});
+
+test('chargement des consignes : deux zones successives pendant la même lecture, la zone à l\'écran est dessinée', async () => {
+  const dom = new JSDOM('<!doctype html><body><div id="c"></div></body>', { url: 'https://alfamous-essai.web.app/#/atelier' });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, location: dom.window.location, localStorage: dom.window.localStorage });
+  const { consignesInitial, brancherConsignes, consignesHtml } = await import('../src/js/consignes.js');
+  const etat = { texte: '', source: { type: 'texte' }, dossier: { reperes: [], format: 'court' }, consignes: consignesInitial() };
+  const zone = () => { const z = document.createElement('div'); z.innerHTML = consignesHtml(etat); document.body.appendChild(z); return z; };
+  let finir; const lecture = () => new Promise((ok) => { finir = () => ok(CONSIGNES_DEPART.map((c) => ({ ...c, actif: true }))); });
+  const z1 = zone(); const p1 = brancherConsignes(z1, etat, lecture);
+  assert.equal(etat.consignes.etat, 'charge');
+  z1.remove(); // la page est redessinée : la première zone est retirée
+  const z2 = zone(); const p2 = brancherConsignes(z2, etat, lecture);
+  assert.match(z2.textContent, /Chargement des consignes/);
+  finir(); await Promise.all([p1, p2]);
+  assert.equal(etat.consignes.etat, 'pret');
+  assert.ok(z2.querySelector('select[name="consigne-tache"]'), 'la liste s\'affiche dans la zone actuelle');
+  assert.ok(!/Chargement des consignes/.test(z2.textContent));
+});

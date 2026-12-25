@@ -10,7 +10,8 @@ import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
 import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, elementsActifs } from './atelier-dossier-outils.js';
-import { consignesHtml, texteTotal, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
+import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
+import { joindre } from './consignes-outils.js';
 
 export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
 
@@ -60,9 +61,10 @@ function resultatHtml(etat) {
   if (d.etat === 'charge') return '<p class="aide" role="status">Rassemblement du dossier…</p>';
   if (d.etat === 'erreur') return `<p class="message erreur" role="alert">${echapper(d.erreur)} <button type="button" class="lien-bouton" data-rassembler>Réessayer</button></p>`;
   if (d.etat !== 'pret') return '<p class="aide">Le dossier apparaîtra ici : tu pourras le relire et le corriger avant de le copier.</p>';
-  return `<label>Le dossier<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
-    <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(texteTotal(etat, d.texte))))}</p>
-    <p><button type="button" class="btn principal" data-copier-dossier>Copier</button> <button type="button" class="btn" data-telecharger-dossier>Télécharger (.md)</button></p>`;
+  return `<label>Texte à copier dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
+    <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte)))}</p>
+    <p class="aide">Les consignes sont en haut, avant la ligne <code>=== DOSSIER ===</code>. Le bouton « Copier » sous le champ copie tout.</p>
+    <p><button type="button" class="btn principal" data-telecharger-dossier>Télécharger (.md)</button></p>`;
 }
 
 // ---------- Lecture ----------
@@ -132,14 +134,6 @@ async function lire(etat) {
   return assembler({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
 }
 
-// Copie dans le presse-papiers ; à défaut, l'ancienne méthode (zone cachée). Rend true si c'est copié.
-async function copierTexte(texte) {
-  try { await navigator.clipboard.writeText(texte); return true; } catch { /* essai suivant */ }
-  const z = document.createElement('textarea'); z.value = texte; z.setAttribute('readonly', ''); z.style.cssText = 'position:fixed;left:-9999px';
-  document.body.appendChild(z); z.select();
-  try { return document.execCommand('copy'); } catch { return false; } finally { z.remove(); }
-}
-
 // ---------- Écran ----------
 let lie = null;
 export function brancherDossier(contenu, etat) {
@@ -168,6 +162,8 @@ export function brancherDossier(contenu, etat) {
     } else if ('rassembler' in b.dataset) {
       if (!etat.texte.trim()) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
       msg('');
+      if (etat.consignes.etat === 'charge') { msg('Je lis encore les consignes…'); b.disabled = true; await attendreConsignes(etat); b.disabled = false; msg(''); }
+      if (etat.consignes.etat === 'erreur') { msg('Les consignes n’ont pas pu être lues : clique « Réessayer », ou « Continuer sans consigne » pour que le dossier parte seul.'); contenu.querySelector('[data-consignes]')?.scrollIntoView({ block: 'nearest' }); return; }
       if (etat.consignes.etat === 'pret' && !etat.consignes.choisi) {
         try { await repererTexte(etat); } catch { /* le dossier le redira */ }
         dessinerR(); await rafraichirConsignes(contenu, etat);
@@ -175,15 +171,12 @@ export function brancherDossier(contenu, etat) {
       }
       d.etat = 'charge'; dessinerD();
       const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
-      try { d.texte = await lire(etat); d.etat = 'pret'; } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
+      try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
       if (bouton) bouton.disabled = false;
       dessinerR(); dessinerD(); await rafraichirConsignes(contenu, etat);
-    } else if ('copierDossier' in b.dataset) {
-      const zone = contenu.querySelector('textarea.dossier');
-      msg(await copierTexte(texteTotal(etat, zone.value)) ? 'Copié, consignes comprises : colle-le dans ton IA.' : 'Copie refusée par le navigateur : utilise « Télécharger (.md) ».');
     } else if ('telechargerDossier' in b.dataset) {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([texteTotal(etat, contenu.querySelector('textarea.dossier').value)], { type: 'text/markdown;charset=utf-8' }));
+      a.href = URL.createObjectURL(new Blob([contenu.querySelector('textarea.dossier').value], { type: 'text/markdown;charset=utf-8' }));
       a.download = 'dossier-atelier.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
   });
