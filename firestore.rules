@@ -224,7 +224,7 @@ service cloud.firestore {
     match /reglagesNotifs/{uid} {
       allow read, delete: if request.auth != null && uid == moi();
       allow create, update: if request.auth != null && uid == moi() && niveau() >= 1
-        && request.resource.data.keys().hasOnly(['mention', 'reponse', 'commentaire', 'interpretation', 'moderation', 'tout'])
+        && request.resource.data.keys().hasOnly(['mention', 'reponse', 'commentaire', 'interpretation', 'moderation', 'proposition', 'tout'])
         && request.resource.data.values().toSet().difference([true, false].toSet()).size() == 0;
     }
 
@@ -1393,6 +1393,22 @@ service cloud.firestore {
         allow delete: if niveau() >= 2 || (request.auth != null && request.auth.uid == uid);
       }
 
+      // Crédits (lot 5b) : une ligne par proposition acceptée, lue par tous avec l'article publié ; écrite par l'auteur
+      // (ou l'admin) dans le lot qui accepte la proposition.
+      match /credits/{cid} {
+        allow read: if art().statut == 'publie' || proprioArticle(art());
+        allow create: if proprioArticle(art())
+          && request.resource.data.keys().hasOnly(['proposition', 'parUid', 'parNom', 'le'])
+          && request.resource.data.keys().hasAll(['proposition', 'parUid', 'parNom', 'le'])
+          && request.resource.data.proposition is string
+          && request.resource.data.le == request.time
+          && getAfter(/databases/$(database)/documents/propositions/$(request.resource.data.proposition)).data.statut == 'acceptee'
+          && getAfter(/databases/$(database)/documents/propositions/$(request.resource.data.proposition)).data.article == id
+          && getAfter(/databases/$(database)/documents/propositions/$(request.resource.data.proposition)).data.parUid == request.resource.data.parUid
+          && getAfter(/databases/$(database)/documents/propositions/$(request.resource.data.proposition)).data.parNom == request.resource.data.parNom;
+        allow delete: if niveau() >= 3;
+      }
+
       // Historique : versions/{n} (n = 1, 2, 3…), jamais modifiées ; lues par les rédacteurs (article privé : par son auteur).
       match /versions/{n} {
         allow read: if (niveau() >= 2 && art().statut in ['publie', 'attente', 'masque']) || proprioArticle(art());
@@ -1420,6 +1436,57 @@ service cloud.firestore {
                   && request.resource.data.corps == artApres().corps));
         allow delete: if niveau() >= 3;
       }
+    }
+
+    // ---------- Propositions de modification d'un article (lot 5b, maquette docs/maquettes/proposer-modification.html) ----------
+    // propositions/{article}_{uid} : un membre vérifié propose un nouveau titre et un nouveau texte pour l'article publié d'un
+    // autre. Une seule par membre et par article (identifiant fixe ; une décision ancienne est remplacée par la nouvelle
+    // proposition). Lue par son auteur, par l'auteur de l'article et par l'admin. L'auteur de l'article (ou l'admin, en
+    // rattrapage ; pas les modérateurs) accepte ou refuse : accepter exige que l'article soit mis à jour dans le même lot
+    // (nbVersions + 1, titre identique à la proposition ; le texte est assaini par l'auteur à l'acceptation). Le proposeur peut la retirer tant qu'elle attend.
+    match /propositions/{id} {
+      function propValide(d) {
+        return d.keys().toSet() == ['article', 'articleTitre', 'articleSlug', 'articleAuteurUid', 'parUid', 'parNom', 'titre',
+                 'corps', 'pourquoi', 'baseVersions', 'statut', 'motif', 'creeLe', 'decideLe', 'decidePar', 'decideParNom'].toSet()
+          && d.article is string && d.article.matches('^[A-Za-z0-9_-]{1,64}$')
+          && id == d.article + '_' + moi()
+          && d.parUid == moi() && d.parNom == monNom()
+          && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
+          && d.corps is string && d.corps.size() >= 1 && d.corps.size() <= 300000
+          && d.pourquoi is string && d.pourquoi.size() >= 1 && d.pourquoi.size() <= 500
+          && d.articleTitre is string && d.articleTitre.size() <= 200
+          && d.baseVersions is int && d.baseVersions >= 0
+          && d.statut == 'attente' && d.motif == null && d.decideLe == null && d.decidePar == null && d.decideParNom == null
+          && d.creeLe == request.time
+          && get(/databases/$(database)/documents/articles/$(d.article)).data.statut == 'publie'
+          && get(/databases/$(database)/documents/articles/$(d.article)).data.auteurUid != moi()
+          && get(/databases/$(database)/documents/articles/$(d.article)).data.auteurUid == d.articleAuteurUid
+          && get(/databases/$(database)/documents/articles/$(d.article)).data.slug == d.articleSlug
+          && d.baseVersions <= get(/databases/$(database)/documents/articles/$(d.article)).data.nbVersions;
+      }
+      function articleProp() { return /databases/$(database)/documents/articles/$(resource.data.article); }
+      function decisionProp() {
+        return niveau() >= 1 && (resource.data.articleAuteurUid == moi() || niveau() >= 3)
+          && resource.data.statut == 'attente'
+          && changes(['statut', 'motif', 'decideLe', 'decidePar', 'decideParNom'])
+          && request.resource.data.statut in ['acceptee', 'refusee']
+          && request.resource.data.decideLe == request.time
+          && request.resource.data.decidePar == moi()
+          && request.resource.data.decideParNom == monNom()
+          && (request.resource.data.statut == 'acceptee'
+              ? (request.resource.data.motif == null
+                 && getAfter(articleProp()).data.nbVersions == get(articleProp()).data.nbVersions + 1
+                 && getAfter(articleProp()).data.titre == resource.data.titre)
+              : (request.resource.data.motif is string && request.resource.data.motif.size() >= 1 && request.resource.data.motif.size() <= 500));
+      }
+      allow read: if niveau() >= 1
+        && (resource.data.parUid == moi() || resource.data.articleAuteurUid == moi() || niveau() >= 3);
+      allow create: if niveau() >= 1 && monNom().size() > 0 && propValide(request.resource.data);
+      // Nouvelle proposition après une décision : même document, remplacé.
+      allow update: if resource != null && niveau() >= 1
+        && ((resource.data.parUid == moi() && resource.data.statut in ['acceptee', 'refusee'] && propValide(request.resource.data))
+            || decisionProp());
+      allow delete: if niveau() >= 1 && (niveau() >= 3 || (resource.data.parUid == moi() && resource.data.statut == 'attente'));
     }
 
     // Adresses réservées : slugs/{slug} = { article }, créé à la première publication, jamais modifié.

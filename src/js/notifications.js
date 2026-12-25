@@ -58,7 +58,7 @@ export function initNotifications() {
 }
 
 // ---------- Page #/notifications ----------
-const ICONES = { mention: '@', reponse: '💬', commentaire: '📰', interpretation: '📖', moderation: '✓' };
+const ICONES = { mention: '@', reponse: '💬', commentaire: '📰', interpretation: '📖', moderation: '✓', proposition: '✎' };
 const icone = (n) => (n.type === 'reponse' && n.lien?.startsWith('#/contact') ? '✉️' : n.type === 'commentaire' && !n.lien?.startsWith('#/article') ? '💭' : ICONES[n.type] || '🔔');
 function quand(ts) {
   const ms = ts?.toMillis?.() ?? Date.now();
@@ -141,8 +141,9 @@ const TYPES = [
   ['commentaire', 'on commente mon article ou une entrée du lexique que j\'ai interprétée', ''],
   ['interpretation', 'on interprète un verset que j\'ai aussi interprété', ''],
   ['moderation', 'un modérateur accepte ou refuse un de mes ajouts', 'discussion, article, fiche Biblio en attente de validation'],
+  ['proposition', 'on me propose une modification de mon article, ou on décide de ma proposition', 'acceptée ou refusée, avec le motif'],
 ];
-const DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, moderation: true, tout: false };
+const DEFAUT = { mention: true, reponse: true, commentaire: true, interpretation: false, moderation: true, proposition: true, tout: false };
 const CLE_APPAREIL = 'alfamous-push-appareil';
 
 export const corpsReglages = () => '<div class="notif-reglages"><p class="aide">Chargement…</p></div>';

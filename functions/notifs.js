@@ -299,6 +299,33 @@ export const notifArticle = onDocumentWritten(options('articles/{id}'), garde('a
   await envoyer(apres.auteurUid, await mentions({ avantTexte: texte(avant), apresTexte: texte(apres), auteurUid: apres.auteurUid, base }));
 }));
 
+// ---------- Propositions de modification d'un article (lot 5b) ----------
+// Une proposition qui arrive (ou une nouvelle après une décision) : l'auteur de l'article est prévenu. Une décision :
+// le proposeur est prévenu (acceptée : lien vers l'article ; refusée : motif, lien vers ses propositions). Proposition
+// retirée : la notification de l'auteur disparaît.
+export const notifProposition = onDocumentWritten(options('propositions/{id}'), garde('proposition', async (e) => {
+  const source = `propositions/${e.params.id}`;
+  const { avant, apres } = donnees(e);
+  if (!apres) { if (avant) await retirer(source); return; }
+  const titre = titreCourt(apres.articleTitre);
+  const lienArticle = `#/article/${encodeURIComponent(apres.articleSlug || apres.article)}`;
+  if (apres.statut === 'attente' && (!avant || avant.statut !== 'attente')) {
+    await notifier(apres.articleAuteurUid, {
+      type: 'proposition', deUid: apres.parUid, deNom: apres.parNom, ou: `propose une modification de votre article « ${titre} »`,
+      extrait: extrait(apres.pourquoi), lien: lienArticle, source,
+    });
+    return;
+  }
+  if (avant?.statut === 'attente' && ['acceptee', 'refusee'].includes(apres.statut)) {
+    const ok = apres.statut === 'acceptee';
+    await notifier(apres.parUid, {
+      type: 'proposition', deUid: apres.decidePar || null, deNom: apres.decideParNom || 'L’auteur',
+      ou: ok ? `a accepté votre proposition pour l’article « ${titre} »` : `a refusé votre proposition pour l’article « ${titre} »`,
+      extrait: ok ? '' : extrait(apres.motif), lien: ok ? lienArticle : '#/propositions', source: `${source}~decision`,
+    });
+  }
+}));
+
 // ---------- Présentation « Qui suis-je » ----------
 export const notifProfil = onDocumentWritten(options('profils/{uid}'), garde('profil', async (e) => {
   const source = `profils/${e.params.uid}`;
