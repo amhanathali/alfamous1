@@ -24,6 +24,8 @@ const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9
 const nombres = new Map(); // cle → nombre d'interprétations Alfamous
 const listes = new Map(); // cle → interprétations chargées (pour les actions)
 const brouillons = new Map(); // cle → texte en cours (interprétation nouvelle ou modifiée)
+// Texte préparé ailleurs (réponse d'une IA, Atelier d'interprétation) : le formulaire du verset le montre ; rien n'est publié.
+export const poserBrouillonInterpretation = (cle, texte) => { brouillons.set(cle, texte); };
 
 // ---------- Bouton sous le verset ----------
 export function boutonInterpretations(cle) {

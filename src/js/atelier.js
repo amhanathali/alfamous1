@@ -12,8 +12,9 @@ import { sourcesHtml, brancherSources } from './atelier-sources.js';
 import { LIMITES_ATELIER } from './atelier-outils.js';
 import { dossierInitial, dossierHtml, brancherDossier } from './atelier-dossier.js';
 import { consignesInitial, brancherConsignes } from './consignes.js';
+import { retourInitial, retourHtml, brancherRetour } from './retour-ia.js';
 
-const etat = { texte: '', dossier: dossierInitial(), consignes: consignesInitial(), source: { type: 'texte', ref: '', liste: null, filtre: '', adresse: '', erreur: '' } };
+const etat = { texte: '', dossier: dossierInitial(), consignes: consignesInitial(), retour: retourInitial(), source: { type: 'texte', ref: '', liste: null, filtre: '', adresse: '', erreur: '' } };
 
 const AIDE_PAGE = `<p>Tu choisis un texte ou des mots ; Alfamous rassemble les versets, le lexique et les articles liés, sans appeler d’IA ; tu copies le résultat dans ton IA ; puis tu publies ce que tu as trouvé.</p>
   <p>Rien n’est publié tout seul : tu relis et tu valides chaque texte.</p>`;
@@ -49,7 +50,7 @@ function dessiner(contenu) {
         <li><b>Tu choisis</b> : un mot, une racine, un verset, un article, ou ton propre texte.</li>
         <li><b>Alfamous rassemble</b> : les versets, les mots voisins, le lexique, les interprétations et les articles liés. Aucune IA n’est appelée, c’est gratuit.</li>
         <li><b>Tu copies le texte</b> et tu le colles dans ton IA (Claude, ChatGPT, Gemini ou une autre). Il contient déjà les consignes : l’IA étudie avec toi et cherche les versets qui contredisent ton idée.</li>
-        <li><b>Tu publies le résultat</b> : au lexique, sur un verset, en article, en commentaire, dans une discussion ou ailleurs dans Alfamous. Colle-le toi-même ou, si ton IA sait utiliser un navigateur, laisse-la le faire : elle te demandera de te connecter à Alfamous, puis ton accord sur le texte exact. Ne lui donne jamais ton mot de passe. Tout est signé de ton nom.</li>
+        <li><b>Tu publies le résultat</b> : au lexique, sur un verset, en article, en commentaire, dans une discussion ou ailleurs dans Alfamous. Colle d’abord la réponse de ton IA en bas de cette page : Alfamous vérifie les versets et l’arabe, puis te dit où la ranger. Tu peux aussi le coller toi-même ou, si ton IA sait utiliser un navigateur, laisse-la le faire : elle te demandera de te connecter à Alfamous, puis ton accord sur le texte exact. Ne lui donne jamais ton mot de passe. Tout est signé de ton nom.</li>
       </ol>
       <p><b>Ce que l’atelier ne fait pas</b> : il ne donne pas le sens à ta place et ne crée ni images, ni vidéos, ni publications pour les réseaux sociaux. Une IA peut se tromper : vérifie les versets.</p>
     </details>
@@ -62,12 +63,14 @@ function dessiner(contenu) {
       <p class="aide">Ensuite : repère ce que contient ton texte, choisis ce que doit faire ton IA, rassemble le dossier et copie le tout dans ton IA.</p>
     </div>
     ${dossierHtml(etat)}
+    ${retourHtml(etat)}
     <p class="message" data-msg role="status"></p>
   </section>`;
   brancherFichier(contenu);
   brancherSources(contenu, etat);
   brancherDossier(contenu, etat);
   brancherConsignes(contenu, etat);
+  brancherRetour(contenu, etat);
   brancher(contenu);
   if (article) contenu.dispatchEvent(new CustomEvent('atelier:article', { detail: article }));
 }
