@@ -11,6 +11,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { idInterpretation } from './interpretations-outils.js';
 import { FAMILLES } from './articles-outils.js';
+import { controlesDepot } from './retour-controle-outils.js';
 import { lireReponse, controler, indexerArabe, cleRacine, cleVerset, texteSimple, avecMention } from './retour-ia-outils.js';
 
 export const retourInitial = () => ({ texte: '', etat: 'repos', erreur: '', blocs: null, hors: 0 });
@@ -19,10 +20,10 @@ const AIDE = `<p>Quand ton IA t'a donné sa réponse finale (après ton « rédi
   <p><b>Rien n'est publié tout seul.</b> Pour un mot ou un verset, la page s'ouvre avec le texte déjà écrit : tu le relis, tu le changes, puis tu publies toi-même. Un article devient un <b>brouillon privé</b>.</p>
   <p>Un bloc qui contient un verset inexistant ou un arabe qui n'est pas dans le Coran est refusé, avec la raison. Corrige le texte collé et relis.</p>`;
 
-const NOMS = { LEXIQUE: 'Lexique', VERSET: 'Verset', COMMENTAIRE: 'Commentaire', ARTICLE: 'Article' };
+const NOMS = { LEXIQUE: 'Lexique', VERSET: 'Verset', COMMENTAIRE: 'Commentaire', ARTICLE: 'Article', ÉPREUVE: 'Épreuve', CONTRÔLE: 'Fiche de contrôle' };
 const ACTIONS = { LEXIQUE: 'Au lexique', VERSET: 'Interprétation d’un verset', COMMENTAIRE: 'En commentaire', ARTICLE: 'Nouvel article' };
 const SOUS_TITRE = {
-  LEXIQUE: (b) => `racine ${b.cle}`, VERSET: (b) => `verset ${b.cle}`, COMMENTAIRE: () => 'sous l’article', ARTICLE: (b) => b.titre || 'sans titre',
+  LEXIQUE: (b) => `racine ${b.cle}`, ÉPREUVE: (b) => `racine ${b.cle}`, CONTRÔLE: () => 'lecture du dépôt', VERSET: (b) => `verset ${b.cle}`, COMMENTAIRE: () => 'sous l’article', ARTICLE: (b) => b.titre || 'sans titre',
 };
 
 // ---------- Affichage ----------
@@ -53,12 +54,14 @@ function blocHtml(b, etat) {
   const apercu = b.type === 'ARTICLE' ? b.html : b.corps;
   const sansArticle = b.type === 'COMMENTAIRE' && !(etat.source?.type === 'article' && etat.source.ref);
   const bloque = b.erreurs.length > 0 || sansArticle;
+  const sansAction = !ACTIONS[b.type]; // épreuve et fiche de contrôle : lues et comparées, jamais publiées ici
   return `<section class="retour-bloc${b.erreurs.length ? ' refuse' : ''}" aria-label="${echapper(NOMS[b.type])}">
     <h3>${echapper(NOMS[b.type])} · ${echapper(SOUS_TITRE[b.type](b))}</h3>
     ${b.erreurs.length ? `<ul class="retour-erreurs" role="alert">${b.erreurs.map((e) => `<li>${echapper(e)}</li>`).join('')}</ul>` : '<p class="aide retour-ok">✓ Versets et arabe vérifiés contre le Coran.</p>'}
     ${sansArticle && !b.erreurs.length ? '<p class="aide">Un commentaire se publie sous un article : choisis d’abord cet article comme source, dans « D’où vient le texte ? ».</p>' : ''}
+    ${(b.notes || []).length ? `<ul class="retour-notes">${b.notes.map((n) => `<li class="${n.niveau === 'ok' ? 'retour-ok' : 'retour-avert'}">${n.niveau === 'ok' ? '✓' : '⚠'} ${echapper(n.texte)}${n.renvoi ? ` <button type="button" class="lien-bouton" data-copier-renvoi="${echapper(n.renvoi)}">Copier ce que je renvoie à l’IA</button>` : ''}</li>`).join('')}</ul>` : ''}
     <div class="retour-texte" tabindex="0" aria-label="Texte du bloc">${echapper(apercu.length > 1500 ? `${apercu.slice(0, 1500)}\n(… ${apercu.length.toLocaleString('fr-CA')} caractères en tout)` : apercu)}</div>
-    <p><button type="button" class="btn" data-reponse-ia-agir="${b.id}"${bloque ? ' disabled' : ''}>${echapper(ACTIONS[b.type])}</button></p>
+    ${sansAction ? '' : `<p><button type="button" class="btn" data-reponse-ia-agir="${b.id}"${bloque ? ' disabled' : ''}>${echapper(ACTIONS[b.type])}</button></p>`}
   </section>`;
 }
 
@@ -77,7 +80,7 @@ async function lireLaReponse(etat) {
     const ctx = await charger();
     const lue = lireReponse(r.texte);
     r.hors = lue.hors;
-    r.blocs = lue.blocs.map((b) => ({ ...b, erreurs: controler(b, ctx) }));
+    r.blocs = lue.blocs.map((b) => ({ ...b, erreurs: controler(b, ctx), notes: controlesDepot(b, etat.dossier?.depot) }));
     r.etat = 'pret';
   } catch (e) { r.etat = 'erreur'; r.erreur = `Je n’ai pas pu vérifier la réponse : ${messageErreur(e)}`; }
 }
@@ -172,6 +175,8 @@ export function brancherRetour(contenu, etat) {
       lire.disabled = true; etat.retour.etat = 'lecture'; dessiner();
       await lireLaReponse(etat); lire.disabled = false; dessiner(); return;
     }
+    const renvoi = e.target.closest?.('[data-copier-renvoi]');
+    if (renvoi) { try { await navigator.clipboard.writeText(renvoi.dataset.copierRenvoi); avis('Texte copié : colle-le à ton IA.'); } catch { avis('Je n’ai pas pu copier : sélectionne le texte à la main.'); } return; }
     const agir = e.target.closest?.('[data-reponse-ia-agir]');
     if (!agir) return;
     const b = etat.retour.blocs?.find((x) => x.id === agir.dataset.reponseIaAgir); if (!b || b.erreurs.length) return;

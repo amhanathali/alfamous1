@@ -42,7 +42,7 @@ export function pagesPublication(origine, { verset = '', racine = '' } = {}) {
 
 // Ce que remplissent {choix}, {titre} et {pages}.
 export function valeursConsignes({ tache, texte, racines = [], versets = [], origine = '' }) {
-  const choix = tache === 'etudier' ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
+  const choix = tache === 'etudier' || tache === 'eprouver' ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
   return { choix, titre: titreDuTexte(texte), pages: pagesPublication(origine, { verset: versets[0], racine: racines[0] }) };
 }
 

@@ -1,0 +1,80 @@
+// Atelier d'interprétation, lot E : la source « Mes recherches » et le dépôt version 4 d'une racine croisée.
+// Lecture seulement : les calculs sont dans croiser-outils.js et depot-croise-outils.js (purs, testés). Ici : ce que garde la
+// session (croisements, sélection), la liste « Mes recherches » (50 au plus) et l'assemblage du dépôt avec ce qu'on lit dans Firestore.
+import * as D from './donnees.js';
+import { messageErreur } from './commentaires-format.js';
+import { indexerTexte, versetsDe, chiffresMot, croiserRacine, normaliserEtat } from './croiser-outils.js';
+import { assemblerCroise, genererCode, choisirPreuves, preuvesAttendues } from './depot-croise-outils.js';
+import { lexiqueDe, articlesLies } from './dossier-briques.js';
+import { versetsChoisis } from './selection.js';
+import { recherchesRecentes } from './historique.js';
+
+export const MAX_RECHERCHES = 50;
+let idx = null;
+const index = async () => (idx ??= indexerTexte(await D.toutLeTexte()));
+
+// Croisements gardés dans la session par le panneau « Croiser les mots » : [{ racine, etat }], seulement ceux qui ont des mots.
+export function croisementsEnSession() {
+  const sortie = [];
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (!k?.startsWith('croiser:')) continue;
+      const racine = k.slice('croiser:'.length);
+      const etat = normaliserEtat(JSON.parse(sessionStorage.getItem(k) || 'null'), racine);
+      if (etat.mots.length) sortie.push({ racine, etat });
+    }
+  } catch { /* navigation privée : rien à reprendre */ }
+  return sortie;
+}
+
+export const titreCroisement = ({ racine, etat }) => `Racine ${racine} croisée avec ${etat.mots.join(', ')}`;
+export const texteCroisement = (c) => `${titreCroisement(c)}${c.etat.voisins ? ` (versets voisins : ${c.etat.voisins})` : ''}.\nÉtudier la racine ${c.racine}.`;
+
+// Le croisement d'aujourd'hui et ce que le membre en a choisi : { liste (croisés), choisis (dans cette liste), hors (choisis ailleurs) }.
+export async function croisementEtChoix(c) {
+  const I = await index();
+  const r = croiserRacine(I, c.racine, c.etat.mots, { voisins: c.etat.voisins });
+  const choisis = new Set(versetsChoisis());
+  const dedans = r.versets.filter((x) => choisis.has(x.ref));
+  const refs = new Set(r.versets.map((x) => x.ref));
+  return { calcul: r, liste: r.versets, choisis: dedans, hors: [...choisis].filter((x) => !refs.has(x)).length };
+}
+
+// Liste « Mes recherches » : les croisements de la session, puis les recherches récentes (50 au plus en tout).
+export async function entreesRecherches() {
+  const sortie = [];
+  for (const c of croisementsEnSession()) {
+    const { liste, choisis } = await croisementEtChoix(c);
+    sortie.push({ id: `croiser:${c.racine}`, titre: titreCroisement(c), info: `${liste.length} versets au croisement · ${choisis.length} choisis`, texte: texteCroisement(c), croise: c, total: liste.length, choisisN: choisis.length });
+  }
+  const vus = new Set();
+  for (const q of recherchesRecentes(MAX_RECHERCHES)) {
+    if (sortie.length >= MAX_RECHERCHES) break;
+    if (vus.has(q)) continue; vus.add(q);
+    sortie.push({ id: `q:${q}`, titre: q, info: 'recherche récente', texte: q.replace(/^r:/, '') });
+  }
+  return sortie;
+}
+
+// Le dépôt version 4 : texte à coller après les consignes. Garde dans etat.dossier.depot ce qu'il faut pour contrôler la réponse.
+export async function lireDepotCroise(etat, incomplets) {
+  const { racine, etat: ce } = etat.source.depot;
+  const d = etat.dossier; const I = await index();
+  const { calcul, choisis, hors } = await croisementEtChoix({ racine, etat: ce });
+  const mots = ce.mots.filter((m) => m !== racine).map((m) => ({ mot: m, marque: ce.marques[m] || '', ...(chiffresMot(I, racine, m) || { communs: 0, total: 0 }) }));
+  const essayer = async (quoi, f, defaut) => { try { return await f(); } catch (e) { incomplets.push(`${quoi} : ${messageErreur(e)}`); return defaut; } };
+  const lexiques = d.options.lexique
+    ? await Promise.all([racine, ...mots.map((m) => m.mot)].map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
+    : [];
+  const articles = d.options.articles ? await essayer('Articles liés indisponibles', () => articlesLies({ racines: [racine, ...mots.map((m) => m.mot)], refs: [] }), []) : null;
+  const code = genererCode(); const preuves = choisirPreuves(choisis.length);
+  if (!choisis.length) incomplets.push('Aucun verset du croisement n\'est choisi : le dépôt n\'en contient aucun. Reviens au croisement et « Tout choisir ».');
+  const texte = assemblerCroise({
+    date: new Date().toLocaleString('fr-CA'), racine, totalRacine: versetsDe(I, racine).length, mots, voisins: ce.voisins,
+    versets: choisis, nbCroisement: calcul.versets.length, horsListe: hors, lexiques, articles, mesCommentaires: d.mesCommentaires, code, preuves, incomplets,
+  });
+  const dans = new Set(versetsDe(I, racine).map((i) => I.liste[i].ref));
+  d.depot = { code, preuves: choisis.length ? preuvesAttendues(choisis, preuves) : [], nbVersets: choisis.length, refs: choisis.map((x) => x.ref), racine, contientRacine: (ref) => dans.has(ref) };
+  return texte;
+}

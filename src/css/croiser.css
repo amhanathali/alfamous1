@@ -40,3 +40,8 @@
 .croiser-aller { margin: 0 0 10px; }
 .croiser-courte { border: 1px solid var(--bordure); border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
 .croiser-msg-prop { margin: 0 4px; }
+
+/* Retour de l'IA (dépôt version 4) : ce qu'Alfamous a comparé. */
+.retour-notes { list-style: none; margin: 6px 0; padding: 0; }
+.retour-notes li { margin: 3px 0; }
+.retour-avert { color: var(--msg-erreur); }

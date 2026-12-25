@@ -103,6 +103,9 @@ const majTout = () => { majCartes(); majBarre(); majListes(); document.dispatchE
 
 // Pour les écrans qui montrent l'état de chaque verset (croiser.js) : statut d'un verset (« manuel », « auto », « ecarte » ou vide).
 export const statutVerset = (ref) => statutDe(etat, ref);
+// Pour l'Atelier (depot-croise.js) : les versets choisis, et « choisir ces versets » sans fenêtre (compléter : rien n'est décoché).
+export const versetsChoisis = () => choisisListe();
+export function completerSelection(refs, origine) { const { ajoutes } = toutChoisir(etat, refs, origine); garder(); majTout(); return ajoutes; }
 // La liste d'une origine a changé (un mot décoché, des voisins) : seuls les choix automatiques sont recalculés.
 export function reajusterListe(origine, refs) { reajusterAuto(etat, origine, refs); garder(); majTout(); }
 

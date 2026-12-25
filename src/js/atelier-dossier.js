@@ -12,6 +12,8 @@ import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './do
 import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, elementsActifs } from './atelier-dossier-outils.js';
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
+import { lireDepotCroise } from './depot-croise.js';
+import { genererCode } from './depot-croise-outils.js';
 
 export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
 
@@ -111,6 +113,7 @@ async function essayer(incomplets, quoi, f, defaut = null) {
 async function lire(etat) {
   const d = etat.dossier; const lim = LIMITES_DOSSIER[d.format]; const incomplets = [];
   if (etat.source?.erreur) incomplets.push(`La source choisie n'a pas pu être lue (${etat.source.erreur}) : seul le texte présent est utilisé.`);
+  if (etat.source?.depot) { d.depot = null; return lireDepotCroise(etat, incomplets); } // dépôt version 4 d'un croisement
   await repererTexte(etat); // le texte a pu changer depuis le dernier repérage ; les pastilles retirées le restent
   const el = elementsActifs(d.reperes);
   const refs = el.versets;
@@ -147,7 +150,11 @@ async function lire(etat) {
     if (d.options.articles) articles = liste;
     if (d.options.commentaires) commentaires = await essayer(incomplets, 'Commentaires indisponibles', () => commentairesDe(liste, 5), []);
   }
-  return assembler({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
+  const texte = assembler({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
+  // Fin du dossier : le code que l'IA doit recopier (consignes version 4). Ce dossier ne numérote pas ses versets : pas de preuve.
+  const code = genererCode();
+  d.depot = { code, preuves: [], nbVersets: versets.length, refs: [], racine: '' };
+  return `${texte}\n\nPREUVES DEMANDÉES : aucune (ce dossier ne numérote pas ses versets).\nFIN DU DOSSIER. Code : ${code}`;
 }
 
 // ---------- Écran ----------

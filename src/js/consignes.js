@@ -45,6 +45,7 @@ export function tacheEffective(etat) {
   const c = etat.consignes;
   if (c.etat !== 'pret') return AUCUNE;
   if (c.choisi) return c.tache;
+  if (etat.source?.depot) return classer(c.liste).taches.some((x) => x.id === 'etudier') ? 'etudier' : AUCUNE; // dépôt d'un croisement
   const el = elementsActifs(etat.dossier.reperes || []);
   return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length }, classer(c.liste).taches);
 }
@@ -52,7 +53,7 @@ export function tacheEffective(etat) {
 export function texteConsignes(etat) {
   const c = etat.consignes; if (c.etat !== 'pret') return '';
   const tache = tacheEffective(etat); const el = elementsActifs(etat.dossier.reperes || []);
-  return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs: valeursConsignes({ tache, texte: etat.texte, racines: el.racines, versets: el.versets, origine: location.origin }) });
+  return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs: valeursConsignes({ tache, texte: etat.texte, racines: etat.source?.depot ? [etat.source.depot.racine] : el.racines, versets: el.versets, origine: location.origin }) });
 }
 // « Rassembler » attend la fin de la lecture : jamais de dossier parti sans consignes sans que le membre le sache.
 export async function attendreConsignes(etat) { if (etat.consignes.etat === 'charge' || etat.consignes.etat === 'repos') await etat.consignes.lecture; }

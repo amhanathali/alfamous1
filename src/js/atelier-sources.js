@@ -2,17 +2,19 @@
 // (le fichier déposé est dans atelier-source.js). L'article et la note sont lus dans Firestore (règles habituelles) ;
 // la page web est lue par la fonction « lirePage » du dépôt privé. Le texte arrive dans le champ « texte source », modifiable.
 import { firebase } from './firebase.js';
-import { session } from './compte.js';
+import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
+import { entreesRecherches, croisementEtChoix } from './depot-croise.js';
+import { completerSelection } from './selection.js';
 
 // « Une page web » : lue par la fonction lirePage, réservée aux admins pour l'instant (dépôt privé) ; les membres ont les autres sources.
-export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['lien', 'Une page web']];
+export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['recherches', 'Mes recherches'], ['lien', 'Une page web']];
 const sourcesVisibles = () => SOURCES.filter(([k]) => k !== 'lien' || session.niveau >= 3);
 const AIDE = `<p>D'où vient le texte à étudier ? <b>Coller un texte</b> ou <b>déposer un fichier</b> (ci-dessous) ; <b>un article</b> du site (publié ou privé) ;
-  <b>une de tes notes</b> ; <b>une page web</b> (adresse https://, lue sur le serveur).</p>
+  <b>une de tes notes</b> ; <b>une de tes recherches</b> (tes croisements de mots en cours et tes recherches récentes, 50 au plus) ; <b>une page web</b> (adresse https://, lue sur le serveur).</p>
   <p>Dans tous les cas le texte arrive dans le champ « texte source » : tu peux le corriger avant de passer au format. Une page web qui se charge par script
   n'a presque pas de texte à lire : colle alors son texte.</p>`;
 
@@ -28,6 +30,7 @@ const lireListe = {
     return [...pub.docs.map((d) => [d, 'publié']), ...priv.docs.map((d) => [d, 'privé'])]
       .map(([d, info]) => ({ id: d.id, titre: d.data().titre || 'Sans titre', info, texte: htmlEnTexte(d.data().corps) }));
   },
+  async recherches() { return entreesRecherches(); },
   async note() {
     const { db, F } = await firebase();
     const snap = await F.getDocs(F.query(F.collection(db, 'notes'), F.where('auteurUid', '==', session.utilisateur.uid), F.orderBy('modifieLe', 'desc'), F.limit(60)));
@@ -41,10 +44,10 @@ const zoneHtml = (s) => {
     return `<label>Adresse de la page<input type="url" inputmode="url" name="adresse" data-aide="atelier-adresse" maxlength="300" placeholder="https://…" value="${echapper(s.adresse || '')}"></label>
       <p><button type="button" class="btn" data-lire-lien>Lire cette page</button></p>`;
   }
-  if (s.type !== 'article' && s.type !== 'note') return '';
+  if (!['article', 'note', 'recherches'].includes(s.type)) return '';
   if (s.erreur) return `<p class="message erreur" role="alert">${echapper(s.erreur)} <button type="button" class="lien-bouton" data-source="${s.type}">Réessayer</button></p>`;
   if (!s.liste) return '<p class="aide" role="status">Chargement…</p>';
-  if (!s.liste.length) return `<p class="aide">${s.type === 'note' ? 'Tu n’as pas encore de note : écris-en une dans « Mes notes », ou colle ton texte.' : 'Aucun article pour l’instant : colle ton texte.'}</p>`;
+  if (!s.liste.length) return `<p class="aide">${s.type === 'note' ? 'Tu n’as pas encore de note : écris-en une dans « Mes notes », ou colle ton texte.' : s.type === 'recherches' ? 'Aucune recherche pour l’instant : fais une recherche, ou croise des mots dans l’onglet « Amis » d’une racine.' : 'Aucun article pour l’instant : colle ton texte.'}</p>`;
   const q = (s.filtre || '').trim().toLowerCase();
   const vus = s.liste.filter((x) => !q || x.titre.toLowerCase().includes(q));
   return `<label>Chercher dans la liste<input type="search" data-filtre-source data-aide="non" value="${echapper(s.filtre || '')}"></label>
@@ -75,13 +78,29 @@ export function brancherSources(contenu, etat) {
     dessinerZone();
   }
 
+  // Un croisement : si le membre n'a pas tout choisi, on le lui dit avant de continuer (« Choisir les 48 » ou « Continuer avec 2 »).
+  async function choisirCroisement(x) {
+    const reprendreCe = async () => { etat.source.depot = { racine: x.croise.racine, etat: x.croise.etat }; await reprendre(x.texte, x.titre, x.id); };
+    const { liste, choisis } = await croisementEtChoix(x.croise);
+    if (choisis.length === liste.length) { await reprendreCe(); return; }
+    ouvrirFenetre(`<h2>Tous les versets du croisement ?</h2>
+      <p>Le croisement donne <b>${liste.length}</b> versets, et tu en as choisi <b>${choisis.length}</b>. Le dépôt ne contient que les versets choisis : ton IA les étudiera seuls.</p>
+      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
+        <button type="button" class="btn" data-cr-continuer${choisis.length ? '' : ' disabled'}>Continuer avec ${choisis.length}</button>
+        <button type="button" class="btn principal" data-cr-tous>Choisir les ${liste.length}</button></div>`);
+    const fen = document.getElementById('fenetre');
+    fen?.querySelector('[data-cr-continuer]')?.addEventListener('click', async () => { fermerFenetre(); await reprendreCe(); });
+    fen?.querySelector('[data-cr-tous]')?.addEventListener('click', async () => { completerSelection(liste.map((v) => v.ref), `croiser:${x.croise.racine}`); fermerFenetre(); await reprendreCe(); });
+  }
+
   contenu.addEventListener('click', async (e) => {
     if (!dans(e)) return;
     const b = e.target.closest('button'); if (!b) return;
     const s = etat.source;
     if (b.dataset.source) {
       const type = b.dataset.source;
-      Object.assign(s, { type, ref: type === s.type ? s.ref : '', filtre: '', erreur: '', liste: type === s.type ? s.liste : null });
+      Object.assign(s, { type, ref: type === s.type ? s.ref : '', filtre: '', erreur: '', liste: type === s.type ? s.liste : null, depot: type === s.type ? s.depot : null });
+      if (type !== 'recherches') s.depot = null; // le dépôt d'un croisement ne suit pas une autre source
       contenu.querySelectorAll('[data-source]').forEach((x) => { const on = x.dataset.source === type; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
       dessinerZone();
       if (lireListe[type] && !s.liste) {
@@ -89,7 +108,8 @@ export function brancherSources(contenu, etat) {
         if (s.type === type) dessinerZone();
       }
     } else if (b.dataset.choisirSource) {
-      const x = s.liste?.find((y) => y.id === b.dataset.choisirSource); if (x) await reprendre(x.texte, x.titre, x.id);
+      const x = s.liste?.find((y) => y.id === b.dataset.choisirSource);
+      if (x && x.croise) await choisirCroisement(x); else if (x) { s.depot = null; await reprendre(x.texte, x.titre, x.id); }
     } else if ('lireLien' in b.dataset) {
       s.adresse = contenu.querySelector('input[name="adresse"]')?.value.trim() || '';
       if (!s.adresse) { msg('Colle d’abord l’adresse de la page.'); return; }

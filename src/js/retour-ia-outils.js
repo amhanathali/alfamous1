@@ -4,9 +4,11 @@
 import { reperer } from './references.js';
 import { LIMITES } from './articles-outils.js';
 
-export const TYPES = ['LEXIQUE', 'VERSET', 'COMMENTAIRE', 'ARTICLE'];
+export const TYPES = ['LEXIQUE', 'VERSET', 'COMMENTAIRE', 'ARTICLE', 'ÉPREUVE', 'CONTRÔLE'];
+// ÉPREUVE (éprouver un sens) et CONTRÔLE (fiche de lecture du dépôt) ne se publient pas : Alfamous les lit et les compare au dépôt.
+const TYPE_LU = { EPREUVE: 'ÉPREUVE', CONTROLE: 'CONTRÔLE' };
 export const LIMITE_BLOC = 4000; // caractères : la limite des consignes pour un bloc de texte simple
-const OUVERTURE = /^\s*\[\s*(LEXIQUE|VERSET|COMMENTAIRE|ARTICLE)(?:[\s:]+([^\]]*?))?\s*\]\s*$/i;
+const OUVERTURE = /^\s*\[\s*(LEXIQUE|VERSET|COMMENTAIRE|ARTICLE|[ÉE]PREUVE|CONTR[ÔO]LE)(?:[\s:]+([^\]]*?))?\s*\]\s*$/i;
 const FERMETURE = /^\s*\[\s*FIN\s*\]\s*$/i;
 
 // Les IA mettent parfois les repères en gras, en citation ou dans un bloc de code : on le tolère.
@@ -20,7 +22,7 @@ export function lireReponse(texte) {
     if (/^\s*`{3}/.test(brute)) return; // clôtures de code ```txt
     const l = nettoyerLigne(brute);
     const o = OUVERTURE.exec(l);
-    if (o) { if (courant) blocs.push(courant); courant = { type: o[1].toUpperCase(), cle: (o[2] || '').trim(), lignes: [], ferme: false, ligne: i + 1 }; return; }
+    if (o) { if (courant) blocs.push(courant); courant = { type: ((x) => TYPE_LU[x] || x)(o[1].toUpperCase()), cle: (o[2] || '').trim(), lignes: [], ferme: false, ligne: i + 1 }; return; }
     if (FERMETURE.test(l)) { if (courant) { courant.ferme = true; blocs.push(courant); courant = null; } return; }
     if (courant) courant.lignes.push(brute.replace(/\s+$/, '')); else if (brute.trim()) hors++;
   });
@@ -78,8 +80,8 @@ export function controler(bloc, ctx) {
     if (bloc.titre && !bloc.html) e.push('Il manque le texte de l’article.');
     if (bloc.html.length > LIMITES.corps) e.push('L’article est trop long.');
   } else if (bloc.corps.length > LIMITE_BLOC) e.push(`Ce bloc fait ${bloc.corps.length.toLocaleString('fr-CA')} caractères : ${LIMITE_BLOC.toLocaleString('fr-CA')} au plus.`);
-  if (bloc.type === 'LEXIQUE') {
-    if (!cleRacine(bloc.cle)) e.push('La racine manque : « [LEXIQUE عبد] ».');
+  if (bloc.type === 'LEXIQUE' || bloc.type === 'ÉPREUVE') {
+    if (!cleRacine(bloc.cle)) e.push(`La racine manque : « [${bloc.type} عبد] ».`);
     else if (ctx.racines && !ctx.racines.has(cleRacine(bloc.cle))) e.push(`« ${bloc.cle} » n’est pas une racine du Coran dans les données d’Alfamous.`);
   }
   if (bloc.type === 'VERSET') {

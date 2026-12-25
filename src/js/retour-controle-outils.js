@@ -1,0 +1,147 @@
+// Atelier d'interprétation, dépôt version 4 : ce qu'Alfamous contrôle au retour de l'IA, sans se fier à ce qu'elle déclare
+// (consignes version 4, points 9 à 12). Fonctions pures : tests/retour-controle.test.mjs.
+//   - la fiche [CONTRÔLE] : le code de fin et les preuves de lecture sont comparés à ceux du dépôt ;
+//   - les rubriques d'un bloc : présentes, au bon nom, dans l'ordre ;
+//   - la couverture : les versets classés (FAMILLES, NON CLASSÉS) ou éprouvés (TIENT, RÉSISTE, NE SAIS PAS) sont comptés ici ;
+//   - « STATUT : établi » écrit par une IA devient « à valider ».
+import { normaliserRef, refPoint } from './croiser-outils.js';
+
+const sansAccent = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+const nettoyer = (l) => String(l).replace(/^[\s>]*[-*•]?\s*/, '').replace(/^[*_`]+|[*_`]+$/g, '').trim();
+
+// Rubriques attendues, dans l'ordre. `anciennes` : textes de la version 4, encore acceptés.
+export const RUBRIQUES = {
+  LEXIQUE: ['SENS', 'BASE', 'CROISEMENTS', 'FAMILLES', 'RÉSISTE', 'NON CLASSÉS', 'ÉCARTS', 'DONNÉES MANQUANTES', 'STATUT'],
+  ÉPREUVE: ['SENS ÉPROUVÉ', 'TIENT', 'RÉSISTE', 'NE SAIS PAS', 'LES PLUS FAIBLES', 'AVIS', 'SENS PRÉCISÉ'],
+  VERSET: ['LECTURE', 'MOTS DÉCISIFS', 'APPUIS', 'AUTRE LECTURE', 'DONNÉES MANQUANTES', 'STATUT'],
+  CONTRÔLE: ['CODE DE FIN', 'PREUVES DE LECTURE', 'À ÉTUDIER', 'HORS TÂCHE', 'VERSETS', 'LEXIQUE', 'INTERPRÉTATIONS', 'ARTICLES', 'PAGES OUVERTES SUR LE WEB', 'MANQUE', 'DÉCISION'],
+};
+// Un bloc de la version 4 (APPUIS à la place de BASE et CROISEMENTS) reste lu.
+const FACULTATIVES = { LEXIQUE: ['BASE', 'CROISEMENTS', 'APPUIS'] };
+
+// Texte de chaque rubrique : « NOM : suite » ; la rubrique court jusqu'à la suivante reconnue.
+export function lireRubriques(corps, type) {
+  const noms = [...(RUBRIQUES[type] || []), ...(type === 'LEXIQUE' ? ['APPUIS'] : [])];
+  const cles = new Map(noms.map((n) => [sansAccent(n), n]));
+  const trouvees = []; let courante = null;
+  for (const brute of String(corps ?? '').replace(/\r\n?/g, '\n').split('\n')) {
+    const m = /^([^:：]{2,30})\s*[:：]\s*(.*)$/.exec(nettoyer(brute));
+    const nom = m && cles.get(sansAccent(m[1]));
+    if (nom) { courante = { nom, lignes: m[2] ? [m[2]] : [] }; trouvees.push(courante); } else if (courante) courante.lignes.push(brute.trim());
+  }
+  return trouvees.map((r) => ({ nom: r.nom, texte: r.lignes.join('\n').trim() }));
+}
+
+// Rubriques manquantes ou dans le désordre, et la phrase à renvoyer à l'IA.
+export function verifierRubriques(corps, type) {
+  const attendues = (RUBRIQUES[type] || []).filter((n) => !(FACULTATIVES[type] || []).includes(n));
+  const lues = lireRubriques(corps, type).map((r) => r.nom);
+  const manquantes = attendues.filter((n) => !lues.includes(n));
+  const ordre = lues.filter((n) => attendues.includes(n));
+  const attenduOrdre = attendues.filter((n) => ordre.includes(n));
+  const desordre = !manquantes.length && ordre.join('|') !== attenduOrdre.join('|');
+  const problemes = [];
+  if (manquantes.length) problemes.push(`Il manque ${manquantes.length > 1 ? 'les rubriques' : 'la rubrique'} ${manquantes.join(', ')}. Redonne le bloc entier.`);
+  if (desordre) problemes.push('Les rubriques ne sont pas dans l\'ordre demandé. Redonne le bloc entier, dans l\'ordre.');
+  return { ok: !problemes.length, manquantes, desordre, problemes };
+}
+
+// ---------- Références ----------
+// « 2.178 », « 2:178 », « 2.178-180 » : toutes les références citées, au format interne « 2:178 ».
+export function referencesDe(texte) {
+  const sortie = [];
+  for (const m of String(texte ?? '').matchAll(/(?<![\d.:])(\d{1,3})\s*[.:]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?!\d|[.:]\d)/g)) {
+    const a = Number(m[2]); const b = m[3] ? Number(m[3]) : a;
+    if (b >= a && b - a <= 300) for (let v = a; v <= b; v++) { const r = normaliserRef(`${m[1]}.${v}`); if (r) sortie.push(r); }
+  }
+  return sortie;
+}
+
+// Fiche [CONTRÔLE] comparée au dépôt : { code, preuves:[{n, ref, dernierMot}], nbVersets }. « Écart » = le texte n'est pas arrivé en entier.
+export function verifierControle(corps, depot) {
+  const r = Object.fromEntries(lireRubriques(corps, 'CONTRÔLE').map((x) => [x.nom, x.texte]));
+  const problemes = [];
+  const code = (/[A-Z]{3}-\d{4}/.exec(String(r['CODE DE FIN'] || '').toUpperCase()) || [])[0] || '';
+  if (!code) problemes.push('Ton IA n\'a pas trouvé le code de fin : elle n\'a pas reçu tout le dossier. Colle-le de nouveau, ou donne-le en parties.');
+  else if (code !== depot.code) problemes.push(`Le code de fin de ton IA (${code}) n'est pas celui du dossier (${depot.code}) : elle n'a pas reçu tout le dossier.`);
+  const lues = String(r['PREUVES DE LECTURE'] || '');
+  for (const p of depot.preuves || []) {
+    const ligne = lues.split('\n').find((l) => l.includes(refPoint(p.ref)) || l.includes(p.ref)) || (lues.includes(refPoint(p.ref)) ? lues : '');
+    const norm = (t) => String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+    if (!ligne) problemes.push(`Preuve fausse ou absente pour le verset n° ${p.n} : attendu ${refPoint(p.ref)}.`);
+    else if (!norm(ligne).includes(norm(p.dernierMot))) problemes.push(`Preuve fausse pour ${refPoint(p.ref)} (n° ${p.n}) : le dernier mot attendu est « ${p.dernierMot} ».`);
+  }
+  const m = /(\d[\d\s\u202f\u00a0]*)\s*(?:sur|\/)\s*(\d[\d\s\u202f\u00a0]*)/.exec(String(r.VERSETS || ''));
+  if (m) {
+    const lus = Number(m[1].replace(/\D/g, '')); const total = Number(m[2].replace(/\D/g, ''));
+    if (depot.nbVersets && (lus !== depot.nbVersets || total !== depot.nbVersets)) problemes.push(`Ton IA annonce ${lus} versets sur ${total}, le dossier en contient ${depot.nbVersets}.`);
+  }
+  return { ok: !problemes.length, problemes, decision: sansAccent(r['DÉCISION'] || '').includes('INCOMPLET') ? 'INCOMPLET' : /COMPLET/i.test(String(r['DÉCISION'] || '')) ? 'COMPLET' : '' };
+}
+
+// Couverture d'un bloc : `attendus` = références du dépôt (« 2:208 »), `groupes` = rubriques où chaque verset doit être classé.
+// Un verset cité hors du dépôt, ou sans la racine, est signalé ; « 53 versets classés sur 127 » est compté ici.
+export function couverture(corps, type, groupes, attendus, { contientRacine = null } = {}) {
+  const rub = lireRubriques(corps, type).filter((x) => groupes.includes(x.nom));
+  const vus = new Map();
+  for (const x of rub) for (const ref of referencesDe(x.texte)) vus.set(ref, [...(vus.get(ref) || []), x.nom]);
+  const att = new Set(attendus);
+  const classes = [...att].filter((r) => vus.has(r));
+  const manquants = [...att].filter((r) => !vus.has(r));
+  const hors = [...vus.keys()].filter((r) => !att.has(r));
+  const doubles = [...vus].filter(([, g]) => g.length > 1 && type === 'ÉPREUVE').map(([r]) => r);
+  const sansRacine = contientRacine ? classes.filter((r) => !contientRacine(r)) : [];
+  const phrase = `${classes.length} versets classés sur ${att.size}`;
+  return { classes, manquants, hors, doubles, sansRacine, phrase, complet: !manquants.length };
+}
+
+// Texte à renvoyer à l'IA quand des versets manquent.
+export function demandeRenvoi(manquants, type) {
+  const liste = manquants.slice(0, 40).map(refPoint).join(', ');
+  const suite = manquants.length > 40 ? `, … (${manquants.length - 40} de plus)` : '';
+  const ou = type === 'ÉPREUVE' ? 'TIENT, RÉSISTE ou NE SAIS PAS' : 'FAMILLES ou NON CLASSÉS';
+  return `Il manque ${manquants.length} verset${manquants.length > 1 ? 's' : ''} dans ${ou} : ${liste}${suite}. Redonne le bloc entier, avec chacun de ces versets classé une seule fois.`;
+}
+
+// « STATUT : établi » écrit par une IA : seul le membre peut le décider ; Alfamous le lit « à valider ».
+export function statutLu(corps) {
+  const r = lireRubriques(corps, 'LEXIQUE').find((x) => x.nom === 'STATUT');
+  const t = sansAccent(r?.texte || '');
+  if (!t) return { statut: '', corrige: false };
+  if (t.startsWith('ETABLI')) return { statut: 'à valider', corrige: true };
+  return { statut: t.startsWith('PROVISOIRE') ? 'provisoire' : 'à valider', corrige: false };
+}
+
+// Tout ce qu'Alfamous compare pour un bloc lu, quand le dépôt est connu : [{ niveau: 'ok' | 'avert', texte, renvoi? }].
+// Un avertissement ne bloque pas la publication (le membre décide) ; seul un verset faux ou un arabe faux bloque, comme avant (controler).
+// depot : { code, preuves:[{n, ref, dernierMot}], nbVersets, refs:[« 2:208 »], racine, contientRacine?(ref) }.
+export function controlesDepot(bloc, depot) {
+  if (!depot) return [];
+  const notes = [];
+  if (bloc.type === 'CONTRÔLE') {
+    const c = verifierControle(bloc.corps, depot);
+    if (c.ok) notes.push({ niveau: 'ok', texte: 'Le code de fin et les preuves de lecture sont justes : ton IA a reçu tout le dossier.' });
+    for (const p of c.problemes) notes.push({ niveau: 'avert', texte: p });
+    if (c.decision === 'INCOMPLET') notes.push({ niveau: 'avert', texte: 'Ton IA dit que le dossier est incomplet : lis ce qui lui manque dans sa fiche, avant de continuer.' });
+    return notes;
+  }
+  if (!RUBRIQUES[bloc.type]) return notes;
+  const r = verifierRubriques(bloc.corps, bloc.type);
+  for (const p of r.problemes) notes.push({ niveau: 'avert', texte: p, renvoi: p });
+  if (bloc.type === 'LEXIQUE' && depot.refs?.length) {
+    const c = couverture(bloc.corps, 'LEXIQUE', ['FAMILLES', 'NON CLASSÉS'], depot.refs, { contientRacine: depot.contientRacine });
+    notes.push({ niveau: c.complet ? 'ok' : 'avert', texte: `${c.phrase} (familles et non classés).` });
+    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}${c.manquants.length > 30 ? ', …' : ''}.`, renvoi: demandeRenvoi(c.manquants, 'LEXIQUE') });
+    if (c.hors.length) notes.push({ niveau: 'avert', texte: `Versets cités qui ne sont pas dans le dépôt : ${c.hors.slice(0, 15).map(refPoint).join(', ')}.` });
+    if (c.sansRacine.length) notes.push({ niveau: 'avert', texte: `Ces versets ne contiennent pas la racine ${depot.racine} : ${c.sansRacine.slice(0, 15).map(refPoint).join(', ')}.` });
+    const s = statutLu(bloc.corps);
+    if (s.corrige) notes.push({ niveau: 'avert', texte: 'Ton IA a écrit « établi » : seul toi peux le décider. Alfamous le lit « à valider ».' });
+  }
+  if (bloc.type === 'ÉPREUVE' && depot.refs?.length) {
+    const c = couverture(bloc.corps, 'ÉPREUVE', ['TIENT', 'RÉSISTE', 'NE SAIS PAS'], depot.refs);
+    notes.push({ niveau: c.complet && !c.doubles.length ? 'ok' : 'avert', texte: `${c.classes.length} versets éprouvés sur ${depot.refs.length}.` });
+    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}.`, renvoi: demandeRenvoi(c.manquants, 'ÉPREUVE') });
+    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois : ${c.doubles.slice(0, 15).map(refPoint).join(', ')}.` });
+  }
+  return notes;
+}
