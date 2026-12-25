@@ -1,6 +1,6 @@
 // Commentaires des articles et des sons, et interprétations du lexique (même modèle : type « lexique », clé = entrée ;
 // docs/maquettes/lexique.html). Plus de commentaires de versets depuis le 10 déc. 2026 : réunis aux interprétations
-// (interpretations.js, scripts/reunir-commentaires.mjs).
+// (interpretations.js ; ancien script de réunion retiré le 26 déc. 2026).
 // - Les plus récents en premier ; la liste défile si elle est longue.
 // - Écrire dès le niveau 1 ; modifier le sien (historique) ; signaler ; masquer (2+) ; supprimer (3).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.

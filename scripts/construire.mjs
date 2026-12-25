@@ -8,7 +8,7 @@
 //   npm run construire -- --articles --projet essai   alfamous-essai (pages non indexées par les moteurs)
 //   npm run construire -- --articles --projet prod    alfamous-atelier (pages de blog.alfamous.ca, indexées)
 // Lecture des articles publiés avec la clé de service HORS du dépôt (GOOGLE_APPLICATION_CREDENTIALS),
-// comme npm run importer:articles. PUBLIER_ESSAI.bat s'en charge.
+// comme l'ancien import des articles. PUBLIER_ESSAI.bat s'en charge.
 import { cpSync, rmSync, mkdirSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

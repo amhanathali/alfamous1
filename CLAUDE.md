@@ -26,7 +26,7 @@ Standards d'interface, de code et de méthode, chargés à chaque conversation (
 3. **Aucun secret dans Git** (clés de compte de service, `.env`, mots de passe SMTP). Les clés restent dans `%USERPROFILE%\cles\` ou dans les secrets GitHub. `src/config/*.json` n'est pas un secret.
 4. **Règles Firestore et Storage fermées par défaut** ; toute ouverture est testée avec l'émulateur (`npm run test:regles`).
 5. **Les traductions de tanzil.net ne sont jamais commitées** (`donnees/traductions/`).
-6. **Les données éditoriales vivent dans Firestore**, pas dans le dépôt. `fTabVersets1.js` et `fTabLexique1.js` sont intouchables.
+6. **Les données éditoriales vivent dans Firestore**, pas dans le dépôt. Le texte arabe (`donnees/texte`, `donnees/mots`) et les définitions des membres (Firestore) ne se modifient pas sans l'accord de l'auteur.
 7. Chaque changement est expliqué dans `CHANGELOG.md`, tenu à jour.
 8. **Un seul chantier à la fois** sur l'essai.
 9. **Émulateurs ou serveur qui occupent les ports** : `npm run fermer:emulateurs`, jamais un `taskkill` général.
