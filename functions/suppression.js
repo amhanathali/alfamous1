@@ -33,7 +33,7 @@ export function estPrive(collection, d) {
 }
 
 // Contenus publiés effacés avec le compte, si le membre l'a choisi.
-export const EFFACABLES = ['interpretations', 'commentaires', 'articles', 'temoignages', 'audios'];
+export const EFFACABLES = ['interpretations', 'commentaires', 'articles', 'temoignages', 'audios', 'hypotheses'];
 
 export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer = false } = {}) {
   const db = getFirestore();
@@ -47,10 +47,10 @@ export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer =
   const cles = new Set([noms?.cle || cleNom(nom), ...(noms?.anciennes || [])].filter(Boolean));
   for (const cle of cles) ajouter(ecrits.set(db.doc(`nomsReserves/${encodeURIComponent(cle)}`), { empreinte: empreinteCourriel(courriel), uid }));
 
-  for (const collection of ['commentaires', 'interpretations', 'notes', 'articles', 'temoignages', 'messages', 'audios', 'biblio', 'profils']) {
+  for (const collection of ['commentaires', 'interpretations', 'notes', 'articles', 'temoignages', 'messages', 'audios', 'biblio', 'profils', 'hypotheses']) {
     for (const doc of (await db.collection(collection).get()).docs) {
       const d = doc.data();
-      let sien = (d.auteurUid ?? d.proposeParUid) === uid;
+      let sien = (collection === 'hypotheses' ? d.uid : (d.auteurUid ?? d.proposeParUid)) === uid; // hypothèses (lot G) : champ « uid »
       const prive = doc.ref.collection('prive').doc('auteur'); // auteur réel d'un témoignage anonyme
       const anonyme = collection === 'temoignages' && (await prive.get()).data()?.auteurUid === uid;
       if (anonyme) sien = true;

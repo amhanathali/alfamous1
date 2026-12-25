@@ -339,6 +339,39 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid && avancementValide();
     }
 
+    // ---------- Hypothèses partagées (Atelier : croiser les mots, lot G, 25 déc. 2026) ----------
+    // hypotheses/{uid}_{a}_{b} : UNE par membre et par paire de racines (a < b : la paire n'a pas de sens). Marque :
+    // proche, opposé ou à voir (« hypothèse », jamais un fait). Lecture réservée aux membres ; signée du nom du compte.
+    match /hypotheses/{id} {
+      function marqueHypotheseOk(m) { return m in ['proche', 'opposé', 'à voir']; }
+      allow read: if niveau() >= 1;
+      allow create: if niveau() >= 1
+        && monNom().size() > 0
+        && request.resource.data.keys().hasOnly(['uid', 'auteurNom', 'racines', 'marque', 'creeLe', 'modifieLe'])
+        && request.resource.data.keys().hasAll(['uid', 'auteurNom', 'racines', 'marque', 'creeLe', 'modifieLe'])
+        && request.resource.data.uid == moi()
+        && request.resource.data.auteurNom == monNom()
+        && request.resource.data.racines is list
+        && request.resource.data.racines.size() == 2
+        && request.resource.data.racines[0] is string && request.resource.data.racines[1] is string
+        && request.resource.data.racines[0].size() > 0 && request.resource.data.racines[0].size() <= 30
+        && request.resource.data.racines[1].size() > 0 && request.resource.data.racines[1].size() <= 30
+        && request.resource.data.racines[0] < request.resource.data.racines[1]
+        && id == moi() + '_' + request.resource.data.racines[0] + '_' + request.resource.data.racines[1]
+        && marqueHypotheseOk(request.resource.data.marque)
+        && request.resource.data.creeLe == request.time
+        && request.resource.data.modifieLe == request.time
+        && limiteOk();
+      // Changer sa marque : la sienne seulement ; le nom et la paire ne bougent pas (pas de compteur : seule la création compte).
+      allow update: if niveau() >= 1
+        && resource.data.uid == moi()
+        && changes(['marque', 'modifieLe'])
+        && marqueHypotheseOk(request.resource.data.marque)
+        && request.resource.data.modifieLe == request.time;
+      // La retirer : son auteur, ou l'administrateur.
+      allow delete: if niveau() >= 1 && (resource.data.uid == moi() || niveau() >= 3);
+    }
+
     // ---------- Commentaires Alfamous (versets et lexique) ----------
     match /commentaires/{id} {
       // Lecture publique. Un commentaire masqué a un texte vide : l'original est dans prive/texte.
@@ -348,7 +381,7 @@ service cloud.firestore {
       allow create: if niveau() >= 1
         && monNom().size() > 0
         && request.resource.data.keys().hasOnly(
-             ['type', 'cle', 'auteurUid', 'auteurNom', 'texte', 'creeLe', 'modifieLe', 'nbVersions', 'masque'])
+             ['type', 'cle', 'auteurUid', 'auteurNom', 'texte', 'creeLe', 'modifieLe', 'nbVersions', 'masque', 'epreuve'])
         && request.resource.data.keys().hasAll(
              ['type', 'cle', 'auteurUid', 'auteurNom', 'texte', 'creeLe', 'modifieLe', 'nbVersions', 'masque'])
         && cibleValide(request.resource.data)
@@ -359,7 +392,36 @@ service cloud.firestore {
         && request.resource.data.modifieLe == null
         && request.resource.data.nbVersions == 1
         && request.resource.data.masque == null
+        && epreuveValide(request.resource.data.get('epreuve', null), request.resource.data.type)
         && limiteOk();
+
+      // Statut de l'épreuve d'une interprétation du lexique (lot G, 25 déc. 2026) : champ facultatif « epreuve ».
+      // Forme : statut (provisoire | eprouve), total, etudies, classes, resistent (références), par (nom du membre), le.
+      // « eprouve » seulement si tous les versets sont étudiés et classés ; déclaré par le membre, signé de son nom.
+      function epreuveValide(e, type) {
+        return e == null
+          || (type == 'lexique' && e is map
+            && e.keys().hasOnly(['statut', 'total', 'etudies', 'classes', 'resistent', 'par', 'le'])
+            && e.keys().hasAll(['statut', 'total', 'etudies', 'classes', 'resistent', 'par', 'le'])
+            && e.statut in ['provisoire', 'eprouve']
+            && e.total is int && e.total >= 0 && e.total <= 2000
+            && e.etudies is int && e.etudies >= 0 && e.etudies <= e.total
+            && e.classes is int && e.classes >= 0 && e.classes <= e.etudies
+            && e.resistent is list && e.resistent.size() <= 60
+            && e.par == monNom()
+            && e.le == request.time
+            && (e.statut == 'provisoire' || (e.total > 0 && e.etudies == e.total && e.classes == e.total)));
+      }
+      // Seul le statut change (texte intact) : par l'auteur, sur une interprétation non masquée.
+      function modificationEpreuve() {
+        return niveau() >= 1
+          && resource.data.auteurUid == moi()
+          && resource.data.masque == null
+          && resource.data.type == 'lexique'
+          && changes(['epreuve'])
+          && request.resource.data.get('epreuve', null) != null
+          && epreuveValide(request.resource.data.get('epreuve', null), 'lexique');
+      }
 
       // Modifier son commentaire (s'il n'est pas masqué) ; l'ancienne version est écrite
       // dans le même lot (versions/{n}), sinon refus.
@@ -367,8 +429,10 @@ service cloud.firestore {
         return niveau() >= 1
           && resource.data.auteurUid == moi()
           && resource.data.masque == null
-          && changes(['texte', 'modifieLe', 'nbVersions'])
+          && changes(['texte', 'modifieLe', 'nbVersions', 'epreuve'])
           && texteCommentaireValide(resource.data.type, request.resource.data.texte)
+          && (request.resource.data.get('epreuve', null) == resource.data.get('epreuve', null) || request.resource.data.get('epreuve', null) == null || epreuveValide(request.resource.data.get('epreuve', null), resource.data.type))
+          && (request.resource.data.texte == resource.data.texte || request.resource.data.get('epreuve', null) == null || request.resource.data.epreuve.statut == 'provisoire')
           && request.resource.data.modifieLe == request.time
           && request.resource.data.nbVersions == resource.data.nbVersions + 1
           && existsAfter(/databases/$(database)/documents/commentaires/$(id)/versions/$(string(resource.data.nbVersions)));
@@ -395,7 +459,7 @@ service cloud.firestore {
           && !existsAfter(/databases/$(database)/documents/commentaires/$(id)/prive/texte);
       }
 
-      allow update: if modificationParAuteur() || masquage() || demasquage();
+      allow update: if modificationParAuteur() || modificationEpreuve() || masquage() || demasquage();
 
       // Supprimer définitivement : admin seulement (l'auteur ne supprime pas son contenu publié).
       allow delete: if niveau() >= 3;

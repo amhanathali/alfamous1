@@ -91,6 +91,8 @@ La règle « Nouveaux ajouts d'un membre » ci-dessous est celle d'avant le 19 d
   même contenu font un seul message par jour (« 3 fois aujourd'hui »), pas le jour de l'ajout.
 - Un commentaire masqué reste à sa place : tout le monde voit la mention « Commentaire masqué par un modérateur » ;
   seuls les modérateurs et l'admin en lisent le texte. Les modérateurs voient le nombre de signalements.
+- Hypothèses partagées (Croiser les mots, 25 déc. 2026) : lues par les membres seulement (niveau ≥ 1), signées ; une par membre et par paire de racines ; la création compte dans la limite de fréquence, le changement de marque non ; retrait par l'auteur ou l'admin.
+- Statut de l'épreuve d'une interprétation du lexique : noté par son auteur seulement ; « éprouvé » exige tous les versets classés, signé du nom du membre, et tombe si le texte change.
 - Un auteur ne supprime pas son contenu publié (d'autres ont pu y répondre) ; il peut le modifier.
 - Limite de fréquence contre les robots : 20 publications par heure et par membre (commentaires, notes, réponses,
   signalements ; les modifications ne comptent pas) ; modérateurs et admin exemptés. Vérifiée par les règles (`limites/{uid}`).

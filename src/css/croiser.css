@@ -47,3 +47,10 @@
 .retour-avert { color: var(--msg-erreur); }
 .croiser-rare { display: block; margin: 8px 0; font-size: 14px; }
 .croiser-paires { margin: 4px 0; padding-inline-start: 18px; font-size: 14px; }
+
+/* Statut de l'épreuve sous une interprétation du lexique (lot G) */
+.com-statut { margin: 4px 0 0; font-size: 13px; color: var(--discret); }
+.com-statut.eprouve { color: var(--accent); font-weight: 600; }
+/* Hypothèses des autres membres, sous les mots croisés (lot G) */
+.croiser-avis { margin: 2px 0 6px 28px; font-size: 13px; color: var(--discret); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.croiser-avis .btn { min-height: 44px; }

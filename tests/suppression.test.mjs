@@ -27,3 +27,8 @@ test('ce qui est privé ; le nom reste réservé au même courriel vérifié', a
   const r = { empreinte: empreinteCourriel('A@x.ca') };
   assert.deepEqual([peutReprendre(r, { courriel: 'a@x.ca', verifie: true }), peutReprendre(r, { courriel: 'a@x.ca', verifie: false }), peutReprendre(r, { courriel: 'b@x.ca', verifie: true }), peutReprendre(r, {})], [true, false, false, false]);
 });
+
+test('hypothèses partagées : effaçables avec le compte, repérées par leur champ uid', async () => {
+  const { EFFACABLES } = await import('../functions/suppression.js');
+  assert.ok(EFFACABLES.includes('hypotheses'));
+});

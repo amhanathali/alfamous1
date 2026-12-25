@@ -1,12 +1,16 @@
 // Panneau « Croiser les mots » d'une racine (Atelier d'interprétation, croiser les mots, lot C ; maquette
 // docs/maquettes/croiser-les-mots.html). Sous « Amis » : on choisit quelques mots qui accompagnent la racine, et seuls les
 // versets où ils se croisent sont gardés. Les calculs sont dans croiser-outils.js ; l'état des choix dans selection.js.
-// Hypothèses : pour l'instant seulement les tiennes, gardées le temps de la session (partage entre membres : lot G).
+// Hypothèses : les tiennes, et celles des autres membres (lecture réservée aux membres, signées ; lot G, hypotheses.js).
 import * as D from './donnees.js';
 import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { caseChoisir, barreListe, statutVerset, reajusterListe, toutChoisirDe } from './selection.js';
 import { indexerFormes } from './mots-racines.js';
+import { session } from './compte.js';
+import { avis } from './avis.js';
+import { lireHypotheses, ecrireHypothese, peutPartager } from './hypotheses.js';
+import { avisDeLaPaire } from './hypotheses-outils.js';
 import {
   indexerTexte, versetsDe, candidats, chiffresMot, croiserRacine, lireSaisie, racineCourte, normaliserEtat,
   caracteresVersets, tropLong, refPoint, MARQUES, VOISINS_MAX,
@@ -21,7 +25,8 @@ let formes = null; // index des formes de mots (saisie d'un mot au lieu d'une ra
 const AIDE = `<p>Une racine a parfois des centaines de versets. Ici, tu choisis quelques mots qui l'accompagnent (par exemple <span class="ar">أمن</span> ou <span class="ar">كفر</span> avec <span class="ar">سلم</span>) : seuls les versets où la racine et ces mots se trouvent ensemble sont gardés. Puis tu les choisis (« Tout choisir ») et tu les envoies à ton IA.</p>
 <p>« Hypothèse » : proche, opposé ou à voir. C'est ton point de départ, jamais un fait : ton IA devra la tester. Un sens tiré d'une partie des versets reste provisoire.</p>`;
 const AIDE_VOISINS = '<p>0 : le verset où se trouvent les deux mots. De 1 à 5 : on cherche aussi le mot dans les versets d\'avant et d\'après, dans la même sourate. Le verset voisin est joint au dossier, marqué « voisin, pour le contexte » ; il n\'est pas compté parmi les emplois de la racine. Plus tu en prends, plus le dossier grossit.</p>';
-const AIDE_HYP = '<p>Proche : les deux mots vont dans le même sens. Opposé : l\'un contredit l\'autre. À voir : tu ne sais pas encore. Touche une seconde fois pour retirer ton choix.</p>';
+const AIDE_HYP = '<p>Proche : les deux mots vont dans le même sens. Opposé : l\'un contredit l\'autre. À voir : tu ne sais pas encore. Touche une seconde fois pour retirer ton choix.</p><p>Ton choix est une <b>hypothèse</b> : les autres membres la voient, signée de ton nom. Eux de même : leur avis s\'affiche sous le mot, mais rien n\'est coché à ta place ; « Reprendre » adopte le dernier avis.</p>';
+const DIT = 'croiser:hyp-visible';
 
 const lire = (R) => { try { return JSON.parse(sessionStorage.getItem(`croiser:${R}`) || 'null'); } catch { return null; } };
 const garder = (R, e) => { try { sessionStorage.setItem(`croiser:${R}`, JSON.stringify(e)); } catch { /* navigation privée */ } };
@@ -43,6 +48,7 @@ export async function initCroiser(zone, R) {
     onglet.querySelector('[data-cr-aller]').addEventListener('click', () => { zone.scrollIntoView({ behavior: 'smooth', block: 'start' }); zone.querySelector('#croiser-t')?.focus?.(); });
   }
   let etat = normaliserEtat(lire(R), R);
+  let partage = []; // hypothèses lues des membres (toutes celles qui touchent R)
   const cand = { frequents: candidats(idx, R, { tri: 'frequents' }), lies: candidats(idx, R, { tri: 'lies' }) };
   const totalR = versetsDe(idx, R).length;
   const chiffres = (m) => {
@@ -89,7 +95,9 @@ export async function initCroiser(zone, R) {
   // ----- Parties de l'écran -----
   const ligneMot = (m, { marque = false } = {}) => {
     const c = chiffres(m); const coche = etat.mots.includes(m); const id = `${marque ? 'crc' : 'cr'}-${[...m].map((x) => x.codePointAt(0).toString(16)).join('')}`;
-    const seg = marque ? `<div class="croiser-hyp" role="group" aria-label="Ton hypothèse pour ${echapper(m)}">${MARQUES.map((o) => `<button type="button" data-cr-marque="${echapper(m)}" data-val="${o}" aria-pressed="${etat.marques[m] === o}">${o}</button>`).join('')}</div>` : '';
+    const av = marque && peutPartager() ? avisDeLaPaire(partage, R, m, session.utilisateur.uid) : null;
+    const autres = av?.autres ? `<p class="croiser-avis" data-cr-avis="${echapper(m)}"><span>${echapper(av.phrase || `Autres membres : ${av.autres.texte} · dernier : ${av.autres.dernier.marque}, ${av.autres.dernier.nom}`)}</span>${av.reprise ? `<button type="button" class="btn" data-cr-reprendre="${echapper(m)}" data-val="${echapper(av.reprise)}" title="Adopter le dernier avis comme ton hypothèse">Reprendre « ${echapper(av.reprise)} »</button>` : ''}</p>` : '';
+    const seg = marque ? `<div class="croiser-hyp" role="group" aria-label="Ton hypothèse pour ${echapper(m)}">${MARQUES.map((o) => `<button type="button" data-cr-marque="${echapper(m)}" data-val="${o}" aria-pressed="${etat.marques[m] === o}">${o}</button>`).join('')}</div>${autres}` : '';
     return `<div class="croiser-mot"><label for="${id}"><input type="checkbox" id="${id}" name="${id}" data-cr-mot="${echapper(m)}"${coche ? ' checked' : ''}>
       <span class="ar" lang="ar">${echapper(m)}</span> <span class="discret">${c.communs} en commun · ${nb(c.total)} au total${etat.tri === 'lies' && c.lift ? ` · ×${c.lift.toFixed(1)}` : ''}</span></label>${seg}</div>`;
   };
@@ -142,6 +150,21 @@ export async function initCroiser(zone, R) {
     majMots(); const c = calcul(); majTotal(c); majResultats();
     if (cle) zone.querySelector(cle[0] === 'crMot' ? `[data-cr-mot="${cle[1]}"]` : `[data-cr-marque="${cle[1]}"][data-val="${cle[2]}"]`)?.focus();
   }
+  // Ma marque sur la paire (R, m) : gardée ici, puis partagée avec les membres (signée). Un échec est dit, le choix reste.
+  async function choisirMarque(m, marque) {
+    if (marque) etat.marques[m] = marque; else delete etat.marques[m];
+    sauver(); maj();
+    if (!peutPartager()) return;
+    const uid = session.utilisateur.uid; const deja = avisDeLaPaire(partage, R, m, uid).moi !== '';
+    try {
+      await ecrireHypothese(R, m, marque, deja && !!marque);
+      const rest = partage.filter((d) => !(d.uid === uid && d.racines.includes(R) && d.racines.includes(m)));
+      partage = marque ? [...rest, { uid, auteurNom: session.nom, racines: [R, m], marque, creeLe: new Date(), modifieLe: new Date() }] : rest;
+      maj();
+      let vu = false; try { vu = sessionStorage.getItem(DIT) === '1'; sessionStorage.setItem(DIT, '1'); } catch { /* navigation privée */ }
+      if (marque && !vu) avis('Ton hypothèse est visible des autres membres, signée de ton nom. Touche le même choix pour la retirer.');
+    } catch (er) { avis(`Ton choix est gardé ici, mais je n'ai pas pu le partager : ${er?.code === 'limite' ? er.message : 'réessaie dans un moment.'}`); }
+  }
   // Un mot ou un voisin change : les choix automatiques suivent la nouvelle liste, les choix à la main ne bougent pas.
   function recalculer() { sauver(); reajusterListe(origine, refsDe(calcul().versets)); maj(); }
 
@@ -155,7 +178,8 @@ export async function initCroiser(zone, R) {
   zone.addEventListener('click', (e) => {
     const t = e.target.closest('[data-cr-tri]'); if (t) { etat.tri = t.dataset.crTri; sauver(); maj(); return; }
     const h = e.target.closest('[data-cr-marque]');
-    if (h) { const m = h.dataset.crMarque; if (etat.marques[m] === h.dataset.val) delete etat.marques[m]; else etat.marques[m] = h.dataset.val; sauver(); maj(); return; }
+    if (h) { choisirMarque(h.dataset.crMarque, etat.marques[h.dataset.crMarque] === h.dataset.val ? '' : h.dataset.val); return; }
+    const rp = e.target.closest('[data-cr-reprendre]'); if (rp) { choisirMarque(rp.dataset.crReprendre, rp.dataset.val); return; }
     if (e.target.closest('[data-cr-voir]')) { etat.resultats = true; sauver(); maj(); $('[data-cr-res]').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
   // Ajoute une racine déjà vérifiée ; renvoie la phrase à dire.
@@ -193,4 +217,11 @@ export async function initCroiser(zone, R) {
   const surSelection = () => { if (!zone.isConnected) { document.removeEventListener('selection-changee', surSelection); return; } majResultats(); };
   document.addEventListener('selection-changee', surSelection);
   maj();
+  // Hypothèses des membres : lues après l'affichage (le panneau ne les attend pas) ; mes choix déjà partagés reviennent ici.
+  if (peutPartager()) lireHypotheses(R).then(({ liste }) => {
+    if (!zone.isConnected) return;
+    partage = liste;
+    for (const d of liste) if (d.uid === session.utilisateur.uid) { const autre = d.racines.find((x) => x !== R); if (autre && !etat.marques[autre]) etat.marques[autre] = d.marque; }
+    maj();
+  });
 }

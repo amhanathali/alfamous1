@@ -14,12 +14,15 @@ import { echapper, enrichir, dateCourte, initiale, messageErreur, TEXTE_MAX, sou
 import { ligneForum } from './notes.js';
 import { ajouterLimite } from './limite.js';
 import { signatureHtml } from './profil-outils.js';
+import { phraseStatut } from './epreuve-statut-outils.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const listes = new Map(); // « type|cle » → commentaires chargés (pour les actions)
 const brouillons = new Map();
 // Texte préparé ailleurs (réponse d'une IA, Atelier d'interprétation) : le formulaire de la page le montre ; rien n'est publié.
-export const poserBrouillonCommentaire = (type, cle, texte) => { brouillons.set(`${type}|${cle}`, texte); };
+// `epreuve` : statut provisoire à écrire avec la publication (versets étudiés sur le total ; lot G).
+const statutsBrouillon = new Map();
+export const poserBrouillonCommentaire = (type, cle, texte, epreuve = null) => { brouillons.set(`${type}|${cle}`, texte); if (epreuve) statutsBrouillon.set(`${type}|${cle}`, epreuve); else statutsBrouillon.delete(`${type}|${cle}`); };
 
 // ---------- Section des commentaires ----------
 async function charger(zone) {
@@ -81,7 +84,7 @@ function dessiner(zone, liste) {
     else if (c.masque) corps = `<p class="com-texte barre">${enrichir(c.textePrive ?? '', lienRequete)}</p>
         <span class="bandeau-masque">Masqué par ${echapper(c.masque.parNom)} le ${dateCourte(c.masque.le)} — les autres ne voient que la mention « Commentaire masqué »</span>`;
     else if (lexique && !c.texte) corps = `<p class="com-texte"><span class="etiquette a-etudier" title="Interprétation vide : racine à étudier">À étudier</span></p>`;
-    else corps = `<p class="com-texte">${enrichir(c.texte, lienRequete)}</p>${sourceArticleHtml(c.article)}`;
+    else corps = `<p class="com-texte">${enrichir(c.texte, lienRequete)}</p>${lexique && c.epreuve ? `<p class="com-statut ${c.epreuve.statut === 'eprouve' ? 'eprouve' : ''}">${echapper(phraseStatut(c.epreuve))}</p>` : ''}${sourceArticleHtml(c.article)}`;
 
     return `<div class="com${c.masque ? ' masque' : ''}" data-id="${c.id}">
       <div class="avatar" aria-hidden="true">${echapper(initiale(c.auteurNom))}</div>
@@ -129,13 +132,14 @@ const signature = () => ({ par: session.utilisateur.uid, parNom: session.nom });
 
 // Publier un commentaire (article, son) ou une interprétation (lexique), avec le compteur de la limite de fréquence.
 // L'événement « commentaire-publie » prévient le lexique (liste à recharger).
-export async function publierCommentaire(type, cle, texte) {
+export async function publierCommentaire(type, cle, texte, epreuve = null) {
   const { db, F } = await firebase();
   const lot = F.writeBatch(db);
   const ref = F.doc(F.collection(db, 'commentaires'));
   lot.set(ref, {
     type, cle, auteurUid: session.utilisateur.uid, auteurNom: session.nom, texte,
     creeLe: F.serverTimestamp(), modifieLe: null, nbVersions: 1, masque: null,
+    ...(type === 'lexique' && epreuve ? { epreuve: { ...epreuve, par: session.nom, le: F.serverTimestamp() } } : {}),
   });
   await ajouterLimite(lot, db, F, session);
   const r = await envoyer(lot, { genre: 'commentaire', libelle: `Commentaire sur ${type === 'verset' ? cle : `« ${cle} »`}`, lien: location.hash, chemin: `commentaires/${ref.id}`, texte });
@@ -154,8 +158,9 @@ async function publier(form) {
   const bouton = form.querySelector('.principal');
   bouton.disabled = true; msg.textContent = '';
   try {
-    const r = await publierCommentaire(zone.dataset.comType, zone.dataset.comCle, texte);
-    brouillons.delete(`${zone.dataset.comType}|${zone.dataset.comCle}`);
+    const k = `${zone.dataset.comType}|${zone.dataset.comCle}`;
+    const r = await publierCommentaire(zone.dataset.comType, zone.dataset.comCle, texte, statutsBrouillon.get(k) || null);
+    brouillons.delete(k); statutsBrouillon.delete(k);
     await charger(zone);
     if (r.enAttente) direEnAttente(zone);
   } catch (e) { msg.textContent = messageErreur(e); bouton.disabled = false; }
@@ -189,14 +194,24 @@ async function enregistrer(form) {
 
 // Modifier son commentaire : l'ancienne version va dans l'historique, dans le même lot (aussi utilisé par la fiche
 // du verset, page Tafsir, pour les interprétations des racines).
-export async function modifierCommentaire(c, texte) {
+// `epreuve` (lexique) : nouveau statut provisoire ; sans lui, un statut « éprouvé » est retiré (le texte a changé, lot G).
+export async function modifierCommentaire(c, texte, epreuve = null) {
   const { db, F } = await firebase();
   const lot = F.writeBatch(db);
   lot.set(F.doc(db, `commentaires/${c.id}/versions/${c.nbVersions}`), { texte: c.texte, le: c.modifieLe ?? c.creeLe });
-  lot.update(F.doc(db, `commentaires/${c.id}`), { texte, modifieLe: F.serverTimestamp(), nbVersions: c.nbVersions + 1 });
+  const statut = c.type !== 'lexique' ? {} : epreuve ? { epreuve: { ...epreuve, par: session.nom, le: F.serverTimestamp() } } : c.epreuve ? { epreuve: F.deleteField() } : {};
+  lot.update(F.doc(db, `commentaires/${c.id}`), { texte, modifieLe: F.serverTimestamp(), nbVersions: c.nbVersions + 1, ...statut });
   const r = await envoyer(lot, { genre: 'commentaire', libelle: `Modification d’un commentaire sur ${c.type === 'verset' ? c.cle : `« ${c.cle} »`}`, lien: location.hash, chemin: `commentaires/${c.id}`, texte });
   if (!r.enAttente) compterClic(`commentaire:${c.id}`, { force: true }); // modification enregistrée : +1 (décision de l'auteur)
   return r;
+}
+
+// Statut de l'épreuve de ma propre interprétation du lexique (le texte ne change pas) : provisoire ou éprouvé par moi.
+export async function enregistrerEpreuve(c, epreuve) {
+  const { db, F } = await firebase();
+  const lot = F.writeBatch(db);
+  lot.update(F.doc(db, `commentaires/${c.id}`), { epreuve: { ...epreuve, par: session.nom, le: F.serverTimestamp() } });
+  return envoyer(lot, { genre: 'commentaire', libelle: `Statut de l’épreuve de « ${c.cle} »`, lien: location.hash, chemin: `commentaires/${c.id}`, texte: c.texte });
 }
 
 // Écrit sans réseau : dit sous le formulaire que l'envoi se fera au retour de la connexion.

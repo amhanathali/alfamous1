@@ -27,6 +27,7 @@ publication (rien n'est réécrit quand on change de nom).
 | `modifieLe` | horodatage serveur \| null | Dernière modification |
 | `nbVersions` | entier | 1 à la création, +1 à chaque modification |
 | `masque` | `{ par, parNom, le }` \| null | Masquage par un modérateur |
+| `epreuve` | `{ statut, total, etudies, classes, resistent, par, le }` (facultatif, `lexique` seulement ; 25 déc. 2026) | Statut de l'épreuve du sens : `statut` = `provisoire` ou `eprouve` ; `total` versets de la racine (≤ 2 000), `etudies` ≤ `total`, `classes` ≤ `etudies`, `resistent` références (≤ 60), `par` nom du membre (déclaration signée), `le` horodatage serveur. `eprouve` seulement si `etudies` = `classes` = `total`. Un texte modifié retire un statut `eprouve` (même lot, `deleteField`). |
 
 Plus de commentaires de versets (`type: 'verset'`) depuis le 10 déc. 2026 : les règles les refusent ; ceux qui existaient
 ont rejoint l'interprétation de leur auteur (`npm run reunir:commentaires`).
@@ -47,6 +48,18 @@ Lecture publique. Affichage : les plus récents en premier (`where type/cle`, `o
   Tout le monde voit la mention « Commentaire masqué par un modérateur » ; seuls les niveaux 2–3 lisent le texte.
 - **Démasquer** (niveau ≥ 2) : remettre `texte` depuis `prive/texte`, `masque = null`, supprimer `prive/texte`.
 - **Supprimer définitivement** (niveau 3) : supprimer les sous-collections puis le document.
+
+## `hypotheses/{uid}_{a}_{b}` — hypothèses partagées entre membres (25 déc. 2026)
+Une hypothèse par membre et par **paire de racines** (`a` < `b` : la paire n'a pas de sens). Écran : Atelier › Croiser les mots.
+| Champ | Type | Contenu |
+| --- | --- | --- |
+| `uid` | texte | Compte du membre (égal à celui de l'identifiant) |
+| `auteurNom` | texte | Nom du compte, signature |
+| `racines` | liste de 2 textes | `[a, b]`, `a < b`, 1 à 30 caractères chacune ; l'identifiant du document = `uid_a_b` |
+| `marque` | `'proche'` \| `'opposé'` \| `'à voir'` | Hypothèse, jamais un fait |
+| `creeLe`, `modifieLe` | horodatage serveur | Création, dernière modification |
+
+Lecture : membres (niveau ≥ 1), par `where racines array-contains R` (borné à 400). Création : compte dans la limite de publications ; changer sa marque ne compte pas ; retrait par l'auteur ou l'admin. Compte supprimé : le nom reste, l'hypothèse est effacée si le membre choisit d'effacer ses contenus (`functions/suppression.js`). Le dépôt pour l'IA ne contient que la marque du membre.
 
 ## `interpretations/{s-v}_{uid}` — interprétations de versets (tafsīr, 4 déc. 2026)
 Une interprétation par membre et par verset ; elle couvre **tout** le verset. Identifiant imposé par les règles : `{sourate}-{verset}_{uid}` (ex. `2-255_abc`) ; un deuxième texte du même

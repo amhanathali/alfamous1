@@ -14,6 +14,8 @@ import { FAMILLES } from './articles-outils.js';
 import { controlesDepot, epreuveProposee } from './retour-controle-outils.js';
 import { lancerEpreuve } from './atelier-dossier.js';
 import { lireDepots, trouverDepot } from './depot-croise-outils.js';
+import { chiffresEpreuve } from './epreuve-statut-outils.js';
+import { peutNoterStatut, noterStatut } from './retour-ia-statut.js';
 import { lireReponse, controler, contenuVerifie, indexerArabe, cleRacine, cleVerset, texteSimple, avecMention } from './retour-ia-outils.js';
 
 export const retourInitial = () => ({ texte: '', etat: 'repos', erreur: '', blocs: null, hors: 0 });
@@ -75,6 +77,7 @@ function blocHtml(b, etat) {
     ${(b.notes || []).length ? `<ul class="retour-notes">${b.notes.map((n) => `<li class="${n.niveau === 'ok' ? 'retour-ok' : 'retour-avert'}">${n.niveau === 'ok' ? '✓' : '⚠'} ${echapper(n.texte)}${n.renvoi ? ` <button type="button" class="lien-bouton" data-copier-renvoi="${echapper(n.renvoi)}">Copier ce que je renvoie à l’IA</button>` : ''}</li>`).join('')}</ul>` : ''}
     <div class="retour-texte" tabindex="0" aria-label="Texte du bloc">${echapper(apercu.length > 1500 ? `${apercu.slice(0, 1500)}\n(… ${apercu.length.toLocaleString('fr-CA')} caractères en tout)` : apercu)}</div>
     ${eprouver ? `<p><button type="button" class="btn" data-epreuve="${b.id}">${echapper(eprouver.libelle)}</button></p>` : ''}
+    ${peutNoterStatut(b) ? `<p><button type="button" class="btn" data-statut-epreuve="${b.id}" title="Noter « provisoire » ou « éprouvé » sur ton interprétation du lexique">Noter le statut sur mon interprétation</button></p>` : ''}
     ${sansAction ? '' : `<p><button type="button" class="btn" data-reponse-ia-agir="${b.id}"${bloque ? ' disabled' : ''}>${echapper(ACTIONS[b.type])}</button></p>`}
   </section>`;
 }
@@ -102,7 +105,9 @@ async function lireLaReponse(etat) {
     r.blocs = lue.blocs.map((b) => {
       const dep = genres[b.type] ? trouverDepot(depots, genres[b.type], codeFiche) : null;
       const ctrl = dep ? { ...dep, contientRacine: (ref) => (ctx.R[dep.racine] || []).some((z) => z.startsWith(`${ref}:`)) } : null;
-      return { ...b, erreurs: controler(b, ctx), verifie: contenuVerifie(b, ctx), notes: controlesDepot(b, ctrl) };
+      // Statut de l'épreuve (lot G) : chiffres d'un bloc ÉPREUVE ; statut provisoire d'un bloc LEXIQUE (versets étudiés sur le total de la racine).
+      const statut = b.type === 'ÉPREUVE' ? chiffresEpreuve(b, dep) : b.type === 'LEXIQUE' && dep?.refs?.length ? { total: (ctx.R[dep.racine] || []).length, etudies: dep.refs.length } : null;
+      return { ...b, erreurs: controler(b, ctx), verifie: contenuVerifie(b, ctx), notes: controlesDepot(b, ctrl), statut };
     });
     r.etat = 'pret';
   } catch (e) { r.etat = 'erreur'; r.erreur = `Je n’ai pas pu vérifier la réponse : ${messageErreur(e)}`; }
@@ -117,11 +122,12 @@ async function auLexique(b) {
   const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle), F.where('auteurUid', '==', session.utilisateur.uid))));
   const mienne = snap.docs.map((d) => ({ id: d.id, ...d.data() })).find((c) => !c.masque);
   const page = `#/lexique/${encodeURIComponent(cle)}`;
-  if (!mienne) { (await import('./commentaires.js')).poserBrouillonCommentaire('lexique', cle, texte); location.hash = page; return; }
+  const prov = b.statut?.total ? { statut: 'provisoire', total: b.statut.total, etudies: Math.min(b.statut.etudies, b.statut.total), classes: Math.min(b.statut.etudies, b.statut.total), resistent: [] } : null;
+  if (!mienne) { (await import('./commentaires.js')).poserBrouillonCommentaire('lexique', cle, texte, prov); location.hash = page; return; }
   fenetreRemplacer({
     titre: `Tu as déjà interprété « ${cle} »`, actuel: mienne.texte, nouveau: texte,
     note: 'Une interprétation par membre et par entrée : la tienne sera remplacée. L’ancienne reste dans l’historique.', bouton: 'Remplacer mon interprétation',
-    agir: async () => { await (await import('./commentaires.js')).modifierCommentaire(mienne, texte); avis('Ton interprétation est remplacée.'); allerA(page); },
+    agir: async () => { await (await import('./commentaires.js')).modifierCommentaire(mienne, texte, prov); avis('Ton interprétation est remplacée.'); allerA(page); },
   });
 }
 
@@ -216,6 +222,8 @@ export function brancherRetour(contenu, etat) {
     }
     const ep = e.target.closest?.('[data-epreuve]');
     if (ep) { await epreuve(contenu, etat, ep); return; }
+    const st = e.target.closest?.('[data-statut-epreuve]');
+    if (st) { const b = etat.retour.blocs?.find((x) => x.id === st.dataset.statutEpreuve); if (b) { st.disabled = true; try { await noterStatut(b); } catch (er) { avis(`Je n’ai pas pu continuer : ${messageErreur(er)}`); } finally { st.disabled = false; } } return; }
     const renvoi = e.target.closest?.('[data-copier-renvoi]');
     if (renvoi) { try { await navigator.clipboard.writeText(renvoi.dataset.copierRenvoi); avis('Texte copié : colle-le à ton IA.'); } catch { avis('Je n’ai pas pu copier : sélectionne le texte à la main.'); } return; }
     const agir = e.target.closest?.('[data-reponse-ia-agir]');
