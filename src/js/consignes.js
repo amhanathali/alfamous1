@@ -4,6 +4,7 @@
 // l'écran : on dit « consignes ».
 import { firebase, avecDelai } from './firebase.js';
 import { ouvrirFenetre } from './compte.js';
+import { modifierHtml, brancherModifier } from './consignes-admin.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
@@ -118,8 +119,10 @@ export async function brancherConsignes(contenu, etat) {
         const t = texteConsignes(etat);
         ouvrirFenetre(`<h2>Les consignes</h2><p class="aide">Voici le texte exact qui sera placé avant ton dossier.</p>
           <textarea class="dossier" readonly name="consignes-lues" data-aide="non" aria-label="Les consignes">${echapper(t || 'Aucune consigne n’est choisie : le dossier part seul.')}</textarea>
+          <div data-skill-zone>${modifierHtml(etat.consignes.liste || [])}</div>
           <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>`);
         document.getElementById('fenetre')?.classList.add('large');
+        const zoneSkill = document.querySelector('#fenetre [data-skill-zone]'); if (zoneSkill?.firstChild) brancherModifier(zoneSkill, etat.consignes.liste);
       }
     });
     // Le conseil dépend du repérage, du texte et de la source : mis à jour après chaque geste, sans changer un choix déjà fait.

@@ -980,6 +980,16 @@ main:has(.atelier) { max-width: 1180px; }
 .verif.hypothese { background: #fff4d6; color: #8a6100; }
 .ctx-ajout select { font-size: 16px; padding: 2px 4px; border-radius: 6px; border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); }
 .contexte summary .etat { font-weight: 400; }
+.atelier-skill { margin: 16px 0; padding: 12px; border: 1px solid var(--bordure); border-radius: 8px; }
+.atelier-skill .skill-actions { justify-content: flex-start; flex-wrap: wrap; }
+.atelier-skill .skill-etat.differente { color: var(--texte); font-weight: 600; }
+.skill-diff { max-height: 40vh; overflow: auto; border: 1px solid var(--bordure); border-radius: 6px; font: 14px/1.5 ui-monospace, Consolas, monospace; margin: 8px 0; }
+.skill-ligne { display: grid; grid-template-columns: 1.5em 1fr; white-space: pre-wrap; padding: 0 6px; }
+.skill-ligne.ajout { background: color-mix(in srgb, var(--msg-ok) 18%, transparent); }
+.skill-ligne.retrait { background: color-mix(in srgb, var(--msg-erreur) 18%, transparent); text-decoration: line-through; }
+.skill-liste, .skill-versions { list-style: none; padding: 0; margin: 8px 0; }
+.skill-liste li, .skill-versions li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--bordure); padding: 4px 0; }
+.skill-versions li { display: block; }
 .fenetre textarea.dossier { min-height: 55vh; font: 16px/1.5 ui-monospace, Consolas, monospace; white-space: pre; }
 .fenetre [data-filtre-choix] { margin-bottom: 8px; }
 .articles-lies h2 { font-size: 16px; margin: 0 0 8px; }
@@ -2846,7 +2856,6 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-consignes .case-ligne { min-height: 44px; align-items: center; }
 .atelier-consignes .aide { margin: 6px 0; }
 .atelier-consignes .message { margin: 8px 0; }
-.fenetre textarea.dossier { width: 100%; min-height: 16rem; font: 16px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow: auto; }
 
 /* Article : « Interpréter avec une IA », au-dessus des commentaires */
 .article-atelier { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }

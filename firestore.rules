@@ -567,9 +567,13 @@ service cloud.firestore {
       allow read: if niveau() >= 1;
       allow create: if niveau() >= 3 && id.matches('^[a-z0-9_-]{1,40}$')
         && consigneValide(request.resource.data) && request.resource.data.version == 1;
-      allow update: if niveau() >= 3 && consigneValide(request.resource.data)
-        && request.resource.data.version == resource.data.version + 1
-        && existsAfter(/databases/$(database)/documents/consignes/$(id)/versions/$(string(resource.data.version)));
+      allow update: if niveau() >= 3 && (
+        (consigneValide(request.resource.data)
+          && request.resource.data.version == resource.data.version + 1
+          && existsAfter(/databases/$(database)/documents/consignes/$(id)/versions/$(string(resource.data.version))))
+        // Lier la consigne à sa note Skill_ : seul noteId change (ni le texte ni la version).
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['noteId'])
+          && request.resource.data.noteId is string && request.resource.data.noteId.size() >= 1 && request.resource.data.noteId.size() <= 40));
       allow delete: if false;
       match /versions/{n} {
         allow read: if niveau() >= 3;

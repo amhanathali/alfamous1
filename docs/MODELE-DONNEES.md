@@ -70,7 +70,8 @@ dans l'en-tête) ; index simples, aucun index composé.
 dossier pour l'IA (`genre` : `commune` toujours ajoutée, `tache` une seule à la fois, `ajout` case facultative). `texte` : 1 à 8 000
 caractères, avec les emplacements `{choix}`, `{titre}`, `{pages}` remplis par l'application. Lecture : membres connectés.
 Création et modification : admin seulement (`version` +1, `majLe` et `majPar` vérifiés) ; jamais supprimée (`actif: false` la retire de
-l'atelier). Mise en place des six textes de départ : `npm run installer:consignes`.
+l'atelier). `noteId` (facultatif) : la note privée `Skill_<titre>` de l'admin d'où vient le texte ; le lier ne change que ce champ.
+Mise en place des six textes de départ : `npm run installer:consignes`.
 **`consignes/{id}/versions/{n}`** `{ texte, le, raison, par }` : l'ancien texte (version `n`), écrit dans le même lot que la
 modification, avec la raison. Lecture et création : admin ; jamais modifié ni supprimé.
 
