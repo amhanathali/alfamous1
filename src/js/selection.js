@@ -12,7 +12,7 @@ import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
 import {
   etatVide, chargerEtat, exporterEtat, choisis as refsChoisies, estChoisi, choisir, decocher, toutChoisir, simulerToutChoisir,
-  toutDeselectionner, oublierEcartes, phraseVider, vider, compter,
+  toutDeselectionner, oublierEcartes, phraseVider, vider, compter, reajusterAuto, statutDe,
 } from './selection-etat.js';
 
 const $ = (s) => document.querySelector(s);
@@ -44,10 +44,11 @@ export const caseChoisir = (ref) => `<label class="choisir" title="Ajouter ce ve
 // seulement celles déjà affichées). Les 12 dernières listes sont gardées en mémoire, pas plus.
 const listes = new Map();
 let compteurListes = 0;
-export function barreListe(refs) {
+// origine : nom stable de la liste (« croiser:سلم ») ; par défaut, l'adresse de la page.
+export function barreListe(refs, origine = origineCourante()) {
   if (!refs || refs.length < 2) return '';
   const id = ++compteurListes;
-  listes.set(id, { refs: [...refs], origine: origineCourante() });
+  listes.set(id, { refs: [...refs], origine });
   if (listes.size > 12) listes.delete(listes.keys().next().value);
   return `<div class="sel-liste" data-sel-liste="${id}" role="group" aria-label="Choisir les versets de cette liste">
     <span class="sel-liste-compte" aria-live="polite"></span>
@@ -91,7 +92,12 @@ function majBarre() {
   barre.querySelector('.gauche').innerHTML = `<b>${n}</b> verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} <small class="sel-detail">(${texte})${auto ? ` · ${auto} par « Tout choisir »` : ''}</small>`;
 }
 
-const majTout = () => { majCartes(); majBarre(); majListes(); };
+const majTout = () => { majCartes(); majBarre(); majListes(); document.dispatchEvent(new Event('selection-changee')); };
+
+// Pour les écrans qui montrent l'état de chaque verset (croiser.js) : statut d'un verset (« manuel », « auto », « ecarte » ou vide).
+export const statutVerset = (ref) => statutDe(etat, ref);
+// La liste d'une origine a changé (un mot décoché, des voisins) : seuls les choix automatiques sont recalculés.
+export function reajusterListe(origine, refs) { reajusterAuto(etat, origine, refs); garder(); majTout(); }
 
 async function versets() {
   const choisis = choisisListe();

@@ -1,0 +1,39 @@
+/* Panneau « Croiser les mots » d'une racine (croiser.js). Couleurs par variables seulement ; classes préfixées « croiser- ». */
+.croiser { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--bordure); }
+.croiser-titre { margin: 0 0 6px; }
+.croiser-titre .ampoule-titre, .croiser-sous .ampoule-titre, .croiser-voisins .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
+.croiser-sous { margin: 16px 0 6px; font-size: 1.05em; }
+.croiser-onglets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.croiser-onglets button { min-height: 44px; padding: 6px 14px; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--texte); font: inherit; cursor: pointer; }
+.croiser-onglets button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; background: var(--accent-doux); }
+.croiser-mot { padding: 4px 0; border-top: 1px solid var(--bordure); }
+.croiser-mot:first-child { border-top: 0; }
+.croiser-mot label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; cursor: pointer; }
+.croiser-mot input[type=checkbox] { width: 24px; height: 24px; flex: none; }
+.croiser-mot .ar { font-size: 1.5em; line-height: 1.5; }
+.croiser-hyp { display: inline-flex; margin: 0 0 6px 34px; border: 1px solid var(--bordure); border-radius: 8px; overflow: hidden; }
+.croiser-hyp button { min-height: 44px; min-width: 64px; padding: 4px 10px; border: 0; border-left: 1px solid var(--bordure); background: var(--surface); color: var(--texte); font: inherit; font-size: .95em; cursor: pointer; }
+.croiser-hyp button:first-child { border-left: 0; }
+.croiser-hyp button[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 600; }
+.croiser-ajout { margin: 14px 0; }
+.croiser-ajout-ligne { display: flex; gap: 8px; margin-top: 4px; }
+.croiser-champ { flex: 0 1 200px; min-width: 0; min-height: 44px; box-sizing: border-box; font-size: 16px; padding: 6px 10px; border: 1px solid var(--champ-bord); background: var(--champ-fond); color: var(--texte); border-radius: 8px; }
+.croiser-voisins input[type=range] { width: 100%; min-height: 44px; }
+.croiser-total { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+.croiser-alerte { color: var(--msg-erreur); font-weight: 600; }
+.croiser-cadre { max-height: 70vh; overflow: auto; border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 12px; }
+.croiser-v { padding: 8px 0; border-top: 1px solid var(--bordure); }
+.croiser-v:first-child { border-top: 0; }
+.croiser-v-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; }
+.croiser-ar { font-size: 1.45em; line-height: 1.9; text-align: right; margin: 2px 0; }
+.croiser-vois { border-right: 3px solid var(--bordure); padding-right: 8px; margin-top: 6px; }
+.croiser-vois .croiser-ar { font-size: 1.2em; color: var(--discret); }
+.croiser-puce { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--bordure); }
+.croiser-puce.main { border-color: var(--accent); color: var(--accent); }
+.croiser-puce.auto { color: var(--discret); }
+.croiser-puce.ecarte { color: var(--msg-erreur); border-color: var(--msg-erreur); }
+/* Pastille ambre : texte et fond fixés ensemble, lisible dans les deux thèmes (comme .pastille-attente). */
+.croiser-puce.avert { color: #8a5a00; background: #fff3d6; border-color: #e8c770; }
+/* Messages du formulaire d'ajout : lisibles en thème sombre (la règle générale est sombre sur sombre hors fenêtre). */
+.croiser-zone .form-msg { color: var(--msg-erreur); }
+.croiser-zone .form-msg.ok { color: var(--msg-ok); }

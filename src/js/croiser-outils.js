@@ -80,7 +80,9 @@ export function chiffresMot(idx, racine, mot) {
 // « versets voisins », dans un verset voisin de la même sourate (distance 1 à `voisins`). Le résultat est la réunion,
 // sans doublon, dans l'ordre du Coran. Un verset qui n'a le mot que par un voisin reçoit ce voisin, joint au dépôt pour
 // le contexte : le plus proche, avant d'abord. Le voisin ne compte pas parmi les emplois de la racine.
-export function croiserRacine(idx, racine, mots, { voisins = 0 } = {}) {
+export function croiserRacine(idx, racine, motsDemandes, { voisins = 0 } = {}) {
+  // La racine étudiée ne se croise pas avec elle-même : tous ses versets passeraient (127 pour سلم).
+  const mots = [...new Set(motsDemandes)].filter((m) => m !== racine);
   const n = Math.max(0, Math.min(VOISINS_MAX, Math.floor(Number(voisins) || 0)));
   const A = versetsDe(idx, racine); const parVerset = new Map(); const parMot = {};
   for (const mot of mots) {
@@ -103,7 +105,39 @@ export function croiserRacine(idx, racine, mots, { voisins = 0 } = {}) {
   }
   const versets = [...parVerset.entries()].sort((a, b) => a[0] - b[0]).map(([, e]) => e);
   const refsVoisins = new Set(versets.flatMap((e) => e.voisins.map((v) => v.ref)));
-  return { total: A.length, versets, parMot, nbVoisins: refsVoisins.size };
+  return { total: A.length, versets, parMot, nbVoisins: refsVoisins.size, ecartes: motsDemandes.filter((m) => m === racine) };
+}
+
+// ---------- Saisie d'un mot à la main ----------
+// Enlève voyelles brèves, chedda, soukoun, tatweel et espaces : les clés de racines n'en portent pas.
+export const nettoyerRacine = (texte) => String(texte || '').normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
+
+// Vérifie un mot saisi pour être croisé avec `racine`. { ok, mot, raison, note }.
+// raison : le message à montrer quand ok est faux (il dit quoi faire) ; note : remarque quand ok est vrai.
+export function verifierAjout(idx, racine, saisie) {
+  const mot = nettoyerRacine(saisie);
+  if (!mot) return { ok: false, mot, raison: 'Écris une racine en arabe, par exemple جرم.' };
+  if (mot === racine) return { ok: false, mot, raison: `C'est la racine que tu étudies : croisée avec elle-même, elle garderait ses ${versetsDe(idx, racine).length} versets, donc tout. Choisis un autre mot.` };
+  const c = chiffresMot(idx, racine, mot);
+  if (!c) return { ok: false, mot, raison: `« ${mot} » n'est pas une racine du Coran. Écris ses lettres de base, sans voyelles (par exemple جرم), ou choisis un mot dans la liste.` };
+  if (estLiaison(mot)) return { ok: true, mot, chiffres: c, note: `« ${mot} » est un mot de liaison : il est dans presque tous les versets et ne réduira pas la liste.` };
+  if (!c.communs) return { ok: true, mot, chiffres: c, note: `« ${mot} » n'est dans aucun verset de ${racine} : le croisement sera vide (essaie les versets voisins).` };
+  return { ok: true, mot, chiffres: c };
+}
+
+// ---------- Ce que le panneau garde en session ----------
+// Reprise d'un état abîmé ou d'une version plus ancienne : toujours un état valide.
+export function normaliserEtat(brut, racine) {
+  const b = brut && typeof brut === 'object' ? brut : {};
+  const textes = (l) => [...new Set(Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x && x !== racine) : [])].slice(0, 40);
+  const marques = {};
+  if (b.marques && typeof b.marques === 'object') for (const [m, v] of Object.entries(b.marques)) if (m !== racine && marqueValide(v)) marques[m] = v;
+  const n = Math.floor(Number(b.voisins));
+  return {
+    tri: b.tri === 'lies' ? 'lies' : 'frequents',
+    voisins: Number.isFinite(n) ? Math.max(0, Math.min(VOISINS_MAX, n)) : 0,
+    mots: textes(b.mots), extra: textes(b.extra), marques, resultats: b.resultats === true,
+  };
 }
 
 // ---------- Croiser un verset ----------

@@ -173,3 +173,63 @@ test('avis des autres membres : « 3 proche, 1 opposé », dernier avec son nom,
   assert.equal(phraseAvis(null), '');
   assert.equal(dateCourte('pas une date'), '');
 });
+
+// ---------- Lot C : saisie d'un mot, racine étudiée refusée, état gardé en session ----------
+import { verifierAjout, nettoyerRacine, normaliserEtat } from '../src/js/croiser-outils.js';
+
+test('la racine étudiée ne se croise pas avec elle-même : refusée à la saisie, ignorée par le calcul', () => {
+  const v = verifierAjout(idx, 'سلم', 'سلم');
+  assert.equal(v.ok, false);
+  assert.match(v.raison, /racine que tu étudies/);
+  assert.match(v.raison, /127 versets/);
+  assert.match(v.raison, /Choisis un autre mot/);
+  // Avec voyelles et espaces autour : refusée aussi.
+  assert.equal(verifierAjout(idx, 'سلم', ' سَلْم ').ok, false);
+  // Le calcul ne donne jamais les 127 versets.
+  const r = croiserRacine(idx, 'سلم', ['سلم']);
+  assert.equal(r.versets.length, 0);
+  assert.deepEqual(r.ecartes, ['سلم']);
+  const avec = croiserRacine(idx, 'سلم', ['سلم', 'جرم']);
+  assert.equal(avec.versets.length, 1);
+  assert.deepEqual(avec.parMot, { جرم: 1 });
+});
+
+test('saisie d\'un mot : voyelles retirées, racine inconnue refusée avec un message qui dit quoi faire', () => {
+  assert.equal(nettoyerRacine(' جَرْم '), 'جرم');
+  assert.equal(nettoyerRacine('ـج ر م'), 'جرم');
+  const bon = verifierAjout(idx, 'سلم', 'جَرْم');
+  assert.equal(bon.ok, true); assert.equal(bon.mot, 'جرم'); assert.equal(bon.chiffres.communs, 1); assert.equal(bon.chiffres.total, 65);
+  const vide = verifierAjout(idx, 'سلم', '  ');
+  assert.equal(vide.ok, false); assert.match(vide.raison, /Écris une racine/);
+  const inconnu = verifierAjout(idx, 'سلم', 'نونو');
+  assert.equal(inconnu.ok, false); assert.match(inconnu.raison, /n'est pas une racine du Coran/); assert.match(inconnu.raison, /sans voyelles/);
+  assert.equal(verifierAjout(idx, 'سلم', 'من').ok, true);
+  assert.match(verifierAjout(idx, 'سلم', 'من').note, /mot de liaison/);
+});
+
+test('état du panneau : toujours valide, même abîmé ; la racine étudiée n\'y entre jamais', () => {
+  assert.deepEqual(normaliserEtat(null, 'سلم'), { tri: 'frequents', voisins: 0, mots: [], extra: [], marques: {}, resultats: false });
+  const e = normaliserEtat({ tri: 'x', voisins: 99, mots: ['جرم', 'جرم', 'سلم', 5, ''], extra: ['حرج'], marques: { جرم: 'opposé', سلم: 'proche', أمن: 'synonyme' }, resultats: 'oui' }, 'سلم');
+  assert.deepEqual(e, { tri: 'frequents', voisins: 5, mots: ['جرم'], extra: ['حرج'], marques: { جرم: 'opposé' }, resultats: false });
+  assert.equal(normaliserEtat({ voisins: -2, tri: 'lies', resultats: true }, 'سلم').voisins, 0);
+  assert.equal(normaliserEtat({ tri: 'lies', resultats: true }, 'سلم').tri, 'lies');
+  assert.equal(normaliserEtat({ voisins: 'abc' }, 'سلم').voisins, 0);
+  assert.equal(normaliserEtat({ mots: Array.from({ length: 100 }, (_, i) => `م${i}`) }, 'سلم').mots.length, 40);
+});
+
+test('croiser.js : pas de alert/confirm/prompt, branché sous « Amis » de la page d\'une racine, champs nommés', () => {
+  const src = readFileSync(new URL('../src/js/croiser.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /\b(alert|confirm|prompt)\(/);
+  assert.match(src, /name="mot"/); assert.match(src, /name="voisins"/);
+  assert.match(src, /type="submit"/, 'le champ s\'envoie aussi avec la touche Entrée');
+  const app = readFileSync(new URL('../src/js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /id="o-amis"[^\n]*croiser-zone/);
+  assert.match(app, /initCroiser\(\$\('#o-amis \.croiser-zone'\), R\)/);
+  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+  assert.match(html, /css\/croiser\.css/);
+  const css = readFileSync(new URL('../src/css/croiser.css', import.meta.url), 'utf8');
+  const sans = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(sans, /\.croiser-alerte \{ color: var\(--msg-erreur\)/, 'message d\'alerte lisible dans les deux thèmes');
+  assert.match(sans, /\.croiser-puce\.ecarte \{ color: var\(--msg-erreur\)/);
+  assert.doesNotMatch(sans, /!important/);
+});
