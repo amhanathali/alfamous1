@@ -98,8 +98,7 @@ récitation de Ghamidi : un audio par verset s'aligne donc sans conversion.
 | `tests/lecteur.test.mjs` (nouveau) | analyse de saisie, enchaînement, changement de sourate, arrêt (lecteur avec un faux audio) |
 | `CHANGELOG.md` | entrée « Ajouté — écouter et suivre la lecture » |
 
-Données coraniques : les versets affichés viennent de `donnees/texte/*.json` ; `fTabVersets1.js` et
-`fTabLexique1.js` ne sont ni lus ni modifiés.
+Données coraniques : les versets affichés viennent de `donnees/texte/*.json` ; le texte arabe n'est ni lu ni modifié ici.
 
 ## 7. EveryAyah sur permission et « Ma récitation » (7 déc. 2026)
 
