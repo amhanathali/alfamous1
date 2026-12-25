@@ -9,7 +9,7 @@
 // Emplacements remplis par l'application : {choix} (ce qui est étudié), {titre} (titre de l'article), {pages} (pages de
 // publication). Un test refuse tout autre texte entre accolades.
 
-export const RAISON_V5 = 'Protocole strict (version 4) et croisement des mots (version 5)';
+export const RAISON_V5 = 'Protocole strict (version 4), croisement des mots et consigne « étudier » 5.1 (essai réel avec DeepSeek)';
 export const VERSION_DEPART = 5;
 
 export const CONSIGNES_DEPART = [
@@ -96,15 +96,15 @@ Un verset marqué « voisin » n'est là que pour le contexte : ne le compte pas
 
 PHASE 2, dans cet ordre :
 1. DÉJÀ DANS ALFAMOUS : chaque sens proposé, avec son auteur et sa date. « Rien » si c'est vide.
-2. CROISEMENTS : pour chaque mot croisé, ce que font les deux mots dans chaque verset commun : même côté, opposés, ou sans rapport visible. Puis dis si la marque tient, tient mal ou ne tient pas.
-3. FAMILLES : range chaque verset choisi dans une famille d'emplois. Ceux que tu ne sais pas ranger vont dans NON CLASSÉS. Aucun n'est oublié.
-4. SENS PROVISOIRE : une phrase, tirée des familles.
+2. CROISEMENTS : pour chaque mot croisé, ce que font les deux mots dans chaque verset commun : même côté, opposés, ou sans rapport visible. Cite tous les versets communs annoncés. Attention à la négation : si le verset oppose la racine à l'absence de l'autre mot, les deux mots sont du même côté. Puis dis si la marque tient, tient mal ou ne tient pas ; sans marque, dis seulement ce que tu trouves.
+3. FAMILLES : range chaque verset choisi dans une seule famille d'emplois, ou dans NON CLASSÉS, jamais dans les deux. Aucun n'est oublié. Nomme la famille par ce que fait le mot dans ces versets, pas par sa traduction courante.
+4. SENS PROVISOIRE : un seul sens, en une phrase, qui explique toutes les familles, même les plus petites. Si tu n'en trouves pas, écris « pas de sens unique trouvé » et dis quelle famille bloque. Si ton sens est la traduction courante du mot, montre les versets qui l'imposent ; sinon, cherche encore.
 5. ÉPREUVE SUR LES VERSETS CHOISIS : ceux qui résistent d'abord, et pourquoi.
 6. QUESTIONS : trois au plus, pour moi. Tu peux proposer un mot de plus à croiser, en disant pourquoi.
 
 PHASE 4, un bloc par racine, 4 000 caractères au plus. Pour la racine عبد, la forme est :
 [LEXIQUE عبد]
-SENS : une phrase.
+SENS : une phrase, ou « pas de sens unique trouvé ».
 BASE : nombre de versets étudiés, sur le nombre total.
 CROISEMENTS :
 - mot : proche, opposé ou sans rapport ; références
@@ -116,10 +116,41 @@ NON CLASSÉS : références, ou « rien ».
 DONNÉES MANQUANTES : la liste, ou « rien ».
 STATUT : provisoire
 [FIN]
+Cite toujours la référence du verset (5.111), jamais son numéro dans le dossier.
 Mets la racine étudiée à la place de عبد. Le mot LEXIQUE est obligatoire. Tu écris toujours « provisoire » : les autres versets n'ont pas encore été examinés.`,
   },
   {
-    id: 'eprouver', genre: 'tache', ordre: 2, titre: 'Éprouver un sens', description: 'Chercher les versets qui font tomber un sens, sans le défendre.',
+    id: 'etudier-mot', genre: 'tache', ordre: 2, titre: 'Étudier un mot ou une racine', description: 'Trouver un sens qui tienne dans tous les emplois, avec le dossier complet de la racine.',
+    texte: `TÂCHE : étudier un mot ou une racine
+À étudier : {choix}
+Données exigées : le texte de tous les versets de chaque racine, le lexique, et les articles sur la même racine.
+
+PHASE 2, dans cet ordre :
+1. DÉJÀ DANS ALFAMOUS : chaque sens proposé, avec son auteur et sa date. « Rien » si c'est vide.
+2. FAMILLES : range chaque verset annoncé dans une famille d'emplois. Un verset qui a deux emplois peut être dans deux familles. Aucun verset n'est oublié : ceux que tu ne sais pas ranger vont dans NON CLASSÉS.
+3. VOISINS : ce qu'apprennent les amis contigus, puis les amis, avec des références.
+4. SENS PROPOSÉ : une phrase, tirée des familles.
+5. ÉPREUVE : pour chaque famille, le sens tient, tient mal ou ne tient pas, et pourquoi. Commence par celles qui résistent.
+6. ÉCARTS : en quoi ton sens diffère de ceux du point 1 et des articles.
+7. QUESTIONS : trois au plus, pour moi.
+
+PHASE 4, un bloc par racine, 4 000 caractères au plus. Pour la racine عبد, la forme est :
+[LEXIQUE عبد]
+SENS : une phrase.
+FAMILLES :
+- nom de la famille : références
+APPUIS : les références les plus fortes.
+RÉSISTE : références et raison, ou « rien ».
+NON CLASSÉS : références, ou « rien ».
+ÉCARTS : avec le lexique et les articles, ou « rien ».
+DONNÉES MANQUANTES : la liste, ou « rien ».
+STATUT : à valider
+[FIN]
+Cite toujours la référence du verset (5.111), jamais son numéro dans le dossier.
+Mets la racine étudiée à la place de عبد. Le mot LEXIQUE est obligatoire. Tu écris toujours « à valider » : seul le membre peut décider que le sens est établi.`,
+  },
+  {
+    id: 'eprouver', genre: 'tache', ordre: 3, titre: 'Éprouver un sens', description: 'Chercher les versets qui font tomber un sens, sans le défendre.',
     texte: `TÂCHE : éprouver un sens
 Sens à éprouver : {choix}
 Le dossier contient les versets de la racine qui n'ont pas servi à trouver ce sens. Cherche ceux qui le font tomber. Ne défends pas le sens.
@@ -146,7 +177,7 @@ SENS PRÉCISÉ : une phrase, ou « rien ».
 Mets la racine étudiée à la place de عبد. Chaque verset du dossier apparaît dans TIENT, RÉSISTE ou NE SAIS PAS, une seule fois.`,
   },
   {
-    id: 'verset', genre: 'tache', ordre: 3, titre: 'Interpréter un verset', description: 'Lire un verset avec les sens des mots qui décident de son sens.',
+    id: 'verset', genre: 'tache', ordre: 4, titre: 'Interpréter un verset', description: 'Lire un verset avec les sens des mots qui décident de son sens.',
     texte: `TÂCHE : interpréter un verset
 À étudier : {choix}
 Données exigées : le verset, ceux qui l'entourent (deux avant, deux après), ses interprétations, et le lexique des mots qui décident du sens.
@@ -171,7 +202,7 @@ STATUT : à valider
 Mets la référence étudiée à la place de 2.178. Le mot VERSET est obligatoire.`,
   },
   {
-    id: 'reviser', genre: 'tache', ordre: 4, titre: 'Réviser un article', description: 'Chercher la faille avant un lecteur, puis proposer un commentaire ou une réécriture.',
+    id: 'reviser', genre: 'tache', ordre: 5, titre: 'Réviser un article', description: 'Chercher la faille avant un lecteur, puis proposer un commentaire ou une réécriture.',
     texte: `TÂCHE : réviser un article
 Article : « {titre} »
 Données exigées : le texte entier de l'article, ses commentaires, le texte de tous les versets qu'il cite et de ceux des racines qu'il définit, et le lexique de ces racines.
@@ -201,7 +232,7 @@ TEXTE : HTML simple (h2, h3, p, ul, blockquote, table), sans style ni script.
 Avant de rédiger l'article, donne-moi la liste des changements et attends mon « oui ».`,
   },
   {
-    id: 'ecrire', genre: 'tache', ordre: 5, titre: 'Écrire un article', description: 'Bâtir un plan, puis rédiger dans ta voix.',
+    id: 'ecrire', genre: 'tache', ordre: 6, titre: 'Écrire un article', description: 'Bâtir un plan, puis rédiger dans ta voix.',
     texte: `TÂCHE : écrire un article
 Sujet : {choix}
 Données exigées : le texte des versets sur lesquels l'article s'appuiera, le lexique de leurs mots, et les articles d'Alfamous sur le même sujet.
@@ -222,7 +253,7 @@ TEXTE : HTML simple (h2, h3, p, ul, blockquote, table), sans style ni script.
 [FIN]`,
   },
   {
-    id: 'publier', genre: 'ajout', ordre: 6, titre: 'M’aider à publier', description: 'Elle te guide jusqu’à la bonne page, avec ton accord.',
+    id: 'publier', genre: 'ajout', ordre: 7, titre: 'M’aider à publier', description: 'Elle te guide jusqu’à la bonne page, avec ton accord.',
     texte: `EN PLUS : m'aider à publier
 Seulement après la phase 4.
 Si tu n'as pas de navigateur où je suis connecté, écris : « JE NE PEUX PAS publier : colle ce texte dans Alfamous, Atelier d'interprétation, La réponse de ton IA. » N'ajoute rien.

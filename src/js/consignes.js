@@ -47,7 +47,7 @@ export function tacheEffective(etat) {
   if (c.choisi) return c.tache;
   if (etat.source?.depot) return classer(c.liste).taches.some((x) => x.id === 'etudier') ? 'etudier' : AUCUNE; // dépôt d'un croisement
   const el = elementsActifs(etat.dossier.reperes || []);
-  return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length }, classer(c.liste).taches);
+  return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, classer(c.liste).taches);
 }
 
 export function texteConsignes(etat) {
@@ -98,7 +98,7 @@ export async function rafraichirConsignes(contenu, etat) {
   const sel = zone.querySelector('[data-consigne-tache]'); if (!sel) return;
   const { taches } = classer(c.liste);
   const el = elementsActifs(etat.dossier.reperes || []);
-  const conseillee = tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length }, taches);
+  const conseillee = tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, taches);
   [...sel.options].forEach((o) => { const t = taches.find((x) => x.id === o.value); if (t) o.textContent = `${t.titre}${t.id === conseillee ? ' (conseillé)' : ''}`; });
   const actuelle = c.choisi ? c.tache : conseillee;
   if (sel.value !== actuelle) sel.value = actuelle;
@@ -106,7 +106,7 @@ export async function rafraichirConsignes(contenu, etat) {
   zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : '';
   const conseil = zone.querySelector('[data-consigne-conseil]');
   conseil.innerHTML = '';
-  if (etat.dossier.format === 'court' && ['etudier', 'reviser'].includes(actuelle) && el.racines.length) {
+  if (etat.dossier.format === 'court' && ['etudier', 'etudier-mot', 'reviser'].includes(actuelle) && el.racines.length) {
     try {
       const R = await D.racines();
       const taille = tailleCompletEstimee(el.racines.map((r) => (R[r] || []).length));

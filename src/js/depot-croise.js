@@ -4,7 +4,7 @@
 import * as D from './donnees.js';
 import { messageErreur } from './commentaires-format.js';
 import { indexerTexte, versetsDe, chiffresMot, croiserRacine, normaliserEtat } from './croiser-outils.js';
-import { assemblerCroise, genererCode, choisirPreuves, preuvesAttendues } from './depot-croise-outils.js';
+import { assemblerCroise, genererCode, choisirPreuves, depotPourControle, garderDepot } from './depot-croise-outils.js';
 import { lexiqueDe, articlesLies } from './dossier-briques.js';
 import { versetsChoisis } from './selection.js';
 import { recherchesRecentes } from './historique.js';
@@ -67,14 +67,15 @@ export async function lireDepotCroise(etat, incomplets) {
   const lexiques = d.options.lexique
     ? await Promise.all([racine, ...mots.map((m) => m.mot)].map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
     : [];
-  const articles = d.options.articles ? await essayer('Articles liés indisponibles', () => articlesLies({ racines: [racine, ...mots.map((m) => m.mot)], refs: [] }), []) : null;
+  const articles = d.options.articles ? await essayer('Articles liés indisponibles', () => articlesLies({ racines: [racine, ...mots.map((m) => m.mot)], refs: choisis.map((x) => x.ref) }), []) : null;
   const code = genererCode(); const preuves = choisirPreuves(choisis.length);
   if (!choisis.length) incomplets.push('Aucun verset du croisement n\'est choisi : le dépôt n\'en contient aucun. Reviens au croisement et « Tout choisir ».');
   const texte = assemblerCroise({
     date: new Date().toLocaleString('fr-CA'), racine, totalRacine: versetsDe(I, racine).length, mots, voisins: ce.voisins,
     versets: choisis, nbCroisement: calcul.versets.length, horsListe: hors, lexiques, articles, mesCommentaires: d.mesCommentaires, code, preuves, incomplets,
   });
-  const dans = new Set(versetsDe(I, racine).map((i) => I.liste[i].ref));
-  d.depot = { code, preuves: choisis.length ? preuvesAttendues(choisis, preuves) : [], nbVersets: choisis.length, refs: choisis.map((x) => x.ref), racine, contientRacine: (ref) => dans.has(ref) };
+  // Le contrôle du retour : gardé dans le stockage local avec le dossier (il survit au rechargement). Sans fonction : « contient la racine » se recalcule.
+  d.depot = depotPourControle('croisement', { code, preuves, versets: choisis, racine, mots });
+  garderDepot(localStorage, d.depot);
   return texte;
 }

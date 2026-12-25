@@ -98,6 +98,14 @@ export function controler(bloc, ctx) {
   return [...new Set(e)];
 }
 
+// Ce que le contrôle a réellement vérifié dans un bloc : références de versets qui existent, versets cités en entier trouvés dans le Coran.
+// Un mot arabe isolé, ou une ligne de moins de quatre mots, n'est pas vérifié : le dire évite de laisser croire à un contrôle total.
+export function contenuVerifie(bloc, ctx) {
+  const texte = bloc.type === 'ARTICLE' ? sansBalises(bloc.html) : bloc.corps;
+  const refs = new Set(reperer(texte, { sourates: ctx.sourates || [] }).filter((x) => x.type === 'verset' && x.ok).map((x) => x.cle)).size;
+  return { refs, lignes: lignesCitees(texte).length };
+}
+
 // Racine d'une clé de bloc : sans voyelles ni espaces (عَبَدَ → عبد).
 export const cleRacine = (c) => String(c ?? '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640]/g, '').replace(/\s+/g, '');
 // Référence d'un bloc VERSET au format des données : « 2.178 » → « 2:178 ».

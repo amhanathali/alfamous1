@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { indexerTexte, croiserRacine, chiffresMot, versetsDe } from '../src/js/croiser-outils.js';
 import { assemblerCroise, genererCode, choisirPreuves, phrasePreuves, preuvesAttendues, dernierMot } from '../src/js/depot-croise-outils.js';
-import { lireRubriques, verifierRubriques, referencesDe, verifierControle, couverture, demandeRenvoi, statutLu, controlesDepot } from '../src/js/retour-controle-outils.js';
+import { lireRubriques, verifierRubriques, referencesDe, verifierControle, couverture, demandeRenvoi, statutLu, controlesDepot, couvertureCroisements, resumeEpreuve } from '../src/js/retour-controle-outils.js';
 import { lireReponse } from '../src/js/retour-ia-outils.js';
 
 const T = new Map();
@@ -26,8 +26,8 @@ test('preuves : un numéro dans chaque tiers, tous si moins de quatre versets, a
   }
   assert.deepEqual(choisirPreuves(0), []);
   assert.deepEqual(choisirPreuves(2), [1, 2]);
-  assert.equal(phrasePreuves([40, 88, 121]), 'versets numérotés 40, 88 et 121');
-  assert.equal(phrasePreuves([1]), 'versets numérotés 1');
+  assert.equal(phrasePreuves([9, 25, 45]), 'versets n° 9, n° 25 et n° 45');
+  assert.equal(phrasePreuves([1]), 'versets n° 1');
 });
 
 const dossier = (extra = {}) => {
@@ -39,9 +39,10 @@ const dossier = (extra = {}) => {
 test('dépôt : inventaire en tête, versets numérotés, preuves, voisins marqués, code à la dernière ligne', () => {
   const { d } = dossier(); const t = assemblerCroise(d); const n = croise.versets.length;
   assert.ok(n > 40);
-  assert.ok(t.indexOf('## INVENTAIRE') < t.indexOf('PREUVES DEMANDÉES') && t.indexOf('PREUVES DEMANDÉES') < t.indexOf('#### [1/'));
-  assert.match(t, new RegExp(`#### \\[1/${n}\\] \\d+\\.\\d+`));
-  assert.match(t, new RegExp(`#### \\[${n}/${n}\\] \\d+\\.\\d+`));
+  assert.ok(t.indexOf('## INVENTAIRE') < t.indexOf('PREUVES DEMANDÉES') && t.indexOf('PREUVES DEMANDÉES') < t.indexOf('#### n° 1 '));
+  assert.match(t, /#### n° 1 — \d+\.\d+/);
+  assert.match(t, new RegExp(`#### n° ${n} — \\d+\\.\\d+`));
+  assert.ok(!/\[\d+\/\d+\]/.test(t), 'plus de [17/48] : 17/48 se lit 17.48, un vrai verset');
   assert.ok(t.trimEnd().endsWith('FIN DU DOSSIER. Code : QAF-7315'));
   assert.match(t, /Racine سلم : 127 versets dans le Coran ; \d+ versets annoncés/);
   assert.match(t, /Lexique سلم : 1 sens publié/);
@@ -53,7 +54,7 @@ test('dépôt : inventaire en tête, versets numérotés, preuves, voisins marqu
   assert.ok(!/ZARB|translittération/i.test(t));
   assert.ok(t.includes('muslim VS mujrim — https://alfamous.ca/articles/x/'));
   // références au format 2.178 : jamais 2:178 dans les en-têtes
-  assert.ok(!/#### \[\d+\/\d+\] \d+:\d+/.test(t));
+  assert.ok(!/#### n° \d+ — \d+:\d+/.test(t));
 });
 
 test('dépôt : choisis hors du croisement dits non joints, mots sans marque, dossier sans verset signalé', () => {
@@ -135,7 +136,10 @@ test('statut : « établi » écrit par une IA est lu « à valider »', () => {
 
 test('contrôles d\'un bloc : sans dépôt rien ; avec dépôt, couverture et statut, sans jamais bloquer', () => {
   const b = { type: 'LEXIQUE', cle: 'سلم', corps: bloc('établi') };
-  assert.deepEqual(controlesDepot(b, null), []);
+  const sans = controlesDepot(b, null);
+  assert.equal(sans.length, 1);
+  assert.match(sans[0].texte, /Dossier d'origine introuvable : code et versets non comparés\./);
+  assert.deepEqual(controlesDepot({ type: 'COMMENTAIRE', corps: 'x' }, null), []);
   const dep = { code: 'AAA-0001', preuves: [], nbVersets: 4, refs: ['2:208', '2:112', '3:19', '4:92'], racine: 'سلم' };
   const notes = controlesDepot(b, dep);
   assert.ok(notes.some((n) => /3 versets classés sur 4/.test(n.texte)));
@@ -153,6 +157,56 @@ test('câblage : source « Mes recherches », dépôt d\'un croisement, code de 
   assert.match(lire('atelier-dossier.js'), /lireDepotCroise\(etat, incomplets\)/);
   assert.match(lire('atelier-dossier.js'), /FIN DU DOSSIER\. Code :/);
   assert.match(lire('consignes.js'), /etat\.source\?\.depot/);
-  assert.match(lire('retour-ia.js'), /controlesDepot\(b, etat\.dossier\?\.depot\)/);
+  assert.match(lire('retour-ia.js'), /lireDepots\(window\.localStorage\)/);
+  assert.match(lire('retour-ia.js'), /controlesDepot\(b, ctrl\)/);
   assert.match(lire('depot-croise.js'), /MAX_RECHERCHES = 50/);
+});
+
+test('un verset classé deux fois est signalé : deux familles, ou une famille et NON CLASSÉS (33.56)', () => {
+  const corps = 'SENS : x\nFAMILLES :\n- paix : 2.208, 33.56\n- salut : 33.56, 3.19\nRÉSISTE : rien\nNON CLASSÉS : 33.56\nÉCARTS : rien\nDONNÉES MANQUANTES : rien\nSTATUT : provisoire';
+  const c = couverture(corps, 'LEXIQUE', ['FAMILLES', 'NON CLASSÉS'], ['2:208', '33:56', '3:19']);
+  assert.deepEqual(c.doubles, ['33:56']);
+  assert.equal(c.complet, true);
+  const n = controlesDepot({ type: 'LEXIQUE', cle: 'سلم', corps }, { code: 'A', preuves: [], nbVersets: 3, refs: ['2:208', '33:56', '3:19'], racine: 'سلم' });
+  assert.ok(n.some((x) => /plus d'une fois/.test(x.texte) && x.texte.includes('33.56')));
+  const ok = couverture(corps.replace('NON CLASSÉS : 33.56', 'NON CLASSÉS : rien').replace('2.208, 33.56', '2.208').replace('33.56, 3.19', '33.56, 3.19'), 'LEXIQUE', ['FAMILLES', 'NON CLASSÉS'], ['2:208', '33:56', '3:19']);
+  assert.deepEqual(ok.doubles, []);
+});
+
+test('croisements : chaque mot doit citer tous ses versets communs ; l\'oubli est nommé (3.102 et 4.92 pour أمن)', () => {
+  const corps = 'SENS : x\nCROISEMENTS :\n- أَمَنَ : proche ; 2.208, 5.3\n- كفر : même côté ; 2.1\nFAMILLES : y\nRÉSISTE : rien\nNON CLASSÉS : rien\nÉCARTS : rien\nDONNÉES MANQUANTES : rien\nSTATUT : provisoire';
+  const communs = { 'أمن': ['2:208', '5:3', '3:102', '4:92'], 'كفر': ['2:1'], 'شرك': ['7:1'] };
+  const r = couvertureCroisements(corps, communs);
+  assert.deepEqual(r.map((x) => [x.mot, x.manquants.join(',')]), [['أمن', '3:102,4:92'], ['شرك', '7:1']]);
+  assert.equal(r[1].trouve, false, 'un mot non traité du tout');
+});
+
+test('épreuve : résumé du bloc (tient, résiste, ne sait pas, avis, sens précisé)', () => {
+  const corps = 'SENS ÉPROUVÉ : s\nTIENT : 2.1-3\nRÉSISTE :\n- 5.111 : raison\nNE SAIS PAS : 6.1\nLES PLUS FAIBLES : 2.1\nAVIS : préciser\nSENS PRÉCISÉ : une phrase plus fine';
+  assert.deepEqual(resumeEpreuve(corps), { tient: 3, resiste: 1, nesaispas: 1, avis: 'préciser', sensPrecise: 'une phrase plus fine', sens: 's' });
+  assert.equal(resumeEpreuve(corps.replace('une phrase plus fine', 'rien')).sensPrecise, '');
+});
+
+test('le contrôle survit au rechargement : le dépôt se garde sans fonction et se retrouve par le code, sinon par le genre', async () => {
+  const { depotPourControle, garderDepot, lireDepots, trouverDepot, CLE_DEPOTS } = await import('../src/js/depot-croise-outils.js');
+  const stock = new Map(); const faux = { getItem: (k) => stock.get(k) ?? null, setItem: (k, v) => stock.set(k, v) };
+  const { d, preuves } = dossier();
+  const dep = depotPourControle('croisement', { code: 'QAF-7315', preuves, versets: d.versets, racine: 'سلم', mots });
+  assert.equal(typeof dep.contientRacine, 'undefined');
+  assert.equal(dep.nbVersets, d.versets.length);
+  assert.deepEqual(Object.keys(dep.communs), mots.map((m) => m.mot));
+  assert.ok(dep.communs['جرم'].includes('68:35'));
+  garderDepot(faux, dep);
+  const relu = lireDepots(JSON.parse(JSON.stringify({ getItem: () => null })) && faux); // la page est rechargée : seul le stockage reste
+  assert.equal(relu.length, 1); assert.deepEqual(relu[0].preuves, dep.preuves);
+  assert.equal(trouverDepot(relu, ['croisement'], 'QAF-7315').code, 'QAF-7315');
+  assert.equal(trouverDepot(relu, ['croisement'], 'ZZZ-0000').code, 'QAF-7315', 'code faux : comparé au plus récent, l\'écart se verra');
+  assert.equal(trouverDepot(relu, ['epreuve'], ''), null);
+  for (let i = 0; i < 12; i++) garderDepot(faux, { ...dep, code: `AAA-${1000 + i}` });
+  assert.equal(lireDepots(faux).length, 10, 'dix dépôts au plus');
+  assert.deepEqual(lireDepots({ getItem: () => '{pas du json' }), []);
+  // le contrôle d'une fiche sur le dépôt relu
+  const bonnes = relu[0].preuves.map((p) => `n° ${p.n} : ${p.ref} ${p.dernierMot}`).join('\n');
+  assert.deepEqual(verifierControle(fiche('QAF-7315', bonnes, `${dep.nbVersets} sur ${dep.nbVersets}`), relu[0]).problemes, []);
+  assert.ok(CLE_DEPOTS);
 });

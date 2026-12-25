@@ -26,7 +26,11 @@ export function choisirPreuves(n, alea = Math.random) {
   const t = n / 3;
   return [0, 1, 2].map((i) => Math.floor(i * t) + 1 + Math.floor(alea() * (Math.floor((i + 1) * t) - Math.floor(i * t))));
 }
-export const phrasePreuves = (nums) => (nums.length ? `versets numérotés ${nums.length > 1 ? `${nums.slice(0, -1).join(', ')} et ${nums[nums.length - 1]}` : nums[0]}` : 'aucune (dépôt sans verset)');
+// « versets n° 9, n° 25 et n° 45 » : un numéro seul pourrait se lire comme une référence (17/48 → 17.48 est un vrai verset).
+export const phrasePreuves = (nums) => {
+  const nos = nums.map((n) => `n° ${n}`);
+  return nums.length ? `versets ${nos.length > 1 ? `${nos.slice(0, -1).join(', ')} et ${nos[nos.length - 1]}` : nos[0]}` : 'aucune (dépôt sans verset)';
+};
 
 // Dernier mot arabe d'un verset (sans voyelles) : ce que l'IA doit donner en preuve.
 export const dernierMot = (ar) => String(ar ?? '').trim().split(/\s+/).filter(Boolean).pop() || '';
@@ -55,7 +59,7 @@ export function assemblerCroise(d) {
   L.push(`- Versets voisins joints pour le contexte : ${nombre(voisins.size)} (marqués « voisin », jamais comptés parmi les emplois de la racine).`);
   L.push(`- Mots croisés : ${mots.length ? mots.map((m) => `${m.mot} (${m.communs} en commun)`).join(', ') : 'aucun'}.`);
   for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
-  L.push(`- Articles : ${d.articles ? (d.articles.length ? `${mot(d.articles.length, 'article')} lié${d.articles.length > 1 ? 's' : ''} ; titre, résumé et adresse seulement (le texte entier n'est pas joint : ouvre l'adresse ou demande-le)` : 'aucun article publié ne les étudie') : 'non demandés'}.`);
+  L.push(`- Articles : ${d.articles ? (d.articles.length ? `${mot(d.articles.length, 'article')} relié${d.articles.length > 1 ? 's' : ''} à ces racines ou citant ces versets ; titre, résumé et adresse seulement (le texte entier n'est pas joint : ouvre l'adresse ou demande-le)` : 'aucun article relié à ces racines, et aucun ne cite ces versets') : 'non demandés'}.`);
   L.push(`- Commentaires du membre : ${(d.mesCommentaires || '').trim() ? 'oui, section « Mes commentaires »' : 'aucun'}.`);
   L.push('', `PREUVES DEMANDÉES : ${phrasePreuves(d.preuves || [])}.`);
 
@@ -67,9 +71,9 @@ export function assemblerCroise(d) {
   }
   if ((d.mesCommentaires || '').trim()) L.push('', '## Mes commentaires (note du membre pour toi)', d.mesCommentaires.trim());
 
-  L.push('', `## Versets choisis (${nombre(nb)}), numérotés dans l'ordre du Coran`);
+  L.push('', `## Versets choisis (${nombre(nb)}), numérotés de n° 1 à n° ${nombre(nb)} dans l'ordre du Coran. Cite toujours la référence (5.111), jamais le numéro.`);
   V.forEach((v, i) => {
-    L.push('', `#### [${i + 1}/${nb}] ${refPoint(v.ref)}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
+    L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
     for (const x of v.voisins || []) L.push(`Voisin, pour le contexte, non compté : ${refPoint(x.ref)} (contient ${x.mot})`, x.ar);
   });
 
@@ -84,5 +88,40 @@ export function assemblerCroise(d) {
   return L.join('\n');
 }
 
+// Ce que le contrôle garde du dépôt (sans fonction : il tient dans le stockage local, et il survit au rechargement) :
+// genre 'croisement' ou 'epreuve', code, preuves attendues, références jointes, racine, et pour chaque mot croisé les versets joints qui le contiennent.
+export function depotPourControle(genre, { code, preuves, versets, racine, mots = [], etudies = 0 }) {
+  const refs = versets.map((v) => v.ref);
+  const communs = {}; for (const m of mots) communs[m.mot] = versets.filter((v) => (v.via || []).includes(m.mot)).map((v) => v.ref);
+  return { genre, code, preuves: preuvesAttendues(versets, preuves), nbVersets: refs.length, refs, racine, communs, etudies, le: Date.now() };
+}
+export const CLE_DEPOTS = 'atelier:depots';
+export function lireDepots(stock) { try { const l = JSON.parse(stock.getItem(CLE_DEPOTS) || '[]'); return Array.isArray(l) ? l.filter((d) => d && typeof d.code === 'string') : []; } catch { return []; } }
+export function garderDepot(stock, depot, max = 10) {
+  try { stock.setItem(CLE_DEPOTS, JSON.stringify([depot, ...lireDepots(stock).filter((d) => d.code !== depot.code)].slice(0, max))); } catch { /* stockage plein ou absent : le contrôle se fera sans */ }
+}
+// Le dépôt qui correspond à une réponse : par le code de la fiche ; sinon le plus récent des genres demandés (tous si `genres` est vide).
+// Un code faux ne trouve rien par son code : la comparaison se fait alors avec le dépôt le plus récent, et l'écart se voit.
+export function trouverDepot(depots, genres = [], code = '') {
+  return depots.find((d) => code && d.code === code) || depots.find((d) => !genres.length || genres.includes(d.genre)) || null;
+}
+
 // Ce que le membre doit vérifier au retour : numéros → { n, ref, dernierMot } (la fiche [CONTRÔLE] est comparée à cela).
 export const preuvesAttendues = (versets, nums) => nums.map((n) => ({ n, ref: refPoint(versets[n - 1].ref), dernierMot: dernierMot(versets[n - 1].ar) }));
+
+// Dépôt de l'épreuve (lot F) : le sens à éprouver et les versets de la racine qui n'ont pas servi à le trouver. Même forme que le
+// dépôt d'un croisement : inventaire, versets numérotés, preuves, code de fin.
+// d : { date, racine, sens, totalRacine, versets:[{ref, ar}], etudies (versets déjà étudiés, non joints), tous (épreuve sur tous), code, preuves, incomplets }
+export function assemblerEpreuve(d) {
+  const V = d.versets || []; const nb = V.length;
+  const L = [`# Dépôt — épreuve d'un sens, racine ${d.racine}`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets copiés des données de l'application, jamais tapés de mémoire.`];
+  if (d.incomplets?.length) L.push('', '## ⚠ Dépôt incomplet', ...d.incomplets.map((x) => `- ${x}`));
+  L.push('', '## SENS À ÉPROUVER', une(d.sens) || '(aucun sens donné)', '', '## INVENTAIRE (compté par Alfamous, pas par toi)');
+  L.push(`- Racine ${d.racine} : ${mot(d.totalRacine, 'verset')} dans le Coran ; ${mot(nb, 'verset')} annoncé${nb > 1 ? 's' : ''}, dont le texte arabe est joint ci-dessous.`);
+  L.push(d.tous ? '- Épreuve sur tous les versets de la racine, y compris ceux qui ont servi à trouver le sens : conversation neuve, aucune étude d\'avant.' : `- ${mot(d.etudies, 'verset')} ont déjà servi à trouver ce sens : ils ne sont pas joints.`);
+  L.push('', `PREUVES DEMANDÉES : ${phrasePreuves(d.preuves || [])}.`);
+  L.push('', `## Versets à éprouver (${nombre(nb)}), numérotés de n° 1 à n° ${nombre(nb)} dans l'ordre du Coran. Cite toujours la référence (5.111), jamais le numéro.`);
+  V.forEach((v, i) => L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}`, v.ar));
+  L.push('', `FIN DU DOSSIER. Code : ${d.code}`);
+  return L.join('\n');
+}

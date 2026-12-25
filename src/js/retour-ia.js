@@ -12,7 +12,8 @@ import * as D from './donnees.js';
 import { idInterpretation } from './interpretations-outils.js';
 import { FAMILLES } from './articles-outils.js';
 import { controlesDepot } from './retour-controle-outils.js';
-import { lireReponse, controler, indexerArabe, cleRacine, cleVerset, texteSimple, avecMention } from './retour-ia-outils.js';
+import { lireDepots, trouverDepot } from './depot-croise-outils.js';
+import { lireReponse, controler, contenuVerifie, indexerArabe, cleRacine, cleVerset, texteSimple, avecMention } from './retour-ia-outils.js';
 
 export const retourInitial = () => ({ texte: '', etat: 'repos', erreur: '', blocs: null, hors: 0 });
 
@@ -50,6 +51,15 @@ function listeHtml(etat) {
     <div class="atelier-retour-blocs">${r.blocs.map((b) => blocHtml(b, etat)).join('')}</div>`;
 }
 
+// Dit ce qui a été vérifié, et seulement cela.
+function verifieHtml(v) {
+  if (!v || (!v.refs && !v.lignes)) return '<p class="aide">Rien à vérifier dans ce bloc : aucune référence de verset, aucun verset cité en entier.</p>';
+  const p = [];
+  if (v.refs) p.push(`${v.refs} référence${v.refs > 1 ? 's' : ''} de versets existe${v.refs > 1 ? 'nt' : ''}`);
+  if (v.lignes) p.push(`${v.lignes} verset${v.lignes > 1 ? 's' : ''} cité${v.lignes > 1 ? 's' : ''} en entier se trouve${v.lignes > 1 ? 'nt' : ''} dans le Coran`);
+  return `<p class="aide retour-ok">✓ Vérifié : ${p.join(' ; ')}. Les mots arabes isolés ne sont pas contrôlés.</p>`;
+}
+
 function blocHtml(b, etat) {
   const apercu = b.type === 'ARTICLE' ? b.html : b.corps;
   const sansArticle = b.type === 'COMMENTAIRE' && !(etat.source?.type === 'article' && etat.source.ref);
@@ -57,7 +67,7 @@ function blocHtml(b, etat) {
   const sansAction = !ACTIONS[b.type]; // épreuve et fiche de contrôle : lues et comparées, jamais publiées ici
   return `<section class="retour-bloc${b.erreurs.length ? ' refuse' : ''}" aria-label="${echapper(NOMS[b.type])}">
     <h3>${echapper(NOMS[b.type])} · ${echapper(SOUS_TITRE[b.type](b))}</h3>
-    ${b.erreurs.length ? `<ul class="retour-erreurs" role="alert">${b.erreurs.map((e) => `<li>${echapper(e)}</li>`).join('')}</ul>` : '<p class="aide retour-ok">✓ Versets et arabe vérifiés contre le Coran.</p>'}
+    ${b.erreurs.length ? `<ul class="retour-erreurs" role="alert">${b.erreurs.map((e) => `<li>${echapper(e)}</li>`).join('')}</ul>` : verifieHtml(b.verifie)}
     ${sansArticle && !b.erreurs.length ? '<p class="aide">Un commentaire se publie sous un article : choisis d’abord cet article comme source, dans « D’où vient le texte ? ».</p>' : ''}
     ${(b.notes || []).length ? `<ul class="retour-notes">${b.notes.map((n) => `<li class="${n.niveau === 'ok' ? 'retour-ok' : 'retour-avert'}">${n.niveau === 'ok' ? '✓' : '⚠'} ${echapper(n.texte)}${n.renvoi ? ` <button type="button" class="lien-bouton" data-copier-renvoi="${echapper(n.renvoi)}">Copier ce que je renvoie à l’IA</button>` : ''}</li>`).join('')}</ul>` : ''}
     <div class="retour-texte" tabindex="0" aria-label="Texte du bloc">${echapper(apercu.length > 1500 ? `${apercu.slice(0, 1500)}\n(… ${apercu.length.toLocaleString('fr-CA')} caractères en tout)` : apercu)}</div>
@@ -70,7 +80,7 @@ let contexteControle = null; // { racines, sourates, index } : chargé une fois,
 async function charger() {
   if (contexteControle) return contexteControle;
   const [R, sourates, tout] = await Promise.all([D.racines(), D.sourates(), D.toutLeTexte()]);
-  contexteControle = { racines: new Set(Object.keys(R)), sourates, index: indexerArabe([...tout.values()].sort((a, b) => a.sourate - b.sourate)) };
+  contexteControle = { racines: new Set(Object.keys(R)), R, sourates, index: indexerArabe([...tout.values()].sort((a, b) => a.sourate - b.sourate)) };
   return contexteControle;
 }
 
@@ -80,7 +90,16 @@ async function lireLaReponse(etat) {
     const ctx = await charger();
     const lue = lireReponse(r.texte);
     r.hors = lue.hors;
-    r.blocs = lue.blocs.map((b) => ({ ...b, erreurs: controler(b, ctx), notes: controlesDepot(b, etat.dossier?.depot) }));
+    // Le dépôt d'origine : celui de la page, sinon celui que le stockage local a gardé (le rechargement ne perd plus le contrôle).
+    const depots = [etat.dossier?.depot, ...lireDepots(window.localStorage)].filter(Boolean);
+    const fiche = lue.blocs.find((b) => b.type === 'CONTRÔLE');
+    const codeFiche = (/[A-Z]{3}-\d{4}/.exec(String(fiche?.corps || '').toUpperCase()) || [])[0] || '';
+    const genres = { ÉPREUVE: ['epreuve'], LEXIQUE: ['croisement', 'classique'], VERSET: ['croisement', 'classique'], CONTRÔLE: [] };
+    r.blocs = lue.blocs.map((b) => {
+      const dep = genres[b.type] ? trouverDepot(depots, genres[b.type], codeFiche) : null;
+      const ctrl = dep ? { ...dep, contientRacine: (ref) => (ctx.R[dep.racine] || []).some((z) => z.startsWith(`${ref}:`)) } : null;
+      return { ...b, erreurs: controler(b, ctx), verifie: contenuVerifie(b, ctx), notes: controlesDepot(b, ctrl) };
+    });
     r.etat = 'pret';
   } catch (e) { r.etat = 'erreur'; r.erreur = `Je n’ai pas pu vérifier la réponse : ${messageErreur(e)}`; }
 }

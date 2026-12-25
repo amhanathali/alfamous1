@@ -13,7 +13,7 @@ import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, eleme
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
 import { lireDepotCroise } from './depot-croise.js';
-import { genererCode } from './depot-croise-outils.js';
+import { genererCode, garderDepot } from './depot-croise-outils.js';
 
 export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
 
@@ -64,10 +64,9 @@ function etMaintenantHtml() {
     <h3>Et maintenant ?</h3>
     <ol>
       <li>Ouvre l’IA de ton choix (Claude, ChatGPT, Gemini ou une autre).</li>
-      <li>Colle le texte dans une nouvelle conversation et envoie-le.</li>
-      <li>Si c’est trop long pour la conversation, joins plutôt le fichier téléchargé (« Télécharger (.md) »).</li>
-      <li>Discute avec l’IA, puis écris « rédige » quand tu es prêt.</li>
-      <li>Reviens publier dans Alfamous.</li>
+      <li>Colle le texte dans une nouvelle conversation et envoie-le. Ton IA peut transformer un long collage en fichier joint : c’est normal, envoie-le.</li>
+      <li>Elle répond d’abord par une fiche de contrôle. Lis-la, puis laisse-la continuer ; discute avec elle et écris « rédige » quand tu es prêt.</li>
+      <li>Reviens dans Alfamous et colle ici toute sa réponse, fiche comprise : Alfamous la compare au dossier avant que tu publies.</li>
     </ol>
     <button type="button" class="lien-bouton" data-masquer-suite>Masquer</button>
   </div>`;
@@ -153,7 +152,8 @@ async function lire(etat) {
   const texte = assembler({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
   // Fin du dossier : le code que l'IA doit recopier (consignes version 4). Ce dossier ne numérote pas ses versets : pas de preuve.
   const code = genererCode();
-  d.depot = { code, preuves: [], nbVersets: versets.length, refs: [], racine: '' };
+  d.depot = { genre: 'classique', code, preuves: [], nbVersets: versets.length, refs: [], racine: '', communs: {}, le: Date.now() };
+  garderDepot(localStorage, d.depot);
   return `${texte}\n\nPREUVES DEMANDÉES : aucune (ce dossier ne numérote pas ses versets).\nFIN DU DOSSIER. Code : ${code}`;
 }
 

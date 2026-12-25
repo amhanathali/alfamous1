@@ -7,10 +7,10 @@ import { CONSIGNES_V2 } from '../scripts/lib/consignes-depart-v2.mjs';
 import { classer, tacheConseillee, emplacementsDe, remplir, valeursConsignes, assemblerConsignes, joindre, formatConseille, tailleCompletEstimee, pagesPublication, AUCUNE, EMPLACEMENTS, LIMITE_CONSIGNE, SEPARATEUR_DOSSIER } from '../src/js/consignes-outils.js';
 import { elementsActifs, assembler, LIMITES_DOSSIER, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
 
-test('textes de départ : sept consignes (version 5), genres valides, ordres et identifiants uniques, taille permise', () => {
-  assert.equal(CONSIGNES_DEPART.length, 7);
-  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.id)).size, 7);
-  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.ordre)).size, 7);
+test('textes de départ : huit consignes (version 5.1), genres valides, ordres et identifiants uniques, taille permise', () => {
+  assert.equal(CONSIGNES_DEPART.length, 8);
+  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.id)).size, 8);
+  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.ordre)).size, 8);
   for (const c of CONSIGNES_DEPART) {
     assert.match(c.id, /^[a-z0-9_-]{1,40}$/);
     assert.ok(['commune', 'tache', 'ajout'].includes(c.genre), c.id);
@@ -40,7 +40,9 @@ test('classer : actives seulement, par ordre, rangées par genre', () => {
 test('tâche conseillée : article → réviser, racines → étudier, versets seuls → verset, sinon rien', () => {
   const taches = classer(CONSIGNES_DEPART).taches;
   assert.equal(tacheConseillee({ sourceArticle: true, racines: 2 }, taches), 'reviser');
-  assert.equal(tacheConseillee({ racines: 1, versets: 3 }, taches), 'etudier');
+  assert.equal(tacheConseillee({ racines: 1, versets: 3 }, taches), 'etudier-mot', 'racines écrites ou collées : dossier complet');
+  assert.equal(tacheConseillee({ racines: 1, versets: 3, croisement: true }, taches), 'etudier', 'croisement de mots : étudier par croisement');
+  assert.equal(tacheConseillee({ racines: 1 }, taches.filter((t) => t.id !== 'etudier-mot')), 'etudier', 'sans la tâche « mot ou racine » : celle du croisement');
   assert.equal(tacheConseillee({ versets: 1 }, taches), 'verset');
   assert.equal(tacheConseillee({}, taches), '');
   assert.equal(tacheConseillee({ racines: 1 }, [{ id: 'verset' }]), '', 'tâche retirée par l\'admin : pas de conseil');
@@ -170,6 +172,15 @@ test('version 2 : les six consignes ont changé, sans nouvel emplacement, et lis
   }
   const commune = CONSIGNES_V2.find((c) => c.id === 'commune').texte;
   assert.ok(commune.includes('=== DOSSIER ===') && commune.includes('https://alfamous.ca/articles/') && commune.includes('aucun abonnement'));
+});
+
+test('version 5.1 : négation, famille unique, sens non convenu, référence jamais numéro ; deux tâches « étudier » distinctes', () => {
+  const par = (id) => CONSIGNES_DEPART.find((c) => c.id === id);
+  const e = par('etudier').texte;
+  for (const x of ['Attention à la négation', 'jamais dans les deux', 'pas par sa traduction courante', 'pas de sens unique trouvé', 'Cite tous les versets communs annoncés', 'jamais son numéro dans le dossier']) assert.ok(e.includes(x), x);
+  assert.notEqual(par('etudier').titre, par('etudier-mot').titre);
+  assert.ok(par('etudier-mot').texte.includes('STATUT : à valider') && par('etudier-mot').texte.includes('FAMILLES : range chaque verset annoncé'));
+  assert.equal(valeursConsignes({ tache: 'etudier-mot', texte: 'T', racines: ['عبد'] }).choix, 'عبد');
 });
 
 test('version 5 : protocole strict, croisement et épreuve, mêmes adresses publiques', () => {
