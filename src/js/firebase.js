@@ -6,6 +6,7 @@
 //   automatiquement alfamous-essai ou alfamous-atelier selon le site déployé.
 // Le SDK est servi par l'application elle-même (vendor/firebase/, copié depuis node_modules).
 
+import { creerSuivi } from './connexion-bloquee-outils.js';
 export const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const SDK = '../vendor/firebase';
 const REGION = 'northamerica-northeast1'; // Cloud Functions (functions/index.js)
@@ -146,7 +147,20 @@ export function relancerReseau() {
 }
 // Lecture serveur (lectures seulement, jamais d'écriture) : un premier essai court ; s'il dépasse le délai alors que l'appareil est en ligne, relance du canal
 // puis second essai.
+// Firestore bloqué (26 déc. 2026) : deux lectures de suite sans réponse, appareil en ligne → fenêtre qui le dit
+// (connexion-bloquee.js, chargé seulement à ce moment) ; une lecture qui répond remet le compte à zéro.
+const suiviLectures = creerSuivi();
 export async function avecRelance(lire, ms = 8000) {
+  try {
+    const r = await essaiRelance(lire, ms);
+    suiviLectures.succes();
+    return r;
+  } catch (e) {
+    if (e?.code === 'unavailable' && navigator.onLine !== false && suiviLectures.echec()) import('./connexion-bloquee.js').then((m) => m.afficherBlocage()).catch(() => {});
+    throw e;
+  }
+}
+async function essaiRelance(lire, ms) {
   try { return await avecDelai(lire(), Math.min(ms, 6000)); } catch (e) {
     if (e?.code !== 'unavailable' || navigator.onLine === false) throw e;
     await relancerReseau();
