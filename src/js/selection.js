@@ -59,6 +59,13 @@ export function barreListe(refs, origine = origineCourante()) {
   </div>`;
 }
 
+// « Tout choisir » sans barre de liste (bouton d'un écran qui connaît déjà ses versets : racine courte du panneau Croiser).
+export function toutChoisirDe(refs, origine) {
+  const id = ++compteurListes; listes.set(id, { refs: [...refs], origine });
+  if (listes.size > 12) listes.delete(listes.keys().next().value);
+  toutChoisirListe(id);
+}
+
 function majListes() {
   document.querySelectorAll('.sel-liste').forEach((z) => {
     const info = listes.get(Number(z.dataset.selListe)); if (!info) return;

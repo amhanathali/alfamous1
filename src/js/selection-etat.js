@@ -53,14 +53,19 @@ export function decocher(etat, ref, origine = '') {
 }
 
 // « Tout choisir » pour une liste de références. Compléter : on garde tout et on ajoute ce qui n'est ni choisi ni écarté.
-// Remplacer : on retire d'abord les choix automatiques qui ne sont pas dans cette liste (quelle que soit leur origine).
+// Remplacer : on retire d'abord les choix automatiques qui ne sont pas dans cette liste (quelle que soit leur origine) ; ceux qui y sont
+// déjà passent à l'origine de cette liste (sinon ils resteraient orphelins quand elle change).
 // Dans les deux cas : un choix à la main reste, un écarté reste écarté.
 export function toutChoisir(etat, refs, origine, { remplacer = false } = {}) {
   const liste = new Set(refs.filter(refValide)); let retires = 0; let ajoutes = 0;
   if (remplacer) {
     for (const [ref, e] of Object.entries(etat.refs)) {
-      if (e.s === 'auto' && !liste.has(ref)) { delete etat.refs[ref]; retires++; if (e.o) delete etat.autoActif[e.o]; }
+      if (e.s !== 'auto') continue;
+      if (!liste.has(ref)) { delete etat.refs[ref]; retires++; }
+      else if (e.o !== origine) etat.refs[ref] = { s: 'auto', o: origine }; // gardé : il appartient désormais à la nouvelle liste
     }
+    // Plus aucun automatique ne vient d'une autre liste : leur « Tout choisir » n'est plus actif.
+    for (const o of Object.keys(etat.autoActif)) if (o !== origine) delete etat.autoActif[o];
   }
   etat.autoActif[origine] = true;
   for (const ref of liste) if (!etat.refs[ref]) { etat.refs[ref] = { s: 'auto', o: origine }; ajoutes++; }

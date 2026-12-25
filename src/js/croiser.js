@@ -5,9 +5,10 @@
 import * as D from './donnees.js';
 import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
-import { caseChoisir, barreListe, statutVerset, reajusterListe } from './selection.js';
+import { caseChoisir, barreListe, statutVerset, reajusterListe, toutChoisirDe } from './selection.js';
+import { indexerFormes } from './mots-racines.js';
 import {
-  indexerTexte, versetsDe, candidats, chiffresMot, croiserRacine, verifierAjout, normaliserEtat,
+  indexerTexte, versetsDe, candidats, chiffresMot, croiserRacine, lireSaisie, racineCourte, normaliserEtat,
   caracteresVersets, tropLong, refPoint, MARQUES, VOISINS_MAX,
 } from './croiser-outils.js';
 
@@ -15,6 +16,7 @@ const CONSIGNES_APPROX = 7200; // consigne commune + « étudier par croisement 
 const nb = (n) => n.toLocaleString('fr-CA');
 const pluriel = (n, mot) => `${nb(n)} ${mot}${n > 1 ? 's' : ''}`;
 let indexe = null; // index du texte, gardé pour la visite
+let formes = null; // index des formes de mots (saisie d'un mot au lieu d'une racine)
 
 const AIDE = `<p>Une racine a parfois des centaines de versets. Ici, tu choisis quelques mots qui l'accompagnent (par exemple <span class="ar">أمن</span> ou <span class="ar">كفر</span> avec <span class="ar">سلم</span>) : seuls les versets où la racine et ces mots se trouvent ensemble sont gardés. Puis tu les choisis (« Tout choisir ») et tu les envoies à ton IA.</p>
 <p>« Hypothèse » : proche, opposé ou à voir. C'est ton point de départ, jamais un fait : ton IA devra la tester. Un sens tiré d'une partie des versets reste provisoire.</p>`;
@@ -28,12 +30,18 @@ const refsDe = (liste) => liste.map((x) => x.ref);
 export async function initCroiser(zone, R) {
   if (!zone) return;
   zone.innerHTML = '<p class="aide" role="status">Préparation du croisement…</p>';
-  try { indexe ??= indexerTexte(await D.toutLeTexte()); } catch {
+  try { const texte = await D.toutLeTexte(); indexe ??= indexerTexte(texte); formes ??= indexerFormes(texte); } catch {
     zone.innerHTML = '<p class="message">Le texte du Coran n\'a pas pu être chargé. <button type="button" class="btn" data-cr-reessayer>Réessayer</button></p>';
     zone.querySelector('[data-cr-reessayer]').addEventListener('click', () => initCroiser(zone, R));
     return;
   }
   const idx = indexe; const origine = `croiser:${R}`;
+  // Bouton en haut de l'onglet Amis : descend au panneau (le panneau est sous un long tableau).
+  const onglet = zone.parentElement;
+  if (onglet && !onglet.querySelector('[data-cr-aller]')) {
+    onglet.insertAdjacentHTML('afterbegin', '<p class="croiser-aller"><button type="button" class="btn" data-cr-aller>Croiser les mots ↓</button></p>');
+    onglet.querySelector('[data-cr-aller]').addEventListener('click', () => { zone.scrollIntoView({ behavior: 'smooth', block: 'start' }); zone.querySelector('#croiser-t')?.focus?.(); });
+  }
   let etat = normaliserEtat(lire(R), R);
   const cand = { frequents: candidats(idx, R, { tri: 'frequents' }), lies: candidats(idx, R, { tri: 'lies' }) };
   const totalR = versetsDe(idx, R).length;
@@ -44,7 +52,8 @@ export async function initCroiser(zone, R) {
 
   zone.innerHTML = `<section class="croiser" aria-labelledby="croiser-t">
     <h2 id="croiser-t" class="croiser-titre">Croiser les mots ${ampouleTitre('Croiser les mots', AIDE)}</h2>
-    <p class="aide">Pour étudier <span class="ar" lang="ar">${echapper(R)}</span> sans ses ${pluriel(totalR, 'verset')} : choisis quelques mots qui l'accompagnent. Seuls les versets où ils se croisent sont gardés.</p>
+    <p class="aide">Pour étudier <span class="ar" lang="ar">${echapper(R)}</span> sans devoir lire ses ${pluriel(totalR, 'verset')} : choisis quelques mots qui l'accompagnent. Seuls les versets où ils se croisent sont gardés.</p>
+    ${racineCourte(idx, R) ? `<p class="croiser-courte"><b>Cette racine n'a que ${pluriel(totalR, 'verset')} : tu peux tous les prendre.</b> Le croisement reste possible, ci-dessous. <button type="button" class="btn" data-cr-tous>Prendre les ${pluriel(totalR, 'verset')}</button></p>` : ''}
     <div data-cr-choisis></div>
     <h3 class="croiser-sous">Mots proposés</h3>
     <div class="croiser-onglets" role="tablist" aria-label="Deux façons de proposer des mots">
@@ -53,8 +62,8 @@ export async function initCroiser(zone, R) {
     <p class="aide" data-cr-tri-aide></p>
     <div class="croiser-liste" data-cr-liste></div>
     <form class="croiser-ajout" data-cr-ajout novalidate>
-      <label for="croiser-champ">Ajouter un mot à la main</label>
-      <div class="croiser-ajout-ligne"><input id="croiser-champ" name="mot" class="croiser-champ ar" dir="rtl" lang="ar" autocomplete="off" placeholder="جرم" aria-describedby="croiser-msg"><button type="submit" class="btn">Ajouter</button></div>
+      <label for="croiser-champ">Ajouter un ou plusieurs mots à la main</label>
+      <div class="croiser-ajout-ligne"><input id="croiser-champ" name="mot" class="croiser-champ ar" dir="rtl" lang="ar" autocomplete="off" placeholder="جرم ظلم" aria-describedby="croiser-msg"><button type="submit" class="btn">Ajouter</button></div>
       <p class="form-msg" id="croiser-msg" data-cr-msg role="status"></p></form>
     <div class="croiser-voisins"><label for="croiser-voisins">Aussi dans les versets voisins : <b data-cr-voisins-n></b> ${ampouleTitre('Versets voisins', AIDE_VOISINS)}</label>
       <input type="range" id="croiser-voisins" name="voisins" min="0" max="${VOISINS_MAX}" step="1"></div>
@@ -149,18 +158,37 @@ export async function initCroiser(zone, R) {
     if (h) { const m = h.dataset.crMarque; if (etat.marques[m] === h.dataset.val) delete etat.marques[m]; else etat.marques[m] = h.dataset.val; sauver(); maj(); return; }
     if (e.target.closest('[data-cr-voir]')) { etat.resultats = true; sauver(); maj(); $('[data-cr-res]').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
+  // Ajoute une racine déjà vérifiée ; renvoie la phrase à dire.
+  function ajouter(mot, note = '') {
+    if (!cand.frequents.liste.concat(cand.lies.liste).some((x) => x.racine === mot) && !etat.extra.includes(mot)) etat.extra.push(mot);
+    const deja = etat.mots.includes(mot);
+    if (!deja) etat.mots.push(mot);
+    return `${deja ? `« ${mot} » est déjà dans tes mots.` : `« ${mot} » ajouté.`}${note ? ` ${note}` : ''}`;
+  }
+  const mot = (m) => `<span class="ar" lang="ar">${echapper(m)}</span>`;
   $('[data-cr-ajout]').addEventListener('submit', (e) => {
     e.preventDefault();
     const champ = e.target.elements.mot; const msg = $('[data-cr-msg]');
-    const v = verifierAjout(idx, R, champ.value);
-    if (!v.ok) { msg.textContent = v.raison; msg.setAttribute('role', 'alert'); champ.focus(); return; }
-    msg.setAttribute('role', 'status');
-    if (!cand.frequents.liste.concat(cand.lies.liste).some((x) => x.racine === v.mot) && !etat.extra.includes(v.mot)) etat.extra.push(v.mot);
-    const deja = etat.mots.includes(v.mot);
-    if (!deja) etat.mots.push(v.mot);
-    msg.textContent = `${deja ? `« ${v.mot} » est déjà dans tes mots.` : `« ${v.mot} » ajouté.`}${v.note ? ` ${v.note}` : ''}`;
-    champ.value = ''; recalculer();
+    const lus = lireSaisie(idx, formes, R, champ.value); const parties = []; let refus = false; let ajoute = false;
+    for (const x of lus) {
+      if (x.type === 'racine') { parties.push(echapper(ajouter(x.mot, x.note))); ajoute = true; }
+      else if (x.type === 'mot') parties.push(`« ${mot(x.saisie)} » est un mot, pas une racine. Sa racine : ${x.propositions.map((r) => `<button type="button" class="btn" data-cr-prop="${echapper(r)}">Ajouter ${mot(r)}</button>`).join(' ')}`);
+      else { parties.push(echapper(x.raison)); refus = true; }
+    }
+    msg.setAttribute('role', refus ? 'alert' : 'status');
+    msg.innerHTML = parties.join('<br>');
+    if (refus && !ajoute) champ.focus(); else champ.value = '';
+    if (ajoute) recalculer();
   });
+  // Un mot saisi à la place d'une racine : on a proposé sa racine, la personne la prend.
+  $('[data-cr-msg]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cr-prop]'); if (!b) return;
+    const r = lireSaisie(idx, formes, R, b.dataset.crProp)[0];
+    const msg = $('[data-cr-msg]');
+    if (r.type !== 'racine') { msg.textContent = r.raison || ''; return; }
+    msg.textContent = ajouter(r.mot, r.note); $('#croiser-champ').value = ''; recalculer();
+  });
+  zone.querySelector('[data-cr-tous]')?.addEventListener('click', () => toutChoisirDe(versetsDe(idx, R).map((i) => idx.liste[i].ref), `racine:${R}`));
   // L'état des choix change ailleurs (barre du bas, case d'un verset) : les pastilles suivent.
   const surSelection = () => { if (!zone.isConnected) { document.removeEventListener('selection-changee', surSelection); return; } majResultats(); };
   document.addEventListener('selection-changee', surSelection);

@@ -4,6 +4,7 @@
 // Décisions de l'auteur (25 déc. 2026) : mot rare = 50 versets au plus ; versets voisins dans la même sourate seulement ;
 // noms propres gardés parmi les candidats ; « Hypothèse » partout, jamais « synonyme » ni « antonyme ».
 import { separerLiaison, estLiaison } from './mots-liaison.js';
+import { racinesDuMot } from './mots-racines.js';
 
 export const SEUIL_RARE = 50; // un mot rare prend tous ses versets
 export const VOISINS_MAX = 5; // versets voisins : 0 (le même verset) à 5 avant et après
@@ -120,10 +121,37 @@ export function verifierAjout(idx, racine, saisie) {
   if (mot === racine) return { ok: false, mot, raison: `C'est la racine que tu étudies : croisée avec elle-même, elle garderait ses ${versetsDe(idx, racine).length} versets, donc tout. Choisis un autre mot.` };
   const c = chiffresMot(idx, racine, mot);
   if (!c) return { ok: false, mot, raison: `« ${mot} » n'est pas une racine du Coran. Écris ses lettres de base, sans voyelles (par exemple جرم), ou choisis un mot dans la liste.` };
-  if (estLiaison(mot)) return { ok: true, mot, chiffres: c, note: `« ${mot} » est un mot de liaison : il est dans presque tous les versets et ne réduira pas la liste.` };
+  if (estLiaison(mot)) return { ok: true, mot, chiffres: c, note: `« ${mot} » est très fréquent, il réduira peu la liste.` };
   if (!c.communs) return { ok: true, mot, chiffres: c, note: `« ${mot} » n'est dans aucun verset de ${racine} : le croisement sera vide (essaie les versets voisins).` };
   return { ok: true, mot, chiffres: c };
 }
+
+// Saisie libre : un ou plusieurs mots (séparés par des espaces ou des virgules). Pour chacun :
+//   { type: 'racine', mot, note }       une racine du Coran : à ajouter ;
+//   { type: 'mot', saisie, propositions }  un mot (مجرم, إسلام) : on propose ses racines (mots-racines.js), jamais la racine étudiée ;
+//   { type: 'refus', saisie, raison }   rien à ajouter, avec ce qu'il faut faire.
+// formes : indexerFormes(texte) de mots-racines.js.
+export function lireSaisie(idx, formes, racine, saisie) {
+  const morceaux = String(saisie || '').split(/[\s,،;]+/).filter(Boolean);
+  if (!morceaux.length) return [{ type: 'refus', saisie: '', raison: verifierAjout(idx, racine, '').raison }];
+  const vus = new Set(); const sortie = [];
+  for (const m of morceaux) {
+    const mot = nettoyerRacine(m);
+    if (vus.has(mot)) continue; vus.add(mot);
+    const v = verifierAjout(idx, racine, m);
+    if (v.ok) { sortie.push({ type: 'racine', mot: v.mot, note: v.note || '' }); continue; }
+    if (mot === racine) { sortie.push({ type: 'refus', saisie: m, raison: v.raison }); continue; }
+    const possibles = (formes ? racinesDuMot(m, formes) : []).map((x) => x.racine);
+    const utiles = [...new Set(possibles.filter((r) => r !== racine && !estLiaison(r) && versetsDe(idx, r).length))];
+    if (utiles.length) { sortie.push({ type: 'mot', saisie: m, propositions: utiles.slice(0, 3) }); continue; }
+    if (possibles.includes(racine)) { sortie.push({ type: 'refus', saisie: m, raison: `« ${m} » vient de la racine que tu étudies (${racine}) : elle garderait tous ses versets. Choisis un autre mot.` }); continue; }
+    sortie.push({ type: 'refus', saisie: m, raison: `« ${m} » n'est ni une racine ni un mot reconnu du Coran. Écris ses lettres de base, sans voyelles (par exemple جرم), ou choisis un mot dans la liste.` });
+  }
+  return sortie;
+}
+
+// Racine courte : on peut prendre tous ses versets sans croiser (seuil des mots rares).
+export const racineCourte = (idx, racine) => versetsDe(idx, racine).length <= SEUIL_RARE;
 
 // ---------- Ce que le panneau garde en session ----------
 // Reprise d'un état abîmé ou d'une version plus ancienne : toujours un état valide.

@@ -160,3 +160,29 @@ test('selection.js : garde l\'ancien format « selection » (lu par articles-lie
   const liens = readFileSync(new URL('../src/js/articles-liens.js', import.meta.url), 'utf8');
   assert.match(liens, /sessionStorage\.getItem\('selection'\)/);
 });
+
+test('parcours de l\'auteur : Tout choisir (racine), Remplacer par le croisement, puis changer un mot : pas d\'orphelins', async () => {
+  const { indexerTexte, versetsDe, croiserRacine } = await import('../src/js/croiser-outils.js');
+  const T = new Map();
+  for (let s = 1; s <= 114; s++) T.set(s, JSON.parse(readFileSync(new URL(`../donnees/texte/${String(s).padStart(3, '0')}.json`, import.meta.url), 'utf8')));
+  const idx = indexerTexte(T);
+  const refsDe = (l) => l.map((x) => x.ref);
+  const tous = versetsDe(idx, 'سلم').map((i) => idx.liste[i].ref);
+  const e = etatVide();
+  toutChoisir(e, tous, 'r:سلم');
+  assert.equal(choisis(e).length, 127);
+  const o = 'croiser:سلم';
+  const avecAmn = refsDe(croiserRacine(idx, 'سلم', ['أمن']).versets);
+  assert.equal(avecAmn.length, 31);
+  const r = toutChoisir(e, avecAmn, o, { remplacer: true });
+  assert.equal(r.retires, 96);
+  assert.equal(choisis(e).length, 31);
+  // les versets gardés appartiennent à la nouvelle liste, et l'ancienne liste n'est plus « active »
+  assert.ok(avecAmn.every((ref) => e.refs[ref].o === o));
+  assert.equal(e.autoActif['r:سلم'], undefined);
+  // on décoche أمن et on ajoute كفر : la liste change, rien ne reste de l'ancienne
+  const avecKfr = refsDe(croiserRacine(idx, 'سلم', ['كفر']).versets);
+  reajusterAuto(e, o, avecKfr);
+  assert.deepEqual(choisis(e).sort(), [...avecKfr].sort());
+  assert.equal(choisis(e).length, avecKfr.length);
+});

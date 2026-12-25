@@ -204,7 +204,7 @@ test('saisie d\'un mot : voyelles retirées, racine inconnue refusée avec un me
   const inconnu = verifierAjout(idx, 'سلم', 'نونو');
   assert.equal(inconnu.ok, false); assert.match(inconnu.raison, /n'est pas une racine du Coran/); assert.match(inconnu.raison, /sans voyelles/);
   assert.equal(verifierAjout(idx, 'سلم', 'من').ok, true);
-  assert.match(verifierAjout(idx, 'سلم', 'من').note, /mot de liaison/);
+  assert.match(verifierAjout(idx, 'سلم', 'من').note, /très fréquent, il réduira peu la liste/);
 });
 
 test('état du panneau : toujours valide, même abîmé ; la racine étudiée n\'y entre jamais', () => {
@@ -232,4 +232,35 @@ test('croiser.js : pas de alert/confirm/prompt, branché sous « Amis » de la p
   assert.match(sans, /\.croiser-alerte \{ color: var\(--msg-erreur\)/, 'message d\'alerte lisible dans les deux thèmes');
   assert.match(sans, /\.croiser-puce\.ecarte \{ color: var\(--msg-erreur\)/);
   assert.doesNotMatch(sans, /!important/);
+});
+
+test('saisie : un mot devient sa racine proposée, deux mots sont ajoutés séparément, la racine étudiée est refusée', async () => {
+  const { lireSaisie, racineCourte } = await import('../src/js/croiser-outils.js');
+  const { indexerFormes } = await import('../src/js/mots-racines.js');
+  const formes = indexerFormes(T);
+  const un = lireSaisie(idx, formes, 'سلم', 'مجرم');
+  assert.equal(un.length, 1); assert.equal(un[0].type, 'mot'); assert.ok(un[0].propositions.includes('جرم'));
+  const deux = lireSaisie(idx, formes, 'سلم', 'شرك ظلم');
+  assert.deepEqual(deux.map((x) => [x.type, x.mot]), [['racine', 'شرك'], ['racine', 'ظلم']]);
+  assert.deepEqual(lireSaisie(idx, formes, 'سلم', 'شرك، ظلم').map((x) => x.mot), ['شرك', 'ظلم']);
+  const isl = lireSaisie(idx, formes, 'سلم', 'إسلام');
+  assert.ok(isl.every((x) => !(x.type === 'mot' && x.propositions.includes('سلم'))), 'jamais la racine étudiée proposée');
+  assert.equal(lireSaisie(idx, formes, 'سلم', 'سلم')[0].type, 'refus');
+  assert.equal(lireSaisie(idx, formes, 'سلم', 'سَلْم')[0].type, 'refus');
+  assert.equal(lireSaisie(idx, formes, 'سلم', '')[0].type, 'refus');
+  assert.equal(lireSaisie(idx, formes, 'سلم', 'xyz')[0].type, 'refus');
+  assert.equal(lireSaisie(idx, formes, 'سلم', 'شرك شرك').length, 1);
+  assert.equal(racineCourte(idx, 'سلم'), false);
+  assert.equal(racineCourte(idx, 'جرم'), false); // 65 versets
+  assert.equal(racineCourte(idx, 'وزر'), true); // 14 versets
+});
+
+test('textes : « sans devoir lire », et un mot très fréquent « réduira peu la liste »', async () => {
+  const { verifierAjout } = await import('../src/js/croiser-outils.js');
+  const n = verifierAjout(idx, 'سلم', 'من');
+  assert.ok(n.ok); assert.match(n.note, /très fréquent, il réduira peu la liste/);
+  const src = readFileSync(new URL('../src/js/croiser.js', import.meta.url), 'utf8');
+  assert.match(src, /sans devoir lire ses/);
+  assert.match(src, /Cette racine n'a que/);
+  assert.match(src, /data-cr-aller/);
 });
