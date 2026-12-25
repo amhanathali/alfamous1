@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { estLiaison, separerLiaison, LETTRES_ISOLEES } from '../src/js/mots-liaison.js';
-import { assembler, LIMITES_DOSSIER, tailleDossier, phraseTaille, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
+import { assembler, LIMITES_DOSSIER, limitesPour, tailleDossier, phraseTaille, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
 
 const racines = JSON.parse(readFileSync(new URL('../donnees/racines.json', import.meta.url), 'utf8'));
 
@@ -49,7 +49,7 @@ const donnees = (format, plus = {}) => ({
   }],
   articles: [{ titre: 'Un article', resume: 'Résumé', adresse: 'adresse mon-article' }],
   commentaires: [{ auteurNom: 'Sam', date: '3 déc.', articleTitre: 'Un article', texte: 'Bien' }],
-  notes: null, ...plus,
+  mesCommentaires: '', ...plus,
 });
 
 test('dossier court : versets copiés, amis significatifs, mots de liaison à part, limites annoncées', () => {
@@ -77,12 +77,12 @@ test('dossier complet : tout est gardé, plus court ne dépasse pas complet', ()
   assert.ok(LIMITES_DOSSIER.complet.amis >= LIMITES_DOSSIER.court.amis);
 });
 
-test('dossier : notes privées seulement si demandées ; articles et commentaires seulement si demandés', () => {
-  const sans = assembler(donnees('court', { notes: null, articles: null, commentaires: null }));
-  assert.ok(!/notes privées|Articles liés|Commentaires visibles/.test(sans));
-  const avec = assembler(donnees('court', { notes: [{ titre: 'Ma note', texte: 'secret' }] }));
-  assert.match(avec, /Tes notes privées liées/);
-  assert.match(avec, /Ma note/);
+test('dossier : articles et commentaires seulement si demandés ; mes commentaires entrent tels quels, après le texte', () => {
+  const sans = assembler(donnees('court', { articles: null, commentaires: null }));
+  assert.ok(!/Articles liés|Commentaires visibles|Mes commentaires/.test(sans));
+  const avec = assembler(donnees('court', { mesCommentaires: '  Compare avec 3.7.  ' }));
+  assert.match(avec, /## Mes commentaires \(note de l'auteur pour toi\)\nCompare avec 3\.7\./);
+  assert.ok(avec.indexOf('## Texte à étudier') < avec.indexOf('## Mes commentaires'));
 });
 
 test('dossier : une source ou une lecture en échec est signalée en tête ; rien à traiter est dit', () => {
@@ -113,4 +113,11 @@ test('écran du dossier : champs nommés, aucune case sans data-aide, module de 
   assert.ok(!/\b(alert|confirm|prompt)\(/.test(src));
   assert.ok(!/collection\(db,/.test(src), 'les lectures Firestore sont dans dossier-briques.js');
   assert.ok(!/D\.traduction\b|traductions\//.test(src + readFileSync(new URL('../src/js/dossier-briques.js', import.meta.url), 'utf8')), 'jamais de traduction Tanzil dans le dossier');
+});
+
+test('beaucoup de racines : le format court résume chacune, le complet ne change pas', () => {
+  assert.equal(limitesPour('court', 3).amis, LIMITES_DOSSIER.court.amis);
+  assert.ok(limitesPour('court', 20).amis < LIMITES_DOSSIER.court.amis);
+  assert.ok(limitesPour('court', 20).exemples < LIMITES_DOSSIER.court.exemples);
+  assert.equal(limitesPour('complet', 20).amis, LIMITES_DOSSIER.complet.amis);
 });

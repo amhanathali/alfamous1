@@ -12,7 +12,7 @@ import { sourcesHtml, brancherSources } from './atelier-sources.js';
 import { LIMITES_ATELIER } from './atelier-outils.js';
 import { dossierInitial, dossierHtml, brancherDossier } from './atelier-dossier.js';
 
-const etat = { titre: '', texte: '', dossier: dossierInitial(), source: { type: 'texte', ref: '', liste: null, filtre: '', adresse: '', erreur: '' } };
+const etat = { texte: '', dossier: dossierInitial(), source: { type: 'texte', ref: '', liste: null, filtre: '', adresse: '', erreur: '' } };
 
 const AIDE_PAGE = `<p>Tu choisis un texte ou des mots ; Alfamous rassemble les versets, le lexique et les articles liés, sans appeler d’IA ; tu copies le résultat dans ton IA ; puis tu publies ce que tu as trouvé.</p>
   <p>Rien n’est publié tout seul : tu relis et tu valides chaque texte.</p>`;
@@ -55,7 +55,6 @@ function dessiner(contenu) {
     <div class="carte atelier-saisie">
       <h2>Que veux-tu étudier ?</h2>
       ${sourcesHtml(etat)}
-      <label>Titre<input type="text" name="titre" data-aide="atelier-titre" data-champ="titre" maxlength="${LIMITES_ATELIER.titre}" value="${echapper(etat.titre)}"></label>
       ${htmlDepot({ nom: 'fichier', accept: FORMATS_ATELIER, titre: 'Dépose un fichier ici', aide: `Word (.docx), PDF, texte (.txt) ou Markdown (.md) · ${POIDS_MAX_ATELIER / 1048576} Mo au plus · son texte arrive dans le champ ci-dessous` })}
       <label>Le texte à étudier<textarea name="texte" data-aide="atelier-source" data-champ="texte" rows="10">${echapper(etat.texte)}</textarea></label>
       <p class="aide" data-compte-source aria-live="polite"></p>

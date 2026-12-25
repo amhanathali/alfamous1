@@ -42,17 +42,27 @@ test('un mot de liaison est reconnu comme tel et n\'est pas retenu ; un mot abse
   assert.deepEqual(racinesDuMot('', index), []);
 });
 
-test('enrichirReperes : racines des mots, liaison retirée d\'office, plafond de racines', () => {
+test('hamza et alef : آمنوا, أمنوا, امنوا et ءَامَنُوا donnent tous أمن', () => {
+  for (const mot of ['آمَنُوا', 'آمنوا', 'أمنوا', 'امنوا', 'ءَامَنُوا۟', 'والذين آمنوا'.split(' ')[1]]) assert.equal(racineRetenue(mot, index).racine, 'أمن', mot);
+  assert.equal(racineRetenue('آتوا', index).racine, 'أتي');
+});
+
+test('conjugaisons courantes : قالوا → قول, كانت → كون, أسلم → سلم, المسلمين → سلم, الأرض → أرض', () => {
+  for (const [m, r] of [['قالوا', 'قول'], ['كانت', 'كون'], ['أسلم', 'سلم'], ['المسلمين', 'سلم'], ['الأرض', 'أرض'], ['السماوات', 'سمو'], ['الليل', 'ليل'], ['النهار', 'نهر']]) assert.equal(racineRetenue(m, index).racine, r, m);
+});
+
+test('enrichirReperes : racines des mots, liaison retirée d\'office, aucun plafond', () => {
   const l = [{ cle: 'يعبدون', type: 'mot', ok: true }, { cle: 'منهم', type: 'mot', ok: true }, { cle: 'كمبيوتر', type: 'mot', ok: true },
     { cle: 'من', type: 'racine', ok: true }, { cle: 'ربب', type: 'racine', ok: true }, { cle: '2.255', type: 'verset', ok: true }];
-  const { reperes, coupees } = enrichirReperes(l, index);
+  const reperes = enrichirReperes(l, index);
   const par = (c) => reperes.find((x) => x.cle === c);
   assert.equal(par('يعبدون').racine, 'عبد'); assert.ok(!par('يعبدون').retireParDefaut);
   assert.ok(par('منهم').liaison && par('منهم').retireParDefaut);
   assert.ok(par('كمبيوتر').inconnu);
   assert.ok(par('من').liaison && par('من').retireParDefaut);
   assert.ok(!par('ربب').liaison && !par('ربب').retireParDefaut);
-  assert.equal(par('2.255').type, 'verset'); assert.equal(coupees, 0);
-  const trois = enrichirReperes([...l.slice(0, 1), { cle: 'كتاب', type: 'mot', ok: true }, { cle: 'والعصر', type: 'mot', ok: true }], index, { max: 2 });
-  assert.equal(trois.coupees, 1); assert.ok(trois.reperes[2].retireParDefaut);
+  assert.equal(par('2.255').type, 'verset');
+  // 200 mots à racine significative : aucun n'est mis de côté
+  const beaucoup = enrichirReperes(Array.from({ length: 200 }, (_, i) => ({ cle: i % 2 ? 'قالوا' : 'كانت', type: 'mot', ok: true })), index);
+  assert.ok(beaucoup.every((x) => x.racine && !x.retireParDefaut));
 });

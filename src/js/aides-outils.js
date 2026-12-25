@@ -182,11 +182,11 @@ export const AIDES = {
       <li>Modifiable quand vous voulez ; ${PRESENTATION_MAX.toLocaleString('fr-CA')} caractères au plus.</li></ul>${RENVOIS}${MENTIONS}`,
   },
   ecrire: { titre: 'Écrire', html: `${RENVOIS}${MENTIONS}` },
-  'atelier-titre': { titre: 'Titre', html: '<p>Un nom pour retrouver ce travail. Quand tu déposes un fichier ou que tu choisis un article ou une note, son titre est proposé ici si le champ est vide.</p>' },
+  'atelier-commentaires': { titre: 'Mes commentaires', html: '<p>Ta propre note pour ton IA : ce que tu cherches, ce que tu as déjà compris, une consigne (par exemple « compare avec tel verset »). Elle est ajoutée au dossier telle que tu l’écris, après le texte à étudier. 5 000 caractères au plus.</p>' },
   'atelier-source': {
     titre: 'Le texte à étudier',
     html: `<ul><li>Colle ton texte, écris-le ou dicte-le ; tu peux aussi <b>déposer un fichier</b> Word, PDF, texte ou Markdown : son texte arrive ici, et tu peux le modifier.</li>
-      <li>Si le champ contient déjà du texte, l’application te demande avant de le remplacer.</li>
+      <li>Si le champ contient déjà du texte, l’application te demande si tu veux <b>ajouter à la suite</b> (tu peux ainsi réunir plusieurs articles, notes, pages ou fichiers) ou <b>remplacer</b>. Dans les deux cas, le titre du document est placé en tête de son texte (il n’y a pas de champ « Titre » : le titre du dossier est la première ligne de ton texte).</li>
       <li>60 000 caractères au plus. Un texte plus long n’est jamais coupé en silence : tu es prévenu.</li>
       <li>Le texte reste sur ton appareil, 7 jours, si tu quittes la page par erreur.</li></ul>`,
   },

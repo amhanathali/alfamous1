@@ -58,10 +58,17 @@ const ligneInterp = (z) => `- ${z.auteurNom}, ${z.date} : ${une(z.texte)}`;
 
 // d : voir atelier-dossier.js (lecture). Champs : titre, texte, format, reperes {versets, racines, mots, motsCles},
 // versets [{ref, ar, tr, introuvable, interpretations:{defs, erreur}}], racines [blocs ci-dessus + lexique:{defs, erreur}],
-// articles [{titre, resume, adresse}] | null (non demandés), commentaires [...] | null, notes [...] | null, incomplets [texte], date.
+// articles [{titre, resume, adresse}] | null (non demandés), commentaires [...] | null, mesCommentaires (texte de l'auteur, facultatif), incomplets [texte], date.
+// Beaucoup de racines à étudier : le format court réduit la part de chacune (sinon le dossier devient immense).
+export const NB_RACINES_RESSERRE = 6;
+export function limitesPour(format, nbRacines = 0) {
+  const base = LIMITES_DOSSIER[format] || LIMITES_DOSSIER.court;
+  return format === 'complet' || nbRacines <= NB_RACINES_RESSERRE ? base : { ...base, formes: 4, amis: 6, contigus: 5, liaison: 4, exemples: 2, interpretations: 2 };
+}
+
 export function assembler(d) {
-  const lim = LIMITES_DOSSIER[d.format] || LIMITES_DOSSIER.court;
-  const L = [`# Dossier — « ${d.titre || 'Sans titre'} »`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire. Format : ${FORMATS[d.format] || FORMATS.court}.`];
+  const lim = limitesPour(d.format, d.racines?.length || 0);
+  const L = [`# Dossier — « ${d.titre || 'Sans titre'} »`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire. Format : ${FORMATS[d.format] || FORMATS.court}${d.format !== 'complet' && (d.racines?.length || 0) > NB_RACINES_RESSERRE ? ` (beaucoup de racines : ${d.racines.length} ; chacune est donc résumée)` : ''}.`];
   if (d.incomplets?.length) L.push('', '## ⚠ Dossier incomplet', ...d.incomplets.map((t) => `- ${t}`));
 
   const t = d.texte || '';
@@ -69,6 +76,8 @@ export function assembler(d) {
     const coupe = t.length > lim.texteSource;
     L.push('', '## Texte à étudier', coupe ? `${t.slice(0, lim.texteSource)}\n(… texte coupé à ${nombre(lim.texteSource)} caractères sur ${nombre(t.length)} : le format « Complet » le garde en entier)` : t);
   }
+
+  if ((d.mesCommentaires || '').trim()) L.push('', '## Mes commentaires (note de l\'auteur pour toi)', d.mesCommentaires.trim());
 
   const r = d.reperes || {};
   const traite = [];
@@ -127,11 +136,6 @@ export function assembler(d) {
     const g = borner(d.commentaires, lim.commentaires);
     if (!g.gardes.length) L.push('(aucun commentaire)');
     L.push(...g.gardes.map((c) => `- ${c.auteurNom}, ${c.date}, sur « ${c.articleTitre} » : ${une(c.texte)}`), ...reste(g.reste, 'commentaire'));
-  }
-  if (d.notes) {
-    L.push('', '## Tes notes privées liées (incluses sur ta demande : retire-les avant de partager le dossier)');
-    if (!d.notes.length) L.push('(aucune note liée)');
-    for (const n of d.notes) L.push('', `### ${n.titre}`, une(n.texte).slice(0, lim.texteSource));
   }
   return L.join('\n');
 }
