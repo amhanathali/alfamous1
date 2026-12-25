@@ -201,7 +201,7 @@ d'articles publiés : 207 le 24 nov.).
   (privés dans l'atelier, à reprendre) ; pages statiques Blogger → listées dans la fiche de contrôle (décision au cas
   par cas). L'écart 219 / 207 avec `articles-format-html.js` sera expliqué par cette sauvegarde.
 
-Étapes (script `npm run importer:articles`, sur le modèle de la phase 4, lancé sur le PC) :
+Étapes (script d'import des articles, retiré le 26 déc. 2026 ; voir l'historique Git, lancé sur le PC) :
 1. **À blanc** (par défaut) : lecture de Blogger, assainissement, slug repris de l'URL Blogger
    (`/2026/02/aberration-1-1926-et-le-sawm-fige-en.html` → `aberration-1-1926-et-le-sawm-fige-en` ; slugs
    génériques comme `blog-post` complétés par la date), famille **proposée** (libellé « Les mots du Coran » ou titre
@@ -246,7 +246,7 @@ déposée dans le brouillon (jamais publiée directement). Coût à chiffrer ava
 
 ## 8. Pages publiques et redirection
 - **Génération au déploiement** : `npm run construire -- --articles --projet essai|prod` lit les articles publiés
-  (clé de compte de service hors dépôt, comme `npm run importer`) et écrit dans `dist/` : `/articles/<slug>/index.html`
+  (clé de compte de service hors dépôt) et écrit dans `dist/` : `/articles/<slug>/index.html`
   (HTML assaini de nouveau, titre, description, `canonical`, Open Graph, données structurées `Article`, date Blogger
   pour les articles importés, liens vers les versets dans l'atelier), `/articles/index.html` (liste par famille,
   aussi servie à `/articles/libelle/<libellé>/`, filtrée), `/sitemap.xml`, `/robots.txt`, `/articles/flux.xml`
@@ -283,7 +283,7 @@ déposée dans le brouillon (jamais publiée directement). Coût à chiffrer ava
    tout cela avec un panneau Contexte réduit (versets, sources, fichiers) ; **3b** (24 nov.) : panneau complet,
    « Ajouter au contexte… », articles sous les versets et dans le lexique, « Dossier pour IA » (l'étape 4 est faite avec).
 4. Panneau Contexte, « Ajouter au contexte », encadrés sous les versets et dans le lexique, « Dossier pour IA ».
-5. Import depuis Blogger (à blanc, relecture, émulateurs, essai) — script `npm run importer:articles` (24 nov.) :
+5. Import depuis Blogger (à blanc, relecture, émulateurs, essai) — script d'import des articles (24 nov. ; retiré le 26 déc. 2026 ; voir l'historique Git) :
    à blanc sur la sauvegarde : 210 articles (207 publiés), 205 images, 51 commentaires + 14 dans le fil de la page,
    2 écartés, 3 cadres non YouTube retirés ; rapport et fiche dans `import/articles/`.
 6. Pages publiques, plan du site, flux ; redirections préparées (activées le jour de la bascule) — fait le 24 nov. :

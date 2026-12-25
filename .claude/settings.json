@@ -35,8 +35,6 @@
       "Bash(printf:*)"
     ],
     "ask": [
-      "Bash(npm run importer:*)",
-      "Bash(npm run importer\\:articles:*)",
       "Bash(npm run niveau:*)"
     ],
     "deny": [
