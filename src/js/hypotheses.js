@@ -19,11 +19,14 @@ export async function lireHypotheses(R) {
 }
 
 // Écrit (ou change) ma marque sur la paire, ou la retire quand marque est vide.
-export async function ecrireHypothese(a, b, marque, existe) {
+// existe : true / false si l'appelant sait si mon document est déjà au serveur ; null s'il l'ignore : on le demande au serveur
+// (jamais de création en double, jamais de retrait d'un document absent : les règles refusent le retrait d'un document qui n'existe pas).
+export async function ecrireHypothese(a, b, marque, existe = null) {
   if (!peutPartager()) throw new Error('Connecte-toi avec un compte membre pour partager une hypothèse.');
   const { db, F } = await firebase();
   const uid = session.utilisateur.uid; const ref = F.doc(db, `hypotheses/${idHypothese(uid, a, b)}`);
-  if (!marque) { await avecDelai(F.deleteDoc(ref), 8000); return; }
+  if (existe === null) existe = (await avecDelai(F.getDocFromServer(ref), 8000)).exists();
+  if (!marque) { if (existe) await avecDelai(F.deleteDoc(ref), 8000); return; }
   if (existe) { await avecDelai(F.updateDoc(ref, { marque, modifieLe: F.serverTimestamp() }), 8000); return; }
   // Création : compte dans la limite de publications, dans le même lot (comme un commentaire).
   const lot = F.writeBatch(db);

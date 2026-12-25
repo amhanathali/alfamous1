@@ -54,3 +54,8 @@
 /* Hypothèses des autres membres, sous les mots croisés (lot G) */
 .croiser-avis { margin: 2px 0 6px 28px; font-size: 13px; color: var(--discret); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .croiser-avis .btn { min-height: 44px; }
+.statut-deux { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 8px 0; }
+@media (min-width: 700px) { .statut-deux { grid-template-columns: 1fr 1fr; } }
+.statut-deux h3 { font-size: 14px; margin: 0 0 4px; }
+.statut-texte { margin: 0; padding: 8px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); max-height: 160px; overflow-y: auto; overflow-wrap: anywhere; }
+.com-sens { margin: 2px 0 0; font-size: 13px; color: var(--discret); }

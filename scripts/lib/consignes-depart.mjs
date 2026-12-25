@@ -9,7 +9,7 @@
 // Emplacements remplis par l'application : {choix} (ce qui est étudié), {titre} (titre de l'article), {pages} (pages de
 // publication). Un test refuse tout autre texte entre accolades.
 
-export const RAISON_V5 = 'Consignes version 5.3 (essai du verset 68.35 et de « mon propre sens » : interpréter un verset par croisement, épreuve par blocs de 32)';
+export const RAISON_V5 = 'Consignes version 5.4 (éprouver : une raison de résistance n\'est jamais la traduction courante du mot)';
 export const VERSION_DEPART = 5;
 
 export const CONSIGNES_DEPART = [
@@ -160,7 +160,7 @@ Données exigées : le sens à éprouver et le texte de tous les versets annonc�
 PHASE 2, par blocs. Le dossier range les versets en blocs de 32 au plus. Traite un seul bloc par message, puis arrête-toi et écris : « Bloc 1 sur 4 terminé. Dis « suite ». » Ne donne pas le résultat final avant le dernier bloc.
 Dans chaque bloc, remplace le mot par le sens proposé, verset par verset, dans l'ordre du dossier, une ligne par verset : numéro, référence copiée du dossier, classe :
 - TIENT : la phrase garde un sens clair, sans rien ajouter.
-- RÉSISTE : la phrase devient fausse, absurde ou contradictoire. Dis pourquoi en une ligne, par ce que dit le verset, jamais par la traduction courante du mot (« ici, il signifie paix » n'est pas une raison).
+- RÉSISTE : la phrase devient fausse, absurde ou contradictoire. La raison nomme un autre mot du verset qui rend le sens impossible (2.71 : une vache « sans tache »). « Le mot désigne la paix », « c'est une salutation » ou « il signifie se soumettre » ne sont pas des raisons : c'est la traduction courante, justement ce qu'on met à l'épreuve. Si tu n'as que cette raison, écris NE SAIS PAS.
 - NE SAIS PAS : le verset seul ne permet pas de décider.
 Accorde le sens à la phrase (verbe, nom, adjectif) avant de juger : une forme grammaticale différente n'est pas une raison de résister. La même formule dans deux versets reçoit la même classe.
 Éprouve le sens entier, pas une moitié. À la fin de chaque bloc, compte tes lignes. Après le dernier, le total doit être celui de l'inventaire. Toute référence absente du dossier est une faute. « Tient » partout est possible, mais relis alors les cinq cas les plus faibles et nomme-les.

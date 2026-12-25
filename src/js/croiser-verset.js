@@ -68,7 +68,7 @@ export async function initCroiserVerset(zone, ref) {
       : `<b>${nb(c.versets.length)}</b> verset${c.versets.length > 1 ? 's' : ''} (le verset étudié et ${pluriel(c.nbCroises, 'autre')} croisé${c.nbCroises > 1 ? 's' : ''}) et ${pluriel(c.contexte.length, 'verset')} de contexte (non compté${c.contexte.length > 1 ? 's' : ''}), ≈ ${nb(chars)} caractères.
         <span class="discret">Dossier complet avec les consignes : ≈ ${nb(total)} caractères.</span>
         <br>Versets qui réunissent chaque paire, en plus du verset étudié :<ul class="croiser-paires">${c.paires.map((p) => `<li>${phrasePaire({ ...p, a: `<bdi class="ar" lang="ar">${echapper(p.a)}</bdi>`, b: `<bdi class="ar" lang="ar">${echapper(p.b)}</bdi>` })}</li>`).join('')}</ul>
-        ${frequents.length ? `<br><span class="croiser-alerte">${frequents.map((m) => mot(m.racine)).join(' ')} : mot très fréquent (plus de ${TRES_FREQUENT} versets), il rapproche peu : les versets croisés ne prouvent presque rien par lui.</span>` : ''}
+        ${frequents.length ? `<br><span class="croiser-alerte">${frequents.map((m) => mot(m.racine)).join(' ')} : mot très fréquent (plus de ${TRES_FREQUENT} versets), il rapproche peu : les versets rapprochés seulement par ce mot ne prouvent presque rien.</span>` : ''}
         ${etat.mots.length > MOTS_CONSEILLES ? `<br><span class="croiser-alerte">Plus de ${MOTS_CONSEILLES} mots : le dossier grossit vite.</span>` : ''}
         ${tropLong(total) ? '<br><span class="croiser-alerte">Dossier long : certaines IA coupent la fin. Retire un mot.</span>' : ''}`;
     $('[data-crv-voir]').disabled = !pret;

@@ -396,21 +396,28 @@ service cloud.firestore {
         && limiteOk();
 
       // Statut de l'épreuve d'une interprétation du lexique (lot G, 25 déc. 2026) : champ facultatif « epreuve ».
-      // Forme : statut (provisoire | eprouve), total, etudies, classes, resistent (références), par (nom du membre), le.
-      // « eprouve » seulement si tous les versets sont étudiés et classés ; déclaré par le membre, signé de son nom.
+      // Forme : statut (provisoire | mise | eprouve), total, etudies, classes, resistent (références, 60 au plus), par (nom du
+      // membre), le ; facultatifs (corrections du 25 déc. 2026) : sens (le sens éprouvé, 400 caractères au plus), nbResistent et
+      // nbNeSaisPas (les vrais nombres, la liste étant coupée). « mise » (mis à l'épreuve) : tous les versets classés, mais
+      // des versets résistent ou restent indécis ; « eprouve » : tous classés, aucun ne résiste, aucun indécis.
+      // Déclaré par le membre, signé de son nom.
       function epreuveValide(e, type) {
         return e == null
           || (type == 'lexique' && e is map
-            && e.keys().hasOnly(['statut', 'total', 'etudies', 'classes', 'resistent', 'par', 'le'])
+            && e.keys().hasOnly(['statut', 'total', 'etudies', 'classes', 'resistent', 'par', 'le', 'sens', 'nbResistent', 'nbNeSaisPas'])
             && e.keys().hasAll(['statut', 'total', 'etudies', 'classes', 'resistent', 'par', 'le'])
-            && e.statut in ['provisoire', 'eprouve']
+            && e.statut in ['provisoire', 'mise', 'eprouve']
+            && (!('sens' in e) || (e.sens is string && e.sens.size() <= 400))
+            && (!('nbResistent' in e) || (e.nbResistent is int && e.nbResistent >= 0 && e.nbResistent <= e.total))
+            && (!('nbNeSaisPas' in e) || (e.nbNeSaisPas is int && e.nbNeSaisPas >= 0 && e.nbNeSaisPas <= e.total))
             && e.total is int && e.total >= 0 && e.total <= 2000
             && e.etudies is int && e.etudies >= 0 && e.etudies <= e.total
             && e.classes is int && e.classes >= 0 && e.classes <= e.etudies
             && e.resistent is list && e.resistent.size() <= 60
             && e.par == monNom()
             && e.le == request.time
-            && (e.statut == 'provisoire' || (e.total > 0 && e.etudies == e.total && e.classes == e.total)));
+            && (e.statut == 'provisoire' || (e.total > 0 && e.etudies == e.total && e.classes == e.total))
+            && (e.statut != 'eprouve' || (e.get('nbResistent', 0) == 0 && e.get('nbNeSaisPas', 0) == 0 && e.resistent.size() == 0)));
       }
       // Seul le statut change (texte intact) : par l'auteur, sur une interprétation non masquée.
       function modificationEpreuve() {

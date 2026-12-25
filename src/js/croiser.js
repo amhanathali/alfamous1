@@ -49,6 +49,8 @@ export async function initCroiser(zone, R) {
   }
   let etat = normaliserEtat(lire(R), R);
   let partage = []; // hypothèses lues des membres (toutes celles qui touchent R)
+  let lectureOk = false; let lectureErreur = ''; // la lecture des hypothèses a-t-elle répondu ? (sinon on ne sait pas ce qui existe)
+  const attente = new Map(); // mot → marque (ou '' pour un retrait) pas encore partagée : l'écriture part dès que la connexion revient
   const cand = { frequents: candidats(idx, R, { tri: 'frequents' }), lies: candidats(idx, R, { tri: 'lies' }) };
   const totalR = versetsDe(idx, R).length;
   const chiffres = (m) => {
@@ -97,13 +99,14 @@ export async function initCroiser(zone, R) {
     const c = chiffres(m); const coche = etat.mots.includes(m); const id = `${marque ? 'crc' : 'cr'}-${[...m].map((x) => x.codePointAt(0).toString(16)).join('')}`;
     const av = marque && peutPartager() ? avisDeLaPaire(partage, R, m, session.utilisateur.uid) : null;
     const autres = av?.autres ? `<p class="croiser-avis" data-cr-avis="${echapper(m)}"><span>${echapper(av.phrase || `Autres membres : ${av.autres.texte} · dernier : ${av.autres.dernier.marque}, ${av.autres.dernier.nom}`)}</span>${av.reprise ? `<button type="button" class="btn" data-cr-reprendre="${echapper(m)}" data-val="${echapper(av.reprise)}" title="Adopter le dernier avis comme ton hypothèse">Reprendre « ${echapper(av.reprise)} »</button>` : ''}</p>` : '';
-    const seg = marque ? `<div class="croiser-hyp" role="group" aria-label="Ton hypothèse pour ${echapper(m)}">${MARQUES.map((o) => `<button type="button" data-cr-marque="${echapper(m)}" data-val="${o}" aria-pressed="${etat.marques[m] === o}">${o}</button>`).join('')}</div>${autres}` : '';
+    const enAtt = marque && attente.has(m) ? `<p class="croiser-avis" role="status"><span>Pas encore partagée : elle partira dès que la connexion revient.</span> <button type="button" class="btn" data-cr-reessayer="${echapper(m)}">Réessayer</button></p>` : '';
+    const seg = marque ? `<div class="croiser-hyp" role="group" aria-label="Ton hypothèse pour ${echapper(m)}">${MARQUES.map((o) => `<button type="button" data-cr-marque="${echapper(m)}" data-val="${o}" aria-pressed="${etat.marques[m] === o}">${o}</button>`).join('')}</div>${enAtt}${autres}` : '';
     return `<div class="croiser-mot"><label for="${id}"><input type="checkbox" id="${id}" name="${id}" data-cr-mot="${echapper(m)}"${coche ? ' checked' : ''}>
       <span class="ar" lang="ar">${echapper(m)}</span> <span class="discret">${c.communs} en commun · ${nb(c.total)} au total${etat.tri === 'lies' && c.lift ? ` · ×${c.lift.toFixed(1)}` : ''}</span></label>${seg}</div>`;
   };
   function majMots() {
     $('[data-cr-choisis]').innerHTML = etat.mots.length
-      ? `<h3 class="croiser-sous">Tes mots croisés (${etat.mots.length}) ${ampouleTitre('Ton hypothèse', AIDE_HYP)}</h3>${etat.mots.map((m) => ligneMot(m, { marque: true })).join('')}`
+      ? `<h3 class="croiser-sous">Tes mots croisés (${etat.mots.length}) ${ampouleTitre('Ton hypothèse', AIDE_HYP)}</h3>${lectureErreur ? `<p class="croiser-alerte" role="alert">${echapper(lectureErreur)} <button type="button" class="btn" data-cr-relire>Réessayer</button></p>` : ''}${etat.mots.map((m) => ligneMot(m, { marque: true })).join('')}`
       : '<p class="aide">Aucun mot choisi pour le moment : coche-en un ci-dessous.</p>';
     zone.querySelectorAll('[data-cr-tri]').forEach((b) => { const on = b.dataset.crTri === etat.tri; b.classList.toggle('actif', on); b.setAttribute('aria-selected', String(on)); });
     $('[data-cr-tri-aide]').textContent = etat.tri === 'frequents'
@@ -146,24 +149,45 @@ export async function initCroiser(zone, R) {
     const nc = z.querySelector('.croiser-cadre'); if (nc) nc.scrollTop = haut;
   }
   function maj() {
+    // La liste ne saute pas quand « Tes mots croisés » apparaît ou grandit au-dessus : on compense le décalage (lot G, correction 7).
+    const liste = $('[data-cr-liste]'); const avant = liste ? liste.getBoundingClientRect().top : null;
+    maj1();
+    if (liste && avant !== null) { const d = liste.getBoundingClientRect().top - avant; if (Math.abs(d) > 1) window.scrollBy(0, d); }
+  }
+  function maj1() {
     const actif = document.activeElement; const cle = actif && zone.contains(actif) ? (actif.dataset.crMot ? ['crMot', actif.dataset.crMot] : actif.dataset.crMarque ? ['crMarque', actif.dataset.crMarque, actif.dataset.val] : null) : null;
     majMots(); const c = calcul(); majTotal(c); majResultats();
-    if (cle) zone.querySelector(cle[0] === 'crMot' ? `[data-cr-mot="${cle[1]}"]` : `[data-cr-marque="${cle[1]}"][data-val="${cle[2]}"]`)?.focus();
+    // Le champ de la liste (pas sa copie dans « Tes mots croisés »), sans que la page défile pour lui.
+    if (cle) zone.querySelector(cle[0] === 'crMot' ? `[data-cr-liste] [data-cr-mot="${cle[1]}"]` : `[data-cr-marque="${cle[1]}"][data-val="${cle[2]}"]`)?.focus({ preventScroll: true });
   }
-  // Ma marque sur la paire (R, m) : gardée ici, puis partagée avec les membres (signée). Un échec est dit, le choix reste.
+  // Ma marque sur la paire (R, m) : gardée ici, puis partagée avec les membres (signée). Un échec est dit, le choix reste, et
+  // « Pas encore partagée » propose de réessayer. L'écriture n'est pas perdue : Firestore la renvoie seul au retour du réseau.
+  async function partager(m, marque) {
+    const uid = session.utilisateur.uid;
+    const connu = lectureOk && !attente.has(m); // sinon on ne sait pas si le document existe : hypotheses.js le demande au serveur
+    const deja = avisDeLaPaire(partage, R, m, uid).moi !== '';
+    if (!marque && connu && !deja) { attente.delete(m); return; } // rien n'a jamais été partagé : rien à retirer (correction 6)
+    await ecrireHypothese(R, m, marque, connu ? deja : null);
+    attente.delete(m);
+    const rest = partage.filter((d) => !(d.uid === uid && d.racines.includes(R) && d.racines.includes(m)));
+    partage = marque ? [...rest, { uid, auteurNom: session.nom, racines: [R, m], marque, creeLe: new Date(), modifieLe: new Date() }] : rest;
+  }
   async function choisirMarque(m, marque) {
     if (marque) etat.marques[m] = marque; else delete etat.marques[m];
     sauver(); maj();
     if (!peutPartager()) return;
-    const uid = session.utilisateur.uid; const deja = avisDeLaPaire(partage, R, m, uid).moi !== '';
     try {
-      await ecrireHypothese(R, m, marque, deja && !!marque);
-      const rest = partage.filter((d) => !(d.uid === uid && d.racines.includes(R) && d.racines.includes(m)));
-      partage = marque ? [...rest, { uid, auteurNom: session.nom, racines: [R, m], marque, creeLe: new Date(), modifieLe: new Date() }] : rest;
-      maj();
+      await partager(m, marque); maj();
       let vu = false; try { vu = sessionStorage.getItem(DIT) === '1'; sessionStorage.setItem(DIT, '1'); } catch { /* navigation privée */ }
       if (marque && !vu) avis('Ton hypothèse est visible des autres membres, signée de ton nom. Touche le même choix pour la retirer.');
-    } catch (er) { avis(`Ton choix est gardé ici, mais je n'ai pas pu le partager : ${er?.code === 'limite' ? er.message : 'réessaie dans un moment.'}`); }
+    } catch (er) {
+      attente.set(m, marque); maj();
+      avis(er?.code === 'limite' ? er.message : 'Ton choix est gardé ici, pas encore partagé : il partira dès que la connexion revient.');
+    }
+  }
+  async function reessayer(m) {
+    try { await partager(m, attente.get(m) ?? etat.marques[m] ?? ''); maj(); avis('Hypothèse partagée.'); }
+    catch (er) { avis(er?.code === 'limite' ? er.message : 'Toujours pas partagée : elle partira dès que la connexion revient.'); }
   }
   // Un mot ou un voisin change : les choix automatiques suivent la nouvelle liste, les choix à la main ne bougent pas.
   function recalculer() { sauver(); reajusterListe(origine, refsDe(calcul().versets)); maj(); }
@@ -179,6 +203,8 @@ export async function initCroiser(zone, R) {
     const t = e.target.closest('[data-cr-tri]'); if (t) { etat.tri = t.dataset.crTri; sauver(); maj(); return; }
     const h = e.target.closest('[data-cr-marque]');
     if (h) { choisirMarque(h.dataset.crMarque, etat.marques[h.dataset.crMarque] === h.dataset.val ? '' : h.dataset.val); return; }
+    const rs = e.target.closest('[data-cr-reessayer]'); if (rs) { reessayer(rs.dataset.crReessayer); return; }
+    if (e.target.closest('[data-cr-relire]')) { chargerHypotheses(); return; }
     const rp = e.target.closest('[data-cr-reprendre]'); if (rp) { choisirMarque(rp.dataset.crReprendre, rp.dataset.val); return; }
     if (e.target.closest('[data-cr-voir]')) { etat.resultats = true; sauver(); maj(); $('[data-cr-res]').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
@@ -218,10 +244,17 @@ export async function initCroiser(zone, R) {
   document.addEventListener('selection-changee', surSelection);
   maj();
   // Hypothèses des membres : lues après l'affichage (le panneau ne les attend pas) ; mes choix déjà partagés reviennent ici.
-  if (peutPartager()) lireHypotheses(R).then(({ liste }) => {
-    if (!zone.isConnected) return;
-    partage = liste;
-    for (const d of liste) if (d.uid === session.utilisateur.uid) { const autre = d.racines.find((x) => x !== R); if (autre && !etat.marques[autre]) etat.marques[autre] = d.marque; }
-    maj();
-  });
+  function chargerHypotheses() {
+    if (!peutPartager()) return;
+    lireHypotheses(R).then(({ liste, erreur }) => {
+      if (!zone.isConnected) return;
+      lectureOk = !erreur; lectureErreur = erreur;
+      if (!erreur) {
+        partage = liste;
+        for (const d of liste) if (d.uid === session.utilisateur.uid) { const autre = d.racines.find((x) => x !== R); if (autre && !etat.marques[autre]) etat.marques[autre] = d.marque; }
+      }
+      maj();
+    });
+  }
+  chargerHypotheses();
 }

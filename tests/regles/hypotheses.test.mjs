@@ -85,7 +85,7 @@ test('épreuve : publier sans statut reste permis', async () => {
 });
 test('épreuve : « éprouvé » refusé tant que tous les versets ne sont pas classés', async () => {
   await assertFails(creer('membre', 'commentaires/c1', nouveauLex({ epreuve: ep({ statut: 'eprouve' }) })));
-  await assertSucceeds(creer('membre', 'commentaires/c1', nouveauLex({ epreuve: ep({ statut: 'eprouve', etudies: 127, classes: 127 }) })));
+  await assertSucceeds(creer('membre', 'commentaires/c1', nouveauLex({ epreuve: ep({ statut: 'eprouve', etudies: 127, classes: 127, resistent: [] }) })));
 });
 test('épreuve : forme refusée (nom d\'un autre, chiffres incohérents, trop de références, champ en trop, mauvais type)', async () => {
   await assertFails(creer('membre', 'commentaires/c1', nouveauLex({ epreuve: ep({ par: 'Autre Membre' }) })));
@@ -99,7 +99,7 @@ test('épreuve : forme refusée (nom d\'un autre, chiffres incohérents, trop de
 test('épreuve : l\'auteur note le statut sans toucher au texte ; un autre membre ne le peut pas', async () => {
   await semer('commentaires/c1', lex());
   await assertSucceeds(updateDoc(doc(db('membre'), 'commentaires/c1'), { epreuve: ep() }));
-  await assertSucceeds(updateDoc(doc(db('membre'), 'commentaires/c1'), { epreuve: ep({ statut: 'eprouve', etudies: 127, classes: 127 }) }));
+  await assertSucceeds(updateDoc(doc(db('membre'), 'commentaires/c1'), { epreuve: ep({ statut: 'eprouve', etudies: 127, classes: 127, resistent: [] }) }));
   await assertFails(updateDoc(doc(db('autre'), 'commentaires/c1'), { epreuve: ep({ par: 'Autre Membre' }) }));
   await assertFails(updateDoc(doc(db('membre'), 'commentaires/c1'), { epreuve: ep({ statut: 'eprouve' }) }));
   await assertFails(updateDoc(doc(db('membre'), 'commentaires/c1'), { epreuve: ep(), texte: 'Autre texte' }));
@@ -118,4 +118,22 @@ test('épreuve : un texte modifié fait retomber « éprouvé » (statut retiré
   await semer('commentaires/c1', lex({ epreuve: eprouve, nbVersions: 1, modifieLe: null, texte: 'Un sens' }));
   await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'commentaires/c1/versions/1')));
   await assertSucceeds(modifier({ epreuve: ep() }));        // ou provisoire
+});
+
+test('épreuve : sens (400 au plus), vrais nombres, mis à l\'épreuve et éprouvé (corrections du 25 déc.)', async () => {
+  const tout = { total: 127, etudies: 127, classes: 127 };
+  await assertSucceeds(creer('membre', 'commentaires/c1', nouveauLex({ epreuve: ep({ ...tout, statut: 'mise', resistent: ['2:1'], nbResistent: 35, nbNeSaisPas: 2, sens: 'un sens' }) })));
+  await env.clearFirestore();
+  await assertFails(creer('membre', 'commentaires/c2', nouveauLex({ epreuve: ep({ sens: 'a'.repeat(401) }) })));
+  await assertFails(creer('membre', 'commentaires/c3', nouveauLex({ epreuve: ep({ nbResistent: 500 }) })));
+  await assertFails(creer('membre', 'commentaires/c4', nouveauLex({ epreuve: ep({ nbNeSaisPas: -1 }) })));
+  await assertFails(creer('membre', 'commentaires/c5', nouveauLex({ epreuve: ep({ sens: 5 }) })));
+  await assertFails(creer('membre', 'commentaires/c6', nouveauLex({ epreuve: ep({ statut: 'mise' }) })));                                   // pas tout classé
+  await assertFails(creer('membre', 'commentaires/c7', nouveauLex({ epreuve: ep({ ...tout, statut: 'eprouve', resistent: ['2:1'] }) })));   // des versets résistent
+  await assertFails(creer('membre', 'commentaires/c8', nouveauLex({ epreuve: ep({ ...tout, statut: 'eprouve', nbResistent: 35 }) })));
+  await assertFails(creer('membre', 'commentaires/c9', nouveauLex({ epreuve: ep({ ...tout, statut: 'eprouve', nbNeSaisPas: 1 }) })));
+  await assertSucceeds(creer('membre', 'commentaires/c10', nouveauLex({ epreuve: ep({ ...tout, statut: 'eprouve', resistent: [], nbResistent: 0, nbNeSaisPas: 0, sens: 'un sens' }) })));
+});
+test('hypothèse : retirer un document qui n\'existe pas est refusé pour un membre (le client ne l\'envoie jamais)', async () => {
+  await assertFails(deleteDoc(doc(db('membre'), `hypotheses/${idDe('membre')}`)));
 });

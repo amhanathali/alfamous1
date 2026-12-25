@@ -47,3 +47,18 @@ test('garde : le panneau ne coche rien à la place du membre et le dépôt n\'ut
   const dep = readFileSync(new URL('../src/js/depot-croise.js', import.meta.url), 'utf8');
   assert.doesNotMatch(dep, /hypotheses/);
 });
+
+test('garde (corrections 4 à 8) : erreur de lecture montrée, « pas encore partagée » avec Réessayer, rien à retirer si rien n\'existe, liste qui ne saute pas, phrase corrigée', () => {
+  const c = readFileSync(new URL('../src/js/croiser.js', import.meta.url), 'utf8');
+  assert.match(c, /lectureErreur[\s\S]*data-cr-relire/);                        // 4
+  assert.match(c, /Pas encore partagée[\s\S]*data-cr-reessayer/);                // 5
+  assert.match(c, /!marque && connu && !deja/);                                  // 6
+  assert.match(c, /window\.scrollBy\(0, d\)/); assert.match(c, /preventScroll: true/); // 7
+  const h = readFileSync(new URL('../src/js/hypotheses.js', import.meta.url), 'utf8');
+  assert.match(h, /getDocFromServer/);                                           // 5 : pas de création en double
+  for (const f of ['croiser-verset.js', 'depot-croise-outils.js']) {
+    const t = readFileSync(new URL(`../src/js/${f}`, import.meta.url), 'utf8');
+    assert.match(t, /rapprochés seulement par ce mot ne prouvent presque rien/); // 8
+    assert.doesNotMatch(t, /croisés ne prouvent presque rien par lui/);
+  }
+});

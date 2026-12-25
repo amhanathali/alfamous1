@@ -27,7 +27,7 @@ publication (rien n'est réécrit quand on change de nom).
 | `modifieLe` | horodatage serveur \| null | Dernière modification |
 | `nbVersions` | entier | 1 à la création, +1 à chaque modification |
 | `masque` | `{ par, parNom, le }` \| null | Masquage par un modérateur |
-| `epreuve` | `{ statut, total, etudies, classes, resistent, par, le }` (facultatif, `lexique` seulement ; 25 déc. 2026) | Statut de l'épreuve du sens : `statut` = `provisoire` ou `eprouve` ; `total` versets de la racine (≤ 2 000), `etudies` ≤ `total`, `classes` ≤ `etudies`, `resistent` références (≤ 60), `par` nom du membre (déclaration signée), `le` horodatage serveur. `eprouve` seulement si `etudies` = `classes` = `total`. Un texte modifié retire un statut `eprouve` (même lot, `deleteField`). |
+| `epreuve` | `{ statut, total, etudies, classes, resistent, par, le, sens?, nbResistent?, nbNeSaisPas? }` (facultatif, `lexique` seulement ; 25 déc. 2026) | Statut de l'épreuve du sens : `statut` = `provisoire` ou `eprouve` ; `total` versets de la racine (≤ 2 000), `etudies` ≤ `total`, `classes` ≤ `etudies`, `resistent` références (≤ 60), `par` nom du membre (déclaration signée), `le` horodatage serveur. `eprouve` seulement si `etudies` = `classes` = `total`. Un texte modifié retire un statut `eprouve` (même lot, `deleteField`). |
 
 Plus de commentaires de versets (`type: 'verset'`) depuis le 10 déc. 2026 : les règles les refusent ; ceux qui existaient
 ont rejoint l'interprétation de leur auteur (`npm run reunir:commentaires`).

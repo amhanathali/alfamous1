@@ -6,7 +6,7 @@ import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis } from './avis.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { cleRacine } from './retour-ia-outils.js';
-import { peutEtreEprouve, fabriquerEpreuve, phraseStatut } from './epreuve-statut-outils.js';
+import { fabriquerEpreuve, phraseStatut } from './epreuve-statut-outils.js';
 
 export const peutNoterStatut = (b) => !!b?.statut && b.type === 'ÉPREUVE' && !b.erreurs?.length;
 
@@ -16,25 +16,31 @@ export async function noterStatut(b) {
   const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle), F.where('auteurUid', '==', session.utilisateur.uid))));
   const mienne = snap.docs.map((d) => ({ id: d.id, ...d.data() })).find((c) => !c.masque);
   if (!mienne) { avis(`Tu n’as pas encore d’interprétation pour « ${cle} » : publie-la d’abord au lexique (« Au lexique »), puis reviens noter son statut.`); return; }
-  const peut = peutEtreEprouve(ch);
-  const provisoire = phraseStatut(fabriquerEpreuve(ch, { par: session.nom, le: null }));
+  const prevu = phraseStatut(fabriquerEpreuve(ch, { confirme: true, par: session.nom, le: null }));
   ouvrirFenetre(`<h2>Statut de ton interprétation de « ${echapper(cle)} »</h2>
-    <p class="aide">Ce que l’épreuve a couvert : <b>${echapper(provisoire)}</b>.</p>
-    ${peut
-    ? '<p class="aide">Tous les versets de la racine sont classés. Tu peux déclarer ton sens éprouvé : on lira « éprouvé par » suivi de ton nom.</p><label class="case-ligne"><input type="checkbox" name="eprouve"> <span>Je déclare ce sens éprouvé</span></label>'
-    : '<p class="aide">Des versets restent à étudier ou à classer : le statut reste « provisoire ». Tu pourras le changer après une épreuve complète.</p>'}
-    <p class="aide">Si tu modifies ensuite le texte de ton interprétation, « éprouvé » est retiré : il faudra éprouver de nouveau.</p>
+    <p class="aide">Le statut ne vaut que pour le sens qui a été éprouvé. Compare les deux textes :</p>
+    <div class="statut-deux">
+      <div><h3>Ton interprétation publiée</h3><p class="statut-texte">${echapper(mienne.texte || '(vide)')}</p></div>
+      <div><h3>Sens éprouvé (lu dans la réponse)</h3><p class="statut-texte">${echapper(ch.sens || '(non trouvé dans la réponse)')}</p></div>
+    </div>
+    <p class="aide">Ce que l’épreuve a couvert : <b>${echapper(phraseStatut(fabriquerEpreuve(ch, { par: session.nom, le: null })))}</b>.</p>
+    <label class="case-ligne"><input type="checkbox" name="meme-sens"> <span>C’est bien le sens que j’ai éprouvé</span></label>
+    <p class="aide">Si tu coches, on lira sous ton interprétation : <b>${echapper(prevu)}</b>.
+      ${ch.nbResistent || ch.nbNeSaisPas ? 'Des versets résistent ou restent indécis : on écrit « mis à l’épreuve », jamais « éprouvé ».' : ''}
+      Si tu modifies ensuite ton texte, le statut est retiré.</p>
     <p class="form-msg" role="alert"></p>
-    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-statut-ok>Enregistrer</button></div>`);
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-statut-ok disabled>Enregistrer</button></div>`);
   const ok = document.querySelector('#fenetre [data-statut-ok]');
+  const case_ = document.querySelector('#fenetre [name="meme-sens"]');
+  case_.addEventListener('change', () => { ok.disabled = !case_.checked; });
   ok.addEventListener('click', async () => {
     ok.disabled = true;
     try {
-      const eprouve = !!document.querySelector('#fenetre [name="eprouve"]')?.checked;
+      if (!case_.checked) { ok.disabled = false; return; }
       const { enregistrerEpreuve } = await import('./commentaires.js');
-      await enregistrerEpreuve(mienne, fabriquerEpreuve(ch, { eprouve, par: session.nom, le: null }));
+      await enregistrerEpreuve(mienne, fabriquerEpreuve(ch, { confirme: true, par: session.nom, le: null }));
       fermerFenetre();
-      avis(eprouve ? 'Ton interprétation est notée « éprouvée ».' : 'Statut « provisoire » noté sur ton interprétation.');
+      avis('Statut noté sur ton interprétation.');
     } catch (e) { const m = document.querySelector('#fenetre .form-msg'); if (m) m.textContent = messageErreur(e); ok.disabled = false; }
   });
 }
