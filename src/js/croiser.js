@@ -7,7 +7,7 @@ import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { caseChoisir, barreListe, statutVerset, reajusterListe, toutChoisirDe } from './selection.js';
 import { indexerFormes } from './mots-racines.js';
-import { session } from './compte.js';
+import { session, surChangement } from './compte.js';
 import { avis } from './avis.js';
 import { lireHypotheses, ecrireHypothese, peutPartager } from './hypotheses.js';
 import { avisDeLaPaire } from './hypotheses-outils.js';
@@ -21,6 +21,8 @@ const nb = (n) => n.toLocaleString('fr-CA');
 const pluriel = (n, mot) => `${nb(n)} ${mot}${n > 1 ? 's' : ''}`;
 let indexe = null; // index du texte, gardé pour la visite
 let formes = null; // index des formes de mots (saisie d'un mot au lieu d'une racine)
+let relireHypotheses = null; // lecture des hypothèses du panneau ouvert, relancée quand la session change (connexion après l'ouverture)
+surChangement(() => relireHypotheses?.());
 
 const AIDE = `<p>Une racine a parfois des centaines de versets. Ici, tu choisis quelques mots qui l'accompagnent (par exemple <span class="ar">أمن</span> ou <span class="ar">كفر</span> avec <span class="ar">سلم</span>) : seuls les versets où la racine et ces mots se trouvent ensemble sont gardés. Puis tu les choisis (« Tout choisir ») et tu les envoies à ton IA.</p>
 <p>« Hypothèse » : proche, opposé ou à voir. C'est ton point de départ, jamais un fait : ton IA devra la tester. Un sens tiré d'une partie des versets reste provisoire.</p>`;
@@ -245,7 +247,7 @@ export async function initCroiser(zone, R) {
   maj();
   // Hypothèses des membres : lues après l'affichage (le panneau ne les attend pas) ; mes choix déjà partagés reviennent ici.
   function chargerHypotheses() {
-    if (!peutPartager()) return;
+    if (!peutPartager()) { if (partage.length || lectureOk) { partage = []; lectureOk = false; lectureErreur = ''; maj(); } return; }
     lireHypotheses(R).then(({ liste, erreur }) => {
       if (!zone.isConnected) return;
       lectureOk = !erreur; lectureErreur = erreur;
@@ -256,5 +258,6 @@ export async function initCroiser(zone, R) {
       maj();
     });
   }
+  relireHypotheses = () => { if (zone.isConnected) chargerHypotheses(); };
   chargerHypotheses();
 }

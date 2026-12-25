@@ -62,3 +62,9 @@ test('garde (corrections 4 à 8) : erreur de lecture montrée, « pas encore par
     assert.doesNotMatch(t, /croisés ne prouvent presque rien par lui/);
   }
 });
+
+test('garde : les hypothèses sont relues quand la session change (panneau ouvert avant la connexion)', () => {
+  const c = readFileSync(new URL('../src/js/croiser.js', import.meta.url), 'utf8');
+  assert.match(c, /surChangement\(\(\) => relireHypotheses\?\.\(\)\)/);
+  assert.match(c, /relireHypotheses = \(\) =>/);
+});
