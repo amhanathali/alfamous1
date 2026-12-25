@@ -173,8 +173,26 @@ export function controlesDepot(bloc, depot) {
     const c = couverture(bloc.corps, 'ÉPREUVE', ['TIENT', 'RÉSISTE', 'NE SAIS PAS'], depot.refs);
     const r = resumeEpreuve(bloc.corps);
     notes.push({ niveau: c.complet && !c.doubles.length ? 'ok' : 'avert', texte: `${c.classes.length} versets éprouvés sur ${depot.refs.length} : ${r.tient} tiennent, ${r.resiste} résistent, ${r.nesaispas} ne se décident pas${r.avis ? ` ; avis : ${r.avis}` : ''}.` });
+    if (c.complet && depot.etudies > 0) notes.push({ niveau: 'ok', texte: `Avec les ${depot.etudies} versets déjà étudiés, le sens a été confronté aux ${depot.etudies + depot.refs.length} versets de la racine${r.resiste ? ` ; ${r.resiste} résistent` : ''}. Ce statut reste le tien : Alfamous ne l'enregistre pas encore.` });
     if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}.`, renvoi: demandeRenvoi(c.manquants, 'ÉPREUVE') });
     if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois : ${c.doubles.slice(0, 15).map(refPoint).join(', ')}.` });
   }
   return notes;
+}
+
+// Lot F : l'épreuve que propose un bloc lu. LEXIQUE avec un sens → l'éprouver sur les versets restants ;
+// ÉPREUVE avec un sens précisé → éprouver ce sens sur tous les versets de la racine (nouvelle conversation, rien n'est « restant »).
+export function epreuveProposee(bloc) {
+  const racine = String(bloc.cle || '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640\s]/g, '');
+  if (!racine) return null;
+  if (bloc.type === 'LEXIQUE') {
+    const sens = ((lireRubriques(bloc.corps, 'LEXIQUE').find((x) => x.nom === 'SENS') || {}).texte || '').trim();
+    if (!sens || /^pas de sens unique/i.test(sens)) return null;
+    return { racine, sens, tous: false, libelle: 'Éprouver ce sens sur les versets restants' };
+  }
+  if (bloc.type === 'ÉPREUVE') {
+    const r = resumeEpreuve(bloc.corps);
+    return r.sensPrecise ? { racine, sens: r.sensPrecise, tous: true, libelle: 'Éprouver le sens précisé sur tous les versets de la racine' } : null;
+  }
+  return null;
 }

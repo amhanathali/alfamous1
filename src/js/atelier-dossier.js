@@ -13,6 +13,7 @@ import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, eleme
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
 import { lireDepotCroise } from './depot-croise.js';
+import { preparerEpreuve } from './epreuve.js';
 import { genererCode, garderDepot } from './depot-croise-outils.js';
 
 export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
@@ -112,6 +113,7 @@ async function essayer(incomplets, quoi, f, defaut = null) {
 async function lire(etat) {
   const d = etat.dossier; const lim = LIMITES_DOSSIER[d.format]; const incomplets = [];
   if (etat.source?.erreur) incomplets.push(`La source choisie n'a pas pu être lue (${etat.source.erreur}) : seul le texte présent est utilisé.`);
+  if (etat.epreuve && tacheEffective(etat) === 'eprouver') { const r = await preparerEpreuve(etat, etat.epreuve); if (!r.vide) { d.depot = r.depot; return r.texte; } }
   if (etat.source?.depot) { d.depot = null; return lireDepotCroise(etat, incomplets); } // dépôt version 4 d'un croisement
   await repererTexte(etat); // le texte a pu changer depuis le dernier repérage ; les pastilles retirées le restent
   const el = elementsActifs(d.reperes);
@@ -155,6 +157,21 @@ async function lire(etat) {
   d.depot = { genre: 'classique', code, preuves: [], nbVersets: versets.length, refs: [], racine: '', communs: {}, le: Date.now() };
   garderDepot(localStorage, d.depot);
   return `${texte}\n\nPREUVES DEMANDÉES : aucune (ce dossier ne numérote pas ses versets).\nFIN DU DOSSIER. Code : ${code}`;
+}
+
+// Lot F : met dans le texte à copier le dépôt de l'épreuve (consignes « Éprouver un sens » + versets restants).
+// Rend le résultat de preparerEpreuve ({ vide } quand rien ne reste : l'appelant propose alors tous les versets).
+export async function lancerEpreuve(contenu, etat, ep) {
+  const c = etat.consignes; const d = etat.dossier;
+  const r = await preparerEpreuve(etat, ep);
+  if (r.vide) return r;
+  await attendreConsignes(etat);
+  etat.epreuve = ep; c.tache = 'eprouver'; c.choisi = true;
+  d.haut = texteConsignes(etat); d.texte = joindre(d.haut, r.texte); d.depot = r.depot; d.etat = 'pret'; d.copie = false;
+  const z = contenu.querySelector('[data-zone-dossier]'); if (z) z.innerHTML = resultatHtml(etat);
+  await rafraichirConsignes(contenu, etat);
+  z?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return r;
 }
 
 // ---------- Écran ----------

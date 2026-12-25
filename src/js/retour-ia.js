@@ -11,13 +11,15 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { idInterpretation } from './interpretations-outils.js';
 import { FAMILLES } from './articles-outils.js';
-import { controlesDepot } from './retour-controle-outils.js';
+import { controlesDepot, epreuveProposee } from './retour-controle-outils.js';
+import { lancerEpreuve } from './atelier-dossier.js';
 import { lireDepots, trouverDepot } from './depot-croise-outils.js';
 import { lireReponse, controler, contenuVerifie, indexerArabe, cleRacine, cleVerset, texteSimple, avecMention } from './retour-ia-outils.js';
 
 export const retourInitial = () => ({ texte: '', etat: 'repos', erreur: '', blocs: null, hors: 0 });
 
 const AIDE = `<p>Quand ton IA t'a donné sa réponse finale (après ton « rédige »), colle-la ici. Alfamous repère les blocs entre crochets, <b>vérifie les versets et l'arabe</b> contre le Coran, puis te propose où les ranger.</p>
+  <p><b>Éprouver un sens</b> : quand l'étude donne un sens, le bouton « Éprouver ce sens sur les versets restants » prépare un nouveau dossier avec les versets qui n'ont pas servi à le trouver. Tu le copies dans une <b>nouvelle conversation</b> : l'IA cherche ceux qui font tomber le sens.</p>
   <p><b>Rien n'est publié tout seul.</b> Pour un mot ou un verset, la page s'ouvre avec le texte déjà écrit : tu le relis, tu le changes, puis tu publies toi-même. Un article devient un <b>brouillon privé</b>.</p>
   <p>Un bloc qui contient un verset inexistant ou un arabe qui n'est pas dans le Coran est refusé, avec la raison. Corrige le texte collé et relis.</p>`;
 
@@ -64,6 +66,7 @@ function blocHtml(b, etat) {
   const apercu = b.type === 'ARTICLE' ? b.html : b.corps;
   const sansArticle = b.type === 'COMMENTAIRE' && !(etat.source?.type === 'article' && etat.source.ref);
   const bloque = b.erreurs.length > 0 || sansArticle;
+  const eprouver = b.erreurs.length ? null : epreuveProposee(b); // lot F : éprouver le sens sur les versets restants
   const sansAction = !ACTIONS[b.type]; // épreuve et fiche de contrôle : lues et comparées, jamais publiées ici
   return `<section class="retour-bloc${b.erreurs.length ? ' refuse' : ''}" aria-label="${echapper(NOMS[b.type])}">
     <h3>${echapper(NOMS[b.type])} · ${echapper(SOUS_TITRE[b.type](b))}</h3>
@@ -71,6 +74,7 @@ function blocHtml(b, etat) {
     ${sansArticle && !b.erreurs.length ? '<p class="aide">Un commentaire se publie sous un article : choisis d’abord cet article comme source, dans « D’où vient le texte ? ».</p>' : ''}
     ${(b.notes || []).length ? `<ul class="retour-notes">${b.notes.map((n) => `<li class="${n.niveau === 'ok' ? 'retour-ok' : 'retour-avert'}">${n.niveau === 'ok' ? '✓' : '⚠'} ${echapper(n.texte)}${n.renvoi ? ` <button type="button" class="lien-bouton" data-copier-renvoi="${echapper(n.renvoi)}">Copier ce que je renvoie à l’IA</button>` : ''}</li>`).join('')}</ul>` : ''}
     <div class="retour-texte" tabindex="0" aria-label="Texte du bloc">${echapper(apercu.length > 1500 ? `${apercu.slice(0, 1500)}\n(… ${apercu.length.toLocaleString('fr-CA')} caractères en tout)` : apercu)}</div>
+    ${eprouver ? `<p><button type="button" class="btn" data-epreuve="${b.id}">${echapper(eprouver.libelle)}</button></p>` : ''}
     ${sansAction ? '' : `<p><button type="button" class="btn" data-reponse-ia-agir="${b.id}"${bloque ? ' disabled' : ''}>${echapper(ACTIONS[b.type])}</button></p>`}
   </section>`;
 }
@@ -180,6 +184,22 @@ function fenetreRemplacer({ titre, actuel, nouveau, note, bouton, agir }) {
   });
 }
 
+// ---------- Épreuve (lot F) ----------
+// Éprouver le sens d'un bloc sur les versets restants. Si tous ont déjà servi, on propose tous les versets, dans une nouvelle conversation.
+async function epreuve(contenu, etat, bouton) {
+  const b = etat.retour.blocs?.find((x) => x.id === bouton.dataset.epreuve); const p = b && epreuveProposee(b); if (!p) return;
+  bouton.disabled = true;
+  try {
+    const r = await lancerEpreuve(contenu, etat, p);
+    if (r.vide) {
+      ouvrirFenetre(`<h2>Tous les versets ont servi</h2>
+        <p>Les <b>${r.total}</b> versets de la racine ont déjà servi à trouver ce sens : il n’en reste aucun pour l’éprouver. Tu peux l’éprouver sur tous, dans <b>une nouvelle conversation</b> avec ton IA.</p>
+        <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-epreuve-tous>Éprouver sur les ${r.total} versets</button></div>`);
+      document.querySelector('#fenetre [data-epreuve-tous]')?.addEventListener('click', async () => { fermerFenetre(); await lancerEpreuve(contenu, etat, { ...p, tous: true }); avis('Dossier d’épreuve prêt : copie-le dans une nouvelle conversation.'); });
+    } else avis(`Dossier d’épreuve prêt (${r.restants} versets) : copie-le dans une nouvelle conversation avec ton IA.${r.sansEtude ? ' Le dossier de l’étude est introuvable : tous les versets sont joints.' : ''}`);
+  } catch (er) { avis(`Je n’ai pas pu préparer l’épreuve : ${messageErreur(er)}`); } finally { bouton.disabled = false; }
+}
+
 // ---------- Branchement ----------
 let lie = null;
 export function brancherRetour(contenu, etat) {
@@ -194,6 +214,8 @@ export function brancherRetour(contenu, etat) {
       lire.disabled = true; etat.retour.etat = 'lecture'; dessiner();
       await lireLaReponse(etat); lire.disabled = false; dessiner(); return;
     }
+    const ep = e.target.closest?.('[data-epreuve]');
+    if (ep) { await epreuve(contenu, etat, ep); return; }
     const renvoi = e.target.closest?.('[data-copier-renvoi]');
     if (renvoi) { try { await navigator.clipboard.writeText(renvoi.dataset.copierRenvoi); avis('Texte copié : colle-le à ton IA.'); } catch { avis('Je n’ai pas pu copier : sélectionne le texte à la main.'); } return; }
     const agir = e.target.closest?.('[data-reponse-ia-agir]');

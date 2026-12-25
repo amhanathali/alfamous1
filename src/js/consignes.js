@@ -53,7 +53,9 @@ export function tacheEffective(etat) {
 export function texteConsignes(etat) {
   const c = etat.consignes; if (c.etat !== 'pret') return '';
   const tache = tacheEffective(etat); const el = elementsActifs(etat.dossier.reperes || []);
-  return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs: valeursConsignes({ tache, texte: etat.texte, racines: etat.source?.depot ? [etat.source.depot.racine] : el.racines, versets: el.versets, origine: location.origin }) });
+  const valeurs = valeursConsignes({ tache, texte: etat.texte, racines: etat.epreuve ? [etat.epreuve.racine] : etat.source?.depot ? [etat.source.depot.racine] : el.racines, versets: el.versets, origine: location.origin });
+  if (tache === 'eprouver' && etat.epreuve) valeurs.choix = etat.epreuve.sens; // « Sens à éprouver : … »
+  return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs });
 }
 // « Rassembler » attend la fin de la lecture : jamais de dossier parti sans consignes sans que le membre le sache.
 export async function attendreConsignes(etat) { if (etat.consignes.etat === 'charge' || etat.consignes.etat === 'repos') await etat.consignes.lecture; }
@@ -132,7 +134,7 @@ export async function brancherConsignes(contenu, etat, lire = lireConsignes) { /
     lie = contenu;
     contenu.addEventListener('change', (e) => {
       const c = etat.consignes;
-      if (e.target.matches?.('[data-consigne-tache]')) { c.tache = e.target.value; c.choisi = e.target.value !== ''; rafraichirConsignes(contenu, etat); appliquerConsignes(contenu, etat, { demander: true }); }
+      if (e.target.matches?.('[data-consigne-tache]')) { c.tache = e.target.value; c.choisi = e.target.value !== ''; if (c.tache !== 'eprouver') etat.epreuve = null; rafraichirConsignes(contenu, etat); appliquerConsignes(contenu, etat, { demander: true }); }
       else if (e.target.dataset?.consigneAjout) {
         const id = e.target.dataset.consigneAjout; c.ajouts = e.target.checked ? [...new Set([...c.ajouts, id])] : c.ajouts.filter((x) => x !== id);
         majTaille(contenu, etat); appliquerConsignes(contenu, etat, { demander: true });
