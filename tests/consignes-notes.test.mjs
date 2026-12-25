@@ -83,3 +83,9 @@ test('note d\'une consigne supprimée : le refus de lecture veut dire « n\'exis
   assert.match(src.slice(i, i + 500), /permission-denied['"]\) return false/);
   assert.match(src, /if \(c\.noteId && await noteExiste\(c\.noteId\)\) return c\.noteId;/);
 });
+
+test('note d\'une consigne : ouverte dans le même onglet (deux onglets se disputent le cache Firestore)', () => {
+  const src = readFileSync(new URL('../src/js/consignes-admin.js', import.meta.url), 'utf8');
+  assert.ok(!/target="_blank"/.test(src));
+  assert.match(src, /location\.hash = `#\/note\/\$\{id\}`/);
+});
