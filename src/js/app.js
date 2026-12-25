@@ -24,7 +24,7 @@ import { fenetreSerie } from './serie-voix.js';
 import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
 import { initHistorique, noterRecherche } from './historique.js';
-import { initSelection, caseChoisir } from './selection.js';
+import { initSelection, caseChoisir, barreListe } from './selection.js';
 import { routeMoi, estRouteMoi } from './moi.js';
 import { initNotifications, routeNotifications } from './notifications.js';
 import { initNavigation } from './navigation.js';
@@ -110,7 +110,7 @@ function majBascule() {
 async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.', motAMot = false }) {
   const zone = cible || contenu;
   if (!cible) zone.innerHTML = `<div class="titre">${titre}<span class="resume">${resume || ''}</span></div>${avant}`;
-  zone.insertAdjacentHTML('beforeend', '<div class="liste"></div>');
+  zone.insertAdjacentHTML('beforeend', `${barreListe(items.map((it) => `${it.s}:${it.v}`))}<div class="liste"></div>`); // « Tout choisir » (selection.js)
   const liste = zone.querySelector('.liste:last-of-type');
   if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; return; }
   let affiches = 0;

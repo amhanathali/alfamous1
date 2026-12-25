@@ -1,0 +1,9 @@
+/* Barre « Tout choisir » au-dessus d'une liste de versets (croiser les mots, lot B). Couleurs par variables seulement. */
+.sel-liste { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; padding: 8px 12px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); }
+.sel-liste-compte { flex: 1 1 200px; color: var(--discret); font-size: .95em; }
+.sel-liste .btn { min-height: 44px; }
+.sel-liste .btn:disabled { opacity: .5; cursor: default; }
+.sel-choix { margin: 8px 0; padding-left: 20px; }
+.sel-choix li { margin: 6px 0; }
+/* L'ampoule commune est posée en absolu par défaut : ici elle suit le texte. */
+.sel-liste .ampoule-titre, .sel-titre .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
