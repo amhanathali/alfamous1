@@ -27,6 +27,13 @@ export function elementsActifs(reperes) {
   };
 }
 
+// Adresses publiques d'Alfamous, écrites en entier dans le dossier : une IA sans navigateur les lit telles quelles, et le
+// membre peut les ouvrir. Toujours l'adresse de production, même quand on travaille sur l'essai.
+export const SITE_PUBLIC = 'https://alfamous.ca';
+export const adresseArticle = (slug) => (/^[a-z0-9-]{3,100}$/.test(slug || '') ? `${SITE_PUBLIC}/articles/${slug}/` : '');
+export const adresseLexique = (racine) => `${SITE_PUBLIC}/#/lexique/${racine}`;
+export const adresseVerset = (ref) => `${SITE_PUBLIC}/#/tafsir/${String(ref).replace('.', ':')}`;
+
 const nombre = (n) => Number(n).toLocaleString('fr-CA');
 const mot = (n, singulier, pluriel = `${singulier}s`) => `${nombre(n)} ${n > 1 ? pluriel : singulier}`;
 const une = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
@@ -107,7 +114,7 @@ export function assembler(d) {
     for (const v of d.versets) {
       L.push('', `### ${v.ref}`);
       if (v.introuvable) { L.push('(introuvable dans les données)'); continue; }
-      L.push(v.ar, v.tr);
+      L.push(v.ar, v.tr, `Page du verset et de ses interprétations : ${adresseVerset(v.ref)}`);
     }
     const avec = d.versets.filter((v) => !v.introuvable);
     const lus = borner(avec, lim.versetsInterprets);
@@ -132,7 +139,7 @@ export function assembler(d) {
   if (d.racines?.some((x) => x.lexique)) {
     L.push('', '## Lexique (interprétations publiées, avec auteur et date)');
     for (const x of d.racines.filter((y) => y.lexique)) {
-      L.push('', `### ${x.racine}`);
+      L.push('', `### ${x.racine}`, `Page de l'entrée du lexique : ${adresseLexique(x.racine)}`);
       if (x.lexique.erreur) { L.push(`(lexique indisponible : ${x.lexique.erreur})`); continue; }
       const g = borner(x.lexique.defs, lim.interpretations);
       if (!g.gardes.length) L.push('(aucune interprétation publiée)');
@@ -144,7 +151,7 @@ export function assembler(d) {
     L.push('', '## Articles liés (déjà publiés)');
     const g = borner(d.articles, lim.articles);
     if (!g.gardes.length) L.push('(aucun article publié ne les étudie)');
-    L.push(...g.gardes.map((a) => `- ${a.titre}${a.resume ? ` — ${une(a.resume)}` : ''} (${a.adresse})`), ...reste(g.reste, 'article'));
+    L.push(...g.gardes.map((a) => `- ${a.titre}${a.resume ? ` — ${une(a.resume)}` : ''}${a.adresse ? ` — ${a.adresse}` : ' (pas de page publique)'}`), ...reste(g.reste, 'article'));
   }
   if (d.commentaires) {
     L.push('', '## Commentaires visibles sur ces articles');

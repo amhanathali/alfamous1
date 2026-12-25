@@ -1,18 +1,22 @@
 #!/usr/bin/env node
-// Atelier d'interprétation, lot 3 : installe les six consignes de départ (version 1) dans la collection « consignes ».
+// Atelier d'interprétation, lot 3 : installe les six consignes de départ dans la collection « consignes », ou les passe à la
+// version 2 quand elles n'ont jamais été modifiées (une consigne ou une note Skill_ modifiée par l'admin n'est jamais écrasée).
 //
 //   npm run installer:consignes                            émulateurs : montre ce qui serait fait
 //   npm run installer:consignes -- --ecrire                émulateurs : le fait
 //   npm run installer:consignes -- --projet essai --ecrire
 //   npm run installer:consignes -- --projet prod --ecrire  (confirmation demandée)
-//   Relançable sans risque : une consigne qui existe déjà n'est jamais touchée.
+//   Relançable sans risque : une consigne déjà à jour est laissée telle quelle ; une consigne modifiée est montrée, jamais écrasée.
 //
 // Pour un vrai projet : clé de compte de service HORS du dépôt (set GOOGLE_APPLICATION_CREDENTIALS=C:\…\cle.json).
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
-import { CONSIGNES_DEPART } from './lib/consignes-depart.mjs';
+import { CONSIGNES_DEPART, RAISON_V2 } from './lib/consignes-depart.mjs';
+import { CONSIGNES_V1 } from './lib/consignes-depart-v1.mjs';
+import { planifier } from './lib/consignes-miseajour.mjs';
+import { noteEnConsigne, consigneEnHtml, comparer, nbChangements } from '../src/js/consignes-notes-outils.js';
 
 const args = process.argv.slice(2);
 const iProjet = args.indexOf('--projet');
@@ -40,18 +44,39 @@ if (!alias) {
 }
 const db = getFirestore(app);
 
-let faites = 0; let existantes = 0;
+const compte = { creer: 0, mettre: 0, 'a-jour': 0, garder: 0 };
 for (const c of CONSIGNES_DEPART) {
   const ref = db.collection('consignes').doc(c.id);
-  if ((await ref.get()).exists) { existantes++; console.log(`${c.id} : déjà installée, laissée telle quelle.`); continue; }
-  faites++;
-  console.log(`${c.id} « ${c.titre} » (${c.genre}, ordre ${c.ordre}) : à installer, ${c.texte.length} caractères.`);
-  if (ecrire) {
-    await ref.set({
-      titre: c.titre, description: c.description, genre: c.genre, ordre: c.ordre, actif: true,
-      texte: c.texte, version: 1, majLe: FieldValue.serverTimestamp(), majPar: 'script',
-    });
+  const snap = await ref.get();
+  const existante = snap.exists ? snap.data() : null;
+  let noteTexte = null; let noteRef = null;
+  if (existante?.noteId) {
+    noteRef = db.collection('notes').doc(existante.noteId);
+    const n = await noteRef.get();
+    noteTexte = n.exists ? noteEnConsigne(n.data().html ?? consigneEnHtml(n.data().texte)) : null;
+    if (!n.exists) noteRef = null;
   }
+  const precedent = CONSIGNES_V1.find((x) => x.id === c.id)?.texte ?? '';
+  const { action, pourquoi } = planifier({ existante, noteTexte, precedent, nouveau: c.texte });
+  compte[action]++;
+  if (action === 'garder') {
+    const { ajoutes, retires } = nbChangements(comparer(existante.texte, c.texte));
+    console.log(`${c.id} « ${c.titre} » : LAISSÉE TELLE QUELLE (${pourquoi}). Texte en service : version ${existante.version}, ${existante.texte.length} caractères ; la version 2 ajouterait ${ajoutes} ligne(s) et en retirerait ${retires}.`);
+    continue;
+  }
+  if (action === 'a-jour') { console.log(`${c.id} : ${pourquoi}.`); continue; }
+  console.log(`${c.id} « ${c.titre} » (${c.genre}, ordre ${c.ordre}) : ${action === 'creer' ? 'à installer' : 'à passer en version 2'}, ${c.texte.length} caractères.`);
+  if (!ecrire) continue;
+  if (action === 'creer') {
+    await ref.set({ titre: c.titre, description: c.description, genre: c.genre, ordre: c.ordre, actif: true, texte: c.texte, version: 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
+    continue;
+  }
+  // Mise à jour : l'ancien texte est gardé dans versions/{n}, dans le même lot ; la note (inchangée) reçoit le nouveau texte.
+  const lot = db.batch();
+  lot.set(ref.collection('versions').doc(String(existante.version)), { texte: existante.texte, le: FieldValue.serverTimestamp(), raison: RAISON_V2, par: 'script' });
+  lot.update(ref, { texte: c.texte, version: existante.version + 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
+  if (noteRef) lot.update(noteRef, { texte: c.texte, html: consigneEnHtml(c.texte), modifieLe: FieldValue.serverTimestamp() });
+  await lot.commit();
 }
-console.log(`${faites} à installer, ${existantes} déjà présente(s)${ecrire ? ' : fait.' : ' (rien écrit : ajoutez --ecrire).'}`);
+console.log(`${compte.creer} à installer, ${compte.mettre} à passer en version 2, ${compte['a-jour']} déjà à jour, ${compte.garder} laissée(s) telle(s) quelle(s)${ecrire ? ' : fait.' : ' (rien écrit : ajoutez --ecrire).'}`);
 process.exit(0);

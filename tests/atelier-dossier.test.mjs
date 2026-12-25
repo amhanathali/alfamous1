@@ -121,3 +121,28 @@ test('beaucoup de racines : le format court résume chacune, le complet ne chang
   assert.ok(limitesPour('court', 20).exemples < LIMITES_DOSSIER.court.exemples);
   assert.equal(limitesPour('complet', 20).amis, LIMITES_DOSSIER.complet.amis);
 });
+
+import { adresseArticle, adresseLexique, adresseVerset, SITE_PUBLIC } from '../src/js/atelier-dossier-outils.js';
+
+test('dossier qui se suffit : adresses complètes de production pour les articles, le lexique et les versets', () => {
+  assert.equal(SITE_PUBLIC, 'https://alfamous.ca');
+  assert.equal(adresseArticle('mon-article'), 'https://alfamous.ca/articles/mon-article/');
+  assert.equal(adresseArticle(''), '', 'sans identifiant public valide, pas d\'adresse inventée');
+  assert.equal(adresseArticle('Pas Valide'), '');
+  assert.equal(adresseLexique('عبد'), 'https://alfamous.ca/#/lexique/عبد');
+  assert.equal(adresseVerset('2:178'), 'https://alfamous.ca/#/tafsir/2:178');
+  assert.equal(adresseVerset('2.178'), 'https://alfamous.ca/#/tafsir/2:178');
+  const t = assembler(donnees('court', { articles: [{ titre: 'Un article', resume: 'R', adresse: adresseArticle('mon-article') }, { titre: 'Sans page', resume: '', adresse: '' }] }));
+  assert.ok(t.includes('https://alfamous.ca/articles/mon-article/') && !t.includes('adresse mon-article'));
+  assert.ok(t.includes('Sans page (pas de page publique)'));
+  assert.ok(t.includes('Page du verset et de ses interprétations : https://alfamous.ca/#/tafsir/2:255'));
+  assert.ok(t.includes('Page de l\'entrée du lexique : https://alfamous.ca/#/lexique/عبد'));
+});
+
+test('« Et maintenant ? » et « Comment ça marche » : le texte, sans abonnement obligatoire', () => {
+  const dossier = readFileSync(new URL('../src/js/atelier-dossier.js', import.meta.url), 'utf8');
+  for (const m of ['Ouvre l’IA de ton choix (Claude, ChatGPT, Gemini ou une autre)', 'Colle le texte dans une nouvelle conversation', 'joins plutôt le fichier téléchargé', 'écris « rédige »', 'Reviens publier dans Alfamous']) assert.ok(dossier.includes(m), m);
+  assert.ok(!/abonnement|payant/i.test(dossier.slice(dossier.indexOf('function etMaintenantHtml'), dossier.indexOf('function resultatHtml'))));
+  const page = readFileSync(new URL('../src/js/atelier.js', import.meta.url), 'utf8');
+  assert.ok(page.includes('Tu copies le texte') && !page.includes('Tu copies le prompt') && page.includes('contient déjà les consignes'));
+});

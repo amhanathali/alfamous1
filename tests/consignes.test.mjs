@@ -59,7 +59,10 @@ test('assemblage : règles communes, tâche, ajouts cochés ; vide si aucune con
   assert.equal(valeursConsignes({ tache: 'verset', texte: 'T', versets: ['2:178', '2:179'] }).choix, '2.178 2.179');
   assert.equal(valeursConsignes({ tache: 'reviser', texte: 'Mon article\nSuite' }).choix, 'Mon article');
   assert.equal(remplir('a {choix} b', {}), 'a (non précisé) b');
-  assert.ok(pagesPublication('https://x.ca/', '2.178').includes('https://x.ca/#/q/2.178'));
+  const pp = pagesPublication('https://x.ca/', { verset: '2.178', racine: 'عبد' });
+  assert.ok(pp.includes('https://x.ca/#/tafsir/2:178') && pp.includes('https://x.ca/#/lexique/عبد') && !pp.includes('#/q/'));
+  assert.ok(pagesPublication('https://x.ca', {}).includes('#/lexique/<racine en arabe>'), 'sans exemple : un modèle à compléter');
+  assert.equal(valeursConsignes({ tache: 'etudier', texte: 'T', racines: ['عبد'], versets: ['2:178'], origine: 'https://x.ca' }).pages, pagesPublication('https://x.ca', { verset: '2:178', racine: 'عبد' }));
 });
 
 test('joindre : consignes puis séparateur puis dossier ; le dossier seul sans consigne', () => {
@@ -107,4 +110,76 @@ test('écran des consignes : champs nommés, ampoule, aucune boîte du navigateu
   assert.match(src, /Réessayer/);
   assert.match(src, /Continuer sans consigne/);
   assert.match(src, /collection\(db, 'consignes'\)/);
+});
+
+import { decouper, remplacerConsignes, LIGNE_DOSSIER } from '../src/js/consignes-outils.js';
+import { JSDOM } from 'jsdom';
+
+test('champ unique : découper et remplacer seulement la partie au-dessus de la ligne', () => {
+  const champ = joindre('CONSIGNES A', 'DOSSIER');
+  assert.deepEqual(decouper(champ), { haut: 'CONSIGNES A', dossier: 'DOSSIER', separe: true });
+  assert.deepEqual(decouper('DOSSIER'), { haut: '', dossier: 'DOSSIER', separe: false });
+  // intacte : remplacée sans question, le dossier ne bouge pas
+  let r = remplacerConsignes(champ, 'CONSIGNES A', 'CONSIGNES B');
+  assert.equal(r.texte, joindre('CONSIGNES B', 'DOSSIER')); assert.ok(r.change && !r.conflit);
+  // modifiée par le membre : conflit
+  r = remplacerConsignes(champ.replace('CONSIGNES A', 'MES CONSIGNES'), 'CONSIGNES A', 'CONSIGNES B');
+  assert.ok(r.conflit);
+  // dossier modifié seulement : pas de conflit, dossier conservé
+  r = remplacerConsignes(joindre('CONSIGNES A', 'DOSSIER corrigé'), 'CONSIGNES A', 'CONSIGNES B');
+  assert.ok(!r.conflit && r.texte.endsWith('DOSSIER corrigé'));
+  // « aucune consigne » : le dossier part seul ; puis une tâche s'ajoute au-dessus
+  assert.equal(remplacerConsignes(champ, 'CONSIGNES A', '').texte, 'DOSSIER');
+  r = remplacerConsignes('DOSSIER', '', 'CONSIGNES B');
+  assert.equal(r.texte, `CONSIGNES B${LIGNE_DOSSIER}DOSSIER`); assert.ok(!r.conflit);
+  // rien ne change : pas de question
+  assert.ok(!remplacerConsignes(champ, 'CONSIGNES A', 'CONSIGNES A').change);
+  // ligne de séparation retirée par le membre : on demande avant
+  assert.ok(remplacerConsignes('DOSSIER sans ligne', 'CONSIGNES A', 'CONSIGNES B').conflit);
+});
+
+test('chargement des consignes : deux zones successives pendant la même lecture, la zone à l\'écran est dessinée', async () => {
+  const dom = new JSDOM('<!doctype html><body><div id="c"></div></body>', { url: 'https://alfamous-essai.web.app/#/atelier' });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, location: dom.window.location, localStorage: dom.window.localStorage });
+  const { consignesInitial, brancherConsignes, consignesHtml } = await import('../src/js/consignes.js');
+  const etat = { texte: '', source: { type: 'texte' }, dossier: { reperes: [], format: 'court' }, consignes: consignesInitial() };
+  const zone = () => { const z = document.createElement('div'); z.innerHTML = consignesHtml(etat); document.body.appendChild(z); return z; };
+  let finir; const lecture = () => new Promise((ok) => { finir = () => ok(CONSIGNES_DEPART.map((c) => ({ ...c, actif: true }))); });
+  const z1 = zone(); const p1 = brancherConsignes(z1, etat, lecture);
+  assert.equal(etat.consignes.etat, 'charge');
+  z1.remove(); // la page est redessinée : la première zone est retirée
+  const z2 = zone(); const p2 = brancherConsignes(z2, etat, lecture);
+  assert.match(z2.textContent, /Chargement des consignes/);
+  finir(); await Promise.all([p1, p2]);
+  assert.equal(etat.consignes.etat, 'pret');
+  assert.ok(z2.querySelector('select[name="consigne-tache"]'), 'la liste s\'affiche dans la zone actuelle');
+  assert.ok(!/Chargement des consignes/.test(z2.textContent));
+});
+
+import { planifier } from '../scripts/lib/consignes-miseajour.mjs';
+import { CONSIGNES_V1 } from '../scripts/lib/consignes-depart-v1.mjs';
+
+test('version 2 : les six consignes ont changé, sans nouvel emplacement, et lisent les adresses d\'Alfamous', () => {
+  assert.equal(CONSIGNES_V1.length, 6);
+  for (const c of CONSIGNES_DEPART) {
+    const v1 = CONSIGNES_V1.find((x) => x.id === c.id);
+    assert.ok(v1, c.id); assert.notEqual(v1.texte, c.texte, `${c.id} change`);
+    assert.deepEqual([c.genre, c.ordre, c.titre], [v1.genre, v1.ordre, v1.titre]);
+  }
+  const commune = CONSIGNES_DEPART.find((c) => c.id === 'commune').texte;
+  assert.ok(commune.includes('=== DOSSIER ===') && commune.includes('https://alfamous.ca/articles/') && commune.includes('aucun abonnement'));
+});
+
+test('mise à jour des consignes : jamais d\'écrasement d\'une consigne ou d\'une note modifiée', () => {
+  const v1 = 'ancien'; const v2 = 'nouveau';
+  const p = (existante, noteTexte) => planifier({ existante, noteTexte, precedent: v1, nouveau: v2 }).action;
+  assert.equal(p(null), 'creer');
+  assert.equal(p({ texte: v2, version: 2 }), 'a-jour');
+  assert.equal(p({ texte: v1, version: 1 }), 'mettre');
+  assert.equal(p({ texte: v1, version: 1, noteId: 'n' }, v1), 'mettre');
+  assert.equal(p({ texte: v1, version: 1, noteId: 'n' }, null), 'mettre', 'note introuvable : rien à protéger');
+  assert.equal(p({ texte: v1, version: 1, noteId: 'n' }, 'ancien modifié par l\'admin'), 'garder');
+  assert.equal(p({ texte: 'modifié', version: 1 }), 'garder');
+  assert.equal(p({ texte: v1, version: 3 }), 'garder', 'une version publiée depuis par l\'admin');
+  assert.equal(p({ texte: v1 + '\n', version: 1 }), 'mettre', 'espaces de fin sans importance');
 });

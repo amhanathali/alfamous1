@@ -3,15 +3,15 @@
 // en tête du dossier ; le calcul du texte est dans consignes-outils.js (pur, testé). Le mot « skill » n'apparaît jamais à
 // l'écran : on dit « consignes ».
 import { firebase, avecDelai } from './firebase.js';
-import { ouvrirFenetre } from './compte.js';
+import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { modifierHtml, brancherModifier } from './consignes-admin.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
-import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, joindre, formatConseille, tailleCompletEstimee, AUCUNE } from './consignes-outils.js';
+import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, remplacerConsignes, formatConseille, tailleCompletEstimee, AUCUNE } from './consignes-outils.js';
 import { elementsActifs, tailleDossier, phraseTaille } from './atelier-dossier-outils.js';
 
-export const consignesInitial = () => ({ etat: 'repos', erreur: '', liste: null, tache: '', choisi: false, ajouts: [] });
+export const consignesInitial = () => ({ etat: 'repos', erreur: '', liste: null, tache: '', choisi: false, ajouts: [], lecture: null });
 
 const AIDE_CONSIGNES = `<p>Les consignes sont ce que ton IA lit en premier : <b>ce qu'elle doit faire</b> (étudier un mot, interpréter un verset, réviser un article, écrire un article) et les règles d'Alfamous (le sens se déduit du Coran, rien de mémoire…).</p>
   <p>Choisis <b>une seule tâche</b> : deux tâches ensemble donneraient des ordres contraires. Alfamous en conseille une selon ce que tu as donné ; dès que tu choisis, il ne change plus ton choix.</p>
@@ -24,10 +24,17 @@ async function lireConsignes() {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-async function charger(etat) {
+// La lecture est gardée dans l'état (c.lecture) : une page dessinée deux fois au démarrage attend la même lecture, et
+// l'affichage se fait toujours dans la zone qui est à l'écran à ce moment-là (zoneActuelle).
+async function charger(etat, lire = lireConsignes) {
   const c = etat.consignes; c.etat = 'charge'; c.erreur = '';
+  c.lecture = lireEtRanger(etat, lire);
+  await c.lecture;
+}
+async function lireEtRanger(etat, lire) {
+  const c = etat.consignes;
   try {
-    c.liste = await lireConsignes();
+    c.liste = await lire();
     c.etat = classer(c.liste).taches.length ? 'pret' : 'erreur';
     if (c.etat === 'erreur') c.erreur = 'Aucune consigne n’est installée pour l’instant.';
   } catch (e) { c.etat = 'erreur'; c.erreur = `Je n’ai pas pu lire les consignes : ${messageErreur(e)}`; }
@@ -47,8 +54,25 @@ export function texteConsignes(etat) {
   const tache = tacheEffective(etat); const el = elementsActifs(etat.dossier.reperes || []);
   return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs: valeursConsignes({ tache, texte: etat.texte, racines: el.racines, versets: el.versets, origine: location.origin }) });
 }
-// Ce que reçoit l'IA : consignes d'abord, dossier ensuite (la taille affichée compte les deux).
-export const texteTotal = (etat, dossier) => joindre(texteConsignes(etat), dossier);
+// « Rassembler » attend la fin de la lecture : jamais de dossier parti sans consignes sans que le membre le sache.
+export async function attendreConsignes(etat) { if (etat.consignes.etat === 'charge' || etat.consignes.etat === 'repos') await etat.consignes.lecture; }
+
+// Change la partie « consignes » du champ unique quand la tâche ou les ajouts changent. Intacte : remplacée sans bruit.
+// Modifiée par le membre : on la lui demande (demander) ou on la laisse (changement automatique du conseil).
+export function appliquerConsignes(contenu, etat, { demander = false } = {}) {
+  const d = etat.dossier; const z = contenu.querySelector('textarea.dossier');
+  if (d.etat !== 'pret' || !z) return;
+  const nouveau = texteConsignes(etat);
+  const r = remplacerConsignes(z.value, d.haut ?? '', nouveau);
+  if (!r.change) { d.haut = nouveau; return; }
+  const poser = () => { z.value = r.texte; d.texte = r.texte; d.haut = nouveau; majTaille(contenu, etat); };
+  if (!r.conflit) { poser(); return; }
+  if (!demander) return;
+  ouvrirFenetre(`<h2>Remplacer les consignes ?</h2>
+    <p>Tu as modifié les consignes dans le texte à copier. Les remplacer par celles de ton nouveau choix effacera tes changements dans cette partie. Le dossier, lui, ne change pas.</p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Garder ma version</button><button type="button" class="btn principal" data-consignes-remplacer>Remplacer</button></div>`);
+  document.querySelector('#fenetre [data-consignes-remplacer]')?.addEventListener('click', () => { poser(); fermerFenetre(); });
+}
 
 // ---------- Affichage ----------
 export function consignesHtml(etat) {
@@ -93,22 +117,24 @@ export async function rafraichirConsignes(contenu, etat) {
 
 export function majTaille(contenu, etat) {
   const t = contenu.querySelector('[data-taille-dossier]'); const z = contenu.querySelector('textarea.dossier');
-  if (t && z) t.textContent = phraseTaille(tailleDossier(texteTotal(etat, z.value)));
+  if (t && z) t.textContent = phraseTaille(tailleDossier(z.value));
 }
 
 // ---------- Branchement ----------
 let lie = null;
-export async function brancherConsignes(contenu, etat) {
-  const redessiner = () => { const z = contenu.querySelector('[data-consignes]'); if (z) z.outerHTML = consignesHtml(etat); rafraichirConsignes(contenu, etat); };
-  const recharger = async () => { await charger(etat); redessiner(); };
+let zoneActuelle = null;
+export async function brancherConsignes(contenu, etat, lire = lireConsignes) { // lire : remplaçable par les tests
+  zoneActuelle = contenu;
+  const redessiner = () => { const page = zoneActuelle; const z = page?.querySelector('[data-consignes]'); if (z) z.outerHTML = consignesHtml(etat); if (page) rafraichirConsignes(page, etat); };
+  const recharger = async () => { await charger(etat, lire); redessiner(); };
   if (lie !== contenu) {
     lie = contenu;
     contenu.addEventListener('change', (e) => {
       const c = etat.consignes;
-      if (e.target.matches?.('[data-consigne-tache]')) { c.tache = e.target.value; c.choisi = e.target.value !== ''; rafraichirConsignes(contenu, etat); }
+      if (e.target.matches?.('[data-consigne-tache]')) { c.tache = e.target.value; c.choisi = e.target.value !== ''; rafraichirConsignes(contenu, etat); appliquerConsignes(contenu, etat, { demander: true }); }
       else if (e.target.dataset?.consigneAjout) {
         const id = e.target.dataset.consigneAjout; c.ajouts = e.target.checked ? [...new Set([...c.ajouts, id])] : c.ajouts.filter((x) => x !== id);
-        majTaille(contenu, etat);
+        majTaille(contenu, etat); appliquerConsignes(contenu, etat, { demander: true });
       }
     });
     contenu.addEventListener('click', (e) => {
@@ -127,9 +153,11 @@ export async function brancherConsignes(contenu, etat) {
     });
     // Le conseil dépend du repérage, du texte et de la source : mis à jour après chaque geste, sans changer un choix déjà fait.
     let attente = null;
-    const bientot = () => { clearTimeout(attente); attente = setTimeout(() => rafraichirConsignes(contenu, etat), 200); };
+    const bientot = () => { clearTimeout(attente); attente = setTimeout(async () => { await rafraichirConsignes(contenu, etat); appliquerConsignes(contenu, etat); }, 200); };
     contenu.addEventListener('click', bientot);
     contenu.addEventListener('input', bientot);
   }
-  if (etat.consignes.etat === 'repos') await recharger(); else rafraichirConsignes(contenu, etat);
+  if (etat.consignes.etat === 'repos') await recharger();
+  else if (etat.consignes.etat === 'charge') { await etat.consignes.lecture; redessiner(); } // même lecture, autre zone
+  else rafraichirConsignes(contenu, etat);
 }

@@ -31,17 +31,19 @@ export function remplir(texte, valeurs = {}) {
   return String(texte).replace(/\{(choix|titre|pages)\}/g, (_, k) => (valeurs[k] && String(valeurs[k]).trim()) || '(non précisé)');
 }
 
-// Pages où publier, selon l'adresse du site (essai ou production).
-export function pagesPublication(origine, premierVerset = '2.178') {
+// Pages exactes où publier, avec l'adresse du site en cours (essai ou production). Les exemples prennent la première
+// racine et le premier verset du dossier ; à défaut, un modèle à compléter.
+export function pagesPublication(origine, { verset = '', racine = '' } = {}) {
   const o = String(origine || '').replace(/\/$/, '');
-  return [`- Au lexique : ${o}/#/lexique (la fiche du mot)`, `- Interprétation d'un verset : ${o}/#/q/${premierVerset} (la page du verset)`,
+  const v = String(verset || '').replace('.', ':') || '<sourate:verset>';
+  return [`- Au lexique : ${o}/#/lexique/${racine || '<racine en arabe>'} (la fiche du mot)`, `- Interprétation d'un verset : ${o}/#/tafsir/${v} (la page du verset)`,
     `- En commentaire : la page de l'article concerné, ${o}/#/articles`, `- Nouvel article : ${o}/#/articles/nouveau`, `- Discussion : ${o}/#/discussions`].join('\n');
 }
 
 // Ce que remplissent {choix}, {titre} et {pages}.
 export function valeursConsignes({ tache, texte, racines = [], versets = [], origine = '' }) {
   const choix = tache === 'etudier' ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
-  return { choix, titre: titreDuTexte(texte), pages: pagesPublication(origine, (versets[0] || '2:178').replace(':', '.')) };
+  return { choix, titre: titreDuTexte(texte), pages: pagesPublication(origine, { verset: versets[0], racine: racines[0] }) };
 }
 
 // Texte des consignes : règles communes, puis la tâche, puis les ajouts cochés. '' si « aucune consigne » ou rien de choisi.
@@ -55,7 +57,21 @@ export function assemblerConsignes({ liste, tache, ajouts = [], valeurs = {} }) 
 }
 
 // Ce que reçoit l'IA : les consignes d'abord, le dossier ensuite.
-export const joindre = (consignes, dossier) => (consignes ? `${consignes}\n\n${SEPARATEUR_DOSSIER}\n\n${dossier}` : dossier);
+export const LIGNE_DOSSIER = `\n\n${SEPARATEUR_DOSSIER}\n\n`;
+export const joindre = (consignes, dossier) => (consignes ? `${consignes}${LIGNE_DOSSIER}${dossier}` : dossier);
+// Le champ unique « Texte à copier » : ce qui est au-dessus de la ligne de séparation, et le dossier en dessous.
+export function decouper(texte) {
+  const t = String(texte ?? ''); const i = t.indexOf(LIGNE_DOSSIER);
+  return i < 0 ? { haut: '', dossier: t, separe: false } : { haut: t.slice(0, i), dossier: t.slice(i + LIGNE_DOSSIER.length), separe: true };
+}
+// Change seulement la partie au-dessus de la ligne. `ancien` : les consignes telles qu'Alfamous les avait posées ;
+// conflit = le membre les a modifiées (ou a retiré la ligne) : il faut lui demander avant de les remplacer.
+export function remplacerConsignes(champ, ancien, nouveau) {
+  const { haut, dossier, separe } = decouper(champ);
+  const intact = separe ? haut === ancien : !ancien;
+  const texte = joindre(nouveau, dossier);
+  return { texte, change: texte !== champ, conflit: !intact && texte !== champ };
+}
 
 // « Complet » est conseillé pour étudier et réviser, tant que le dossier reste sous la limite de taille.
 export function formatConseille(tache, tailleComplet) {
