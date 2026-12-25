@@ -30,7 +30,7 @@ publication (rien n'est réécrit quand on change de nom).
 | `epreuve` | `{ statut, total, etudies, classes, resistent, par, le, sens?, nbResistent?, nbNeSaisPas? }` (facultatif, `lexique` seulement ; 25 déc. 2026) | Statut de l'épreuve du sens : `statut` = `provisoire` ou `eprouve` ; `total` versets de la racine (≤ 2 000), `etudies` ≤ `total`, `classes` ≤ `etudies`, `resistent` références (≤ 60), `par` nom du membre (déclaration signée), `le` horodatage serveur. `eprouve` seulement si `etudies` = `classes` = `total`. Un texte modifié retire un statut `eprouve` (même lot, `deleteField`). |
 
 Plus de commentaires de versets (`type: 'verset'`) depuis le 10 déc. 2026 : les règles les refusent ; ceux qui existaient
-ont rejoint l'interprétation de leur auteur (`npm run reunir:commentaires`).
+ont rejoint l'interprétation de leur auteur (script de réunion, retiré le 26 déc. 2026 ; voir l'historique Git).
 
 Lecture publique. Affichage : les plus récents en premier (`where type/cle`, `orderBy creeLe desc`).
 
@@ -97,7 +97,7 @@ interprétation, qui doit exister après le lot et être la sienne ; `nom` = nom
 - **Page Tafsir** : un membre importe ses propres interprétations (`sourate|verset|texte`) avec les mêmes écritures que
   depuis le verset : création (+ `interpretes/{uid}` + `limites/{uid}`) par lots de 20, remplacement (`versions/{n}` +
   nouveau texte) par lots de 5 (les règles lisent 3 documents par remplacement ; 20 au plus par requête).
-- **Script** `npm run importer:interpretations` (hors règles) : champ supplémentaire `import` :
+- **Script d'import** (hors règles ; retiré le 26 déc. 2026 ; voir l'historique Git) : champ supplémentaire `import` :
   `{ source: 'Fichier-tanzil', fichier, origine: 'classeur'|'article'|'fichier', le }` ; `creeLe` = date de la source
   (midi à Montréal). Auteur sans compte : `auteurUid` = `import-<nom>` (ex. `import-afrukh-ifereles`), signature
   affichée sans lien de profil. Les commentaires tirés des articles sont des `commentaires/imp-r-<s>-<v>-<empreinte>`
@@ -313,7 +313,7 @@ sauf `interpretation`, `tout` = tout couper). Lu et écrit par le titulaire seul
 Tests : `tests/notifications.test.mjs`, `tests/regles/notifications.test.mjs`.
 
 ## Commentaires importés (phase 4)
-Écrits par `npm run importer` (script admin, hors règles) dans `commentaires/`, avec la même forme que ceux du site,
+Écrits par le script d'import (script admin, hors règles ; retiré le 26 déc. 2026 ; voir l'historique Git) dans `commentaires/`, avec la même forme que ceux du site,
 plus un champ `import` : `{ source: 'Lexique-Coran', origine, ordre, dateBrute, dateEstimee, le }` (`origine` = verset
 `s:v` ou clé du lexique telle qu'écrite dans le classeur, avec voyelles). Identifiants stables : `imp-v-<s>-<v>-<ordre>`
 et `imp-l-<empreinte de la clé d'origine>-<ordre>`. `creeLe` = date de la signature (heure de Montréal), ou 1er janvier
@@ -442,7 +442,7 @@ Sous-collections :
 
 Anciennes collections (Contact par courriel et infolettre, jusqu'au 29 nov. 2026) : `contact` est converti en `messages`
 (public « Modérateurs ») et `abonnes`, `infolettre`, `envoisInfolettre`, `limitesContact`, `courrielsEssai` sont
-effacés par `scripts/migrer-contact.mjs`.
+effacés par le script de migration du Contact (retiré le 26 déc. 2026 ; voir l'historique Git).
 
 ## Propositions de modification d'un article (lot 5b, 25 déc. 2026)
 

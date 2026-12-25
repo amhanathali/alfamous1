@@ -17,7 +17,6 @@
       "Bash(git commit:*)",
       "Bash(git pull:*)",
       "Bash(git fetch:*)",
-      "Bash(git rebase:*)",
       "Bash(git stash:*)",
       "Bash(git push:*)",
       "Bash(gh pr create:*)",
@@ -36,8 +35,6 @@
       "Bash(printf:*)"
     ],
     "ask": [
-      "Bash(npm run importer:*)",
-      "Bash(npm run importer\\:articles:*)",
       "Bash(npm run niveau:*)"
     ],
     "deny": [
@@ -46,8 +43,6 @@
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git reset --hard:*)",
-      "Edit(**/fTabVersets1.js)",
-      "Edit(**/fTabLexique1.js)",
       "Read(**/key.json)",
       "Read(**/*adminsdk*.json)",
       "Read(**/client_secret*.json)",
