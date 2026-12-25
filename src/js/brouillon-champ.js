@@ -9,6 +9,7 @@ const stockage = () => { try { return window.localStorage; } catch { return null
 export function champSuivi(champ) {
   if (champ.name !== 'texte' || /^message/.test(champ.dataset.aide || '')) return false;
   if (champ.closest('[data-com-edition], [data-edition-rep]')) return false;
+  if (champ.dataset.brouillon === 'oui') return true; // page qui redessine le champ avec le texte déjà tapé (Atelier, 26 déc. 2026)
   return champ.value === '' || !!champ.closest('[data-com-form], #repondre');
 }
 
@@ -37,8 +38,13 @@ export function brancherBrouillon(champ, boite) {
   champ.addEventListener('input', () => {
     clearTimeout(minuterie); minuterie = setTimeout(garder, 400);
   });
-  window.addEventListener('pagehide', garder);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') garder(); });
+  // Un champ retiré de la page (page redessinée) ne doit plus rien écrire : sinon, au rechargement, son ancien texte
+  // remplacerait le brouillon du champ qui l'a remplacé (texte perdu, 26 déc. 2026). Ses écouteurs se retirent seuls.
+  const surSortie = () => { if (!champ.isConnected) { retirer(); return; } garder(); };
+  const surVisibilite = () => { if (document.visibilityState === 'hidden') surSortie(); };
+  const retirer = () => { window.removeEventListener('pagehide', surSortie); document.removeEventListener('visibilitychange', surVisibilite); };
+  window.addEventListener('pagehide', surSortie);
+  document.addEventListener('visibilitychange', surVisibilite);
 
   // Publication : le brouillon part dès que le champ est vide ou disparu (page redessinée) ; un échec le garde.
   champ.form?.addEventListener('submit', () => {

@@ -58,7 +58,7 @@ function dessiner(contenu) {
       <h2>Que veux-tu étudier ?</h2>
       ${sourcesHtml(etat)}
       ${htmlDepot({ nom: 'fichier', accept: FORMATS_ATELIER, titre: 'Dépose un fichier ici', aide: `Word (.docx), PDF, texte (.txt) ou Markdown (.md) · ${POIDS_MAX_ATELIER / 1048576} Mo au plus · son texte arrive dans le champ ci-dessous` })}
-      <label>Le texte à étudier<textarea name="texte" data-aide="atelier-source" data-champ="texte" rows="10">${echapper(etat.texte)}</textarea></label>
+      <label>Le texte à étudier<textarea name="texte" data-aide="atelier-source" data-champ="texte" data-brouillon="oui" rows="10">${echapper(etat.texte)}</textarea></label>
       <p class="aide" data-compte-source aria-live="polite"></p>
       <p class="aide">Ensuite : repère ce que contient ton texte, choisis ce que doit faire ton IA, rassemble le dossier et copie le tout dans ton IA.</p>
     </div>
