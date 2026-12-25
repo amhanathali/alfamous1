@@ -35,7 +35,7 @@ export async function initCroiserVerset(zone, ref) {
   if (!possibles.length) { zone.innerHTML = '<p class="aide">Ce verset n\'a pas de mot significatif à croiser.</p>'; return; }
   let etat = normaliserEtatVerset(lire(ref), possibles.map((m) => m.racine));
   const $ = (s) => zone.querySelector(s);
-  const mot = (m) => `<span class="ar" lang="ar">${echapper(m)}</span>`;
+  const mot = (m) => `<bdi class="ar" lang="ar">${echapper(m)}</bdi>`; // bdi : les mots arabes ne se mêlent pas au français (ordre de lecture)
 
   zone.innerHTML = `<section class="croiser croiser-verset" aria-labelledby="crv-t">
     <h2 id="crv-t" class="croiser-titre">Croiser les mots du verset ${ampouleTitre('Croiser les mots du verset', AIDE)}</h2>
@@ -67,7 +67,7 @@ export async function initCroiserVerset(zone, ref) {
       : !pret ? 'Coche un deuxième mot pour croiser (ou un mot rare, qui apporte tous ses versets).'
       : `<b>${nb(c.versets.length)}</b> verset${c.versets.length > 1 ? 's' : ''} (le verset étudié et ${pluriel(c.nbCroises, 'autre')} croisé${c.nbCroises > 1 ? 's' : ''}) et ${pluriel(c.contexte.length, 'verset')} de contexte (non compté${c.contexte.length > 1 ? 's' : ''}), ≈ ${nb(chars)} caractères.
         <span class="discret">Dossier complet avec les consignes : ≈ ${nb(total)} caractères.</span>
-        <br>Versets qui réunissent chaque paire, en plus du verset étudié : ${c.paires.map((p) => `<span class="discret">${phrasePaire({ ...p, a: p.a, b: p.b })}</span>`).join(' · ')}.
+        <br>Versets qui réunissent chaque paire, en plus du verset étudié :<ul class="croiser-paires">${c.paires.map((p) => `<li>${phrasePaire({ ...p, a: `<bdi class="ar" lang="ar">${echapper(p.a)}</bdi>`, b: `<bdi class="ar" lang="ar">${echapper(p.b)}</bdi>` })}</li>`).join('')}</ul>
         ${frequents.length ? `<br><span class="croiser-alerte">${frequents.map((m) => mot(m.racine)).join(' ')} : mot très fréquent (plus de ${TRES_FREQUENT} versets), il rapproche peu : les versets croisés ne prouvent presque rien par lui.</span>` : ''}
         ${etat.mots.length > MOTS_CONSEILLES ? `<br><span class="croiser-alerte">Plus de ${MOTS_CONSEILLES} mots : le dossier grossit vite.</span>` : ''}
         ${tropLong(total) ? '<br><span class="croiser-alerte">Dossier long : certaines IA coupent la fin. Retire un mot.</span>' : ''}`;

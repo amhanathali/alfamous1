@@ -46,3 +46,4 @@
 .retour-notes li { margin: 3px 0; }
 .retour-avert { color: var(--msg-erreur); }
 .croiser-rare { display: block; margin: 8px 0; font-size: 14px; }
+.croiser-paires { margin: 4px 0; padding-inline-start: 18px; font-size: 14px; }
