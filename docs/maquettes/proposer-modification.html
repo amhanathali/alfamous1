@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Proposer une modification d'un article (lot 5b)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- Feuille de l'application, liée directement (ouvrir ce fichier depuis le dépôt : docs/maquettes/proposer-modification.html). -->
+<link rel="stylesheet" href="../../src/css/app.css">
+<style>
+.maq-bandeau { max-width: 920px; margin: 16px auto; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; font-size: 14px; color: var(--discret); }
+.maq-vues, .maq-reglages { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.maq-vues button, .maq-reglages button { border: 1px solid var(--bordure); background: var(--surface); border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer; color: var(--texte); font: inherit; }
+.maq-vues button.actif, .maq-reglages button.actif { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vue[hidden] { display: none; }
+.vue { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+.vue.etroit { max-width: 390px; }
+.maq-qui { display: inline-block; font-size: 13px; color: var(--discret); border: 1px solid var(--bordure); border-radius: 999px; padding: 2px 10px; margin: 8px 0; }
+.maq-notes { max-width: 920px; margin: 24px auto; font-size: 14px; padding: 0 16px; }
+.maq-notes li { margin: 4px 0; }
+.carte { border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); padding: 12px 14px; margin: 10px 0; }
+.carte h3 { margin: 0 0 4px; font-size: 17px; }
+.meta { color: var(--discret); font-size: 13px; }
+.etat { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-left: 6px; border: 1px solid var(--bordure); }
+.etat.attente { color: #8a5a00; background: #fff3d6; border-color: #e8c770; }
+.etat.ok { color: #1b5e20; background: #e3f4e5; border-color: #9bd3a0; }
+.etat.non { color: #b00020; background: #fde7ea; border-color: #e0a0a8; }
+.boutons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.btn { border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 8px; padding: 8px 14px; min-height: 44px; cursor: pointer; font: inherit; }
+.fenetre .btn { background: transparent; }
+.btn.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { color: #b00020; border-color: #e0a0a8; }
+.lien-bouton { border: 0; background: none; color: var(--lien); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
+.ampoule { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--bordure); background: var(--surface); cursor: help; font-size: 15px; vertical-align: middle; }
+/* La fenêtre prend les couleurs inverses de la page (app.css, classe .fenetre) : rien à redéfinir ici, seulement sa place. */
+.fenetre { position: relative; margin: 12px 0; max-height: none; overflow: visible; }
+.fenetre h2 { margin-top: 0; }
+.fenetre .fermer { position: absolute; top: 4px; right: 6px; min-width: 44px; min-height: 44px; }
+.fenetre label { display: block; margin: 8px 0; font-weight: 600; }
+.fenetre input, .fenetre textarea, .fenetre .editeur-faux { width: 100%; box-sizing: border-box; font-size: 16px; }
+.editeur-faux { border: 1px solid var(--champ-bord); border-radius: 8px; padding: 8px; background: var(--champ-fond); color: var(--texte); }
+.barre-faux { display: flex; gap: 4px; margin-bottom: 4px; flex-wrap: wrap; }
+.barre-faux span { border: 1px solid var(--bordure); border-radius: 6px; padding: 2px 8px; font-size: 14px; background: var(--surface); color: var(--texte); }
+.etats-liste { font-size: 13px; color: var(--discret); margin: 6px 0; padding-left: 1.2em; }
+.editeur-faux { min-height: 7rem; font-weight: 400; }
+.barre-faux { display: flex; gap: 4px; margin-bottom: 4px; }
+.barre-faux span { border: 1px solid #888; border-radius: 6px; padding: 2px 8px; font-size: 14px; background: #f1ede4; color: #1f2328; }
+.diff { border: 1px solid #888; border-radius: 8px; font: 14px/1.5 ui-monospace, Consolas, monospace; max-height: 14rem; overflow: auto; background: #fff; color: #1f2328; }
+.diff div { padding: 0 8px; white-space: pre-wrap; }
+.diff .plus { background: #dff3e1; } .diff .moins { background: #fbe0e3; text-decoration: line-through; }
+.encadre { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 6px 10px; border-radius: 0 8px 8px 0; font-size: 14px; margin: 8px 0; }
+.msg-ligne { display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 10px; border: 1px solid var(--bordure); border-radius: 10px; padding: 10px 12px; margin: 6px 0; background: var(--surface); }
+.msg-ligne.non-lu { border-left: 4px solid var(--accent); background: var(--accent-doux); }
+.msg-ligne .sous { grid-column: 2 / 4; color: var(--discret); font-size: 14px; }
+.credit { color: var(--discret); font-size: 14px; border-top: 1px solid var(--bordure); padding-top: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<div class="maq-bandeau"><b>Maquette — Proposer une modification d'un article (lot 5b)</b> (rien n'est enregistré ; données fictives).
+  Parcours : un membre propose, l'auteur compare et décide, le proposeur est prévenu et crédité ; l'article d'origine ne change jamais sans son auteur.
+  <div class="maq-vues">
+    <button class="actif" data-vue="article">1. Sous l'article d'un autre</button>
+    <button data-vue="proposer">2. La proposition</button>
+    <button data-vue="auteur">3. L'auteur décide</button>
+    <button data-vue="suivi">4. Mes propositions</button>
+    <button data-vue="resultat">5. Après acceptation</button>
+  </div>
+  <div class="maq-reglages" role="group" aria-label="Affichage">
+    <button class="actif" data-theme-b="clair">Thème clair</button><button data-theme-b="sombre">Thème sombre</button>
+    <button class="actif" data-large="large">Ordinateur</button><button data-large="etroit">Téléphone (390 px)</button>
+  </div>
+</div>
+
+<!-- 1 -->
+<section class="vue" data-vue="article">
+  <span class="maq-qui">Vu par : Sam (membre connecté, pas l'auteur)</span>
+  <h1>Ṣabr : patience ou rattachement ?</h1>
+  <p class="meta">Amha · article publié · 12 déc. 2026</p>
+  <p>… le texte de l'article …</p>
+  <p class="boutons">
+    <a class="btn" href="#">🔎 Interpréter avec une IA</a> <span class="ampoule" title="Interpréter avec une IA">💡</span>
+    <button class="btn" type="button" data-ouvrir="proposer">✎ Proposer une modification</button>
+    <span class="ampoule" title="Tu vois une faute ou une faiblesse ? Propose une version corrigée. L'auteur la compare à son texte et décide. Son article ne change que s'il accepte ; si tu es accepté, tu es cité.">💡</span>
+  </p>
+  <div class="encadre">Si tu as déjà une proposition en attente sur cet article, le bouton devient « Ta proposition en attente » et mène à <a href="#" data-ouvrir="suivi">Mes propositions</a>.</div>
+  <p class="meta">Pour l'auteur de l'article, le bouton n'existe pas : il modifie directement son texte.</p>
+</section>
+
+<!-- 2 -->
+<section class="vue" data-vue="proposer" hidden>
+  <span class="maq-qui">Vu par : Sam</span>
+  <div class="fenetre" role="dialog" aria-label="Proposer une modification">
+    <button class="fermer" aria-label="Fermer" title="Fermer">×</button>
+    <h2>Proposer une modification <span class="ampoule" title="Ce que tu changes ici n'est visible que de l'auteur (et des modérateurs) tant qu'il n'a pas décidé. Dis pourquoi : c'est ce qui l'aide à te suivre.">💡</span></h2>
+    <p class="aide">Article « Ṣabr : patience ou rattachement ? » d'Amha. Il ne change que si l'auteur accepte.</p>
+    <label>Titre <input value="Ṣabr : patience ou rattachement ?" name="titre" data-aide="non"></label>
+    <label>Texte
+      <div class="barre-faux"><span><b>G</b></span><span><i>I</i></span><span>Titre</span><span>Liste</span><span>Verset</span></div>
+      <div class="editeur-faux" contenu>Le texte de l'article, que tu corriges ici avec le même éditeur que pour un article.</div></label>
+    <label>Pourquoi ce changement ? <textarea rows="3" name="raison" data-aide="non" placeholder="Ex. : le verset 2:153 est cité deux fois ; la deuxième citation est celle de 2:155."></textarea></label>
+    <p class="meta">Obligatoire, 500 caractères au plus. L'auteur la lit avant de comparer.</p>
+    <p class="meta">Messages possibles sous le champ :</p><ul class="etats-liste"><li>« Tu n'as rien changé au texte ni au titre. »</li><li>« Tu as déjà une proposition en attente sur cet article. »</li><li>« Pas de connexion : ta proposition est gardée sur cet appareil et partira au retour du réseau. »</li></ul>
+    <div class="boutons"><button class="btn" type="button">Annuler</button><button class="btn principal" type="button">Envoyer ma proposition</button></div>
+  </div>
+  <p class="meta">Brouillon gardé : si tu fermes la fenêtre avec du texte modifié, une question demande de garder ou jeter ; rien n'est perdu.</p>
+</section>
+
+<!-- 3 -->
+<section class="vue" data-vue="auteur" hidden>
+  <span class="maq-qui">Vu par : Amha (auteur de l'article)</span>
+  <h2>Notifications</h2>
+  <div class="msg-ligne non-lu"><span>✎</span><b>Sam propose une modification de « Ṣabr : patience ou rattachement ? »</b><span class="meta">il y a 2 h</span><span class="sous">« Le verset 2:153 est cité deux fois… »</span></div>
+  <h2>Sous ton article</h2>
+  <div class="carte"><h3>Proposition de Sam <span class="etat attente">à décider</span></h3><p class="meta">envoyée le 25 déc. 2026 · 3 lignes changées</p>
+    <div class="boutons"><button class="btn principal" type="button" data-ouvrir="auteur-fen">Comparer et décider</button></div></div>
+  <div class="fenetre" id="fen-auteur" role="dialog" aria-label="Décider">
+    <button class="fermer" aria-label="Fermer" title="Fermer">×</button>
+    <h2>Proposition de Sam <span class="ampoule" title="À gauche de chaque ligne : + ajoutée, − retirée. Si tu acceptes, ton article prend le texte de Sam ; l'ancienne version reste dans l'historique et Sam est cité. Si tu refuses, dis pourquoi : il le lira.">💡</span></h2>
+    <p><b>Pourquoi :</b> « Le verset 2:153 est cité deux fois ; la deuxième citation est celle de 2:155. »</p>
+    <div class="diff" tabindex="0" aria-label="Ce qui change"><div>Le ṣabr est cité dans les deux versets.</div><div class="moins">Voir 2:153 et 2:153.</div><div class="plus">Voir 2:153 et 2:155.</div><div>La conclusion reste la même.</div></div>
+    <label>Motif du refus (seulement si tu refuses) <textarea rows="2" name="motif" data-aide="non"></textarea></label>
+    <div class="boutons"><button class="btn" type="button">Annuler</button><button class="btn danger" type="button">Refuser</button><button class="btn principal" type="button">Accepter et mettre à jour mon article</button></div>
+    <p class="meta">L'admin voit et décide aussi (rattrapage si l'auteur est absent).</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="vue" data-vue="suivi" hidden>
+  <span class="maq-qui">Vu par : Sam (proposeur) — page « Mes propositions », menu Mon compte</span>
+  <h1>Mes propositions <span class="ampoule" title="Tes propositions de modification, avec leur état. Tu peux en retirer une tant que l'auteur n'a pas décidé.">💡</span></h1>
+  <div class="carte"><h3>Ṣabr : patience ou rattachement ? <span class="etat attente">en attente</span></h3><p class="meta">de Amha · envoyée le 25 déc.</p>
+    <div class="boutons"><button class="btn" type="button">Retirer ma proposition</button></div></div>
+  <div class="carte"><h3>ʿAbd : esclave ou serviteur ? <span class="etat ok">acceptée</span></h3><p class="meta">de Nadia · décidée le 20 déc. · tu es cité sous l'article</p></div>
+  <div class="carte"><h3>Rahma et ventre <span class="etat non">refusée</span></h3><p class="meta">de Nadia · décidée le 18 déc.</p>
+    <div class="encadre">Motif de l'auteur : « Je garde la formulation : le mot est celui du verset 6:12. »</div></div>
+  <div class="carte"><p class="aide">Vide : « Tu n'as encore rien proposé. Sous un article d'un autre auteur, clique « Proposer une modification ». »</p></div>
+</section>
+
+<!-- 5 -->
+<section class="vue" data-vue="resultat" hidden>
+  <span class="maq-qui">Vu par : tout le monde (article mis à jour)</span>
+  <h1>Ṣabr : patience ou rattachement ?</h1>
+  <p class="meta">Amha · article publié · mis à jour le 25 déc. 2026</p>
+  <p>… le texte, avec « Voir 2:153 et 2:155. » …</p>
+  <p class="credit">✎ Amélioré avec la proposition de <a href="#">Sam</a> (25 déc. 2026).</p>
+  <p class="boutons"><button class="btn" type="button">Historique (3 versions)</button></p>
+  <div class="encadre">L'historique garde la version d'avant, avec la mention « proposition de Sam acceptée par Amha ». L'auteur peut toujours revenir à une version précédente, comme aujourd'hui.</div>
+</section>
+
+<div class="maq-notes">
+  <h2>Décisions à valider (recommandations de Claude Code)</h2>
+  <ul>
+    <li><b>Crédit</b> : une ligne sous l'article, « Amélioré avec la proposition de X », sans nouveau champ dans l'article ; elle vient de la proposition acceptée. Plusieurs propositions acceptées : plusieurs noms, les plus récents d'abord (cinq au plus affichés).</li>
+    <li><b>Notifications</b> : à l'auteur quand une proposition arrive ; au proposeur quand elle est acceptée ou refusée (système de notifications existant).</li>
+    <li><b>Périmètre de la proposition</b> : le titre et le texte. Pas le résumé, les sources, les libellés ni la famille (l'auteur les garde).</li>
+    <li><b>Une seule proposition en attente</b> par membre et par article ; elle se retire tant qu'elle n'est pas décidée.</li>
+    <li><b>Qui décide</b> : l'auteur ; l'admin en rattrapage. Pas les modérateurs.</li>
+    <li><b>Si l'article a changé entre-temps</b> : l'auteur voit l'avertissement « Ton article a changé depuis cette proposition » et la comparaison se fait avec le texte actuel ; accepter remplace le texte actuel (il le sait avant de cliquer).</li>
+    <li><b>Qui peut proposer</b> : tout membre vérifié, sur un article publié d'un autre auteur. Le texte est assaini à l'envoi et à l'acceptation.</li>
+    <li><b>Données</b> : collection <code>propositions</code> (lue par le proposeur, l'auteur de l'article et l'admin) ; règles et tests à l'émulateur ; <code>docs/MODELE-DONNEES.md</code> et <code>docs/DROITS.md</code> mis à jour.</li>
+  </ul>
+  <h2>Questions à l'auteur</h2>
+  <ul>
+    <li>Le crédit en bas de l'article et la limite « titre et texte » vous conviennent-ils ?</li>
+    <li>« Mes propositions » dans le menu Mon compte, à côté de « Mes notes » : bon endroit ?</li>
+  </ul>
+</div>
+
+<script>
+const montrer = (v) => {
+  document.querySelectorAll('.maq-vues button').forEach((x) => x.classList.toggle('actif', x.dataset.vue === v));
+  document.querySelectorAll('section.vue').forEach((s) => { s.hidden = s.dataset.vue !== v; });
+};
+document.querySelectorAll('.maq-vues button').forEach((b) => b.addEventListener('click', () => montrer(b.dataset.vue)));
+document.addEventListener('click', (e) => { const o = e.target.closest('[data-ouvrir]'); if (o) { e.preventDefault(); montrer(o.dataset.ouvrir === 'auteur-fen' ? 'auteur' : o.dataset.ouvrir); } });
+document.querySelectorAll('[data-theme-b]').forEach((b) => b.addEventListener('click', () => {
+  document.documentElement.dataset.theme = b.dataset.themeB;
+  document.querySelectorAll('[data-theme-b]').forEach((x) => x.classList.toggle('actif', x === b));
+}));
+document.querySelectorAll('[data-large]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('section.vue').forEach((s) => s.classList.toggle('etroit', b.dataset.large === 'etroit'));
+  document.querySelectorAll('[data-large]').forEach((x) => x.classList.toggle('actif', x === b));
+}));
+// Adresse de la maquette : #auteur, ?theme=sombre, ?large=etroit (pour la montrer directement).
+const p = new URLSearchParams(location.search);
+if (location.hash.length > 1) montrer(location.hash.slice(1));
+if (p.get('theme')) document.querySelector(`[data-theme-b="${p.get('theme')}"]`)?.click();
+if (p.get('large')) document.querySelector(`[data-large="${p.get('large')}"]`)?.click();
+</script>
+</body>
+</html>
