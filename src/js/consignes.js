@@ -2,7 +2,7 @@
 // « Lire les consignes »). Les consignes sont lues dans la collection Firestore « consignes » (membres connectés) et collées
 // en tête du dossier ; le calcul du texte est dans consignes-outils.js (pur, testé). Le mot « skill » n'apparaît jamais à
 // l'écran : on dit « consignes ».
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { modifierHtml, brancherModifier } from './consignes-admin.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -20,7 +20,7 @@ const AIDE_CONSIGNES = `<p>Les consignes sont ce que ton IA lit en premier : <b>
 // ---------- Lecture ----------
 async function lireConsignes() {
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocs(F.collection(db, 'consignes')));
+  const snap = await lireDelai(F.getDocs(F.collection(db, 'consignes')));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 

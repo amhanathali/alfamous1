@@ -4,7 +4,7 @@
 // - Les plus récents en premier ; la liste défile si elle est longue.
 // - Écrire dès le niveau 1 ; modifier le sien (historique) ; signaler ; masquer (2+) ; supprimer (3).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
-import { firebase, avecDelai, lireDocs } from './firebase.js';
+import { firebase, avecDelai, lireDocs, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { direDans } from './avis.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
@@ -222,7 +222,7 @@ function direEnAttente(zone) {
 
 async function historique(zone, c) {
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocs(F.collection(db, `commentaires/${c.id}/versions`)));
+  const snap = await lireDelai(F.getDocs(F.collection(db, `commentaires/${c.id}/versions`)));
   const anciennes = snap.docs.map((d) => ({ n: Number(d.id), ...d.data() })).sort((a, b) => b.n - a.n);
   const actuelle = { n: c.nbVersions, texte: c.masque ? c.textePrive ?? '' : c.texte, le: c.modifieLe ?? c.creeLe };
   ouvrirFenetre(`<h2>Historique du commentaire</h2>

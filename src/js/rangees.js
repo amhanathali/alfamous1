@@ -8,7 +8,7 @@
 // Les rangées se remplissent quand le verset approche de l'écran (une requête par verset, comme le compteur d'avant).
 // Après une recherche dans les interprétations ou les traductions, ce qui a été trouvé s'ouvre, surligné.
 import * as D from './donnees.js';
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session, surChangement, ouvrirFenetre } from './compte.js';
 import { echapper, enrichir } from './commentaires-format.js';
 import { surlignerDans } from './surligner.js';
@@ -46,7 +46,7 @@ function interpretations(cle) {
   if (!listes.has(cle)) {
     listes.set(cle, (async () => {
       const { db, F } = await firebase();
-      const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'interpretations'), F.where('cle', '==', cle))));
+      const snap = await lireDelai(F.getDocs(F.query(F.collection(db, 'interpretations'), F.where('cle', '==', cle))));
       return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     })().catch((e) => { listes.delete(cle); throw e; }));
   }

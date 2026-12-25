@@ -5,7 +5,7 @@
 // - Fenêtre de décision : avant / après, motif de refus, Refuser / Accepter (l'article, sa version et le crédit sont
 //   écrits dans le même lot).
 // - Page #/propositions (« Mes propositions »). Calculs purs : propositions-outils.js.
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { direDans, avis } from './avis.js';
@@ -43,7 +43,7 @@ const carteHtml = (p, { auteur = false } = {}) => `<div class="prop-carte" data-
 
 async function lirePropositions(contrainte) {
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'propositions'), ...contrainte(F))));
+  const snap = await lireDelai(F.getDocs(F.query(F.collection(db, 'propositions'), ...contrainte(F))));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => (y.creeLe?.toMillis?.() || 0) - (x.creeLe?.toMillis?.() || 0));
 }
 
@@ -54,13 +54,13 @@ export async function chargerPropositions(zone, a, apres) {
   const parts = [];
   // Crédits : visibles de tous.
   try {
-    const snap = await avecDelai(F.getDocs(F.collection(db, `articles/${a.id}/credits`)));
+    const snap = await lireDelai(F.getDocs(F.collection(db, `articles/${a.id}/credits`)));
     const texte = creditTexte(snap.docs.map((d) => ({ parNom: d.data().parNom, leMs: d.data().le?.toMillis?.() || 0 })));
     if (texte) parts.push(`<p class="prop-credit">✎ ${echapper(texte)}</p>`);
   } catch { /* le crédit est un plus : sans lui, l'article reste lisible */ }
   let proposee = null; let recues = [];
   try {
-    if (peutProposer(a, session)) proposee = (await avecDelai(F.getDoc(F.doc(db, `propositions/${idProposition(a.id, uidMoi())}`)))).data() || null;
+    if (peutProposer(a, session)) proposee = (await lireDelai(F.getDoc(F.doc(db, `propositions/${idProposition(a.id, uidMoi())}`)))).data() || null;
     if (peutDecider(a, session)) {
       recues = (await lirePropositions((F2) => [F2.where('article', '==', a.id), F2.where('articleAuteurUid', '==', a.auteurUid), F2.where('statut', '==', 'attente')]));
     }
@@ -150,7 +150,7 @@ async function fenetreProposer(a, existante, apres) {
     bouton.disabled = true;
     try {
       const { db, F } = await firebase();
-      const frais = await avecDelai(F.getDocFromServer(F.doc(db, `articles/${a.id}`)));
+      const frais = await lireDelai(F.getDocFromServer(F.doc(db, `articles/${a.id}`)));
       const art = { id: a.id, ...frais.data() };
       if (art.statut !== 'publie') throw new Error('Cet article n’est plus publié : tu ne peux plus proposer de modification.');
       const doc = documentProposition({ article: art, titre: form.titre.value, corps: assainir(corps), pourquoi: form.pourquoi.value, uid: uidMoi(), nom: session.nom }, F.serverTimestamp());
@@ -175,7 +175,7 @@ async function fenetreDecision(p, a, apres) {
   let art;
   try {
     const { db, F } = await firebase();
-    art = { id: a.id, ...(await avecDelai(F.getDocFromServer(F.doc(db, `articles/${a.id}`)))).data() };
+    art = { id: a.id, ...(await lireDelai(F.getDocFromServer(F.doc(db, `articles/${a.id}`)))).data() };
   } catch (e) { ouvrirFenetre(`<h2>Proposition de ${echapper(p.parNom)}</h2><p class="message" role="alert">${echapper(messageErreur(e))}</p><div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>`); return; }
   const diff = diffLignes(art.corps || '', p.corps);
   const titreChange = String(art.titre).trim() !== String(p.titre).trim();
@@ -226,7 +226,7 @@ async function accepter(p, art) {
   const corps = assainir(p.corps);
   if (!texteBrut(corps)) throw new Error('Le texte proposé est vide après nettoyage.');
   const { db, F } = await firebase();
-  const frais = (await avecDelai(F.getDocFromServer(F.doc(db, `articles/${art.id}`)))).data();
+  const frais = (await lireDelai(F.getDocFromServer(F.doc(db, `articles/${art.id}`)))).data();
   if (frais.statut !== 'publie') throw new Error('Cet article n’est plus publié.');
   const n = (frais.nbVersions || 0) + 1;
   const ts = F.serverTimestamp();
@@ -237,7 +237,7 @@ async function accepter(p, art) {
     le: ts, parUid: uidMoi(), parNom: session.nom, publiee: true,
   });
   // Le brouillon de travail de l'auteur suit : sinon sa prochaine publication effacerait le changement accepté.
-  const atelier = await avecDelai(F.getDocFromServer(F.doc(db, `articles/${art.id}/atelier/brouillon`))).catch(() => null);
+  const atelier = await lireDelai(F.getDocFromServer(F.doc(db, `articles/${art.id}/atelier/brouillon`))).catch(() => null);
   if (atelier?.exists()) lot.update(F.doc(db, `articles/${art.id}/atelier/brouillon`), { titre: p.titre, corps, majLe: ts, majPar: uidMoi() });
   lot.update(F.doc(db, `propositions/${p.id}`), { statut: 'acceptee', motif: null, decideLe: ts, decidePar: uidMoi(), decideParNom: session.nom });
   lot.set(F.doc(db, `articles/${art.id}/credits/${p.parUid}_${n}`), { proposition: p.id, parUid: p.parUid, parNom: p.parNom, le: ts });

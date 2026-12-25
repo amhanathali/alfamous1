@@ -3,7 +3,7 @@
 // où ranger chaque bloc. RIEN n'est publié ici : « Au lexique », « Interprétation d'un verset » et « En commentaire » ouvrent
 // la page avec le texte prérempli (le membre y publie lui-même) ; « Nouvel article » crée un brouillon privé.
 // Calculs purs : retour-ia-outils.js (testé).
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -119,7 +119,7 @@ const allerA = (hash) => { fermerFenetre(); location.hash = hash; };
 async function auLexique(b) {
   const cle = cleRacine(b.cle); const texte = texteSimple(b.corps);
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle), F.where('auteurUid', '==', session.utilisateur.uid))));
+  const snap = await lireDelai(F.getDocs(F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle), F.where('auteurUid', '==', session.utilisateur.uid))));
   const mienne = snap.docs.map((d) => ({ id: d.id, ...d.data() })).find((c) => !c.masque);
   const page = `#/lexique/${encodeURIComponent(cle)}`;
   const prov = b.statut?.total ? { statut: 'provisoire', total: b.statut.total, etudies: Math.min(b.statut.etudies, b.statut.total), classes: Math.min(b.statut.etudies, b.statut.total), resistent: [] } : null;
@@ -134,7 +134,7 @@ async function auLexique(b) {
 async function duVerset(b) {
   const cle = cleVerset(b.cle); const texte = texteSimple(b.corps);
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDoc(F.doc(db, `interpretations/${idInterpretation(cle, session.utilisateur.uid)}`)));
+  const snap = await lireDelai(F.getDoc(F.doc(db, `interpretations/${idInterpretation(cle, session.utilisateur.uid)}`)));
   const mienne = snap.exists() && !snap.data().masque ? snap.data() : null;
   const page = `#/tafsir/${cle}`;
   const ouvrir = async () => { (await import('./interpretations.js')).poserBrouillonInterpretation(cle, texte); allerA(page); };
@@ -155,7 +155,7 @@ async function enCommentaire(b, etat) {
 async function nouvelArticle(b, etat) {
   let source = null;
   if (etat.source?.type === 'article' && etat.source.ref) {
-    try { const { db, F } = await firebase(); const d = await avecDelai(F.getDoc(F.doc(db, `articles/${etat.source.ref}`))); if (d.exists()) source = { titre: d.data().titre, auteurNom: d.data().auteurNom }; } catch { /* la mention est facultative */ }
+    try { const { db, F } = await firebase(); const d = await lireDelai(F.getDoc(F.doc(db, `articles/${etat.source.ref}`))); if (d.exists()) source = { titre: d.data().titre, auteurNom: d.data().auteurNom }; } catch { /* la mention est facultative */ }
   }
   ouvrirFenetre(`<h2>Créer un brouillon d’article</h2>
     <p>« ${echapper(b.titre)} » devient un <b>brouillon privé</b> : tu le relis, tu le corriges et tu le publies depuis l’éditeur. Rien n’est publié maintenant.</p>

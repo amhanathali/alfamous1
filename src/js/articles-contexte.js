@@ -2,7 +2,7 @@
 // Éléments : versets, racines, lexique, sources, fichiers, discussions du forum, Mes Notes liées, vérification
 // (fait / déduction / hypothèse), interprétations proposées « à valider », recherches Alfamous, articles liés.
 import { avis, direDans } from './avis.js';
-import { firebase, avecDelai, stockage } from './firebase.js';
+import { firebase, avecDelai, stockage, lireDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { publierCommentaire } from './commentaires.js';
@@ -59,7 +59,7 @@ export function creerPanneau(o) {
     try {
       const { db, F } = await firebase();
       const q = F.query(F.collection(db, 'notes'), F.where('publie', '==', true), F.where('lien.type', '==', 'article'), F.where('lien.cle', '==', a.id));
-      filsAuto = (await avecDelai(F.getDocs(q))).docs.map((d) => ({ id: d.id, titre: d.data().titre || 'Sans titre' }));
+      filsAuto = (await lireDelai(F.getDocs(q))).docs.map((d) => ({ id: d.id, titre: d.data().titre || 'Sans titre' }));
       dessiner();
     } catch { /* forum indisponible */ }
   }
@@ -136,7 +136,7 @@ export function creerPanneau(o) {
       if (!/^[\w-]{1,64}$/.test(id || '')) return refuser('Adresse de la discussion (…#/discussion/identifiant) ou identifiant');
       try {
         const { db, F } = await firebase();
-        const s = await avecDelai(F.getDoc(F.doc(db, `notes/${id}`)));
+        const s = await lireDelai(F.getDoc(F.doc(db, `notes/${id}`)));
         if (!s.exists() || !s.data().publie) return refuser('Discussion introuvable');
         if (!x.fils.some((f) => f.id === id)) x.fils.push({ id, titre: s.data().titre || 'Sans titre' });
       } catch { return refuser('Discussion introuvable'); }
@@ -171,10 +171,10 @@ export function creerPanneau(o) {
         items = await ressourcesPourContexte();
       } else if (liste === 'notes') {
         const q = F.query(F.collection(db, 'notes'), F.where('auteurUid', '==', session.utilisateur.uid), F.orderBy('modifieLe', 'desc'), F.limit(80));
-        items = (await avecDelai(F.getDocsFromServer(q))).docs.map((d) => ({ id: d.id, titre: d.data().titre || texteBrut(d.data().texte).slice(0, 60) || 'Sans titre', info: d.data().publie ? 'discussion publiée' : 'privée' }));
+        items = (await lireDelai(F.getDocsFromServer(q))).docs.map((d) => ({ id: d.id, titre: d.data().titre || texteBrut(d.data().texte).slice(0, 60) || 'Sans titre', info: d.data().publie ? 'discussion publiée' : 'privée' }));
       } else {
         const q = F.query(F.collection(db, 'articles'), F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc'), F.limit(120));
-        items = (await avecDelai(F.getDocsFromServer(q))).docs.filter((d) => d.id !== o.article()?.id)
+        items = (await lireDelai(F.getDocsFromServer(q))).docs.filter((d) => d.id !== o.article()?.id)
           .map((d) => ({ id: d.id, titre: d.data().titre, info: `${FAMILLES[d.data().famille] || ''} · ${dateCourte(d.data().publieLe)}` }));
       }
       // Biblio : les ressources choisies deviennent des sources (repérées par leur identifiant de fiche).
@@ -368,7 +368,7 @@ export async function construireDossier(d, article) {
       const { db, F } = await firebase();
       for (let i = 0; i < liees.length; i += 30) {
         const q = F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', 'in', liees.slice(i, i + 30)));
-        for (const z of (await avecDelai(F.getDocs(q))).docs.map((y) => y.data())) {
+        for (const z of (await lireDelai(F.getDocs(q))).docs.map((y) => y.data())) {
           if (z.masque || !z.texte) continue;
           if (!trouvees.has(z.cle)) trouvees.set(z.cle, []);
           trouvees.get(z.cle).push(z);
@@ -415,7 +415,7 @@ export async function construireDossier(d, article) {
     if (x.notes.length) {
       L.push('', '## Notes liées (privées)');
       for (const n of x.notes) {
-        try { const s = await avecDelai(F.getDoc(F.doc(db, `notes/${n.id}`))); L.push('', `### ${s.data()?.titre || n.titre}`, s.data()?.texte || '(introuvable)'); }
+        try { const s = await lireDelai(F.getDoc(F.doc(db, `notes/${n.id}`))); L.push('', `### ${s.data()?.titre || n.titre}`, s.data()?.texte || '(introuvable)'); }
         catch { L.push('', `### ${n.titre}`, '(introuvable)'); }
       }
     }
@@ -423,7 +423,7 @@ export async function construireDossier(d, article) {
     if (x.liens.length) {
       L.push('', '## Articles liés (cohérence avec ce qui est déjà publié)');
       for (const l of x.liens) {
-        try { const s = await avecDelai(F.getDoc(F.doc(db, `articles/${l.id}`))); const a = s.data(); L.push(`- ${a.titre}${a.resume ? ` — ${a.resume}` : ''} (adresse ${a.slug || l.id})`); }
+        try { const s = await lireDelai(F.getDoc(F.doc(db, `articles/${l.id}`))); const a = s.data(); L.push(`- ${a.titre}${a.resume ? ` — ${a.resume}` : ''} (adresse ${a.slug || l.id})`); }
         catch { L.push(`- ${l.titre}`); }
       }
     }

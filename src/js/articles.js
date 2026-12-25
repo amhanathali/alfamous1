@@ -7,7 +7,7 @@
 import { barreRiche, creerEditeurRiche } from './editeur-riche.js';
 import { direDans, avis } from './avis.js';
 import { ajouterLimite } from './limite.js';
-import { firebase, avecDelai, stockage, lireDocs, lireDoc } from './firebase.js';
+import { firebase, avecDelai, stockage, lireDocs, lireDoc, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
@@ -306,7 +306,7 @@ async function fenetreHistorique(a, surRestaurer) {
   let versions; let assainir;
   try {
     const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocsFromServer(F.collection(db, `articles/${a.id}/versions`)));
+    const snap = await lireDelai(F.getDocsFromServer(F.collection(db, `articles/${a.id}/versions`)));
     versions = snap.docs.map((d) => ({ n: Number(d.id), ...d.data() })).sort((x, y) => y.n - x.n);
     assainir = await assainisseur();
   } catch (e) { ouvrirFenetre(`<h2>Historique</h2>${erreurHtml(e)}`); return; }
@@ -350,8 +350,8 @@ async function vueEditeur(contenu, id) {
     if (id) {
       const { db, F } = await firebase();
       const [s1, s2] = await Promise.all([
-        avecDelai(F.getDocFromServer(F.doc(db, `articles/${id}`))),
-        avecDelai(F.getDocFromServer(F.doc(db, `articles/${id}/atelier/brouillon`))),
+        lireDelai(F.getDocFromServer(F.doc(db, `articles/${id}`))),
+        lireDelai(F.getDocFromServer(F.doc(db, `articles/${id}/atelier/brouillon`))),
       ]);
       if (!s1.exists()) { contenu.innerHTML = '<p class="message">Article introuvable. <a href="#/articles">Tous les articles</a></p>'; return; }
       a = { id, ...s1.data() };
@@ -639,7 +639,7 @@ async function vueEditeur(contenu, id) {
   async function enregistrerVersion() {
     const d = await enregistrer();
     const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocFromServer(F.doc(db, `articles/${a.id}`)));
+    const snap = await lireDelai(F.getDocFromServer(F.doc(db, `articles/${a.id}`)));
     const art = snap.data();
     const n = art.nbVersions + 1;
     const lot = F.writeBatch(db);
@@ -661,12 +661,12 @@ async function vueEditeur(contenu, id) {
     if (!texteBrut(d.corps)) throw new Error('Le texte est vide.');
     await enregistrer({ silencieux: true });
     const { db, F } = await firebase();
-    const art = (await avecDelai(F.getDocFromServer(F.doc(db, `articles/${a.id}`)))).data();
+    const art = (await lireDelai(F.getDocFromServer(F.doc(db, `articles/${a.id}`)))).data();
     const premiere = !art.slug;
     const slug = premiere ? form.slug.value.trim() : art.slug;
     if (premiere) {
       if (!slugValide(slug)) throw new Error('Adresse invalide : minuscules, chiffres et tirets (3 à 100 caractères).');
-      const pris = await avecDelai(F.getDocFromServer(F.doc(db, `slugs/${slug}`)));
+      const pris = await lireDelai(F.getDocFromServer(F.doc(db, `slugs/${slug}`)));
       if (pris.exists()) throw new Error(`L'adresse « ${slug} » est déjà prise : choisissez-en une autre.`);
     }
     const n = art.nbVersions + 1;
@@ -770,14 +770,14 @@ async function vueEditeur(contenu, id) {
 // (blog) disparaît à la prochaine mise en ligne.
 export async function supprimerArticle(id) {
   const { db, F } = await firebase();
-  const art = (await avecDelai(F.getDoc(F.doc(db, `articles/${id}`)))).data();
+  const art = (await lireDelai(F.getDoc(F.doc(db, `articles/${id}`)))).data();
   if (!art) return;
   const { st, S } = await stockage();
   for (const dossier of ['images', 'fichiers']) {
     const liste = await S.listAll(S.ref(st, `articles/${id}/${dossier}`)).catch(() => ({ items: [] }));
     await Promise.all(liste.items.map((r) => S.deleteObject(r).catch(() => null)));
   }
-  const coms = await avecDelai(F.getDocs(F.query(F.collection(db, 'commentaires'),
+  const coms = await lireDelai(F.getDocs(F.query(F.collection(db, 'commentaires'),
     F.where('type', '==', 'article'), F.where('cle', '==', id))));
   const { supprimerCommentaire } = await import('./commentaires.js');
   for (const c of coms.docs) await supprimerCommentaire(c.id);

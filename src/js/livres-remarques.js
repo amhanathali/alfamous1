@@ -9,7 +9,7 @@
 //   demande du 12 déc. 2026) ancrées sur leur passage, avec un type facultatif (Changé, Question, À vérifier) et un filtre.
 // Fonctions pures : livres-remarques-outils.js ; règles : firestore.rules (remarqueValide).
 import { avis } from './avis.js';
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, enrichir, dateCourte, messageErreur } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -91,7 +91,7 @@ export async function equiperRemarques(o) {
   // ---------- Données ----------
   async function charger() {
     const { db, F } = await firebase();
-    const s = await avecDelai(F.getDocs(F.collection(db, chemin)));
+    const s = await lireDelai(F.getDocs(F.collection(db, chemin)));
     remarques = s.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
   // Écrit une remarque (ou la supprime) et met à jour les compteurs du chapitre et du livre, en une fois.

@@ -70,7 +70,23 @@ export function reglageNormal(reglage, defaut) {
   return Object.keys(defaut).every((k) => r[k] === defaut[k]) ? null : r;
 }
 
+// Que faire d'une saisie gardée, quand son champ est de nouveau là ? (texte perdu, 26 déc. 2026)
+//  - champ vide, ou déjà identique : on la remet ;
+//  - champ rempli par un brouillon plus ancien et pas retouché depuis le rechargement : la saisie gardée est la plus
+//    récente, elle l'emporte ; si les deux textes n'ont rien en commun (doute), l'ancien est gardé à part pour être proposé ;
+//  - champ où la personne a déjà retapé quelque chose : on n'y touche pas, la saisie gardée est proposée (Copier).
+export function planRemise(actuelle, saisie, aTape) {
+  const a = String(actuelle ?? ''); const v = String(saisie ?? '');
+  if (a === v) return { action: 'deja' };
+  if (a === '') return { action: 'remettre', ecarte: null };
+  if (aTape) return { action: 'proposer' };
+  const lie = v.includes(a) || a.includes(v);
+  return { action: 'remettre', ecarte: lie ? null : a };
+}
+
 export const TITRE_BLOQUE = 'Alfamous ne répond pas';
 export const TEXTE_BLOQUE = `Un autre onglet Alfamous ouvert sur cet appareil le retient peut-être. Ferme les autres onglets Alfamous, puis touche « Réessayer ».`;
 export const TEXTE_SANS_COPIE = `« Recharger sans copie locale » relance Alfamous sans la copie gardée sur cet appareil. Attention : tant que ce réglage reste, la lecture et l'écriture hors connexion sont coupées sur cet appareil (ce que tu écris sans réseau n'est plus mis en attente). Tu pourras remettre le réglage normal quand tu veux. Ce que tu es en train d'écrire est gardé et remis après le rechargement.`;
+export const TITRE_NON_REMIS = 'Texte que je n’ai pas pu remettre';
+export const TEXTE_NON_REMIS = 'Ce que tu écrivais n’a pas pu être remis dans son champ en entier. Le voici : copie-le, puis colle-le où il faut.';
 export const TEXTE_BANDEAU = 'Copie locale coupée sur cet appareil : plus de lecture ni d’écriture hors connexion.';

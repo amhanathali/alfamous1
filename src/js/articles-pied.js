@@ -1,6 +1,6 @@
 // Bas d'un article, lot 6 : « Racines étudiées », « Lexique » et « À voir, à écouter » (fiches de la Biblio publiées et liées
 // à cet article par « a:adresse »). Rien de privé n'est montré : seules les fiches publiées sont lues (règles Firestore).
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { liensRacines, liensLexique, cleLienArticle, fichesAVoir, MAX_FICHES } from './articles-pied-outils.js';
@@ -30,7 +30,7 @@ export async function chargerAVoir(contenu, a) {
   try {
     const { db, F } = await firebase();
     const q = F.query(F.collection(db, 'biblio'), F.where('liens', 'array-contains', cle), F.where('statut', '==', 'publiee'), F.limit(MAX_FICHES));
-    const fiches = fichesAVoir((await avecDelai(F.getDocs(q))).docs.map((d) => ({ id: d.id, ...d.data() })));
+    const fiches = fichesAVoir((await lireDelai(F.getDocs(q))).docs.map((d) => ({ id: d.id, ...d.data() })));
     if (!zone.isConnected) return;
     if (!fiches.length) { zone.remove(); return; }
     liste.innerHTML = fiches.map(ligneHtml).join('');

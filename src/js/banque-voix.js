@@ -2,7 +2,7 @@
 // Fiche Firestore audios/{langue}_{n} + fichier Storage sons/{langue}_{n}.{ext} (règles : firestore.rules, storage.rules).
 // Le numéro n vient de compteursAudio/{langue}, augmenté dans la même transaction que la fiche ; le fichier est
 // envoyé ensuite (la règle Storage vérifie la fiche) ; s'il échoue, la fiche est retirée.
-import { firebase, stockage, avecDelai } from './firebase.js';
+import { firebase, stockage, avecDelai, lireDelai } from './firebase.js';
 import { session } from './compte.js';
 import { echapper } from './commentaires-format.js';
 import { ajouterLimite } from './limite.js';
@@ -18,7 +18,7 @@ export function chargerVoix(filtre) {
   if (!caches.has(k)) {
     caches.set(k, (async () => {
       const { db, F } = await firebase();
-      const snap = await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'audios'), F.where(champ, '==', valeur))));
+      const snap = await lireDelai(F.getDocsFromServer(F.query(F.collection(db, 'audios'), F.where(champ, '==', valeur))));
       return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     })().catch((e) => { caches.delete(k); throw e; }));
   }
@@ -31,7 +31,7 @@ let toutes = null;
 export function toutesLesVoix() {
   toutes ??= (async () => {
     const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'audios'), F.limit(5000))));
+    const snap = await lireDelai(F.getDocs(F.query(F.collection(db, 'audios'), F.limit(5000))));
     return snap.docs.map((d) => d.data());
   })().catch((e) => { toutes = null; throw e; });
   return toutes;

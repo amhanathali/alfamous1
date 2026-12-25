@@ -150,15 +150,26 @@ export function relancerReseau() {
 // Firestore bloqué (26 déc. 2026) : deux lectures de suite sans réponse, appareil en ligne → fenêtre qui le dit
 // (connexion-bloquee.js, chargé seulement à ce moment) ; une lecture qui répond remet le compte à zéro.
 const suiviLectures = creerSuivi();
+const lectureReussie = () => suiviLectures.succes();
+function lectureEchouee(e) {
+  if (e?.code === 'unavailable' && navigator.onLine !== false && suiviLectures.echec()) import('./connexion-bloquee.js').then((m) => m.afficherBlocage()).catch(() => {});
+}
 export async function avecRelance(lire, ms = 8000) {
   try {
     const r = await essaiRelance(lire, ms);
-    suiviLectures.succes();
+    lectureReussie();
     return r;
-  } catch (e) {
-    if (e?.code === 'unavailable' && navigator.onLine !== false && suiviLectures.echec()) import('./connexion-bloquee.js').then((m) => m.afficherBlocage()).catch(() => {});
-    throw e;
-  }
+  } catch (e) { lectureEchouee(e); throw e; }
+}
+// Lecture (getDoc, getDocs, getCount…) attendue avec un délai : comme avecDelai, et comptée pour la fenêtre « Alfamous ne
+// répond pas ». Jamais pour une écriture : une écriture hors connexion est mise en attente, ce n'est pas un blocage.
+// Une règle garde l'emploi (tests/connexion-bloquee.test.mjs) : aucune lecture ne passe par avecDelai.
+export async function lireDelai(promesse, ms = 8000) {
+  try {
+    const r = await avecDelai(promesse, ms);
+    lectureReussie();
+    return r;
+  } catch (e) { lectureEchouee(e); throw e; }
 }
 async function essaiRelance(lire, ms) {
   try { return await avecDelai(lire(), Math.min(ms, 6000)); } catch (e) {

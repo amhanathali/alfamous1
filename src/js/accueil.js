@@ -3,7 +3,7 @@
 // liste (services.js). Les nombres des tuiles sont toujours calculés à partir des données (correction C3) : requêtes de
 // comptage Firestore, sans rien afficher tant qu'ils ne sont pas connus ou si le réseau manque.
 import { session, surChangement } from './compte.js';
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { echapper } from './commentaires-format.js';
 import { tuilesHtml, menuHtml, piedHtml, arianeHtml, recentsServices, recentsHtml } from './services.js';
 import { noterPage, surMajRecents } from './recents.js';
@@ -29,7 +29,7 @@ const cleCompte = () => `${session.utilisateur?.uid || ''}|${session.niveau}`;
 async function calculerComptes() {
   const { db, F } = await firebase();
   const col = (c) => F.collection(db, c);
-  const nb = (q) => avecDelai(F.getCountFromServer(q)).then((r) => r.data().count, () => null);
+  const nb = (q) => lireDelai(F.getCountFromServer(q)).then((r) => r.data().count, () => null);
   const uid = membre() ? session.utilisateur.uid : null;
   const taches = {
     lexiqueTotal: nb(F.query(col('commentaires'), F.where('type', '==', 'lexique'), F.where('masque', '==', null))),
@@ -40,7 +40,7 @@ async function calculerComptes() {
     taches.versetsMoi = nb(F.query(col('interpretations'), F.where('auteurUid', '==', uid)));
     taches.notes = nb(F.query(col('notes'), F.where('auteurUid', '==', uid)));
     // Mes propositions Biblio par type (une seule requête, comme la liste Biblio).
-    taches.biblio = avecDelai(F.getDocs(F.query(col('biblio'), F.where('proposeParUid', '==', uid))))
+    taches.biblio = lireDelai(F.getDocs(F.query(col('biblio'), F.where('proposeParUid', '==', uid))))
       .then((s) => s.docs.map((d) => d.data().type), () => null);
   }
   if (session.niveau >= 2) {

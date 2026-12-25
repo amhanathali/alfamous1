@@ -7,7 +7,7 @@
 //   le menu « No Comment » et son jumeau dans la section ont disparu).
 // - Publier ajoute le membre à l'annuaire « interpretes » (catégorie Alfamous du menu).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules.
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { direDans } from './avis.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -54,7 +54,7 @@ async function compter(cle) {
     try {
       const { db, F } = await firebase();
       const q = F.query(F.collection(db, 'interpretations'), F.where('cle', '==', cle));
-      nombres.set(cle, (await avecDelai(F.getCountFromServer(q))).data().count);
+      nombres.set(cle, (await lireDelai(F.getCountFromServer(q))).data().count);
     } catch { return; }
   }
   majBoutons(cle);
@@ -91,7 +91,7 @@ async function charger(zone) {
   const cle = zone.dataset.intCle;
   try {
     const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'interpretations'), F.where('cle', '==', cle))));
+    const snap = await lireDelai(F.getDocsFromServer(F.query(F.collection(db, 'interpretations'), F.where('cle', '==', cle))));
     const liste = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     if (session.niveau >= 2) {
       await Promise.all(liste.map(async (c) => {
@@ -247,7 +247,7 @@ export function textesInterpretations() {
   if (!textesTous) {
     textesTous = (async () => {
       const { db, F } = await firebase();
-      const snap = await avecDelai(F.getDocsFromServer(F.collection(db, 'interpretations')));
+      const snap = await lireDelai(F.getDocsFromServer(F.collection(db, 'interpretations')));
       const carte = new Map();
       for (const d of snap.docs) {
         const c = d.data();
@@ -263,7 +263,7 @@ export function textesInterpretations() {
 
 async function historique(c) {
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocs(F.collection(db, `interpretations/${c.id}/versions`)));
+  const snap = await lireDelai(F.getDocs(F.collection(db, `interpretations/${c.id}/versions`)));
   const anciennes = snap.docs.map((d) => ({ n: Number(d.id), ...d.data() })).sort((a, b) => b.n - a.n);
   const actuelle = { n: c.nbVersions, texte: c.masque ? c.textePrive ?? '' : c.texte, le: c.modifieLe ?? c.creeLe };
   ouvrirFenetre(`<h2>Historique de l'interprétation</h2>

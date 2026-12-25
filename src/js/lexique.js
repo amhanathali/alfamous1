@@ -6,7 +6,7 @@
 // de toutes les définitions, lues une fois par visite (environ 360 documents ; à revoir au-delà de
 // quelques milliers). Publier, modifier, signaler, masquer : même code que les commentaires de versets.
 import * as D from './donnees.js';
-import { firebase, avecDelai, avecRelance } from './firebase.js';
+import { firebase, avecDelai, avecRelance, lireDelai } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
 import { session } from './compte.js';
@@ -58,7 +58,7 @@ export async function nombreDefinitions(cle) {
   if (!nombres.has(cle)) {
     const { db, F } = await firebase();
     const q = F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle));
-    nombres.set(cle, (await avecDelai(F.getCountFromServer(q))).data().count);
+    nombres.set(cle, (await lireDelai(F.getCountFromServer(q))).data().count);
   }
   return nombres.get(cle);
 }

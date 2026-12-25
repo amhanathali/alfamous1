@@ -8,7 +8,7 @@
 // Écritures depuis le navigateur, vérifiées par firestore.rules (messages, brouillonsMessages, lus).
 import { sansReseau, MESSAGE_GARDE, garderTexte, oublierTexte, retrouverTexte } from './texte-garde.js';
 import { direDans } from './avis.js';
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
@@ -59,7 +59,7 @@ async function charger() {
   const { db, F } = await firebase();
   const n = session.niveau;
   const uid = membre() ? session.utilisateur.uid : null;
-  const [publics, miens, anonymes, brouillons, lus] = await avecDelai(Promise.all([
+  const [publics, miens, anonymes, brouillons, lus] = await lireDelai(Promise.all([
     F.getDocsFromServer(F.query(F.collection(db, 'messages'), F.where('a', '<=', n))),
     uid ? F.getDocsFromServer(F.query(F.collection(db, 'messages'), F.where('auteurUid', '==', uid))) : null,
     // Index de groupe (firestore.indexes.json) : s'il manque encore (juste après un déploiement), seuls mes anonymes
@@ -136,7 +136,7 @@ let fileValider = null;
 async function chargerFileValider() {
   if (session.niveau < 2) { fileValider = null; return; }
   const { db, F } = await firebase();
-  const lireQ = (q, genre) => avecDelai(F.getDocsFromServer(q)).then((sn) => sn.docs.map((d) => ({ ...d.data(), genre, id: d.id })), () => []);
+  const lireQ = (q, genre) => lireDelai(F.getDocsFromServer(q)).then((sn) => sn.docs.map((d) => ({ ...d.data(), genre, id: d.id })), () => []);
   const col = (c) => F.collection(db, c);
   const [notes, articles, biblio] = await Promise.all([
     lireQ(F.query(col('notes'), F.where('publie', '==', true), F.where('attente', '==', true)), 'notes'),
@@ -277,13 +277,13 @@ async function vueFormulaire(contenu, { brouillon = null, modifier = null }) {
   let d = { anonyme: false, a: 1, objet: '', texte: '' };
   try {
     if (brouillon) {
-      const s = await avecDelai(F.getDocFromServer(F.doc(db, `brouillonsMessages/${brouillon}`)));
+      const s = await lireDelai(F.getDocFromServer(F.doc(db, `brouillonsMessages/${brouillon}`)));
       if (!s.exists()) { contenu.innerHTML = '<p class="message">Brouillon introuvable. <a href="#/contact">Contact</a></p>'; return; }
       d = s.data();
     }
     if (modifier) {
       if (!etat) await charger();
-      const s = await avecDelai(F.getDocFromServer(F.doc(db, `messages/${modifier}`)));
+      const s = await lireDelai(F.getDocFromServer(F.doc(db, `messages/${modifier}`)));
       const m = s.exists() ? { id: s.id, ...s.data() } : null;
       if (!m || !messageModifiable(m, mien(m))) {
         contenu.innerHTML = `<p class="message">Ce message ne peut plus être modifié (une réponse y est attachée, ou il n'est pas à vous).
@@ -397,7 +397,7 @@ async function vueFormulaire(contenu, { brouillon = null, modifier = null }) {
 // ---------- Un message et ses réponses ----------
 async function lireFil(id) {
   const { db, F } = await firebase();
-  const s = await avecDelai(F.getDocFromServer(F.doc(db, `messages/${id}`)));
+  const s = await lireDelai(F.getDocFromServer(F.doc(db, `messages/${id}`)));
   if (!s.exists()) return null;
   const m = { id, ...s.data() };
   const n = session.niveau;

@@ -1,7 +1,7 @@
 // Atelier d'interprétation, lot 3b : l'admin met à jour les consignes depuis une note privée dont le titre commence par
 // « Skill_ » (panneau sous la note), et ouvre la note d'une consigne depuis « Lire les consignes ». Réservé au niveau 3 :
 // les règles Firestore le garantissent (le préfixe n'a aucun effet pour un autre membre). Calculs purs : consignes-notes-outils.js.
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -17,11 +17,11 @@ const AIDE = `<p>Cette note sert de <b>brouillon d'une consigne</b> de l'Atelier
 
 async function lireToutes() {
   const { db, F } = await firebase();
-  return (await avecDelai(F.getDocs(F.collection(db, 'consignes')))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  return (await lireDelai(F.getDocs(F.collection(db, 'consignes')))).docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 async function lireVersions(id) {
   const { db, F } = await firebase();
-  return (await avecDelai(F.getDocs(F.collection(db, `consignes/${id}/versions`)))).docs.map((d) => ({ n: Number(d.id), ...d.data() })).sort((a, b) => b.n - a.n);
+  return (await lireDelai(F.getDocs(F.collection(db, `consignes/${id}/versions`)))).docs.map((d) => ({ n: Number(d.id), ...d.data() })).sort((a, b) => b.n - a.n);
 }
 
 // Écrit une nouvelle version (ou la première) : la consigne et l'ancien texte dans le même lot.
@@ -131,7 +131,7 @@ async function fenetreVersions({ note, c, liste, apres }) {
 // (« permission-denied »). Ce refus veut dire « elle n'existe plus » : la consigne garde son texte, la note se recrée.
 async function noteExiste(id) {
   const { db, F } = await firebase();
-  try { return (await avecDelai(F.getDoc(F.doc(db, `notes/${id}`)))).exists(); } catch (e) { if (e?.code === 'permission-denied') return false; throw e; }
+  try { return (await lireDelai(F.getDoc(F.doc(db, `notes/${id}`)))).exists(); } catch (e) { if (e?.code === 'permission-denied') return false; throw e; }
 }
 
 // Rend l'identifiant de la note de la consigne ; la crée (privée, au nom de l'admin) et la lie si elle n'existe pas.

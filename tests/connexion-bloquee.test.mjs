@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  creerSuivi, champGardable, clesChamps, saisiesAGarder, garderSaisies, saisiesARemettre, oublierSaisies, reglageSansCopie, reglageNormal,
+  creerSuivi, champGardable, clesChamps, saisiesAGarder, garderSaisies, saisiesARemettre, oublierSaisies, reglageSansCopie, reglageNormal, planRemise,
   CLE_SAISIES, GARDE_SAISIES_MS, TEXTE_SANS_COPIE, TAILLE_SAISIE_MAX,
 } from '../src/js/connexion-bloquee-outils.js';
 
@@ -92,4 +92,34 @@ test('branchement : avecRelance compte les échecs de lecture et ouvre la fenêt
   const ecran = readFileSync(new URL('../src/js/connexion-bloquee.js', import.meta.url), 'utf8');
   assert.doesNotMatch(ecran, /\b(alert|confirm|prompt)\(/);
   assert.match(ecran, /Réessayer/); assert.match(ecran, /Recharger sans copie locale/);
+});
+
+test('remise : champ vide ou identique, brouillon plus ancien, champ retapé', () => {
+  assert.deepEqual(planRemise('', 'Mon texte', false), { action: 'remettre', ecarte: null });
+  assert.deepEqual(planRemise('Mon texte', 'Mon texte', false), { action: 'deja' });
+  // brouillon plus ancien, début du texte gardé : la saisie gardée l'emporte
+  assert.deepEqual(planRemise('Mon texte', 'Mon texte et la suite', false), { action: 'remettre', ecarte: null });
+  // rien en commun : la saisie gardée l'emporte, l'ancien texte est gardé à part pour être proposé
+  assert.deepEqual(planRemise('Autre chose', 'Mon texte', false), { action: 'remettre', ecarte: 'Autre chose' });
+  // la personne a déjà retapé : on n'y touche, la saisie gardée est proposée
+  assert.deepEqual(planRemise('Ma nouvelle frappe', 'Mon texte', true), { action: 'proposer' });
+});
+
+test('règle : aucune lecture ne passe par avecDelai (lireDelai la compte), sauf le diagnostic de firebase.js', async () => {
+  const { readdirSync } = await import('node:fs');
+  const dossier = new URL('../src/js/', import.meta.url);
+  const fautifs = [];
+  for (const f of readdirSync(dossier).filter((x) => x.endsWith('.js') && x !== 'firebase.js')) {
+    const t = readFileSync(new URL(f, dossier), 'utf8');
+    if (/avecDelai\(\s*F\.(getDocs?|getDocsFromServer|getDocFromServer|getCountFromServer)\(/.test(t)) fautifs.push(f);
+  }
+  assert.deepEqual(fautifs, [], 'lecture par avecDelai : utiliser lireDelai (firebase.js)');
+  const fb = readFileSync(new URL('../src/js/firebase.js', import.meta.url), 'utf8');
+  assert.match(fb, /export async function lireDelai/);
+});
+
+test('fenêtre du texte non remis : « Copier » et jamais « remis » sans l\'être', () => {
+  const ecran = readFileSync(new URL('../src/js/connexion-bloquee.js', import.meta.url), 'utf8');
+  assert.match(ecran, /montrerNonRemis/); assert.match(ecran, />Copier</);
+  assert.match(ecran, /if \(!nonRemis\.length && !ecartes\.length\)/);
 });

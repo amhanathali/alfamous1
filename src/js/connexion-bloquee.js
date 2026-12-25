@@ -5,10 +5,13 @@
 // le réglage normal. Calculs purs : connexion-bloquee-outils.js.
 import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis } from './avis.js';
+import { copier } from './editeur.js';
+import { echapper } from './commentaires-format.js';
 import { CLE_REGLAGE, REGLAGE_DEFAUT, reglageConnexion, relancerReseau } from './firebase.js';
 import {
   TITRE_BLOQUE, TEXTE_BLOQUE, TEXTE_SANS_COPIE, TEXTE_BANDEAU, CLE_SANS_COPIE,
-  garderSaisies, saisiesARemettre, oublierSaisies, clesChamps, champGardable, reglageSansCopie, reglageNormal,
+  garderSaisies, saisiesARemettre, oublierSaisies, clesChamps, champGardable, reglageSansCopie, reglageNormal, planRemise,
+  TITRE_NON_REMIS, TEXTE_NON_REMIS,
 } from './connexion-bloquee-outils.js';
 
 const SELECTEUR = 'textarea, input';
@@ -65,28 +68,56 @@ export function initConnexionBloquee() {
     b.className = 'bandeau-app sans-copie'; b.setAttribute('role', 'status');
     b.innerHTML = `<span>${TEXTE_BANDEAU}</span><button type="button" class="btn" data-cb="normal">Remettre le réglage normal</button><button type="button" class="fermer" aria-label="Fermer" title="Fermer">×</button>`;
     b.querySelector('[data-cb="normal"]').addEventListener('click', () => recharger(reglageNormal(reglageConnexion(), REGLAGE_DEFAUT), false));
-    b.querySelector('.fermer').addEventListener('click', () => b.remove());
+    b.querySelector('.fermer').addEventListener('click', () => { clearInterval(suivi); b.remove(); });
     document.body.append(b);
+    // Au-dessus de la barre « Aperçu / Copier / Vider » quand des versets sont choisis (elle serait cachée sinon).
+    const placer = () => { const barre = document.querySelector('#barre-copie'); b.style.bottom = `${barre && !barre.hidden ? barre.offsetHeight + 10 : 10}px`; };
+    const suivi = setInterval(placer, 400); placer();
   }
 }
 
-// La page se redessine après le rechargement : on réessaie pendant 20 s, champ par champ, sans écraser ce qui a déjà été tapé.
+// La page se redessine après le rechargement : on réessaie pendant 20 s, champ par champ. La saisie gardée l'emporte sur un
+// brouillon plus ancien, sauf si la personne a déjà retapé dans le champ. Rien n'est dit « remis » qui ne le soit pas :
+// le reste est montré dans une fenêtre, avec « Copier ».
+const retape = new WeakSet();
 function remettreSaisies(ss) {
   const aRemettre = saisiesARemettre(ss, location.hash);
   if (!aRemettre.length) return;
   const restantes = new Map(aRemettre.map((x) => [x.k, x.v]));
+  const ecartes = []; // textes plus anciens remplacés dans le doute
   let remis = 0; const debut = Date.now();
+  // Une frappe réelle (pas celle du script) après le rechargement : le champ est à la personne.
+  document.addEventListener('input', (e) => { if (e.isTrusted) retape.add(e.target); }, true);
   const essayer = () => {
     const champs = champsDeLaPage();
     const cles = clesChamps(champs.map(decrire)); // même calcul qu'à la sauvegarde : tous les champs, dans l'ordre
     champs.forEach((e, i) => {
       const v = restantes.get(cles[i]);
-      if (v === undefined || e.value !== '' || !champGardable(decrire(e))) return;
-      e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); restantes.delete(cles[i]); remis += 1;
+      if (v === undefined || !champGardable(decrire(e))) return;
+      const plan = planRemise(e.value, v, retape.has(e));
+      if (plan.action === 'proposer') return; // reste dans « restantes » : proposé à la fin
+      if (plan.action === 'remettre') {
+        if (plan.ecarte) ecartes.push(plan.ecarte);
+        e.value = v; e.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      restantes.delete(cles[i]); remis += 1;
     });
     if (restantes.size && Date.now() - debut < 20000) { setTimeout(essayer, 300); return; }
     oublierSaisies(ss);
-    if (remis) avis(remis > 1 ? 'Ce que tu écrivais a été remis dans les champs.' : 'Ce que tu écrivais a été remis dans le champ.');
+    const nonRemis = [...restantes.values()];
+    if (!nonRemis.length && !ecartes.length) { if (remis) avis(remis > 1 ? 'Ce que tu écrivais a été remis dans les champs.' : 'Ce que tu écrivais a été remis dans le champ.'); return; }
+    montrerNonRemis(nonRemis, ecartes);
   };
   setTimeout(essayer, 300);
+}
+
+function montrerNonRemis(nonRemis, ecartes) {
+  const bloc = (titre, textes) => textes.map((t, i) => `<div><p class="aide">${titre}</p><textarea readonly rows="5" data-sans-outils aria-label="${titre}">${echapper(t)}</textarea><button type="button" class="btn" data-sauve="${titre === 'Texte non remis' ? 'n' : 'e'}${i}">Copier</button> <span class="discret" role="status"></span></div>`).join('');
+  ouvrirFenetre(`<h2>${TITRE_NON_REMIS}</h2><p>${TEXTE_NON_REMIS}</p>${bloc('Texte non remis', nonRemis)}${bloc('Ancien texte du champ', ecartes)}`);
+  const f = document.querySelector('#fenetre');
+  f.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-sauve]'); if (!b) return;
+    const ta = b.parentElement.querySelector('textarea');
+    b.nextElementSibling.textContent = (await copier(ta.value)) ? 'Copié.' : 'Copie impossible : sélectionne le texte.';
+  });
 }

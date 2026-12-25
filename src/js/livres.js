@@ -8,7 +8,7 @@
 // Fonctions pures : livres-outils.js (découpage), livres-docx.js (export) ; règles : firestore.rules, storage.rules.
 import { avis, direDans } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
-import { firebase, avecDelai, stockage } from './firebase.js';
+import { firebase, avecDelai, stockage, lireDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { assainisseur } from './articles-assainir.js';
@@ -59,7 +59,7 @@ export async function routeLivres(contenu) {
 async function mesLivres() {
   const { db, F } = await firebase();
   const ids = Array.from({ length: LIMITES_LIVRES.livres }, (_, i) => `${uid()}_${i + 1}`);
-  const docs = await Promise.all(ids.map((id) => avecDelai(F.getDoc(F.doc(db, `livresTravail/${id}`))).catch(() => null)));
+  const docs = await Promise.all(ids.map((id) => lireDelai(F.getDoc(F.doc(db, `livresTravail/${id}`))).catch(() => null)));
   return docs.filter((d) => d?.exists()).map((d) => ({ id: d.id, ...d.data() }));
 }
 export async function sectionMesLivres(zone) {
@@ -411,8 +411,8 @@ async function creer(contenu, bouton) {
 async function chargerLivre(id) {
   const { db, F } = await firebase();
   const [l, cs] = await Promise.all([
-    avecDelai(F.getDoc(F.doc(db, `livresTravail/${id}`))),
-    avecDelai(F.getDocs(F.query(F.collection(db, `livresTravail/${id}/chapitres`), F.orderBy('ordre')))),
+    lireDelai(F.getDoc(F.doc(db, `livresTravail/${id}`))),
+    lireDelai(F.getDocs(F.query(F.collection(db, `livresTravail/${id}/chapitres`), F.orderBy('ordre')))),
   ]);
   if (!l.exists()) return null;
   return { livre: { id, ...l.data() }, chapitres: cs.docs.map((d) => ({ id: d.id, ...d.data() })) };
@@ -584,6 +584,7 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
 
   // ---------- Enregistrement ----------
   let dernier = c.travail; let derniereVersion = 0; let minuterie = null; let enCours = null;
+  let copieLocale = null; // copie locale du chapitre (livres-copie-locale.js)
   const lireForm = () => {
     const copie = document.createElement('div');
     copie.innerHTML = ed.contenu();
@@ -612,6 +613,7 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
         await avecDelai(F.updateDoc(ref, { travail: d.travail, titre: d.titre, statut: d.statut, type: d.type, mots, contexte: structuredClone(contexte), modifieLe: F.serverTimestamp() }), 15000);
         const typeChange = d.type !== c.type;
         dernier = d.travail; c.titre = d.titre; c.statut = d.statut; c.type = d.type; c.mots = mots; c.travail = d.travail; contexteChange = false;
+        copieLocale?.effacer();
         // Type changé : sommaire, numéros et voisins redessinés.
         if (typeChange) { avis(`Type : ${TYPES_CHAPITRE[d.type]}.`); redessinerLivre?.(); return; }
         form.querySelector('[data-mots]').textContent = `≈ ${mots.toLocaleString('fr-CA')} mots`;
@@ -639,6 +641,7 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
     f.addEventListener('close', () => { if (!valide) form.statut.value = c.statut; }, { once: true });
   });
   quitter = () => (change() ? enregistrer(false) : null);
+  import('./livres-copie-locale.js').then((m) => { copieLocale = m.equiperCopieChapitre({ form, ed, livre, c, lireForm, change, modifieLe: c.modifieLe?.toMillis?.() || 0 }); }).catch(() => {});
   window.addEventListener('beforeunload', (e) => { if (form.isConnected && change()) { enregistrer(false); e.preventDefault(); } }, { once: true });
 
   form.addEventListener('click', async (e) => {
@@ -686,7 +689,7 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
     try {
       const { db, F } = await firebase();
       const q = F.query(F.collection(db, `livresTravail/${livre.id}/chapitres/${c.id}/versions`), F.orderBy('quand', 'desc'));
-      versions = (await avecDelai(F.getDocs(q))).docs.map((d) => ({ id: d.id, ...d.data() }));
+      versions = (await lireDelai(F.getDocs(q))).docs.map((d) => ({ id: d.id, ...d.data() }));
       pan.innerHTML = versions.length ? `<p class="aide">États précédents du texte de travail (${LIMITES_LIVRES.versions} au plus).</p><ul class="versions-chap">${versions.map((v) => `<li><span>${dateCourte(v.quand)} ${v.quand?.toDate ? v.quand.toDate().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : ''} · ≈ ${(v.mots || 0).toLocaleString('fr-CA')} mots</span>
         <span><button type="button" class="lien-bouton" data-version="${v.id}" data-action="voir">Voir</button> · <button type="button" class="lien-bouton" data-version="${v.id}" data-action="remettre">Remettre</button></span></li>`).join('')}</ul>`
         : '<p class="aide">Aucune version précédente : l\'historique commence à la première modification enregistrée.</p>';
@@ -973,7 +976,7 @@ function fenetreCouperSection(livre, chapitres, i, html, avant) {
       const donnees = (x) => ({ origine: x.origine, travail: x.travail, sources: x.sources, mots: mots(x.travail) });
       // Remarques dont le passage est dans la moitié qui part.
       const { db, F } = await firebase();
-      const rs = (await avecDelai(F.getDocs(F.collection(db, `livresTravail/${livre.id}/chapitres/${c.id}/remarques`)))).docs;
+      const rs = (await lireDelai(F.getDocs(F.collection(db, `livresTravail/${livre.id}/chapitres/${c.id}/remarques`)))).docs;
       // Chaque remarque est retrouvée dans le texte d'avant la coupe et suit son paragraphe (repartirRemarques).
       const { partent: liste, restent } = repartirRemarques(textesDesBlocs(document, html), Number(b.dataset.k), rs.map((d) => ({ id: d.id, data: d.data() })), debut);
       const ouvertesDe = (l) => l.filter((x) => x.data.statut !== 'resolue').length;
@@ -1176,7 +1179,7 @@ async function exporter(livre, bouton, { relecture = false, ouvertesSeules = tru
     if (relecture) {
       const { db, F } = await firebase();
       await Promise.all(d.chapitres.filter((c) => c.remarquesN).map(async (c) => {
-        const s = await avecDelai(F.getDocs(F.collection(db, `livresTravail/${livre.id}/chapitres/${c.id}/remarques`)));
+        const s = await lireDelai(F.getDocs(F.collection(db, `livresTravail/${livre.id}/chapitres/${c.id}/remarques`)));
         const ms = (q) => (q?.toMillis ? q.toMillis() : typeof q === 'number' ? q : null);
         c.remarques = s.docs.map((x) => x.data()).filter((r) => !ouvertesSeules || r.statut !== 'resolue')
           .map((r) => ({ ...r, quand: r.dateOrigine ?? ms(r.creeLe), reponses: (r.reponses || []).map((x) => ({ ...x, quand: ms(x.quand) })) }));
@@ -1222,8 +1225,8 @@ function fenetreSupprimer(livre, chapitres) {
       const { db, F } = await firebase();
       for (const c of chapitres) {
         const ref = F.doc(db, `livresTravail/${livre.id}/chapitres/${c.id}`);
-        const vs = await avecDelai(F.getDocs(F.collection(ref, 'versions')));
-        const rs = await avecDelai(F.getDocs(F.collection(ref, 'remarques')));
+        const vs = await lireDelai(F.getDocs(F.collection(ref, 'versions')));
+        const rs = await lireDelai(F.getDocs(F.collection(ref, 'remarques')));
         await Promise.all([...vs.docs, ...rs.docs].map((d) => F.deleteDoc(d.ref)));
         await avecDelai(F.deleteDoc(ref));
       }

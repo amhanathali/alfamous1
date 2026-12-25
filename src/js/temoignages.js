@@ -7,7 +7,7 @@
 // l'auteur réel est dans temoignages/<id>/prive/auteur (lu par lui seul et l'admin). Règles : firestore.rules.
 import { sansReseau, MESSAGE_GARDE, garderTexte, oublierTexte, retrouverTexte } from './texte-garde.js';
 import { direDans } from './avis.js';
-import { firebase, avecDelai, lireDocs, lireDoc } from './firebase.js';
+import { firebase, avecDelai, lireDocs, lireDoc, lireDelai } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
@@ -188,7 +188,7 @@ async function agir(contenu, t, action) {
     const f = document.querySelector('#fenetre');
     f.querySelector('[data-confirmer]').addEventListener('click', async () => {
       try {
-        const versions = (await avecDelai(F.getDocs(F.collection(db, `temoignages/${t.id}/versions`)))).docs.map((d) => d.id);
+        const versions = (await lireDelai(F.getDocs(F.collection(db, `temoignages/${t.id}/versions`)))).docs.map((d) => d.id);
         const lot = F.writeBatch(db);
         for (const chemin of cheminsSuppressionTemoignage(t.id, versions, { parAuteur })) lot.delete(F.doc(db, chemin));
         await avecDelai(lot.commit());
@@ -204,7 +204,7 @@ async function fenetreHistorique(t) {
   let versions;
   try {
     const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocsFromServer(F.collection(db, `temoignages/${t.id}/versions`)));
+    const snap = await lireDelai(F.getDocsFromServer(F.collection(db, `temoignages/${t.id}/versions`)));
     versions = snap.docs.map((d) => ({ n: Number(d.id), ...d.data() })).sort((x, y) => y.n - x.n);
   } catch (e) { ouvrirFenetre(`<h2>Historique</h2>${erreurHtml(e)}`); return; }
   const montrer = (v) => {
