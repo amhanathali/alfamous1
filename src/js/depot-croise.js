@@ -4,8 +4,9 @@
 import * as D from './donnees.js';
 import { messageErreur } from './commentaires-format.js';
 import { indexerTexte, versetsDe, chiffresMot, croiserRacine, normaliserEtat } from './croiser-outils.js';
-import { assemblerCroise, genererCode, choisirPreuves, depotPourControle, garderDepot } from './depot-croise-outils.js';
-import { lexiqueDe, articlesLies } from './dossier-briques.js';
+import { assemblerCroise, assemblerVerset, genererCode, choisirPreuves, depotPourControle, garderDepot } from './depot-croise-outils.js';
+import { croiserVerset, normaliserEtatVerset, totalMot, motsDecisifs } from './croiser-verset-outils.js';
+import { lexiqueDe, articlesLies, interpretationsDe } from './dossier-briques.js';
 import { versetsChoisis } from './selection.js';
 import { recherchesRecentes } from './historique.js';
 
@@ -28,6 +29,31 @@ export function croisementsEnSession() {
   return sortie;
 }
 
+// Lot D : les versets croisés de la session (clé « croiserV:68:35 »), seulement ceux qui ont des mots décisifs.
+export function croisementsVersetEnSession() {
+  const sortie = [];
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (!k?.startsWith('croiserV:')) continue;
+      const ref = k.slice('croiserV:'.length);
+      const etat = normaliserEtatVerset(JSON.parse(sessionStorage.getItem(k) || 'null'));
+      if (etat.mots.length) sortie.push({ ref, etat });
+    }
+  } catch { /* navigation privée : rien à reprendre */ }
+  return sortie;
+}
+export const titreVerset = ({ ref, etat }) => `Verset ${ref.replace(':', '.')} croisé avec ${etat.mots.join(', ')}`;
+export const texteVerset = (c) => `${titreVerset(c)}.\nInterpréter le verset ${c.ref.replace(':', '.')}.`;
+// Le verset croisé d'aujourd'hui et ce que le membre en a choisi : { calcul, liste, choisis, hors }.
+export async function versetEtChoix(c) {
+  const I = await index();
+  const r = croiserVerset(I, c.ref, c.etat.mots, { rareTous: c.etat.rareTous });
+  const choisis = new Set(versetsChoisis());
+  const refs = new Set(r.versets.map((x) => x.ref));
+  return { calcul: r, liste: r.versets, choisis: r.versets.filter((x) => choisis.has(x.ref)), hors: [...choisis].filter((x) => !refs.has(x)).length };
+}
+
 export const titreCroisement = ({ racine, etat }) => `Racine ${racine} croisée avec ${etat.mots.join(', ')}`;
 export const texteCroisement = (c) => `${titreCroisement(c)}${c.etat.voisins ? ` (versets voisins : ${c.etat.voisins})` : ''}.\nÉtudier la racine ${c.racine}.`;
 
@@ -48,6 +74,11 @@ export async function entreesRecherches() {
     const { liste, choisis } = await croisementEtChoix(c);
     sortie.push({ id: `croiser:${c.racine}`, titre: titreCroisement(c), info: `${liste.length} versets au croisement · ${choisis.length} choisis`, texte: texteCroisement(c), croise: c, total: liste.length, choisisN: choisis.length });
   }
+  for (const c of croisementsVersetEnSession()) {
+    if (sortie.length >= MAX_RECHERCHES) break;
+    const { liste, choisis } = await versetEtChoix(c);
+    sortie.push({ id: `croiserV:${c.ref}`, titre: titreVerset(c), info: `${liste.length} versets au croisement · ${choisis.length} choisis`, texte: texteVerset(c), croiseV: c, total: liste.length, choisisN: choisis.length });
+  }
   const vus = new Set();
   for (const q of recherchesRecentes(MAX_RECHERCHES)) {
     if (sortie.length >= MAX_RECHERCHES) break;
@@ -59,6 +90,7 @@ export async function entreesRecherches() {
 
 // Le dépôt version 4 : texte à coller après les consignes. Garde dans etat.dossier.depot ce qu'il faut pour contrôler la réponse.
 export async function lireDepotCroise(etat, incomplets) {
+  if (etat.source.depot.verset) return lireDepotVerset(etat, incomplets);
   const { racine, etat: ce } = etat.source.depot;
   const d = etat.dossier; const I = await index();
   const { calcul, choisis, hors } = await croisementEtChoix({ racine, etat: ce });
@@ -76,6 +108,29 @@ export async function lireDepotCroise(etat, incomplets) {
   });
   // Le contrôle du retour : gardé dans le stockage local avec le dossier (il survit au rechargement). Sans fonction : « contient la racine » se recalcule.
   d.depot = depotPourControle('croisement', { code, preuves, versets: choisis, racine, mots });
+  garderDepot(localStorage, d.depot);
+  return texte;
+}
+
+// Lot D : le dépôt d'un verset croisé. Le verset étudié est TOUJOURS joint, en tête, même si le membre l'a décoché ; le contexte (deux avant,
+// deux après) est joint et marqué ; les interprétations du verset et le lexique des mots décisifs sont des avis signés.
+export async function lireDepotVerset(etat, incomplets) {
+  const { verset: ref, etat: ce } = etat.source.depot;
+  const d = etat.dossier; const I = await index();
+  const { calcul, choisis, hors } = await versetEtChoix({ ref, etat: ce });
+  const versets = [calcul.versets[0], ...choisis.filter((x) => !x.etude)];
+  const mots = ce.mots.map((m) => ({ mot: m, total: totalMot(I, m), rare: !!motsDecisifs(I, ref).find((x) => x.racine === m)?.rare }));
+  const essayer = async (quoi, f, defaut) => { try { return await f(); } catch (e) { incomplets.push(`${quoi} : ${messageErreur(e)}`); return defaut; } };
+  const lexiques = d.options.lexique
+    ? await Promise.all(ce.mots.map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
+    : [];
+  const interpretations = d.options.commentaires ? await essayer('Interprétations du verset indisponibles', () => interpretationsDe(ref), []) : null;
+  const code = genererCode(); const preuves = choisirPreuves(versets.length);
+  if (versets.length < 2 && !calcul.rares.length) incomplets.push('Aucun verset croisé n\'est choisi : seul le verset étudié est joint. Reviens au verset et « Tout choisir ».');
+  const texte = assemblerVerset({
+    date: new Date().toLocaleString('fr-CA'), ref, mots, versets, contexte: calcul.contexte, lexiques, interpretations, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
+  });
+  d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [] });
   garderDepot(localStorage, d.depot);
   return texte;
 }

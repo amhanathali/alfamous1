@@ -106,6 +106,40 @@ export function assemblerCroise(d) {
   return L.join('\n');
 }
 
+// Lot D : le dépôt d'un VERSET croisé. d : { date, ref, mots:[{mot, total, rare}], versets:[{ref, ar, etude, via[]}] (le verset étudié en tête),
+//   contexte:[{ref, ar}] (deux avant, deux après : non comptés), lexiques:[{racine, defs, erreur}], interpretations:[{auteurNom, date, texte}] | null,
+//   mesCommentaires, code, preuves[], incomplets[], nbCroises, horsListe }
+export function assemblerVerset(d) {
+  const V = d.versets || []; const nb = V.length; const C = d.contexte || []; const mots = d.mots || [];
+  const L = [`# Dépôt — verset ${refPoint(d.ref)} croisé avec ${mots.map((m) => m.mot).join(', ') || 'aucun mot'}`,
+    `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire.`];
+  if (d.incomplets?.length) L.push('', '## ⚠ Dépôt incomplet', ...d.incomplets.map((x) => `- ${x}`));
+  L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
+  L.push(`- Verset étudié : ${refPoint(d.ref)}, toujours joint, en tête (n° 1).`);
+  L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(Math.max(0, nb - 1), 'verset')} croisé${nb > 2 ? 's' : ''} par les mots décisifs.`);
+  if (d.horsListe) L.push(`- ${mot(d.horsListe, 'verset')} choisi${d.horsListe > 1 ? 's' : ''} par ailleurs (autre recherche) ne ${d.horsListe > 1 ? 'sont' : 'est'} pas joint${d.horsListe > 1 ? 's' : ''}.`);
+  L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
+  L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} (${nombre(m.total)} versets${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(', ') : 'aucun'}.`);
+  L.push(`- Mot à mot signé et interprétations : ${d.interpretations ? (d.interpretations.length ? `${mot(d.interpretations.length, 'interprétation')} jointe${d.interpretations.length > 1 ? 's' : ''}, avis signés : le mot à mot qu'elles contiennent n'est pas une donnée établie` : 'aucune interprétation') : 'non demandées'}.`);
+  for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
+  L.push(`- Commentaires du membre : ${(d.mesCommentaires || '').trim() ? 'oui, section « Mes commentaires »' : 'aucun'}.`);
+  L.push('', `PREUVES DEMANDÉES : ${phrasePreuves(d.preuves || [])}.`);
+  if ((d.mesCommentaires || '').trim()) L.push('', '## Mes commentaires (note du membre pour toi)', d.mesCommentaires.trim());
+  L.push('', `## Versets joints (${nombre(nb)}), numérotés de n° 1 à n° ${nombre(nb)}. Le verset étudié est le n° 1. Cite toujours la référence (68.35), jamais le numéro.`);
+  V.forEach((v, i) => {
+    L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}${v.etude ? ' (verset étudié)' : ''}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
+    if (i === 0) for (const x of C) L.push(`Contexte, non compté : ${refPoint(x.ref)}`, x.ar);
+  });
+  if (d.interpretations?.length) L.push('', '## Interprétations du verset (avis signés, pas des preuves)', ...d.interpretations.map(ligneDef));
+  if ((d.lexiques || []).some((x) => x.defs?.length)) {
+    L.push('', '## Lexique (interprétations publiées, avis signés et non des preuves)');
+    for (const x of d.lexiques.filter((y) => y.defs?.length)) L.push('', `### ${x.racine}`, ...x.defs.map(ligneDef));
+  }
+  L.push('', `FIN DU DOSSIER. Code : ${d.code}`);
+  return L.join('\n');
+}
+const VOISINS_CONTEXTE = 2;
+
 // Ce que le contrôle garde du dépôt (sans fonction : il tient dans le stockage local, et il survit au rechargement) :
 // genre 'croisement' ou 'epreuve', code, preuves attendues, références jointes, racine, et pour chaque mot croisé les versets joints qui le contiennent.
 export function depotPourControle(genre, { code, preuves, versets, racine, mots = [], etudies = 0 }) {

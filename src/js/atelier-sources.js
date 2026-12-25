@@ -7,7 +7,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
-import { entreesRecherches, croisementEtChoix } from './depot-croise.js';
+import { entreesRecherches, croisementEtChoix, versetEtChoix } from './depot-croise.js';
 import { completerSelection } from './selection.js';
 
 // « Une page web » : lue par la fonction lirePage, réservée aux admins pour l'instant (dépôt privé) ; les membres ont les autres sources.
@@ -80,8 +80,9 @@ export function brancherSources(contenu, etat) {
 
   // Un croisement : si le membre n'a pas tout choisi, on le lui dit avant de continuer (« Choisir les 48 » ou « Continuer avec 2 »).
   async function choisirCroisement(x) {
-    const reprendreCe = async () => { etat.source.depot = { racine: x.croise.racine, etat: x.croise.etat }; await reprendre(x.texte, x.titre, x.id); };
-    const { liste, choisis } = await croisementEtChoix(x.croise);
+    const verset = !!x.croiseV; const c = x.croiseV || x.croise; // un verset croisé (lot D) ou une racine croisée
+    const reprendreCe = async () => { etat.source.depot = verset ? { verset: c.ref, etat: c.etat } : { racine: c.racine, etat: c.etat }; await reprendre(x.texte, x.titre, x.id); };
+    const { liste, choisis } = await (verset ? versetEtChoix(c) : croisementEtChoix(c));
     if (choisis.length === liste.length) { await reprendreCe(); return; }
     ouvrirFenetre(`<h2>Tous les versets du croisement ?</h2>
       <p>Le croisement donne <b>${liste.length}</b> versets, et tu en as choisi <b>${choisis.length}</b>. Le dépôt ne contient que les versets choisis : ton IA les étudiera seuls.</p>
@@ -90,7 +91,7 @@ export function brancherSources(contenu, etat) {
         <button type="button" class="btn principal" data-cr-tous>Choisir les ${liste.length}</button></div>`);
     const fen = document.getElementById('fenetre');
     fen?.querySelector('[data-cr-continuer]')?.addEventListener('click', async () => { fermerFenetre(); await reprendreCe(); });
-    fen?.querySelector('[data-cr-tous]')?.addEventListener('click', async () => { completerSelection(liste.map((v) => v.ref), `croiser:${x.croise.racine}`); fermerFenetre(); await reprendreCe(); });
+    fen?.querySelector('[data-cr-tous]')?.addEventListener('click', async () => { completerSelection(liste.map((v) => v.ref), verset ? `croiserV:${c.ref}` : `croiser:${c.racine}`); fermerFenetre(); await reprendreCe(); });
   }
 
   contenu.addEventListener('click', async (e) => {
@@ -109,7 +110,7 @@ export function brancherSources(contenu, etat) {
       }
     } else if (b.dataset.choisirSource) {
       const x = s.liste?.find((y) => y.id === b.dataset.choisirSource);
-      if (x && x.croise) await choisirCroisement(x); else if (x) { s.depot = null; await reprendre(x.texte, x.titre, x.id); }
+      if (x && (x.croise || x.croiseV)) await choisirCroisement(x); else if (x) { s.depot = null; await reprendre(x.texte, x.titre, x.id); }
     } else if ('lireLien' in b.dataset) {
       s.adresse = contenu.querySelector('input[name="adresse"]')?.value.trim() || '';
       if (!s.adresse) { msg('Colle d’abord l’adresse de la page.'); return; }

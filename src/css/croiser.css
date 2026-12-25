@@ -45,3 +45,4 @@
 .retour-notes { list-style: none; margin: 6px 0; padding: 0; }
 .retour-notes li { margin: 3px 0; }
 .retour-avert { color: var(--msg-erreur); }
+.croiser-rare { display: block; margin: 8px 0; font-size: 14px; }

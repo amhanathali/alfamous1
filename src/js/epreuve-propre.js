@@ -12,7 +12,7 @@ const AIDE = `<p>Tu as déjà un sens pour une racine (dans un de tes articles, 
 // Ouvre la fenêtre ; auSoumettre({ racine, sens, tous: true, total }) est appelée quand la racine existe et que le sens est écrit.
 export function fenetreSensPropre({ racine = '', sens = '' } = {}, auSoumettre) {
   ouvrirFenetre(`<h2>Éprouver mon propre sens${ampouleTitre('Éprouver mon propre sens', AIDE)}</h2>
-    <form class="form-compte" data-sens-propre novalidate>
+    <form class="epreuve-propre" data-sens-propre novalidate>
       <label>Racine, en arabe<input name="racine" value="${echapper(racine)}" dir="rtl" lang="ar" autocomplete="off" required></label>
       <label>Ton sens, en une phrase<textarea name="sens" rows="3" maxlength="400" required>${echapper(sens)}</textarea></label>
       <p class="form-msg" role="alert"></p>

@@ -98,7 +98,7 @@ async function lireLaReponse(etat) {
     const depots = [etat.dossier?.depot, ...lireDepots(window.localStorage)].filter(Boolean);
     const fiche = lue.blocs.find((b) => b.type === 'CONTRÔLE');
     const codeFiche = (/[A-Z]{3}-\d{4}/.exec(String(fiche?.corps || '').toUpperCase()) || [])[0] || '';
-    const genres = { ÉPREUVE: ['epreuve'], LEXIQUE: ['croisement', 'classique'], VERSET: ['croisement', 'classique'], CONTRÔLE: [] };
+    const genres = { ÉPREUVE: ['epreuve'], LEXIQUE: ['croisement', 'classique'], VERSET: ['verset', 'croisement', 'classique'], CONTRÔLE: [] };
     r.blocs = lue.blocs.map((b) => {
       const dep = genres[b.type] ? trouverDepot(depots, genres[b.type], codeFiche) : null;
       const ctrl = dep ? { ...dep, contientRacine: (ref) => (ctx.R[dep.racine] || []).some((z) => z.startsWith(`${ref}:`)) } : null;

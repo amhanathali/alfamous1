@@ -88,6 +88,7 @@ test('éprouver son propre sens : fenêtre, vérification de la racine, un seul 
   const f = lire('epreuve-propre.js');
   assert.equal((f.match(/btn principal/g) || []).length, 1);
   assert.match(f, /data-fermer>Annuler/); assert.match(f, /racineConnue/); assert.match(f, /ampouleTitre/);
+  assert.ok(!f.includes('form-compte'), 'form-compte est la classe du formulaire de connexion (compte.js l\'intercepte)');
   assert.match(f, /name="racine"/); assert.match(f, /name="sens"/);
   const a = lire('atelier-dossier.js');
   assert.match(a, /tache === 'eprouver' && !etat\.epreuve\) \{ sensPropre/);
