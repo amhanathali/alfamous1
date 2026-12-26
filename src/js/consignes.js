@@ -46,6 +46,7 @@ export function tacheEffective(etat) {
   if (c.etat !== 'pret') return AUCUNE;
   if (c.choisi) return c.tache;
   if (etat.source?.depot) { const t = etat.source.depot.verset ? 'verset' : 'etudier'; return classer(c.liste).taches.some((x) => x.id === t) ? t : AUCUNE; } // dépôt d'un croisement (racine ou verset)
+  if (etat.source?.tacheProjet) { const t = etat.source.tacheProjet; return t !== 'choisir' && classer(c.liste).taches.some((x) => x.id === t) ? t : AUCUNE; } // projet sans croisement : une racine -> étudier un mot ; sinon le membre choisit
   const el = elementsActifs(etat.dossier.reperes || []);
   return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, classer(c.liste).taches);
 }
@@ -53,7 +54,7 @@ export function tacheEffective(etat) {
 export function texteConsignes(etat) {
   const c = etat.consignes; if (c.etat !== 'pret') return '';
   const tache = tacheEffective(etat); const el = elementsActifs(etat.dossier.reperes || []);
-  const valeurs = valeursConsignes({ tache, texte: etat.texte, racines: etat.epreuve ? [etat.epreuve.racine] : etat.source?.depot?.racine ? [etat.source.depot.racine] : el.racines, versets: etat.source?.depot?.verset ? [etat.source.depot.verset] : el.versets, origine: location.origin });
+  const valeurs = valeursConsignes({ tache, texte: etat.texte, racines: etat.epreuve ? [etat.epreuve.racine] : etat.source?.depot?.racine ? [etat.source.depot.racine] : etat.source?.racineProjet ? [etat.source.racineProjet] : el.racines, versets: etat.source?.depot?.verset ? [etat.source.depot.verset] : el.versets, origine: location.origin });
   if (tache === 'eprouver' && etat.epreuve) valeurs.choix = etat.epreuve.sens; // « Sens à éprouver : … »
   return assemblerConsignes({ liste: c.liste, tache, ajouts: c.ajouts, valeurs });
 }
@@ -100,7 +101,8 @@ export async function rafraichirConsignes(contenu, etat) {
   const sel = zone.querySelector('[data-consigne-tache]'); if (!sel) return;
   const { taches } = classer(c.liste);
   const el = elementsActifs(etat.dossier.reperes || []);
-  const conseillee = etat.source?.depot?.verset ? 'verset' : tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, taches);
+  const delaSource = etat.source?.depot?.verset ? 'verset' : tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, taches);
+  const conseillee = etat.source?.tacheProjet ? (etat.source.tacheProjet === 'choisir' ? '' : etat.source.tacheProjet) : delaSource; // projet sans croisement : la tâche suit ses racines
   [...sel.options].forEach((o) => { const t = taches.find((x) => x.id === o.value); if (t) o.textContent = `${t.titre}${t.id === conseillee ? ' (conseillé)' : ''}`; });
   const actuelle = c.choisi ? c.tache : conseillee;
   if (sel.value !== actuelle) sel.value = actuelle;

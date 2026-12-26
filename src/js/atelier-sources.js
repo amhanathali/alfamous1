@@ -9,7 +9,7 @@ import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
 import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
-import { recherchePrincipale, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
+import { recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
 import { normaliserEtat, refPoint } from './croiser-outils.js';
 import { normaliserEtatVerset } from './croiser-verset-outils.js';
 
@@ -97,8 +97,14 @@ export function brancherSources(contenu, etat) {
     let texte;
     if (p?.type === 'verset') { const e = normaliserEtatVerset(p.etat); etat.source.depot = { verset: p.ref, etat: e, ...commun }; texte = texteVerset({ ref: p.ref, etat: e }) + q; }
     else if (p) { const e = normaliserEtat(p.etat, p.racine); etat.source.depot = { racine: p.racine, etat: e, ...commun }; texte = texteCroisement({ racine: p.racine, etat: e }) + q; }
-    else { etat.source.depot = null; texte = `${projet.titre}${q}\n${gardes.map(refPoint).join(' ; ')}`; }
+    else { // pas de croisement : la tâche suit les racines du projet (une seule : étudier un mot ou une racine ; sinon le membre choisit)
+      const { tache, racine } = tacheDeProjet(projet);
+      etat.source.depot = null; etat.source.tacheProjet = tache; etat.source.racineProjet = racine;
+      texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}${q}\n${gardes.map(refPoint).join(' ; ')}`;
+    }
+    if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; }
     await reprendre(texte, projet.titre, x.id, { remplacerD: true });
+    if (etat.source.tacheProjet === 'choisir') msg('Ce projet réunit plusieurs racines (ou aucune) : choisis la tâche de ton IA dans la liste, plus bas.');
     if (etatTaille(gardes.length).etat === 'trop') msg(`Attention : ${gardes.length} versets gardés, le dossier risque de dépasser 40 000 caractères (environ ${versetsMax()} versets au plus). Écarte des versets sur la page du projet, ou décoche « textes des articles ».`);
   }
 
@@ -109,7 +115,7 @@ export function brancherSources(contenu, etat) {
     if (b.dataset.source) {
       const type = b.dataset.source;
       Object.assign(s, { type, ref: type === s.type ? s.ref : '', filtre: '', erreur: '', liste: type === s.type ? s.liste : null, depot: type === s.type ? s.depot : null });
-      if (type !== 'recherches') s.depot = null; // le dépôt d'un croisement ne suit pas une autre source
+      if (type !== 'recherches') { s.depot = null; s.tacheProjet = ''; s.racineProjet = ''; } // le dépôt d'un croisement ne suit pas une autre source
       contenu.querySelectorAll('[data-source]').forEach((x) => { const on = x.dataset.source === type; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
       dessinerZone();
       if (lireListe[type] && (!s.liste || type === 'recherches')) { // « Mes recherches » : relue à chaque fois (un croisement a pu changer)

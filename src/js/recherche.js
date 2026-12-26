@@ -30,7 +30,8 @@ export function analyserRequete(brute, racinesConnues = null, { motsSeulement = 
   const serie = lireSerie(q);
   if (serie) return { type: 'serie', refs: serie };
 
-  const termes = (t) => t.split(/[\s+]+/).map((x) => x.trim()).filter(Boolean);
+  // « r:سلم + r:جرم » : le préfixe peut précéder chaque terme (il est ôté), comme « r:سلم جرم ».
+  const termes = (t) => t.split(/[\s+]+/).map((x) => x.trim().replace(/^(?:r|racines?|m|mots?)\s*:/i, '')).filter(Boolean);
   m = q.match(/^(r|racines?)\s*:\s*(.+)$/i);
   if (m) return { type: 'racines', termes: termes(m[2]) };
   m = q.match(/^(m|mots?)\s*:\s*(.+)$/i);

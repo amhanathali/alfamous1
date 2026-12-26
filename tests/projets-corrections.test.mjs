@@ -231,3 +231,42 @@ test('dernière 3 : supprimer un projet — confirmation, règle delete du titul
   assert.match(src('firestore.rules'), /allow delete: if request\.auth != null && \(resource == null \|\| resource\.data\.auteurUid == request\.auth\.uid\)/);
   assert.match(src('tests/regles/projets.test.mjs'), /supprimer un projet/);
 });
+
+// ---------- « À corriger après » (dernier essai du 26 déc. 2026) ----------
+import { racineSeule, racinesDuProjet, tacheDeProjet } from '../src/js/projets-outils.js';
+import { analyserRequete } from '../src/js/recherche.js';
+
+test('après 1 : une recherche « r:ظلل » (une seule racine) propose « Étudier une racine » avec cette racine', () => {
+  assert.equal(racineSeule({ type: 'texte', q: 'r:ظلل' }), 'ظلل'); assert.equal(racineSeule({ type: 'texte', q: ' racine : ظَلل ' }), 'ظلل');
+  assert.equal(racineSeule({ type: 'texte', q: 'r:سلم جرم' }), '', 'deux racines : pas une seule'); assert.equal(racineSeule({ type: 'texte', q: 'سلم' }), ''); assert.equal(racineSeule({ type: 'racine', racine: 'سلم' }), '');
+  assert.deepEqual(questionProposee({ type: 'texte', q: 'r:ظلل', cle: 'c' }, ''), { type: 'racine', texte: 'Étudier la racine ظلل.', racine: 'ظلل' });
+  assert.equal(questionProposee({ type: 'texte', q: 'm:مسلمين' }, '').type, 'libre', 'un mot : question libre comme avant');
+  assert.equal(questionProposee({ type: 'texte', q: 'r:ظلل' }, '68:35').type, 'racine', 'la racine seule passe avant un verset unique');
+});
+
+test('après 2 : un projet sans croisement ne reçoit jamais « un bloc par verset » ; une racine -> étudier un mot, sinon le membre choisit', () => {
+  const projet = (qs) => qs.reduce((p, q) => ajouterRecherche(p, { type: 'texte', q, cle: q, nb: 31 }, 5).projet, projetVide({ question: { type: 'libre', texte: '' }, uid: 'u', t: 1 }));
+  assert.deepEqual(racinesDuProjet(projet(['r:ظلل', 'm:مسلمين'])), ['ظلل']);
+  assert.deepEqual(tacheDeProjet(projet(['r:ظلل'])), { tache: 'etudier-mot', racine: 'ظلل' });
+  assert.deepEqual(tacheDeProjet(projet(['r:ظلل', 'r:سلم'])), { tache: 'choisir', racine: '' });
+  assert.deepEqual(tacheDeProjet(projet(['m:مسلمين'])), { tache: 'choisir', racine: '' }, 'aucune racine : le membre choisit');
+  const c = src('src/js/consignes.js');
+  assert.match(c, /if \(etat\.source\?\.tacheProjet\) \{ const t = etat\.source\.tacheProjet; return t !== 'choisir'/, 'tacheEffective suit la tâche du projet');
+  assert.match(c, /const conseillee = etat\.source\?\.tacheProjet \? \(etat\.source\.tacheProjet === 'choisir' \? '' : etat\.source\.tacheProjet\) : delaSource/, 'la liste du membre est alignée');
+  assert.match(c, /etat\.source\?\.racineProjet \? \[etat\.source\.racineProjet\]/);
+  const s = src('src/js/atelier-sources.js'); assert.match(s, /tacheDeProjet\(projet\)/); assert.match(s, /choisis la tâche de ton IA dans la liste/);
+});
+
+test('après 3 : la cause de l\'échec des règles est connue — le script officiel est séquentiel, et le fichier des projets a sa propre base', () => {
+  const pkg = JSON.parse(src('package.json'));
+  assert.match(pkg.scripts['test:regles'], /--test-concurrency=1/, 'les fichiers de règles partagent l\'émulateur : jamais en parallèle');
+  assert.match(src('tests/regles/projets.test.mjs'), /projectId: 'demo-alfamous1-projets'/);
+  assert.match(src('tests/regles/projets.test.mjs'), /on ne crée pas un projet au nom d.{1,2}un autre/); // la règle de sécurité reste testée
+});
+
+test('après 4 : « r:سلم + r:جرم » et « r:سلم r:جرم » sont lus comme deux racines', () => {
+  for (const q of ['r:سلم + r:جرم', 'r:سلم r:جرم', 'r:سلم جرم', 'r:سلم + جرم']) assert.deepEqual(analyserRequete(q), { type: 'racines', termes: ['سلم', 'جرم'] }, q);
+  assert.deepEqual(analyserRequete('m:مسلمين + m:سلم'), { type: 'mots', termes: ['مسلمين', 'سلم'], langue: 'ar' });
+  assert.deepEqual(analyserRequete('r:رحم'), { type: 'racines', termes: ['رحم'] });
+  assert.equal(analyserRequete('2:255').type, 'versets');
+});
