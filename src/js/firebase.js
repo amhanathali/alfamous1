@@ -18,12 +18,14 @@ let pret = null;
 // (aucune) ; canal : connexion continue (continu) ou par interrogations successives (interrogation, « long polling ») ;
 // session : session de connexion gardée dans IndexedDB (indexeddb) ou dans le stockage local (local).
 export const CLE_REGLAGE = 'alfamous-reglage-connexion';
-// Application installée (une seule fenêtre) : copie réservée à un onglet, dont l'instance qui démarre prend la
+// Copie réservée à un onglet, par défaut partout depuis le 26 déc. 2026 (étape 2 de « Firestore bloqué »). Avant, seule
+// l'application installée l'avait ; sur ordinateur, la copie était partagée entre onglets : un onglet gelé ou endormi gardait
+// le rôle principal et les autres attendaient l'expiration de son bail (6,7 s mesurées, contre 0,12 s avec « un »).
+// L'instance qui démarre prend la
 // propriété. Mesures de l'auteur sur iPhone (8 déc. 2026, 16 h 27) : après désinstallation et réinstallation, tout
 // répond ; avant, la copie « partagée entre onglets » restait bloquée (une instance mise en veille par iOS gardait le
 // rôle principal et la nouvelle attendait derrière elle), même après une relance du canal.
-const INSTALLEE = typeof matchMedia === 'function' && (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
-export const REGLAGE_DEFAUT = { cache: INSTALLEE ? 'un' : 'onglets', canal: 'continu', session: 'indexeddb' };
+export const REGLAGE_DEFAUT = { cache: 'un', canal: 'continu', session: 'indexeddb' };
 export function reglageConnexion() {
   try { return { ...REGLAGE_DEFAUT, ...JSON.parse(localStorage.getItem(CLE_REGLAGE) || '{}') }; } catch { return { ...REGLAGE_DEFAUT }; }
 }

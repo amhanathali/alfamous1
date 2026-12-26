@@ -140,3 +140,10 @@ test('suivi : la lecture de la fenêtre passe ses instants de départ et de fin'
   assert.match(fb, /suiviLectures\.echec\(debut, performance\.now\(\)\)/);
   assert.equal((fb.match(/catch \(e\) \{ lectureEchouee\(e, debut\)/g) || []).length, 2, 'avecRelance et lireDelai');
 });
+
+test('étape 2 : la copie locale est réservée à un onglet par défaut, partout', () => {
+  const fb = readFileSync(new URL('../src/js/firebase.js', import.meta.url), 'utf8');
+  assert.match(fb, /export const REGLAGE_DEFAUT = \{ cache: 'un', canal: 'continu', session: 'indexeddb' \}/);
+  assert.doesNotMatch(fb, /INSTALLEE/);
+  assert.match(fb, /persistentSingleTabManager\(\{ forceOwnership: true \}\)/);
+});
