@@ -166,9 +166,11 @@ function construireVerset(d, art, passeSeche) {
   L.push(`- Verset étudié : ${refPoint(d.ref)}, toujours joint, en tête (n° 1).`);
   L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(Math.max(0, nb - 1), 'verset')} croisé${nb > 2 ? 's' : ''} par les mots décisifs.`);
   if (d.horsListe) L.push(`- ${mot(d.horsListe, 'verset')} choisi${d.horsListe > 1 ? 's' : ''} par ailleurs (autre recherche) ne ${d.horsListe > 1 ? 'sont' : 'est'} pas joint${d.horsListe > 1 ? 's' : ''}.`);
-  L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
+  L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${d.voisins || VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
   L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} : dans ${V.filter((v) => (v.via || []).includes(m.mot)).length} des ${nb} versets joints (${nombre(m.total)} dans le Coran${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(' ; ') : 'aucun'}.`);
   if ((d.paires || []).length) L.push(`- Versets qui réunissent chaque paire de mots, en plus du verset étudié : ${d.paires.map(phrasePaire).join(' ; ')}.`);
+  for (const x of d.uniques || []) L.push(`- Emploi unique : ${x} n'est que dans un verset, le verset étudié : aucune comparaison avec d'autres emplois n'est possible. Le contexte joint est élargi (jusqu'à ${d.voisins || VOISINS_CONTEXTE} versets de chaque côté) ; déduis le sens du verset lui-même.`);
+  if ((d.endroits || []).length) L.push(`- Paire unique, endroits où les deux mots se suivent à deux versets au plus : ${d.endroits.map((e) => `${e.libelle} (${e.mots.join(' et ')})`).join(' ; ')}${d.endroitsTotal > d.endroits.length ? ` ; ${d.endroitsTotal - d.endroits.length} autre(s) non joint(s)` : ''}. Leurs versets sont joints en plus, marqués « à proximité » (${mot((d.proches || []).length, 'verset')} qui ne sont ni croisés ni du contexte), et jamais comptés parmi les emplois.`);
   for (const m of mots.filter((x) => x.total > TRES_FREQUENT)) L.push(`- Mot très fréquent : ${m.mot} (${nombre(m.total)} versets) rapproche peu : les versets rapprochés seulement par ce mot ne prouvent presque rien.`);
   L.push(`- Articles : ${passeSeche ? '' : phraseArticlesVerset(d.articles, art)}.`);
   L.push(`- Mot à mot signé et interprétations : ${d.interpretations ? (d.interpretations.length ? `${mot(d.interpretations.length, 'interprétation')} jointe${d.interpretations.length > 1 ? 's' : ''}, avis signés : le mot à mot qu'elles contiennent n'est pas une donnée établie` : 'aucune interprétation') : 'non demandées'}.`);
@@ -181,6 +183,7 @@ function construireVerset(d, art, passeSeche) {
     L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}${v.etude ? ' (verset étudié)' : ''}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
     if (i === 0) for (const x of C) L.push(`Contexte, non compté : ${refPoint(x.ref)}`, x.ar);
   });
+  if ((d.proches || []).length) { L.push('', '## Versets à proximité (non comptés : ils montrent deux mots de la paire qui se suivent, ils ne sont pas des emplois croisés)'); for (const x of d.proches) L.push(`À proximité, non compté : ${refPoint(x.ref)}`, x.ar); }
   if (d.interpretations?.length) L.push('', '## Interprétations du verset (avis signés, pas des preuves)', ...d.interpretations.map(ligneDef));
   sectionArticles(L, art, 'un des mots décisifs');
   if ((d.lexiques || []).some((x) => x.defs?.length)) {

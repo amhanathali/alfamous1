@@ -129,9 +129,9 @@ export async function lireDepotVerset(etat, incomplets) {
   const code = genererCode(); const preuves = choisirPreuves(versets.length);
   if (versets.length < 2 && !calcul.rares.length) incomplets.push('Aucun verset croisé n\'est choisi : seul le verset étudié est joint. Reviens au verset et « Tout choisir ».');
   const texte = assemblerVerset({
-    date: new Date().toLocaleString('fr-CA'), ref, mots, versets, contexte: calcul.contexte, lexiques, interpretations, articles, paires: calcul.paires, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
+    date: new Date().toLocaleString('fr-CA'), ref, mots, versets, contexte: calcul.contexte, proches: calcul.proches, endroits: calcul.endroits, endroitsTotal: calcul.endroitsTotal, uniques: calcul.uniques, voisins: calcul.voisins, lexiques, interpretations, articles, paires: calcul.paires, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
   });
-  d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [], contexte: calcul.contexte });
+  d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [], contexte: [...calcul.contexte, ...calcul.proches] });
   garderDepot(localStorage, d.depot);
   return texte;
 }

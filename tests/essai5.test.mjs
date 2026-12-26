@@ -116,3 +116,37 @@ test('taille : la réserve couvre les règles communes et la consigne du verset 
   assert.ok(RESERVE_CONSIGNES >= t('commune') + t('verset'), `${RESERVE_CONSIGNES} < ${t('commune') + t('verset')} : agrandir RESERVE_CONSIGNES`);
   assert.equal(LIMITE_ARTICLES, 40000);
 });
+
+// ---------- point 5 : paire unique et emploi unique (vraies données du Coran) ----------
+import { indexerTexte } from '../src/js/croiser-outils.js';
+import { croiserVerset, MAX_ENDROITS } from '../src/js/croiser-verset-outils.js';
+import { assemblerVerset } from '../src/js/depot-croise-outils.js';
+const T = new Map();
+for (let s = 1; s <= 114; s++) T.set(s, JSON.parse(readFileSync(new URL(`../donnees/texte/${String(s).padStart(3, '0')}.json`, import.meta.url), 'utf8')));
+const idx = indexerTexte(T);
+const base = (c, ref, mots) => ({ date: 'x', ref, mots: mots.map((m) => ({ mot: m, total: 1 })), versets: c.versets, contexte: c.contexte, proches: c.proches, endroits: c.endroits, endroitsTotal: c.endroitsTotal, uniques: c.uniques, voisins: c.voisins, paires: c.paires, lexiques: [], interpretations: null, articles: null, code: 'ABC-1234', preuves: [], incomplets: [], nbCroises: c.nbCroises });
+
+test('paire unique 68.35 (سلم + جرم) : les six endroits où les deux racines se suivent sont trouvés, 8 au plus', () => {
+  const c = croiserVerset(idx, '68:35', ['سلم', 'جرم']);
+  assert.equal(c.paires[0].autres, 0);
+  const libelles = c.endroits.map((e) => e.libelle);
+  for (const l of ['5.2-3', '6.54-55', '6.123-125', '10.82-84', '30.53-55', '36.58-59']) assert.ok(libelles.includes(l), `${l} absent de ${libelles}`);
+  assert.ok(c.endroits.length <= MAX_ENDROITS);
+  assert.ok(c.endroits.every((e) => !e.refs.includes('68:35')));
+  const deja = new Set([...c.versets.map((x) => x.ref), ...c.contexte.map((x) => x.ref)]);
+  assert.ok(c.proches.every((x) => !deja.has(x.ref)) && c.proches.length > 0);
+  const t = assemblerVerset(base(c, '68:35', ['سلم', 'جرم']));
+  assert.match(t, /Paire unique, endroits où les deux mots se suivent à deux versets au plus : [^\n]*5\.2-3/);
+  assert.match(t, /À proximité, non compté : /); assert.ok(!/Emploi unique/.test(t));
+});
+
+test('emploi unique 2.185 (رمض) : signalé dans l\'inventaire, contexte de 4 versets de chaque côté, pas d\'endroit', () => {
+  const c = croiserVerset(idx, '2:185', ['رمض']);
+  assert.deepEqual(c.uniques, ['رمض']); assert.equal(c.voisins, 4);
+  assert.equal(c.contexte.length, 8); assert.deepEqual(c.endroits, []); assert.deepEqual(c.proches, []);
+  const t = assemblerVerset(base(c, '2:185', ['رمض']));
+  assert.match(t, /- Emploi unique : رمض n'est que dans un verset/); assert.match(t, /jusqu'à 4 versets de chaque côté/);
+  assert.match(t, /Contexte : 8 versets/);
+  // Sans emploi unique, le contexte reste à deux versets de chaque côté.
+  assert.equal(croiserVerset(idx, '68:35', ['سلم', 'جرم']).voisins, 2);
+});
