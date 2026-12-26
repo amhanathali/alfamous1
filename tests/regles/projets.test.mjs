@@ -1,0 +1,78 @@
+// Règles des projets de recherche de l'Atelier (docs/MODELE-DONNEES.md) : npm run test:regles
+import { test, before, after, beforeEach } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, query, where, collection, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+
+setLogLevel('silent');
+
+let env;
+before(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-alfamous1', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
+});
+after(async () => { await env?.cleanup(); });
+beforeEach(async () => { await env.clearFirestore(); });
+
+const db = (uid, verifie = true) => (uid ? env.authenticatedContext(uid, { email_verified: verifie }) : env.unauthenticatedContext()).firestore();
+const projet = (uid = 'membre', extra = {}) => ({
+  auteurUid: uid, titre: 'سلم et جرم', question: { type: 'verset', texte: 'Interpréter le verset 68.35.' },
+  recherches: [{ id: 'r1', type: 'racine', cle: 'croiser:سلم', racine: 'سلم', titre: 'Racine سلم', nb: 12, ajouteLe: 1 }], retirees: [],
+  refs: { '68:35': { s: 'm', o: '', t: 1 } }, autoActif: {}, articles: {}, depot: null, cree: 1, metaT: 1, majLe: serverTimestamp(), ...extra,
+});
+const semer = (uid = 'membre', id = 'p1') => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `projets/${id}`), { ...projet(uid), majLe: Timestamp.now() }));
+
+test('titulaire : crée, lit, met à jour, efface son projet', async () => {
+  const d = db('membre');
+  await assertSucceeds(setDoc(doc(d, 'projets/p1'), projet()));
+  await assertSucceeds(getDoc(doc(d, 'projets/p1')));
+  await assertSucceeds(updateDoc(doc(d, 'projets/p1'), { titre: 'Autre', majLe: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(d, 'projets/p1')));
+});
+
+test('compte au courriel non vérifié : a aussi ses projets', async () => {
+  await assertSucceeds(setDoc(doc(db('nv', false), 'projets/p1'), projet('nv')));
+});
+
+test('titulaire : liste ses projets (requête sur auteurUid), pas ceux des autres', async () => {
+  await semer('membre', 'p1'); await semer('autre', 'p2');
+  await assertSucceeds(getDocs(query(collection(db('membre'), 'projets'), where('auteurUid', '==', 'membre'))));
+  await assertFails(getDocs(query(collection(db('membre'), 'projets'), where('auteurUid', '==', 'autre'))));
+  await assertFails(getDocs(collection(db('membre'), 'projets')));
+});
+
+test('visiteur et autre membre : ne lisent, ne modifient ni n\'effacent le projet d\'un membre', async () => {
+  await semer();
+  for (const d of [db(null), db('autre')]) {
+    await assertFails(getDoc(doc(d, 'projets/p1')));
+    await assertFails(updateDoc(doc(d, 'projets/p1'), { titre: 'pris', majLe: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(d, 'projets/p1')));
+  }
+});
+
+test('on ne crée pas un projet au nom d\'un autre, et on ne change pas son propriétaire', async () => {
+  await assertFails(setDoc(doc(db('membre'), 'projets/p1'), projet('autre')));
+  await semer();
+  await assertFails(updateDoc(doc(db('membre'), 'projets/p1'), { auteurUid: 'autre', majLe: serverTimestamp() }));
+});
+
+test('champs inconnus, titre trop long, question fausse, majLe truquée : refusés', async () => {
+  const d = db('membre');
+  await assertFails(setDoc(doc(d, 'projets/a'), projet('membre', { partage: true })));
+  await assertFails(setDoc(doc(d, 'projets/b'), projet('membre', { titre: 'x'.repeat(121) })));
+  await assertFails(setDoc(doc(d, 'projets/c'), projet('membre', { titre: 5 })));
+  await assertFails(setDoc(doc(d, 'projets/e'), projet('membre', { question: { type: 'bidon', texte: '' } })));
+  await assertFails(setDoc(doc(d, 'projets/f'), projet('membre', { question: { type: 'libre', texte: 'x'.repeat(301) } })));
+  await assertFails(setDoc(doc(d, 'projets/g'), projet('membre', { majLe: Timestamp.fromMillis(5) })));
+  await assertFails(setDoc(doc(d, 'projets/h'), { auteurUid: 'membre', titre: 'sans question', majLe: serverTimestamp() }));
+});
+
+test('limites : 30 recherches, 2 000 entrées de versets, 200 articles ; au-delà, refusé', async () => {
+  const d = db('membre');
+  const rech = (n) => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, type: 'texte', cle: `#/q/${i}`, q: `${i}`, titre: `${i}`, nb: 1, ajouteLe: i }));
+  const refs = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${1 + (i % 114)}:${1 + Math.floor(i / 114)}`, { s: 'm', o: '', t: 1 }]));
+  const arts = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`art-${i}`, { e: true, t: 1 }]));
+  await assertSucceeds(setDoc(doc(d, 'projets/ok'), projet('membre', { recherches: rech(30), refs: refs(2000), articles: arts(200) })));
+  await assertFails(setDoc(doc(d, 'projets/r'), projet('membre', { recherches: rech(31) })));
+  await assertFails(setDoc(doc(d, 'projets/v'), projet('membre', { refs: refs(2001) })));
+  await assertFails(setDoc(doc(d, 'projets/a'), projet('membre', { articles: arts(201) })));
+});

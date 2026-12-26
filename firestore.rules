@@ -304,6 +304,32 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid && historiqueValide();
     }
 
+    // ---------- Projets de recherche de l'Atelier (26 déc. 2026) ----------
+    // projets/{id} : privé, son seul titulaire (auteurUid) ; suivi d'un appareil à l'autre. Une recherche = de quoi la refaire (mots, options),
+    // jamais la liste de ses versets. refs : { "2:178": { s: m | a | e | '', o, t } }, 2 000 entrées au plus (traces de retrait comprises).
+    // Le partage entre membres viendra plus tard : aujourd'hui, personne d'autre ne lit un projet.
+    match /projets/{id} {
+      function projetValide() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'majLe'])
+          && d.keys().hasAll(['auteurUid', 'titre', 'question', 'recherches', 'refs', 'majLe'])
+          && d.titre is string && d.titre.size() <= 120
+          && d.question is map && d.question.keys().hasOnly(['type', 'texte'])
+          && d.question.type in ['verset', 'racine', 'libre'] && d.question.texte is string && d.question.texte.size() <= 300
+          && d.recherches is list && d.recherches.size() <= 30
+          && (!('retirees' in d) || (d.retirees is list && d.retirees.size() <= 50))
+          && d.refs is map && d.refs.keys().size() <= 2000
+          && (!('autoActif' in d) || (d.autoActif is map && d.autoActif.keys().size() <= 30))
+          && (!('articles' in d) || (d.articles is map && d.articles.keys().size() <= 200))
+          && (!('depot' in d) || d.depot == null || (d.depot is map && d.depot.keys().size() <= 12))
+          && d.majLe == request.time;
+      }
+      allow read, delete: if request.auth != null && resource.data.auteurUid == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.auteurUid == request.auth.uid && projetValide();
+      allow update: if request.auth != null && resource.data.auteurUid == request.auth.uid
+        && request.resource.data.auteurUid == request.auth.uid && projetValide();
+    }
+
     // ---------- Commandes récentes du menu ☰ (19 déc. 2026) ----------
     // recents/{uid} { liste: [{ a, t }], majLe } : privé, son seul titulaire ; 20 entrées au plus. Suit le membre d'un appareil à l'autre.
     match /recents/{uid} {

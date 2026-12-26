@@ -141,7 +141,7 @@ export async function initCroiser(zone, R) {
     const c = calcul(); const liste = elements(c); const cadre = z.querySelector('.croiser-cadre'); const haut = cadre ? cadre.scrollTop : 0;
     z.innerHTML = `<h3 class="croiser-sous">Versets croisés</h3>
       <p class="aide">Racine <span class="ar" lang="ar">${echapper(R)}</span> croisée avec ${etat.mots.map((m) => `<span class="ar" lang="ar">${echapper(m)}</span>`).join(' ') || '…'}${etat.voisins ? ` · versets voisins ±${etat.voisins}` : ''}.</p>
-      ${barreListe(refsDe(liste), origine)}
+      ${barreListe(refsDe(liste), origine, () => ({ type: 'racine', racine: R, titre: `Racine ${R}`, etat: normaliserEtat(etat, R) }))}
       <p class="discret" data-cr-compte>${nb(liste.length)} affichés / ${nb(liste.length)} au total</p>
       <div class="croiser-cadre" tabindex="0" aria-label="Versets croisés">${liste.map((x) => `<article class="croiser-v" data-ref="${x.ref}">
         <div class="croiser-v-tete">${caseChoisir(x.ref)} <a class="ref" href="#/q/${encodeURIComponent(x.ref)}">${refPoint(x.ref)}</a> ${puce(x)}${x.via.length ? ` <span class="discret">via ${x.via.map((m) => `<span class="ar" lang="ar">${echapper(m)}</span>`).join(' ')}</span>` : ''}</div>

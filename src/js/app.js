@@ -25,6 +25,7 @@ import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
 import { initHistorique, noterRecherche } from './historique.js';
 import { initSelection, caseChoisir, barreListe } from './selection.js';
+import { initProjets } from './projets.js';
 import { routeMoi, estRouteMoi } from './moi.js';
 import { initNotifications, routeNotifications } from './notifications.js';
 import { initNavigation } from './navigation.js';
@@ -107,12 +108,19 @@ function majBascule() {
 // Translittération : une section pliable sous chaque verset (ouverte d'office, fermée ou ouverte localement) ; plus de
 // bouton « Aa » ni de réglage global (chantier affichage des versets, 16 déc. 2026).
 
+// Ce qu'un projet garde d'une liste de versets de cette page : la recherche (#/q/…), sinon la page elle-même.
+const rechercheDeLaPage = () => {
+  const m = /^#\/q\/(.+)$/.exec(location.hash || '');
+  if (m) { let q = m[1]; try { q = decodeURIComponent(m[1]); } catch { /* adresse abîmée : telle quelle */ } return { type: 'texte', q: q.slice(0, 200), titre: q.slice(0, 200) }; }
+  return { type: 'liste', titre: (contenu.querySelector('.titre')?.textContent || document.title || 'Liste de versets').trim().slice(0, 200) };
+};
+
 // ---------- Liste de versets ----------
 // items : [{ s, v, positions?, positionsTrad?, nbInterpretations?, latin? }]
 async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.', motAMot = false }) {
   const zone = cible || contenu;
   if (!cible) zone.innerHTML = `<div class="titre">${titre}<span class="resume">${resume || ''}</span></div>${avant}`;
-  zone.insertAdjacentHTML('beforeend', `${barreListe(items.map((it) => `${it.s}:${it.v}`))}<div class="liste"></div>`); // « Tout choisir » (selection.js)
+  zone.insertAdjacentHTML('beforeend', `${barreListe(items.map((it) => `${it.s}:${it.v}`), undefined, rechercheDeLaPage)}<div class="liste"></div>`); // « Tout choisir » et « Ajouter à un projet » (selection.js, projets.js)
   const liste = zone.querySelector('.liste:last-of-type');
   if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; return; }
   let affiches = 0;
@@ -1244,6 +1252,7 @@ initRangees(contenu);
 majBascule();
 initHistorique({ lexique: clesLexique });
 initSelection({ traduction: () => traductionActive });
+initProjets(); // projets de recherche : la sélection suit le projet en cours (projets.js)
 initArticlesLiens(contenu);
 initCompte();
 initNotifications();

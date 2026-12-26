@@ -83,7 +83,7 @@ export async function initCroiserVerset(zone, ref) {
     const c = calcul(); const cadre = z.querySelector('.croiser-cadre'); const haut = cadre ? cadre.scrollTop : 0;
     z.innerHTML = `<h3 class="croiser-sous">Versets croisés</h3>
       <p class="aide">Verset ${refPoint(ref)} croisé avec ${etat.mots.map(mot).join(' + ')}.</p>
-      ${barreListe(refsDe(c), origine)}
+      ${barreListe(refsDe(c), origine, () => ({ type: 'verset', ref, titre: `Verset ${ref.replace(':', '.')}`, etat: normaliserEtatVerset(etat) }))}
       <p class="discret">${nb(c.versets.length)} affichés / ${nb(c.versets.length)} au total</p>
       <div class="croiser-cadre" tabindex="0" aria-label="Versets croisés">${c.versets.map((x, i) => `<article class="croiser-v" data-ref="${x.ref}">
         <div class="croiser-v-tete">${caseChoisir(x.ref)} <a class="ref" href="#/q/${encodeURIComponent(x.ref)}">${refPoint(x.ref)}</a> ${puce(x)}${x.via.length ? ` <span class="discret">avec ${x.via.map(mot).join(' ')}</span>` : ''}</div>
