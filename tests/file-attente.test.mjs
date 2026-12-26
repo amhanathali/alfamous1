@@ -1,7 +1,8 @@
 // File d'attente hors connexion (robustesse, 7 déc. 2026) : registre sur l'appareil, motifs de refus, compteur.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { creerRegistre, messageRefus, libelleCompteur, NON_CONFIRME } from '../src/js/file-attente-outils.js';
+import { readFileSync } from 'node:fs';
+import { creerRegistre, messageRefus, libelleCompteur, NON_CONFIRME, registreChange, CLE_REGISTRE } from '../src/js/file-attente-outils.js';
 
 const stockageMemoire = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 
@@ -39,4 +40,22 @@ test('compteur de l’en-tête', () => {
   assert.equal(libelleCompteur({ attente: 0, refuses: 0 }), '');
   assert.equal(libelleCompteur({ attente: 2, refuses: 0 }), '2 en attente d’envoi');
   assert.equal(libelleCompteur({ attente: 1, refuses: 2 }), '1 en attente d’envoi · 2 refusés');
+});
+
+test('deux onglets : le nouvel onglet retire l’entrée de l’ancien, l’ancien relit son compteur', () => {
+  const commun = stockageMemoire(); // même localStorage pour les deux onglets
+  const ancien = creerRegistre(commun);
+  const nouveau = creerRegistre(commun);
+  const e = ancien.ajouter({ genre: 'note', libelle: 'Note', chemin: 'notes/x', texte: 'T' });
+  assert.equal(libelleCompteur(ancien.compter()), '1 en attente d’envoi');
+  nouveau.retirer(e.id); // le nouvel onglet a envoyé l'écriture à sa place
+  assert.equal(libelleCompteur(ancien.compter()), '', 'le compteur revient à zéro');
+  assert.equal(registreChange({ key: CLE_REGISTRE }), true, 'l’ancien onglet est averti par « storage »');
+  assert.equal(registreChange({ key: null }), true);
+  assert.equal(registreChange({ key: 'autre-cle' }), false);
+});
+
+test('file-attente.js relit le compteur quand un autre onglet change le registre', () => {
+  const src = readFileSync(new URL('../src/js/file-attente.js', import.meta.url), 'utf8');
+  assert.match(src, /addEventListener\('storage',[^\n]*registreChange\(ev\)[^\n]*majCompteur\(\)/);
 });

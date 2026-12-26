@@ -29,6 +29,13 @@ export function creerRegistre(stockage, cle = CLE_REGISTRE) {
   };
 }
 
+// Un autre onglet de l'appareil a changé le registre (événement « storage ») : le compteur de celui-ci doit se relire.
+// Cas vu sur l'essai : le nouvel onglet envoie l'écriture de l'ancien et retire l'entrée ; l'ancien gardait « ⏳ 1 ».
+// ev.key vaut null quand tout le stockage est vidé.
+export function registreChange(ev, cle = CLE_REGISTRE) {
+  return !!ev && (ev.key === null || ev.key === cle);
+}
+
 // Motif d'un refus arrivé après coup (l'envoi s'est fait au retour du réseau, sans le membre devant l'écran).
 export function messageRefus(e) {
   const code = e?.code || '';
