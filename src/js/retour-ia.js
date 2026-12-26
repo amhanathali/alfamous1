@@ -104,7 +104,7 @@ async function lireLaReponse(etat) {
     const genres = { ÉPREUVE: ['epreuve'], LEXIQUE: ['croisement', 'classique'], VERSET: ['verset', 'croisement', 'classique'], CONTRÔLE: [] };
     r.blocs = lue.blocs.map((b) => {
       const dep = genres[b.type] ? trouverDepot(depots, genres[b.type], codeFiche) : null;
-      const ctrl = dep ? { ...dep, contientRacine: (ref) => (ctx.R[dep.racine] || []).some((z) => z.startsWith(`${ref}:`)) } : null;
+      const ctrl = dep ? { ...dep, contientRacine: (ref) => (ctx.R[dep.racine] || []).some((z) => z.startsWith(`${ref}:`)), versetsDeRacine: (racine) => (ctx.R[racine] ? [...new Set(ctx.R[racine].map((z) => z.split(':').slice(0, 2).join(':')))] : null) } : null;
       // Statut de l'épreuve (lot G) : chiffres d'un bloc ÉPREUVE ; statut provisoire d'un bloc LEXIQUE (versets étudiés sur le total de la racine).
       const statut = b.type === 'ÉPREUVE' ? chiffresEpreuve(b, dep) : b.type === 'LEXIQUE' && dep?.refs?.length ? { total: (ctx.R[dep.racine] || []).length, etudies: dep.refs.length } : null;
       return { ...b, erreurs: controler(b, ctx), verifie: contenuVerifie(b, ctx), notes: controlesDepot(b, ctrl), statut };
