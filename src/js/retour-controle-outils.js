@@ -103,6 +103,13 @@ export function couverture(corps, type, groupes, attendus, { contientRacine = nu
 //   joints : références du dossier (« 68:35 ») ; versetsDeRacine(racine) : références (« 2:178 ») des versets qui contiennent la racine, ou null si inconnue ;
 //   frequent : un mot dans plus de ce nombre de versets n'est pas vérifié (la consigne demande d'étudier surtout sa construction).
 export const MOT_FREQUENT = 200;
+// LECTURE d'un bloc VERSET (5.6) : en français, sans arabe ni translittération (muslimīn, mujrimūn). Rend les mots fautifs.
+const TRANSLIT = /[\u0101\u012B\u016B\u1E25\u1E63\u1E0D\u1E6D\u1E93\u02BF\u02BE]/;
+export function lectureAvecArabe(corps) {
+  const t = (lireRubriques(corps, 'VERSET').find((x) => x.nom === 'LECTURE') || {}).texte || '';
+  const mots = t.normalize('NFC').split(/[\s,;:.!?«»()"]+/).filter((m) => /[\u0600-\u06FF]/.test(m) || TRANSLIT.test(m));
+  return [...new Set(mots)];
+}
 const SIGNES = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 export function couvertureMotsDecisifs(corps, joints, versetsDeRacine, frequent = MOT_FREQUENT) {
   const texte = (lireRubriques(corps, 'VERSET').find((x) => x.nom === 'MOTS DÉCISIFS') || {}).texte || '';
@@ -204,6 +211,8 @@ export function controlesDepot(bloc, depot) {
     const meles = [...new Set(String(bloc.corps).match(/\S*(?:[A-Za-z][\u0600-\u06FF]|[\u0600-\u06FF][A-Za-z])\S*/g) || [])];
     if (meles.length) notes.push({ niveau: 'avert', texte: `Mot moitié en lettres latines, moitié en arabe (copie ratée) : ${meles.slice(0, 8).map((m) => `« ${m} »`).join(', ')}.`, renvoi: `Ces mots sont mal écrits : ${meles.slice(0, 8).map((m) => `« ${m} »`).join(', ')}. Recopie-les du dossier signe par signe, ou donne seulement la référence. Redonne le bloc entier.` });
     if (!lireRubriques(bloc.corps, 'VERSET').some((x) => x.nom === 'INTERPRÉTATION')) notes.push({ niveau: 'avert', texte: 'Ce bloc n\'a pas de rubrique INTERPRÉTATION : il donne des mots et des appuis, pas ce que dit le verset. Tu peux le publier tel quel, ou demander à ton IA de le redonner avec une INTERPRÉTATION.', renvoi: 'Il manque la rubrique INTERPRÉTATION (trois à six phrases, avec leurs références, après LECTURE). Redonne le bloc entier.' });
+    const arabes = lectureAvecArabe(bloc.corps);
+    if (arabes.length) notes.push({ niveau: 'avert', texte: `La LECTURE garde des mots arabes ou en translittération : ${arabes.slice(0, 8).map((m) => `« ${m} »`).join(', ')}. Elle doit être en français, avec le sens de travail à la place de chaque mot.`, renvoi: `Dans LECTURE, remplace ${arabes.slice(0, 8).map((m) => `« ${m} »`).join(', ')} par le sens de travail du mot, en français, sans mot arabe ni translittération. Redonne le bloc entier.` });
     for (const x of couvertureMotsDecisifs(bloc.corps, depot.refs, depot.versetsDeRacine)) notes.push({ niveau: 'avert', texte: `MOTS DÉCISIFS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refPoint).join(', ')} (versets joints qui contiennent ce mot).`, renvoi: `Dans MOTS DÉCISIFS, ${x.mot} : cite aussi ${x.manquants.slice(0, 15).map(refPoint).join(', ')}, qui sont dans le dossier et contiennent ce mot. Redonne le bloc entier.` });
     const connus = new Set([...depot.refs, ...(depot.contexte || [])]);
     const hors = [...new Set(referencesDe(bloc.corps))].filter((r) => !connus.has(r));

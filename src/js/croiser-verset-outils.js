@@ -39,6 +39,8 @@ export function endroitsProches(idx, ref, paires) {
       sortie.push({ mots: [p.a, p.b], refs, libelle: `${idx.liste[de].s}.${idx.liste[de].v}-${idx.liste[a].v}`, ecart: e, pos: de });
     }
   }
+  // Un endroit contenu dans un plus large (6.124-125 dans 6.123-125) n'est gardé qu'une fois : le plus large.
+  for (let i = sortie.length - 1; i >= 0; i--) if (sortie.some((y, k) => k !== i && y.refs.length > sortie[i].refs.length && sortie[i].refs.every((r) => y.refs.includes(r)))) sortie.splice(i, 1);
   sortie.sort((x, y) => x.ecart - y.ecart || x.pos - y.pos);
   return { endroits: sortie.slice(0, MAX_ENDROITS).sort((x, y) => x.pos - y.pos), total: sortie.length };
 }

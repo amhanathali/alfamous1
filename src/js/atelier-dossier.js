@@ -19,7 +19,7 @@ import { nouvelleVersionAttend } from './version-attente.js';
 import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { genererCode, garderDepot } from './depot-croise-outils.js';
 
-export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
+export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true, textesArticles: false }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
 
 const AIDE_REPERAGE = `<p>Alfamous lit ton texte et repère ce qu'il peut rassembler : des <b>versets</b> (<code>2.255</code>, <code>3:2-5</code>), des <b>racines</b> écrites en arabe sans voyelles, des <b>mots-clés</b> avec #.</p>
   <p><b>À quoi ça sert :</b> chaque mot arabe de ton texte est ramené à sa <b>racine</b> (يَعْبُدُونَ → عبد), car c'est la racine qui permet de rassembler ses occurrences, ses amis et son lexique. Seules les racines significatives sont retenues : un mot dont la racine n'a que 1 ou 2 lettres (« qui », « dans »…) est un mot de liaison, il est ignoré.</p>
@@ -29,6 +29,7 @@ const AIDE_DOSSIER = `<p>Le dossier est un texte que tu copies dans ton IA. Alfa
   <p><b>Mes commentaires</b> : ta propre note pour ton IA (ce que tu cherches, ce que tu as déjà compris, une consigne). Elle est ajoutée au dossier telle que tu l'écris. Les traductions de Tanzil ne sont jamais incluses.</p>`;
 
 const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', 'Les articles liés'], ['commentaires', 'Les commentaires visibles']];
+const CASE_TEXTES = ['textesArticles', 'Joindre le texte des articles']; // seulement pour un croisement : le texte est long, les adresses suffisent
 let indexFormes = null; // formes du Coran → racines, construit une fois (114 fichiers déjà en mémoire pour les amis)
 const NOM_TYPE = { verset: 'Verset', racine: 'Racine', mot: 'Mot', 'mot-cle': 'Mot-clé' };
 
@@ -41,7 +42,7 @@ export function dossierHtml(etat) {
     ${consignesHtml(etat)}
     <h3 class="atelier-sous-titre">Le dossier à copier${ampouleTitre('Le dossier', AIDE_DOSSIER)}</h3>
     <div class="filtres atelier-choix" role="radiogroup" aria-label="Taille du dossier">${Object.entries(FORMATS).map(([k, n]) => `<button type="button" class="${d.format === k ? 'actif' : ''}" role="radio" aria-checked="${d.format === k}" data-format="${k}">${n}</button>`).join('')}</div>
-    <div class="atelier-cases">${CASES.map(([k, n]) => `<label class="case-ligne"><input type="checkbox" name="dossier-${k}" data-aide="non" data-option="${k}"${d.options[k] ? ' checked' : ''}> <span>${n}</span></label>`).join('')}</div>
+    <div class="atelier-cases">${[...CASES, ...(etat.source?.depot ? [CASE_TEXTES] : [])].map(([k, n]) => `<label class="case-ligne"><input type="checkbox" name="dossier-${k}" data-aide="non" data-option="${k}"${d.options[k] ? ' checked' : ''}> <span>${n}</span></label>`).join('')}</div>
     <label>Mes commentaires <small>(note supplémentaire pour ton IA)</small><textarea name="dossier-mes-commentaires" data-aide="atelier-commentaires" data-mes-commentaires rows="3" maxlength="5000">${echapper(d.mesCommentaires)}</textarea></label>
     <p><button type="button" class="btn principal" data-rassembler>Rassembler le dossier</button></p>
     <div data-zone-dossier>${resultatHtml(etat)}</div>

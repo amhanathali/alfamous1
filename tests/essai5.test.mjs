@@ -25,19 +25,19 @@ test('consignes 5.5 : règles communes (sens déduit, arrêt pour une donnée ex
   assert.match(t, /MOT RARE, PAIRE UNIQUE[\s\S]*Paire unique[\s\S]*Mot rare[\s\S]*Emploi unique[\s\S]*emploi unique : sens tiré du seul contexte/);
   assert.match(t, /Si je demande plus fin après le bloc/);
   assert.match(t, /un mot étudié reçoit un sens, même provisoire/);
-  assert.equal(t.length, 6375);
+  assert.ok(t.length > 6375); // 5.5 : 6 375 caractères ; la 5.6 y ajoute la place du mot (emploi unique)
 });
 
 test('consignes 5.5 : « verset » demande un sens de travail et une INTERPRÉTATION, sans arrêt pour la paire unique', () => {
   const t = par(CONSIGNES_DEPART, 'verset');
   assert.match(t, /SENS DE TRAVAIL\. Le dossier ne contient pas tous les emplois/);
   assert.match(t, /6\. INTERPRÉTATION : trois à six phrases/);
-  assert.match(t, /\nLECTURE : [^\n]*\nINTERPRÉTATION : trois à six phrases, avec leurs références\.\nMOTS DÉCISIFS :/);
+  assert.match(t, /\nLECTURE : [^\n]*\nINTERPRÉTATION : trois à six phrases, avec leurs références[^\n]*\nMOTS DÉCISIFS :/);
   assert.match(t, /APPUIS : [^\n]*\nCONTEXTE : /);
   assert.match(t, /l'interprétation reste due/);
   assert.match(t, /La ligne STATUT ne change jamais/);
   assert.ok(!/\{(?!choix\})[a-z]+\}/.test(t));
-  assert.equal(t.length, 3406);
+  assert.ok(t.length > 3406); // 5.5 : 3 406 caractères ; la 5.6 y ajoute des précisions sur la LECTURE
 });
 
 test('consignes 5.5 : lexique, interprétations, commentaires et versets non joints n\'arrêtent plus', () => {
@@ -56,7 +56,7 @@ test('consignes 5.5 : la 5.4 installée passe à la 5.5, une consigne modifiée 
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V54, 'verset'), version: 11 }, noteTexte: null, precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: `${par(CONSIGNES_V54, 'verset')} modifiée`, version: 11 }, noteTexte: null, precedents, nouveau: n }).action, 'garder');
   const s = readFileSync(new URL('../scripts/installer-consignes.mjs', import.meta.url), 'utf8');
-  assert.match(s, /\[CONSIGNES_V54, 12\]/); assert.match(s, /CONSIGNES_V53, CONSIGNES_V54\]\.some/);
+  assert.match(s, /\[CONSIGNES_V54, 12\]/); assert.match(s, /CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55\]\.some/);
 });
 
 // ---------- contrôle du retour : bloc VERSET 5.5 ----------

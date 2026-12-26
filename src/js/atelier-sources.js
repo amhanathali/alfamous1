@@ -104,7 +104,7 @@ export function brancherSources(contenu, etat) {
       if (type !== 'recherches') s.depot = null; // le dépôt d'un croisement ne suit pas une autre source
       contenu.querySelectorAll('[data-source]').forEach((x) => { const on = x.dataset.source === type; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
       dessinerZone();
-      if (lireListe[type] && !s.liste) {
+      if (lireListe[type] && (!s.liste || type === 'recherches')) { // « Mes recherches » : relue à chaque fois (un croisement a pu changer)
         try { s.liste = await lireListe[type](); } catch (err) { s.erreur = messageErreur(err); }
         if (s.type === type) dessinerZone();
       }
@@ -121,6 +121,12 @@ export function brancherSources(contenu, etat) {
         await reprendre(r.texte, r.titre, r.adresse);
       } catch (err) { msg(messageErreur(err)); } finally { b.disabled = false; }
     }
+  });
+  // Page rouverte sur « Mes recherches » : la liste est relue (les croisements et les choix ont pu changer depuis).
+  contenu.addEventListener('atelier:recherches', async () => {
+    const s = etat.source;
+    try { s.liste = await lireListe.recherches(); s.erreur = ''; } catch (err) { s.erreur = messageErreur(err); }
+    if (s.type === 'recherches') dessinerZone();
   });
   // Venu d'un article (#/atelier?article=<id>) : la liste se charge, puis l'article est repris comme si on l'avait choisi.
   contenu.addEventListener('atelier:article', async (e) => {

@@ -100,11 +100,12 @@ export async function lireDepotCroise(etat, incomplets) {
     ? await Promise.all([racine, ...mots.map((m) => m.mot)].map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
     : [];
   const articles = d.options.articles ? await essayer('Articles liés indisponibles', () => articlesLies({ racines: [racine, ...mots.map((m) => m.mot)], refs: choisis.map((x) => x.ref) }), []) : null;
+  const allege = !d.options.textesArticles; // dossier allégé : titre et adresse des articles, sans leur texte
   const code = genererCode(); const preuves = choisirPreuves(choisis.length);
   if (!choisis.length) incomplets.push('Aucun verset du croisement n\'est choisi : le dépôt n\'en contient aucun. Reviens au croisement et « Tout choisir ».');
   const texte = assemblerCroise({
     date: new Date().toLocaleString('fr-CA'), racine, totalRacine: versetsDe(I, racine).length, mots, voisins: ce.voisins,
-    versets: choisis, nbCroisement: calcul.versets.length, horsListe: hors, lexiques, articles, mesCommentaires: d.mesCommentaires, code, preuves, incomplets,
+    allege, versets: choisis, nbCroisement: calcul.versets.length, horsListe: hors, lexiques, articles, mesCommentaires: d.mesCommentaires, code, preuves, incomplets,
   });
   // Le contrôle du retour : gardé dans le stockage local avec le dossier (il survit au rechargement). Sans fonction : « contient la racine » se recalcule.
   d.depot = depotPourControle('croisement', { code, preuves, versets: choisis, racine, mots });
@@ -125,11 +126,12 @@ export async function lireDepotVerset(etat, incomplets) {
     ? await Promise.all(ce.mots.map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
     : [];
   const articles = d.options.articles ? await essayer('Articles liés indisponibles', () => articlesLies({ racines: ce.mots, refs: [ref] }), []) : null;
+  const allege = !d.options.textesArticles;
   const interpretations = d.options.commentaires ? await essayer('Interprétations du verset indisponibles', () => interpretationsDe(ref), []) : null;
   const code = genererCode(); const preuves = choisirPreuves(versets.length);
   if (versets.length < 2 && !calcul.rares.length) incomplets.push('Aucun verset croisé n\'est choisi : seul le verset étudié est joint. Reviens au verset et « Tout choisir ».');
   const texte = assemblerVerset({
-    date: new Date().toLocaleString('fr-CA'), ref, mots, versets, contexte: calcul.contexte, proches: calcul.proches, endroits: calcul.endroits, endroitsTotal: calcul.endroitsTotal, uniques: calcul.uniques, voisins: calcul.voisins, lexiques, interpretations, articles, paires: calcul.paires, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
+    date: new Date().toLocaleString('fr-CA'), allege, ref, mots, versets, contexte: calcul.contexte, proches: calcul.proches, endroits: calcul.endroits, endroitsTotal: calcul.endroitsTotal, uniques: calcul.uniques, voisins: calcul.voisins, lexiques, interpretations, articles, paires: calcul.paires, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
   });
   d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [], contexte: [...calcul.contexte, ...calcul.proches] });
   garderDepot(localStorage, d.depot);

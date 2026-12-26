@@ -9,7 +9,7 @@
 // Emplacements remplis par l'application : {choix} (ce qui est étudié), {titre} (titre de l'article), {pages} (pages de
 // publication). Un test refuse tout autre texte entre accolades.
 
-export const RAISON_V5 = 'Consignes version 5.5 (un mot étudié reçoit toujours un sens ; verset : rubrique INTERPRÉTATION ; mot rare, paire unique et emploi unique ne sont plus des arrêts ; une donnée non exigée n\'arrête plus)';
+export const RAISON_V5 = 'Consignes version 5.6 (verset : LECTURE sans arabe ni translittération, INTERPRÉTATION dans les mots des sens de travail, relecture des versets cités ; emploi unique : la place du mot, un sens du lexique est nommé comme tel)';
 export const VERSION_DEPART = 5;
 
 export const CONSIGNES_DEPART = [
@@ -66,6 +66,7 @@ Ce n'est ni une donnée manquante ni une raison de t'arrêter. Dis dans quel cas
 - Paire unique : deux mots ne sont ensemble que dans un verset. Chaque mot a ses autres emplois : étudie-les séparément, puis compare ce que chacun fait. Regarde aussi les versets joints qui se suivent : ils peuvent opposer deux mots sans les réunir. Seule la relation entre les deux mots reste moins sûre.
 - Mot rare (deux ou trois versets) : donne le sens qui tient dans tous, et dis combien il y en a.
 - Emploi unique (un seul verset, comme رمض en 2.185) : aucune comparaison n'est possible. Déduis du verset lui-même ce qu'il dit du mot : ce qu'il est, ce qu'on en fait, ses voisins, les versets d'avant et d'après s'ils sont joints. Écris « emploi unique : sens tiré du seul contexte ». Ne le complète pas par un dictionnaire.
+Si le verset ne donne que la place du mot (le nom d'une période, d'un lieu, d'un groupe), dis cela et rien de plus : « le nom de cette période ». Un sens pris dans le lexique ou une interprétation est nommé comme tel, avec son auteur ; il n'est pas « tiré du contexte ».
 « À valider » et « provisoire » veulent dire que le membre décidera. Propose quand même, et dis où c'est fragile.
 
 PHASE 3. DISCUSSION
@@ -207,15 +208,15 @@ PHASE 2, dans cet ordre :
 2. EMPLOIS : pour chaque mot décisif, tous les versets joints qui le contiennent, et ce que le mot y fait. Compte-les : le total doit être celui de l'inventaire. Pour un mot très fréquent, étudie surtout sa construction dans le verset.
 3. SENS DE TRAVAIL : un par mot, en une phrase. Remets-le dans chaque verset joint et nomme ceux qui résistent.
 4. CROISEMENTS : les versets où deux mots décisifs sont ensemble, puis les versets joints qui se suivent dans une même sourate. Si une paire est unique, écris-le, puis compare ce que chaque mot fait dans ses propres versets : l'interprétation reste due.
-5. LECTURE : le verset en français, avec les sens de travail.
+5. LECTURE : le verset en français, avec les sens de travail à la place des mots, sans translittération.
 6. INTERPRÉTATION : trois à six phrases. Ce que le verset affirme ou refuse ; ce qui sépare ou rapproche ses mots, d'après leurs actes ailleurs ; ce que fait sa construction (question, comparaison, ordre) ; ce que le contexte ajoute. Chaque phrase s'appuie sur une référence.
 7. AUTRE LECTURE : la plus sérieuse, et le verset qui permettrait de choisir. Si ta lecture contredit un article joint, dis-le ici.
 8. QUESTIONS : trois au plus, pour moi.
 
 PHASE 4, un bloc par verset, 4 000 caractères au plus. Pour le verset 2.178, la forme est :
 [VERSET 2.178]
-LECTURE : le verset en français, une phrase, sans mot arabe.
-INTERPRÉTATION : trois à six phrases, avec leurs références.
+LECTURE : le verset en français, une phrase. Ni mot arabe ni translittération : écris à la place de chaque mot décisif son sens de travail.
+INTERPRÉTATION : trois à six phrases, avec leurs références, dans les mots de tes sens de travail, sans mot arabe et sans traduction courante (« criminels », « croyants », « islam »).
 MOTS DÉCISIFS :
 - mot en arabe (translittération) : son sens de travail ; ce qui l'appuie, en une ligne ; références
 APPUIS : références des versets croisés, avec la raison en quelques mots.
@@ -224,7 +225,7 @@ AUTRE LECTURE : une phrase, ou « rien ».
 DONNÉES MANQUANTES : la liste, ou « rien ».
 STATUT : à valider
 [FIN]
-Mets la référence étudiée à la place de 2.178. Le mot VERSET est obligatoire. La ligne STATUT ne change jamais : seul le membre valide. N'écris jamais un mot moitié en lettres latines, moitié en arabe. Ne recopie pas de passages arabes dans le bloc : la référence suffit.`,
+Mets la référence étudiée à la place de 2.178. Le mot VERSET est obligatoire. La ligne STATUT ne change jamais : seul le membre valide. N'écris jamais un mot moitié en lettres latines, moitié en arabe. Ne recopie pas de passages arabes dans le bloc : la référence suffit. Avant de rendre le bloc, relis chaque verset cité : dit-il vraiment ce que tu lui fais dire ?`,
   },
   {
     id: 'reviser', genre: 'tache', ordre: 5, titre: 'Réviser un article', description: 'Chercher la faille avant un lecteur, puis proposer un commentaire ou une réécriture.',

@@ -65,7 +65,7 @@ export function repartirArticles(articles, racine, limite = LIMITE_ARTICLES) { /
 // Priorité : les articles qui citent le verset étudié, puis ceux qui étudient un des mots décisifs ; trois textes entiers au plus
 // et dans le budget restant (limite − le reste du dossier) ; les autres : titre et adresse, « non exigés ».
 export const MAX_ARTICLES_VERSET = 3;
-export const RESERVE_CONSIGNES = 9900; // consignes ajoutées en haut du champ (règles communes + consigne du verset : 9 781 caractères en 5.5), comptées dans les 40 000
+export const RESERVE_CONSIGNES = 10500; // consignes ajoutées en haut du champ (règles communes + consigne du verset : 10 391 caractères en 5.6), comptées dans les 40 000
 export function repartirArticlesVerset(articles, mots, ref, budget, max = MAX_ARTICLES_VERSET) {
   const liste = Array.isArray(articles) ? articles : [];
   const norm = (r) => String(r).replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
@@ -83,25 +83,27 @@ export function repartirArticlesVerset(articles, mots, ref, budget, max = MAX_AR
   });
   return { etudient, autres: liste.length - concernes.length, coupes, caracteres: total, cites: concernes.filter(cite).length, max };
 }
-function phraseArticlesVerset(articles, art) {
+const sansTexte = (articles, allege) => (allege && Array.isArray(articles) ? articles.map((a) => ({ ...a, texte: '' })) : articles);
+function phraseArticlesVerset(articles, art, allege = false) {
   if (!articles) return 'non demandés';
   if (!art.etudient.length && !art.autres) return 'aucun article relié à ces mots, et aucun ne cite ce verset';
   if (!art.etudient.length) return `aucun article ne cite ce verset ni n'étudie ses mots (${mot(art.autres, 'autre')} en lien lointain, non joint${art.autres > 1 ? 's' : ''}, non exigé${art.autres > 1 ? 's' : ''})`;
   const n = art.etudient.length; const joints = n - art.coupes;
+  if (allege) return `${mot(n, 'article')} ${n > 1 ? 'se rapportent' : 'se rapporte'} à ce verset ou à ses mots décisifs (${art.cites} le ${art.cites > 1 ? 'citent' : 'cite'}, les autres étudient un mot) : tous avec titre et adresse seulement, non exigés${art.autres ? `, et ${mot(art.autres, 'article')} sans lien avec le verset ni ses mots (non joint${art.autres > 1 ? 's' : ''}, non exigé${art.autres > 1 ? 's' : ''})` : ''}`;
   return `${mot(n, 'article')} ${n > 1 ? 'se rapportent' : 'se rapporte'} à ce verset ou à ses mots décisifs (${art.cites} le ${art.cites > 1 ? 'citent' : 'cite'}, les autres étudient un mot) ; texte entier joint pour ${mot(joints, 'article')} (${art.max} au plus, dans la limite de taille), ${art.coupes ? `${mot(art.coupes, 'autre')} avec titre et adresse seulement, non exigé${art.coupes > 1 ? 's' : ''}` : 'aucun autre'}${art.autres ? `, et ${mot(art.autres, 'article')} sans lien avec le verset ni ses mots (non joint${art.autres > 1 ? 's' : ''}, non exigé${art.autres > 1 ? 's' : ''})` : ''}`;
 }
 
 // Phrase d'inventaire et section des articles (racine croisée comme verset croisé). qui : « la racine سلم » ou « un des mots décisifs ».
-function phraseArticles(articles, art, qui, citent, vide) {
+function phraseArticles(articles, art, qui, citent, vide, allege = false) {
   if (!articles) return 'non demandés';
   if (!art.etudient.length && !art.autres) return vide;
-  const e = art.etudient.length ? `${mot(art.etudient.length, 'article')} qui étudie${art.etudient.length > 1 ? 'nt' : ''} ${qui}, texte entier joint${art.coupes ? ` (${mot(art.coupes, 'article')} sans texte joint : dossier trop long, adresse seulement)` : ''}` : `aucun article n'étudie ${qui}`;
+  const e = art.etudient.length ? `${mot(art.etudient.length, 'article')} qui étudie${art.etudient.length > 1 ? 'nt' : ''} ${qui}, ${allege ? 'tous avec titre et adresse seulement, non exigés' : 'texte entier joint'}${allege ? '' : art.coupes ? ` (${mot(art.coupes, 'article')} sans texte joint : dossier trop long, adresse seulement)` : ''}` : `aucun article n'étudie ${qui}`;
   return `${e}${art.autres ? `, et ${mot(art.autres, 'autre')} cite${art.autres > 1 ? 'nt' : ''} seulement ${citent} (non joint${art.autres > 1 ? 's' : ''}, non exigé${art.autres > 1 ? 's' : ''})` : ''}`;
 }
-function sectionArticles(L, art, qui) {
+function sectionArticles(L, art, qui, allege = false) {
   if (!art.etudient.length) return;
-  L.push('', `## Articles qui étudient ${qui} (déjà publiés, texte entier ; ce sont des avis signés, pas des preuves)`);
-  for (const a of art.etudient) L.push('', `### ${a.titre}${a.adresse ? ` — ${a.adresse}` : ''}`, a.texte ? a.texte : `(texte non joint, non exigé : ${a.resume ? une(a.resume) : 'ouvre l\'adresse'})`);
+  L.push('', `## Articles qui étudient ${qui} (déjà publiés, ${allege ? 'titre et adresse' : 'texte entier'} ; ce sont des avis signés, pas des preuves)`);
+  for (const a of art.etudient) L.push('', `### ${a.titre}${a.adresse ? ` — ${a.adresse}` : ''}`, a.texte ? a.texte : `(texte non joint, non exigé : ${allege || !a.resume ? 'ouvre l\'adresse si tu as accès au web ; sinon, continue sans' : une(a.resume)})`);
 }
 
 export function assemblerCroise(d) {
@@ -116,12 +118,12 @@ export function assemblerCroise(d) {
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
   L.push(`- Racine ${d.racine} : ${mot(d.totalRacine, 'verset')} dans le Coran ; ${mot(nb, 'verset')} annoncé${nb > 1 ? 's' : ''}, dont le texte arabe est joint ci-dessous ; ${nombre(Math.max(0, d.totalRacine - nb))} non joints.`);
   if (d.nbCroisement !== undefined && d.nbCroisement !== nb) L.push(`- Le croisement donne ${mot(d.nbCroisement, 'verset')} ; le membre en a choisi ${nombre(nb)}.`);
-  if (d.horsListe) L.push(`- ${mot(d.horsListe, 'verset')} choisi${d.horsListe > 1 ? 's' : ''} par ailleurs (autre recherche) ne ${d.horsListe > 1 ? 'sont' : 'est'} pas joint${d.horsListe > 1 ? 's' : ''}.`);
   L.push(`- Versets voisins joints pour le contexte : ${nombre(voisins.size)} (marqués « voisin », jamais comptés parmi les emplois de la racine).`);
   L.push(`- Mots croisés : ${mots.length ? mots.map((m) => `${m.mot} (${m.communs} en commun)`).join(', ') : 'aucun'}.`);
   for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
-  const art = repartirArticles(d.articles, d.racine);
-  L.push(`- Articles : ${phraseArticles(d.articles, art, `la racine ${d.racine}`, 'un ou des versets choisis', 'aucun article relié à ces racines, et aucun ne cite ces versets')}.`);
+  const articlesDossier = sansTexte(d.articles, d.allege);
+  const art = repartirArticles(articlesDossier, d.racine);
+  L.push(`- Articles : ${phraseArticles(articlesDossier, art, `la racine ${d.racine}`, 'un ou des versets choisis', 'aucun article relié à ces racines, et aucun ne cite ces versets', d.allege)}.`);
   L.push(`- Commentaires du membre : ${(d.mesCommentaires || '').trim() ? 'oui, section « Mes commentaires »' : 'aucun'}.`);
   L.push('', `PREUVES DEMANDÉES : ${phrasePreuves(d.preuves || [])}.`);
 
@@ -143,7 +145,7 @@ export function assemblerCroise(d) {
     L.push('', '## Lexique (interprétations publiées, avis signés et non des preuves)');
     for (const x of d.lexiques.filter((y) => y.defs?.length)) L.push('', `### ${x.racine}`, ...x.defs.map(ligneDef));
   }
-  sectionArticles(L, art, `la racine ${d.racine}`);
+  sectionArticles(L, art, `la racine ${d.racine}`, d.allege);
   L.push('', `FIN DU DOSSIER. Code : ${d.code}`);
   return L.join('\n');
 }
@@ -154,7 +156,7 @@ export function assemblerCroise(d) {
 export function assemblerVerset(d) {
   // Première passe sans article : sa taille dit ce qui reste de la limite pour les textes d'articles (dossier entier, consignes comprises).
   const sans = construireVerset(d, { etudient: [], autres: 0, coupes: 0, caracteres: 0, cites: 0, max: MAX_ARTICLES_VERSET }, true).length;
-  const art = repartirArticlesVerset(d.articles, (d.mots || []).map((m) => m.mot), d.ref, LIMITE_ARTICLES - RESERVE_CONSIGNES - sans - 600);
+  const art = repartirArticlesVerset(sansTexte(d.articles, d.allege), (d.mots || []).map((m) => m.mot), d.ref, LIMITE_ARTICLES - RESERVE_CONSIGNES - sans - 600);
   return construireVerset(d, art, false);
 }
 function construireVerset(d, art, passeSeche) {
@@ -165,27 +167,26 @@ function construireVerset(d, art, passeSeche) {
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
   L.push(`- Verset étudié : ${refPoint(d.ref)}, toujours joint, en tête (n° 1).`);
   L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(Math.max(0, nb - 1), 'verset')} croisé${nb > 2 ? 's' : ''} par les mots décisifs.`);
-  if (d.horsListe) L.push(`- ${mot(d.horsListe, 'verset')} choisi${d.horsListe > 1 ? 's' : ''} par ailleurs (autre recherche) ne ${d.horsListe > 1 ? 'sont' : 'est'} pas joint${d.horsListe > 1 ? 's' : ''}.`);
   L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${d.voisins || VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
   L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} : dans ${V.filter((v) => (v.via || []).includes(m.mot)).length} des ${nb} versets joints (${nombre(m.total)} dans le Coran${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(' ; ') : 'aucun'}.`);
   if ((d.paires || []).length) L.push(`- Versets qui réunissent chaque paire de mots, en plus du verset étudié : ${d.paires.map(phrasePaire).join(' ; ')}.`);
   for (const x of d.uniques || []) L.push(`- Emploi unique : ${x} n'est que dans un verset, le verset étudié : aucune comparaison avec d'autres emplois n'est possible. Le contexte joint est élargi (jusqu'à ${d.voisins || VOISINS_CONTEXTE} versets de chaque côté) ; déduis le sens du verset lui-même.`);
   if ((d.endroits || []).length) L.push(`- Paire unique, endroits où les deux mots se suivent à deux versets au plus : ${d.endroits.map((e) => `${e.libelle} (${e.mots.join(' et ')})`).join(' ; ')}${d.endroitsTotal > d.endroits.length ? ` ; ${d.endroitsTotal - d.endroits.length} autre(s) non joint(s)` : ''}. Leurs versets sont joints en plus, marqués « à proximité » (${mot((d.proches || []).length, 'verset')} qui ne sont ni croisés ni du contexte), et jamais comptés parmi les emplois.`);
   for (const m of mots.filter((x) => x.total > TRES_FREQUENT)) L.push(`- Mot très fréquent : ${m.mot} (${nombre(m.total)} versets) rapproche peu : les versets rapprochés seulement par ce mot ne prouvent presque rien.`);
-  L.push(`- Articles : ${passeSeche ? '' : phraseArticlesVerset(d.articles, art)}.`);
+  L.push(`- Articles : ${passeSeche ? '' : phraseArticlesVerset(d.articles, art, d.allege)}.`);
   L.push(`- Mot à mot signé et interprétations : ${d.interpretations ? (d.interpretations.length ? `${mot(d.interpretations.length, 'interprétation')} jointe${d.interpretations.length > 1 ? 's' : ''}, avis signés : le mot à mot qu'elles contiennent n'est pas une donnée établie` : 'aucune interprétation') : 'non demandées'}.`);
   for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
   L.push(`- Commentaires du membre : ${(d.mesCommentaires || '').trim() ? 'oui, section « Mes commentaires »' : 'aucun'}.`);
   L.push('', `PREUVES DEMANDÉES : ${phrasePreuves(d.preuves || [])}.`);
   if ((d.mesCommentaires || '').trim()) L.push('', '## Mes commentaires (note du membre pour toi)', d.mesCommentaires.trim());
-  L.push('', `## Versets joints (${nombre(nb)}), numérotés de n° 1 à n° ${nombre(nb)}. Le verset étudié est le n° 1. Cite toujours la référence (68.35), jamais le numéro.`);
+  L.push('', `## Versets joints (${nombre(nb)}), ${nb > 1 ? `numérotés de n° 1 à n° ${nombre(nb)}. Le verset étudié est le n° 1.` : 'Le seul verset joint est le verset étudié, n° 1.'} Cite toujours la référence (${refPoint(d.ref)}), jamais le numéro.`);
   V.forEach((v, i) => {
     L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}${v.etude ? ' (verset étudié)' : ''}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
     if (i === 0) for (const x of C) L.push(`Contexte, non compté : ${refPoint(x.ref)}`, x.ar);
   });
   if ((d.proches || []).length) { L.push('', '## Versets à proximité (non comptés : ils montrent deux mots de la paire qui se suivent, ils ne sont pas des emplois croisés)'); for (const x of d.proches) L.push(`À proximité, non compté : ${refPoint(x.ref)}`, x.ar); }
   if (d.interpretations?.length) L.push('', '## Interprétations du verset (avis signés, pas des preuves)', ...d.interpretations.map(ligneDef));
-  sectionArticles(L, art, 'un des mots décisifs');
+  sectionArticles(L, art, 'un des mots décisifs', d.allege);
   if ((d.lexiques || []).some((x) => x.defs?.length)) {
     L.push('', '## Lexique (interprétations publiées, avis signés et non des preuves)');
     for (const x of d.lexiques.filter((y) => y.defs?.length)) L.push('', `### ${x.racine}`, ...x.defs.map(ligneDef));
