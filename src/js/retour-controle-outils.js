@@ -13,11 +13,12 @@ const nettoyer = (l) => String(l).replace(/^[\s>]*[-*•]?\s*/, '').replace(/^[*
 export const RUBRIQUES = {
   LEXIQUE: ['SENS', 'BASE', 'CROISEMENTS', 'FAMILLES', 'RÉSISTE', 'NON CLASSÉS', 'ÉCARTS', 'DONNÉES MANQUANTES', 'STATUT'],
   ÉPREUVE: ['SENS ÉPROUVÉ', 'TIENT', 'RÉSISTE', 'NE SAIS PAS', 'LES PLUS FAIBLES', 'AVIS', 'SENS PRÉCISÉ'],
-  VERSET: ['LECTURE', 'MOTS DÉCISIFS', 'APPUIS', 'AUTRE LECTURE', 'DONNÉES MANQUANTES', 'STATUT'],
+  VERSET: ['LECTURE', 'INTERPRÉTATION', 'MOTS DÉCISIFS', 'APPUIS', 'CONTEXTE', 'AUTRE LECTURE', 'DONNÉES MANQUANTES', 'STATUT'],
   CONTRÔLE: ['CODE DE FIN', 'PREUVES DE LECTURE', 'À ÉTUDIER', 'HORS TÂCHE', 'VERSETS', 'LEXIQUE', 'INTERPRÉTATIONS', 'ARTICLES', 'PAGES OUVERTES SUR LE WEB', 'MANQUE', 'DÉCISION'],
 };
-// Un bloc de la version 4 (APPUIS à la place de BASE et CROISEMENTS) reste lu.
-const FACULTATIVES = { LEXIQUE: ['BASE', 'CROISEMENTS', 'APPUIS'] };
+// Un bloc de la version 4 (APPUIS à la place de BASE et CROISEMENTS) reste lu. Un bloc VERSET d'avant la 5.5 (sans INTERPRÉTATION) ou
+// d'avant la 5.4 (sans CONTEXTE) reste lu aussi ; l'absence d'INTERPRÉTATION est signalée à part (interpretationManquante), sans bloquer.
+const FACULTATIVES = { LEXIQUE: ['BASE', 'CROISEMENTS', 'APPUIS'], VERSET: ['INTERPRÉTATION', 'CONTEXTE'] };
 
 // Texte de chaque rubrique : « NOM : suite » ; la rubrique court jusqu'à la suivante reconnue.
 export function lireRubriques(corps, type) {
@@ -95,6 +96,34 @@ export function couverture(corps, type, groupes, attendus, { contientRacine = nu
   const sansRacine = contientRacine ? classes.filter((r) => !contientRacine(r)) : [];
   const phrase = `${classes.length} versets classés sur ${att.size}`;
   return { classes, manquants, hors, doubles, sansRacine, phrase, complet: !manquants.length };
+}
+
+// Bloc VERSET : chaque ligne de MOTS DÉCISIFS (« - سلم (slm) : … ; références ») doit citer les versets joints qui contiennent la racine
+// (cas réel du 26 déc. : سلم est dans 8 des 12 versets joints, l'IA en citait 7). Rend [{ mot, manquants }] ; avertit, ne bloque pas.
+//   joints : références du dossier (« 68:35 ») ; versetsDeRacine(racine) : références (« 2:178 ») des versets qui contiennent la racine, ou null si inconnue ;
+//   frequent : un mot dans plus de ce nombre de versets n'est pas vérifié (la consigne demande d'étudier surtout sa construction).
+export const MOT_FREQUENT = 200;
+// LECTURE d'un bloc VERSET (5.6) : en français, sans arabe ni translittération (muslimīn, mujrimūn). Rend les mots fautifs.
+const TRANSLIT = /[\u0101\u012B\u016B\u1E25\u1E63\u1E0D\u1E6D\u1E93\u02BF\u02BE]/;
+export function lectureAvecArabe(corps) {
+  const t = (lireRubriques(corps, 'VERSET').find((x) => x.nom === 'LECTURE') || {}).texte || '';
+  const mots = t.normalize('NFC').split(/[\s,;:.!?«»()"]+/).filter((m) => /[\u0600-\u06FF]/.test(m) || TRANSLIT.test(m));
+  return [...new Set(mots)];
+}
+const SIGNES = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+export function couvertureMotsDecisifs(corps, joints, versetsDeRacine, frequent = MOT_FREQUENT) {
+  const texte = (lireRubriques(corps, 'VERSET').find((x) => x.nom === 'MOTS DÉCISIFS') || {}).texte || '';
+  const lignes = texte.split('\n').reduce((a, l) => { if (/^\s*[-*•]/.test(l) || !a.length) a.push(l); else a[a.length - 1] += ` ${l}`; return a; }, []);
+  const dedans = new Set(joints || []); const sortie = [];
+  for (const ligne of lignes) {
+    const mot = (/[\u0621-\u064A]+/.exec(ligne.replace(SIGNES, '')) || [])[0];
+    if (!mot) continue;
+    const versets = versetsDeRacine?.(mot); if (!versets || versets.length > frequent) continue;
+    const cites = new Set(referencesDe(ligne));
+    const manquants = versets.filter((r) => dedans.has(r) && !cites.has(r));
+    if (manquants.length) sortie.push({ mot, manquants });
+  }
+  return sortie;
 }
 
 // Chaque mot croisé doit citer tous les versets communs annoncés par le dépôt (communs : { mot: [« 2:208 », …] }).
@@ -181,6 +210,10 @@ export function controlesDepot(bloc, depot) {
     // Sans bloquer : un mot moitié latin, moitié arabe (« jرم »), et les références qui ne sont pas dans le dossier (joints ou contexte).
     const meles = [...new Set(String(bloc.corps).match(/\S*(?:[A-Za-z][\u0600-\u06FF]|[\u0600-\u06FF][A-Za-z])\S*/g) || [])];
     if (meles.length) notes.push({ niveau: 'avert', texte: `Mot moitié en lettres latines, moitié en arabe (copie ratée) : ${meles.slice(0, 8).map((m) => `« ${m} »`).join(', ')}.`, renvoi: `Ces mots sont mal écrits : ${meles.slice(0, 8).map((m) => `« ${m} »`).join(', ')}. Recopie-les du dossier signe par signe, ou donne seulement la référence. Redonne le bloc entier.` });
+    if (!lireRubriques(bloc.corps, 'VERSET').some((x) => x.nom === 'INTERPRÉTATION')) notes.push({ niveau: 'avert', texte: 'Ce bloc n\'a pas de rubrique INTERPRÉTATION : il donne des mots et des appuis, pas ce que dit le verset. Tu peux le publier tel quel, ou demander à ton IA de le redonner avec une INTERPRÉTATION.', renvoi: 'Il manque la rubrique INTERPRÉTATION (trois à six phrases, avec leurs références, après LECTURE). Redonne le bloc entier.' });
+    const arabes = lectureAvecArabe(bloc.corps);
+    if (arabes.length) notes.push({ niveau: 'avert', texte: `La LECTURE garde des mots arabes ou en translittération : ${arabes.slice(0, 8).map((m) => `« ${m} »`).join(', ')}. Elle doit être en français, avec le sens de travail à la place de chaque mot.`, renvoi: `Dans LECTURE, remplace ${arabes.slice(0, 8).map((m) => `« ${m} »`).join(', ')} par le sens de travail du mot, en français, sans mot arabe ni translittération. Redonne le bloc entier.` });
+    for (const x of couvertureMotsDecisifs(bloc.corps, depot.refs, depot.versetsDeRacine)) notes.push({ niveau: 'avert', texte: `MOTS DÉCISIFS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refPoint).join(', ')} (versets joints qui contiennent ce mot).`, renvoi: `Dans MOTS DÉCISIFS, ${x.mot} : cite aussi ${x.manquants.slice(0, 15).map(refPoint).join(', ')}, qui sont dans le dossier et contiennent ce mot. Redonne le bloc entier.` });
     const connus = new Set([...depot.refs, ...(depot.contexte || [])]);
     const hors = [...new Set(referencesDe(bloc.corps))].filter((r) => !connus.has(r));
     if (hors.length) notes.push({ niveau: 'avert', texte: `Références qui ne sont pas dans le dossier : ${hors.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: `Retire ${hors.slice(0, 15).map(refPoint).join(', ')} : ${hors.length > 1 ? 'ces versets ne sont' : 'ce verset n\'est'} pas dans le dossier. Redonne le bloc entier.` });
