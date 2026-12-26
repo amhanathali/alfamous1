@@ -279,11 +279,15 @@ const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question 
   <p>« Ajouter » garde cette recherche dans le projet et en choisit tous les versets ; décoche ensuite ceux qui ne servent pas. Plus tard, l'Atelier rassemblera tout le projet dans un seul dossier pour ton IA.</p>`;
 export const phraseProjet = (p) => { const c = chiffres(p); return `${c.recherches} recherche${c.recherches > 1 ? 's' : ''} · ${c.gardes} verset${c.gardes > 1 ? 's' : ''} gardé${c.gardes > 1 ? 's' : ''}`; };
 
+// « Ta question » avec son ampoule : le même champ dans le formulaire du projet et dans la fenêtre de modification (projet-page.js).
+const AIDE_QUESTION = '<p>Ta question décide de la consigne donnée à ton IA.</p><p><b>Interpréter un verset</b> : comprendre un verset à l\'aide des autres emplois de ses mots.</p><p><b>Étudier une racine</b> : chercher un sens qui tienne dans ses versets.</p><p><b>Question libre</b> : tout autre sujet ; tu choisiras la tâche dans l\'Atelier.</p>';
+export const champQuestionHtml = () => `<div class="proj-champ-q"><label>Ta question <select name="type">${TYPES_QUESTION.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>${ampouleTitre('Ta question', AIDE_QUESTION)}</div>`;
+
 // Le formulaire « Nouveau projet » : le même dans le sélecteur, dans l'Atelier et sur la page des projets.
 const formulaireProjet = ({ titre = '', bouton = 'Créer le projet' }) => `<form data-proj-nouveau class="proj-nouveau">
       <h3>Nouveau projet</h3>
       <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(titre)}"></label>
-      <label>Ta question <select name="type">${TYPES_QUESTION.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+      ${champQuestionHtml()}
       <label data-proj-cible>${motsCible.verset}<input name="cible" maxlength="40" autocomplete="off" dir="auto"></label>
       <label>En une phrase<textarea name="texte" rows="2" maxlength="${LIMITES.question}"></textarea></label>
       <p class="form-msg" role="status"></p>
@@ -368,12 +372,11 @@ async function ouvrirSelecteur(info) {
 // Zone sous « Tout choisir » : le bouton, ou la confirmation qu'on y est déjà.
 function zoneListe(info) {
   if (!uid) return '';
-  const aide = ampouleTitre('Projets de recherche', AIDE);
-  if (!courant) return `<button type="button" class="btn" data-proj-ajouter>Ajouter à un projet</button>${aide}`;
+  if (!courant) return '<button type="button" class="btn" data-proj-ajouter>Ajouter à un projet</button>'; // l'ampoule de la ligne est celle de barreListe (selection.js) : une seule par ligne
   const nom = echapper(courant.projet.titre || 'Sans titre');
   return contientRecherche(courant.projet, info.origine)
-    ? `<span class="sel-projet-ok">✓ Dans « ${nom} »</span> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>${aide}`
-    : `<button type="button" class="btn" data-proj-direct>Ajouter à « ${nom} »</button> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>${aide}`;
+    ? `<span class="sel-projet-ok">✓ Dans « ${nom} »</span> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>`
+    : `<button type="button" class="btn" data-proj-direct>Ajouter à « ${nom} »</button> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>`;
 }
 
 // ---------- Mise en route ----------

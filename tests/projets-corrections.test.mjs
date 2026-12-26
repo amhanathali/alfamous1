@@ -254,7 +254,7 @@ test('après 2 : un projet sans croisement ne reçoit jamais « un bloc par vers
   assert.match(c, /if \(etat\.source\?\.tacheProjet\) \{ const t = etat\.source\.tacheProjet; return t !== 'choisir'/, 'tacheEffective suit la tâche du projet');
   assert.match(c, /const conseillee = etat\.source\?\.tacheProjet \? \(etat\.source\.tacheProjet === 'choisir' \? '' : etat\.source\.tacheProjet\) : delaSource/, 'la liste du membre est alignée');
   assert.match(c, /etat\.source\?\.racineProjet \? \[etat\.source\.racineProjet\]/);
-  const s = src('src/js/atelier-sources.js'); assert.match(s, /tacheDeProjet\(projet\)/); assert.match(s, /choisis la tâche de ton IA dans la liste/);
+  const s = src('src/js/atelier-sources.js'); assert.match(s, /tacheDeProjet\(projet\)/); assert.match(s, /msg\(TEXTE_CHOISIR_TACHE\)/);
 });
 
 test('après 3 : la cause de l\'échec des règles est connue — le script officiel est séquentiel, et le fichier des projets a sa propre base', () => {

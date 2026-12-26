@@ -37,3 +37,8 @@ body:has(.barre-copie:not([hidden])) .avis { bottom: calc(92px + env(safe-area-i
 .proj-taille-trop { border-inline-start: 8px solid var(--accent); }
 a.btn.desactive { opacity: .5; pointer-events: none; }
 .proj-danger { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--bordure); }
+
+/* Ampoules des projets : une par ligne, à côté de ce qu'elle explique (jamais en absolu, qui les superposait). */
+.proj-carte h2 .ampoule-titre, .proj-champ-q .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; margin-left: 4px; }
+.proj-champ-q { display: flex; align-items: flex-end; gap: 4px; }
+.proj-champ-q label { flex: 1 1 auto; margin: 8px 0; }

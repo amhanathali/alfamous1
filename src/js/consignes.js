@@ -3,6 +3,7 @@
 // en tête du dossier ; le calcul du texte est dans consignes-outils.js (pur, testé). Le mot « skill » n'apparaît jamais à
 // l'écran : on dit « consignes ».
 import { firebase, avecDelai, lireDelai } from './firebase.js';
+import { TEXTE_CHOISIR_TACHE } from './projets-outils.js';
 import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { modifierHtml, brancherModifier } from './consignes-admin.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -107,7 +108,7 @@ export async function rafraichirConsignes(contenu, etat) {
   const actuelle = c.choisi ? c.tache : conseillee;
   if (sel.value !== actuelle) sel.value = actuelle;
   const t = taches.find((x) => x.id === actuelle);
-  zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : '';
+  zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : etat.source?.tacheProjet === 'choisir' ? TEXTE_CHOISIR_TACHE : '';
   const conseil = zone.querySelector('[data-consigne-conseil]');
   conseil.innerHTML = '';
   if (etat.dossier.format === 'court' && ['etudier', 'etudier-mot', 'reviser'].includes(actuelle) && el.racines.length) {

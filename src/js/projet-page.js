@@ -9,7 +9,7 @@ import * as D from './donnees.js';
 import { indexerTexte, refPoint } from './croiser-outils.js';
 import { articlesDuDossier, versetsDeLaRecherche } from './depot-croise.js';
 import { LIMITES, TYPES_QUESTION, versetsApportesSeuls, cibleEcrite, chiffres, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
-import { brancherFormulaireProjet, lireFormulaireProjet, entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, supprimerProjet } from './projets.js';
+import { champQuestionHtml, brancherFormulaireProjet, lireFormulaireProjet, entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, supprimerProjet } from './projets.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p><b>Les versets</b> : ceux que tu gardes iront dans le dossier ; ceux que tu écartes y restent absents, même si une autre recherche les ramène. <b>Les articles</b> liés sont ceux qui parlent des racines ou des versets du projet : écarte ceux qui ne servent pas.</p>
@@ -39,7 +39,7 @@ const questionHtml = (p) => {
     <p><span class="proj-type">${echapper(type)}</span> ${cibleEcrite(p.question) ? `<b class="proj-cible${p.question.type === 'racine' ? ' ar' : ''}"${p.question.type === 'racine' ? ' lang="ar"' : ''}>${echapper(cibleEcrite(p.question))}</b> ` : (p.question.type === 'libre' ? '' : '<span class="message erreur">Quelle cible ? Modifie la question pour la préciser.</span> ')}${p.question.texte ? echapper(p.question.texte) : '<span class="discret">Pas encore de phrase.</span>'}</p>
     <p><button type="button" class="btn" data-proj-modifier>Modifier le titre et la question</button></p></div>`;
 };
-const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches ajoutées à ce projet. En retirer une ne retire pas ses versets : décide-les plus bas, un par un. Pour en ajouter, fais une recherche et touche « Ajouter à un projet ».</p>')}</h2>
+const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches de ce projet. Quand tu en retires une, Alfamous te demande si tu retires aussi les versets qu\'elle seule a apportés.</p>')}</h2>
   ${p.recherches.length
     ? `<ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = echapper(titreRecherche(r));
       return `<li>${h ? `<a href="${h}">${t}</a>` : t} <span class="discret">${nombre(r.nb, 'verset', 'versets')}</span> <button type="button" class="lien-bouton" data-proj-retirer="${echapper(r.id)}" title="Retirer cette recherche du projet" aria-label="Retirer la recherche ${t}">Retirer</button></li>`; }).join('')}</ul>`
@@ -120,7 +120,7 @@ function fenetreModifier() {
   const p = projetCourant()?.projet; if (!p) return;
   ouvrirFenetre(`<h2>Titre et question</h2><form data-proj-edition class="proj-nouveau">
     <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(p.titre)}"></label>
-    <label>Ta question <select name="type">${TYPES_QUESTION.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+    ${champQuestionHtml()}
     <label data-proj-cible>Cible<input name="cible" maxlength="40" autocomplete="off" dir="auto"></label>
     <label>En une phrase<textarea name="texte" rows="3" maxlength="${LIMITES.question}"></textarea></label>
     <p class="form-msg" role="status"></p>

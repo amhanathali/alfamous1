@@ -9,6 +9,8 @@
 // Codes des statuts dans le document : m = à la main, a = automatique (« Tout choisir »), e = écarté, '' = retiré.
 
 export const LIMITES = { titre: 120, question: 300, recherches: 30, retirees: 50, refs: 2000, autoActif: 30, articles: 200, projets: 30, origine: 120, versetsAvantQuestion: 50 };
+// Projet libre sans racine unique : la tâche n'est pas devinée, le membre la choisit (écrit dans la page, rappelé au « Rassembler »).
+export const TEXTE_CHOISIR_TACHE = 'Ce projet réunit plusieurs racines : choisis ce que ton IA doit faire.';
 export const TYPES_QUESTION = [['verset', 'Interpréter un verset'], ['racine', 'Étudier une racine'], ['libre', 'Question libre']];
 export const TYPES_RECHERCHE = ['racine', 'verset', 'texte', 'liste'];
 export const TRACE_JOURS = 30;

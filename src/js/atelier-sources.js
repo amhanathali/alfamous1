@@ -9,7 +9,7 @@ import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
 import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
-import { recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
+import { TEXTE_CHOISIR_TACHE, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
 import { normaliserEtat, refPoint } from './croiser-outils.js';
 import { normaliserEtatVerset } from './croiser-verset-outils.js';
 
@@ -46,6 +46,8 @@ const lireListe = {
   },
 };
 
+const AIDE_PROJETS = '<p>Touche le titre d\'un projet pour préparer son dossier. « Ouvrir la page du projet » sert à revoir ses recherches et à écarter des versets.</p>';
+
 const zoneHtml = (s) => {
   if (s.type === 'lien') {
     return `<label>Adresse de la page<input type="url" inputmode="url" name="adresse" data-aide="atelier-adresse" maxlength="300" placeholder="https://…" value="${echapper(s.adresse || '')}"></label>
@@ -54,7 +56,7 @@ const zoneHtml = (s) => {
   if (!['article', 'note', 'recherches'].includes(s.type)) return '';
   if (s.erreur) return `<p class="message erreur" role="alert">${echapper(s.erreur)} <button type="button" class="lien-bouton" data-source="${s.type}">Réessayer</button></p>`;
   if (!s.liste) return '<p class="aide" role="status">Chargement…</p>';
-  const nouveau = s.type === 'recherches' ? '<p><button type="button" class="btn" data-nouveau-projet>Nouveau projet</button></p>' : '';
+  const nouveau = s.type === 'recherches' ? `<p class="atelier-nouveau"><button type="button" class="btn" data-nouveau-projet>Nouveau projet</button>${ampouleTitre('Mes recherches', AIDE_PROJETS)}</p>` : '';
   if (!s.liste.length) return `${nouveau}<p class="aide">${s.type === 'note' ? 'Tu n’as pas encore de note : écris-en une dans « Mes notes », ou colle ton texte.' : s.type === 'recherches' ? 'Tu n’as pas encore de projet de recherche. Crée-en un ci-dessous, ou fais une recherche et touche « Ajouter à un projet ».' : 'Aucun article pour l’instant : colle ton texte.'}</p>`;
   const q = (s.filtre || '').trim().toLowerCase();
   const vus = s.liste.filter((x) => !q || x.titre.toLowerCase().includes(q));
@@ -104,7 +106,7 @@ export function brancherSources(contenu, etat) {
     }
     if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; }
     await reprendre(texte, projet.titre, x.id, { remplacerD: true });
-    if (etat.source.tacheProjet === 'choisir') msg('Ce projet réunit plusieurs racines (ou aucune) : choisis la tâche de ton IA dans la liste, plus bas.');
+    if (etat.source.tacheProjet === 'choisir') msg(TEXTE_CHOISIR_TACHE);
     if (etatTaille(gardes.length).etat === 'trop') msg(`Attention : ${gardes.length} versets gardés, le dossier risque de dépasser 40 000 caractères (environ ${versetsMax()} versets au plus). Écarte des versets sur la page du projet, ou décoche « textes des articles ».`);
   }
 
