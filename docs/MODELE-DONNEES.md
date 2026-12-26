@@ -226,6 +226,7 @@ synchronisation), `src/js/projets-outils.js` (calculs purs, testés) ; tests : `
 | `articles` | table (≤ 200) | Articles écartés du dossier : `{ e, t }` |
 | `depot` | table (≤ 12 clés) ou null | Code et preuves du dernier dossier donné à l'IA (contrôle de la réponse) |
 | `cree`, `metaT`, `majLe` | nombres, horodatage serveur | Création, date du titre et de la question, dernière écriture |
+`depot` (lot 2) : le dépôt du dernier dossier rassemblé pour ce projet (`genre`, `code`, `preuves`, `nbVersets`, `refs`, `racine`, `communs`, `le`…), repris sur un autre appareil pour contrôler la réponse. Page : `#/projet/<id>`.
 Privé : personne d'autre ne le lit, modérateurs et admin compris. Un utilisateur a 30 projets au plus. Le navigateur garde une
 copie locale (`projet:cache:<uid>:<id>`) ; chaque changement est fusionné verset par verset dans une transaction
 (`fusionnerProjets`, le plus récent l'emporte) après 1,5 s. Au-delà de 50 versets, l'ajout d'une recherche demande.

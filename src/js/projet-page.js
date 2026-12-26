@@ -1,0 +1,169 @@
+// Atelier d'interprétation : projets de recherche, lot 2. La page d'un projet (#/projet/<id>) : sa question, ses recherches,
+// les versets gardés et écartés, les articles liés et la taille du dossier. Les calculs sont dans projets-outils.js ; l'état
+// (copie locale, envoi à Firebase) est dans projets.js. Un projet est privé : seul son titulaire l'ouvre.
+import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
+import { echapper, messageErreur } from './commentaires-format.js';
+import { ampouleTitre } from './aides-outils.js';
+import * as D from './donnees.js';
+import { indexerTexte, refPoint } from './croiser-outils.js';
+import { articlesLies } from './dossier-briques.js';
+import { LIMITES, TYPES_QUESTION, chiffres, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
+import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet } from './projets.js';
+
+const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
+  <p><b>Les versets</b> : ceux que tu gardes iront dans le dossier ; ceux que tu écartes y restent absents, même si une autre recherche les ramène. <b>Les articles</b> liés sont ceux qui parlent des racines ou des versets du projet : écarte ceux qui ne servent pas.</p>
+  <p>« Préparer le dossier » ouvre l'Atelier avec ce projet : tu copies le dossier dans ton IA, puis tu colles sa réponse pour la faire contrôler.</p>`;
+const AIDE_TAILLE = `<p>L'IA lit un dossier de 40 000 caractères au plus, consignes comprises (environ ${TAILLE.reserve.toLocaleString('fr-CA')} caractères). Chaque verset ajoute environ ${TAILLE.parVerset} caractères. Le chiffre ici est une estimation ; la vraie taille s'affiche dans l'Atelier.</p>
+  <p>Trop long ? Écarte des versets, ou décoche « textes des articles » dans l'Atelier.</p>`;
+
+let idx = null;
+const index = async () => (idx ??= indexerTexte(await D.toutLeTexte()));
+let filtre = { gardes: '', ecartes: '' };
+let articles = { cle: '', liste: null, erreur: '' }; // articles liés : relus seulement si les racines ou les versets changent
+let monte = null;
+
+const nombre = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
+const lienRecherche = (r) => {
+  if (r.cle?.startsWith('#/')) return r.cle;
+  if (r.type === 'racine') return `#/q/${encodeURIComponent(`r:${r.racine}`)}`;
+  if (r.type === 'verset') return `#/tafsir/${encodeURIComponent(r.ref)}`;
+  if (r.type === 'texte') return `#/q/${encodeURIComponent(r.q)}`;
+  return '';
+};
+const motsDuProjet = (p) => [...new Set(p.recherches.flatMap((r) => [...(r.type === 'racine' ? [r.racine] : []), ...(r.etat?.mots || [])]))];
+
+// ---------- Les morceaux de la page ----------
+const questionHtml = (p) => {
+  const type = (TYPES_QUESTION.find(([k]) => k === p.question.type) || [, 'Question libre'])[1];
+  return `<div class="carte proj-carte"><h2>Ta question ${ampouleTitre('Question du projet', '<p>La question décide de ce que ton IA fait : étudier un verset, étudier une racine, ou chercher le sens d\'un mot. Tu peux la changer à tout moment.</p>')}</h2>
+    <p><span class="proj-type">${echapper(type)}</span> ${p.question.texte ? echapper(p.question.texte) : '<span class="discret">Pas encore de phrase.</span>'}</p>
+    <p><button type="button" class="btn" data-proj-modifier>Modifier le titre et la question</button></p></div>`;
+};
+const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches ajoutées à ce projet. En retirer une ne retire pas ses versets : décide-les plus bas, un par un. Pour en ajouter, fais une recherche et touche « Ajouter à un projet ».</p>')}</h2>
+  ${p.recherches.length
+    ? `<ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = echapper(titreRecherche(r));
+      return `<li>${h ? `<a href="${h}">${t}</a>` : t} <span class="discret">${nombre(r.nb, 'verset', 'versets')}</span> <button type="button" class="lien-bouton" data-proj-retirer="${echapper(r.id)}" title="Retirer cette recherche du projet" aria-label="Retirer la recherche ${t}">Retirer</button></li>`; }).join('')}</ul>`
+    : '<p class="aide">Aucune recherche pour l\'instant. Fais une recherche (ou croise des mots), puis touche « Ajouter à un projet ».</p>'}</div>`;
+
+function listeVersets(refs, genre, textes) {
+  const f = filtre[genre].trim().toLowerCase();
+  const vus = refs.filter((r) => !f || refPoint(r).includes(f) || r.includes(f));
+  const bouton = genre === 'gardes' ? 'Écarter' : 'Remettre';
+  return `<label>Chercher une référence<input type="search" data-proj-filtre="${genre}" data-aide="non" inputmode="numeric" placeholder="ex. 68.35" value="${echapper(filtre[genre])}"></label>
+    <p class="aide" role="status">${vus.length} / ${refs.length}</p>
+    <div class="proj-versets" data-proj-defile="${genre}" tabindex="0" role="region" aria-label="${genre === 'gardes' ? 'Versets gardés' : 'Versets écartés'}">${vus.length ? vus.map((r) => `<article class="proj-verset">
+      <div class="proj-verset-tete"><a class="ref" href="#/q/${encodeURIComponent(r)}">${refPoint(r)}</a> <button type="button" class="lien-bouton" data-proj-${genre === 'gardes' ? 'ecarter' : 'garder'}="${r}" aria-label="${bouton} le verset ${refPoint(r)}">${bouton}</button></div>
+      ${textes.get(r) ? `<p class="ar proj-ar" lang="ar">${echapper(textes.get(r))}</p>` : ''}</article>`).join('') : '<p class="aide">Rien ne correspond.</p>'}</div>`;
+}
+const versetsHtml = (p, textes) => {
+  const g = versetsGardesTries(p); const e = versetsEcartes(p);
+  return `<div class="carte proj-carte"><h2>Versets gardés (${g.length}) ${ampouleTitre('Versets du projet', '<p>Ces versets iront dans le dossier, une seule fois chacun, même si plusieurs recherches les donnent. « Écarter » le retire du dossier ; un verset écarté ne revient pas tout seul quand tu ajoutes une autre recherche.</p>')}</h2>
+    ${g.length ? listeVersets(g, 'gardes', textes) : '<p class="aide">Aucun verset gardé. Ajoute une recherche : ses versets sont choisis d\'un coup.</p>'}
+    ${e.length ? `<h3>Versets écartés (${e.length})</h3>${listeVersets(e, 'ecartes', textes)}` : ''}</div>`;
+};
+const articlesHtml = (p) => {
+  let corps;
+  const ecartes = new Set(articlesEcartes(p));
+  if (articles.erreur) corps = `<p class="message erreur" role="alert">${echapper(articles.erreur)} <button type="button" class="lien-bouton" data-proj-articles>Réessayer</button></p>`;
+  else if (!articles.liste) corps = '<p class="aide" role="status">Recherche des articles liés…</p>';
+  else if (!articles.liste.length) corps = '<p class="aide">Aucun article publié ne parle des racines ou des versets de ce projet.</p>';
+  else corps = `<ul class="proj-articles">${articles.liste.map((a) => `<li class="${ecartes.has(a.id) ? 'proj-ecarte' : ''}"><a href="${echapper(a.adresse)}">${echapper(a.titre)}</a>
+      ${ecartes.has(a.id) ? '<span class="discret">écarté</span>' : ''} <button type="button" class="lien-bouton" data-proj-article="${echapper(a.id)}" data-ecarte="${ecartes.has(a.id) ? '0' : '1'}">${ecartes.has(a.id) ? 'Remettre' : 'Écarter'}</button></li>`).join('')}</ul>`;
+  return `<div class="carte proj-carte"><h2>Articles liés ${ampouleTitre('Articles du projet', '<p>Les articles publiés qui étudient les racines de tes recherches ou citent tes versets. Un article écarté n\'est pas joint au dossier.</p>')}</h2>${corps}</div>`;
+};
+function tailleHtml(p) {
+  const n = versetsGardesTries(p).length; const t = etatTaille(n);
+  const phrase = t.etat === 'trop' ? `Trop long : ${n} versets dépassent la limite (environ ${versetsMax()} versets au plus). Écarte des versets avant de préparer le dossier.`
+    : t.etat === 'proche' ? `Presque à la limite : ${n} versets, environ ${t.caracteres.toLocaleString('fr-CA')} caractères sur 40 000.`
+    : `Tout entre largement : ${n} verset${n > 1 ? 's' : ''}, environ ${t.caracteres.toLocaleString('fr-CA')} caractères sur 40 000.`;
+  return `<div class="carte proj-carte proj-taille proj-taille-${t.etat}"><h2>Taille du dossier ${ampouleTitre('Taille du dossier', AIDE_TAILLE)}</h2><p role="status">${phrase}</p>
+    <p><a class="btn principal${n ? '' : ' desactive'}" href="#/atelier?projet=${echapper(projetCourant()?.id || '')}"${n ? '' : ' aria-disabled="true"'}>Préparer le dossier dans l'Atelier</a>
+    ${n ? '' : '<span class="aide"> Garde d\'abord au moins un verset.</span>'}</p></div>`;
+}
+
+// ---------- La page ----------
+async function dessiner(contenu) {
+  const cour = projetCourant();
+  if (!cour) { contenu.innerHTML = '<p class="message">Tu travailles sans projet. <a class="lien-bouton" href="#/atelier">Aller à l\'Atelier</a></p>'; return; }
+  const p = cour.projet; const c = chiffres(p);
+  const defile = {}; contenu.querySelectorAll('[data-proj-defile]').forEach((z) => { defile[z.dataset.projDefile] = z.scrollTop; });
+  const textes = new Map();
+  try { const I = await index(); for (const r of [...versetsGardesTries(p), ...versetsEcartes(p)]) { const i = I.pos.get(r); if (i !== undefined) textes.set(r, I.liste[i].ar); } } catch { /* le texte manque : la référence reste */ }
+  if (projetCourant()?.id !== cour.id) return;
+  contenu.innerHTML = `<section class="proj-page">
+    <div class="titre"><h1>${echapper(p.titre || 'Sans titre')}</h1>${ampouleTitre('Projet de recherche', AIDE)}
+      <span class="resume">${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` · ${nombre(c.ecartes, 'écarté', 'écartés')}` : ''}</span></div>
+    ${questionHtml(p)}${recherchesHtml(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${tailleHtml(p)}
+    <p><button type="button" class="lien-bouton" data-proj-quitter title="Garder le projet, mais ne plus y ajouter tes choix">Travailler sans projet</button></p>
+  </section>`;
+  contenu.querySelectorAll('[data-proj-defile]').forEach((z) => { z.scrollTop = defile[z.dataset.projDefile] || 0; });
+  chargerArticles(contenu, p);
+}
+
+async function chargerArticles(contenu, p, force = false) {
+  const racines = motsDuProjet(p); const refs = versetsGardesTries(p);
+  const cle = JSON.stringify([racines, refs]);
+  const zone = () => contenu.querySelector('[data-proj-zone-articles]');
+  if (!racines.length && !refs.length) { articles = { cle, liste: [], erreur: '' }; if (zone()) zone().innerHTML = articlesHtml(p); return; }
+  if (!force && articles.cle === cle && articles.liste) return;
+  articles = { cle, liste: null, erreur: '' };
+  if (zone()) zone().innerHTML = articlesHtml(p);
+  try { const liste = await articlesLies({ racines, refs: refs.slice(0, 200) }); if (articles.cle === cle) articles = { cle, liste, erreur: '' }; }
+  catch (e) { if (articles.cle === cle) articles = { cle, liste: null, erreur: `Je n'ai pas pu lire les articles liés : ${messageErreur(e)}` }; }
+  const cour = projetCourant(); if (cour && zone() && articles.cle === cle) zone().innerHTML = articlesHtml(cour.projet);
+}
+
+function fenetreModifier() {
+  const p = projetCourant()?.projet; if (!p) return;
+  ouvrirFenetre(`<h2>Titre et question</h2><form data-proj-edition class="proj-nouveau">
+    <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(p.titre)}"></label>
+    <label>Ta question <select name="type">${TYPES_QUESTION.map(([k, n]) => `<option value="${k}"${k === p.question.type ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label>En une phrase<textarea name="texte" rows="3" maxlength="${LIMITES.question}">${echapper(p.question.texte)}</textarea></label>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Enregistrer</button></div></form>`);
+  const f = document.getElementById('fenetre').querySelector('[data-proj-edition]');
+  f.addEventListener('submit', (e) => { e.preventDefault(); renommerProjet({ titre: f.titre.value, question: { type: f.type.value, texte: f.texte.value.trim() } }); fermerFenetre(); });
+}
+
+function brancher(contenu) {
+  if (monte === contenu) return;
+  monte = contenu;
+  contenu.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if ('projRecharger' in d) { routeProjet(contenu); return; }
+    if (!contenu.querySelector('.proj-page')) return;
+    if ('projModifier' in d) fenetreModifier();
+    else if (d.projRetirer) retirerRechercheDuProjet(d.projRetirer);
+    else if (d.projEcarter) decider(d.projEcarter, false);
+    else if (d.projGarder) decider(d.projGarder, true);
+    else if (d.projArticle) ecarterArticleDuProjet(d.projArticle, d.ecarte === '1');
+    else if ('projArticles' in d) chargerArticles(contenu, projetCourant().projet, true);
+    else if ('projQuitter' in d) quitterProjet();
+  });
+  contenu.addEventListener('input', (e) => {
+    const g = e.target.dataset?.projFiltre; if (!g) return;
+    filtre[g] = e.target.value;
+    dessiner(contenu).then(() => { const z = contenu.querySelector(`[data-proj-filtre="${g}"]`); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } });
+  });
+  // Le projet change (une décision ici, ou venue d'un autre appareil) : la page est redessinée, la position gardée.
+  document.addEventListener('projet-change', () => { if (monte?.isConnected && /^#\/projet\//.test(location.hash)) dessiner(monte); });
+}
+
+export async function routeProjet(contenu) {
+  const m = location.hash.match(/^#\/projet\/([\w-]{3,64})$/);
+  if (!m) return false;
+  document.title = 'Projet de recherche — Alfamous';
+  if (!session.pret) { contenu.innerHTML = '<p class="message">Chargement…</p>'; return true; }
+  if (!session.utilisateur) {
+    contenu.innerHTML = `<p class="message">Connecte-toi pour ouvrir tes projets de recherche : ils sont gardés pour toi seul.
+      <button class="btn principal" data-compte="connexion">Se connecter</button></p>`;
+    return true;
+  }
+  contenu.innerHTML = '<p class="message" role="status">Chargement du projet…</p>';
+  brancher(contenu);
+  filtre = { gardes: '', ecartes: '' };
+  if (projetCourant()?.id === m[1] || await entrerProjet(m[1])) await dessiner(contenu);
+  else contenu.innerHTML = `<p class="message erreur" role="alert">Je ne retrouve pas ce projet sur cet appareil. Il est peut-être sur un autre compte, ou le réseau manque.
+    <button type="button" class="btn" data-proj-recharger>Réessayer</button> <a class="lien-bouton" href="#/atelier">Aller à l'Atelier</a></p>`;
+  return true;
+}

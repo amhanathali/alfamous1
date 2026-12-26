@@ -45,6 +45,8 @@ export const SERVICES = [
     actif: /^#\/apprendre(\/|$|\?)/ },
   // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; ouvert à tous (le visiteur y trouve « Connecte-toi »).
   { f: 'apprendre', ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?|$)/ },
+  // Page d'un projet de recherche (26 déc. 2026) : on y arrive depuis l'Atelier ou la barre du bas ; pas d'entrée au menu.
+  { f: 'apprendre', tuile: false, menu: false, ico: '🗂', titre: 'Projet de recherche', desc: 'Tes recherches, tes versets, ton dossier', adr: '#/atelier?projets', actif: /^#\/projet\// },
   { f: 'apprendre', tuile: false, ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', pied: 'Apprendre', actif: /^#\/sons(\/|$)/ },
   { f: 'apprendre', tuile: false, ico: '⌨️', titre: 'Clavier parlant', desc: 'Chaque touche dite à voix haute', adr: '#/clavier', pied: 'Apprendre' },
   { f: 'apprendre', tuile: false, ico: '🎙', titre: 'Ma voix', desc: 'S\'enregistrer', adr: '#/voix' },

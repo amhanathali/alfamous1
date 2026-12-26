@@ -42,6 +42,9 @@ function dessiner(contenu) {
   // #/atelier?article=<id> : venu du bas d'un article, qui devient la source du texte.
   const article = new URLSearchParams(location.hash.split('?')[1] || '').get('article');
   if (article) Object.assign(etat.source, { type: 'article', ref: article, liste: null, filtre: '', erreur: '' });
+  // #/atelier?projet=<id> : venu de la page d'un projet, qui devient la source du dossier.
+  const projet = new URLSearchParams(location.hash.split('?')[1] || '').get('projet');
+  if (projet && !article) Object.assign(etat.source, { type: 'recherches', ref: '', liste: null, filtre: '', erreur: '' });
   contenu.innerHTML = `<section class="atelier-interp">
     <div class="titre"><h1>Atelier d’interprétation</h1>${ampouleTitre('Atelier d’interprétation', AIDE_PAGE)}</div>
     <p class="atelier-devise">Tu choisis, Alfamous rassemble, ton IA étudie avec toi, tu publies.</p>
@@ -73,6 +76,7 @@ function dessiner(contenu) {
   brancherRetour(contenu, etat);
   brancher(contenu);
   if (article) contenu.dispatchEvent(new CustomEvent('atelier:article', { detail: article }));
+  else if (projet) contenu.dispatchEvent(new CustomEvent('atelier:projet', { detail: projet }));
   else if (etat.source.type === 'recherches') contenu.dispatchEvent(new CustomEvent('atelier:recherches')); // la liste est relue à chaque ouverture
 }
 

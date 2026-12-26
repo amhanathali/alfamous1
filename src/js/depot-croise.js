@@ -4,7 +4,7 @@
 import * as D from './donnees.js';
 import { messageErreur } from './commentaires-format.js';
 import { indexerTexte, versetsDe, chiffresMot, croiserRacine, normaliserEtat } from './croiser-outils.js';
-import { assemblerCroise, assemblerVerset, genererCode, choisirPreuves, depotPourControle, garderDepot } from './depot-croise-outils.js';
+import { versetsDuProjet, assemblerCroise, assemblerVerset, genererCode, choisirPreuves, depotPourControle, garderDepot } from './depot-croise-outils.js';
 import { croiserVerset, normaliserEtatVerset, totalMot, motsDecisifs } from './croiser-verset-outils.js';
 import { lexiqueDe, articlesLies, interpretationsDe } from './dossier-briques.js';
 import { versetsChoisis } from './selection.js';
@@ -46,10 +46,10 @@ export function croisementsVersetEnSession() {
 export const titreVerset = ({ ref, etat }) => `Verset ${ref.replace(':', '.')} croisé avec ${etat.mots.join(', ')}`;
 export const texteVerset = (c) => `${titreVerset(c)}.\nInterpréter le verset ${c.ref.replace(':', '.')}.`;
 // Le verset croisé d'aujourd'hui et ce que le membre en a choisi : { calcul, liste, choisis, hors }.
-export async function versetEtChoix(c) {
+export async function versetEtChoix(c, gardes = null) {
   const I = await index();
   const r = croiserVerset(I, c.ref, c.etat.mots, { rareTous: c.etat.rareTous });
-  const choisis = new Set(versetsChoisis());
+  const choisis = new Set(gardes ?? versetsChoisis());
   const refs = new Set(r.versets.map((x) => x.ref));
   return { calcul: r, liste: r.versets, choisis: r.versets.filter((x) => choisis.has(x.ref)), hors: [...choisis].filter((x) => !refs.has(x)).length };
 }
@@ -58,10 +58,10 @@ export const titreCroisement = ({ racine, etat }) => `Racine ${racine} croisée 
 export const texteCroisement = (c) => `${titreCroisement(c)}${c.etat.voisins ? ` (versets voisins : ${c.etat.voisins})` : ''}.\nÉtudier la racine ${c.racine}.`;
 
 // Le croisement d'aujourd'hui et ce que le membre en a choisi : { liste (croisés), choisis (dans cette liste), hors (choisis ailleurs) }.
-export async function croisementEtChoix(c) {
+export async function croisementEtChoix(c, gardes = null) {
   const I = await index();
   const r = croiserRacine(I, c.racine, c.etat.mots, { voisins: c.etat.voisins });
-  const choisis = new Set(versetsChoisis());
+  const choisis = new Set(gardes ?? versetsChoisis());
   const dedans = r.versets.filter((x) => choisis.has(x.ref));
   const refs = new Set(r.versets.map((x) => x.ref));
   return { calcul: r, liste: r.versets, choisis: dedans, hors: [...choisis].filter((x) => !refs.has(x)).length };
@@ -88,18 +88,29 @@ export async function entreesRecherches() {
   return sortie;
 }
 
+const sansEcartes = (articles, ecartes) => (articles && ecartes?.length ? articles.filter((a) => !ecartes.includes(a.id)) : articles);
+
+// Un dépôt de projet : gardé aussi dans le projet (il sert à contrôler la réponse depuis un autre appareil). Sans effet hors projet.
+async function memoriserDansProjet(projet, depot) {
+  if (!projet) return;
+  try { (await import('./projets.js')).memoriserDepot(projet, depot); } catch { /* le contrôle local reste */ }
+}
+
 // Le dépôt version 4 : texte à coller après les consignes. Garde dans etat.dossier.depot ce qu'il faut pour contrôler la réponse.
 export async function lireDepotCroise(etat, incomplets) {
   if (etat.source.depot.verset) return lireDepotVerset(etat, incomplets);
-  const { racine, etat: ce } = etat.source.depot;
+  const { racine, etat: ce, gardes, articlesEcartes: ecartes } = etat.source.depot;
   const d = etat.dossier; const I = await index();
-  const { calcul, choisis, hors } = await croisementEtChoix({ racine, etat: ce });
+  const choix = await croisementEtChoix({ racine, etat: ce }, gardes);
+  const { calcul } = choix;
+  const choisis = gardes ? versetsDuProjet(I, choix.choisis, gardes, choix.liste.map((x) => x.ref)) : choix.choisis;
+  const hors = gardes ? 0 : choix.hors;
   const mots = ce.mots.filter((m) => m !== racine).map((m) => ({ mot: m, marque: ce.marques[m] || '', ...(chiffresMot(I, racine, m) || { communs: 0, total: 0 }) }));
   const essayer = async (quoi, f, defaut) => { try { return await f(); } catch (e) { incomplets.push(`${quoi} : ${messageErreur(e)}`); return defaut; } };
   const lexiques = d.options.lexique
     ? await Promise.all([racine, ...mots.map((m) => m.mot)].map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
     : [];
-  const articles = d.options.articles ? await essayer('Articles liés indisponibles', () => articlesLies({ racines: [racine, ...mots.map((m) => m.mot)], refs: choisis.map((x) => x.ref) }), []) : null;
+  const articles = d.options.articles ? sansEcartes(await essayer('Articles liés indisponibles', () => articlesLies({ racines: [racine, ...mots.map((m) => m.mot)], refs: choisis.map((x) => x.ref) }), []), ecartes) : null;
   const allege = !d.options.textesArticles; // dossier allégé : titre et adresse des articles, sans leur texte
   const code = genererCode(); const preuves = choisirPreuves(choisis.length);
   if (!choisis.length) incomplets.push('Aucun verset du croisement n\'est choisi : le dépôt n\'en contient aucun. Reviens au croisement et « Tout choisir ».');
@@ -110,22 +121,26 @@ export async function lireDepotCroise(etat, incomplets) {
   // Le contrôle du retour : gardé dans le stockage local avec le dossier (il survit au rechargement). Sans fonction : « contient la racine » se recalcule.
   d.depot = depotPourControle('croisement', { code, preuves, versets: choisis, racine, mots });
   garderDepot(localStorage, d.depot);
+  await memoriserDansProjet(etat.source.depot.projet, d.depot);
   return texte;
 }
 
 // Lot D : le dépôt d'un verset croisé. Le verset étudié est TOUJOURS joint, en tête, même si le membre l'a décoché ; le contexte (deux avant,
 // deux après) est joint et marqué ; les interprétations du verset et le lexique des mots décisifs sont des avis signés.
 export async function lireDepotVerset(etat, incomplets) {
-  const { verset: ref, etat: ce } = etat.source.depot;
+  const { verset: ref, etat: ce, gardes, articlesEcartes: ecartes } = etat.source.depot;
   const d = etat.dossier; const I = await index();
-  const { calcul, choisis, hors } = await versetEtChoix({ ref, etat: ce });
+  const choix = await versetEtChoix({ ref, etat: ce }, gardes);
+  const { calcul } = choix;
+  const hors = gardes ? 0 : choix.hors;
+  const choisis = gardes ? versetsDuProjet(I, choix.choisis, gardes, choix.liste.map((x) => x.ref)) : choix.choisis;
   const versets = [calcul.versets[0], ...choisis.filter((x) => !x.etude)];
   const mots = ce.mots.map((m) => ({ mot: m, total: totalMot(I, m), rare: !!motsDecisifs(I, ref).find((x) => x.racine === m)?.rare }));
   const essayer = async (quoi, f, defaut) => { try { return await f(); } catch (e) { incomplets.push(`${quoi} : ${messageErreur(e)}`); return defaut; } };
   const lexiques = d.options.lexique
     ? await Promise.all(ce.mots.map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
     : [];
-  const articles = d.options.articles ? await essayer('Articles liés indisponibles', () => articlesLies({ racines: ce.mots, refs: [ref] }), []) : null;
+  const articles = d.options.articles ? sansEcartes(await essayer('Articles liés indisponibles', () => articlesLies({ racines: ce.mots, refs: [ref] }), []), ecartes) : null;
   const allege = !d.options.textesArticles;
   const interpretations = d.options.commentaires ? await essayer('Interprétations du verset indisponibles', () => interpretationsDe(ref), []) : null;
   const code = genererCode(); const preuves = choisirPreuves(versets.length);
@@ -135,5 +150,6 @@ export async function lireDepotVerset(etat, incomplets) {
   });
   d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [], contexte: [...calcul.contexte, ...calcul.proches] });
   garderDepot(localStorage, d.depot);
+  await memoriserDansProjet(etat.source.depot.projet, d.depot);
   return texte;
 }

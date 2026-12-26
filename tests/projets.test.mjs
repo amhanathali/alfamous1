@@ -165,3 +165,59 @@ test('câblage : les règles Firestore et le modèle de données parlent des pro
   assert.match(readFileSync(new URL('../docs/MODELE-DONNEES.md', import.meta.url), 'utf8'), /projets\/\{id\}/);
   assert.match(readFileSync(new URL('../docs/DROITS.md', import.meta.url), 'utf8'), /projets/);
 });
+
+// ---------- Lot 2 : page du projet, source de l'Atelier, dossier ----------
+import { recherchePrincipale, tailleEstimee, etatTaille, versetsMax, versetsGardesTries, versetsEcartes, TAILLE } from '../src/js/projets-outils.js';
+import { versetsDuProjet } from '../src/js/depot-croise-outils.js';
+import { indexerTexte } from '../src/js/croiser-outils.js';
+
+const avecRecherches = (question, recherches) => ({ ...vide(), question, recherches: recherches.map((r, i) => ({ id: `r${i}`, cle: `c${i}`, titre: 't', nb: 1, ajouteLe: 1, ...r })) });
+
+test('recherche principale : la question du projet décide (verset -> verset, racine -> racine, libre -> racine d\'abord)', () => {
+  const rac = { type: 'racine', racine: 'سلم', etat: { mots: ['جرم'] } }; const ver = { type: 'verset', ref: '68:35', etat: { mots: ['سلم'] } };
+  assert.equal(recherchePrincipale(avecRecherches({ type: 'verset', texte: '' }, [rac, ver])).type, 'verset');
+  assert.equal(recherchePrincipale(avecRecherches({ type: 'racine', texte: '' }, [ver, rac])).type, 'racine');
+  assert.equal(recherchePrincipale(avecRecherches({ type: 'libre', texte: '' }, [ver, rac])).type, 'racine');
+  assert.equal(recherchePrincipale(avecRecherches({ type: 'verset', texte: '' }, [rac])).type, 'racine', 'sans verset croisé : la racine sert');
+  assert.equal(recherchePrincipale(avecRecherches({ type: 'racine', texte: '' }, [{ type: 'texte', q: 'سلم' }])), null, 'une recherche de texte ne porte pas de croisement');
+  assert.equal(recherchePrincipale(vide()), null);
+});
+
+test('taille : estimation, prévenue avant 40 000 caractères (127 versets de سلم dépassent presque la limite)', () => {
+  assert.equal(tailleEstimee(0), TAILLE.base); assert.ok(tailleEstimee(10) > tailleEstimee(5));
+  assert.equal(etatTaille(5).etat, 'ok');
+  assert.equal(etatTaille(127).etat, 'proche', '127 versets : on prévient');
+  assert.equal(etatTaille(versetsMax() + 1).etat, 'trop');
+  assert.ok(etatTaille(versetsMax()).caracteres <= TAILLE.limite);
+  assert.ok(versetsMax() > 100 && versetsMax() < 200);
+});
+
+test('versets gardés et écartés : dans l\'ordre du Coran', () => {
+  let p = vide();
+  p = appliquerEtat(p, { refs: { '68:35': { s: 'manuel', o: 'x' }, '2:255': { s: 'auto', o: 'x' }, '2:10': { s: 'ecarte', o: 'x' }, '114:1': { s: 'ecarte', o: 'x' } }, autoActif: {} }, T0);
+  assert.deepEqual(versetsGardesTries(p), ['2:255', '68:35']);
+  assert.deepEqual(versetsEcartes(p), ['2:10', '114:1']);
+});
+
+test('dossier de projet : un verset venu de deux recherches n\'est joint qu\'une fois, dans l\'ordre du Coran', () => {
+  const T = new Map([[1, { versets: [{ v: 1, ar: 'a', racines: ['x'] }, { v: 2, ar: 'b', racines: ['x'] }, { v: 3, ar: 'c', racines: [] }] }], [2, { versets: [{ v: 1, ar: 'd', racines: [] }] }]]);
+  const I = indexerTexte(T);
+  const dedans = [{ ref: '1:2', ar: 'b', via: ['y'] }];
+  const sortie = versetsDuProjet(I, dedans, ['2:1', '1:2', '1:3', '9:9'], ['1:1', '1:2']);
+  assert.deepEqual(sortie.map((x) => x.ref), ['1:2', '1:3', '2:1'], 'pas de doublon, pas de verset inconnu, ordre du Coran');
+  assert.equal(sortie.find((x) => x.ref === '1:3').ar, 'c');
+});
+
+test('câblage (lot 2) : route, page, source « Mes recherches » = projets, dossier réuni, contrôle gardé dans le projet', () => {
+  const a = lire('app.js'); const s = lire('atelier-sources.js'); const d = lire('depot-croise.js'); const page = lire('projet-page.js'); const pr = lire('projets.js');
+  assert.match(a, /\^#\\\/projet\\\//); assert.match(a, /routeProjet/);
+  assert.match(readFileSync(new URL('../src/js/services.js', import.meta.url), 'utf8'), /\^#\\\/projet\\\//);
+  assert.match(s, /listerProjets/); assert.match(s, /data-nouveau-projet/); assert.match(s, /atelier:projet/); assert.match(s, /gardes/);
+  assert.ok(!/entreesRecherches/.test(s), 'plus de liste de croisements de session : les projets la remplacent');
+  assert.match(d, /gardes \?\? versetsChoisis\(\)/); assert.match(d, /versetsDuProjet/); assert.match(d, /memoriserDansProjet\(etat\.source\.depot\.projet/);
+  assert.match(pr, /export function memoriserDepot/); assert.match(pr, /partagerDepot/); assert.match(pr, /\/projet\/\$\{courant\.id\}/);
+  // quatre états de la page : chargement, erreur avec Réessayer, vide, succès ; jamais d'alert/confirm/prompt
+  assert.match(page, /Chargement du projet/); assert.match(page, /Réessayer/); assert.match(page, /Aucune recherche pour l.\\?'instant/); assert.match(page, /Aucun verset gardé/);
+  assert.ok(!/\balert\(|\bconfirm\(|\bprompt\(/.test(page));
+  assert.match(page, /data-proj-defile/); // listes longues : cadre qui défile, compteur, filtre
+});

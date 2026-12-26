@@ -245,3 +245,11 @@ export function assemblerEpreuve(d) {
   L.push('', `FIN DU DOSSIER. Code : ${d.code}`);
   return L.join('\n');
 }
+
+// Projet : les versets gardés qui ne sont pas dans le croisement principal (venus des autres recherches) sont joints une seule fois,
+// dans l'ordre du Coran ; les articles que le membre a écartés du projet ne sont pas joints.
+export function versetsDuProjet(I, dedans, gardes, listeRefs) {
+  const deja = new Set(dedans.map((x) => x.ref)); const dans = new Set(listeRefs);
+  const extra = gardes.filter((r) => !dans.has(r) && !deja.has(r) && I.pos.has(r)).map((r) => ({ ref: r, ar: I.liste[I.pos.get(r)].ar, via: [] }));
+  return [...dedans, ...extra].sort((a, b) => I.pos.get(a.ref) - I.pos.get(b.ref));
+}

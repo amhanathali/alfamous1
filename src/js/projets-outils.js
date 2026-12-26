@@ -198,3 +198,25 @@ export function questionProposee(recherche) {
 }
 // La consigne de l'Atelier qui correspond à la question du projet (consignes.js : identifiants de tâches).
 export const consigneDeQuestion = (q) => (q?.type === 'verset' ? 'verset' : q?.type === 'racine' ? 'etudier' : 'etudier-mot');
+
+// ---------- Lot 2 : la page du projet et le dossier ----------
+// La recherche qui porte le dossier : la question du projet décide (verset -> un verset croisé, racine -> une racine croisée ;
+// libre -> la première racine croisée, sinon le premier verset). Sans recherche de ce genre, null : le dossier part du texte.
+export function recherchePrincipale(projet) {
+  const de = (type) => projet.recherches.find((r) => r.type === type && r.etat);
+  const t = projet.question.type;
+  return t === 'verset' ? de('verset') || de('racine') || null : de('racine') || de('verset') || null;
+}
+// Taille du dossier : une estimation, avant de le rassembler (la vraie taille se voit dans l'Atelier). Les consignes prennent une réserve.
+export const TAILLE = { limite: 40000, reserve: 10500, base: 3000, parVerset: 180 };
+export const tailleEstimee = (nbVersets) => TAILLE.base + TAILLE.parVerset * Math.max(0, nbVersets);
+export const versetsMax = () => Math.floor((TAILLE.limite - TAILLE.reserve - TAILLE.base) / TAILLE.parVerset);
+// `ok` en dessous de la limite, `proche` à partir de 80 %, `trop` au-delà (il faut alors écarter des versets ou alléger le dossier).
+export function etatTaille(nbVersets) {
+  const n = tailleEstimee(nbVersets) + TAILLE.reserve;
+  return { caracteres: n, etat: n > TAILLE.limite ? 'trop' : n > TAILLE.limite * 0.8 ? 'proche' : 'ok' };
+}
+// Les versets gardés, dans l'ordre du Coran (sourate puis verset).
+export const versetsGardesTries = (projet) => versetsGardes(projet).sort((a, b) => { const [s1, v1] = a.split(':').map(Number); const [s2, v2] = b.split(':').map(Number); return s1 - s2 || v1 - v2; });
+// Les versets écartés, dans l'ordre du Coran.
+export const versetsEcartes = (projet) => Object.entries(projet.refs).filter(([, e]) => e.s === 'e').map(([r]) => r).sort((a, b) => { const [s1, v1] = a.split(':').map(Number); const [s2, v2] = b.split(':').map(Number); return s1 - s2 || v1 - v2; });
