@@ -154,7 +154,7 @@ test('contrôles d\'un bloc : sans dépôt rien ; avec dépôt, couverture et st
 test('câblage : source « Mes recherches », dépôt d\'un croisement, code de fin du dossier ordinaire, bouton de renvoi', () => {
   const lire = (f) => readFileSync(new URL(`../src/js/${f}`, import.meta.url), 'utf8');
   assert.match(lire('atelier-sources.js'), /\['recherches', 'Mes recherches'\]/);
-  assert.match(lire('atelier-sources.js'), /Choisir les \$\{liste\.length\}/);
+  assert.match(lire('atelier-sources.js'), /async function choisirProjet/); // projets de recherche (26 déc. 2026) : « Mes recherches » liste les projets
   assert.match(lire('atelier-dossier.js'), /lireDepotCroise\(etat, incomplets\)/);
   assert.match(lire('atelier-dossier.js'), /FIN DU DOSSIER\. Code :/);
   assert.match(lire('consignes.js'), /etat\.source\?\.depot/);

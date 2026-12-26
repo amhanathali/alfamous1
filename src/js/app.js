@@ -25,6 +25,7 @@ import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
 import { initHistorique, noterRecherche } from './historique.js';
 import { initSelection, caseChoisir, barreListe } from './selection.js';
+import { initProjets } from './projets.js';
 import { routeMoi, estRouteMoi } from './moi.js';
 import { initNotifications, routeNotifications } from './notifications.js';
 import { initNavigation } from './navigation.js';
@@ -60,6 +61,7 @@ import { titreService, adresseDiscussions } from './services.js';
 import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
 import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES, boutonsAutresModes } from './recherche-textes.js';
 import { motAMotHtml } from './mot-a-mot.js';
+import { moduleDePerime, HTML_NOUVELLE_VERSION } from './module-perime-outils.js';
 import { initMotsAudio, mentionMots } from './mots-audio.js';
 import { idInterpretation, MES_TRADUCTIONS } from './interpretations-outils.js';
 
@@ -107,12 +109,19 @@ function majBascule() {
 // Translittération : une section pliable sous chaque verset (ouverte d'office, fermée ou ouverte localement) ; plus de
 // bouton « Aa » ni de réglage global (chantier affichage des versets, 16 déc. 2026).
 
+// Ce qu'un projet garde d'une liste de versets de cette page : la recherche (#/q/…), sinon la page elle-même.
+const rechercheDeLaPage = () => {
+  const m = /^#\/q\/(.+)$/.exec(location.hash || '');
+  if (m) { let q = m[1]; try { q = decodeURIComponent(m[1]); } catch { /* adresse abîmée : telle quelle */ } return { type: 'texte', q: q.slice(0, 200), titre: q.slice(0, 200) }; }
+  return { type: 'liste', titre: (contenu.querySelector('.titre')?.textContent || document.title || 'Liste de versets').trim().slice(0, 200) };
+};
+
 // ---------- Liste de versets ----------
 // items : [{ s, v, positions?, positionsTrad?, nbInterpretations?, latin? }]
 async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.', motAMot = false }) {
   const zone = cible || contenu;
   if (!cible) zone.innerHTML = `<div class="titre">${titre}<span class="resume">${resume || ''}</span></div>${avant}`;
-  zone.insertAdjacentHTML('beforeend', `${barreListe(items.map((it) => `${it.s}:${it.v}`))}<div class="liste"></div>`); // « Tout choisir » (selection.js)
+  zone.insertAdjacentHTML('beforeend', `${barreListe(items.map((it) => `${it.s}:${it.v}`), undefined, rechercheDeLaPage)}<div class="liste"></div>`); // « Tout choisir » et « Ajouter à un projet » (selection.js, projets.js)
   const liste = zone.querySelector('.liste:last-of-type');
   if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; return; }
   let affiches = 0;
@@ -933,7 +942,7 @@ function message(html) { contenu.innerHTML = `<p class="message">${html}</p>`; }
 
 // ---------- Routage (#/q/…, #/stats) ----------
 // « lecture » : accueil, recherches (#/q/…) et statistiques ; « autre » : onglets qui ont leur propre filtre.
-function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|discussions|discussion\/|membres|atelier($|\?)|moi$|notifications$|propositions$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
+function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|discussions|discussion\/|membres|atelier($|\?)|projet\/|moi$|notifications$|propositions$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
 // Garde de navigation (8 déc. 2026, retour de l'auteur, chantier D) : une page lente (ex. un article) qui finit de
 // charger après un changement d'onglet écrivait encore dans #contenu, par-dessus la page demandée, puis son erreur
 // (« Service injoignable ») et son retour en haut. Chaque onglet reçoit désormais sa propre zone (.vue-page) : quand on
@@ -1007,6 +1016,12 @@ async function router() {
   if (/^#\/atelier(\?|$)/.test(location.hash)) {
     $('#requete').value = ''; majChamp();
     try { await pageDifferee(() => import('./atelier.js'), (m, page) => m.routeAtelier(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    return;
+  }
+  // Page d'un projet de recherche (#/projet/<id>, membres connectés)
+  if (/^#\/projet\//.test(location.hash)) {
+    $('#requete').value = ''; majChamp();
+    try { await pageDifferee(() => import('./projet-page.js'), (m, page) => m.routeProjet(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Mes propositions de modification d'articles (#/propositions, lot 5b)
@@ -1142,7 +1157,12 @@ async function allerAuVerset(ref) {
     while (plus.isConnected && Date.now() < fin) await new Promise((r) => setTimeout(r, 40));
   }
 }
-function erreur(e) { console.error(e); message(`<span class="erreur">Erreur : ${echapper(e.message)}</span>`); }
+function erreur(e) {
+  console.error(e);
+  // Ancienne version restée ouverte pendant une mise en ligne : on le dit simplement, avec « Recharger » (la saisie des champs à brouillon est gardée).
+  if (moduleDePerime(e)) { message(HTML_NOUVELLE_VERSION); contenu.querySelector('[data-recharger]')?.addEventListener('click', () => location.reload()); return; }
+  message(`<span class="erreur">Erreur : ${echapper(e.message)}</span>`);
+}
 
 // Croix pour effacer le champ de recherche ; « requete-changee » prévient le bouton ▶ Écouter du champ (lecteur.js),
 // y compris quand le routeur remplit ou vide le champ. Déclaration de fonction : appelable par le routeur avant cette ligne.
@@ -1244,6 +1264,7 @@ initRangees(contenu);
 majBascule();
 initHistorique({ lexique: clesLexique });
 initSelection({ traduction: () => traductionActive });
+initProjets(); // projets de recherche : la sélection suit le projet en cours (projets.js)
 initArticlesLiens(contenu);
 initCompte();
 initNotifications();
@@ -1256,7 +1277,7 @@ initLecteur({ contenu, naviguer: (hash) => { if (location.hash === hash) return;
 surChangement(() => {
   menuNotes();
   // Accueil (#/) : salutation et tuiles du compte (lot J).
-  if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|discussions|discussion\/|lexique(\/|$)|sons\/|membres$|atelier($|\?)|moi$|propositions$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
+  if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|discussions|discussion\/|lexique(\/|$)|sons\/|membres$|atelier($|\?)|projet\/|moi$|propositions$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
   // Messages non lus de Contact (pastille de l'onglet) ; la page Contact les compte elle-même.
   if (!/^#\/contact(\/|$|\?)/.test(location.hash)) import('./contact.js').then((m) => m.compterNonLus()).catch((e) => console.warn('Messages non lus :', e));
 });

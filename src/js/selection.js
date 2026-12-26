@@ -12,7 +12,7 @@ import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
 import {
   etatVide, chargerEtat, exporterEtat, choisis as refsChoisies, estChoisi, choisir, decocher, toutChoisir, simulerToutChoisir,
-  toutDeselectionner, oublierEcartes, phraseVider, vider, compter, reajusterAuto, statutDe,
+  toutDeselectionner, oublierEcartes, phraseVider, vider, compter, reajusterAuto, statutDe, cloner,
 } from './selection-etat.js';
 
 const $ = (s) => document.querySelector(s);
@@ -33,6 +33,18 @@ const garder = () => {
   } catch { /* navigation privée */ }
 };
 const garderOptions = () => { try { localStorage.setItem('copie:options', JSON.stringify(options)); } catch { /* idem */ } };
+// Projets de recherche (projets.js) : la sélection devient celle du projet en cours. Crochets branchés par projets.js :
+//   zone(info) : HTML du sélecteur sous « Tout choisir » ; clic(genre, info) ; barre() : nom du projet en cours ou '' ; vider() : phrase de la fenêtre « Vider ».
+let projets = null;
+export function brancherProjets(crochets) { projets = crochets; majTout(); }
+export const etatInterne = () => cloner(etat); // copie de la sélection (statuts), pour la garder dans le projet
+// Remplace toute la sélection (changement de projet, ou retour sans projet, ou projet mis à jour depuis un autre appareil).
+export function remplacerSelection(nouveau) {
+  etat = { refs: { ...(nouveau?.refs || {}) }, autoActif: { ...(nouveau?.autoActif || {}) } };
+  garder(); majTout();
+}
+export const rafraichirSelection = () => majTout(); // le projet en cours a changé de nom ou de contenu : barre et sélecteurs sont redessinés
+export const exporterSelection = () => exporterEtat(etat); // { refs, statuts } : sauvegarde hors projet
 const choisisListe = () => refsChoisies(etat);
 const origineCourante = () => String(location.hash || '#/').slice(0, 120);
 
@@ -45,16 +57,18 @@ export const caseChoisir = (ref) => `<label class="choisir" title="Ajouter ce ve
 const listes = new Map();
 let compteurListes = 0;
 // origine : nom stable de la liste (« croiser:سلم ») ; par défaut, l'adresse de la page.
-export function barreListe(refs, origine = origineCourante()) {
-  if (!refs || refs.length < 2) return '';
-  const id = ++compteurListes;
-  listes.set(id, { refs: [...refs], origine });
+// recherche : de quoi refaire la recherche dans un projet (objet, ou fonction qui le rend) ; sans elle, l'ajout à un projet n'est pas proposé.
+export function barreListe(refs, origine = origineCourante(), recherche = null) {
+  if (!refs || refs.length < 1) return '';
+  const id = ++compteurListes; const plusieurs = refs.length > 1;
+  listes.set(id, { refs: [...refs], origine, recherche });
   if (listes.size > 12) listes.delete(listes.keys().next().value);
   return `<div class="sel-liste" data-sel-liste="${id}" role="group" aria-label="Choisir les versets de cette liste">
     <span class="sel-liste-compte" aria-live="polite"></span>
-    <button type="button" class="btn" data-sel-tout>Tout choisir (${refs.length})</button>
+    ${plusieurs ? `<button type="button" class="btn" data-sel-tout>Tout choisir (${refs.length})</button>
     <button type="button" class="btn" data-sel-aucun>Tout désélectionner</button>
-    <button type="button" class="btn" data-sel-oublier hidden>Oublier les écartés</button>
+    <button type="button" class="btn" data-sel-oublier hidden>Oublier les écartés</button>` : ''}
+    <span class="sel-projet" data-proj-zone></span>
     ${ampouleTitre('Choisir tous les versets', `« Tout choisir » ajoute à ta sélection tous les versets de cette liste, même ceux qui ne sont pas encore affichés. Ce que tu as coché à la main est gardé ; un verset que tu as décoché reste décoché. « Tout désélectionner » retire seulement les versets choisis par « Tout choisir » dans cette liste. « Oublier les écartés » rend ceux que tu avais décochés à « Tout choisir ». « Vider », dans la barre du bas, efface tout.`)}
   </div>`;
 }
@@ -75,8 +89,10 @@ function majListes() {
     const html = `<b>${c.dansListe}</b> choisi${c.dansListe > 1 ? 's' : ''} sur ${info.refs.length}${c.ecartesListe ? ` · ${c.ecartesListe} écarté${c.ecartesListe > 1 ? 's' : ''} à la main` : ''}${autres}`;
     const zone = z.querySelector('.sel-liste-compte');
     if (zone.dataset.dernier !== html) { zone.dataset.dernier = html; zone.innerHTML = html; }
-    z.querySelector('[data-sel-aucun]').disabled = !c.autoListe;
-    z.querySelector('[data-sel-oublier]').hidden = !c.ecartesListe;
+    const aucun = z.querySelector('[data-sel-aucun]'); if (aucun) aucun.disabled = !c.autoListe;
+    const oublier = z.querySelector('[data-sel-oublier]'); if (oublier) oublier.hidden = !c.ecartesListe;
+    const pz = z.querySelector('[data-proj-zone]');
+    if (pz) { const h = projets && info.recherche ? projets.zone(info) : ''; if (pz.dataset.dernier !== h) { pz.dataset.dernier = h; pz.innerHTML = h; } }
   });
 }
 
@@ -89,14 +105,17 @@ function majCartes() {
 
 function majBarre() {
   const barre = $('#barre-copie');
-  const liste = choisisListe();
-  barre.hidden = !liste.length;
-  if (!liste.length) return;
+  const liste = choisisListe(); const nomProjet = projets?.barre() || '';
+  barre.hidden = !liste.length && !nomProjet;
+  barre.querySelectorAll('[data-copie="apercu"], [data-copie="copier"], [data-copie="vider"]').forEach((b) => { b.disabled = !liste.length; });
+  if (barre.hidden) return;
   const n = liste.length;
+  const projet = nomProjet ? `<a class="sel-projet-nom" href="${projets.lien()}">Projet « ${echapper(nomProjet)} »</a> · ` : '';
+  if (!n) { barre.querySelector('.gauche').innerHTML = `${projet}aucun verset choisi`; return; }
   const { auto } = compter(etat, []);
   const texte = liste.length > 6 ? `${liste.slice(0, 6).join(', ')}…` : liste.join(', ');
   // Sur téléphone, seul « N versets choisis » reste : le détail passerait sur plusieurs lignes et pousserait Copier et Vider (selection.css).
-  barre.querySelector('.gauche').innerHTML = `<b>${n}</b> verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} <small class="sel-detail">(${texte})${auto ? ` · ${auto} par « Tout choisir »` : ''}</small>`;
+  barre.querySelector('.gauche').innerHTML = `${projet}<b>${n}</b> verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} <small class="sel-detail">(${texte})${auto ? ` · ${auto} par « Tout choisir »` : ''}</small>`;
 }
 
 const majTout = () => { majCartes(); majBarre(); majListes(); document.dispatchEvent(new Event('selection-changee')); };
@@ -203,7 +222,7 @@ function appliquerChoix(remplacer) {
 function confirmerVider() {
   const c = compter(etat, []);
   ouvrirFenetre(`<h2>Vider la sélection ?</h2>
-    <p>${phraseVider(c)} Les versets que tu avais décochés sont oubliés aussi.</p>
+    <p>${phraseVider(c)} Les versets que tu avais décochés sont oubliés aussi.${projets?.vider() || ''}</p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
       <button type="button" class="btn principal danger-plein" data-copie="vider-confirme">Vider</button></div>`);
 }
@@ -226,6 +245,8 @@ export function initSelection({ traduction } = {}) {
     if (o) { options[o.dataset.option] = o.checked; garderOptions(); apercu(); }
   });
   document.addEventListener('click', (e) => {
+    const proj = e.target.closest('[data-proj-direct], [data-proj-ajouter]');
+    if (proj && projets) { projets.clic(proj.hasAttribute('data-proj-direct') ? 'direct' : 'choisir', listes.get(Number(proj.closest('[data-sel-liste]').dataset.selListe))); return; }
     const tout = e.target.closest('[data-sel-tout]');
     if (tout) { toutChoisirListe(Number(tout.closest('[data-sel-liste]').dataset.selListe)); return; }
     if (e.target.closest('[data-sel-aucun]')) {

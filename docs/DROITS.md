@@ -25,6 +25,7 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 | Atelier d'interprétation : rassembler un dossier et copier un prompt (rien n'est enregistré ; articles : les publiés et ses propres brouillons ; l'entrée est visible du visiteur, qui y trouve « Connecte-toi ») | — | ✓ | ✓ | ✓ |
 | Atelier d'interprétation : lire une page web (fonction lirePage, dépôt privé) | — | — | — | ✓ |
 | Historique de ses recherches synchronisé entre ses machines (privé : personne d'autre ne le lit) | compte connecté | ✓ | ✓ | ✓ |
+| Projets de recherche de l'Atelier, collection `projets` (recherches, versets gardés ou écartés ; privés : personne d'autre ne les lit) | compte connecté | ✓ | ✓ | ✓ |
 | Publier une note dans le forum (fil d'un membre : en attente de validation, lu par les membres connectés) ; répondre à un fil publié | — | ✓ | ✓ | ✓ |
 | Lire un ajout en attente de validation (fil, article, proposition Biblio) | — | ✓ | ✓ | ✓ |
 | Accepter ou refuser (motif) un ajout en attente : Contact › À valider, ou sur sa page | — | — | ✓ | ✓ |

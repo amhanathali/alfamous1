@@ -10,3 +10,30 @@
 /* Téléphone : la barre du bas ne garde que « N versets choisis » ; l'avis ne la recouvre pas. */
 @media (max-width: 600px) { .barre-copie .sel-detail { display: none; } }
 body:has(.barre-copie:not([hidden])) .avis { bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+/* Projets de recherche (projets.js) : sélecteur sous « Tout choisir », projet dans la barre du bas, fenêtre « Ajouter à un projet ». */
+.sel-projet { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sel-projet-ok { color: var(--discret); }
+.sel-projet-nom { font-weight: 600; }
+.proj-liste { list-style: none; margin: 8px 0; padding: 0; max-height: 220px; overflow-y: auto; }
+.proj-liste li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 6px 0; }
+.proj-liste .btn { min-height: 44px; }
+.proj-nouveau { margin-top: 12px; border-top: 1px solid var(--bordure); padding-top: 4px; }
+.proj-nouveau label { display: block; margin: 8px 0; }
+.proj-nouveau input, .proj-nouveau select, .proj-nouveau textarea { width: 100%; font-size: 16px; }
+
+/* Page d'un projet de recherche (projet-page.js) */
+.proj-page .proj-carte { margin: 12px 0; }
+.proj-type { display: inline-block; padding: 2px 8px; border: 1px solid var(--bordure); border-radius: 12px; font-size: .9em; margin-right: 6px; }
+.proj-recherches, .proj-articles { list-style: none; margin: 8px 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.proj-recherches li, .proj-articles li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 8px 0; }
+.proj-recherches .lien-bouton, .proj-articles .lien-bouton, .proj-verset-tete .lien-bouton { min-height: 44px; min-width: 44px; }
+.proj-versets { max-height: 60vh; overflow-y: auto; border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 10px; }
+.proj-verset { margin: 10px 0; padding-bottom: 8px; border-bottom: 1px solid var(--bordure); }
+.proj-verset-tete { display: flex; gap: 12px; align-items: center; }
+.proj-ar { font-size: 1.3em; line-height: 2; margin: 4px 0 0; }
+.proj-ecarte a { text-decoration: line-through; }
+.proj-taille-proche { border-inline-start: 4px solid var(--accent); }
+.proj-taille-trop { border-inline-start: 8px solid var(--accent); }
+a.btn.desactive { opacity: .5; pointer-events: none; }
+.proj-danger { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--bordure); }

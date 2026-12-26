@@ -9,7 +9,7 @@
 // Emplacements remplis par l'application : {choix} (ce qui est étudié), {titre} (titre de l'article), {pages} (pages de
 // publication). Un test refuse tout autre texte entre accolades.
 
-export const RAISON_V5 = 'Consignes version 5.6 (verset : LECTURE sans arabe ni translittération, INTERPRÉTATION dans les mots des sens de travail, relecture des versets cités ; emploi unique : la place du mot, un sens du lexique est nommé comme tel)';
+export const RAISON_V5 = 'Consignes version 5.7 (verset : MOTS DÉCISIFS donne le nombre total de versets joints et les 3 à 6 références les plus parlantes, pas la liste entière ; 5.6 : LECTURE sans arabe ni translittération, INTERPRÉTATION dans les mots des sens de travail, relecture des versets cités)';
 export const VERSION_DEPART = 5;
 
 export const CONSIGNES_DEPART = [
@@ -218,7 +218,7 @@ PHASE 4, un bloc par verset, 4 000 caractères au plus. Pour le verset 2.178, la
 LECTURE : le verset en français, une phrase. Ni mot arabe ni translittération : écris à la place de chaque mot décisif son sens de travail.
 INTERPRÉTATION : trois à six phrases, avec leurs références, dans les mots de tes sens de travail, sans mot arabe et sans traduction courante (« criminels », « croyants », « islam »).
 MOTS DÉCISIFS :
-- mot en arabe (translittération) : son sens de travail ; ce qui l'appuie, en une ligne ; références
+- mot en arabe (translittération) : son sens de travail ; ce qui l'appuie, en une ligne ; le nombre de versets joints qui le contiennent (le total de l'inventaire), puis les 3 à 6 références les plus parlantes, pas la liste entière. Si le mot n'est que dans 6 versets joints ou moins, cite-les tous.
 APPUIS : références des versets croisés, avec la raison en quelques mots.
 CONTEXTE : références, ou « rien ».
 AUTRE LECTURE : une phrase, ou « rien ».

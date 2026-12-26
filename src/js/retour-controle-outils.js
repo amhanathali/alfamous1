@@ -103,6 +103,8 @@ export function couverture(corps, type, groupes, attendus, { contientRacine = nu
 //   joints : références du dossier (« 68:35 ») ; versetsDeRacine(racine) : références (« 2:178 ») des versets qui contiennent la racine, ou null si inconnue ;
 //   frequent : un mot dans plus de ce nombre de versets n'est pas vérifié (la consigne demande d'étudier surtout sa construction).
 export const MOT_FREQUENT = 200;
+export const LISTE_COMPLETE = 6; // jusqu'à 6 versets joints qui contiennent le mot : tous sont cités ; au-delà : le nombre total et 3 références au moins
+export const MIN_PARLANTES = 3;
 // LECTURE d'un bloc VERSET (5.6) : en français, sans arabe ni translittération (muslimīn, mujrimūn). Rend les mots fautifs.
 const TRANSLIT = /[\u0101\u012B\u016B\u1E25\u1E63\u1E0D\u1E6D\u1E93\u02BF\u02BE]/;
 export function lectureAvecArabe(corps) {
@@ -120,8 +122,17 @@ export function couvertureMotsDecisifs(corps, joints, versetsDeRacine, frequent 
     if (!mot) continue;
     const versets = versetsDeRacine?.(mot); if (!versets || versets.length > frequent) continue;
     const cites = new Set(referencesDe(ligne));
-    const manquants = versets.filter((r) => dedans.has(r) && !cites.has(r));
-    if (manquants.length) sortie.push({ mot, manquants });
+    const contenus = versets.filter((r) => dedans.has(r));
+    const manquants = contenus.filter((r) => !cites.has(r));
+    if (!manquants.length) continue;
+    // Consigne 5.7 : au-delà de LISTE_COMPLETE versets, la ligne donne le nombre total et les références les plus parlantes (pas la liste entière).
+    const total = contenus.length;
+    if (total > LISTE_COMPLETE) {
+      const sansRefs = ligne.replace(/\d{1,3}\s*[.:]\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?/g, ' ');
+      const nombreDit = new RegExp(`(?<![\\d])${total}(?![\\d])`).test(sansRefs);
+      if (nombreDit && contenus.filter((r) => cites.has(r)).length >= MIN_PARLANTES) continue;
+      sortie.push({ mot, manquants, total, nombreDit });
+    } else sortie.push({ mot, manquants, total });
   }
   return sortie;
 }
@@ -213,7 +224,9 @@ export function controlesDepot(bloc, depot) {
     if (!lireRubriques(bloc.corps, 'VERSET').some((x) => x.nom === 'INTERPRÉTATION')) notes.push({ niveau: 'avert', texte: 'Ce bloc n\'a pas de rubrique INTERPRÉTATION : il donne des mots et des appuis, pas ce que dit le verset. Tu peux le publier tel quel, ou demander à ton IA de le redonner avec une INTERPRÉTATION.', renvoi: 'Il manque la rubrique INTERPRÉTATION (trois à six phrases, avec leurs références, après LECTURE). Redonne le bloc entier.' });
     const arabes = lectureAvecArabe(bloc.corps);
     if (arabes.length) notes.push({ niveau: 'avert', texte: `La LECTURE garde des mots arabes ou en translittération : ${arabes.slice(0, 8).map((m) => `« ${m} »`).join(', ')}. Elle doit être en français, avec le sens de travail à la place de chaque mot.`, renvoi: `Dans LECTURE, remplace ${arabes.slice(0, 8).map((m) => `« ${m} »`).join(', ')} par le sens de travail du mot, en français, sans mot arabe ni translittération. Redonne le bloc entier.` });
-    for (const x of couvertureMotsDecisifs(bloc.corps, depot.refs, depot.versetsDeRacine)) notes.push({ niveau: 'avert', texte: `MOTS DÉCISIFS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refPoint).join(', ')} (versets joints qui contiennent ce mot).`, renvoi: `Dans MOTS DÉCISIFS, ${x.mot} : cite aussi ${x.manquants.slice(0, 15).map(refPoint).join(', ')}, qui sont dans le dossier et contiennent ce mot. Redonne le bloc entier.` });
+    for (const x of couvertureMotsDecisifs(bloc.corps, depot.refs, depot.versetsDeRacine)) notes.push(x.total > LISTE_COMPLETE
+      ? { niveau: 'avert', texte: `MOTS DÉCISIFS : pour ${x.mot}, ${x.nombreDit ? '' : `le nombre total manque (${x.total} versets joints le contiennent) et `}il faut citer au moins ${MIN_PARLANTES} références parlantes.`, renvoi: `Dans MOTS DÉCISIFS, ${x.mot} : donne le nombre total de versets joints qui le contiennent (${x.total}) et les ${MIN_PARLANTES} à 6 références les plus parlantes, pas la liste entière. Redonne le bloc entier.` }
+      : { niveau: 'avert', texte: `MOTS DÉCISIFS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refPoint).join(', ')} (versets joints qui contiennent ce mot).`, renvoi: `Dans MOTS DÉCISIFS, ${x.mot} : cite aussi ${x.manquants.slice(0, 15).map(refPoint).join(', ')}, qui sont dans le dossier et contiennent ce mot. Redonne le bloc entier.` });
     const connus = new Set([...depot.refs, ...(depot.contexte || [])]);
     const hors = [...new Set(referencesDe(bloc.corps))].filter((r) => !connus.has(r));
     if (hors.length) notes.push({ niveau: 'avert', texte: `Références qui ne sont pas dans le dossier : ${hors.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: `Retire ${hors.slice(0, 15).map(refPoint).join(', ')} : ${hors.length > 1 ? 'ces versets ne sont' : 'ce verset n\'est'} pas dans le dossier. Redonne le bloc entier.` });
