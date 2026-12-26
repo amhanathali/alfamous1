@@ -24,6 +24,38 @@ export function projetVide({ titre = '', question = {}, uid = '', t = Date.now()
   return normaliserProjet({ auteurUid: uid, titre, question, cree: t });
 }
 
+// La question : un type, une phrase, et sa cible (le verset à interpréter, ou la racine à étudier).
+export function normaliserQuestion(q) {
+  const b = q && typeof q === 'object' ? q : {};
+  const type = TYPES_QUESTION.some(([k]) => k === b.type) ? b.type : 'libre';
+  const sortie = { type, texte: texte(b.texte, LIMITES.question) };
+  if (type === 'verset' && refValide(b.ref)) sortie.ref = b.ref;
+  if (type === 'racine' && texte(b.racine, 40)) sortie.racine = texte(b.racine, 40);
+  return sortie;
+}
+// Ce que le membre a tapé pour la cible : « 68.35 » ou « 68:35 » -> { ref }, une racine arabe -> { racine } ; sinon { erreur }.
+export function lireCible(type, saisie) {
+  const s = String(saisie ?? '').trim();
+  if (type === 'verset') {
+    const m = s.match(/^(\d{1,3})\s*[.:]\s*(\d{1,3})$/);
+    return m && Number(m[1]) >= 1 && Number(m[1]) <= 114 && Number(m[2]) >= 1 ? { ref: `${Number(m[1])}:${Number(m[2])}` } : { erreur: 'Écris le verset ainsi : 68.35 (sourate, point, verset).' };
+  }
+  if (type === 'racine') {
+    const racine = s.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
+    return /^[\u0621-\u064A]{2,6}$/.test(racine) ? { racine } : { erreur: 'Écris la racine en arabe, sans voyelles : سلم.' };
+  }
+  return {};
+}
+// La question du formulaire : { type, texte, cible } -> { question } ou { erreur }.
+export function questionDuFormulaire({ type, texte: phrase = '', cible = '' }) {
+  const c = lireCible(type, cible);
+  if (c.erreur) return { erreur: c.erreur };
+  return { question: normaliserQuestion({ type, texte: phrase, ...c }) };
+}
+// Ce qu'on met dans la case « cible » d'un formulaire : la valeur de la question, écrite comme on la tape.
+export const cibleEcrite = (q) => (q?.type === 'verset' && q.ref ? q.ref.replace(':', '.') : q?.type === 'racine' && q.racine ? q.racine : '');
+export const motsCible = { verset: 'Le verset (ex. 68.35)', racine: 'La racine (ex. سلم)' };
+
 // Reprise d'un document abîmé, d'une copie locale ancienne ou d'un champ manquant : toujours un projet valide.
 export function normaliserProjet(brut) {
   const b = brut && typeof brut === 'object' ? brut : {};
@@ -44,7 +76,7 @@ export function normaliserProjet(brut) {
   return {
     auteurUid: texte(b.auteurUid, 128),
     titre: texte(b.titre, LIMITES.titre),
-    question: { type: TYPES_QUESTION.some(([k]) => k === q.type) ? q.type : 'libre', texte: texte(q.texte, LIMITES.question) },
+    question: normaliserQuestion(q),
     recherches,
     retirees: (Array.isArray(b.retirees) ? b.retirees.filter((x) => typeof x === 'string').slice(0, LIMITES.retirees) : []),
     refs, autoActif, articles,
@@ -191,24 +223,30 @@ export function titrePropose(recherche) {
   return t.slice(0, LIMITES.titre);
 }
 // La question d'un nouveau projet, d'après la recherche d'où l'on vient (modifiable).
-export function questionProposee(recherche) {
-  if (recherche?.type === 'verset') return { type: 'verset', texte: `Interpréter le verset ${recherche.ref.replace(':', '.')}.` };
-  if (recherche?.type === 'racine') return { type: 'racine', texte: `Étudier la racine ${recherche.racine}.` };
+// refUnique : la recherche ne donne qu'un verset (ex. 68.35) : la question proposée est de l'interpréter.
+export function questionProposee(recherche, refUnique = '') {
+  if (recherche?.type === 'verset') return { type: 'verset', texte: `Interpréter le verset ${recherche.ref.replace(':', '.')}.`, ref: recherche.ref };
+  if (recherche?.type === 'racine') return { type: 'racine', texte: `Étudier la racine ${recherche.racine}.`, racine: recherche.racine };
+  if (refValide(refUnique)) return { type: 'verset', texte: `Interpréter le verset ${refUnique.replace(':', '.')}.`, ref: refUnique };
   return { type: 'libre', texte: '' };
 }
 // La consigne de l'Atelier qui correspond à la question du projet (consignes.js : identifiants de tâches).
 export const consigneDeQuestion = (q) => (q?.type === 'verset' ? 'verset' : q?.type === 'racine' ? 'etudier' : 'etudier-mot');
 
 // ---------- Lot 2 : la page du projet et le dossier ----------
+import { RESERVE_CONSIGNES } from './depot-croise-outils.js';
 // La recherche qui porte le dossier : la question du projet décide (verset -> un verset croisé, racine -> une racine croisée ;
 // libre -> la première racine croisée, sinon le premier verset). Sans recherche de ce genre, null : le dossier part du texte.
 export function recherchePrincipale(projet) {
-  const de = (type) => projet.recherches.find((r) => r.type === type && r.etat);
-  const t = projet.question.type;
-  return t === 'verset' ? de('verset') || de('racine') || null : de('racine') || de('verset') || null;
+  const de = (type, ok = () => true) => projet.recherches.find((r) => r.type === type && r.etat && ok(r));
+  const q = projet.question;
+  // La cible de la question décide : le verset (ou la racine) demandé ; sans recherche pour lui, un croisement vide (le verset seul, ses mots à choisir).
+  if (q.type === 'verset' && q.ref) return de('verset', (r) => r.ref === q.ref) || { type: 'verset', ref: q.ref, etat: {}, synthetique: true };
+  if (q.type === 'racine' && q.racine) return de('racine', (r) => r.racine === q.racine) || { type: 'racine', racine: q.racine, etat: {}, synthetique: true };
+  return q.type === 'verset' ? de('verset') || de('racine') || null : de('racine') || de('verset') || null;
 }
 // Taille du dossier : une estimation, avant de le rassembler (la vraie taille se voit dans l'Atelier). Les consignes prennent une réserve.
-export const TAILLE = { limite: 40000, reserve: 10500, base: 3000, parVerset: 180 };
+export const TAILLE = { limite: 40000, reserve: RESERVE_CONSIGNES, base: 3000, parVerset: 180 };
 export const tailleEstimee = (nbVersets) => TAILLE.base + TAILLE.parVerset * Math.max(0, nbVersets);
 export const versetsMax = () => Math.floor((TAILLE.limite - TAILLE.reserve - TAILLE.base) / TAILLE.parVerset);
 // `ok` en dessous de la limite, `proche` à partir de 80 %, `trop` au-delà (il faut alors écarter des versets ou alléger le dossier).
@@ -220,3 +258,18 @@ export function etatTaille(nbVersets) {
 export const versetsGardesTries = (projet) => versetsGardes(projet).sort((a, b) => { const [s1, v1] = a.split(':').map(Number); const [s2, v2] = b.split(':').map(Number); return s1 - s2 || v1 - v2; });
 // Les versets écartés, dans l'ordre du Coran.
 export const versetsEcartes = (projet) => Object.entries(projet.refs).filter(([, e]) => e.s === 'e').map(([r]) => r).sort((a, b) => { const [s1, v1] = a.split(':').map(Number); const [s2, v2] = b.split(':').map(Number); return s1 - s2 || v1 - v2; });
+
+// ---------- Corrections de l'essai du 26 déc. ----------
+// Point 2 : un envoi qui échoue. 'attente' : hors ligne ou serveur injoignable (l'envoi repartira seul) ; 'refus' : Firebase répond non
+// (droits, compte) : attendre ne sert à rien, on le dit et on propose « Réessayer ».
+export function genreErreurEnvoi(e, enLigne = true) {
+  const code = e?.code || '';
+  if (['unavailable', 'deadline-exceeded', 'hors-ligne'].includes(code) || enLigne === false) return 'attente';
+  if (['permission-denied', 'unauthenticated', 'invalid-argument', 'failed-precondition', 'resource-exhausted'].includes(code)) return 'refus';
+  return 'autre';
+}
+// Point 7 : les versets que SEULE cette recherche a apportés (choix automatiques dont elle est l'origine, qu'aucune autre recherche du
+// projet ne redonne). Ceux cochés à la main, et les écartés, restent. dansAutres : références que les autres recherches donnent.
+export function versetsApportesSeuls(projet, rechercheCle, dansAutres = new Set()) {
+  return Object.entries(projet.refs).filter(([r, e]) => e.s === 'a' && e.o === rechercheCle && !dansAutres.has(r)).map(([r]) => r);
+}

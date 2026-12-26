@@ -15,7 +15,7 @@ import { garderDepot, lireDepots } from './depot-croise-outils.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
 import {
   LIMITES, TYPES_QUESTION, normaliserProjet, projetVide, ajouterRecherche, contientRecherche, etatDepuisProjet, appliquerEtat,
-  fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, titrePropose, questionProposee, titreRecherche,
+  fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, titrePropose, questionProposee, titreRecherche, genreErreurEnvoi, questionDuFormulaire, cibleEcrite, motsCible, versetsApportesSeuls,
 } from './projets-outils.js';
 
 let uid = null;
@@ -74,7 +74,9 @@ async function synchroniser(id) {
     }
   } catch (e) {
     console.warn('Projet non envoyé :', e?.code || e);
-    avis('Ton projet est gardé sur cet appareil. Il sera envoyé dès que la connexion revient.', { cle: 'projet-attente', duree: 6000 });
+    // Hors ligne ou serveur injoignable : l'envoi repart seul. Un refus de Firebase : attendre ne sert à rien, on le dit.
+    if (genreErreurEnvoi(e, navigator.onLine) === 'attente') avis('Ton projet est gardé sur cet appareil. Il sera envoyé dès que la connexion revient.', { cle: 'projet-attente', duree: 6000 });
+    else avis(`Firebase n'a pas accepté l'envoi de ton projet (${e?.code || 'erreur'}). Il reste gardé sur cet appareil.`, { duree: 15000, action: { texte: 'Réessayer', fn: () => { sales.add(id); programmer(100); } } });
   }
 }
 function programmer(delai = 1500) {
@@ -137,7 +139,20 @@ export function memoriserDepot(id, depot) {
 }
 
 // ---------- Ce que la page du projet modifie (toujours sur le projet en cours) ----------
-export function retirerRechercheDuProjet(idRecherche) { if (courant) changer(retirerRecherche(courant.projet, idRecherche)); }
+// Retirer une recherche. avecVersets : retire aussi les versets que seule elle a apportés (dansAutres : ce que les autres recherches redonnent).
+export function retirerRechercheDuProjet(idRecherche, { avecVersets = false, dansAutres = new Set() } = {}) {
+  if (!courant) return 0;
+  const r = courant.projet.recherches.find((x) => x.id === idRecherche); if (!r) return 0;
+  let n = 0;
+  if (avecVersets) {
+    const refs = versetsApportesSeuls(courant.projet, r.cle, dansAutres);
+    const e = etatInterne(); for (const ref of refs) if (e.refs[ref]?.s === 'auto') { delete e.refs[ref]; n++; }
+    delete e.autoActif[r.cle];
+    remplacerSelection(e);
+  }
+  changer(retirerRecherche(courant.projet, idRecherche));
+  return n;
+}
 export function ecarterArticleDuProjet(idArticle, ecarte) { if (courant) changer(ecarterArticle(courant.projet, idArticle, ecarte, Date.now())); }
 // Garder ou écarter un verset : passe par la sélection (une seule vérité), qui met à jour le projet.
 export function decider(ref, garder) {
@@ -235,20 +250,42 @@ const formulaireProjet = ({ titre = '', bouton = 'Créer le projet' }) => `<form
       <h3>Nouveau projet</h3>
       <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(titre)}"></label>
       <label>Ta question <select name="type">${TYPES_QUESTION.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+      <label data-proj-cible>${motsCible.verset}<input name="cible" maxlength="40" autocomplete="off" dir="auto"></label>
       <label>En une phrase<textarea name="texte" rows="2" maxlength="${LIMITES.question}"></textarea></label>
       <p class="form-msg" role="status"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
         <button type="submit" class="btn principal">${bouton}</button></div>
     </form>`;
 
+// Le champ « cible » suit le type de la question : le verset à interpréter, la racine à étudier, rien pour une question libre.
+export function brancherFormulaireProjet(form, question = null) {
+  const montrer = () => {
+    const lab = form.querySelector('[data-proj-cible]'); const type = form.type.value;
+    lab.hidden = type === 'libre';
+    lab.firstChild.textContent = motsCible[type] || '';
+    form.cible.required = type !== 'libre';
+  };
+  if (question) { form.type.value = question.type; form.texte.value = question.texte || ''; form.cible.value = cibleEcrite(question); }
+  form.type.addEventListener('change', () => { form.cible.value = ''; montrer(); });
+  montrer();
+}
+// Ce que le formulaire donne : { titre, question } ou { erreur }.
+export function lireFormulaireProjet(form) {
+  const q = questionDuFormulaire({ type: form.type.value, texte: form.texte.value.trim(), cible: form.cible.value });
+  if (q.erreur) { const m = form.querySelector('.form-msg'); if (m) m.textContent = q.erreur; form.cible.focus(); return { erreur: q.erreur }; }
+  return { titre: form.titre.value.trim(), question: q.question };
+}
+
 // Fenêtre « Nouveau projet » : crée le projet, en fait le projet en cours, puis appelle apres(id).
 export function nouveauProjetFenetre(apres) {
   ouvrirFenetre(`<h2>Nouveau projet ${ampouleTitre('Projets de recherche', AIDE)}</h2>${formulaireProjet({})}`);
   const form = document.getElementById('fenetre').querySelector('[data-proj-nouveau]');
+  brancherFormulaireProjet(form, { type: 'libre', texte: '' });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const v = lireFormulaireProjet(form); if (v.erreur) return;
     const btn = form.querySelector('[type="submit"]'); btn.disabled = true;
-    const id = await creerProjet({ titre: form.titre.value.trim(), question: { type: form.type.value, texte: form.texte.value.trim() } });
+    const id = await creerProjet(v);
     if (!id) { btn.disabled = false; return; }
     fermerFenetre(); await entrerProjet(id); await apres?.(id);
   });
@@ -261,7 +298,7 @@ async function ouvrirSelecteur(info) {
     <div data-proj-liste aria-live="polite"><p class="aide">Chargement de tes projets…</p></div>
     ${formulaireProjet({ titre: titrePropose(d), bouton: 'Créer le projet et ajouter' })}`);
   const f = document.getElementById('fenetre'); const form = f.querySelector('[data-proj-nouveau]');
-  const q = questionProposee(d); form.type.value = q.type; form.texte.value = q.texte;
+  brancherFormulaireProjet(form, questionProposee(d, info.refs.length === 1 ? info.refs[0] : '')); // un seul verset (68.35) : on propose de l'interpréter
   const zone = f.querySelector('[data-proj-liste]');
   const charger = async () => {
     zone.innerHTML = '<p class="aide">Chargement de tes projets…</p>';
@@ -285,8 +322,9 @@ async function ouvrirSelecteur(info) {
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const v = lireFormulaireProjet(form); if (v.erreur) return;
     const btn = form.querySelector('[type="submit"]'); btn.disabled = true;
-    const id = await creerProjet({ titre: form.titre.value.trim(), question: { type: form.type.value, texte: form.texte.value.trim() } });
+    const id = await creerProjet(v);
     if (!id) { btn.disabled = false; return; }
     fermerFenetre(); await ajouterOuDemander(id, info);
   });

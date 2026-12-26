@@ -314,7 +314,9 @@ service cloud.firestore {
         return d.keys().hasOnly(['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'majLe'])
           && d.keys().hasAll(['auteurUid', 'titre', 'question', 'recherches', 'refs', 'majLe'])
           && d.titre is string && d.titre.size() <= 120
-          && d.question is map && d.question.keys().hasOnly(['type', 'texte'])
+          && d.question is map && d.question.keys().hasOnly(['type', 'texte', 'ref', 'racine'])
+          && (!('ref' in d.question) || (d.question.ref is string && d.question.ref.size() <= 10))
+          && (!('racine' in d.question) || (d.question.racine is string && d.question.racine.size() <= 40))
           && d.question.type in ['verset', 'racine', 'libre'] && d.question.texte is string && d.question.texte.size() <= 300
           && d.recherches is list && d.recherches.size() <= 30
           && (!('retirees' in d) || (d.retirees is list && d.retirees.size() <= 50))
@@ -324,7 +326,10 @@ service cloud.firestore {
           && (!('depot' in d) || d.depot == null || (d.depot is map && d.depot.keys().size() <= 12))
           && d.majLe == request.time;
       }
-      allow read, delete: if request.auth != null && resource.data.auteurUid == request.auth.uid;
+      // get : un membre connecté peut demander un projet qui n'existe pas encore (la transaction de création commence par le lire) ;
+      // un projet qui existe n'est lu que par son titulaire. list : seulement ses projets (where auteurUid == uid).
+      allow get: if request.auth != null && (resource == null || resource.data.auteurUid == request.auth.uid);
+      allow list, delete: if request.auth != null && resource.data.auteurUid == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.auteurUid == request.auth.uid && projetValide();
       allow update: if request.auth != null && resource.data.auteurUid == request.auth.uid
         && request.resource.data.auteurUid == request.auth.uid && projetValide();

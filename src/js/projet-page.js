@@ -3,12 +3,13 @@
 // (copie locale, envoi à Firebase) est dans projets.js. Un projet est privé : seul son titulaire l'ouvre.
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
+import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
 import * as D from './donnees.js';
 import { indexerTexte, refPoint } from './croiser-outils.js';
-import { articlesLies } from './dossier-briques.js';
-import { LIMITES, TYPES_QUESTION, chiffres, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
-import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet } from './projets.js';
+import { articlesDuDossier, versetsDeLaRecherche } from './depot-croise.js';
+import { LIMITES, TYPES_QUESTION, versetsApportesSeuls, cibleEcrite, chiffres, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
+import { brancherFormulaireProjet, lireFormulaireProjet, entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet } from './projets.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p><b>Les versets</b> : ceux que tu gardes iront dans le dossier ; ceux que tu écartes y restent absents, même si une autre recherche les ramène. <b>Les articles</b> liés sont ceux qui parlent des racines ou des versets du projet : écarte ceux qui ne servent pas.</p>
@@ -19,7 +20,7 @@ const AIDE_TAILLE = `<p>L'IA lit un dossier de 40 000 caractères au plus, consi
 let idx = null;
 const index = async () => (idx ??= indexerTexte(await D.toutLeTexte()));
 let filtre = { gardes: '', ecartes: '' };
-let articles = { cle: '', liste: null, erreur: '' }; // articles liés : relus seulement si les racines ou les versets changent
+let articles = { cle: '', liste: null, erreur: '', autres: 0 }; // articles liés : relus seulement si les racines ou les versets changent
 let monte = null;
 
 const nombre = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
@@ -30,13 +31,12 @@ const lienRecherche = (r) => {
   if (r.type === 'texte') return `#/q/${encodeURIComponent(r.q)}`;
   return '';
 };
-const motsDuProjet = (p) => [...new Set(p.recherches.flatMap((r) => [...(r.type === 'racine' ? [r.racine] : []), ...(r.etat?.mots || [])]))];
 
 // ---------- Les morceaux de la page ----------
 const questionHtml = (p) => {
   const type = (TYPES_QUESTION.find(([k]) => k === p.question.type) || [, 'Question libre'])[1];
   return `<div class="carte proj-carte"><h2>Ta question ${ampouleTitre('Question du projet', '<p>La question décide de ce que ton IA fait : étudier un verset, étudier une racine, ou chercher le sens d\'un mot. Tu peux la changer à tout moment.</p>')}</h2>
-    <p><span class="proj-type">${echapper(type)}</span> ${p.question.texte ? echapper(p.question.texte) : '<span class="discret">Pas encore de phrase.</span>'}</p>
+    <p><span class="proj-type">${echapper(type)}</span> ${cibleEcrite(p.question) ? `<b class="proj-cible${p.question.type === 'racine' ? ' ar' : ''}"${p.question.type === 'racine' ? ' lang="ar"' : ''}>${echapper(cibleEcrite(p.question))}</b> ` : (p.question.type === 'libre' ? '' : '<span class="message erreur">Quelle cible ? Modifie la question pour la préciser.</span> ')}${p.question.texte ? echapper(p.question.texte) : '<span class="discret">Pas encore de phrase.</span>'}</p>
     <p><button type="button" class="btn" data-proj-modifier>Modifier le titre et la question</button></p></div>`;
 };
 const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches ajoutées à ce projet. En retirer une ne retire pas ses versets : décide-les plus bas, un par un. Pour en ajouter, fais une recherche et touche « Ajouter à un projet ».</p>')}</h2>
@@ -66,10 +66,12 @@ const articlesHtml = (p) => {
   const ecartes = new Set(articlesEcartes(p));
   if (articles.erreur) corps = `<p class="message erreur" role="alert">${echapper(articles.erreur)} <button type="button" class="lien-bouton" data-proj-articles>Réessayer</button></p>`;
   else if (!articles.liste) corps = '<p class="aide" role="status">Recherche des articles liés…</p>';
-  else if (!articles.liste.length) corps = '<p class="aide">Aucun article publié ne parle des racines ou des versets de ce projet.</p>';
+  else if (articles.sansRecherche) corps = '<p class="aide">Ce projet n\'a pas de racine ni de verset croisé : les articles seront cherchés avec le dossier, dans l\'Atelier.</p>';
+  else if (!articles.liste.length) corps = `<p class="aide">Aucun article publié n\'étudie les mots de ce projet ou ne cite son verset.${articles.autres ? ` ${articles.autres} article${articles.autres > 1 ? 's citent' : ' cite'} seulement un verset gardé : ${articles.autres > 1 ? 'ils ne sont' : 'il n\'est'} pas joint${articles.autres > 1 ? 's' : ''} au dossier.` : ''}</p>`;
   else corps = `<ul class="proj-articles">${articles.liste.map((a) => `<li class="${ecartes.has(a.id) ? 'proj-ecarte' : ''}"><a href="${echapper(a.adresse)}">${echapper(a.titre)}</a>
       ${ecartes.has(a.id) ? '<span class="discret">écarté</span>' : ''} <button type="button" class="lien-bouton" data-proj-article="${echapper(a.id)}" data-ecarte="${ecartes.has(a.id) ? '0' : '1'}">${ecartes.has(a.id) ? 'Remettre' : 'Écarter'}</button></li>`).join('')}</ul>`;
-  return `<div class="carte proj-carte"><h2>Articles liés ${ampouleTitre('Articles du projet', '<p>Les articles publiés qui étudient les racines de tes recherches ou citent tes versets. Un article écarté n\'est pas joint au dossier.</p>')}</h2>${corps}</div>`;
+  const autres = articles.liste?.length && articles.autres ? `<p class="aide">${articles.autres} autre${articles.autres > 1 ? 's articles citent' : ' article cite'} seulement un verset gardé : ${articles.autres > 1 ? 'ils ne sont' : 'il n\'est'} pas joint${articles.autres > 1 ? 's' : ''} au dossier.</p>` : '';
+  return `<div class="carte proj-carte"><h2>Articles du dossier ${ampouleTitre('Articles du projet', '<p>La liste est celle du dossier : les articles qui étudient les mots de ta question ou qui citent ton verset. Un article écarté n\'est pas joint au dossier.</p>')}</h2>${corps}${autres}</div>`;
 };
 function tailleHtml(p) {
   const n = versetsGardesTries(p).length; const t = etatTaille(n);
@@ -101,15 +103,15 @@ async function dessiner(contenu) {
 }
 
 async function chargerArticles(contenu, p, force = false) {
-  const racines = motsDuProjet(p); const refs = versetsGardesTries(p);
-  const cle = JSON.stringify([racines, refs]);
+  const cle = JSON.stringify([p.question, p.recherches.map((x) => [x.id, x.etat?.mots]), versetsGardesTries(p).length > 0]);
   const zone = () => contenu.querySelector('[data-proj-zone-articles]');
-  if (!racines.length && !refs.length) { articles = { cle, liste: [], erreur: '' }; if (zone()) zone().innerHTML = articlesHtml(p); return; }
-  if (!force && articles.cle === cle && articles.liste) return;
-  articles = { cle, liste: null, erreur: '' };
+  if (!force && articles.cle === cle && (articles.liste || articles.sansRecherche)) return;
+  articles = { cle, liste: null, erreur: '', autres: 0 };
   if (zone()) zone().innerHTML = articlesHtml(p);
-  try { const liste = await articlesLies({ racines, refs: refs.slice(0, 200) }); if (articles.cle === cle) articles = { cle, liste, erreur: '' }; }
-  catch (e) { if (articles.cle === cle) articles = { cle, liste: null, erreur: `Je n'ai pas pu lire les articles liés : ${messageErreur(e)}` }; }
+  try {
+    const r = await articlesDuDossier(p);
+    if (articles.cle === cle) articles = r ? { cle, liste: r.liste, autres: r.autres, erreur: '' } : { cle, liste: [], autres: 0, erreur: '', sansRecherche: true };
+  } catch (e) { if (articles.cle === cle) articles = { cle, liste: null, autres: 0, erreur: `Je n'ai pas pu lire les articles liés : ${messageErreur(e)}` }; }
   const cour = projetCourant(); if (cour && zone() && articles.cle === cle) zone().innerHTML = articlesHtml(cour.projet);
 }
 
@@ -117,11 +119,36 @@ function fenetreModifier() {
   const p = projetCourant()?.projet; if (!p) return;
   ouvrirFenetre(`<h2>Titre et question</h2><form data-proj-edition class="proj-nouveau">
     <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(p.titre)}"></label>
-    <label>Ta question <select name="type">${TYPES_QUESTION.map(([k, n]) => `<option value="${k}"${k === p.question.type ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-    <label>En une phrase<textarea name="texte" rows="3" maxlength="${LIMITES.question}">${echapper(p.question.texte)}</textarea></label>
+    <label>Ta question <select name="type">${TYPES_QUESTION.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+    <label data-proj-cible>Cible<input name="cible" maxlength="40" autocomplete="off" dir="auto"></label>
+    <label>En une phrase<textarea name="texte" rows="3" maxlength="${LIMITES.question}"></textarea></label>
+    <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Enregistrer</button></div></form>`);
   const f = document.getElementById('fenetre').querySelector('[data-proj-edition]');
-  f.addEventListener('submit', (e) => { e.preventDefault(); renommerProjet({ titre: f.titre.value, question: { type: f.type.value, texte: f.texte.value.trim() } }); fermerFenetre(); });
+  brancherFormulaireProjet(f, p.question);
+  f.addEventListener('submit', (e) => { e.preventDefault(); const v = lireFormulaireProjet(f); if (v.erreur) return; renommerProjet(v); fermerFenetre(); });
+}
+
+// Retirer une recherche : si des versets ne viennent que d'elle, on demande si on les retire aussi (ceux cochés à la main restent).
+async function demanderRetrait(id) {
+  const cour = projetCourant(); const r = cour?.projet.recherches.find((x) => x.id === id); if (!r) return;
+  const p = cour.projet; const autres = p.recherches.filter((x) => x.id !== id);
+  let dansAutres = new Set(); let incertain = false;
+  try {
+    for (const x of autres) { const l = await versetsDeLaRecherche(x); if (l) l.forEach((v) => dansAutres.add(v)); else incertain = true; }
+  } catch { dansAutres = new Set(); incertain = true; }
+  const seuls = versetsApportesSeuls(p, r.cle, dansAutres);
+  const titre = echapper(titreRecherche(r));
+  ouvrirFenetre(`<h2>Retirer cette recherche ?</h2><p>« ${titre} » sera retirée du projet.</p>
+    ${seuls.length ? `<p><b>${seuls.length}</b> verset${seuls.length > 1 ? 's ne viennent' : ' ne vient'} que de cette recherche. Retire-${seuls.length > 1 ? 'les' : 'le'} aussi ? Les versets cochés à la main et les versets écartés restent.${incertain ? ' Une recherche de texte ne se recalcule pas : si elle redonnait un de ces versets, tu peux le remettre.' : ''}</p>` : '<p>Aucun verset ne vient que d\'elle : tes versets restent.</p>'}
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
+      <button type="button" class="btn${seuls.length ? '' : ' principal'}" data-retrait="seule">Retirer la recherche${seuls.length ? ' seulement' : ''}</button>
+      ${seuls.length ? `<button type="button" class="btn principal" data-retrait="tout">Retirer aussi les ${seuls.length} verset${seuls.length > 1 ? 's' : ''}</button>` : ''}</div>`);
+  document.getElementById('fenetre').querySelectorAll('[data-retrait]').forEach((b) => b.addEventListener('click', () => {
+    const n = retirerRechercheDuProjet(id, { avecVersets: b.dataset.retrait === 'tout', dansAutres });
+    fermerFenetre();
+    avis(n ? `Recherche retirée, avec ${n} verset${n > 1 ? 's' : ''}.` : 'Recherche retirée. Tes versets restent.');
+  }));
 }
 
 function brancher(contenu) {
@@ -133,7 +160,7 @@ function brancher(contenu) {
     if ('projRecharger' in d) { routeProjet(contenu); return; }
     if (!contenu.querySelector('.proj-page')) return;
     if ('projModifier' in d) fenetreModifier();
-    else if (d.projRetirer) retirerRechercheDuProjet(d.projRetirer);
+    else if (d.projRetirer) demanderRetrait(d.projRetirer);
     else if (d.projEcarter) decider(d.projEcarter, false);
     else if (d.projGarder) decider(d.projGarder, true);
     else if (d.projArticle) ecarterArticleDuProjet(d.projArticle, d.ecarte === '1');

@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, query, where, collection, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+import { doc, getDoc, setDoc, runTransaction, updateDoc, deleteDoc, getDocs, query, where, collection, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
 
 setLogLevel('silent');
 
@@ -75,4 +75,36 @@ test('limites : 30 recherches, 2 000 entrées de versets, 200 articles ; au-del�
   await assertFails(setDoc(doc(d, 'projets/r'), projet('membre', { recherches: rech(31) })));
   await assertFails(setDoc(doc(d, 'projets/v'), projet('membre', { refs: refs(2001) })));
   await assertFails(setDoc(doc(d, 'projets/a'), projet('membre', { articles: arts(201) })));
+});
+
+// Essai du 26 déc., point 1 : la vraie transaction de projets.js lit le projet (absent) puis le crée.
+test('transaction de création : lire un projet absent, puis le créer (ce que fait l\'application)', async () => {
+  const d = db('membre');
+  await assertSucceeds(runTransaction(d, async (tr) => {
+    const snap = await tr.get(doc(d, 'projets/neuf'));
+    if (!snap.exists()) tr.set(doc(d, 'projets/neuf'), projet());
+  }));
+  await assertSucceeds(getDoc(doc(d, 'projets/neuf')));
+  // et une deuxième fois : le projet existe, la transaction le lit et le met à jour
+  await assertSucceeds(runTransaction(d, async (tr) => {
+    const snap = await tr.get(doc(d, 'projets/neuf'));
+    tr.set(doc(d, 'projets/neuf'), { ...projet(), titre: 'Mis à jour', majLe: serverTimestamp() });
+    return snap.exists();
+  }));
+});
+
+test('lire un projet absent : permis au membre connecté, refusé au visiteur ; un projet qui existe reste privé', async () => {
+  await assertSucceeds(getDoc(doc(db('membre'), 'projets/absent')));
+  await assertFails(getDoc(doc(db(null), 'projets/absent')));
+  await semer();
+  await assertFails(getDoc(doc(db('autre'), 'projets/p1')));
+  await assertFails(getDocs(collection(db('autre'), 'projets')));
+});
+
+test('la question garde sa cible (verset ou racine) ; une cible trop longue est refusée', async () => {
+  const d = db('membre');
+  await assertSucceeds(setDoc(doc(d, 'projets/v'), projet('membre', { question: { type: 'verset', texte: 'Interpréter le verset 68.35.', ref: '68:35' } })));
+  await assertSucceeds(setDoc(doc(d, 'projets/r'), projet('membre', { question: { type: 'racine', texte: 'Étudier سلم.', racine: 'سلم' } })));
+  await assertFails(setDoc(doc(d, 'projets/x'), projet('membre', { question: { type: 'verset', texte: '', ref: '68:35:99999999' } })));
+  await assertFails(setDoc(doc(d, 'projets/y'), projet('membre', { question: { type: 'verset', texte: '', autre: 1 } })));
 });

@@ -70,7 +70,7 @@ test('consignes 5.6 : seules « commune » et « verset » changent ; la 5.5 ins
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V55, 'verset'), version: 13 }, noteTexte: null, precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: 'modifiée', version: 13 }, noteTexte: null, precedents, nouveau: n }).action, 'garder');
   const s = readFileSync(new URL('../scripts/installer-consignes.mjs', import.meta.url), 'utf8');
-  assert.match(s, /\[CONSIGNES_V55, 14\]/); assert.match(s, /CONSIGNES_V54, CONSIGNES_V55\]\.some/);
+  assert.match(s, /\[CONSIGNES_V55, 14\]/); assert.match(s, /CONSIGNES_V54, CONSIGNES_V55(, CONSIGNES_V56)?\]\.some/);
   const t = (id) => par(CONSIGNES_DEPART, id).length; assert.ok(RESERVE_CONSIGNES >= t('commune') + t('verset'));
 });
 

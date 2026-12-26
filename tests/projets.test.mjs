@@ -123,8 +123,8 @@ test('limites : plus de 50 versets, on demande ; place restante ; question et ti
   assert.ok(!demanderAvant(50) && demanderAvant(51));
   assert.equal(placeRestante(vide()), LIMITES.refs);
   assert.equal(titrePropose(racine), 'Racine سلم croisée avec جرم');
-  assert.deepEqual(questionProposee({ type: 'verset', ref: '68:35' }), { type: 'verset', texte: 'Interpréter le verset 68.35.' });
-  assert.deepEqual(questionProposee(racine), { type: 'racine', texte: 'Étudier la racine سلم.' });
+  assert.deepEqual(questionProposee({ type: 'verset', ref: '68:35' }), { type: 'verset', texte: 'Interpréter le verset 68.35.', ref: '68:35' });
+  assert.deepEqual(questionProposee(racine), { type: 'racine', texte: 'Étudier la racine سلم.', racine: 'سلم' });
   assert.equal(questionProposee(null).type, 'libre');
   assert.deepEqual(['verset', 'racine', 'libre'].map((type) => consigneDeQuestion({ type })), ['verset', 'etudier', 'etudier-mot']);
 });
@@ -214,7 +214,7 @@ test('câblage (lot 2) : route, page, source « Mes recherches » = projets, dos
   assert.match(readFileSync(new URL('../src/js/services.js', import.meta.url), 'utf8'), /\^#\\\/projet\\\//);
   assert.match(s, /listerProjets/); assert.match(s, /data-nouveau-projet/); assert.match(s, /atelier:projet/); assert.match(s, /gardes/);
   assert.ok(!/entreesRecherches/.test(s), 'plus de liste de croisements de session : les projets la remplacent');
-  assert.match(d, /gardes \?\? versetsChoisis\(\)/); assert.match(d, /versetsDuProjet/); assert.match(d, /memoriserDansProjet\(etat\.source\.depot\.projet/);
+  assert.match(d, /gardes \?\? versetsChoisis\(\)/); assert.match(d, /dossierRacineProjet/); assert.match(d, /dossierVersetProjet/); assert.match(d, /memoriserDansProjet\(etat\.source\.depot\.projet/);
   assert.match(pr, /export function memoriserDepot/); assert.match(pr, /partagerDepot/); assert.match(pr, /\/projet\/\$\{courant\.id\}/);
   // quatre états de la page : chargement, erreur avec Réessayer, vide, succès ; jamais d'alert/confirm/prompt
   assert.match(page, /Chargement du projet/); assert.match(page, /Réessayer/); assert.match(page, /Aucune recherche pour l.\\?'instant/); assert.match(page, /Aucun verset gardé/);

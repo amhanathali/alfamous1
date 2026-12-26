@@ -9,7 +9,7 @@ import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
 import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
-import { recherchePrincipale, versetsGardesTries, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
+import { recherchePrincipale, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
 import { normaliserEtat, refPoint } from './croiser-outils.js';
 import { normaliserEtatVerset } from './croiser-verset-outils.js';
 
@@ -93,7 +93,7 @@ export function brancherSources(contenu, etat) {
     const { projet } = projetCourant(); const gardes = versetsGardesTries(projet);
     if (!gardes.length) { msg('Ce projet n’a aucun verset gardé : ouvre-le pour en choisir, ou ajoutes-y une recherche.'); return; }
     const p = recherchePrincipale(projet); const q = projet.question.texte ? `\n${projet.question.texte}` : '';
-    const commun = { gardes, articlesEcartes: articlesEcartes(projet), projet: x.projetId };
+    const commun = { gardes, ecartes: versetsEcartes(projet), articlesEcartes: articlesEcartes(projet), projet: x.projetId };
     let texte;
     if (p?.type === 'verset') { const e = normaliserEtatVerset(p.etat); etat.source.depot = { verset: p.ref, etat: e, ...commun }; texte = texteVerset({ ref: p.ref, etat: e }) + q; }
     else if (p) { const e = normaliserEtat(p.etat, p.racine); etat.source.depot = { racine: p.racine, etat: e, ...commun }; texte = texteCroisement({ racine: p.racine, etat: e }) + q; }

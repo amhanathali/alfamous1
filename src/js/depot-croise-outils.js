@@ -5,8 +5,8 @@
 //   - « PREUVES DEMANDÉES » : trois numéros tirés au hasard (début, milieu, fin) ;
 //   - une dernière ligne « FIN DU DOSSIER. Code : XXX-0000 », code tiré au hasard à chaque dossier : l'IA le recopie, et un
 //     texte coupé au collage se voit tout de suite.
-import { refPoint } from './croiser-outils.js';
-import { phrasePaire, TRES_FREQUENT } from './croiser-verset-outils.js';
+import { normaliserEtat, refPoint } from './croiser-outils.js';
+import { normaliserEtatVerset, phrasePaire, TRES_FREQUENT } from './croiser-verset-outils.js';
 
 const nombre = (n) => Number(n).toLocaleString('fr-CA');
 const mot = (n, s, p = `${s}s`) => `${nombre(n)} ${n > 1 ? p : s}`;
@@ -65,7 +65,7 @@ export function repartirArticles(articles, racine, limite = LIMITE_ARTICLES) { /
 // Priorité : les articles qui citent le verset étudié, puis ceux qui étudient un des mots décisifs ; trois textes entiers au plus
 // et dans le budget restant (limite − le reste du dossier) ; les autres : titre et adresse, « non exigés ».
 export const MAX_ARTICLES_VERSET = 3;
-export const RESERVE_CONSIGNES = 10500; // consignes ajoutées en haut du champ (règles communes + consigne du verset : 10 391 caractères en 5.6), comptées dans les 40 000
+export const RESERVE_CONSIGNES = 11000; // consignes ajoutées en haut du champ (règles communes + consigne du verset : 10 590 caractères en 5.7), comptées dans les 40 000
 export function repartirArticlesVerset(articles, mots, ref, budget, max = MAX_ARTICLES_VERSET) {
   const liste = Array.isArray(articles) ? articles : [];
   const norm = (r) => String(r).replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
@@ -117,7 +117,8 @@ export function assemblerCroise(d) {
 
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
   L.push(`- Racine ${d.racine} : ${mot(d.totalRacine, 'verset')} dans le Coran ; ${mot(nb, 'verset')} annoncé${nb > 1 ? 's' : ''}, dont le texte arabe est joint ci-dessous ; ${nombre(Math.max(0, d.totalRacine - nb))} non joints.`);
-  if (d.nbCroisement !== undefined && d.nbCroisement !== nb) L.push(`- Le croisement donne ${mot(d.nbCroisement, 'verset')} ; le membre en a choisi ${nombre(nb)}.`);
+  if (d.nbAutres) L.push(`- Versets joints : ${mot(nb, 'verset')}, dont ${nombre(nb - d.nbAutres)} du croisement et ${nombre(d.nbAutres)} venus des autres recherches du projet.`);
+  else if (d.nbCroisement !== undefined && d.nbCroisement !== nb) L.push(`- Le croisement donne ${mot(d.nbCroisement, 'verset')} ; le membre en a choisi ${nombre(nb)}.`);
   L.push(`- Versets voisins joints pour le contexte : ${nombre(voisins.size)} (marqués « voisin », jamais comptés parmi les emplois de la racine).`);
   L.push(`- Mots croisés : ${mots.length ? mots.map((m) => `${m.mot} (${m.communs} en commun)`).join(', ') : 'aucun'}.`);
   for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
@@ -166,12 +167,13 @@ function construireVerset(d, art, passeSeche) {
   if (d.incomplets?.length) L.push('', '## ⚠ Dépôt incomplet', ...d.incomplets.map((x) => `- ${x}`));
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
   L.push(`- Verset étudié : ${refPoint(d.ref)}, toujours joint, en tête (n° 1).`);
-  L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(Math.max(0, nb - 1), 'verset')} croisé${nb > 2 ? 's' : ''} par les mots décisifs.`);
+  const autres = d.nbAutres || 0; const croises = Math.max(0, nb - 1 - autres);
+  L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(croises, 'verset')} croisé${croises > 1 ? 's' : ''} par les mots décisifs${autres ? `, et ${mot(autres, 'verset')} venu${autres > 1 ? 's' : ''} des autres recherches du projet` : ''}.`);
   L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${d.voisins || VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
   L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} : dans ${V.filter((v) => (v.via || []).includes(m.mot)).length} des ${nb} versets joints (${nombre(m.total)} dans le Coran${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(' ; ') : 'aucun'}.`);
   if ((d.paires || []).length) L.push(`- Versets qui réunissent chaque paire de mots, en plus du verset étudié : ${d.paires.map(phrasePaire).join(' ; ')}.`);
   for (const x of d.uniques || []) L.push(`- Emploi unique : ${x} n'est que dans un verset, le verset étudié : aucune comparaison avec d'autres emplois n'est possible. Le contexte joint est élargi (jusqu'à ${d.voisins || VOISINS_CONTEXTE} versets de chaque côté) ; déduis le sens du verset lui-même.`);
-  if ((d.endroits || []).length) L.push(`- Paire unique, endroits où les deux mots se suivent à deux versets au plus : ${d.endroits.map((e) => `${e.libelle} (${e.mots.join(' et ')})`).join(' ; ')}${d.endroitsTotal > d.endroits.length ? ` ; ${d.endroitsTotal - d.endroits.length} autre(s) non joint(s)` : ''}. Leurs versets sont joints en plus, marqués « à proximité » (${mot((d.proches || []).length, 'verset')} qui ne sont ni croisés ni du contexte), et jamais comptés parmi les emplois.`);
+  if ((d.endroits || []).length) L.push(`- Paire unique, endroits où les deux mots se suivent à deux versets au plus : ${d.endroits.map((e) => `${e.libelle} (${e.mots.join(' et ')})`).join(' ; ')}${d.endroitsTotal > d.endroits.length ? ` ; ${d.endroitsTotal - d.endroits.length} autre(s) non joint(s)` : ''}. Leurs versets sont joints en plus, marqués « à proximité » (${mot((d.proches || []).length, 'verset')} qui ne sont ni joints plus haut ni du contexte ; un verset déjà joint n'est pas répété), et jamais comptés parmi les emplois.`);
   for (const m of mots.filter((x) => x.total > TRES_FREQUENT)) L.push(`- Mot très fréquent : ${m.mot} (${nombre(m.total)} versets) rapproche peu : les versets rapprochés seulement par ce mot ne prouvent presque rien.`);
   L.push(`- Articles : ${passeSeche ? '' : phraseArticlesVerset(d.articles, art, d.allege)}.`);
   L.push(`- Mot à mot signé et interprétations : ${d.interpretations ? (d.interpretations.length ? `${mot(d.interpretations.length, 'interprétation')} jointe${d.interpretations.length > 1 ? 's' : ''}, avis signés : le mot à mot qu'elles contiennent n'est pas une donnée établie` : 'aucune interprétation') : 'non demandées'}.`);
@@ -252,4 +254,55 @@ export function versetsDuProjet(I, dedans, gardes, listeRefs) {
   const deja = new Set(dedans.map((x) => x.ref)); const dans = new Set(listeRefs);
   const extra = gardes.filter((r) => !dans.has(r) && !deja.has(r) && I.pos.has(r)).map((r) => ({ ref: r, ar: I.liste[I.pos.get(r)].ar, via: [] }));
   return [...dedans, ...extra].sort((a, b) => I.pos.get(a.ref) - I.pos.get(b.ref));
+}
+
+// ---------- Projet : les versets de toutes les recherches, une seule fois (essai du 26 déc., points 4 à 6) ----------
+// via : les mots décisifs que le verset contient VRAIMENT (d'après ses racines), pas seulement ceux par lesquels le croisement l'a trouvé :
+// un verset venu d'une autre recherche garde ainsi ses mots, et les chiffres de l'inventaire sont comptés sur tous les versets joints.
+const racinesDe = (I, ref) => I.liste[I.pos.get(ref)]?.racines || [];
+export const avecVia = (I, v, mots) => ({ ...v, via: [...new Set([...(v.via || []), ...mots.filter((m) => racinesDe(I, v.ref).includes(m))])] });
+
+// Dépôt d'une racine : { versets (avec via, voisins sans écarté ni verset déjà joint), nbAutres (venus des autres recherches) }.
+export function dossierRacineProjet(I, calcul, gardes, ecartes, mots) {
+  const ec = new Set(ecartes); const garde = new Set(gardes);
+  const liste = calcul.versets.map((x) => x.ref);
+  const dedans = calcul.versets.filter((x) => garde.has(x.ref));
+  const tous = versetsDuProjet(I, dedans, gardes, liste);
+  const joints = new Set(tous.map((x) => x.ref));
+  const versets = tous.map((v) => ({ ...avecVia(I, v, mots), voisins: (v.voisins || []).filter((n) => !ec.has(n.ref) && !joints.has(n.ref)) }));
+  return { versets, nbAutres: tous.length - dedans.length };
+}
+
+// Dépôt d'un verset : le verset étudié en tête (jamais écarté du dossier) ; ni écarté, ni doublon nulle part ailleurs ; un endroit qui perd un
+// de ses versets n'est plus annoncé. Rend { versets, contexte, proches, endroits, endroitsTotal, nbAutres }.
+export function dossierVersetProjet(I, calcul, gardes, ecartes, mots) {
+  const etude = calcul.versets[0]; const ec = new Set(ecartes.filter((r) => r !== etude.ref)); const garde = new Set(gardes);
+  const liste = calcul.versets.map((x) => x.ref);
+  const dedans = calcul.versets.filter((x) => x.ref === etude.ref || garde.has(x.ref));
+  const tous = versetsDuProjet(I, dedans, gardes.filter((r) => !ec.has(r)), liste);
+  const versets = [etude, ...tous.filter((x) => x.ref !== etude.ref)].map((v) => avecVia(I, v, mots));
+  const joints = new Set(versets.map((x) => x.ref));
+  const contexte = (calcul.contexte || []).filter((x) => !ec.has(x.ref) && !joints.has(x.ref));
+  const dansContexte = new Set(contexte.map((x) => x.ref));
+  const endroits = (calcul.endroits || []).filter((e) => !e.refs.some((r) => ec.has(r)));
+  const proches = [...new Set(endroits.flatMap((e) => e.refs))].filter((r) => !joints.has(r) && !dansContexte.has(r) && !ec.has(r) && I.pos.has(r)).map((r) => ({ ref: r, ar: I.liste[I.pos.get(r)].ar }));
+  const retires = (calcul.endroits || []).length - endroits.length;
+  return { versets, contexte, proches, endroits, endroitsTotal: Math.max(endroits.length, (calcul.endroitsTotal || 0) - retires), nbAutres: versets.length - dedans.length };
+}
+
+// Point 8 : les articles du dossier d'un projet, classés comme le dossier le fait (même tri, mêmes mots) : { racines, refs } à demander à
+// articlesLies, puis { liste, autres } : liste = ceux que le dossier cite (titre et adresse), autres = ceux qui citent seulement un verset.
+export function demandeArticlesProjet(p, gardes) {
+  if (p.type === 'verset') { const e = normaliserEtatVerset(p.etat); return { racines: e.mots, refs: [p.ref] }; }
+  const e = normaliserEtat(p.etat, p.racine);
+  return { racines: [p.racine, ...e.mots.filter((m) => m !== p.racine)], refs: gardes };
+}
+export function classerArticlesProjet(p, tous) {
+  if (p.type === 'verset') {
+    const e = normaliserEtatVerset(p.etat);
+    const art = repartirArticlesVerset(tous, e.mots, p.ref, 0);
+    return { liste: art.etudient, autres: art.autres };
+  }
+  const art = repartirArticles(tous, p.racine);
+  return { liste: art.etudient, autres: art.autres };
 }

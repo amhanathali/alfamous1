@@ -56,7 +56,7 @@ test('consignes 5.5 : la 5.4 installée passe à la 5.5, une consigne modifiée 
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V54, 'verset'), version: 11 }, noteTexte: null, precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: `${par(CONSIGNES_V54, 'verset')} modifiée`, version: 11 }, noteTexte: null, precedents, nouveau: n }).action, 'garder');
   const s = readFileSync(new URL('../scripts/installer-consignes.mjs', import.meta.url), 'utf8');
-  assert.match(s, /\[CONSIGNES_V54, 12\]/); assert.match(s, /CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55\]\.some/);
+  assert.match(s, /\[CONSIGNES_V54, 12\]/); assert.match(s, /CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55(, CONSIGNES_V56)?\]\.some/);
 });
 
 // ---------- contrôle du retour : bloc VERSET 5.5 ----------
@@ -99,14 +99,14 @@ test('contrôle VERSET : سلم dans 8 des 12 versets joints, 7 cités, 6.125 es
   };
   const versetsDe = (m) => racines[m] || null;
   const x = couvertureMotsDecisifs(BLOC, joints, versetsDe);
-  assert.deepEqual(x, [{ mot: 'سلم', manquants: ['6:125'] }]);
+  assert.deepEqual(x, [{ mot: 'سلم', manquants: ['6:125'], total: 8, nombreDit: false }]); // consigne 5.7 : 8 versets joints, le nombre n'est pas dit
   // Mot très fréquent : exempté ; racine inconnue : ignorée ; ligne complète : rien à signaler.
   assert.deepEqual(couvertureMotsDecisifs('MOTS DÉCISIFS :\n- جعل (jʿl) : mettre ; 1.1\nAPPUIS : x', joints, versetsDe), []);
   assert.deepEqual(couvertureMotsDecisifs('MOTS DÉCISIFS :\n- كلمة (klm) : x ; 1.1\nAPPUIS : x', joints, versetsDe), []);
   assert.deepEqual(couvertureMotsDecisifs(BLOC.replace('4.91, ', '4.91, 6.125, '), joints, versetsDe), []);
   const notes = controlesDepot({ type: 'VERSET', corps: BLOC }, { genre: 'verset', refs: joints, racine: '68:35', versetsDeRacine: versetsDe });
   const n = notes.find((y) => /MOTS DÉCISIFS : pour سلم/.test(y.texte));
-  assert.equal(n.niveau, 'avert'); assert.match(n.texte, /6\.125/); assert.match(n.renvoi, /cite aussi 6\.125/);
+  assert.equal(n.niveau, 'avert'); assert.match(n.texte, /nombre total/); assert.match(n.renvoi, /\(8\)/);
 });
 
 // ---------- taille du dossier d'un verset ----------
