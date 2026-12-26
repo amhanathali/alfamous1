@@ -18,10 +18,10 @@ Standards d'interface, de code et de méthode, chargés à chaque conversation (
 - **« Publie »** : je mets la version validée sur l'essai (`npm run publier`). Je ne fais que ce qui a changé.
 - **« Publie en production »** : `npm run publier -- prod`. Possible seulement si la version est passée sur l'essai.
 - **« Reviens à la version d'avant »** : voir la section Retour arrière.
-- Je gère moi-même branches, commits, pull requests et étiquettes de version. L'auteur n'a pas de commande Git à taper.
+- Je gère moi-même branches, commits, pull requests et étiquettes de version. L'auteur n'a pas de commande Git à taper. Je ne fusionne et ne publie en production qu'avec son accord explicite (règle 1).
 
 ## Règles
-1. **Fusion et mise en production sans confirmation** (accord permanent de l'auteur). Ne pas fusionner une PR que l'auteur n'a pas encore essayée sur l'essai.
+1. Accord explicite de l'auteur avant toute fusion dans main ou mise en production. Un prompt collé par l'auteur qui le demande vaut accord, pour ce qu'il nomme seulement. Jamais une PR de code qui n'a pas été essayée sur l'essai.
 2. **Une branche par chantier**, puis pull request vers `main`. Branche déjà poussée : mise à jour par `git merge main`, jamais de rebase ni de poussée forcée.
 3. **Aucun secret dans Git** (clés de compte de service, `.env`, mots de passe SMTP). Les clés restent dans `%USERPROFILE%\cles\` ou dans les secrets GitHub. `src/config/*.json` n'est pas un secret.
 4. **Règles Firestore et Storage fermées par défaut** ; toute ouverture est testée avec l'émulateur (`npm run test:regles`).
