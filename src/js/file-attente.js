@@ -10,7 +10,7 @@ import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.j
 import { memoriserLimite } from './limite.js';
 import { echapper } from './commentaires-format.js';
 import { avis } from './avis.js';
-import { creerRegistre, messageRefus, NON_CONFIRME, libelleCompteur } from './file-attente-outils.js';
+import { creerRegistre, messageRefus, NON_CONFIRME, libelleCompteur, registreChange } from './file-attente-outils.js';
 
 const registre = creerRegistre(typeof localStorage === 'undefined' ? null : localStorage);
 const suivis = new Set(); // envois dont la promesse est suivie pendant cette visite
@@ -98,6 +98,8 @@ function ouvrirFile() {
 
 export function initFileAttente() {
   majCompteur();
+  // Un autre onglet a envoyé ou retiré une entrée à notre place : relire le compteur (sinon « ⏳ 1 » reste affiché).
+  addEventListener('storage', (ev) => { if (registreChange(ev)) majCompteur(); });
   document.addEventListener('click', async (ev) => {
     const b = ev.target.closest('[data-fa-act]');
     if (!b) return;
