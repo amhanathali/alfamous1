@@ -108,3 +108,14 @@ test('la question garde sa cible (verset ou racine) ; une cible trop longue est 
   await assertFails(setDoc(doc(d, 'projets/x'), projet('membre', { question: { type: 'verset', texte: '', ref: '68:35:99999999' } })));
   await assertFails(setDoc(doc(d, 'projets/y'), projet('membre', { question: { type: 'verset', texte: '', autre: 1 } })));
 });
+
+test('supprimer un projet : le titulaire seul ; un projet absent se supprime sans erreur ; un autre membre ou un visiteur non', async () => {
+  await semer();
+  await assertFails(deleteDoc(doc(db('autre'), 'projets/p1')));
+  await assertFails(deleteDoc(doc(db(null), 'projets/p1')));
+  await assertSucceeds(deleteDoc(doc(db('membre'), 'projets/p1')));
+  await assertSucceeds(deleteDoc(doc(db('membre'), 'projets/jamais-envoye')));
+  await assertFails(deleteDoc(doc(db(null), 'projets/jamais-envoye')));
+  // et il ne revient pas tout seul : plus rien à lire
+  await assertSucceeds(getDoc(doc(db('membre'), 'projets/p1')).then((s) => { if (s.exists()) throw new Error('le projet existe encore'); }));
+});

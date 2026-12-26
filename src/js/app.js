@@ -61,6 +61,7 @@ import { titreService, adresseDiscussions } from './services.js';
 import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
 import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES, boutonsAutresModes } from './recherche-textes.js';
 import { motAMotHtml } from './mot-a-mot.js';
+import { moduleDePerime, HTML_NOUVELLE_VERSION } from './module-perime-outils.js';
 import { initMotsAudio, mentionMots } from './mots-audio.js';
 import { idInterpretation, MES_TRADUCTIONS } from './interpretations-outils.js';
 
@@ -1156,7 +1157,12 @@ async function allerAuVerset(ref) {
     while (plus.isConnected && Date.now() < fin) await new Promise((r) => setTimeout(r, 40));
   }
 }
-function erreur(e) { console.error(e); message(`<span class="erreur">Erreur : ${echapper(e.message)}</span>`); }
+function erreur(e) {
+  console.error(e);
+  // Ancienne version restée ouverte pendant une mise en ligne : on le dit simplement, avec « Recharger » (la saisie des champs à brouillon est gardée).
+  if (moduleDePerime(e)) { message(HTML_NOUVELLE_VERSION); contenu.querySelector('[data-recharger]')?.addEventListener('click', () => location.reload()); return; }
+  message(`<span class="erreur">Erreur : ${echapper(e.message)}</span>`);
+}
 
 // Croix pour effacer le champ de recherche ; « requete-changee » prévient le bouton ▶ Écouter du champ (lecteur.js),
 // y compris quand le routeur remplit ou vide le champ. Déclaration de fonction : appelable par le routeur avant cette ligne.

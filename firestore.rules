@@ -329,7 +329,9 @@ service cloud.firestore {
       // get : un membre connecté peut demander un projet qui n'existe pas encore (la transaction de création commence par le lire) ;
       // un projet qui existe n'est lu que par son titulaire. list : seulement ses projets (where auteurUid == uid).
       allow get: if request.auth != null && (resource == null || resource.data.auteurUid == request.auth.uid);
-      allow list, delete: if request.auth != null && resource.data.auteurUid == request.auth.uid;
+      allow list: if request.auth != null && resource.data.auteurUid == request.auth.uid;
+      // delete : le titulaire seul ; un projet qui n'a jamais atteint Firebase peut être « supprimé » sans erreur.
+      allow delete: if request.auth != null && (resource == null || resource.data.auteurUid == request.auth.uid);
       allow create: if request.auth != null && request.resource.data.auteurUid == request.auth.uid && projetValide();
       allow update: if request.auth != null && resource.data.auteurUid == request.auth.uid
         && request.resource.data.auteurUid == request.auth.uid && projetValide();

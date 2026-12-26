@@ -9,7 +9,7 @@ import * as D from './donnees.js';
 import { indexerTexte, refPoint } from './croiser-outils.js';
 import { articlesDuDossier, versetsDeLaRecherche } from './depot-croise.js';
 import { LIMITES, TYPES_QUESTION, versetsApportesSeuls, cibleEcrite, chiffres, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
-import { brancherFormulaireProjet, lireFormulaireProjet, entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet } from './projets.js';
+import { brancherFormulaireProjet, lireFormulaireProjet, entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, supprimerProjet } from './projets.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p><b>Les versets</b> : ceux que tu gardes iront dans le dossier ; ceux que tu écartes y restent absents, même si une autre recherche les ramène. <b>Les articles</b> liés sont ceux qui parlent des racines ou des versets du projet : écarte ceux qui ne servent pas.</p>
@@ -97,6 +97,7 @@ async function dessiner(contenu) {
       <span class="resume">${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` · ${nombre(c.ecartes, 'écarté', 'écartés')}` : ''}</span></div>
     ${questionHtml(p)}${recherchesHtml(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${tailleHtml(p)}
     <p><button type="button" class="lien-bouton" data-proj-quitter title="Garder le projet, mais ne plus y ajouter tes choix">Travailler sans projet</button></p>
+    <p class="proj-danger"><button type="button" class="btn" data-proj-supprimer>Supprimer ce projet</button></p>
   </section>`;
   contenu.querySelectorAll('[data-proj-defile]').forEach((z) => { z.scrollTop = defile[z.dataset.projDefile] || 0; });
   chargerArticles(contenu, p);
@@ -151,6 +152,21 @@ async function demanderRetrait(id) {
   }));
 }
 
+// Supprimer le projet : confirmation, puis retour à l'Atelier. Ce qui se perd est dit ; les articles et les versets du Coran ne sont pas touchés.
+function demanderSuppression() {
+  const cour = projetCourant(); if (!cour) return; const p = cour.projet; const c = chiffres(p);
+  ouvrirFenetre(`<h2>Supprimer ce projet ?</h2>
+    <p>« ${echapper(p.titre || 'Sans titre')} » sera supprimé de tous tes appareils : ${nombre(c.recherches, 'recherche', 'recherches')}, ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` et ${nombre(c.ecartes, 'verset écarté', 'versets écartés')}` : ''}. Cela ne se défait pas.</p>
+    <p class="form-msg" role="status"></p>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal danger-plein" data-suppression>Supprimer le projet</button></div>`);
+  const f = document.getElementById('fenetre'); const b = f.querySelector('[data-suppression]');
+  b.addEventListener('click', async () => {
+    b.disabled = true; f.querySelector('.form-msg').textContent = 'Suppression…';
+    if (await supprimerProjet(cour.id)) { fermerFenetre(); avis(`Projet « ${p.titre || 'Sans titre'} » supprimé.`); location.hash = '#/atelier'; }
+    else { b.disabled = false; f.querySelector('.form-msg').textContent = 'Le projet n\'est pas supprimé.'; }
+  });
+}
+
 function brancher(contenu) {
   if (monte === contenu) return;
   monte = contenu;
@@ -166,6 +182,7 @@ function brancher(contenu) {
     else if (d.projArticle) ecarterArticleDuProjet(d.projArticle, d.ecarte === '1');
     else if ('projArticles' in d) chargerArticles(contenu, projetCourant().projet, true);
     else if ('projQuitter' in d) quitterProjet();
+    else if ('projSupprimer' in d) demanderSuppression();
   });
   contenu.addEventListener('input', (e) => {
     const g = e.target.dataset?.projFiltre; if (!g) return;

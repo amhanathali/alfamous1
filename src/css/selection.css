@@ -36,3 +36,4 @@ body:has(.barre-copie:not([hidden])) .avis { bottom: calc(92px + env(safe-area-i
 .proj-taille-proche { border-inline-start: 4px solid var(--accent); }
 .proj-taille-trop { border-inline-start: 8px solid var(--accent); }
 a.btn.desactive { opacity: .5; pointer-events: none; }
+.proj-danger { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--bordure); }

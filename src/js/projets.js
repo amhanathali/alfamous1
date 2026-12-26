@@ -15,7 +15,7 @@ import { garderDepot, lireDepots } from './depot-croise-outils.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
 import {
   LIMITES, TYPES_QUESTION, normaliserProjet, projetVide, ajouterRecherche, contientRecherche, etatDepuisProjet, appliquerEtat,
-  fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, titrePropose, questionProposee, titreRecherche, genreErreurEnvoi, questionDuFormulaire, cibleEcrite, motsCible, versetsApportesSeuls,
+  fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, titrePropose, questionProposee, normaliserQuestion, decisionSynchro, titreRecherche, genreErreurEnvoi, questionDuFormulaire, cibleEcrite, motsCible, versetsApportesSeuls,
 } from './projets-outils.js';
 
 let uid = null;
@@ -27,6 +27,7 @@ const sales = new Set(); // projets dont une modification n'est pas encore envoy
 const cleCourant = () => `projet:courant:${uid}`;
 const cleCache = (id) => `projet:cache:${uid}:${id}`;
 const cleIndex = () => `projet:index:${uid}`;
+const cleEnvoye = (id) => `projet:envoye:${uid}:${id}`; // ce projet a déjà été vu dans Firebase par cet appareil
 const CLE_HORS_PROJET = 'selection:hors-projet';
 const lireJson = (stock, cle) => { try { return JSON.parse(stock.getItem(cle) || 'null'); } catch { return null; } };
 const ecrireJson = (stock, cle, v) => { try { stock.setItem(cle, JSON.stringify(v)); } catch { /* navigation privée, stockage plein */ } };
@@ -38,6 +39,15 @@ function ecrireCache(id, projet) {
   if (!index.includes(id)) ecrireJson(localStorage, cleIndex(), [id, ...index].slice(0, 200));
 }
 const activite = (p) => Math.max(p.cree, ...p.recherches.map((r) => r.ajouteLe), ...Object.values(p.refs).map((e) => e.t), 0);
+const marquerEnvoye = (id) => { try { localStorage.setItem(cleEnvoye(id), '1'); } catch { /* stockage plein ou absent */ } };
+const estEnvoye = (id) => { try { return localStorage.getItem(cleEnvoye(id)) === '1'; } catch { return false; } };
+// Oublier un projet sur cet appareil (supprimé ici ou ailleurs) : copie, drapeau, index ; la sélection d'avant revient s'il était en cours.
+function oublierLocal(id) {
+  try { localStorage.removeItem(cleCache(id)); localStorage.removeItem(cleEnvoye(id)); } catch { /* idem */ }
+  ecrireJson(localStorage, cleIndex(), (lireJson(localStorage, cleIndex()) || []).filter((x) => x !== id));
+  sales.delete(id);
+  if (courant?.id === id) quitterProjet(); else document.dispatchEvent(new Event('projet-change'));
+}
 // Ce qui part à Firebase : le projet, sans rien d'inventé.
 // Comparaison sans tenir compte de l'ordre des clés (Firestore range les clés d'une carte à sa façon).
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((c) => [c, x[c]])) : x));
@@ -50,16 +60,20 @@ async function synchroniser(id) {
   try {
     const { db, F } = await firebase();
     const ref = F.doc(db, `projets/${id}`);
-    let fusion = null;
+    let fusion = null; let suppr = false;
     await avecDelai(F.runTransaction(db, async (tr) => {
       const snap = await tr.get(ref);
       const local = { ...lireCache(id), auteurUid: monUid };
       const distant = snap.exists() ? normaliserProjet(snap.data()) : null;
+      suppr = decisionSynchro({ distant, envoye: estEnvoye(id) }) === 'supprime-ailleurs';
+      if (suppr) return; // supprimé sur un autre appareil : on ne le recrée pas
       fusion = distant ? fusionnerProjets(local, distant) : local;
       fusion.auteurUid = monUid;
       if (!distant || canon(donnees(fusion)) !== canon(donnees(distant))) tr.set(ref, { ...donnees(fusion), majLe: F.serverTimestamp() });
     }), 15000);
     if (uid !== monUid) return;
+    if (suppr) { const nom = lireCache(id)?.titre || 'Sans titre'; oublierLocal(id); avis(`Le projet « ${nom} » a été supprimé sur un autre appareil.`); return; }
+    marquerEnvoye(id);
     // Un changement a pu arriver pendant l'envoi : on le garde (fusion avec la copie d'aujourd'hui) et l'envoi repart.
     const maintenant = lireCache(id);
     const final = maintenant ? fusionnerProjets(maintenant, fusion) : fusion;
@@ -104,6 +118,7 @@ export const projetCourant = () => (courant ? { id: courant.id, projet: courant.
 async function lireDistant(id) {
   const { db, F } = await firebase();
   const d = await lireDelai(F.getDoc(F.doc(db, `projets/${id}`)), 8000);
+  if (d.exists()) marquerEnvoye(id);
   return d.exists() ? normaliserProjet(d.data()) : null;
 }
 
@@ -164,7 +179,7 @@ export function decider(ref, garder) {
 export function renommerProjet({ titre, question }) {
   if (!courant) return;
   const p = courant.projet;
-  changer({ ...p, titre: String(titre ?? p.titre).trim().slice(0, LIMITES.titre) || p.titre, question: question ? { type: question.type, texte: String(question.texte || '').slice(0, LIMITES.question) } : p.question, metaT: Date.now() });
+  changer({ ...p, titre: String(titre ?? p.titre).trim().slice(0, LIMITES.titre) || p.titre, question: question ? normaliserQuestion(question) : p.question, metaT: Date.now() });
 }
 
 export function quitterProjet() {
@@ -186,7 +201,10 @@ export async function listerProjets() {
     const { db, F } = await firebase();
     const snap = await lireDocs(F.query(F.collection(db, 'projets'), F.where('auteurUid', '==', uid)), 8000, { videPermis: true });
     horsLigne = !!snap.horsLigne;
-    for (const d of snap.docs) par.set(d.id, normaliserProjet(d.data()));
+    for (const d of snap.docs) { par.set(d.id, normaliserProjet(d.data())); if (!snap.horsLigne) marquerEnvoye(d.id); }
+    if (!snap.horsLigne) { // un projet déjà vu sur le serveur et qui n'y est plus : supprimé sur un autre appareil
+      for (const id of lireJson(localStorage, cleIndex()) || []) if (!par.has(id) && estEnvoye(id) && !sales.has(id)) oublierLocal(id);
+    }
   } catch (e) { erreur = e; }
   for (const id of lireJson(localStorage, cleIndex()) || []) {
     const local = lireCache(id); if (!local) continue;
@@ -194,6 +212,22 @@ export async function listerProjets() {
   }
   if (erreur && !par.size) throw erreur;
   return { liste: [...par].map(([id, projet]) => ({ id, projet })).sort((a, b) => activite(b.projet) - activite(a.projet)), horsLigne };
+}
+
+// Supprimer un projet : le document Firebase (titulaire seul) puis la copie de cet appareil. Rend true, ou false avec un avis si Firebase ne répond pas.
+export async function supprimerProjet(id) {
+  if (!uid) return false;
+  try {
+    if (estEnvoye(id) || courant?.id === id) {
+      const { db, F } = await firebase();
+      await avecDelai(F.deleteDoc(F.doc(db, `projets/${id}`)), 12000);
+    }
+  } catch (e) {
+    avis(genreErreurEnvoi(e, navigator.onLine) === 'attente' ? 'Pas de connexion : le projet n\'est pas supprimé. Réessaie quand elle revient.' : `Firebase n'a pas accepté la suppression (${e?.code || 'erreur'}). Le projet n'est pas supprimé.`);
+    return false;
+  }
+  oublierLocal(id);
+  return true;
 }
 
 export async function creerProjet({ titre, question }) {

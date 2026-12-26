@@ -40,7 +40,7 @@ const projetReel = () => {
 test('point 1 : la règle laisse lire un projet absent (la transaction de création), et le test de règles lance la vraie transaction', () => {
   const r = src('firestore.rules');
   assert.match(r, /allow get: if request\.auth != null && \(resource == null \|\| resource\.data\.auteurUid == request\.auth\.uid\)/);
-  assert.match(r, /allow list, delete: if request\.auth != null && resource\.data\.auteurUid == request\.auth\.uid/);
+  assert.match(r, /allow list: if request\.auth != null && resource\.data\.auteurUid == request\.auth\.uid/);
   const t = src('tests/regles/projets.test.mjs');
   assert.match(t, /runTransaction/); assert.match(t, /tr\.get\(doc\(d, 'projets\/neuf'\)\)/);
 });
@@ -182,4 +182,52 @@ test('point 9 : MOTS DÉCISIFS = le nombre total et 3 à 6 références ; le con
   assert.match(n.texte, /le nombre total manque \(9 versets joints/); assert.match(n.renvoi, /pas la liste entière/);
   // le bloc reste dans 4 000 caractères : 90 versets, une ligne courte par mot
   assert.ok(bloc('- سلم (slm) : paix ; dans 64 versets joints, surtout 68.35, 2.1, 3.1, 4.1').length < 4000);
+});
+
+// ---------- Les trois dernières corrections (essai des corrections, 26 déc. 2026) ----------
+import { normaliserQuestion, decisionSynchro } from '../src/js/projets-outils.js';
+import { moduleDePerime, HTML_NOUVELLE_VERSION } from '../src/js/module-perime-outils.js';
+
+test('dernière 1 : modifier la question garde le verset, puis la racine', () => {
+  const avant = { type: 'verset', texte: 'Interpréter le verset 68.35.', ref: '68:35' };
+  const apres = questionDuFormulaire({ type: 'verset', texte: 'Nouvelle phrase', cible: '68.35' }).question;
+  assert.deepEqual(normaliserQuestion(apres), { type: 'verset', texte: 'Nouvelle phrase', ref: '68:35' }, 'le verset survit à « Enregistrer »');
+  const racine = questionDuFormulaire({ type: 'racine', texte: 'Étudier', cible: 'سلم' }).question;
+  assert.deepEqual(normaliserQuestion(racine), { type: 'racine', texte: 'Étudier', racine: 'سلم' });
+  // changer de type : l'ancienne cible ne reste pas
+  assert.deepEqual(normaliserQuestion({ ...avant, type: 'libre' }), { type: 'libre', texte: avant.texte });
+  assert.deepEqual(normaliserQuestion({ ...avant, type: 'racine' }), { type: 'racine', texte: avant.texte });
+  // le projet enregistré, relu : la cible est toujours là (la page ne redemande pas « Quelle cible ? »)
+  const p = projetVide({ question: avant, uid: 'u', t: 1 });
+  assert.equal(normaliserProjet({ ...p, question: normaliserQuestion(apres) }).question.ref, '68:35');
+  const s = src('src/js/projets.js'); assert.match(s, /question: question \? normaliserQuestion\(question\) : p\.question/);
+  assert.ok(!/question: question \? \{ type: question\.type/.test(s), 'renommerProjet ne reconstruit plus { type, texte } seulement');
+});
+
+test('dernière 2 : une erreur de module après une mise en ligne devient « Nouvelle version d\'Alfamous » + Recharger', () => {
+  assert.ok(moduleDePerime(new SyntaxError("The requested module './depot-croise.js' does not provide an export named 'articlesDuDossier'")));
+  assert.ok(moduleDePerime(new TypeError('Failed to fetch dynamically imported module: https://alfamous.ca/js/projet-page.js')));
+  assert.ok(moduleDePerime(new TypeError('error loading dynamically imported module')));
+  assert.ok(moduleDePerime(new TypeError('Importing a module script failed.')));
+  assert.ok(!moduleDePerime(new Error('permission-denied')) && !moduleDePerime(null) && !moduleDePerime(new Error('Pas de connexion')));
+  assert.match(HTML_NOUVELLE_VERSION, /Nouvelle version d'Alfamous/); assert.match(HTML_NOUVELLE_VERSION, /data-recharger/); assert.match(HTML_NOUVELLE_VERSION, /gardé/);
+  const a = src('src/js/app.js'); assert.match(a, /if \(moduleDePerime\(e\)\) \{ message\(HTML_NOUVELLE_VERSION\)/); assert.match(a, /location\.reload\(\)/);
+});
+
+test('dernière 3 : supprimer un projet — confirmation, règle delete du titulaire seul, et aucune autre copie ne le recrée', () => {
+  // un appareil qui a déjà vu le projet dans Firebase ne le recrée pas s'il a disparu ; un projet neuf est créé
+  assert.equal(decisionSynchro({ distant: null, envoye: false }), 'creer');
+  assert.equal(decisionSynchro({ distant: null, envoye: true }), 'supprime-ailleurs');
+  assert.equal(decisionSynchro({ distant: { titre: 'x' }, envoye: true }), 'fusionner');
+  assert.equal(decisionSynchro({ distant: { titre: 'x' }, envoye: false }), 'fusionner');
+  const s = src('src/js/projets.js');
+  assert.match(s, /decisionSynchro\(\{ distant, envoye: estEnvoye\(id\) \}\) === 'supprime-ailleurs'/); assert.match(s, /if \(suppr\) return; \/\/ supprimé sur un autre appareil/);
+  assert.match(s, /oublierLocal\(id\)/); assert.match(s, /F\.deleteDoc\(F\.doc\(db, `projets\/\$\{id\}`\)\)/);
+  assert.match(s, /!par\.has\(id\) && estEnvoye\(id\) && !sales\.has\(id\)\) oublierLocal\(id\)/, 'la liste oublie un projet supprimé ailleurs');
+  // la page : bouton à l'écart, confirmation (jamais confirm()), ce qui se perd est dit
+  const page = src('src/js/projet-page.js');
+  assert.match(page, /data-proj-supprimer/); assert.match(page, /Supprimer ce projet \?/); assert.match(page, /Cela ne se défait pas/); assert.match(page, /danger-plein/); assert.match(page, /data-fermer>Annuler/);
+  assert.ok(!/\bconfirm\(/.test(page));
+  assert.match(src('firestore.rules'), /allow delete: if request\.auth != null && \(resource == null \|\| resource\.data\.auteurUid == request\.auth\.uid\)/);
+  assert.match(src('tests/regles/projets.test.mjs'), /supprimer un projet/);
 });

@@ -273,3 +273,11 @@ export function genreErreurEnvoi(e, enLigne = true) {
 export function versetsApportesSeuls(projet, rechercheCle, dansAutres = new Set()) {
   return Object.entries(projet.refs).filter(([r, e]) => e.s === 'a' && e.o === rechercheCle && !dansAutres.has(r)).map(([r]) => r);
 }
+
+// Supprimer un projet (essai du 26 déc.) : un autre appareil qui garde une copie ne doit pas le recréer. Chaque appareil note les projets
+// qu'il a déjà vus dans Firebase (« envoyé ») : un projet envoyé qui n'existe plus a été supprimé ailleurs ; un projet jamais envoyé est neuf.
+//   'creer' : neuf, on l'envoie ; 'fusionner' : il existe, on fusionne ; 'supprime-ailleurs' : on l'oublie ici aussi.
+export function decisionSynchro({ distant, envoye }) {
+  if (distant) return 'fusionner';
+  return envoye ? 'supprime-ailleurs' : 'creer';
+}
