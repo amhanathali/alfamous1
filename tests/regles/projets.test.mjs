@@ -8,7 +8,8 @@ setLogLevel('silent');
 
 let env;
 before(async () => {
-  env = await initializeTestEnvironment({ projectId: 'demo-alfamous1', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
+  env = await initializeTestEnvironment({ projectId: 'demo-alfamous1-projets', // sa propre base : deux fichiers lancés ensemble ne se vident pas l'un l'autre (cause de l'échec du 26 déc.)
+     firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
 });
 after(async () => { await env?.cleanup(); });
 beforeEach(async () => { await env.clearFirestore(); });

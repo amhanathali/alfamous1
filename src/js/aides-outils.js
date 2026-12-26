@@ -223,6 +223,14 @@ export function ampouleTitre(titre, html) {
     aria-expanded="false" aria-controls="infobulle-champ">${ICONES_AIDE.ampoule}</button><template class="ampoule-contenu" data-titre="${titre}">${html}</template>`;
 }
 
+// Règle de l'auteur (26 déc. 2026) : une ampoule au plus par ligne ou par bloc de choix. Rend les éléments de `racine`
+// qui portent deux ampoules ou plus (enfants directs) : la liste doit rester vide (tests/ampoules.test.mjs).
+export function ampoulesEnDouble(racine) {
+  const parents = new Map();
+  racine.querySelectorAll('.bouton-aide.ampoule').forEach((b) => { const p = b.parentElement; parents.set(p, (parents.get(p) || 0) + 1); });
+  return [...parents].filter(([, n]) => n > 1).map(([p]) => p);
+}
+
 // Compteur d'un filtre : « 12 / 357 » ; « actif » quand le filtre retire des éléments ; « + » quand la liste
 // n'est pas entièrement chargée (bouton « … plus anciens »).
 export function texteCompte(affiches, total, { plus = false } = {}) {

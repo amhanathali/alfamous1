@@ -9,6 +9,8 @@
 // Codes des statuts dans le document : m = à la main, a = automatique (« Tout choisir »), e = écarté, '' = retiré.
 
 export const LIMITES = { titre: 120, question: 300, recherches: 30, retirees: 50, refs: 2000, autoActif: 30, articles: 200, projets: 30, origine: 120, versetsAvantQuestion: 50 };
+// Projet libre sans racine unique : la tâche n'est pas devinée, le membre la choisit (écrit dans la page, rappelé au « Rassembler »).
+export const TEXTE_CHOISIR_TACHE = 'Ce projet réunit plusieurs racines : choisis ce que ton IA doit faire.';
 export const TYPES_QUESTION = [['verset', 'Interpréter un verset'], ['racine', 'Étudier une racine'], ['libre', 'Question libre']];
 export const TYPES_RECHERCHE = ['racine', 'verset', 'texte', 'liste'];
 export const TRACE_JOURS = 30;
@@ -222,11 +224,28 @@ export function titrePropose(recherche) {
   const t = titreRecherche(normaliserRecherche({ ...recherche, ajouteLe: 1 }) || { type: 'liste', titre: 'Nouveau projet' });
   return t.slice(0, LIMITES.titre);
 }
+// Une recherche de texte « r:ظلل » (une seule racine, avec ou sans voyelles) -> la racine ; sinon ''.
+export function racineSeule(recherche) {
+  if (recherche?.type !== 'texte') return '';
+  const m = String(recherche.q || '').trim().match(/^(?:r|racines?)\s*:\s*(\S+)$/i);
+  const racine = m ? m[1].normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '') : '';
+  return /^[\u0621-\u064A]{2,6}$/.test(racine) ? racine : '';
+}
+// Les racines d'un projet : celles de ses recherches de racine et de ses recherches « r:X ».
+export const racinesDuProjet = (projet) => [...new Set(projet.recherches.flatMap((r) => (r.type === 'racine' ? [r.racine] : r.type === 'texte' && racineSeule(r) ? [racineSeule(r)] : [])))];
+// La tâche d'un projet sans croisement (recherches de texte seulement) : une seule racine -> « étudier un mot ou une racine » ;
+// sinon le membre choisit (un bloc par verset pour 31 références n'est jamais proposé tout seul).
+export function tacheDeProjet(projet) {
+  const racines = racinesDuProjet(projet);
+  return racines.length === 1 ? { tache: 'etudier-mot', racine: racines[0] } : { tache: 'choisir', racine: '' };
+}
 // La question d'un nouveau projet, d'après la recherche d'où l'on vient (modifiable).
 // refUnique : la recherche ne donne qu'un verset (ex. 68.35) : la question proposée est de l'interpréter.
 export function questionProposee(recherche, refUnique = '') {
   if (recherche?.type === 'verset') return { type: 'verset', texte: `Interpréter le verset ${recherche.ref.replace(':', '.')}.`, ref: recherche.ref };
   if (recherche?.type === 'racine') return { type: 'racine', texte: `Étudier la racine ${recherche.racine}.`, racine: recherche.racine };
+  const seule = racineSeule(recherche); // « r:ظلل » : une seule racine, on propose de l'étudier
+  if (seule) return { type: 'racine', texte: `Étudier la racine ${seule}.`, racine: seule };
   if (refValide(refUnique)) return { type: 'verset', texte: `Interpréter le verset ${refUnique.replace(':', '.')}.`, ref: refUnique };
   return { type: 'libre', texte: '' };
 }

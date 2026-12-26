@@ -2841,6 +2841,8 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atelier-sources { list-style: none; margin: 0 0 12px; padding: 0; max-height: 14rem; overflow-y: auto; border: 1px solid var(--bordure); border-radius: 8px; }
 .atelier-sources li { padding: 4px 10px; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .atelier-sources .lien-bouton.actif { font-weight: 700; }
+.atelier-nouveau { display: flex; align-items: center; gap: 4px; }
+.atelier-nouveau .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
 /* Atelier d'interprétation : repérage et dossier (lot 2) */
 .atelier-interp h2 .ampoule-titre, .atelier-interp h3 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; margin-left: 4px; }
 .atelier-reperes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; max-height: 22rem; overflow-y: auto; }

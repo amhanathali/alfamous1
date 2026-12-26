@@ -69,7 +69,7 @@ export function barreListe(refs, origine = origineCourante(), recherche = null) 
     <button type="button" class="btn" data-sel-aucun>Tout désélectionner</button>
     <button type="button" class="btn" data-sel-oublier hidden>Oublier les écartés</button>` : ''}
     <span class="sel-projet" data-proj-zone></span>
-    ${ampouleTitre('Choisir tous les versets', `« Tout choisir » ajoute à ta sélection tous les versets de cette liste, même ceux qui ne sont pas encore affichés. Ce que tu as coché à la main est gardé ; un verset que tu as décoché reste décoché. « Tout désélectionner » retire seulement les versets choisis par « Tout choisir » dans cette liste. « Oublier les écartés » rend ceux que tu avais décochés à « Tout choisir ». « Vider », dans la barre du bas, efface tout.`)}
+    ${ampouleTitre('Choisir et classer', '<p>Coche les versets utiles à ton étude. « Tout choisir » les prend tous ; un verset que tu décoches reste écarté. « Ajouter à un projet » garde cette recherche et ses versets pour ton étude, sur tous tes appareils.</p>')}
   </div>`;
 }
 
