@@ -4,7 +4,7 @@
 // publiques (commentaires, interprétations, fils du forum, articles). Jamais de courriel : courriel et mot de passe
 // restent dans « Mon compte » (compte.js), pour le propriétaire seulement.
 // Données : profils/{uid} (docs/MODELE-DONNEES.md) ; le nom et la date sont posés par le serveur (changerNom).
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { direDans, avis } from './avis.js';
 import { voitLesAttentes } from './validation.js';
 import { compter, compteurHtml } from './clics.js';
@@ -27,7 +27,7 @@ export async function routeProfil(contenu) {
   let profil;
   try {
     const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocFromServer(F.doc(db, `profils/${uid}`)));
+    const snap = await lireDelai(F.getDocFromServer(F.doc(db, `profils/${uid}`)));
     profil = snap.exists() ? snap.data() : null;
   } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
   if (!profil) {
@@ -168,8 +168,8 @@ async function chargerContributions(contenu, uid) {
   if (!zone) return;
   const { db, F } = await firebase();
   const col = (c) => F.collection(db, c);
-  const compter = (q) => avecDelai(F.getCountFromServer(q)).then((s) => s.data().count).catch(() => null);
-  const lire = (q) => avecDelai(F.getDocsFromServer(q)).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).catch(() => null);
+  const compter = (q) => lireDelai(F.getCountFromServer(q)).then((s) => s.data().count).catch(() => null);
+  const lire = (q) => lireDelai(F.getDocsFromServer(q)).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).catch(() => null);
   // Visiteur : fils acceptés seulement (règles : attente == false) ; un membre connecté voit aussi ceux en attente.
   const accepte = voitLesAttentes() ? [] : [F.where('attente', '==', false)];
   const [commentaires, lexique, versets, fils, articles, derniers, derniersFils, derniersArticles] = await Promise.all([

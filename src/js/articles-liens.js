@@ -2,7 +2,7 @@
 // - ligne « Articles » sous chaque verset cité par un article publié (une requête par lot de sourates affichées) ;
 // - bloc « Articles » dans la fiche d'une entrée du lexique ;
 // - « Ajouter au contexte… » (rédacteurs) : versets choisis, entrée du lexique ou racine → panneau Contexte d'un article.
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { direDans } from './avis.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
@@ -24,7 +24,7 @@ async function articlesDesSourates(sourates) {
     const promesse = (async () => {
       const { db, F } = await firebase();
       const q = F.query(F.collection(db, 'articles'), F.where('sourates', 'array-contains-any', lot), F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc'));
-      return (await avecDelai(F.getDocs(q))).docs.map((d) => ({ id: d.id, ...d.data() }));
+      return (await lireDelai(F.getDocs(q))).docs.map((d) => ({ id: d.id, ...d.data() }));
     })();
     for (const s of lot) parSourate.set(s, promesse.then((liste) => liste.filter((a) => (a.sourates || []).includes(s))).catch(() => { parSourate.delete(s); return []; }));
   }
@@ -61,7 +61,7 @@ export async function blocArticlesLexique(zone, cle, racine = false) {
     const { db, F } = await firebase();
     const col = F.collection(db, 'articles');
     const q = (champ) => F.query(col, F.where(champ, 'array-contains', cle), F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc'));
-    const [a, b] = await Promise.all([avecDelai(F.getDocs(q('lexique'))), avecDelai(F.getDocs(q('racines')))]);
+    const [a, b] = await Promise.all([lireDelai(F.getDocs(q('lexique'))), lireDelai(F.getDocs(q('racines')))]);
     const vus = new Map();
     for (const d of [...a.docs, ...b.docs]) vus.set(d.id, { id: d.id, ...d.data() });
     const liste = [...vus.values()];
@@ -80,7 +80,7 @@ export async function ajouterAuContexte(ajout) {
   try {
     const { db, F } = await firebase();
     // Un modérateur ne lit que ses propres articles privés : la requête ne porte que sur les siens.
-    const snap = await avecDelai(F.getDocsFromServer(session.niveau >= 3
+    const snap = await lireDelai(F.getDocsFromServer(session.niveau >= 3
       ? F.query(F.collection(db, 'articles'), F.orderBy('modifieLe', 'desc'), F.limit(60))
       : F.query(F.collection(db, 'articles'), F.where('auteurUid', '==', session.utilisateur.uid))));
     articles = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
@@ -115,7 +115,7 @@ export async function ajouterAuContexte(ajout) {
 async function ecrireContexte(a, ajout, cite) {
   const { db, F } = await firebase();
   const ref = F.doc(db, `articles/${a.id}/atelier/brouillon`);
-  const snap = await avecDelai(F.getDocFromServer(ref));
+  const snap = await lireDelai(F.getDocFromServer(ref));
   // Atelier absent (article importé) : repris du document public, comme dans l'éditeur.
   const t = snap.exists() ? snap.data() : {
     titre: a.titre, famille: a.famille, libelles: a.libelles || [], resume: a.resume || '', image: a.image ?? null, corps: a.corps || '',

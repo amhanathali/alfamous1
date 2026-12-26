@@ -52,6 +52,7 @@ import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 import { initCroiser } from './croiser.js';
+import { initConnexionBloquee } from './connexion-bloquee.js';
 import { initPartage, boutonPartagerApp } from './partage.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
@@ -1216,6 +1217,7 @@ async function carteDuVerset(s, v) {
   return x ? carteVerset(s, x, m?.versets[v], null) : '';
 }
 initNavigation();
+initConnexionBloquee(); // saisies remises après un rechargement, rappel du réglage « sans copie locale »
 initRechercheRepliable();
 initAutresRecherche();
 initHorsLigne();

@@ -9,7 +9,7 @@
 //   #/biblio/valider          file des modérateurs : propositions, liens signalés morts, fiches masquées
 // Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
 import { avis, direDans } from './avis.js';
-import { firebase, avecDelai, stockage } from './firebase.js';
+import { firebase, avecDelai, stockage, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { compter, compteurHtml } from './clics.js';
 import { boutonPartager } from './partage.js';
@@ -84,18 +84,18 @@ async function publiees() {
   const { db, F } = await firebase();
   // Membres connectés : aussi les propositions en attente des autres (13 déc. 2026) ; les siennes sont dans mesPropositions.
   const statuts = voitLesAttentes() ? ['publiee', 'proposee'] : ['publiee'];
-  const snap = await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'biblio'), F.where('statut', 'in', statuts), F.limit(1000))));
+  const snap = await lireDelai(F.getDocsFromServer(F.query(F.collection(db, 'biblio'), F.where('statut', 'in', statuts), F.limit(1000))));
   return snap.docs.map(avecId).filter((r) => r.statut === 'publiee' || !mienne(r)).sort(parDate);
 }
 async function mesPropositions() {
   if (!session.utilisateur) return [];
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'biblio'), F.where('proposeParUid', '==', session.utilisateur.uid))));
+  const snap = await lireDelai(F.getDocsFromServer(F.query(F.collection(db, 'biblio'), F.where('proposeParUid', '==', session.utilisateur.uid))));
   return snap.docs.map(avecId).filter((r) => r.statut !== 'publiee').sort(parDate);
 }
 async function lire(id) {
   const { db, F } = await firebase();
-  const d = await avecDelai(F.getDocFromServer(F.doc(db, `biblio/${id}`)));
+  const d = await lireDelai(F.getDocFromServer(F.doc(db, `biblio/${id}`)));
   return d.exists() ? avecId(d) : null;
 }
 // La personne qui a proposé peut encore modifier ou retirer (règle proposantLibre).
@@ -358,7 +358,7 @@ async function agir(contenu, r, action) {
     return;
   }
   if (action === 'signaux') {
-    const snap = await avecDelai(F.getDocsFromServer(F.collection(db, `biblio/${r.id}/signalements`)));
+    const snap = await lireDelai(F.getDocsFromServer(F.collection(db, `biblio/${r.id}/signalements`)));
     ouvrirFenetre(`<h2>Liens morts signalés</h2>
       <ul>${snap.docs.map((d) => `<li>${echapper(d.data().nom)} · ${dateCourte(d.data().le)}</li>`).join('')}</ul>
       <p class="aide">Après avoir corrigé le lien (Modifier) ou vérifié qu'il marche, effacez les signalements.</p>
@@ -396,7 +396,7 @@ async function agir(contenu, r, action) {
 // aussi pour l'admin. r : la fiche, ou son identifiant (file « À valider » de Contact).
 export async function supprimerFiche(r, { parProposant = false } = {}) {
   const { db, F } = await firebase();
-  if (typeof r === 'string') r = { id: r, ...(await avecDelai(F.getDoc(F.doc(db, `biblio/${r}`)))).data() };
+  if (typeof r === 'string') r = { id: r, ...(await lireDelai(F.getDoc(F.doc(db, `biblio/${r}`)))).data() };
   const rattaches = (await F.getDocs(F.collection(db, `biblio/${r.id}/versions`))).docs.map((d) => d.ref);
   if (!parProposant) (await F.getDocs(F.collection(db, `biblio/${r.id}/signalements`))).docs.forEach((d) => rattaches.push(d.ref));
   await supprimerEnLots(db, F, rattaches, [F.doc(db, `biblio/${r.id}`)], avecDelai);
@@ -416,7 +416,7 @@ async function fenetreHistorique(r) {
   let versions;
   try {
     const { db, F } = await firebase();
-    const snap = await avecDelai(F.getDocsFromServer(F.collection(db, `biblio/${r.id}/versions`)));
+    const snap = await lireDelai(F.getDocsFromServer(F.collection(db, `biblio/${r.id}/versions`)));
     versions = snap.docs.map((d) => ({ n: Number(d.id), ...d.data() })).sort((x, y) => y.n - x.n);
   } catch (e) { ouvrirFenetre(`<h2>Historique</h2>${erreurHtml(e)}`); return; }
   const montrer = (v) => {
@@ -442,7 +442,7 @@ async function vueValider(contenu) {
   let attente; let masquees; let signalees = [];
   try {
     const { db, F } = await firebase();
-    const par = async (statut) => (await avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'biblio'), F.where('statut', '==', statut))))).docs.map(avecId);
+    const par = async (statut) => (await lireDelai(F.getDocsFromServer(F.query(F.collection(db, 'biblio'), F.where('statut', '==', statut))))).docs.map(avecId);
     [attente, masquees] = await Promise.all([par('proposee'), par('masquee')]);
     attente.sort((a, b) => -parDate(a, b)); // plus anciennes d'abord
     // Liens signalés morts : compte par fiche publiée (la Biblio reste de taille modeste).

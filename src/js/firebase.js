@@ -6,6 +6,7 @@
 //   automatiquement alfamous-essai ou alfamous-atelier selon le site déployé.
 // Le SDK est servi par l'application elle-même (vendor/firebase/, copié depuis node_modules).
 
+import { creerSuivi } from './connexion-bloquee-outils.js';
 export const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const SDK = '../vendor/firebase';
 const REGION = 'northamerica-northeast1'; // Cloud Functions (functions/index.js)
@@ -146,7 +147,33 @@ export function relancerReseau() {
 }
 // Lecture serveur (lectures seulement, jamais d'écriture) : un premier essai court ; s'il dépasse le délai alors que l'appareil est en ligne, relance du canal
 // puis second essai.
+// Firestore bloqué (26 déc. 2026) : deux lectures de suite sans réponse, appareil en ligne → fenêtre qui le dit
+// (connexion-bloquee.js, chargé seulement à ce moment) ; une lecture qui répond remet le compte à zéro.
+const suiviLectures = creerSuivi();
+const lectureReussie = () => suiviLectures.succes();
+function lectureEchouee(e, debut) {
+  if (e?.code === 'unavailable' && navigator.onLine !== false && suiviLectures.echec(debut, performance.now())) import('./connexion-bloquee.js').then((m) => m.afficherBlocage()).catch(() => {});
+}
 export async function avecRelance(lire, ms = 8000) {
+  const debut = performance.now();
+  try {
+    const r = await essaiRelance(lire, ms);
+    lectureReussie();
+    return r;
+  } catch (e) { lectureEchouee(e, debut); throw e; }
+}
+// Lecture (getDoc, getDocs, getCount…) attendue avec un délai : comme avecDelai, et comptée pour la fenêtre « Alfamous ne
+// répond pas ». Jamais pour une écriture : une écriture hors connexion est mise en attente, ce n'est pas un blocage.
+// Une règle garde l'emploi (tests/connexion-bloquee.test.mjs) : aucune lecture ne passe par avecDelai.
+export async function lireDelai(promesse, ms = 8000) {
+  const debut = performance.now();
+  try {
+    const r = await avecDelai(promesse, ms);
+    lectureReussie();
+    return r;
+  } catch (e) { lectureEchouee(e, debut); throw e; }
+}
+async function essaiRelance(lire, ms) {
   try { return await avecDelai(lire(), Math.min(ms, 6000)); } catch (e) {
     if (e?.code !== 'unavailable' || navigator.onLine === false) throw e;
     await relancerReseau();

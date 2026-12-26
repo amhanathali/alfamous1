@@ -1,6 +1,6 @@
 // Hypothèses partagées : lecture et écriture dans Firestore (collection hypotheses, firestore.rules ; docs/MODELE-DONNEES.md).
 // Réservé aux membres (niveau 1+). Une lecture bornée par racine ; l'écriture compte dans la limite de publications (limite.js).
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session } from './compte.js';
 import { ajouterLimite } from './limite.js';
 import { idHypothese, documentHypothese, paireTriee } from './hypotheses-outils.js';
@@ -13,7 +13,7 @@ export async function lireHypotheses(R) {
   if (!peutPartager()) return { liste: [], erreur: '' };
   try {
     const { db, F } = await firebase();
-    const s = await avecDelai(F.getDocs(F.query(F.collection(db, 'hypotheses'), F.where('racines', 'array-contains', R), F.limit(LIMITE_LECTURE))), 8000);
+    const s = await lireDelai(F.getDocs(F.query(F.collection(db, 'hypotheses'), F.where('racines', 'array-contains', R), F.limit(LIMITE_LECTURE))), 8000);
     return { liste: s.docs.map((d) => ({ id: d.id, ...d.data() })), erreur: '' };
   } catch (e) { return { liste: [], erreur: e?.code === 'permission-denied' ? 'Les hypothèses des autres membres ne te sont pas ouvertes.' : 'Les hypothèses des autres membres n’ont pas pu être lues.' }; }
 }
@@ -25,7 +25,7 @@ export async function ecrireHypothese(a, b, marque, existe = null) {
   if (!peutPartager()) throw new Error('Connecte-toi avec un compte membre pour partager une hypothèse.');
   const { db, F } = await firebase();
   const uid = session.utilisateur.uid; const ref = F.doc(db, `hypotheses/${idHypothese(uid, a, b)}`);
-  if (existe === null) existe = (await avecDelai(F.getDocFromServer(ref), 8000)).exists();
+  if (existe === null) existe = (await lireDelai(F.getDocFromServer(ref), 8000)).exists();
   if (!marque) { if (existe) await avecDelai(F.deleteDoc(ref), 8000); return; }
   if (existe) { await avecDelai(F.updateDoc(ref, { marque, modifieLe: F.serverTimestamp() }), 8000); return; }
   // Création : compte dans la limite de publications, dans le même lot (comme un commentaire).

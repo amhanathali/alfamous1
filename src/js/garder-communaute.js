@@ -6,7 +6,7 @@
 //    à part (elle ne s'affichera qu'en ligne) ;
 //  - mise à jour : au démarrage (au plus toutes les 12 h) et au retour du réseau (au plus toutes les heures), textes et
 //    nouvelles images.
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { imagesDesArticles } from './articles-outils.js';
 
 export const CACHE_IMAGES = 'alfamous-images';
@@ -22,8 +22,8 @@ function noter(etat) { try { localStorage.setItem(CLE, JSON.stringify(etat)); } 
 export async function garderTextes() {
   const { db, F } = await firebase();
   const [art, tem] = await Promise.all([
-    avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'articles'), F.where('statut', '==', 'publie'))), 60000),
-    avecDelai(F.getDocsFromServer(F.query(F.collection(db, 'temoignages'), F.orderBy('creeLe', 'desc'))), 60000),
+    lireDelai(F.getDocsFromServer(F.query(F.collection(db, 'articles'), F.where('statut', '==', 'publie'))), 60000),
+    lireDelai(F.getDocsFromServer(F.query(F.collection(db, 'temoignages'), F.orderBy('creeLe', 'desc'))), 60000),
   ]);
   const images = imagesDesArticles(art.docs.map((d) => d.data()));
   const avant = etatGarde() || {};

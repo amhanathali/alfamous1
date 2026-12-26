@@ -5,7 +5,7 @@
 // le compteur ⏳ de l'en-tête le montre, et un avis dit ensuite « Envoyé » ou « Non envoyé » (motif). En cas de refus,
 // le texte reste sur l'appareil (fenêtre ⏳ : Copier, Ouvrir, Retirer). Après un rechargement, les envois de la visite
 // précédente sont vérifiés auprès du serveur dès que le réseau revient.
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { memoriserLimite } from './limite.js';
 import { echapper } from './commentaires-format.js';
@@ -52,7 +52,7 @@ async function verifierOrphelins() {
     const { db, F } = await firebase();
     await avecDelai(F.waitForPendingWrites(db), 60000); // délai dépassé : on réessaiera au prochain retour du réseau
     for (const e of orphelins) {
-      const d = await avecDelai(F.getDocFromServer(F.doc(db, e.chemin))).catch(() => null);
+      const d = await lireDelai(F.getDocFromServer(F.doc(db, e.chemin))).catch(() => null);
       if (!d) continue; // réseau de nouveau absent : plus tard
       if (d.exists() && (e.texte == null || d.data().texte === e.texte)) { registre.retirer(e.id); avis(`Envoyé : ${e.libelle}.`); }
       else registre.marquer(e.id, 'refuse', NON_CONFIRME);

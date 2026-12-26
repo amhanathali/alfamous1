@@ -2,7 +2,7 @@
 // étudient une racine ou citent un verset, commentaires visibles. Utilisées par le dossier d'un article
 // (articles-contexte.js) et par l'Atelier d'interprétation (atelier-dossier.js). Chaque fonction lit, met en forme, et laisse
 // remonter l'erreur : c'est l'appelant qui la signale dans le dossier (jamais d'échec silencieux).
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { dateCourte } from './commentaires-format.js';
 import { adresseArticle } from './atelier-dossier-outils.js';
 import { texteDuCorps } from './articles-outils.js';
@@ -17,13 +17,13 @@ const visibles = (docs) => docs.map((z) => z.data()).filter((z) => !z.masque && 
 export async function lexiqueDe(cle) {
   const { db, F } = await firebase();
   const q = F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle), F.orderBy('creeLe', 'desc'));
-  return visibles((await avecDelai(F.getDocs(q))).docs);
+  return visibles((await lireDelai(F.getDocs(q))).docs);
 }
 
 // Interprétations des membres sur un verset « s:v ».
 export async function interpretationsDe(ref) {
   const { db, F } = await firebase();
-  return visibles((await avecDelai(F.getDocs(F.query(F.collection(db, 'interpretations'), F.where('cle', '==', ref))))).docs);
+  return visibles((await lireDelai(F.getDocs(F.query(F.collection(db, 'interpretations'), F.where('cle', '==', ref))))).docs);
 }
 
 
@@ -35,13 +35,13 @@ export async function articlesLies({ racines = [], refs = [] }) {
   const ajouter = (snap, garder = () => true) => snap.docs.forEach((d) => { const a = { id: d.id, ...d.data() }; if (garder(a)) vus.set(a.id, a); });
   for (const r of racines) {
     for (const champ of ['lexique', 'racines']) {
-      ajouter(await avecDelai(F.getDocs(F.query(col, F.where(champ, 'array-contains', r), F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc')))));
+      ajouter(await lireDelai(F.getDocs(F.query(col, F.where(champ, 'array-contains', r), F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc')))));
     }
   }
   const sourates = [...new Set(refs.map((r) => Number(r.split(':')[0])))];
   for (let i = 0; i < sourates.length; i += 10) {
     const q = F.query(col, F.where('sourates', 'array-contains-any', sourates.slice(i, i + 10)), F.where('statut', '==', 'publie'), F.orderBy('publieLe', 'desc'));
-    ajouter(await avecDelai(F.getDocs(q)), (a) => (a.versets || []).some((v) => refs.includes(v)));
+    ajouter(await lireDelai(F.getDocs(q)), (a) => (a.versets || []).some((v) => refs.includes(v)));
   }
   return [...vus.values()].sort((a, b) => ms(b.publieLe) - ms(a.publieLe))
     .map((a) => ({ id: a.id, titre: a.titre || 'Sans titre', resume: a.resume || '', adresse: adresseArticle(a.slug), racines: [...(a.racines || []), ...(a.lexique || [])], versets: Array.isArray(a.versets) ? a.versets : [], texte: texteDuCorps(a.corps) }));
@@ -53,7 +53,7 @@ export async function commentairesDe(articles, nbArticles = 5) {
   const sortie = [];
   for (const a of articles.slice(0, nbArticles)) {
     const q = F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'article'), F.where('cle', '==', a.id), F.orderBy('creeLe', 'desc'), F.limit(30));
-    for (const c of visibles((await avecDelai(F.getDocs(q))).docs)) sortie.push({ ...c, articleTitre: a.titre });
+    for (const c of visibles((await lireDelai(F.getDocs(q))).docs)) sortie.push({ ...c, articleTitre: a.titre });
   }
   return sortie;
 }

@@ -1,7 +1,7 @@
 // Atelier : noter le statut de l'épreuve sur ma propre interprétation du lexique (lot G, 25 déc. 2026).
 // Le bloc [ÉPREUVE] lu donne les chiffres (retour-ia.js → chiffresEpreuve) ; le membre choisit « provisoire » ou, si tous les
 // versets sont classés, « éprouvé » (déclaration signée de son nom). Calculs purs : epreuve-statut-outils.js.
-import { firebase, avecDelai } from './firebase.js';
+import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis } from './avis.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -13,7 +13,7 @@ export const peutNoterStatut = (b) => !!b?.statut && b.type === 'ÉPREUVE' && !b
 export async function noterStatut(b) {
   const ch = b.statut; const cle = cleRacine(b.cle);
   const { db, F } = await firebase();
-  const snap = await avecDelai(F.getDocs(F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle), F.where('auteurUid', '==', session.utilisateur.uid))));
+  const snap = await lireDelai(F.getDocs(F.query(F.collection(db, 'commentaires'), F.where('type', '==', 'lexique'), F.where('cle', '==', cle), F.where('auteurUid', '==', session.utilisateur.uid))));
   const mienne = snap.docs.map((d) => ({ id: d.id, ...d.data() })).find((c) => !c.masque);
   if (!mienne) { avis(`Tu n’as pas encore d’interprétation pour « ${cle} » : publie-la d’abord au lexique (« Au lexique »), puis reviens noter son statut.`); return; }
   const prevu = phraseStatut(fabriquerEpreuve(ch, { confirme: true, par: session.nom, le: null }));

@@ -3,7 +3,7 @@
 // Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/discussions[?cle=112:1], #/discussion/<id>
 // (lot J, étape 4 : « Forum » devient « Discussions » ; les anciennes adresses #/forum et #/fil/<id> y renvoient, app.js).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
-import { firebase, avecDelai, lireDoc, lireDocs } from './firebase.js';
+import { firebase, avecDelai, lireDoc, lireDocs, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
 import { avis, direDans } from './avis.js';
@@ -723,7 +723,7 @@ async function actionFil(contenu, b) {
   const signature = { par: session.utilisateur.uid, parNom: session.nom, le: ts };
   switch (b.dataset.filAct) {
     case 'historique': {
-      const snap = await avecDelai(F.getDocs(F.collection(db, `${base}/versions`)));
+      const snap = await lireDelai(F.getDocs(F.collection(db, `${base}/versions`)));
       const anciennes = snap.docs.map((d) => ({ n: Number(d.id), ...d.data() })).sort((a, c) => c.n - a.n);
       const actuelle = { n: m.nbVersions, titre: m.masque ? m.prive?.titre : m.titre, texte: m.masque ? m.prive?.texte ?? '' : m.texte,
         html: m.masque ? m.prive?.html : m.html, le: tete ? m.modifieLe : m.modifieLe ?? m.creeLe };
@@ -815,7 +815,7 @@ export async function ligneForum(zone, cle, type = 'verset') {
   try {
     const { db, F } = await firebase();
     const col = F.collection(db, 'notes');
-    const nbFils = (await avecDelai(F.getCountFromServer(F.query(col, F.where('publie', '==', true), ...(voitLesAttentes() ? [] : [F.where('attente', '==', false)]),
+    const nbFils = (await lireDelai(F.getCountFromServer(F.query(col, F.where('publie', '==', true), ...(voitLesAttentes() ? [] : [F.where('attente', '==', false)]),
       F.where('lien.type', '==', type), F.where('lien.cle', '==', cle))))).data().count;
     let nbMiennes = 0;
     if (session.utilisateur && session.niveau >= 1) {
