@@ -8,6 +8,7 @@ import { croiserVerset } from '../src/js/croiser-verset-outils.js';
 import { signatureDossier, tailleDossier, limiteDossier } from '../src/js/atelier-dossier-outils.js';
 import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
 import { CONSIGNES_V53 } from '../scripts/lib/consignes-depart-v53.mjs';
+import { CONSIGNES_V54 } from '../scripts/lib/consignes-depart-v54.mjs';
 import { planifier } from '../scripts/lib/consignes-miseajour.mjs';
 
 const lire = (f) => readFileSync(new URL(`../src/js/${f}`, import.meta.url), 'utf8');
@@ -81,7 +82,7 @@ test('dossier d\'avant : bandeau au-dessus du champ, signature posée au rassemb
 });
 
 // ---------- consigne verset 5.4 ----------
-const verset54 = CONSIGNES_DEPART.find((x) => x.id === 'verset').texte;
+const verset54 = CONSIGNES_V54.find((x) => x.id === 'verset').texte;
 test('consigne verset 5.4 : les articles joints ont une place (DÉJÀ DANS ALFAMOUS, première étape) et le contradictoire se dit en AUTRE LECTURE', () => {
   assert.match(verset54, /1\. DÉJÀ DANS ALFAMOUS : chaque interprétation du verset, avec son auteur et sa date ; puis, pour chaque article joint, une ligne/);
   assert.match(verset54, /Si ta lecture contredit un article joint, dis-le ici\./);

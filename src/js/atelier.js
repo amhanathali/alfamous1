@@ -73,6 +73,7 @@ function dessiner(contenu) {
   brancherRetour(contenu, etat);
   brancher(contenu);
   if (article) contenu.dispatchEvent(new CustomEvent('atelier:article', { detail: article }));
+  else if (etat.source.type === 'recherches') contenu.dispatchEvent(new CustomEvent('atelier:recherches')); // la liste est relue à chaque ouverture
 }
 
 // Frappe : l'état suit les champs (le texte reste si l'on revient sur la page).

@@ -9,6 +9,7 @@ import { controler, LIMITE_BLOC, LIMITE_EPREUVE } from '../src/js/retour-ia-outi
 import { controlesDepot } from '../src/js/retour-controle-outils.js';
 import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
 import { CONSIGNES_V52 } from '../scripts/lib/consignes-depart-v52.mjs';
+import { CONSIGNES_V54 } from '../scripts/lib/consignes-depart-v54.mjs';
 import { planifier } from '../scripts/lib/consignes-miseajour.mjs';
 
 const lire = (f) => readFileSync(new URL(`../src/js/${f}`, import.meta.url), 'utf8');
@@ -127,16 +128,16 @@ test('bloc [VERSET] : mot moitié latin moitié arabe et références hors dossi
 // ---------- consignes 5.3 ----------
 test('consignes 5.3 : seules « verset » et « éprouver » changent ; la 5.2 intacte passe à la 5.3, une consigne ou une note modifiée est gardée', () => {
   const par = (l, id) => l.find((c) => c.id === id).texte;
-  for (const c of CONSIGNES_DEPART) if (!['verset', 'eprouver'].includes(c.id)) assert.equal(c.texte, par(CONSIGNES_V52, c.id), c.id);
-  assert.notEqual(par(CONSIGNES_DEPART, 'verset'), par(CONSIGNES_V52, 'verset')); assert.notEqual(par(CONSIGNES_DEPART, 'eprouver'), par(CONSIGNES_V52, 'eprouver'));
-  const v = par(CONSIGNES_DEPART, 'verset'); const e = par(CONSIGNES_DEPART, 'eprouver');
+  for (const c of CONSIGNES_V54) if (!['verset', 'eprouver'].includes(c.id)) assert.equal(c.texte, par(CONSIGNES_V52, c.id), c.id);
+  assert.notEqual(par(CONSIGNES_V54, 'verset'), par(CONSIGNES_V52, 'verset')); assert.notEqual(par(CONSIGNES_V54, 'eprouver'), par(CONSIGNES_V52, 'eprouver'));
+  const v = par(CONSIGNES_V54, 'verset'); const e = par(CONSIGNES_V54, 'eprouver');
   assert.match(v, /^TÂCHE : interpréter un verset par croisement/); assert.match(v, /Les versets croisés sont ta matière principale, pas du hors tâche/);
   assert.match(v, /3\. CROISEMENTS : pour chaque paire de mots[^\n]*aucun autre verset ne la confirme/); assert.match(v, /moitié en lettres latines, moitié en arabe/);
   assert.match(v, /\nCONTEXTE : références, ou « rien »\./);
   assert.match(e, /PHASE 2, par blocs\. Le dossier range les versets en blocs de 32 au plus/); assert.match(e, /Bloc 1 sur 4 terminé/);
   assert.match(e, /10 000 caractères au plus/); assert.match(e, /Accorde le sens à la phrase/);
   const precedents = [{ texte: par(CONSIGNES_V52, 'verset'), versionMax: 8 }];
-  const n = par(CONSIGNES_DEPART, 'verset');
+  const n = par(CONSIGNES_V54, 'verset');
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V52, 'verset'), version: 3 }, noteTexte: par(CONSIGNES_V52, 'verset'), precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: 'modifiée', version: 3 }, precedents, nouveau: n }).action, 'garder');
   assert.match(planifier({ existante: { texte: par(CONSIGNES_V52, 'verset'), version: 3 }, noteTexte: 'ma note', precedents, nouveau: n }).pourquoi, /note Skill_/);

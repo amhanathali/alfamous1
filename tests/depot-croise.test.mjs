@@ -60,7 +60,7 @@ test('dépôt : inventaire en tête, versets numérotés, preuves, voisins marqu
 
 test('dépôt : choisis hors du croisement dits non joints, mots sans marque, dossier sans verset signalé', () => {
   const t1 = assemblerCroise(dossier({ horsListe: 7 }).d);
-  assert.match(t1, /7 versets choisis par ailleurs \(autre recherche\) ne sont pas joints/);
+  assert.ok(!/choisis? par ailleurs/.test(t1)); // 5.6 : la ligne n'est plus dans le texte pour l'IA (elle était recopiée dans DONNÉES MANQUANTES)
   const t2 = assemblerCroise(dossier({ mots: [{ mot: 'أمن', marque: '', communs: 31, total: 722 }] }).d);
   assert.match(t2, /أمن : sans hypothèse/);
   const t3 = assemblerCroise(dossier({ versets: [], preuves: [], incomplets: ['Aucun verset choisi.'] }).d);

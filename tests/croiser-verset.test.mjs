@@ -91,7 +91,7 @@ test('dépôt du verset : preuves attendues sur les versets joints, le dépôt g
 });
 test('consigne « interpréter un verset » : le verset est la valeur de {choix}, au format 68.35', () => {
   assert.equal(valeursConsignes({ tache: 'verset', texte: 'T', versets: [REF] }).choix, '68.35');
-  assert.match(CONSIGNES_DEPART.find((c) => c.id === 'verset').texte, /deux avant, deux après/);
+  assert.match(CONSIGNES_DEPART.find((c) => c.id === 'verset').texte, /versets « contexte » servent à comprendre la phrase/);
 });
 
 test('câblage : fiche Tafsir, Mes recherches, Atelier, consignes', () => {
