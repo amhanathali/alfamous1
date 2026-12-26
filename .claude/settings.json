@@ -28,10 +28,7 @@
       "Bash(code:*)",
       "Bash(npm run fermer\\:emulateurs:*)",
       "Bash(node scripts/fermer-emulateurs.mjs:*)",
-      "Bash(gh pr merge:*)",
       "Bash(git merge:*)",
-      "Bash(firebase deploy:*)",
-      "Bash(npx firebase deploy:*)",
       "Bash(printf:*)"
     ],
     "ask": [
