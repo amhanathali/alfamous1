@@ -2,7 +2,7 @@
 // L'assemblage du texte est dans atelier-dossier-outils.js (pur, testé) ; les lectures Firestore dans dossier-briques.js.
 // Ici : l'écran (pastilles, format, cases, résultat) et la lecture des données de l'application.
 import { ampouleTitre } from './aides-outils.js';
-import { TEXTE_CHOISIR_TACHE } from './projets-outils.js';
+import { TEXTE_CHOISIR_TACHE, commentairesDuProjet } from './projets-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { reperer } from './references.js';
@@ -11,7 +11,7 @@ import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
 import { assemblerAllege, LIMITES_DOSSIER, MAX_VERSETS_DOSSIER, OBJECTIF_TAILLE, NE_JAMAIS_RETIRER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier } from './atelier-dossier-outils.js';
-import { noterCommentaires } from './projets.js';
+import { noterCommentaires, projetCourant, avantChangerProjet } from './projets.js';
 import { avis } from './avis.js';
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
@@ -19,17 +19,36 @@ import { lireDepotCroise } from './depot-croise.js';
 import { preparerEpreuve } from './epreuve.js';
 import { fenetreSensPropre } from './epreuve-propre.js';
 import { nouvelleVersionAttend } from './version-attente.js';
-import { ouvrirFenetre, fermerFenetre } from './compte.js';
+import { ouvrirFenetre, fermerFenetre, session } from './compte.js';
 import { genererCode, garderDepot } from './depot-croise-outils.js';
 
 // « Mes commentaires » hors projet : gardés sur l'appareil. Dans un projet : gardés avec lui (projets.js), sur tous les appareils.
-const CLE_COMMENTAIRES = 'atelier:mes-commentaires';
-const lireCommentairesLocaux = () => { try { return localStorage.getItem(CLE_COMMENTAIRES) || ''; } catch { return ''; } };
-export const dossierInitial = () => ({ reperes: null, options: { lexique: true, articles: true, commentaires: true, textesArticles: false }, mesCommentaires: lireCommentairesLocaux(), texte: '', etat: 'repos', erreur: '', allege: [], modifie: false });
-// Le champ prend le texte du projet qu'on ouvre (ou, hors projet, celui de l'appareil).
-export function reprendreCommentaires(contenu, etat, texte = lireCommentairesLocaux()) {
-  etat.dossier.mesCommentaires = texte;
-  const champ = contenu?.querySelector?.('[data-mes-commentaires]'); if (champ) champ.value = texte;
+// Le champ suit TOUJOURS le projet en cours (28 déc. 2026) ; sans projet, il reprend celui de l'appareil, propre à chaque compte.
+const uidCourant = () => session.utilisateur?.uid || '';
+const cleCommentaires = () => `atelier:mes-commentaires:${uidCourant()}`;
+const lireCommentairesLocaux = () => { try { return localStorage.getItem(cleCommentaires()) || ''; } catch { return ''; } };
+export const dossierInitial = () => ({ reperes: null, options: { lexique: true, articles: true, commentaires: true, textesArticles: false }, mesCommentaires: '', projetId: null, projetUid: null, texte: '', etat: 'repos', erreur: '', allege: [], modifie: false });
+// Synchronise le champ avec le projet en cours (ou l'appareil) ; rend true si le texte a changé. Appelé à chaque dessin et à chaque changement de projet.
+export function suivreProjet(etat) {
+  const d = etat.dossier; const c = projetCourant(); const id = c?.id || ''; const uid = uidCourant();
+  if (d.projetId === id && d.projetUid === uid) return false;
+  d.projetId = id; d.projetUid = uid; clearTimeout(minuterieC); minuterieC = null; // ce qui restait à garder l'a été avant le changement (avantChangerProjet)
+  d.mesCommentaires = c ? commentairesDuProjet(c.projet) : lireCommentairesLocaux();
+  if (c && !c.projet.commentairesT && d.mesCommentaires) noterCommentaires(id, d.mesCommentaires); // la phrase d'un ancien projet : reprise une seule fois
+  return true;
+}
+// Changer de source remet la tâche proposée (un choix fait à la main reste tant que la source ne change pas) et vide le repérage de l'ancien texte.
+export function reinitialiserChoix(contenu, etat) {
+  const c = etat.consignes; c.choisi = false; c.tache = ''; etat.epreuve = null; etat.dossier.reperes = null;
+  const z = contenu.querySelector('[data-zone-reperes]'); if (z) z.innerHTML = reperesHtml(etat.dossier);
+  rafraichirConsignes(contenu, etat);
+}
+let minuterieC = null; // commentaires tapés, pas encore gardés
+export function garderCommentaires(etat) {
+  clearTimeout(minuterieC); minuterieC = null;
+  const d = etat.dossier;
+  if (d.projetId) noterCommentaires(d.projetId, d.mesCommentaires); // jamais dans un autre projet que celui que le champ montre
+  else { try { localStorage.setItem(cleCommentaires(), d.mesCommentaires); } catch { /* stockage plein ou absent */ } }
 }
 
 const AIDE_REPERAGE = `<p>Alfamous lit ton texte et repère ce qu'il peut rassembler : des <b>versets</b> (<code>2.255</code>, <code>3:2-5</code>), des <b>racines</b> écrites en arabe sans voyelles, des <b>mots-clés</b> avec #.</p>
@@ -47,6 +66,7 @@ let indexFormes = null; // formes du Coran → racines, construit une fois (114 
 const NOM_TYPE = { verset: 'Verset', racine: 'Racine', mot: 'Mot', 'mot-cle': 'Mot-clé' };
 
 export function dossierHtml(etat) {
+  suivreProjet(etat);
   const d = etat.dossier;
   return `<div class="carte atelier-dossier">
     <h2>Ce que ton texte contient${ampouleTitre('Repérage du texte', AIDE_REPERAGE)}</h2>
@@ -221,14 +241,12 @@ export function brancherDossier(contenu, etat) {
     if (a && d.etat === 'pret' && d.signature) a.hidden = d.signature === signatureDossier(etat, tacheEffective(etat));
   }, 400);
 
-  // Commentaires : gardés avec le projet (envoi différé), ou sur l'appareil hors projet.
-  let minuterieC = null;
-  const projetDuDossier = () => etat.source?.projetId || etat.source?.depot?.projet || '';
-  const garderCommentaires = () => {
-    clearTimeout(minuterieC); minuterieC = null;
-    const t = etat.dossier.mesCommentaires; const p = projetDuDossier();
-    if (p) noterCommentaires(p, t); else { try { localStorage.setItem(CLE_COMMENTAIRES, t); } catch { /* stockage plein ou absent */ } }
-  };
+  // Commentaires : gardés avec le projet en cours (envoi différé), ou sur l'appareil hors projet. Gardés avant tout changement de projet.
+  if (!globalThis.__dossierProjet) {
+    globalThis.__dossierProjet = true;
+    avantChangerProjet(() => { if (minuterieC) garderCommentaires(etat); });
+    document.addEventListener('projet-change', () => { if (suivreProjet(etat)) { const champ = document.querySelector('[data-mes-commentaires]'); if (champ) champ.value = etat.dossier.mesCommentaires; } });
+  }
 
   // Prépare le dossier avec l'état du moment : rend true s'il est prêt, false si un contrôle s'est arrêté (le message le dit).
   async function preparer(b) {
@@ -256,7 +274,7 @@ export function brancherDossier(contenu, etat) {
   // une promesse, résolue quand le dossier est prêt. Refusée : le dossier est montré, avec un bouton « Copier ».
   async function copierPourIA(b) {
     const d = etat.dossier;
-    garderCommentaires();
+    garderCommentaires(etat);
     if (d.etat === 'pret' && d.modifie) { // le membre a corrigé le dossier à la main : on demande avant de le refaire
       ouvrirFenetre(`<h2>Tu as corrigé le dossier</h2>
         <p>Le refaire effacerait tes corrections. Veux-tu copier ton dossier corrigé tel quel, ou le refaire avec l’état d’aujourd’hui (source, tâche, commentaires, cases) ?</p>
@@ -266,8 +284,10 @@ export function brancherDossier(contenu, etat) {
     let arret = false;
     const pret = preparer(b);
     const texte = pret.then((ok) => { if (!ok) { arret = true; throw new Error('arret'); } return etat.dossier.texte; });
+    const blob = texte.then((t) => new Blob([t], { type: 'text/plain' }));
+    texte.catch(() => {}); blob.catch(() => {}); // un contrôle qui arrête la copie n'est pas une erreur : rien dans la console
     try {
-      if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') await navigator.clipboard.write([new ClipboardItem({ 'text/plain': texte.then((t) => new Blob([t], { type: 'text/plain' })) })]);
+      if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
       else await navigator.clipboard.writeText(await texte);
     } catch (err) {
       await pret.catch(() => false);
@@ -316,7 +336,7 @@ export function brancherDossier(contenu, etat) {
     if (dans(e) && e.target.dataset.option) etat.dossier.options[e.target.dataset.option] = e.target.checked;
   });
   contenu.addEventListener('input', (e) => {
-    if (dans(e) && 'mesCommentaires' in e.target.dataset) { etat.dossier.mesCommentaires = e.target.value; clearTimeout(minuterieC); minuterieC = setTimeout(garderCommentaires, 600); return; }
+    if (dans(e) && 'mesCommentaires' in e.target.dataset) { etat.dossier.mesCommentaires = e.target.value; clearTimeout(minuterieC); minuterieC = setTimeout(() => garderCommentaires(etat), 600); return; }
     if (!dans(e) || e.target.name !== 'dossier') return;
     etat.dossier.texte = e.target.value; etat.dossier.modifie = true;
     majTaille(contenu, etat);

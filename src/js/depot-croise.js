@@ -45,7 +45,7 @@ export function croisementsVersetEnSession() {
   } catch { /* navigation privée : rien à reprendre */ }
   return sortie;
 }
-export const titreVerset = ({ ref, etat }) => `Verset ${ref.replace(':', '.')} croisé avec ${etat.mots.join(', ')}`;
+export const titreVerset = ({ ref, etat }) => `Verset ${ref.replace(':', '.')}${etat.mots.length ? ` croisé avec ${etat.mots.join(', ')}` : ''}`;
 export const texteVerset = (c) => `${titreVerset(c)}.\nInterpréter le verset ${c.ref.replace(':', '.')}.`;
 // Le verset croisé d'aujourd'hui et ce que le membre en a choisi : { calcul, liste, choisis, hors }.
 export async function versetEtChoix(c, gardes = null) {
@@ -56,7 +56,7 @@ export async function versetEtChoix(c, gardes = null) {
   return { calcul: r, liste: r.versets, choisis: r.versets.filter((x) => choisis.has(x.ref)), hors: [...choisis].filter((x) => !refs.has(x)).length };
 }
 
-export const titreCroisement = ({ racine, etat }) => `Racine ${racine} croisée avec ${etat.mots.join(', ')}`;
+export const titreCroisement = ({ racine, etat }) => `Racine ${racine}${etat.mots.length ? ` croisée avec ${etat.mots.join(', ')}` : ''}`;
 export const texteCroisement = (c) => `${titreCroisement(c)}${c.etat.voisins ? ` (versets voisins : ${c.etat.voisins})` : ''}.\nÉtudier la racine ${c.racine}.`;
 
 // Le croisement d'aujourd'hui et ce que le membre en a choisi : { liste (croisés), choisis (dans cette liste), hors (choisis ailleurs) }.

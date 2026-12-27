@@ -94,7 +94,7 @@ export const ETAPES_ALLEGEMENT = [
 export const NE_JAMAIS_RETIRER = 'les consignes, « Mes commentaires » et les versets gardés';
 
 // « Mes commentaires » est la première chose du dossier : jamais coupé, jamais allégé.
-export const blocCommentaires = (t, qui = 'l\'auteur') => ((t || '').trim() ? ['', `## Mes commentaires (note de ${qui} pour toi)`, t.trim()] : []);
+export const blocCommentaires = (t, de = 'de l\'auteur') => ((t || '').trim() ? ['', `## Mes commentaires (note ${de} pour toi)`, t.trim()] : []);
 export const blocAllege = (retires) => (retires?.length ? ['', '## Dossier allégé', `Pour tenir en environ ${nombre(OBJECTIF_TAILLE)} caractères, Alfamous a retiré, dans cet ordre : ${retires.join(' ; ')}. Jamais retirés : ${NE_JAMAIS_RETIRER}.`] : []);
 
 // Assemble, puis allège étape par étape tant que le texte dépasse la cible (la taille des consignes est déjà soustraite par l'appelant).

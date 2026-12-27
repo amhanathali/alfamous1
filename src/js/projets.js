@@ -12,7 +12,7 @@ import { echapper } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { fenetreNouveauProjet, fenetreAjouter, fenetreDans } from './projets-fenetres.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
-import { empreinteDeRecherche, questionApresRetrait, titreApresRetrait, rechercheDeDepart, projetsContenant as filtrerContenant, motProjets } from './projets-depart-outils.js';
+import { empreinteDeRecherche, questionApresRetrait, titreApresRetrait, titreMigre, rechercheDeDepart, projetsContenant as filtrerContenant, motProjets } from './projets-depart-outils.js';
 import { chargerEtat, choisir, decocher } from './selection-etat.js';
 import { garderDepot, lireDepots } from './depot-croise-outils.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
@@ -50,7 +50,7 @@ function oublierLocal(id) {
   try { localStorage.removeItem(cleCache(id)); localStorage.removeItem(cleEnvoye(id)); } catch { /* idem */ }
   ecrireJson(localStorage, cleIndex(), (lireJson(localStorage, cleIndex()) || []).filter((x) => x !== id));
   sales.delete(id); connus.delete(id);
-  if (courant?.id === id) quitterProjet(); else document.dispatchEvent(new Event('projet-change'));
+  if (courant?.id === id) sortir(); else document.dispatchEvent(new Event('projet-change'));
 }
 // Ce qui part à Firebase : le projet, sans rien d'inventé.
 // Comparaison sans tenir compte de l'ordre des clés (Firestore range les clés d'une carte à sa façon).
@@ -116,6 +116,11 @@ function changer(projet) {
   document.dispatchEvent(new Event('projet-change'));
 }
 
+// Ce qui doit être gardé AVANT que le projet en cours change (les commentaires tapés, envoi différé) : jamais dans un autre projet.
+const avantChangement = new Set();
+export const avantChangerProjet = (f) => { avantChangement.add(f); };
+const prevenir = () => avantChangement.forEach((f) => { try { f(); } catch { /* le changement continue */ } });
+
 // ---------- Le projet en cours ----------
 export const projetCourant = () => (courant ? { id: courant.id, projet: courant.projet } : null);
 
@@ -132,6 +137,7 @@ export async function entrerProjet(id) {
   let projet = lireCache(id);
   if (!projet) { try { projet = await lireDistant(id); } catch { projet = null; } }
   if (!projet) { avis('Je ne retrouve pas ce projet.'); return false; }
+  if (courant && courant.id !== id) prevenir();
   if (!courant) { try { if (!sessionStorage.getItem(CLE_HORS_PROJET)) ecrireJson(sessionStorage, CLE_HORS_PROJET, exporterSelection()); } catch { /* idem */ } }
   courant = { id, projet };
   ecrireCache(id, projet);
@@ -200,7 +206,8 @@ export function renommerProjet({ titre }) {
   changer({ ...p, titre: String(titre ?? p.titre).trim().slice(0, LIMITES.titre) || p.titre, metaT: Date.now() });
 }
 
-export function quitterProjet() {
+export function quitterProjet() { if (courant) { prevenir(); sortir(); } }
+function sortir() { // sans prevenir : un projet supprimé ne doit pas être réécrit
   if (!courant) return;
   courant = null;
   try { localStorage.removeItem(cleCourant()); } catch { /* idem */ }
@@ -342,16 +349,28 @@ function changerMembre() {
   const nouveau = session.utilisateur?.uid || null;
   if (nouveau === uid) return;
   if (courant) { // le compte change : la sélection du projet ne suit pas
-    courant = null;
+    prevenir(); courant = null;
     const x = lireJson(sessionStorage, CLE_HORS_PROJET); try { sessionStorage.removeItem(CLE_HORS_PROJET); } catch { /* idem */ }
     remplacerSelection(x ? chargerEtat(x.refs, x.statuts) : null);
   }
   uid = nouveau; sales.clear(); connus.clear();
   if (!uid) { document.dispatchEvent(new Event('projet-change')); return; }
-  setTimeout(() => { if (uid === nouveau) listerProjets().catch(() => { /* hors ligne : les copies de l'appareil suffisent */ }); }, 2500); // une lecture par visite : « Dans N projets » les compte tous
+  setTimeout(async () => { // une lecture par visite ; puis les anciens titres « Recherche « 1:1 » » deviennent lisibles
+    if (uid !== nouveau) return;
+    try { const { liste } = await listerProjets(); const connues = racinesDejaLues() || await racinesConnues().catch(() => null); if (uid === nouveau) migrerTitres(liste, connues); } catch { /* hors ligne : les copies de l'appareil suffisent */ }
+  }, 2500); // une lecture par visite : « Dans N projets » les compte tous
   const id = localStorage.getItem(cleCourant());
   if (id) entrerProjet(id);
   else document.dispatchEvent(new Event('projet-change'));
+}
+
+// Anciens projets jamais renommés : « Recherche « 1:1 » » -> « Verset 1.1 ». Un titre choisi par le membre reste.
+function migrerTitres(liste, connues) {
+  for (const { id, projet } of liste) {
+    const titre = titreMigre(projet, connues); if (!titre) continue;
+    if (courant?.id === id) changer({ ...courant.projet, titre, metaT: Date.now() });
+    else { ecrireCache(id, { ...projet, titre, metaT: Date.now() }); sales.add(id); programmer(); }
+  }
 }
 
 export function initProjets() {

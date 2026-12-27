@@ -6,6 +6,7 @@
 // contraires à l'IA), « ajout » (case facultative, décochée au départ).
 import { titreDuTexte } from './atelier-outils.js';
 
+import { elementsActifs } from './atelier-dossier-outils.js';
 export const AUCUNE = 'aucune'; // « aucune consigne » : le dossier part seul
 export const EMPLACEMENTS = ['choix', 'titre', 'pages'];
 export const LIMITE_CONSIGNE = 8000;
@@ -74,3 +75,19 @@ export function remplacerConsignes(champ, ancien, nouveau) {
   return { texte, change: texte !== champ, conflit: !intact && texte !== champ };
 }
 
+// La tâche proposée (« conseillée ») pour la source d'aujourd'hui : une seule fonction, pour la liste de l'écran ET pour la consigne envoyée
+// (28 déc. 2026 : la liste disait « Choisis… » pendant que la consigne partait en « étudier une racine »). '' : rien n'est proposé.
+export function tacheProposee(etat, taches) {
+  const ok = (t) => (taches.some((x) => x.id === t) ? t : '');
+  if (etat.source?.depot) return ok(etat.source.depot.verset ? 'verset' : 'etudier'); // dépôt d'un croisement (racine ou verset)
+  if (etat.source?.tacheProjet) return etat.source.tacheProjet === 'choisir' ? '' : ok(etat.source.tacheProjet); // projet sans croisement : une racine -> étudier un mot ; sinon le membre choisit
+  const el = elementsActifs(etat.dossier.reperes || []);
+  return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: false }, taches);
+}
+export function tacheEffective(etat) {
+  const c = etat.consignes;
+  if (c.etat !== 'pret') return AUCUNE;
+  if (c.choisi) return c.tache;
+  const t = tacheProposee(etat, classer(c.liste).taches);
+  return t || (etat.source?.depot || etat.source?.tacheProjet ? AUCUNE : t);
+}

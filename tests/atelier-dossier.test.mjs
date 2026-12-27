@@ -191,7 +191,7 @@ test('commentaire changé juste avant de copier : il entre dans le dossier, et l
 
 test('copier pour mon IA : un seul geste, la copie part dans le clic (promesse), repli avec un bouton « Copier »', () => {
   const src = readFileSync(new URL('../src/js/atelier-dossier.js', import.meta.url), 'utf8');
-  assert.match(src, /Copier pour mon IA/); assert.match(src, /new ClipboardItem\(\{ 'text\/plain': texte\.then/);
+  assert.match(src, /Copier pour mon IA/); assert.match(src, /new ClipboardItem\(\{ 'text\/plain': blob \}\)/);
   assert.match(src, /data-copier-pret/); assert.match(src, /Voir le dossier/); assert.match(src, /data-telecharger-dossier/);
-  assert.match(src, /Tu as corrigé le dossier/); assert.match(src, /garderCommentaires\(\);\r?\n\s+if \(d\.etat === 'pret' && d\.modifie\)/);
+  assert.match(src, /Tu as corrigé le dossier/); assert.match(src, /garderCommentaires\(etat\);\r?\n\s+if \(d\.etat === 'pret' && d\.modifie\)/);
 });

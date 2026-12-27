@@ -121,6 +121,14 @@ export function titreApresRetrait(projet, retiree, suivante, racinesConnues = nu
   return automatique ? titreDeDepart(suivante, racinesConnues, projet.titre) : projet.titre;
 }
 
+// Un ancien projet jamais renommé porte « Recherche « <q> » » (titre d'avant le 27 déc. 2026) : rend le titre lisible, ou '' s'il n'y a rien à changer.
+export function titreMigre(projet, racinesConnues = null) {
+  const d = rechercheDeDepart(projet);
+  if (!d || d.type !== 'texte' || projet.titre !== `Recherche « ${d.q} »`) return '';
+  const t = titreDeDepart(d, racinesConnues, '');
+  return t && t !== projet.titre ? t : '';
+}
+
 // ---------- Les projets qui contiennent une recherche ----------
 // projets : [{ id, projet }]. Rend ceux dont une recherche a la même empreinte (la recherche de départ d'abord).
 export function projetsContenant(projets, empreinte, racinesConnues = null) {

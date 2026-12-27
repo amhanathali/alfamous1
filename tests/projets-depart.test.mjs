@@ -217,7 +217,7 @@ test('point 12 : « Dans N projets » compte aussi un projet lu dans Firebase sa
   const s = src('src/js/projets.js');
   assert.match(s, /const connus = new Map\(\)/); assert.match(s, /const par = new Map\(connus\)/);
   assert.match(s, /connus\.clear\(\); par\.forEach\(\(p, id\) => connus\.set\(id, p\)\)/);
-  assert.match(s, /listerProjets\(\)\.catch/, 'une lecture par visite, après la connexion');
+  assert.match(s, /await listerProjets\(\)/, 'une lecture par visite, après la connexion');
 });
 
 // ---------- 27 déc. 2026 : « Mes commentaires » gardés avec le projet ----------
@@ -232,6 +232,6 @@ test('mes commentaires : champ du projet, 5 000 caractères, le plus récemment 
   assert.equal(commentairesDuProjet(ancien), 'Ma vieille phrase', 'reprise une fois');
   assert.equal(commentairesDuProjet({ ...ancien, mesCommentaires: '', commentairesT: 9 }), '', 'un champ vidé reste vide : la phrase ne revient pas');
   assert.match(src('src/js/projets.js'), /mesCommentaires: p\.mesCommentaires \|\| '', commentairesT: p\.commentairesT \|\| 0/);
-  assert.match(src('src/js/atelier-sources.js'), /const note = commentairesDuProjet\(projet\); const q = ''/, 'la phrase n\'est plus aussi dans le texte à étudier');
+  assert.doesNotMatch(src('src/js/atelier-sources.js'), /\$\{q\}|\+ q;/, 'la phrase n\'est plus aussi dans le texte à étudier');
   const rg = src('firestore.rules'); assert.match(rg, /'mesCommentaires', 'commentairesT', 'majLe'\]/); assert.match(rg, /d\.mesCommentaires\.size\(\) <= 5000/);
 });

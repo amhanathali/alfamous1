@@ -9,7 +9,7 @@ import { modifierHtml, brancherModifier } from './consignes-admin.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
-import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, remplacerConsignes, AUCUNE } from './consignes-outils.js';
+import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, remplacerConsignes, tacheProposee, tacheEffective, AUCUNE } from './consignes-outils.js';
 import { elementsActifs, tailleDossier, phraseTaille, limiteDossier } from './atelier-dossier-outils.js';
 
 export const consignesInitial = () => ({ etat: 'repos', erreur: '', liste: null, tache: '', choisi: false, ajouts: [], lecture: null });
@@ -42,15 +42,8 @@ async function lireEtRanger(etat, lire) {
 }
 
 // ---------- Choix ----------
-export function tacheEffective(etat) {
-  const c = etat.consignes;
-  if (c.etat !== 'pret') return AUCUNE;
-  if (c.choisi) return c.tache;
-  if (etat.source?.depot) { const t = etat.source.depot.verset ? 'verset' : 'etudier'; return classer(c.liste).taches.some((x) => x.id === t) ? t : AUCUNE; } // dépôt d'un croisement (racine ou verset)
-  if (etat.source?.tacheProjet) { const t = etat.source.tacheProjet; return t !== 'choisir' && classer(c.liste).taches.some((x) => x.id === t) ? t : AUCUNE; } // projet sans croisement : une racine -> étudier un mot ; sinon le membre choisit
-  const el = elementsActifs(etat.dossier.reperes || []);
-  return tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, classer(c.liste).taches);
-}
+// La tâche proposée et la tâche envoyée : consignes-outils.js (pur, testé) ; ici, la même pour la liste de l'écran et pour la consigne.
+export { tacheEffective };
 
 export function texteConsignes(etat) {
   const c = etat.consignes; if (c.etat !== 'pret') return '';
@@ -101,9 +94,7 @@ export async function rafraichirConsignes(contenu, etat) {
   const c = etat.consignes; const zone = contenu.querySelector('[data-consignes]'); if (!zone || c.etat !== 'pret') return;
   const sel = zone.querySelector('[data-consigne-tache]'); if (!sel) return;
   const { taches } = classer(c.liste);
-  const el = elementsActifs(etat.dossier.reperes || []);
-  const delaSource = etat.source?.depot?.verset ? 'verset' : tacheConseillee({ sourceArticle: etat.source?.type === 'article' && !!etat.source.ref, racines: el.racines.length, versets: el.versets.length, croisement: !!etat.source?.depot }, taches);
-  const conseillee = etat.source?.tacheProjet ? (etat.source.tacheProjet === 'choisir' ? '' : etat.source.tacheProjet) : delaSource; // projet sans croisement : la tâche suit ses racines
+  const conseillee = tacheProposee(etat, taches); // la même que celle de la consigne envoyée
   [...sel.options].forEach((o) => { const t = taches.find((x) => x.id === o.value); if (t) o.textContent = `${t.titre}${t.id === conseillee ? ' (conseillé)' : ''}`; });
   const actuelle = c.choisi ? c.tache : conseillee;
   if (sel.value !== actuelle) sel.value = actuelle;

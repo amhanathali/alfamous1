@@ -137,7 +137,7 @@ export function assemblerCroise(d) {
 
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
   L.push(`- Racine ${d.racine} : ${mot(d.totalRacine, 'verset')} dans le Coran ; ${mot(nb, 'verset')} annoncé${nb > 1 ? 's' : ''}, dont le texte arabe est joint ci-dessous ; ${nombre(Math.max(0, d.totalRacine - nb))} non joints.`);
-  if (d.nbAutres) L.push(`- Versets joints : ${mot(nb, 'verset')}, dont ${nombre(nb - d.nbAutres)} du croisement et ${nombre(d.nbAutres)} venus des autres recherches du projet.`);
+  if (d.nbAutres) L.push(`- Versets joints : ${mot(nb, 'verset')}, dont ${nombre(nb - d.nbAutres)} du croisement et ${nombre(d.nbAutres)} venus des recherches du projet.`);
   else if (d.nbCroisement !== undefined && d.nbCroisement !== nb) L.push(`- Le croisement donne ${mot(d.nbCroisement, 'verset')} ; le membre en a choisi ${nombre(nb)}.`);
   L.push(`- Versets voisins joints pour le contexte : ${nombre(voisins.size)} (marqués « voisin », jamais comptés parmi les emplois de la racine).`);
   L.push(`- Mots croisés : ${mots.length ? mots.map((m) => `${m.mot} (${m.communs} en commun)`).join(', ') : 'aucun'}.`);
@@ -180,14 +180,14 @@ export function assemblerVerset(d) {
 }
 function construireVerset(d, art, passeSeche) {
   const V = d.versets || []; const nb = V.length; const C = d.contexte || []; const mots = d.mots || [];
-  const L = [`# Dépôt — verset ${refPoint(d.ref)} croisé avec ${mots.map((m) => m.mot).join(', ') || 'aucun mot'}`,
+  const L = [`# Dépôt — verset ${refPoint(d.ref)}${mots.length ? ` croisé avec ${mots.map((m) => m.mot).join(', ')}` : ''}`,
     `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire.`];
   if (d.incomplets?.length) L.push('', '## ⚠ Dépôt incomplet', ...d.incomplets.map((x) => `- ${x}`));
   L.push(...blocAllege(d.retires), ...blocCommentaires(d.mesCommentaires, 'du membre')); // « Mes commentaires » : tout en haut, avant les données
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
   L.push(`- Verset étudié : ${refPoint(d.ref)}, toujours joint, en tête (n° 1).`);
   const autres = d.nbAutres || 0; const croises = Math.max(0, nb - 1 - autres);
-  L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(croises, 'verset')} croisé${croises > 1 ? 's' : ''} par les mots décisifs${autres ? `, et ${mot(autres, 'verset')} venu${autres > 1 ? 's' : ''} des autres recherches du projet` : ''}.`);
+  L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(croises, 'verset')} croisé${croises > 1 ? 's' : ''} par les mots décisifs${autres ? `, et ${mot(autres, 'verset')} venu${autres > 1 ? 's' : ''} des recherches du projet` : ''}.`);
   L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${d.voisins || VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
   L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} : dans ${V.filter((v) => (v.via || []).includes(m.mot)).length} des ${nb} versets joints (${nombre(m.total)} dans le Coran${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(' ; ') : 'aucun'}.`);
   if ((d.paires || []).length) L.push(`- Versets qui réunissent chaque paire de mots, en plus du verset étudié : ${d.paires.map(phrasePaire).join(' ; ')}.`);
