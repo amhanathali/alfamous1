@@ -7,6 +7,7 @@
 //     texte coupé au collage se voit tout de suite.
 import { normaliserEtat, refPoint } from './croiser-outils.js';
 import { normaliserEtatVerset, phrasePaire, TRES_FREQUENT } from './croiser-verset-outils.js';
+import { blocAllege, blocCommentaires } from './atelier-dossier-outils.js';
 
 const nombre = (n) => Number(n).toLocaleString('fr-CA');
 const mot = (n, s, p = `${s}s`) => `${nombre(n)} ${n > 1 ? p : s}`;
@@ -106,6 +107,24 @@ function sectionArticles(L, art, qui, allege = false) {
   for (const a of art.etudient) L.push('', `### ${a.titre}${a.adresse ? ` — ${a.adresse}` : ''}`, a.texte ? a.texte : `(texte non joint, non exigé : ${allege || !a.resume ? 'ouvre l\'adresse si tu as accès au web ; sinon, continue sans' : une(a.resume)})`);
 }
 
+// Allègement d'un dépôt de projet (27 déc. 2026), dans l'ordre : les textes des articles, puis les interprétations et le lexique les plus anciens.
+// Jamais : les consignes, « Mes commentaires », les versets gardés. assemble : assemblerCroise ou assemblerVerset ; cible : taille voulue sans les consignes.
+const ETAPES_DEPOT = [
+  { quoi: 'les textes des articles (le titre et l\'adresse restent)', va: (d) => !d.allege && Array.isArray(d.articles) && d.articles.some((a) => a.texte), f: (d) => ({ ...d, allege: true }) },
+  ...[10, 4, 2, 1].map((n) => ({ quoi: 'les interprétations les plus anciennes (les plus récentes restent)', va: () => true, f: (d) => ({ ...d, lexiques: (d.lexiques || []).map((x) => ({ ...x, defs: (x.defs || []).slice(0, n) })), interpretations: d.interpretations ? d.interpretations.slice(0, n) : d.interpretations }) })),
+];
+export function allegerDepot(assemble, d, cible) {
+  let cur = d; const retires = [];
+  let texte = assemble(cur);
+  for (const e of ETAPES_DEPOT) {
+    if (texte.length <= cible) break;
+    if (!e.va(cur)) continue;
+    cur = e.f(cur); if (!retires.includes(e.quoi)) retires.push(e.quoi);
+    texte = assemble({ ...cur, retires });
+  }
+  return { texte, retires, long: texte.length > cible };
+}
+
 export function assemblerCroise(d) {
   const V = d.versets || []; const nb = V.length;
   const voisins = new Map(); V.forEach((v) => (v.voisins || []).forEach((x) => voisins.set(x.ref, x)));
@@ -114,10 +133,11 @@ export function assemblerCroise(d) {
     `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire.`];
 
   if (d.incomplets?.length) L.push('', '## ⚠ Dépôt incomplet', ...d.incomplets.map((x) => `- ${x}`));
+  L.push(...blocAllege(d.retires), ...blocCommentaires(d.mesCommentaires, 'du membre')); // « Mes commentaires » : tout en haut, avant les données
 
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
   L.push(`- Racine ${d.racine} : ${mot(d.totalRacine, 'verset')} dans le Coran ; ${mot(nb, 'verset')} annoncé${nb > 1 ? 's' : ''}, dont le texte arabe est joint ci-dessous ; ${nombre(Math.max(0, d.totalRacine - nb))} non joints.`);
-  if (d.nbAutres) L.push(`- Versets joints : ${mot(nb, 'verset')}, dont ${nombre(nb - d.nbAutres)} du croisement et ${nombre(d.nbAutres)} venus des autres recherches du projet.`);
+  if (d.nbAutres) L.push(`- Versets joints : ${mot(nb, 'verset')}, dont ${nombre(nb - d.nbAutres)} du croisement et ${nombre(d.nbAutres)} venus des recherches du projet.`);
   else if (d.nbCroisement !== undefined && d.nbCroisement !== nb) L.push(`- Le croisement donne ${mot(d.nbCroisement, 'verset')} ; le membre en a choisi ${nombre(nb)}.`);
   L.push(`- Versets voisins joints pour le contexte : ${nombre(voisins.size)} (marqués « voisin », jamais comptés parmi les emplois de la racine).`);
   L.push(`- Mots croisés : ${mots.length ? mots.map((m) => `${m.mot} (${m.communs} en commun)`).join(', ') : 'aucun'}.`);
@@ -134,8 +154,6 @@ export function assemblerCroise(d) {
     for (const m of mots) L.push(`- ${m.mot} : ${m.marque || 'sans hypothèse'} (${nombre(m.communs)} versets en commun avec ${d.racine} sur ${nombre(m.total)} au total)`);
     if (d.voisins) L.push(`Versets voisins : jusqu'à ${d.voisins} avant et après, dans la même sourate.`);
   }
-  if ((d.mesCommentaires || '').trim()) L.push('', '## Mes commentaires (note du membre pour toi)', d.mesCommentaires.trim());
-
   L.push('', `## Versets choisis (${nombre(nb)}), numérotés de n° 1 à n° ${nombre(nb)} dans l'ordre du Coran. Cite toujours la référence (5.111), jamais le numéro.`);
   V.forEach((v, i) => {
     L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
@@ -162,13 +180,14 @@ export function assemblerVerset(d) {
 }
 function construireVerset(d, art, passeSeche) {
   const V = d.versets || []; const nb = V.length; const C = d.contexte || []; const mots = d.mots || [];
-  const L = [`# Dépôt — verset ${refPoint(d.ref)} croisé avec ${mots.map((m) => m.mot).join(', ') || 'aucun mot'}`,
+  const L = [`# Dépôt — verset ${refPoint(d.ref)}${mots.length ? ` croisé avec ${mots.map((m) => m.mot).join(', ')}` : ''}`,
     `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire.`];
   if (d.incomplets?.length) L.push('', '## ⚠ Dépôt incomplet', ...d.incomplets.map((x) => `- ${x}`));
+  L.push(...blocAllege(d.retires), ...blocCommentaires(d.mesCommentaires, 'du membre')); // « Mes commentaires » : tout en haut, avant les données
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
   L.push(`- Verset étudié : ${refPoint(d.ref)}, toujours joint, en tête (n° 1).`);
   const autres = d.nbAutres || 0; const croises = Math.max(0, nb - 1 - autres);
-  L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(croises, 'verset')} croisé${croises > 1 ? 's' : ''} par les mots décisifs${autres ? `, et ${mot(autres, 'verset')} venu${autres > 1 ? 's' : ''} des autres recherches du projet` : ''}.`);
+  L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(croises, 'verset')} croisé${croises > 1 ? 's' : ''} par les mots décisifs${autres ? `, et ${mot(autres, 'verset')} venu${autres > 1 ? 's' : ''} des recherches du projet` : ''}.`);
   L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${d.voisins || VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
   L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} : dans ${V.filter((v) => (v.via || []).includes(m.mot)).length} des ${nb} versets joints (${nombre(m.total)} dans le Coran${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(' ; ') : 'aucun'}.`);
   if ((d.paires || []).length) L.push(`- Versets qui réunissent chaque paire de mots, en plus du verset étudié : ${d.paires.map(phrasePaire).join(' ; ')}.`);
@@ -180,7 +199,6 @@ function construireVerset(d, art, passeSeche) {
   for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
   L.push(`- Commentaires du membre : ${(d.mesCommentaires || '').trim() ? 'oui, section « Mes commentaires »' : 'aucun'}.`);
   L.push('', `PREUVES DEMANDÉES : ${phrasePreuves(d.preuves || [])}.`);
-  if ((d.mesCommentaires || '').trim()) L.push('', '## Mes commentaires (note du membre pour toi)', d.mesCommentaires.trim());
   L.push('', `## Versets joints (${nombre(nb)}), ${nb > 1 ? `numérotés de n° 1 à n° ${nombre(nb)}. Le verset étudié est le n° 1.` : 'Le seul verset joint est le verset étudié, n° 1.'} Cite toujours la référence (${refPoint(d.ref)}), jamais le numéro.`);
   V.forEach((v, i) => {
     L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}${v.etude ? ' (verset étudié)' : ''}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);

@@ -9,13 +9,16 @@ import { firebase, avecDelai, lireDelai, lireDocs } from './firebase.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis } from './avis.js';
 import { echapper } from './commentaires-format.js';
-import { ampouleTitre } from './aides-outils.js';
+import { bdiArabe } from './arabe-isole.js';
+import { fenetreNouveauProjet, fenetreAjouter, fenetreDans } from './projets-fenetres.js';
+import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
+import { empreinteDeRecherche, questionApresRetrait, titreApresRetrait, titreMigre, rechercheDeDepart, projetsContenant as filtrerContenant, motProjets } from './projets-depart-outils.js';
 import { chargerEtat, choisir, decocher } from './selection-etat.js';
 import { garderDepot, lireDepots } from './depot-croise-outils.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
 import {
-  LIMITES, TYPES_QUESTION, normaliserProjet, projetVide, ajouterRecherche, contientRecherche, etatDepuisProjet, appliquerEtat,
-  fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, titrePropose, questionProposee, normaliserQuestion, decisionSynchro, titreRecherche, genreErreurEnvoi, questionDuFormulaire, cibleEcrite, motsCible, versetsApportesSeuls,
+  LIMITES, titreRecherche, normaliserProjet, projetVide, ajouterRecherche, contientRecherche, etatDepuisProjet, appliquerEtat,
+  fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, decisionSynchro, genreErreurEnvoi, versetsApportesSeuls,
 } from './projets-outils.js';
 
 let uid = null;
@@ -23,6 +26,7 @@ let courant = null; // { id, projet }
 let minuterie = null;
 let enEnvoi = false;
 const sales = new Set(); // projets dont une modification n'est pas encore envoyée
+const connus = new Map(); // les projets lus dans Firebase, même sans copie sur cet appareil : « Dans N projets » les compte tous
 
 const cleCourant = () => `projet:courant:${uid}`;
 const cleCache = (id) => `projet:cache:${uid}:${id}`;
@@ -45,13 +49,13 @@ const estEnvoye = (id) => { try { return localStorage.getItem(cleEnvoye(id)) ===
 function oublierLocal(id) {
   try { localStorage.removeItem(cleCache(id)); localStorage.removeItem(cleEnvoye(id)); } catch { /* idem */ }
   ecrireJson(localStorage, cleIndex(), (lireJson(localStorage, cleIndex()) || []).filter((x) => x !== id));
-  sales.delete(id);
-  if (courant?.id === id) quitterProjet(); else document.dispatchEvent(new Event('projet-change'));
+  sales.delete(id); connus.delete(id);
+  if (courant?.id === id) sortir(); else document.dispatchEvent(new Event('projet-change'));
 }
 // Ce qui part à Firebase : le projet, sans rien d'inventé.
 // Comparaison sans tenir compte de l'ordre des clés (Firestore range les clés d'une carte à sa façon).
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((c) => [c, x[c]])) : x));
-const donnees = (p) => ({ auteurUid: p.auteurUid, titre: p.titre, question: p.question, recherches: p.recherches, retirees: p.retirees, refs: p.refs, autoActif: p.autoActif, articles: p.articles, depot: p.depot ?? null, cree: p.cree, metaT: p.metaT || 0 });
+const donnees = (p) => ({ auteurUid: p.auteurUid, titre: p.titre, question: p.question, recherches: p.recherches, retirees: p.retirees, refs: p.refs, autoActif: p.autoActif, articles: p.articles, depot: p.depot ?? null, cree: p.cree, metaT: p.metaT || 0, mesCommentaires: p.mesCommentaires || '', commentairesT: p.commentairesT || 0 });
 
 // ---------- Envoi à Firebase ----------
 async function synchroniser(id) {
@@ -112,6 +116,11 @@ function changer(projet) {
   document.dispatchEvent(new Event('projet-change'));
 }
 
+// Ce qui doit être gardé AVANT que le projet en cours change (les commentaires tapés, envoi différé) : jamais dans un autre projet.
+const avantChangement = new Set();
+export const avantChangerProjet = (f) => { avantChangement.add(f); };
+const prevenir = () => avantChangement.forEach((f) => { try { f(); } catch { /* le changement continue */ } });
+
 // ---------- Le projet en cours ----------
 export const projetCourant = () => (courant ? { id: courant.id, projet: courant.projet } : null);
 
@@ -128,6 +137,7 @@ export async function entrerProjet(id) {
   let projet = lireCache(id);
   if (!projet) { try { projet = await lireDistant(id); } catch { projet = null; } }
   if (!projet) { avis('Je ne retrouve pas ce projet.'); return false; }
+  if (courant && courant.id !== id) prevenir();
   if (!courant) { try { if (!sessionStorage.getItem(CLE_HORS_PROJET)) ecrireJson(sessionStorage, CLE_HORS_PROJET, exporterSelection()); } catch { /* idem */ } }
   courant = { id, projet };
   ecrireCache(id, projet);
@@ -156,8 +166,8 @@ export function memoriserDepot(id, depot) {
 // ---------- Ce que la page du projet modifie (toujours sur le projet en cours) ----------
 // Retirer une recherche. avecVersets : retire aussi les versets que seule elle a apportés (dansAutres : ce que les autres recherches redonnent).
 export function retirerRechercheDuProjet(idRecherche, { avecVersets = false, dansAutres = new Set() } = {}) {
-  if (!courant) return 0;
-  const r = courant.projet.recherches.find((x) => x.id === idRecherche); if (!r) return 0;
+  if (!courant) return { n: 0, depart: false, suivante: '' };
+  const r = courant.projet.recherches.find((x) => x.id === idRecherche); if (!r) return { n: 0, depart: false, suivante: '' };
   let n = 0;
   if (avecVersets) {
     const refs = versetsApportesSeuls(courant.projet, r.cle, dansAutres);
@@ -165,8 +175,22 @@ export function retirerRechercheDuProjet(idRecherche, { avecVersets = false, dan
     delete e.autoActif[r.cle];
     remplacerSelection(e);
   }
-  changer(retirerRecherche(courant.projet, idRecherche));
-  return n;
+  const depart = rechercheDeDepart(courant.projet)?.id === idRecherche;
+  const apres = retirerRecherche(courant.projet, idRecherche);
+  let suivante = null;
+  if (depart) { // la suivante devient la recherche de départ ; la question et le titre automatiques la suivent (ceux choisis à la main restent)
+    suivante = rechercheDeDepart(apres); const connues = racinesDejaLues();
+    changer({ ...apres, question: questionApresRetrait(courant.projet, r, suivante, connues), titre: titreApresRetrait(courant.projet, r, suivante, connues), metaT: Date.now() });
+  } else changer(apres);
+  // Un seul avis, dit par la page (projet-page.js) : versets retirés et recherche de départ ensemble.
+  return { n, depart, suivante: suivante ? titreRecherche(suivante, racinesDejaLues()) : '' };
+}
+// « Mes commentaires » du dossier : gardés avec le projet (un appareil à l'autre). Un texte égal ne fait rien.
+export function noterCommentaires(id, texte) {
+  if (!courant || courant.id !== id) return;
+  const t = String(texte ?? '').slice(0, LIMITES.commentaires);
+  if (courant.projet.commentairesT && t === courant.projet.mesCommentaires) return;
+  changer({ ...courant.projet, mesCommentaires: t, commentairesT: Date.now() });
 }
 export function ecarterArticleDuProjet(idArticle, ecarte) { if (courant) changer(ecarterArticle(courant.projet, idArticle, ecarte, Date.now())); }
 // Garder ou écarter un verset : passe par la sélection (une seule vérité), qui met à jour le projet.
@@ -175,14 +199,15 @@ export function decider(ref, garder) {
   if (garder) choisir(e, ref, 'projet'); else decocher(e, ref, 'projet');
   remplacerSelection(e);
 }
-// Le titre et la question du projet : une modification, la plus récente l'emporte.
-export function renommerProjet({ titre, question }) {
+// Le titre du projet : une modification, la plus récente l'emporte (la question suit la recherche de départ, elle ne se tape plus).
+export function renommerProjet({ titre }) {
   if (!courant) return;
   const p = courant.projet;
-  changer({ ...p, titre: String(titre ?? p.titre).trim().slice(0, LIMITES.titre) || p.titre, question: question ? normaliserQuestion(question) : p.question, metaT: Date.now() });
+  changer({ ...p, titre: String(titre ?? p.titre).trim().slice(0, LIMITES.titre) || p.titre, metaT: Date.now() });
 }
 
-export function quitterProjet() {
+export function quitterProjet() { if (courant) { prevenir(); sortir(); } }
+function sortir() { // sans prevenir : un projet supprimé ne doit pas être réécrit
   if (!courant) return;
   courant = null;
   try { localStorage.removeItem(cleCourant()); } catch { /* idem */ }
@@ -211,6 +236,10 @@ export async function listerProjets() {
     par.set(id, par.has(id) ? fusionnerProjets(local, par.get(id)) : local);
   }
   if (erreur && !par.size) throw erreur;
+  if (!erreur) { // « Dans N projets » compte tous les projets ; la barre ne se redessine que si la liste a changé
+    const avant = [...connus.keys()].sort().join(); connus.clear(); par.forEach((p, id) => connus.set(id, p));
+    if ([...connus.keys()].sort().join() !== avant) document.dispatchEvent(new Event('projet-change'));
+  }
   return { liste: [...par].map(([id, projet]) => ({ id, projet })).sort((a, b) => activite(b.projet) - activite(a.projet)), horsLigne };
 }
 
@@ -251,6 +280,10 @@ async function ajouter(id, info, { choisir = true } = {}) {
   if (r.invalide) { avis('Je ne peux pas garder cette recherche dans un projet.'); return false; }
   if (r.plein) { avis(`Ce projet a déjà ${LIMITES.recherches} recherches : retires-en une avant d'en ajouter.`); return false; }
   if (choisir && info.refs.length > placeRestante(r.projet)) { avis('Ce projet ne peut plus recevoir autant de versets (2 000 au plus, versets retirés comprise). Ajoute la recherche sans ses versets, ou retire des versets.'); return false; }
+  const connues = racinesDejaLues();
+  if ((d.type === 'texte' || d.type === 'liste') && courant.projet.recherches.some((x) => empreinteDeRecherche(x, connues) === empreinteDeRecherche(d, connues))) { // la même recherche, écrite autrement ou non : jamais deux fois
+    avis(`« ${courant.projet.titre || 'Sans titre'} » contient déjà cette recherche.`); return true;
+  }
   changer(r.projet);
   if (choisir) completerSelection(info.refs, info.origine);
   const nom = courant.projet.titre;
@@ -260,123 +293,55 @@ async function ajouter(id, info, { choisir = true } = {}) {
   return true;
 }
 
-// Plus de 50 versets : on demande avant de les choisir tous.
+// Plus de 50 versets : on demande avant de les choisir tous. Rend true (ajouté), ou false (annulé ou refusé).
 function demander(id, info) {
-  ouvrirFenetre(`<h2>Choisir les ${info.refs.length} versets ?</h2>
-    <p>Cette recherche a <b>${info.refs.length}</b> versets. Ajouter la recherche les choisit tous : tu pourras ensuite décocher ceux qui ne servent pas. Tu peux aussi garder la recherche seulement, et choisir tes versets toi-même.</p>
-    <p class="form-msg" role="status"></p>
-    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
-      <button type="button" class="btn" data-proj-sans>Seulement la recherche</button>
-      <button type="button" class="btn principal" data-proj-avec>Choisir les ${info.refs.length}</button></div>`);
-  const f = document.getElementById('fenetre');
-  f.querySelector('[data-proj-sans]').addEventListener('click', async () => { fermerFenetre(); await ajouter(id, info, { choisir: false }); });
-  f.querySelector('[data-proj-avec]').addEventListener('click', async () => { fermerFenetre(); await ajouter(id, info, { choisir: true }); });
+  return new Promise((fini) => {
+    ouvrirFenetre(`<h2>Choisir les ${info.refs.length} versets ?</h2>
+      <p>Cette recherche a <b>${info.refs.length}</b> versets. Ajouter la recherche les choisit tous : tu pourras ensuite décocher ceux qui ne servent pas. Tu peux aussi garder la recherche seulement, et choisir tes versets toi-même.</p>
+      <p class="form-msg" role="status"></p>
+      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
+        <button type="button" class="btn" data-proj-sans>Seulement la recherche</button>
+        <button type="button" class="btn principal" data-proj-avec>Choisir les ${info.refs.length}</button></div>`);
+    const f = document.getElementById('fenetre'); let decide = false;
+    const choix = (avec) => async () => { decide = true; fermerFenetre(); fini(await ajouter(id, info, { choisir: avec })); };
+    f.querySelector('[data-proj-sans]').addEventListener('click', choix(false));
+    f.querySelector('[data-proj-avec]').addEventListener('click', choix(true));
+    f.addEventListener('close', () => { if (!decide) fini(false); }, { once: true });
+  });
 }
 const ajouterOuDemander = (id, info) => (demanderAvant(info.refs.length) ? demander(id, info) : ajouter(id, info));
 
-// ---------- Le sélecteur ----------
-const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question : les versets que tu gardes ou écartes, et les articles liés. Il est gardé pour toi seul, sur tous tes appareils.</p>
-  <p>« Ajouter » garde cette recherche dans le projet et en choisit tous les versets ; décoche ensuite ceux qui ne servent pas. Plus tard, l'Atelier rassemblera tout le projet dans un seul dossier pour ton IA.</p>`;
+// ---------- Les fenêtres (projets-fenetres.js) ----------
 export const phraseProjet = (p) => { const c = chiffres(p); return `${c.recherches} recherche${c.recherches > 1 ? 's' : ''} · ${c.gardes} verset${c.gardes > 1 ? 's' : ''} gardé${c.gardes > 1 ? 's' : ''}`; };
-
-// « Ta question » avec son ampoule : le même champ dans le formulaire du projet et dans la fenêtre de modification (projet-page.js).
-const AIDE_QUESTION = '<p>Ta question décide de la consigne donnée à ton IA.</p><p><b>Interpréter un verset</b> : comprendre un verset à l\'aide des autres emplois de ses mots.</p><p><b>Étudier une racine</b> : chercher un sens qui tienne dans ses versets.</p><p><b>Question libre</b> : tout autre sujet ; tu choisiras la tâche dans l\'Atelier.</p>';
-export const champQuestionHtml = () => `<div class="proj-champ-q"><label>Ta question <select name="type">${TYPES_QUESTION.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>${ampouleTitre('Ta question', AIDE_QUESTION)}</div>`;
-
-// Le formulaire « Nouveau projet » : le même dans le sélecteur, dans l'Atelier et sur la page des projets.
-const formulaireProjet = ({ titre = '', bouton = 'Créer le projet' }) => `<form data-proj-nouveau class="proj-nouveau">
-      <h3>Nouveau projet</h3>
-      <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(titre)}"></label>
-      ${champQuestionHtml()}
-      <label data-proj-cible>${motsCible.verset}<input name="cible" maxlength="40" autocomplete="off" dir="auto"></label>
-      <label>En une phrase<textarea name="texte" rows="2" maxlength="${LIMITES.question}"></textarea></label>
-      <p class="form-msg" role="status"></p>
-      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
-        <button type="submit" class="btn principal">${bouton}</button></div>
-    </form>`;
-
-// Le champ « cible » suit le type de la question : le verset à interpréter, la racine à étudier, rien pour une question libre.
-export function brancherFormulaireProjet(form, question = null) {
-  const montrer = () => {
-    const lab = form.querySelector('[data-proj-cible]'); const type = form.type.value;
-    lab.hidden = type === 'libre';
-    lab.firstChild.textContent = motsCible[type] || '';
-    form.cible.required = type !== 'libre';
-  };
-  if (question) { form.type.value = question.type; form.texte.value = question.texte || ''; form.cible.value = cibleEcrite(question); }
-  form.type.addEventListener('change', () => { form.cible.value = ''; montrer(); });
-  montrer();
+// Les projets de cet appareil (copies locales : aucune lecture Firestore à chaque recherche), sans attendre.
+// Les copies de cet appareil d'abord, puis les projets lus dans Firebase qui n'y ont pas de copie (après une lecture de la liste).
+function projetsLocaux() {
+  const par = new Map(connus);
+  for (const id of lireJson(localStorage, cleIndex()) || []) { const p = lireCache(id); if (p) par.set(id, p); }
+  return [...par].map(([id, projet]) => ({ id, projet }));
 }
-// Ce que le formulaire donne : { titre, question } ou { erreur }.
-export function lireFormulaireProjet(form) {
-  const q = questionDuFormulaire({ type: form.type.value, texte: form.texte.value.trim(), cible: form.cible.value });
-  if (q.erreur) { const m = form.querySelector('.form-msg'); if (m) m.textContent = q.erreur; form.cible.focus(); return { erreur: q.erreur }; }
-  return { titre: form.titre.value.trim(), question: q.question };
-}
+// Ceux qui contiennent déjà cette recherche, quelle que soit sa place dans le projet.
+const contenant = (empreinte) => filtrerContenant(projetsLocaux(), empreinte, racinesDejaLues());
+const API = {
+  creerProjet, listerProjets, quitterProjet, phraseProjet, activite, ajouterOuDemander,
+  tousLesProjets: async () => { try { return (await listerProjets()).liste; } catch { return projetsLocaux(); } },
+  projetsContenant: contenant, courantId: () => courant?.id || null, connues: () => racinesDejaLues(),
+};
+// Fenêtre « Nouveau projet » (Atelier) : un seul champ, la recherche de départ. apres(id) : projet créé ou ouvert.
+export const nouveauProjetFenetre = (apres) => fenetreNouveauProjet(API, apres);
+function ouvrirSelecteur(info) { const d = descripteur(info); if (d) fenetreAjouter(API, info, d); }
 
-// Fenêtre « Nouveau projet » : crée le projet, en fait le projet en cours, puis appelle apres(id).
-export function nouveauProjetFenetre(apres) {
-  ouvrirFenetre(`<h2>Nouveau projet ${ampouleTitre('Projets de recherche', AIDE)}</h2>${formulaireProjet({})}`);
-  const form = document.getElementById('fenetre').querySelector('[data-proj-nouveau]');
-  brancherFormulaireProjet(form, { type: 'libre', texte: '' });
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const v = lireFormulaireProjet(form); if (v.erreur) return;
-    const btn = form.querySelector('[type="submit"]'); btn.disabled = true;
-    const id = await creerProjet(v);
-    if (!id) { btn.disabled = false; return; }
-    fermerFenetre(); await entrerProjet(id); await apres?.(id);
-  });
-}
-
-async function ouvrirSelecteur(info) {
-  const d = descripteur(info); if (!d) return;
-  ouvrirFenetre(`<h2>Ajouter à un projet ${ampouleTitre('Projets de recherche', AIDE)}</h2>
-    <p class="aide">${echapper(titreRecherche({ ...d, titre: d.titre || d.cle }))} · ${info.refs.length} verset${info.refs.length > 1 ? 's' : ''}</p>
-    <div data-proj-liste aria-live="polite"><p class="aide">Chargement de tes projets…</p></div>
-    ${formulaireProjet({ titre: titrePropose(d), bouton: 'Créer le projet et ajouter' })}`);
-  const f = document.getElementById('fenetre'); const form = f.querySelector('[data-proj-nouveau]');
-  brancherFormulaireProjet(form, questionProposee(d, info.refs.length === 1 ? info.refs[0] : '')); // un seul verset (68.35) : on propose de l'interpréter
-  const zone = f.querySelector('[data-proj-liste]');
-  const charger = async () => {
-    zone.innerHTML = '<p class="aide">Chargement de tes projets…</p>';
-    try {
-      const { liste, horsLigne } = await listerProjets();
-      zone.innerHTML = liste.length
-        ? `<ul class="proj-liste">${liste.map(({ id, projet }) => `<li><button type="button" class="btn" data-proj-id="${echapper(id)}"${courant?.id === id ? ' aria-current="true"' : ''}>
-            ${contientRecherche(projet, info.origine) ? '✓ ' : ''}${echapper(projet.titre || 'Sans titre')}</button> <small class="discret">${phraseProjet(projet)}${courant?.id === id ? ' · en cours' : ''}</small></li>`).join('')}</ul>
-          ${horsLigne ? '<p class="aide">Pas de connexion : voici les projets gardés sur cet appareil.</p>' : ''}`
-        : '<p class="aide">Tu n\'as pas encore de projet. Crée le premier ci-dessous.</p>';
-      if (courant) zone.insertAdjacentHTML('beforeend', '<p><button type="button" class="lien-bouton" data-proj-sans-projet>Travailler sans projet</button></p>');
-    } catch (e) {
-      zone.innerHTML = '<p class="message erreur" role="alert">Je n\'ai pas pu lire tes projets. <button type="button" class="lien-bouton" data-proj-reessayer>Réessayer</button></p>';
-    }
-  };
-  zone.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-proj-reessayer]')) { charger(); return; }
-    if (e.target.closest('[data-proj-sans-projet]')) { quitterProjet(); fermerFenetre(); return; }
-    const b = e.target.closest('[data-proj-id]'); if (!b) return;
-    fermerFenetre(); await ajouterOuDemander(b.dataset.projId, info);
-  });
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const v = lireFormulaireProjet(form); if (v.erreur) return;
-    const btn = form.querySelector('[type="submit"]'); btn.disabled = true;
-    const id = await creerProjet(v);
-    if (!id) { btn.disabled = false; return; }
-    fermerFenetre(); await ajouterOuDemander(id, info);
-  });
-  charger();
-}
-
-// Zone sous « Tout choisir » : le bouton, ou la confirmation qu'on y est déjà.
+// Zone de la barre des listes : le bouton, ou la confirmation qu'on y est déjà, et « Dans N projets » (une recherche peut aller dans plusieurs).
+// L'ampoule de la ligne est celle de barreListe (selection.js) : une seule par ligne.
 function zoneListe(info) {
   if (!uid) return '';
-  if (!courant) return '<button type="button" class="btn" data-proj-ajouter>Ajouter à un projet</button>'; // l'ampoule de la ligne est celle de barreListe (selection.js) : une seule par ligne
-  const nom = echapper(courant.projet.titre || 'Sans titre');
+  const d = descripteur(info); const dans = d ? contenant(empreinteDeRecherche(d, racinesDejaLues())) : [];
+  const mention = dans.length ? ` <button type="button" class="lien-bouton" data-proj-dans title="Voir les projets qui contiennent déjà cette recherche">${motProjets(dans.length)}</button>` : '';
+  if (!courant) return `<button type="button" class="btn" data-proj-ajouter>Ajouter à un projet</button>${mention}`;
+  const nom = bdiArabe(echapper(courant.projet.titre || 'Sans titre'));
   return contientRecherche(courant.projet, info.origine)
-    ? `<span class="sel-projet-ok">✓ Dans « ${nom} »</span> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>`
-    : `<button type="button" class="btn" data-proj-direct>Ajouter à « ${nom} »</button> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>`;
+    ? `<span class="sel-projet-ok">✓ Dans « ${nom} »</span> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>${mention}`
+    : `<button type="button" class="btn" data-proj-direct>Ajouter à « ${nom} »</button> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>${mention}`;
 }
 
 // ---------- Mise en route ----------
@@ -384,24 +349,38 @@ function changerMembre() {
   const nouveau = session.utilisateur?.uid || null;
   if (nouveau === uid) return;
   if (courant) { // le compte change : la sélection du projet ne suit pas
-    courant = null;
+    prevenir(); courant = null;
     const x = lireJson(sessionStorage, CLE_HORS_PROJET); try { sessionStorage.removeItem(CLE_HORS_PROJET); } catch { /* idem */ }
     remplacerSelection(x ? chargerEtat(x.refs, x.statuts) : null);
   }
-  uid = nouveau; sales.clear();
+  uid = nouveau; sales.clear(); connus.clear();
   if (!uid) { document.dispatchEvent(new Event('projet-change')); return; }
+  setTimeout(async () => { // une lecture par visite ; puis les anciens titres « Recherche « 1:1 » » deviennent lisibles
+    if (uid !== nouveau) return;
+    try { const { liste } = await listerProjets(); const connues = racinesDejaLues() || await racinesConnues().catch(() => null); if (uid === nouveau) migrerTitres(liste, connues); } catch { /* hors ligne : les copies de l'appareil suffisent */ }
+  }, 2500); // une lecture par visite : « Dans N projets » les compte tous
   const id = localStorage.getItem(cleCourant());
   if (id) entrerProjet(id);
   else document.dispatchEvent(new Event('projet-change'));
 }
 
+// Anciens projets jamais renommés : « Recherche « 1:1 » » -> « Verset 1.1 ». Un titre choisi par le membre reste.
+function migrerTitres(liste, connues) {
+  for (const { id, projet } of liste) {
+    const titre = titreMigre(projet, connues); if (!titre) continue;
+    if (courant?.id === id) changer({ ...courant.projet, titre, metaT: Date.now() });
+    else { ecrireCache(id, { ...projet, titre, metaT: Date.now() }); sales.add(id); programmer(); }
+  }
+}
+
 export function initProjets() {
+  racinesConnues().catch(() => { /* les empreintes se calculent sans elles tant qu'elles manquent */ });
   brancherProjets({
     zone: zoneListe,
-    clic: (genre, info) => { if (!info) return; if (genre === 'direct' && courant) ajouterOuDemander(courant.id, info); else ouvrirSelecteur(info); },
+    clic: (genre, info) => { if (!info) return; if (genre === 'dans') { const d = descripteur(info); if (d) fenetreDans(contenant(empreinteDeRecherche(d, racinesDejaLues())), phraseProjet); return; } if (genre === 'direct' && courant) ajouterOuDemander(courant.id, info); else ouvrirSelecteur(info); },
     barre: () => (courant ? courant.projet.titre || 'Sans titre' : ''),
     lien: () => (courant ? `#/projet/${courant.id}` : '#/atelier'),
-    vider: () => (courant ? ` Ils sont aussi retirés du projet « ${echapper(courant.projet.titre || 'Sans titre')} ».` : ''),
+    vider: () => (courant ? ` Ils sont aussi retirés du projet « ${bdiArabe(echapper(courant.projet.titre || 'Sans titre'))} ».` : ''),
   });
   // Chaque changement de sélection est gardé dans le projet en cours (un changement égal ne fait rien).
   document.addEventListener('selection-changee', () => { if (courant) changer(appliquerEtat(courant.projet, etatInterne())); });

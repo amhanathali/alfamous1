@@ -53,7 +53,7 @@ const editable = (el) => el.isContentEditable || el.getAttribute?.('contentedita
 // éditables et l'éditeur d'article. Exclus : lecteur audio (références seulement), code HTML et Dossier pour IA
 // (spellcheck="false" sur une zone de texte), data-sans-clavier.
 export function accepteClavier(el) {
-  if (!el?.closest || el.closest('.lecteur, .clavier-ar') || el.hasAttribute('data-sans-clavier')) return false;
+  if (!el?.closest || el.closest('.lecteur, .clavier-ar, [hidden]') || el.hasAttribute('data-sans-clavier')) return false; // un champ masqué (lui ou son enveloppe) n'a ni clavier ni ampoule : ils seraient visibles seuls
   if (el.tagName === 'TEXTAREA') return !el.readOnly && el.getAttribute('spellcheck') !== 'false';
   if (el.tagName === 'INPUT') return TYPES_TEXTE.includes(el.type) && !el.readOnly && !el.hidden;
   return el.getAttribute('contenteditable') === 'true';

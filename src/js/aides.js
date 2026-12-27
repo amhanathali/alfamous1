@@ -75,7 +75,7 @@ function enveloppe(champ) {
 }
 
 export function equiperAide(champ) {
-  if (champ.dataset.aideFaite || champ.closest('.lecteur, .clavier-ar, .infobulle') || champ.hidden) return;
+  if (champ.dataset.aideFaite || champ.closest('.lecteur, .clavier-ar, .infobulle, [hidden]')) return; // masqué (lui ou son enveloppe) : équipé quand il apparaît (champs.js)
   const cle = aideDe({ tag: champ.tagName, type: champ.type, name: champ.name, aide: champ.dataset.aide, id: champ.id });
   if (!cle) return;
   champ.dataset.aideFaite = '1';

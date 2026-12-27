@@ -7,6 +7,7 @@
 import * as D from './donnees.js';
 import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper } from './commentaires-format.js';
+import { bdiArabe } from './arabe-isole.js';
 import { composerCopie } from './selection-outils.js';
 import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -110,7 +111,7 @@ function majBarre() {
   barre.querySelectorAll('[data-copie="apercu"], [data-copie="copier"], [data-copie="vider"]').forEach((b) => { b.disabled = !liste.length; });
   if (barre.hidden) return;
   const n = liste.length;
-  const projet = nomProjet ? `<a class="sel-projet-nom" href="${projets.lien()}">Projet « ${echapper(nomProjet)} »</a> · ` : '';
+  const projet = nomProjet ? `<a class="sel-projet-nom" href="${projets.lien()}">Projet « ${bdiArabe(echapper(nomProjet))} »</a> · ` : '';
   if (!n) { barre.querySelector('.gauche').innerHTML = `${projet}aucun verset choisi`; return; }
   const { auto } = compter(etat, []);
   const texte = liste.length > 6 ? `${liste.slice(0, 6).join(', ')}…` : liste.join(', ');
@@ -245,8 +246,8 @@ export function initSelection({ traduction } = {}) {
     if (o) { options[o.dataset.option] = o.checked; garderOptions(); apercu(); }
   });
   document.addEventListener('click', (e) => {
-    const proj = e.target.closest('[data-proj-direct], [data-proj-ajouter]');
-    if (proj && projets) { projets.clic(proj.hasAttribute('data-proj-direct') ? 'direct' : 'choisir', listes.get(Number(proj.closest('[data-sel-liste]').dataset.selListe))); return; }
+    const proj = e.target.closest('[data-proj-direct], [data-proj-ajouter], [data-proj-dans]');
+    if (proj && projets) { projets.clic(proj.hasAttribute('data-proj-direct') ? 'direct' : proj.hasAttribute('data-proj-dans') ? 'dans' : 'choisir', listes.get(Number(proj.closest('[data-sel-liste]').dataset.selListe))); return; }
     const tout = e.target.closest('[data-sel-tout]');
     if (tout) { toutChoisirListe(Number(tout.closest('[data-sel-liste]').dataset.selListe)); return; }
     if (e.target.closest('[data-sel-aucun]')) {

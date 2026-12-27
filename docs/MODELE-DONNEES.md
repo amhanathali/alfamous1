@@ -218,13 +218,14 @@ synchronisation), `src/js/projets-outils.js` (calculs purs, testés) ; tests : `
 | --- | --- | --- |
 | `auteurUid` | texte | Compte du titulaire (seul à lire, écrire, supprimer) |
 | `titre` | texte | 1 à 120 caractères |
-| `question` | `{ type, texte, ref?, racine? }` | `type` : `verset`, `racine` ou `libre` ; `texte` ≤ 300 ; `ref` (« 68:35 ») pour un verset à interpréter, `racine` pour une racine à étudier ; décide la consigne et le dossier de l'Atelier |
+| `question` | `{ type, texte, ref?, racine? }` | `type` : `verset`, `racine` ou `libre` ; `texte` ≤ 300 ; `ref` (« 68:35 ») pour un verset à interpréter, `racine` pour une racine à étudier ; décide la consigne et le dossier de l'Atelier ; depuis le 27 déc. 2026, remplie automatiquement d'après la première recherche du projet (texte vide), jamais saisie |
 | `recherches` | liste (≤ 30) | `{ type: racine\|verset\|texte\|liste, cle, … }` ; une même clé ne compte qu'une fois (mise à jour) |
 | `retirees` | liste (≤ 50) | Traces des recherches retirées (pour qu'un autre appareil ne les ramène pas) |
 | `refs` | table (≤ 2 000) | `{ "s:v": { s: m\|a\|e\|'' , o, t } }` : manuel / auto / écarté / retiré ; `t` en ms ; trace de retrait oubliée après 30 jours |
 | `autoActif` | table (≤ 30) | Origines dont le choix automatique est actif : `{ v, t }` |
 | `articles` | table (≤ 200) | Articles écartés du dossier : `{ e, t }` |
 | `depot` | table (≤ 12 clés) ou null | Code et preuves du dernier dossier donné à l'IA (contrôle de la réponse) |
+| `mesCommentaires`, `commentairesT` | texte (≤ 5 000), nombre | « Mes commentaires » du dossier (27 déc. 2026) : la note du membre pour son IA, en tête du dossier ; `commentairesT` (ms) : le plus récemment écrit l'emporte entre appareils. Absents d'un ancien projet : sa phrase `question.texte` est reprise une fois |
 | `cree`, `metaT`, `majLe` | nombres, horodatage serveur | Création, date du titre et de la question, dernière écriture |
 `depot` (lot 2) : le dépôt du dernier dossier rassemblé pour ce projet (`genre`, `code`, `preuves`, `nbVersets`, `refs`, `racine`, `communs`, `le`…), repris sur un autre appareil pour contrôler la réponse. Page : `#/projet/<id>`.
 Privé : personne d'autre ne le lit, modérateurs et admin compris. Un utilisateur a 30 projets au plus. Le navigateur garde une

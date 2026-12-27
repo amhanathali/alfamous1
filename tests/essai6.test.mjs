@@ -43,7 +43,7 @@ test('A : l\'option « Joindre le texte des articles » existe, décochée, pour
   assert.match(s, /textesArticles: false/); assert.match(s, /\['textesArticles', 'Joindre le texte des articles'\]/);
   assert.match(s, /etat\.source\?\.depot \? \[CASE_TEXTES\] : \[\]/);
   assert.match(lire('depot-croise.js'), /const allege = !d\.options\.textesArticles/);
-  assert.ok(!/allege/.test(lire('atelier-dossier-outils.js')));
+  assert.ok(!/d\.allege\b/.test(lire('atelier-dossier-outils.js')), 'le dossier classique garde ses articles : seul l\'allègement de taille les résume');
 });
 
 test('A : le dossier de 68.35 allégé reste sous 25 000 caractères, consignes comprises', () => {

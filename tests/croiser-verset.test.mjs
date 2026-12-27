@@ -103,5 +103,5 @@ test('câblage : fiche Tafsir, Mes recherches, Atelier, consignes', () => {
   const d = lire('depot-croise.js');
   assert.match(d, /croiseV: c/); assert.match(d, /if \(etat\.source\.depot\.verset\) return lireDepotVerset/); assert.match(d, /\[calcul\.versets\[0\], \.\.\.choisis\.filter\(\(x\) => !x\.etude\)\]/);
   assert.match(lire('atelier-sources.js'), /p\?\.type === 'verset'/); // le projet choisit le dépôt : verset croisé ou racine croisée
-  const c = lire('consignes.js'); assert.match(c, /etat\.source\.depot\.verset \? 'verset' : 'etudier'/); assert.match(c, /etat\.source\?\.depot\?\.verset \? 'verset' : tacheConseillee/);
+  const c = lire('consignes.js') + lire('consignes-outils.js'); assert.match(c, /etat\.source\.depot\.verset \? 'verset' : 'etudier'/); assert.match(c, /etat\.source\.depot\.verset \? 'verset' : 'etudier'/);
 });

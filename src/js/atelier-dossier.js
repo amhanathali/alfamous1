@@ -2,7 +2,7 @@
 // L'assemblage du texte est dans atelier-dossier-outils.js (pur, testé) ; les lectures Firestore dans dossier-briques.js.
 // Ici : l'écran (pastilles, format, cases, résultat) et la lecture des données de l'application.
 import { ampouleTitre } from './aides-outils.js';
-import { TEXTE_CHOISIR_TACHE } from './projets-outils.js';
+import { TEXTE_CHOISIR_TACHE, commentairesDuProjet } from './projets-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { reperer } from './references.js';
@@ -10,31 +10,63 @@ import { titreDuTexte } from './atelier-outils.js';
 import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
-import { assembler, FORMATS, LIMITES_DOSSIER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier } from './atelier-dossier-outils.js';
+import { assemblerAllege, LIMITES_DOSSIER, MAX_VERSETS_DOSSIER, OBJECTIF_TAILLE, NE_JAMAIS_RETIRER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier } from './atelier-dossier-outils.js';
+import { noterCommentaires, projetCourant, avantChangerProjet } from './projets.js';
+import { avis } from './avis.js';
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
 import { lireDepotCroise } from './depot-croise.js';
 import { preparerEpreuve } from './epreuve.js';
 import { fenetreSensPropre } from './epreuve-propre.js';
 import { nouvelleVersionAttend } from './version-attente.js';
-import { ouvrirFenetre, fermerFenetre } from './compte.js';
+import { ouvrirFenetre, fermerFenetre, session } from './compte.js';
 import { genererCode, garderDepot } from './depot-croise-outils.js';
 
-export const dossierInitial = () => ({ reperes: null, format: 'court', options: { lexique: true, articles: true, commentaires: true, textesArticles: false }, mesCommentaires: '', texte: '', etat: 'repos', erreur: '' });
+// « Mes commentaires » hors projet : gardés sur l'appareil. Dans un projet : gardés avec lui (projets.js), sur tous les appareils.
+// Le champ suit TOUJOURS le projet en cours (28 déc. 2026) ; sans projet, il reprend celui de l'appareil, propre à chaque compte.
+const uidCourant = () => session.utilisateur?.uid || '';
+const cleCommentaires = () => `atelier:mes-commentaires:${uidCourant()}`;
+const lireCommentairesLocaux = () => { try { return localStorage.getItem(cleCommentaires()) || ''; } catch { return ''; } };
+export const dossierInitial = () => ({ reperes: null, options: { lexique: true, articles: true, commentaires: true, textesArticles: false }, mesCommentaires: '', projetId: null, projetUid: null, texte: '', etat: 'repos', erreur: '', allege: [], modifie: false });
+// Synchronise le champ avec le projet en cours (ou l'appareil) ; rend true si le texte a changé. Appelé à chaque dessin et à chaque changement de projet.
+export function suivreProjet(etat) {
+  const d = etat.dossier; const c = projetCourant(); const id = c?.id || ''; const uid = uidCourant();
+  if (d.projetId === id && d.projetUid === uid) return false;
+  d.projetId = id; d.projetUid = uid; clearTimeout(minuterieC); minuterieC = null; // ce qui restait à garder l'a été avant le changement (avantChangerProjet)
+  d.mesCommentaires = c ? commentairesDuProjet(c.projet) : lireCommentairesLocaux();
+  if (c && !c.projet.commentairesT && d.mesCommentaires) noterCommentaires(id, d.mesCommentaires); // la phrase d'un ancien projet : reprise une seule fois
+  return true;
+}
+// Changer de source remet la tâche proposée (un choix fait à la main reste tant que la source ne change pas) et vide le repérage de l'ancien texte.
+export function reinitialiserChoix(contenu, etat) {
+  const c = etat.consignes; c.choisi = false; c.tache = ''; etat.epreuve = null; etat.dossier.reperes = null;
+  const z = contenu.querySelector('[data-zone-reperes]'); if (z) z.innerHTML = reperesHtml(etat.dossier);
+  rafraichirConsignes(contenu, etat);
+}
+let minuterieC = null; // commentaires tapés, pas encore gardés
+export function garderCommentaires(etat) {
+  clearTimeout(minuterieC); minuterieC = null;
+  const d = etat.dossier;
+  if (d.projetId) noterCommentaires(d.projetId, d.mesCommentaires); // jamais dans un autre projet que celui que le champ montre
+  else { try { localStorage.setItem(cleCommentaires(), d.mesCommentaires); } catch { /* stockage plein ou absent */ } }
+}
 
 const AIDE_REPERAGE = `<p>Alfamous lit ton texte et repère ce qu'il peut rassembler : des <b>versets</b> (<code>2.255</code>, <code>3:2-5</code>), des <b>racines</b> écrites en arabe sans voyelles, des <b>mots-clés</b> avec #.</p>
   <p><b>À quoi ça sert :</b> chaque mot arabe de ton texte est ramené à sa <b>racine</b> (يَعْبُدُونَ → عبد), car c'est la racine qui permet de rassembler ses occurrences, ses amis et son lexique. Seules les racines significatives sont retenues : un mot dont la racine n'a que 1 ou 2 lettres (« qui », « dans »…) est un mot de liaison, il est ignoré.</p>
   <p>Clique une pastille pour la retirer du dossier (re-clique pour la remettre). Une référence qui n'existe pas, ou un mot que le Coran ne contient pas, est marqué et n'est pas utilisé.</p>`;
 const AIDE_DOSSIER = `<p>Le dossier est un texte que tu copies dans ton IA. Alfamous le construit sans IA, avec ce que l'application sait déjà : versets, occurrences, amis des racines, lexique, interprétations, articles liés.</p>
-  <p><b>Court</b> (conseillé) : l'essentiel, il tient dans une conversation. <b>Complet</b> : tout, mais il peut être très long. Les mots de liaison (« qui », « dans »…) sont dans un bloc à part.</p>
-  <p><b>Mes commentaires</b> : ta propre note pour ton IA (ce que tu cherches, ce que tu as déjà compris, une consigne). Elle est ajoutée au dossier telle que tu l'écris. Les traductions de Tanzil ne sont jamais incluses.</p>`;
+  <p>Il est toujours complet : tous tes versets gardés y sont. S'il dépasse 40 000 caractères, Alfamous retire seul, dans cet ordre, les résumés des articles, leurs commentaires, les amis les plus faibles puis les interprétations les plus anciennes, et le dit dans la page et dans le dossier. Jamais retirés : les consignes, tes commentaires et tes versets.</p>
+  <p><b>Mes commentaires</b> : ta propre note pour ton IA (ce que tu cherches, ce que tu as déjà compris, une consigne). Elle est tout en haut du dossier, telle que tu l'écris, sans jamais être coupée. Dans un projet, elle est gardée avec lui, sur tous tes appareils. Les traductions de Tanzil ne sont jamais incluses.</p>
+  <p><b>Copier pour mon IA</b> prépare le dossier avec l'état du moment (source, tâche, commentaires, cases) puis le copie, en un seul geste. « Voir le dossier » te laisse le relire et le corriger avant de le coller.</p>`;
 
+const LIMITE_COMMENTAIRES = 5000;
 const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', 'Les articles liés'], ['commentaires', 'Les commentaires visibles']];
 const CASE_TEXTES = ['textesArticles', 'Joindre le texte des articles']; // seulement pour un croisement : le texte est long, les adresses suffisent
 let indexFormes = null; // formes du Coran → racines, construit une fois (114 fichiers déjà en mémoire pour les amis)
 const NOM_TYPE = { verset: 'Verset', racine: 'Racine', mot: 'Mot', 'mot-cle': 'Mot-clé' };
 
 export function dossierHtml(etat) {
+  suivreProjet(etat);
   const d = etat.dossier;
   return `<div class="carte atelier-dossier">
     <h2>Ce que ton texte contient${ampouleTitre('Repérage du texte', AIDE_REPERAGE)}</h2>
@@ -42,10 +74,9 @@ export function dossierHtml(etat) {
     <div data-zone-reperes>${reperesHtml(d)}</div>
     ${consignesHtml(etat)}
     <h3 class="atelier-sous-titre">Le dossier à copier${ampouleTitre('Le dossier', AIDE_DOSSIER)}</h3>
-    <div class="filtres atelier-choix" role="radiogroup" aria-label="Taille du dossier">${Object.entries(FORMATS).map(([k, n]) => `<button type="button" class="${d.format === k ? 'actif' : ''}" role="radio" aria-checked="${d.format === k}" data-format="${k}">${n}</button>`).join('')}</div>
+    <label>Mes commentaires <small>(ta note pour ton IA : en tête du dossier, jamais coupée)</small><textarea name="dossier-mes-commentaires" data-aide="atelier-commentaires" data-mes-commentaires rows="3" maxlength="${LIMITE_COMMENTAIRES}">${echapper(d.mesCommentaires)}</textarea></label>
     <div class="atelier-cases">${[...CASES, ...(etat.source?.depot ? [CASE_TEXTES] : [])].map(([k, n]) => `<label class="case-ligne"><input type="checkbox" name="dossier-${k}" data-aide="non" data-option="${k}"${d.options[k] ? ' checked' : ''}> <span>${n}</span></label>`).join('')}</div>
-    <label>Mes commentaires <small>(note supplémentaire pour ton IA)</small><textarea name="dossier-mes-commentaires" data-aide="atelier-commentaires" data-mes-commentaires rows="3" maxlength="5000">${echapper(d.mesCommentaires)}</textarea></label>
-    <p><button type="button" class="btn principal" data-rassembler>Rassembler le dossier</button></p>
+    <p><button type="button" class="btn principal" data-rassembler>Copier pour mon IA</button></p>
     <div data-zone-dossier>${resultatHtml(etat)}</div>
   </div>`;
 }
@@ -78,18 +109,24 @@ function etMaintenantHtml() {
   </div>`;
 }
 
+const nombreFr = (n) => Number(n).toLocaleString('fr-CA');
 const marquer = (etat) => { etat.dossier.signature = signatureDossier(etat, tacheEffective(etat)); };
 
 function resultatHtml(etat) {
   const d = etat.dossier;
   if (d.etat === 'charge') return '<p class="aide" role="status">Rassemblement du dossier…</p>';
   if (d.etat === 'erreur') return `<p class="message erreur" role="alert">${echapper(d.erreur)} <button type="button" class="lien-bouton" data-rassembler>Réessayer</button></p>`;
-  if (d.etat !== 'pret') return '<p class="aide">Le dossier apparaîtra ici : tu pourras le relire et le corriger avant de le copier.</p>';
-  return `<p class="croiser-alerte" data-dossier-ancien role="status" hidden>Dossier d’avant : tu as changé la source, la tâche ou le texte depuis. Rassemble de nouveau avant de copier.</p>
-    <label>Texte à copier-coller dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
+  if (d.etat !== 'pret') return '<p class="aide">Touche « Copier pour mon IA » : le dossier est préparé avec l’état du moment, puis copié. Tu pourras ensuite le relire sous « Voir le dossier ».</p>';
+  const allege = d.allege?.length ? `<p class="aide" data-allege role="status">Dossier allégé pour tenir en ${nombreFr(OBJECTIF_TAILLE)} caractères : j’ai retiré ${d.allege.map(echapper).join(' ; ')}. Jamais retirés : ${NE_JAMAIS_RETIRER}.</p>` : '';
+  const refus = d.refuse ? '<p class="message erreur" role="alert" data-copie-refusee>Ton navigateur a refusé la copie automatique. Le dossier est prêt ci-dessous : touche « Copier » pour le mettre dans ton presse-papiers. <button type="button" class="btn principal" data-copier-pret>Copier</button></p>' : '';
+  return `<p class="croiser-alerte" data-dossier-ancien role="status" hidden>Dossier d’avant : tu as changé la source, la tâche, tes commentaires ou une case depuis. Touche « Copier pour mon IA » : il sera refait.</p>
+    ${refus}${allege}
+    <details class="atelier-voir"${d.refuse || d.ouvert ? ' open' : ''}><summary>Voir le dossier</summary>
+      <label>Texte à copier-coller dans ton IA<textarea name="dossier" data-aide="non" class="dossier" rows="14" spellcheck="false">${echapper(d.texte)}</textarea></label>
+      <p class="aide">Les consignes sont en haut, avant la ligne <code>=== DOSSIER ===</code>. Tu peux corriger le texte : « Copier pour mon IA » te demandera avant de le refaire.</p>
+    </details>
     <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte, limiteDossier(d))))}</p>
-    <p class="aide">Les consignes sont en haut, avant la ligne <code>=== DOSSIER ===</code>. Le bouton « Copier » sous le champ copie tout.</p>
-    <p><button type="button" class="btn principal" data-telecharger-dossier>Télécharger (.md)</button></p>
+    <p><button type="button" class="btn" data-telecharger-dossier>Télécharger (.md)</button></p>
     ${d.copie ? etMaintenantHtml() : ''}`;
 }
 
@@ -119,14 +156,16 @@ async function essayer(incomplets, quoi, f, defaut = null) {
 }
 
 async function lire(etat) {
-  const d = etat.dossier; const lim = LIMITES_DOSSIER[d.format]; const incomplets = [];
+  const d = etat.dossier; const lim = LIMITES_DOSSIER; const incomplets = [];
+  d.allege = []; d.refuse = false;
+  etat.cibleDossier = Math.max(5000, OBJECTIF_TAILLE - (texteConsignes(etat) || '').length - 250); // les consignes et la fin du dossier comptent dans les 40 000
   if (etat.source?.erreur) incomplets.push(`La source choisie n'a pas pu être lue (${etat.source.erreur}) : seul le texte présent est utilisé.`);
   if (etat.epreuve && tacheEffective(etat) === 'eprouver') { const r = await preparerEpreuve(etat, etat.epreuve); if (!r.vide) { d.depot = r.depot; return r.texte; } }
   if (etat.source?.depot) { d.depot = null; return lireDepotCroise(etat, incomplets); } // dépôt version 4 d'un croisement
   await repererTexte(etat); // le texte a pu changer depuis le dernier repérage ; les pastilles retirées le restent
   const el = elementsActifs(d.reperes);
   const refs = el.versets;
-  const maxVersets = d.format === 'court' ? 40 : 200;
+  const maxVersets = MAX_VERSETS_DOSSIER; // filet de sécurité : aucune sourate ne le dépasse
   if (refs.length > maxVersets) incomplets.push(`Trop de versets (${refs.length}) : les ${maxVersets} premiers seulement.`);
   const gardes = refs.slice(0, maxVersets);
   // Racines du dossier : celles écrites telles quelles et celles trouvées derrière les mots (une seule fois chacune).
@@ -159,7 +198,8 @@ async function lire(etat) {
     if (d.options.articles) articles = liste;
     if (d.options.commentaires) commentaires = await essayer(incomplets, 'Commentaires indisponibles', () => commentairesDe(liste, 5), []);
   }
-  const texte = assembler({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, format: d.format, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets });
+  const al = assemblerAllege({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets }, etat.cibleDossier);
+  const texte = al.texte; d.allege = al.retires;
   // Fin du dossier : le code que l'IA doit recopier (consignes version 4). Ce dossier ne numérote pas ses versets : pas de preuve.
   const code = genererCode();
   d.depot = { genre: 'classique', code, preuves: [], nbVersets: versets.length, refs: [], racine: '', communs: {}, le: Date.now() };
@@ -175,7 +215,7 @@ export async function lancerEpreuve(contenu, etat, ep) {
   if (r.vide) return r;
   await attendreConsignes(etat);
   etat.epreuve = ep; c.tache = 'eprouver'; c.choisi = true;
-  d.haut = texteConsignes(etat); d.texte = joindre(d.haut, r.texte); d.depot = r.depot; d.etat = 'pret'; d.copie = false; marquer(etat);
+  d.haut = texteConsignes(etat); d.texte = joindre(d.haut, r.texte); d.depot = r.depot; d.etat = 'pret'; d.copie = false; d.allege = []; d.refuse = false; d.modifie = false; marquer(etat);
   const z = contenu.querySelector('[data-zone-dossier]'); if (z) z.innerHTML = resultatHtml(etat);
   await rafraichirConsignes(contenu, etat);
   z?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -201,6 +241,63 @@ export function brancherDossier(contenu, etat) {
     if (a && d.etat === 'pret' && d.signature) a.hidden = d.signature === signatureDossier(etat, tacheEffective(etat));
   }, 400);
 
+  // Commentaires : gardés avec le projet en cours (envoi différé), ou sur l'appareil hors projet. Gardés avant tout changement de projet.
+  if (!globalThis.__dossierProjet) {
+    globalThis.__dossierProjet = true;
+    avantChangerProjet(() => { if (minuterieC) garderCommentaires(etat); });
+    document.addEventListener('projet-change', () => { if (suivreProjet(etat)) { const champ = document.querySelector('[data-mes-commentaires]'); if (champ) champ.value = etat.dossier.mesCommentaires; } });
+  }
+
+  // Prépare le dossier avec l'état du moment : rend true s'il est prêt, false si un contrôle s'est arrêté (le message le dit).
+  async function preparer(b) {
+    const d = etat.dossier;
+    if (!etat.texte.trim() && !(etat.consignes.tache === 'eprouver' && !etat.epreuve)) { msg('Écris ou choisis d’abord un texte à étudier.'); return false; }
+    msg('');
+    if (nouvelleVersionAttend() && !etat.versionIgnoree) { avertirVersion(etat, b); return false; }
+    if (etat.consignes.tache === 'eprouver' && !etat.epreuve) { sensPropre(contenu, etat, msg, dessinerD); return false; }
+    if (etat.consignes.etat === 'charge') { msg('Je lis encore les consignes…'); b.disabled = true; await attendreConsignes(etat); b.disabled = false; msg(''); }
+    if (etat.consignes.etat === 'erreur') { msg('Les consignes n’ont pas pu être lues : clique « Réessayer », ou « Continuer sans consigne » pour que le dossier parte seul.'); contenu.querySelector('[data-consignes]')?.scrollIntoView({ block: 'nearest' }); return false; }
+    if (etat.consignes.etat === 'pret' && !etat.consignes.choisi) {
+      try { await repererTexte(etat); } catch { /* le dossier le redira */ }
+      dessinerR(); await rafraichirConsignes(contenu, etat);
+      if (!tacheEffective(etat) || etat.source?.tacheProjet === 'choisir') { msg(etat.source?.tacheProjet === 'choisir' ? `${etat.source.phraseTache || TEXTE_CHOISIR_TACHE} Sans choix, le dossier partirait sans consigne : choisis une tâche, ou « Aucune consigne ».` : 'Choisis d’abord ce que doit faire ton IA (ou « Aucune consigne »), dans « Que doit faire ton IA ? ».'); contenu.querySelector('[data-consigne-tache]')?.focus(); return false; }
+    }
+    d.copie = false; d.etat = 'charge'; dessinerD();
+    const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
+    try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; d.modifie = false; marquer(etat); } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
+    if (bouton) bouton.disabled = false;
+    dessinerR(); dessinerD(); await rafraichirConsignes(contenu, etat);
+    return d.etat === 'pret';
+  }
+
+  // Un seul geste : préparer puis copier. La copie part dans le geste du membre (Safari iPhone l'exige) : le presse-papiers reçoit
+  // une promesse, résolue quand le dossier est prêt. Refusée : le dossier est montré, avec un bouton « Copier ».
+  async function copierPourIA(b) {
+    const d = etat.dossier;
+    garderCommentaires(etat);
+    if (d.etat === 'pret' && d.modifie) { // le membre a corrigé le dossier à la main : on demande avant de le refaire
+      ouvrirFenetre(`<h2>Tu as corrigé le dossier</h2>
+        <p>Le refaire effacerait tes corrections. Veux-tu copier ton dossier corrigé tel quel, ou le refaire avec l’état d’aujourd’hui (source, tâche, commentaires, cases) ?</p>
+        <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn" data-refaire-dossier>Refaire le dossier</button><button type="button" class="btn principal" data-copier-corrige>Copier mon dossier corrigé</button></div>`);
+      return;
+    }
+    let arret = false;
+    const pret = preparer(b);
+    const texte = pret.then((ok) => { if (!ok) { arret = true; throw new Error('arret'); } return etat.dossier.texte; });
+    const blob = texte.then((t) => new Blob([t], { type: 'text/plain' }));
+    texte.catch(() => {}); blob.catch(() => {}); // un contrôle qui arrête la copie n'est pas une erreur : rien dans la console
+    try {
+      if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+      else await navigator.clipboard.writeText(await texte);
+    } catch (err) {
+      await pret.catch(() => false);
+      if (arret || etat.dossier.etat !== 'pret') return; // un contrôle s'est arrêté, ou le dossier a échoué : le message est déjà dit
+      d.refuse = true; d.copie = false; dessinerD(); return;
+    }
+    d.refuse = false; d.copie = true; dessinerD();
+    avis(`Dossier copié (${nombreFr(d.texte.length)} caractères) : colle-le dans ton IA.`, { duree: 4000 });
+  }
+
   contenu.addEventListener('click', async (e) => {
     if (!dans(e)) return;
     const b = e.target.closest('button'); if (!b) return;
@@ -214,39 +311,34 @@ export function brancherDossier(contenu, etat) {
       dessinerR();
     } else if (b.dataset.repere !== undefined) {
       const x = d.reperes?.find((y) => y.cle === b.dataset.repere); if (x) { x.retire = !x.retire; dessinerR(); }
-    } else if (b.dataset.format) {
-      d.format = b.dataset.format;
-      contenu.querySelectorAll('[data-format]').forEach((x) => { const on = x.dataset.format === d.format; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
     } else if ('rassembler' in b.dataset) {
-      if (!etat.texte.trim() && !(etat.consignes.tache === 'eprouver' && !etat.epreuve)) { msg('Écris ou choisis d’abord un texte à étudier.'); return; }
-      msg('');
-      if (nouvelleVersionAttend() && !etat.versionIgnoree) { avertirVersion(etat, b); return; }
-      if (etat.consignes.tache === 'eprouver' && !etat.epreuve) { sensPropre(contenu, etat, msg, dessinerD); return; }
-      if (etat.consignes.etat === 'charge') { msg('Je lis encore les consignes…'); b.disabled = true; await attendreConsignes(etat); b.disabled = false; msg(''); }
-      if (etat.consignes.etat === 'erreur') { msg('Les consignes n’ont pas pu être lues : clique « Réessayer », ou « Continuer sans consigne » pour que le dossier parte seul.'); contenu.querySelector('[data-consignes]')?.scrollIntoView({ block: 'nearest' }); return; }
-      if (etat.consignes.etat === 'pret' && !etat.consignes.choisi) {
-        try { await repererTexte(etat); } catch { /* le dossier le redira */ }
-        dessinerR(); await rafraichirConsignes(contenu, etat);
-        if (!tacheEffective(etat) || etat.source?.tacheProjet === 'choisir') { msg(etat.source?.tacheProjet === 'choisir' ? `${TEXTE_CHOISIR_TACHE} Sans choix, le dossier partirait sans consigne : choisis une tâche, ou « Aucune consigne ».` : 'Choisis d’abord ce que doit faire ton IA (ou « Aucune consigne »), dans « Que doit faire ton IA ? ».'); contenu.querySelector('[data-consigne-tache]')?.focus(); return; }
-      }
-      d.copie = false; d.etat = 'charge'; dessinerD();
-      const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
-      try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; marquer(etat); } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
-      if (bouton) bouton.disabled = false;
-      dessinerR(); dessinerD(); await rafraichirConsignes(contenu, etat);
+      await copierPourIA(b);
+    } else if ('copierPret' in b.dataset) {
+      try { await navigator.clipboard.writeText(contenu.querySelector('textarea.dossier')?.value ?? d.texte); d.refuse = false; d.copie = true; dessinerD(); avis('Dossier copié : colle-le dans ton IA.', { duree: 4000 }); }
+      catch { msg('La copie a encore été refusée : ouvre « Voir le dossier », sélectionne tout le texte et copie-le à la main, ou télécharge le fichier (.md).'); }
     } else if ('telechargerDossier' in b.dataset) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([contenu.querySelector('textarea.dossier').value], { type: 'text/markdown;charset=utf-8' }));
       a.download = 'dossier-atelier.md'; a.click(); d.copie = true; dessinerSuite(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
   });
+  // Les boutons de la fenêtre « Tu as corrigé le dossier » sont hors de la page : écoute au niveau du document, une seule fois.
+  if (!globalThis.__dossierFenetre) {
+    globalThis.__dossierFenetre = true;
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest?.('#fenetre [data-refaire-dossier], #fenetre [data-copier-corrige]'); if (!b) return;
+      const d = etat.dossier;
+      if ('refaireDossier' in b.dataset) { fermerFenetre(); d.modifie = false; document.querySelector('.atelier-dossier button.principal[data-rassembler]')?.click(); }
+      else { fermerFenetre(); navigator.clipboard.writeText(d.texte).then(() => { d.copie = true; avis('Ton dossier corrigé est copié : colle-le dans ton IA.', { duree: 4000 }); const z = document.querySelector('[data-zone-dossier]'); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml()); }, () => avis('La copie a été refusée : ouvre « Voir le dossier » et copie le texte à la main.')); }
+    });
+  }
   contenu.addEventListener('change', (e) => {
     if (dans(e) && e.target.dataset.option) etat.dossier.options[e.target.dataset.option] = e.target.checked;
   });
   contenu.addEventListener('input', (e) => {
-    if (dans(e) && 'mesCommentaires' in e.target.dataset) { etat.dossier.mesCommentaires = e.target.value; return; }
+    if (dans(e) && 'mesCommentaires' in e.target.dataset) { etat.dossier.mesCommentaires = e.target.value; clearTimeout(minuterieC); minuterieC = setTimeout(() => garderCommentaires(etat), 600); return; }
     if (!dans(e) || e.target.name !== 'dossier') return;
-    etat.dossier.texte = e.target.value;
+    etat.dossier.texte = e.target.value; etat.dossier.modifie = true;
     majTaille(contenu, etat);
   });
 }

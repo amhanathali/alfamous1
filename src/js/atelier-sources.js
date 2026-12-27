@@ -9,6 +9,9 @@ import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
 import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
+import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
+import { phraseChoisir } from './projets-depart-outils.js';
+import { reinitialiserChoix } from './atelier-dossier.js';
 import { TEXTE_CHOISIR_TACHE, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
 import { normaliserEtat, refPoint } from './croiser-outils.js';
 import { normaliserEtatVerset } from './croiser-verset-outils.js';
@@ -17,7 +20,7 @@ import { normaliserEtatVerset } from './croiser-verset-outils.js';
 export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['recherches', 'Mes recherches'], ['lien', 'Une page web']];
 const sourcesVisibles = () => SOURCES.filter(([k]) => k !== 'lien' || session.niveau >= 3);
 const AIDE = `<p>D'où vient le texte à étudier ? <b>Coller un texte</b> ou <b>déposer un fichier</b> (ci-dessous) ; <b>un article</b> du site (publié ou privé) ;
-  <b>une de tes notes</b> ; <b>un de tes projets de recherche</b> (tes recherches, les versets que tu gardes et les articles liés, réunis dans un seul dossier ; tu les ajoutes depuis les résultats de recherche) ; <b>une page web</b> (adresse https://, lue sur le serveur).</p>
+  <b>une de tes notes</b> ; <b>un de tes projets de recherche</b> (tes recherches, les versets que tu gardes et les articles liés, réunis dans un seul dossier ; tu les ajoutes depuis les résultats de recherche ; la recherche de départ du projet propose aussi la tâche de ton IA) ; <b>une page web</b> (adresse https://, lue sur le serveur).</p>
   <p>Dans tous les cas le texte arrive dans le champ « texte source » : tu peux le corriger avant de passer au format. Une page web qui se charge par script
   n'a presque pas de texte à lire : colle alors son texte.</p>`;
 
@@ -84,6 +87,7 @@ export function brancherSources(contenu, etat) {
     const r = await reprendreDocument(contenu, texte, titre, 'de cette source', options);
     if (!r.ok) { msg(phraseReprise(r, texte.length)); return; }
     etat.source.ref = ref;
+    reinitialiserChoix(contenu, etat); // nouvelle source : la tâche proposée et le repérage repartent de zéro
     msg(phraseReprise(r, texte.length));
     dessinerZone();
   }
@@ -94,19 +98,21 @@ export function brancherSources(contenu, etat) {
     if (!(await entrerProjet(x.projetId))) return;
     const { projet } = projetCourant(); const gardes = versetsGardesTries(projet);
     if (!gardes.length) { msg('Ce projet n’a aucun verset gardé : ouvre-le pour en choisir, ou ajoutes-y une recherche.'); return; }
-    const p = recherchePrincipale(projet); const q = projet.question.texte ? `\n${projet.question.texte}` : '';
+    const p = recherchePrincipale(projet);
+    // « Mes commentaires » suit le projet en cours (atelier-dossier.js) ; la phrase d'un ancien projet y est reprise une seule fois, elle ne part plus dans le texte à étudier.
     const commun = { gardes, ecartes: versetsEcartes(projet), articlesEcartes: articlesEcartes(projet), projet: x.projetId };
     let texte;
-    if (p?.type === 'verset') { const e = normaliserEtatVerset(p.etat); etat.source.depot = { verset: p.ref, etat: e, ...commun }; texte = texteVerset({ ref: p.ref, etat: e }) + q; }
-    else if (p) { const e = normaliserEtat(p.etat, p.racine); etat.source.depot = { racine: p.racine, etat: e, ...commun }; texte = texteCroisement({ racine: p.racine, etat: e }) + q; }
+    if (p?.type === 'verset') { const e = normaliserEtatVerset(p.etat); etat.source.depot = { verset: p.ref, etat: e, ...commun }; texte = texteVerset({ ref: p.ref, etat: e }); }
+    else if (p) { const e = normaliserEtat(p.etat, p.racine); etat.source.depot = { racine: p.racine, etat: e, ...commun }; texte = texteCroisement({ racine: p.racine, etat: e }); }
     else { // pas de croisement : la tâche suit les racines du projet (une seule : étudier un mot ou une racine ; sinon le membre choisit)
-      const { tache, racine } = tacheDeProjet(projet);
-      etat.source.depot = null; etat.source.tacheProjet = tache; etat.source.racineProjet = racine;
-      texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}${q}\n${gardes.map(refPoint).join(' ; ')}`;
+      const connues = racinesDejaLues() || await racinesConnues().catch(() => null);
+      const { tache, racine, genre } = tacheDeProjet(projet, connues);
+      etat.source.depot = null; etat.source.tacheProjet = tache; etat.source.racineProjet = racine; etat.source.phraseTache = tache === 'choisir' ? phraseChoisir(genre) : '';
+      texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}\n${gardes.map(refPoint).join(' ; ')}`;
     }
-    if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; }
+    if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; etat.source.phraseTache = ''; }
     await reprendre(texte, projet.titre, x.id, { remplacerD: true });
-    if (etat.source.tacheProjet === 'choisir') msg(TEXTE_CHOISIR_TACHE);
+    if (etat.source.tacheProjet === 'choisir') msg(etat.source.phraseTache || TEXTE_CHOISIR_TACHE);
     if (etatTaille(gardes.length).etat === 'trop') msg(`Attention : ${gardes.length} versets gardés, le dossier risque de dépasser 40 000 caractères (environ ${versetsMax()} versets au plus). Écarte des versets sur la page du projet, ou décoche « textes des articles ».`);
   }
 
@@ -117,7 +123,7 @@ export function brancherSources(contenu, etat) {
     if (b.dataset.source) {
       const type = b.dataset.source;
       Object.assign(s, { type, ref: type === s.type ? s.ref : '', filtre: '', erreur: '', liste: type === s.type ? s.liste : null, depot: type === s.type ? s.depot : null });
-      if (type !== 'recherches') { s.depot = null; s.tacheProjet = ''; s.racineProjet = ''; } // le dépôt d'un croisement ne suit pas une autre source
+      if (type !== 'recherches') { s.depot = null; s.tacheProjet = ''; s.racineProjet = ''; s.phraseTache = ''; } // le dépôt d'un croisement ne suit pas une autre source
       contenu.querySelectorAll('[data-source]').forEach((x) => { const on = x.dataset.source === type; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
       dessinerZone();
       if (lireListe[type] && (!s.liste || type === 'recherches')) { // « Mes recherches » : relue à chaque fois (un croisement a pu changer)

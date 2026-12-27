@@ -43,13 +43,10 @@ test('texte de l\'ampoule « Recherches du projet » : le retrait demande pour l
 });
 
 test('formulaire du projet : ampoule « Ta question » à côté du champ, la même dans la fenêtre de modification', () => {
-  const p = src('src/js/projets.js');
-  assert.match(p, /export const champQuestionHtml/);
-  assert.match(p, /ampouleTitre\('Ta question', AIDE_QUESTION\)/);
-  for (const mot of ['Ta question décide de la consigne donnée à ton IA', 'Interpréter un verset</b> : comprendre un verset', 'Étudier une racine</b> : chercher un sens qui tienne dans ses versets', 'Question libre</b> : tout autre sujet']) assert.ok(p.includes(mot), mot);
-  assert.equal((p.match(/\$\{champQuestionHtml\(\)\}/g) || []).length, 1);
-  assert.match(src('src/js/projet-page.js'), /\$\{champQuestionHtml\(\)\}/);
+  // 27 déc. 2026 : « Ta question » n'existe plus (la recherche de départ la donne) ; son ampoule est devenue celle de « Recherche de départ ».
+  assert.doesNotMatch(src('src/js/projets.js'), /champQuestionHtml/);
   assert.doesNotMatch(src('src/js/projet-page.js'), /<label>Ta question <select/);
+  assert.match(src('src/js/projet-page.js'), /ampouleTitre\('Recherche de départ', AIDE_DEPART\)/);
 });
 
 test('Atelier, « Mes recherches » : ampoule à côté de « Nouveau projet »', () => {
@@ -62,11 +59,11 @@ test('Atelier, « Mes recherches » : ampoule à côté de « Nouveau projet »'
 test('projet libre à plusieurs racines : écrit dans la page, rappelé au « Rassembler »', () => {
   const o = src('src/js/projets-outils.js');
   assert.match(o, /TEXTE_CHOISIR_TACHE = 'Ce projet réunit plusieurs racines : choisis ce que ton IA doit faire\.'/);
-  assert.match(src('src/js/consignes.js'), /tacheProjet === 'choisir' \? TEXTE_CHOISIR_TACHE/);
+  assert.match(src('src/js/consignes.js'), /tacheProjet === 'choisir' \? \(etat\.source\.phraseTache \|\| TEXTE_CHOISIR_TACHE\)/);
   const d = src('src/js/atelier-dossier.js');
   assert.match(d, /!tacheEffective\(etat\) \|\| etat\.source\?\.tacheProjet === 'choisir'/);
   assert.match(d, /Sans choix, le dossier partirait sans consigne/);
-  assert.match(src('src/js/atelier-sources.js'), /msg\(TEXTE_CHOISIR_TACHE\)/);
+  assert.match(src('src/js/atelier-sources.js'), /msg\(etat\.source\.phraseTache \|\| TEXTE_CHOISIR_TACHE\)/);
 });
 
 // Garde générale : aucun modèle de page ne met deux ampouleTitre sur la même ligne de code, hors titres de blocs distincts.

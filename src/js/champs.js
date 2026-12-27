@@ -114,10 +114,11 @@ export function initChamps() {
   decorer(document.body);
   new MutationObserver((mutations) => {
     for (const m of mutations) {
+      if (m.type === 'attributes') { if (!m.target.hidden) decorer(m.target); continue; } // un champ qui apparaît (attribut hidden retiré) est équipé alors
       if (m.type === 'characterData') { const b = m.target.parentElement?.closest('button'); if (b) decorerBouton(b); continue; }
       const b = m.target.closest?.('button');
       if (b) decorerBouton(b);
       m.addedNodes.forEach((n) => decorer(n));
     }
-  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
 }

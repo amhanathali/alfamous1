@@ -73,8 +73,8 @@ test('point 3 : « interpréter un verset » garde son verset, « étudier une r
   const vide = projetVide({ question: { type: 'verset', texte: '', ref: '68:35' } });
   assert.deepEqual([recherchePrincipale(vide).type, recherchePrincipale(vide).ref, recherchePrincipale(vide).synthetique], ['verset', '68:35', true], 'sans recherche de ce verset : le verset seul');
   assert.equal(recherchePrincipale(projetVide({ question: { type: 'racine', racine: 'سلم' } })).racine, 'سلم');
-  const s = src('src/js/projets.js'); assert.match(s, /brancherFormulaireProjet\(form, questionProposee\(d, info\.refs\.length === 1/); assert.match(s, /data-proj-cible/);
-  assert.match(src('src/js/projet-page.js'), /brancherFormulaireProjet\(f, p\.question\)/);
+  // 27 déc. 2026 : la question ne se tape plus ; la recherche de départ la donne (tests/projets-depart.test.mjs).
+  assert.match(src('src/js/projets-fenetres.js'), /questionDeRecherche\(d, connues, info\.refs\.length === 1/);
 });
 
 test('point 4 : les chiffres de l\'inventaire sont comptés sur TOUS les versets joints, « via » est écrit partout', () => {
@@ -91,7 +91,7 @@ test('point 4 : les chiffres de l\'inventaire sont comptés sur TOUS les versets
   const autre = pr.versets.find((v) => !calcul.versets.some((x) => x.ref === v.ref) && racinesDe(v.ref).includes('جرم'));
   assert.ok(autre && autre.via.includes('جرم'));
   // « N versets croisés » : combien sont croisés, combien viennent des autres recherches
-  const j = /Versets joints : [\d\s  ]+versets?, dont le verset étudié ; ([\d\s  ]+) versets? croisés?[^,]*, et ([\d\s  ]+) versets? venus? des autres recherches du projet/.exec(texte);
+  const j = /Versets joints : [\d\s  ]+versets?, dont le verset étudié ; ([\d\s  ]+) versets? croisés?[^,]*, et ([\d\s  ]+) versets? venus? des recherches du projet/.exec(texte);
   assert.ok(j, 'la ligne dit combien viennent des autres recherches');
   assert.equal(Number(j[1].replace(/\D/g, '')) + Number(j[2].replace(/\D/g, '')) + 1, pr.versets.length); assert.equal(Number(j[2].replace(/\D/g, '')), pr.nbAutres);
   // racine : même règle (via partout, nombre venu des autres recherches)
@@ -200,7 +200,7 @@ test('dernière 1 : modifier la question garde le verset, puis la racine', () =>
   // le projet enregistré, relu : la cible est toujours là (la page ne redemande pas « Quelle cible ? »)
   const p = projetVide({ question: avant, uid: 'u', t: 1 });
   assert.equal(normaliserProjet({ ...p, question: normaliserQuestion(apres) }).question.ref, '68:35');
-  const s = src('src/js/projets.js'); assert.match(s, /question: question \? normaliserQuestion\(question\) : p\.question/);
+  const s = src('src/js/projets.js'); assert.match(s, /export function renommerProjet\(\{ titre \}\)/, 'renommer ne touche que le titre : la question (verset, racine) reste intacte');
   assert.ok(!/question: question \? \{ type: question\.type/.test(s), 'renommerProjet ne reconstruit plus { type, texte } seulement');
 });
 
@@ -248,13 +248,14 @@ test('après 2 : un projet sans croisement ne reçoit jamais « un bloc par vers
   const projet = (qs) => qs.reduce((p, q) => ajouterRecherche(p, { type: 'texte', q, cle: q, nb: 31 }, 5).projet, projetVide({ question: { type: 'libre', texte: '' }, uid: 'u', t: 1 }));
   assert.deepEqual(racinesDuProjet(projet(['r:ظلل', 'm:مسلمين'])), ['ظلل']);
   assert.deepEqual(tacheDeProjet(projet(['r:ظلل'])), { tache: 'etudier-mot', racine: 'ظلل' });
-  assert.deepEqual(tacheDeProjet(projet(['r:ظلل', 'r:سلم'])), { tache: 'choisir', racine: '' });
-  assert.deepEqual(tacheDeProjet(projet(['m:مسلمين'])), { tache: 'choisir', racine: '' }, 'aucune racine : le membre choisit');
-  const c = src('src/js/consignes.js');
-  assert.match(c, /if \(etat\.source\?\.tacheProjet\) \{ const t = etat\.source\.tacheProjet; return t !== 'choisir'/, 'tacheEffective suit la tâche du projet');
-  assert.match(c, /const conseillee = etat\.source\?\.tacheProjet \? \(etat\.source\.tacheProjet === 'choisir' \? '' : etat\.source\.tacheProjet\) : delaSource/, 'la liste du membre est alignée');
+  assert.equal(tacheDeProjet(projet(['r:ظلل', 'r:سلم'])).racine, 'ظلل', 'la recherche de départ décide : en ajouter d\'autres ne change rien (27 déc. 2026)');
+  assert.deepEqual(tacheDeProjet(projet(['r:سلم جرم'])), { tache: 'choisir', racine: '', genre: 'racines' }, 'deux racines dans la recherche de départ : le membre choisit');
+  assert.deepEqual(tacheDeProjet(projet(['m:مسلمين'])), { tache: 'etudier-mot', racine: '' }, 'un mot : étudier un mot ou une racine (27 déc. 2026)');
+  const c = src('src/js/consignes.js') + src('src/js/consignes-outils.js');
+  assert.match(c, /if \(etat\.source\?\.tacheProjet\) return etat\.source\.tacheProjet === 'choisir' \? '' : ok\(etat\.source\.tacheProjet\)/, 'la tâche proposée suit la tâche du projet');
+  assert.match(c, /const conseillee = tacheProposee\(etat, taches\)/, 'la liste du membre et la consigne envoyée partagent une seule fonction');
   assert.match(c, /etat\.source\?\.racineProjet \? \[etat\.source\.racineProjet\]/);
-  const s = src('src/js/atelier-sources.js'); assert.match(s, /tacheDeProjet\(projet\)/); assert.match(s, /msg\(TEXTE_CHOISIR_TACHE\)/);
+  const s = src('src/js/atelier-sources.js'); assert.match(s, /tacheDeProjet\(projet, connues\)/); assert.match(s, /msg\(etat\.source\.phraseTache \|\| TEXTE_CHOISIR_TACHE\)/);
 });
 
 test('après 3 : la cause de l\'échec des règles est connue — le script officiel est séquentiel, et le fichier des projets a sa propre base', () => {

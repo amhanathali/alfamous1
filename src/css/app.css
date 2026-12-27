@@ -143,7 +143,7 @@ main { padding: 16px; min-height: 60vh; }
 .titre > .ampoule-titre svg { width: 21px; height: 21px; }
 .resume { color: var(--discret); font-size: 15px; }
 .message { padding: 24px; text-align: center; color: var(--discret); }
-.erreur { color: #b42318; }
+.erreur { color: var(--msg-erreur); }
 
 .verset {
   background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px;
@@ -320,7 +320,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .mention-liste li { color: var(--texte); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; line-height: 24px; }
 .mention-liste li.choisi, .mention-liste li:hover { background: var(--accent-doux); }
 .badge-niveau { font-size: 12px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0 8px; }
-.lien-bouton.alerte { color: #b42318; }
+.lien-bouton.alerte { color: var(--msg-erreur); }
 .fenetre {
   border: 1px solid var(--bordure); border-radius: 14px; padding: 18px 20px; width: min(520px, calc(100% - 24px));
   background: var(--surface); color: var(--texte); box-shadow: 0 8px 30px rgba(0, 0, 0, .25);
@@ -331,6 +331,8 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .fenetre .fenetre-bas { position: sticky; bottom: 0; background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
 .fenetre::backdrop { background: rgba(0, 0, 0, .35); }
 .fenetre h2 { margin: 0 0 10px; font-size: 20px; }
+/* L'ampoule d'un titre de fenêtre (ampouleTitre) reste collée au titre, jamais au milieu du contenu (27 déc. 2026). */
+.fenetre h2 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; width: 26px; height: 26px; margin-left: 2px; }
 /* × toujours visible : collé en haut à droite de la fenêtre qui défile (16 déc. 2026). */
 .fenetre .fermer { position: sticky; top: 0; float: right; z-index: 2; margin: -4px -6px 0 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--bordure); font-size: 22px; line-height: 1; cursor: pointer; color: var(--texte); }
 .fenetre .fermer:hover, .fenetre .fermer:focus-visible { background: var(--accent-doux); color: var(--accent); }
@@ -353,7 +355,7 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
   display: inline-block; width: auto; margin: 0 6px 0 0; padding: 0; vertical-align: middle; accent-color: var(--accent);
 }
 .fenetre-bas { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; }
-.form-msg { color: #b42318; font-size: 14px; margin: 6px 0 0; min-height: 1em; }
+.form-msg { color: var(--msg-erreur); font-size: 14px; margin: 6px 0 0; min-height: 1em; }
 /* Bandeaux de l'application (hors-ligne.js) : hors ligne, nouvelle version. */
 .bandeau-app { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 50; width: max-content; max-width: calc(100% - 20px); background: var(--texte); color: var(--fond); border-radius: 999px; padding: 4px 8px 4px 14px; font-size: 13px; box-shadow: 0 2px 10px rgba(0,0,0,.25); display: flex; gap: 8px; align-items: center; }
 .bandeau-app.mise-a-jour { bottom: 52px; }
@@ -406,8 +408,8 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .com-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 13px; }
 .com-actions button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--discret); font: inherit; }
 .com-actions button:hover { color: var(--accent); text-decoration: underline; }
-.com-actions .danger:hover { color: #b42318; }
-.signal { color: #b42318; font-size: 12px; }
+.com-actions .danger:hover { color: var(--msg-erreur); }
+.signal { color: var(--msg-erreur); font-size: 12px; }
 .ecrire { margin-top: 10px; background: var(--fond); border: 1px solid var(--bordure); border-radius: 10px; padding: 10px; }
 .ecrire textarea { width: 100%; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 8px 10px; }
 .ecrire textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -1070,7 +1072,7 @@ body:has(> .clavier-ar:not([hidden])) .lecteur.reduit { z-index: 100000; bottom:
   height: 36px; padding: 0 12px; border: 1px solid var(--accent); color: var(--accent); background: var(--surface);
   border-radius: 8px; cursor: pointer; font-size: 15px;
 }
-.lecteur-erreur { color: #b42318; font-size: 13px; margin: 0; padding: 0 14px 6px; }
+.lecteur-erreur { color: var(--msg-erreur); font-size: 13px; margin: 0; padding: 0 14px 6px; }
 :root[data-theme='sombre'] .lecteur-erreur { color: #f2b8b5; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .lecteur-erreur { color: #f2b8b5; } }
 .lecteur-source { font-size: 12px; color: var(--discret); margin: 0; padding: 0 14px 10px; }
@@ -1269,7 +1271,7 @@ body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 /* ---------- Témoignages ---------- */
 .editeur label.case-anonyme { display: flex; align-items: center; gap: 8px; color: var(--texte); font-size: 16px; margin-top: 14px; }
 .editeur label.case-anonyme input { width: 20px; height: 20px; margin: 0; }
-.btn.danger { color: #b42318; border-color: #b42318; }
+.btn.danger { color: var(--msg-erreur); border-color: var(--msg-erreur); }
 mark.surligne-filtre { background: var(--surligne); color: inherit; border-radius: 3px; padding: 0 1px; }
 .fil-extrait { font-size: 14px; color: var(--discret); margin: 2px 0; overflow-wrap: anywhere; }
 .fil-extrait .fil-reponse { font-weight: 600; }
@@ -1289,7 +1291,7 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .editeur input[type=url] { display: block; width: 100%; margin-top: 4px; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); }
 .bib-editeur textarea[name=utilite] { min-height: 70px; }
 .bib-editeur .compteur { font-size: 13px; color: var(--discret); text-align: right; margin-top: 2px; }
-.bib-editeur .compteur.court { color: #b42318; }
+.bib-editeur .compteur.court { color: var(--msg-erreur); }
 .bib-editeur fieldset.usage { border: 0; padding: 0; margin: 14px 0 0; }
 .bib-editeur fieldset.usage legend { font-weight: 600; margin-bottom: 6px; }
 .bib-editeur fieldset.usage label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 4px 0; }
@@ -1382,6 +1384,11 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .menu-terme button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .menu-terme-defile button:hover { background: var(--discret); }
 .menu-terme [hidden] { display: none !important; }
+/* Message d'erreur (28 déc. 2026) : rouge foncé sur page claire, rouge clair sur page sombre (contraste d'au moins 4,5 dans les deux thèmes).
+   Les popups redéfinissent la variable plus bas (thème inverse). */
+:root { --msg-erreur: #b42318; }
+:root[data-theme='sombre'] { --msg-erreur: #ff8a80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) { --msg-erreur: #ff8a80; } }
 /* Popups (fiche d'un mot, fenêtres, infobulles, clavier arabe depuis le 22 déc. 2026) : thème inverse de la page, comme le menu des termes (16 déc. 2026).
    Page claire → popup sombre ; page sombre → popup clair. L'accent reste le brun, lisible sur les deux. */
 .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar {
@@ -1471,7 +1478,7 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 .rv-plie details.rv-ligne[open] > summary::before { content: '▾'; }
 .rv-qui { font-size: 13px; color: var(--accent); }
 .rv-qui.discret { color: var(--discret); }
-.lien-bouton.danger { color: #b42318; }
+.lien-bouton.danger { color: var(--msg-erreur); }
 .etiquette.a-etudier { color: var(--accent); border-color: var(--accent); background: var(--accent-doux); margin-inline-start: 0; font-weight: 600; }
 .lex-cle .etiquette.a-etudier { margin-inline-start: 6px; }
 
@@ -1798,6 +1805,7 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .chap-tete { display: flex; flex-direction: column; gap: 4px; }
 .chap-titre { font-size: 20px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); color: var(--texte); }
 .outils-chap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; }
+.outils-chap .ampoule-titre { position: static; transform: none; display: inline-grid; }
 .onglets-chap { display: flex; gap: 4px; margin: 8px 0 0; border-bottom: 1px solid var(--bordure); }
 .onglets-chap button { border: 1px solid transparent; border-bottom: 0; background: none; border-radius: 8px 8px 0 0; padding: 6px 12px; cursor: pointer; color: var(--discret); margin-bottom: -1px; }
 .onglets-chap button.actif { border-color: var(--bordure); background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }

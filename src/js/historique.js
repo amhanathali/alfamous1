@@ -176,3 +176,6 @@ export function initHistorique({ lexique } = {}) {
   changerProprietaire();
   surChangement(changerProprietaire);
 }
+
+// Toutes les recherches récentes, la plus récente d'abord (la fenêtre « Nouveau projet » de l'Atelier les propose : mêmes données que la liste du champ).
+export const toutesLesRecherches = () => liste.map((x) => x.q);
