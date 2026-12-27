@@ -1,19 +1,17 @@
 // Atelier d'interprétation, lot 2 : le dossier. Assemblage du texte (Markdown) à partir de données déjà lues ; aucune IA,
 // aucun accès réseau (la lecture est dans atelier-dossier.js). Fonctions pures : tests/atelier-dossier.test.mjs.
 //
-// Deux formats : « court » (par défaut : l'essentiel, de quoi tenir dans une conversation) et « complet » (tout ce que
-// l'application sait). Les mots de liaison sont toujours dans un bloc à part, jamais retirés.
+// Le dossier est toujours complet (27 déc. 2026) : plus de choix Court / Complet. 40 000 caractères sont un objectif, pas une coupe :
+// au-delà, assemblerAllege retire seul, dans l'ordre et en le disant, les articles, les commentaires, les amis faibles, les vieilles
+// interprétations. Jamais : les consignes, « Mes commentaires », les versets gardés. Les mots de liaison restent dans un bloc à part.
 import { separerLiaison } from './mots-liaison.js';
 import { AVERTISSEMENT_TAILLE } from './croiser-outils.js';
 
-export const FORMATS = { court: 'Court', complet: 'Complet' };
-// Limites par format. « complet » n'est pas sans fin : un seuil de sécurité évite un texte de plusieurs Mo.
-export const LIMITES_DOSSIER = {
-  court: { texteSource: 3000, formes: 8, amis: 12, contigus: 10, liaison: 8, exemples: 5, interpretations: 3, versetsInterprets: 15, articles: 5, commentaires: 10 },
-  complet: { texteSource: 60000, formes: 40, amis: 80, contigus: 60, liaison: 40, exemples: 400, interpretations: 50, versetsInterprets: 60, articles: 40, commentaires: 80 },
-};
-// Au-delà, le dossier est signalé comme très long (certaines IA le refuseront).
-export const TAILLE_LONGUE = 120000;
+// Limites techniques : un seuil de sécurité évite un texte de plusieurs Mo, il ne coupe aucun projet courant.
+export const LIMITES_DOSSIER = { texteSource: 60000, formes: 40, amis: 80, contigus: 60, liaison: 40, exemples: 400, interpretations: 50, versetsInterprets: 60, articles: 40, commentaires: 80 };
+export const MAX_VERSETS_DOSSIER = 400; // plus que toute sourate (286) : filet de sécurité seulement
+// Objectif de taille (consignes comprises) : au-delà, le dossier est allégé, puis signalé comme long.
+export const OBJECTIF_TAILLE = AVERTISSEMENT_TAILLE;
 
 // Ce qui est vraiment dans le dossier d'après les pastilles du repérage : versets, racines (écrites ou trouvées derrière un mot),
 // mots absents du Coran, mots-clés. Partagé par la lecture du dossier et par les consignes (consignes.js).
@@ -43,7 +41,7 @@ const une = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
 function borner(liste, max) {
   return { gardes: liste.slice(0, max), reste: Math.max(0, liste.length - max) };
 }
-const reste = (n, quoi) => (n > 0 ? [`(… ${mot(n, quoi)} de plus : choisis le format « Complet » pour tout avoir)`] : []);
+const reste = (n, quoi) => (n > 0 ? [`(… ${mot(n, quoi)} de plus, non listé${n > 1 ? 's' : ''} pour tenir en ${nombre(OBJECTIF_TAILLE)} caractères)`] : []);
 
 export const ligneAmi = (x) => `- ${x.racine} — ${mot(x.n, 'paire')}, distance moyenne ${(Math.round(x.moyenne * 10) / 10).toLocaleString('fr-CA')}, dans ${mot(x.versets, 'verset')}`;
 
@@ -80,27 +78,55 @@ const ligneInterp = (z) => `- ${z.auteurNom}, ${z.date} : ${une(z.texte)}`;
 // d : voir atelier-dossier.js (lecture). Champs : titre, texte, format, reperes {versets, racines, mots, motsCles},
 // versets [{ref, ar, tr, introuvable, interpretations:{defs, erreur}}], racines [blocs ci-dessus + lexique:{defs, erreur}],
 // articles [{titre, resume, adresse}] | null (non demandés), commentaires [...] | null, mesCommentaires (texte de l'auteur, facultatif), incomplets [texte], date.
-// Beaucoup de racines à étudier : le format court réduit la part de chacune (sinon le dossier devient immense).
-export const NB_RACINES_RESSERRE = 6;
-export function limitesPour(format, nbRacines = 0) {
-  const base = LIMITES_DOSSIER[format] || LIMITES_DOSSIER.court;
-  return format === 'complet' || nbRacines <= NB_RACINES_RESSERRE ? base : { ...base, formes: 4, amis: 6, contigus: 5, liaison: 4, exemples: 2, interpretations: 2 };
+// Ce que retire chaque étape d'allègement, dans l'ordre (cumulatif). « amis » et « interps » sont des plafonds par liste :
+// les amis sont classés du plus fort au plus faible, les interprétations du plus récent au plus ancien.
+export const ETAPES_ALLEGEMENT = [
+  { quoi: 'les résumés des articles liés (le titre et l\'adresse restent)', a: { resumes: true } },
+  { quoi: 'les commentaires des articles liés', a: { commentaires: true } },
+  { quoi: 'les amis les plus faibles des racines (les plus forts restent)', a: { amis: 30 } },
+  { quoi: 'les amis les plus faibles des racines (les plus forts restent)', a: { amis: 12 } },
+  { quoi: 'les amis les plus faibles des racines (les plus forts restent)', a: { amis: 5 } },
+  { quoi: 'les interprétations les plus anciennes (les plus récentes restent)', a: { interps: 20 } },
+  { quoi: 'les interprétations les plus anciennes (les plus récentes restent)', a: { interps: 8 } },
+  { quoi: 'les interprétations les plus anciennes (les plus récentes restent)', a: { interps: 3 } },
+  { quoi: 'les interprétations les plus anciennes (les plus récentes restent)', a: { interps: 1 } },
+];
+export const NE_JAMAIS_RETIRER = 'les consignes, « Mes commentaires » et les versets gardés';
+
+// « Mes commentaires » est la première chose du dossier : jamais coupé, jamais allégé.
+export const blocCommentaires = (t, qui = 'l\'auteur') => ((t || '').trim() ? ['', `## Mes commentaires (note de ${qui} pour toi)`, t.trim()] : []);
+export const blocAllege = (retires) => (retires?.length ? ['', '## Dossier allégé', `Pour tenir en environ ${nombre(OBJECTIF_TAILLE)} caractères, Alfamous a retiré, dans cet ordre : ${retires.join(' ; ')}. Jamais retirés : ${NE_JAMAIS_RETIRER}.`] : []);
+
+// Assemble, puis allège étape par étape tant que le texte dépasse la cible (la taille des consignes est déjà soustraite par l'appelant).
+// Rend { texte, retires: [phrases], long } ; long : le dossier dépasse encore la cible, rien d'autre ne peut être retiré.
+export function assemblerAllege(d, cible = OBJECTIF_TAILLE) {
+  let allegement = {}; const retires = [];
+  let texte = assembler({ ...d, allegement, retires });
+  for (const e of ETAPES_ALLEGEMENT) {
+    if (texte.length <= cible) break;
+    allegement = { ...allegement, ...e.a };
+    if (!retires.includes(e.quoi)) retires.push(e.quoi);
+    texte = assembler({ ...d, allegement, retires });
+  }
+  return { texte, retires, long: texte.length > cible };
 }
 
 export function assembler(d) {
-  const lim = { ...limitesPour(d.format, d.racines?.length || 0) };
-  // Réviser un article : le texte est lu en entier dans les deux formats (on ne révise pas un article à moitié lu).
-  if (d.texteEntier) lim.texteSource = LIMITES_DOSSIER.complet.texteSource;
-  const L = [`# Dossier — « ${d.titre || 'Sans titre'} »`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire. Format : ${FORMATS[d.format] || FORMATS.court}${d.format !== 'complet' && (d.racines?.length || 0) > NB_RACINES_RESSERRE ? ` (beaucoup de racines : ${d.racines.length} ; chacune est donc résumée)` : ''}.`];
+  const al = d.allegement || {};
+  const lim = { ...LIMITES_DOSSIER };
+  if (al.amis !== undefined) { lim.amis = Math.min(lim.amis, al.amis); lim.contigus = Math.min(lim.contigus, al.amis); lim.liaison = Math.min(lim.liaison, 5); }
+  if (al.interps !== undefined) lim.interpretations = Math.min(lim.interpretations, al.interps);
+  const articlesListe = d.articles && al.resumes ? d.articles.map((a) => ({ ...a, resume: '' })) : d.articles;
+  const L = [`# Dossier — « ${d.titre || 'Sans titre'} »`, `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire.`];
   if (d.incomplets?.length) L.push('', '## ⚠ Dossier incomplet', ...d.incomplets.map((t) => `- ${t}`));
+  L.push(...blocAllege(d.retires));
+  L.push(...blocCommentaires(d.mesCommentaires)); // tout en haut, avant les données
 
   const t = d.texte || '';
   if (t.trim()) {
     const coupe = t.length > lim.texteSource;
-    L.push('', '## Texte à étudier', coupe ? `${t.slice(0, lim.texteSource)}\n(… texte coupé à ${nombre(lim.texteSource)} caractères sur ${nombre(t.length)} : le format « Complet » le garde en entier)` : t);
+    L.push('', '## Texte à étudier', coupe ? `${t.slice(0, lim.texteSource)}\n(… texte coupé à ${nombre(lim.texteSource)} caractères sur ${nombre(t.length)} : au-delà, il ne tient plus dans un dossier)` : t);
   }
-
-  if ((d.mesCommentaires || '').trim()) L.push('', '## Mes commentaires (note de l\'auteur pour toi)', d.mesCommentaires.trim());
 
   const r = d.reperes || {};
   const traite = [];
@@ -129,7 +155,7 @@ export function assembler(d) {
         if (!g.gardes.length) L.push('(aucune interprétation publiée)');
         L.push(...g.gardes.map(ligneInterp), ...reste(g.reste, 'interprétation'));
       }
-      if (lus.reste) L.push(`(… ${mot(lus.reste, 'verset')} dont les interprétations ne sont pas listées : choisis le format « Complet »)`);
+      if (lus.reste) L.push(`(… ${mot(lus.reste, 'verset')} dont les interprétations ne sont pas listées)`);
     }
   }
 
@@ -148,13 +174,14 @@ export function assembler(d) {
     }
   }
 
-  if (d.articles) {
+  if (articlesListe) {
     L.push('', '## Articles liés (déjà publiés)');
-    const g = borner(d.articles, lim.articles);
+    const g = borner(articlesListe, lim.articles);
     if (!g.gardes.length) L.push('(aucun article publié ne les étudie)');
     L.push(...g.gardes.map((a) => `- ${a.titre}${a.resume ? ` — ${une(a.resume)}` : ''}${a.adresse ? ` — ${a.adresse}` : ' (pas de page publique)'}`), ...reste(g.reste, 'article'));
   }
-  if (d.commentaires) {
+  if (d.commentaires && al.commentaires) L.push('', '## Commentaires visibles sur ces articles', '(retirés pour la taille : voir « Dossier allégé » en haut)');
+  else if (d.commentaires) {
     L.push('', '## Commentaires visibles sur ces articles');
     const g = borner(d.commentaires, lim.commentaires);
     if (!g.gardes.length) L.push('(aucun commentaire)');
@@ -164,15 +191,14 @@ export function assembler(d) {
 }
 
 // Taille du dossier : nombre de caractères et avertissement s'il est très long.
-// limite : 120 000 caractères en général ; 40 000 pour un dépôt de croisement (consignes comprises, décision de l'auteur du 25 déc. 2026).
-// Un dépôt de croisement a une limite plus courte (40 000 caractères, consignes comprises) que le dossier classique.
-export const limiteDossier = (d) => (d?.depot ? AVERTISSEMENT_TAILLE : TAILLE_LONGUE);
-export function tailleDossier(texte, limite = TAILLE_LONGUE) {
+// limite : 40 000 caractères pour tous les dossiers, consignes comprises (décisions de l'auteur du 25 et du 27 déc. 2026).
+export const limiteDossier = () => OBJECTIF_TAILLE;
+export function tailleDossier(texte, limite = OBJECTIF_TAILLE) {
   const n = String(texte || '').length;
   return { n, long: n > limite };
 }
 
 // Ce qui a servi à rassembler le dossier : s'il change ensuite (source, tâche, texte, options), le champ montre un dossier d'avant (26 déc. 2026).
-export const signatureDossier = (etat, tache) => JSON.stringify([etat.texte, etat.source?.type, etat.source?.ref, etat.source?.depot || null, tache || '', etat.epreuve || null, etat.dossier?.options, etat.dossier?.format]);
+export const signatureDossier = (etat, tache) => JSON.stringify([etat.texte, etat.source?.type, etat.source?.ref, etat.source?.depot || null, tache || '', etat.epreuve || null, etat.dossier?.options, etat.dossier?.mesCommentaires || '']);
 
-export const phraseTaille = (t) => `${nombre(t.n)} caractères${t.long ? ` — très long : certaines IA le refuseront. Choisis « Court », retire des éléments, ou télécharge le fichier (.md).` : '.'}`;
+export const phraseTaille = (t) => (t.long ? `Dossier long : ${nombre(t.n)} caractères. Certaines IA peuvent le refuser ; envoie-le alors en fichier.` : `${nombre(t.n)} caractères.`);

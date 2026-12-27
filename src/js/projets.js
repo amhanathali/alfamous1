@@ -9,9 +9,10 @@ import { firebase, avecDelai, lireDelai, lireDocs } from './firebase.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis } from './avis.js';
 import { echapper } from './commentaires-format.js';
+import { bdiArabe } from './arabe-isole.js';
 import { fenetreNouveauProjet, fenetreAjouter, fenetreDans } from './projets-fenetres.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
-import { empreinteDeRecherche, questionApresRetrait, rechercheDeDepart, projetsContenant as filtrerContenant, motProjets } from './projets-depart-outils.js';
+import { empreinteDeRecherche, questionApresRetrait, titreApresRetrait, rechercheDeDepart, projetsContenant as filtrerContenant, motProjets } from './projets-depart-outils.js';
 import { chargerEtat, choisir, decocher } from './selection-etat.js';
 import { garderDepot, lireDepots } from './depot-croise-outils.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
@@ -25,6 +26,7 @@ let courant = null; // { id, projet }
 let minuterie = null;
 let enEnvoi = false;
 const sales = new Set(); // projets dont une modification n'est pas encore envoyée
+const connus = new Map(); // les projets lus dans Firebase, même sans copie sur cet appareil : « Dans N projets » les compte tous
 
 const cleCourant = () => `projet:courant:${uid}`;
 const cleCache = (id) => `projet:cache:${uid}:${id}`;
@@ -47,13 +49,13 @@ const estEnvoye = (id) => { try { return localStorage.getItem(cleEnvoye(id)) ===
 function oublierLocal(id) {
   try { localStorage.removeItem(cleCache(id)); localStorage.removeItem(cleEnvoye(id)); } catch { /* idem */ }
   ecrireJson(localStorage, cleIndex(), (lireJson(localStorage, cleIndex()) || []).filter((x) => x !== id));
-  sales.delete(id);
+  sales.delete(id); connus.delete(id);
   if (courant?.id === id) quitterProjet(); else document.dispatchEvent(new Event('projet-change'));
 }
 // Ce qui part à Firebase : le projet, sans rien d'inventé.
 // Comparaison sans tenir compte de l'ordre des clés (Firestore range les clés d'une carte à sa façon).
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((c) => [c, x[c]])) : x));
-const donnees = (p) => ({ auteurUid: p.auteurUid, titre: p.titre, question: p.question, recherches: p.recherches, retirees: p.retirees, refs: p.refs, autoActif: p.autoActif, articles: p.articles, depot: p.depot ?? null, cree: p.cree, metaT: p.metaT || 0 });
+const donnees = (p) => ({ auteurUid: p.auteurUid, titre: p.titre, question: p.question, recherches: p.recherches, retirees: p.retirees, refs: p.refs, autoActif: p.autoActif, articles: p.articles, depot: p.depot ?? null, cree: p.cree, metaT: p.metaT || 0, mesCommentaires: p.mesCommentaires || '', commentairesT: p.commentairesT || 0 });
 
 // ---------- Envoi à Firebase ----------
 async function synchroniser(id) {
@@ -158,8 +160,8 @@ export function memoriserDepot(id, depot) {
 // ---------- Ce que la page du projet modifie (toujours sur le projet en cours) ----------
 // Retirer une recherche. avecVersets : retire aussi les versets que seule elle a apportés (dansAutres : ce que les autres recherches redonnent).
 export function retirerRechercheDuProjet(idRecherche, { avecVersets = false, dansAutres = new Set() } = {}) {
-  if (!courant) return 0;
-  const r = courant.projet.recherches.find((x) => x.id === idRecherche); if (!r) return 0;
+  if (!courant) return { n: 0, depart: false, suivante: '' };
+  const r = courant.projet.recherches.find((x) => x.id === idRecherche); if (!r) return { n: 0, depart: false, suivante: '' };
   let n = 0;
   if (avecVersets) {
     const refs = versetsApportesSeuls(courant.projet, r.cle, dansAutres);
@@ -169,12 +171,20 @@ export function retirerRechercheDuProjet(idRecherche, { avecVersets = false, dan
   }
   const depart = rechercheDeDepart(courant.projet)?.id === idRecherche;
   const apres = retirerRecherche(courant.projet, idRecherche);
-  if (depart) { // la suivante devient la recherche de départ ; la question automatique la suit (une question choisie à la main reste)
-    const suivante = rechercheDeDepart(apres);
-    changer({ ...apres, question: questionApresRetrait(courant.projet, r, suivante, racinesDejaLues()), metaT: Date.now() });
-    avis(suivante ? `La recherche de départ est retirée : « ${titreRecherche(suivante)} » prend sa place.` : 'La recherche de départ est retirée : le projet n\'en a plus.');
+  let suivante = null;
+  if (depart) { // la suivante devient la recherche de départ ; la question et le titre automatiques la suivent (ceux choisis à la main restent)
+    suivante = rechercheDeDepart(apres); const connues = racinesDejaLues();
+    changer({ ...apres, question: questionApresRetrait(courant.projet, r, suivante, connues), titre: titreApresRetrait(courant.projet, r, suivante, connues), metaT: Date.now() });
   } else changer(apres);
-  return n;
+  // Un seul avis, dit par la page (projet-page.js) : versets retirés et recherche de départ ensemble.
+  return { n, depart, suivante: suivante ? titreRecherche(suivante, racinesDejaLues()) : '' };
+}
+// « Mes commentaires » du dossier : gardés avec le projet (un appareil à l'autre). Un texte égal ne fait rien.
+export function noterCommentaires(id, texte) {
+  if (!courant || courant.id !== id) return;
+  const t = String(texte ?? '').slice(0, LIMITES.commentaires);
+  if (courant.projet.commentairesT && t === courant.projet.mesCommentaires) return;
+  changer({ ...courant.projet, mesCommentaires: t, commentairesT: Date.now() });
 }
 export function ecarterArticleDuProjet(idArticle, ecarte) { if (courant) changer(ecarterArticle(courant.projet, idArticle, ecarte, Date.now())); }
 // Garder ou écarter un verset : passe par la sélection (une seule vérité), qui met à jour le projet.
@@ -219,6 +229,10 @@ export async function listerProjets() {
     par.set(id, par.has(id) ? fusionnerProjets(local, par.get(id)) : local);
   }
   if (erreur && !par.size) throw erreur;
+  if (!erreur) { // « Dans N projets » compte tous les projets ; la barre ne se redessine que si la liste a changé
+    const avant = [...connus.keys()].sort().join(); connus.clear(); par.forEach((p, id) => connus.set(id, p));
+    if ([...connus.keys()].sort().join() !== avant) document.dispatchEvent(new Event('projet-change'));
+  }
   return { liste: [...par].map(([id, projet]) => ({ id, projet })).sort((a, b) => activite(b.projet) - activite(a.projet)), horsLigne };
 }
 
@@ -293,7 +307,12 @@ const ajouterOuDemander = (id, info) => (demanderAvant(info.refs.length) ? deman
 // ---------- Les fenêtres (projets-fenetres.js) ----------
 export const phraseProjet = (p) => { const c = chiffres(p); return `${c.recherches} recherche${c.recherches > 1 ? 's' : ''} · ${c.gardes} verset${c.gardes > 1 ? 's' : ''} gardé${c.gardes > 1 ? 's' : ''}`; };
 // Les projets de cet appareil (copies locales : aucune lecture Firestore à chaque recherche), sans attendre.
-function projetsLocaux() { return (lireJson(localStorage, cleIndex()) || []).map((id) => ({ id, projet: lireCache(id) })).filter((x) => x.projet); }
+// Les copies de cet appareil d'abord, puis les projets lus dans Firebase qui n'y ont pas de copie (après une lecture de la liste).
+function projetsLocaux() {
+  const par = new Map(connus);
+  for (const id of lireJson(localStorage, cleIndex()) || []) { const p = lireCache(id); if (p) par.set(id, p); }
+  return [...par].map(([id, projet]) => ({ id, projet }));
+}
 // Ceux qui contiennent déjà cette recherche, quelle que soit sa place dans le projet.
 const contenant = (empreinte) => filtrerContenant(projetsLocaux(), empreinte, racinesDejaLues());
 const API = {
@@ -312,7 +331,7 @@ function zoneListe(info) {
   const d = descripteur(info); const dans = d ? contenant(empreinteDeRecherche(d, racinesDejaLues())) : [];
   const mention = dans.length ? ` <button type="button" class="lien-bouton" data-proj-dans title="Voir les projets qui contiennent déjà cette recherche">${motProjets(dans.length)}</button>` : '';
   if (!courant) return `<button type="button" class="btn" data-proj-ajouter>Ajouter à un projet</button>${mention}`;
-  const nom = echapper(courant.projet.titre || 'Sans titre');
+  const nom = bdiArabe(echapper(courant.projet.titre || 'Sans titre'));
   return contientRecherche(courant.projet, info.origine)
     ? `<span class="sel-projet-ok">✓ Dans « ${nom} »</span> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>${mention}`
     : `<button type="button" class="btn" data-proj-direct>Ajouter à « ${nom} »</button> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>${mention}`;
@@ -327,8 +346,9 @@ function changerMembre() {
     const x = lireJson(sessionStorage, CLE_HORS_PROJET); try { sessionStorage.removeItem(CLE_HORS_PROJET); } catch { /* idem */ }
     remplacerSelection(x ? chargerEtat(x.refs, x.statuts) : null);
   }
-  uid = nouveau; sales.clear();
+  uid = nouveau; sales.clear(); connus.clear();
   if (!uid) { document.dispatchEvent(new Event('projet-change')); return; }
+  setTimeout(() => { if (uid === nouveau) listerProjets().catch(() => { /* hors ligne : les copies de l'appareil suffisent */ }); }, 2500); // une lecture par visite : « Dans N projets » les compte tous
   const id = localStorage.getItem(cleCourant());
   if (id) entrerProjet(id);
   else document.dispatchEvent(new Event('projet-change'));
@@ -341,7 +361,7 @@ export function initProjets() {
     clic: (genre, info) => { if (!info) return; if (genre === 'dans') { const d = descripteur(info); if (d) fenetreDans(contenant(empreinteDeRecherche(d, racinesDejaLues())), phraseProjet); return; } if (genre === 'direct' && courant) ajouterOuDemander(courant.id, info); else ouvrirSelecteur(info); },
     barre: () => (courant ? courant.projet.titre || 'Sans titre' : ''),
     lien: () => (courant ? `#/projet/${courant.id}` : '#/atelier'),
-    vider: () => (courant ? ` Ils sont aussi retirés du projet « ${echapper(courant.projet.titre || 'Sans titre')} ».` : ''),
+    vider: () => (courant ? ` Ils sont aussi retirés du projet « ${bdiArabe(echapper(courant.projet.titre || 'Sans titre'))} ».` : ''),
   });
   // Chaque changement de sélection est gardé dans le projet en cours (un changement égal ne fait rien).
   document.addEventListener('selection-changee', () => { if (courant) changer(appliquerEtat(courant.projet, etatInterne())); });

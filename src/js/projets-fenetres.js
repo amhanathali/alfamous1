@@ -6,6 +6,7 @@
 // L'état (copie locale, envoi à Firebase) reste dans projets.js, qui passe ici ses fonctions (api) : pas de dépendance circulaire.
 import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper } from './commentaires-format.js';
+import { bdiArabe } from './arabe-isole.js';
 import { ampouleTitre } from './aides-outils.js';
 import { toutesLesRecherches } from './historique.js';
 import { resoudreRequete, racinesConnues, racinesDejaLues } from './recherche-refs.js';
@@ -26,7 +27,7 @@ const date = (t) => (t ? new Date(t).toLocaleDateString('fr-CA', { day: 'numeric
 // La fiche d'un projet : de quoi décider « Ouvrir » ou « En créer un autre ».
 export function ficheHtml({ id, projet }, activite, connues) {
   const c = chiffres(projet); const t = tacheAffichee(projet, connues);
-  return `<div class="proj-fiche" data-proj-fiche="${echapper(id)}"><h3>${echapper(projet.titre || 'Sans titre')}</h3>
+  return `<div class="proj-fiche" data-proj-fiche="${echapper(id)}"><h3>${bdiArabe(echapper(projet.titre || 'Sans titre'))}</h3>
     <ul>
       <li>${c.recherches} recherche${c.recherches > 1 ? 's' : ''}</li>
       <li>${nbVersets(c.gardes)} gardé${c.gardes > 1 ? 's' : ''}${c.ecartes ? `, ${c.ecartes} écarté${c.ecartes > 1 ? 's' : ''}` : ''}</li>
@@ -58,7 +59,7 @@ function ficheOuListe(api, existants, { creer, ouvrir }) {
   };
   if (existants.length === 1) { fiche(existants[0]); return; }
   ouvrirFenetre(`<h2>${existants.length} projets partent de cette recherche</h2><p class="aide">Touche un projet pour voir sa fiche.</p>
-    <ul class="proj-liste">${existants.map((x) => `<li><button type="button" class="btn" data-proj-voir="${echapper(x.id)}">${echapper(x.projet.titre || 'Sans titre')}</button> <small class="discret">${echapper(api.phraseProjet(x.projet))}</small></li>`).join('')}</ul>
+    <ul class="proj-liste">${existants.map((x) => `<li><button type="button" class="btn" data-proj-voir="${echapper(x.id)}">${bdiArabe(echapper(x.projet.titre || 'Sans titre'))}</button> <small class="discret">${echapper(api.phraseProjet(x.projet))}</small></li>`).join('')}</ul>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn" data-proj-autre>En créer un autre</button></div>`);
   const f = document.getElementById('fenetre');
   f.querySelector('[data-proj-autre]').addEventListener('click', () => { fermerFenetre(); creer(); });
@@ -90,7 +91,7 @@ export async function fenetreNouveauProjet(api, apres) {
     const vus = recentes.filter((x) => !s || x.q.toLowerCase().includes(s) || x.titre.toLowerCase().includes(s)).slice(0, 12);
     liste.innerHTML = vus.map((x, i) => {
       const dans = api.projetsContenant(x.empreinte).length;
-      return `<li><button type="button" class="btn" data-proj-sugg="${i}"><span class="${/[\u0600-\u06FF]/.test(x.titre) ? 'police-ar' : ''}">${echapper(x.titre)}</span> <small class="discret" data-proj-nb></small></button>${dans ? ` <small class="discret">${echapper(motProjets(dans))}</small>` : ''}</li>`;
+      return `<li><button type="button" class="btn" data-proj-sugg="${i}"><span>${bdiArabe(echapper(x.titre))}</span> <small class="discret" data-proj-nb></small></button>${dans ? ` <small class="discret">${echapper(motProjets(dans))}</small>` : ''}</li>`;
     }).join('');
     ouvrirR.hidden = vus.length > 0;
     msg.textContent = vus.length ? '' : (recentes.length ? 'Aucune recherche récente ne correspond.' : 'Tu n\'as pas encore de recherche récente.');
@@ -135,8 +136,8 @@ export async function fenetreAjouter(api, info, d) {
   const titre = titreDeDepart(d, connues, d.cle); const question = questionDeRecherche(d, connues, info.refs.length === 1 ? info.refs[0] : '');
   const emp = empreinteDeRecherche(d, connues);
   ouvrirFenetre(`<h2>Ajouter à un projet ${ampouleTitre('Ajouter à un projet', AIDE_AJOUTER)}</h2>
-    <p class="aide">${echapper(titre)} · ${nbVersets(info.refs.length)}</p>
-    <p><button type="button" class="btn principal" data-proj-nouveau>Nouveau projet « ${echapper(titre.length > 60 ? `${titre.slice(0, 59)}…` : titre)} »</button></p>
+    <p class="aide">${bdiArabe(echapper(titre))} · ${nbVersets(info.refs.length)}</p>
+    <p><button type="button" class="btn principal" data-proj-nouveau>Nouveau projet « ${bdiArabe(echapper(titre.length > 60 ? `${titre.slice(0, 59)}…` : titre))} »</button></p>
     <div data-proj-liste aria-live="polite"><p class="aide">Chargement de tes projets…</p></div>`);
   const f = document.getElementById('fenetre'); const zone = f.querySelector('[data-proj-liste]');
   const creer = () => prevenirSourate(info, genreDeRequete(d.q || '', connues).genre, async () => {
@@ -154,7 +155,7 @@ export async function fenetreAjouter(api, info, d) {
       const { liste, horsLigne } = await api.listerProjets(); const cour = api.courantId();
       zone.innerHTML = liste.length
         ? `<h3 class="proj-sous-titre">Ou ajouter à un projet que tu as déjà</h3><ul class="proj-liste">${liste.map(({ id, projet }) => `<li><button type="button" class="btn" data-proj-id="${echapper(id)}"${cour === id ? ' aria-current="true"' : ''}>
-            ${projet.recherches.some((r) => empreinteDeRecherche(r, connues) === emp) ? '✓ ' : ''}${echapper(projet.titre || 'Sans titre')}</button> <small class="discret">${echapper(api.phraseProjet(projet))}${cour === id ? ' · en cours' : ''}</small></li>`).join('')}</ul>
+            ${projet.recherches.some((r) => empreinteDeRecherche(r, connues) === emp) ? '✓ ' : ''}${bdiArabe(echapper(projet.titre || 'Sans titre'))}</button> <small class="discret">${echapper(api.phraseProjet(projet))}${cour === id ? ' · en cours' : ''}</small></li>`).join('')}</ul>
           ${horsLigne ? '<p class="aide">Pas de connexion : voici les projets gardés sur cet appareil.</p>' : ''}`
         : '<p class="aide">Tu n\'as pas encore de projet.</p>';
       if (cour) zone.insertAdjacentHTML('beforeend', '<p><button type="button" class="lien-bouton" data-proj-sans-projet>Travailler sans projet</button></p>');
@@ -174,7 +175,7 @@ export async function fenetreAjouter(api, info, d) {
 // ---------- « Dans N projets » ----------
 export function fenetreDans(projets, phraseProjet) {
   ouvrirFenetre(`<h2>${echapper(motProjets(projets.length))}</h2><p class="aide">Chaque projet garde ses propres choix de versets.</p>
-    <ul class="proj-liste">${projets.map(({ id, projet }) => `<li><a class="btn" href="#/projet/${echapper(id)}">${echapper(projet.titre || 'Sans titre')}</a> <small class="discret">${echapper(phraseProjet(projet))}</small></li>`).join('')}</ul>
+    <ul class="proj-liste">${projets.map(({ id, projet }) => `<li><a class="btn" href="#/projet/${echapper(id)}">${bdiArabe(echapper(projet.titre || 'Sans titre'))}</a> <small class="discret">${echapper(phraseProjet(projet))}</small></li>`).join('')}</ul>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>`);
   document.getElementById('fenetre').addEventListener('click', (e) => { if (e.target.closest('a')) fermerFenetre(); });
 }

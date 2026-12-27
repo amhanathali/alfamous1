@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
 import { CONSIGNES_V2 } from '../scripts/lib/consignes-depart-v2.mjs';
-import { classer, tacheConseillee, emplacementsDe, remplir, valeursConsignes, assemblerConsignes, joindre, formatConseille, tailleCompletEstimee, pagesPublication, AUCUNE, EMPLACEMENTS, LIMITE_CONSIGNE, SEPARATEUR_DOSSIER } from '../src/js/consignes-outils.js';
-import { elementsActifs, assembler, LIMITES_DOSSIER, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
+import { classer, tacheConseillee, emplacementsDe, remplir, valeursConsignes, assemblerConsignes, joindre, pagesPublication, AUCUNE, EMPLACEMENTS, LIMITE_CONSIGNE, SEPARATEUR_DOSSIER } from '../src/js/consignes-outils.js';
+import { elementsActifs, assembler, LIMITES_DOSSIER } from '../src/js/atelier-dossier-outils.js';
 
 test('textes de départ : huit consignes (version 5.1), genres valides, ordres et identifiants uniques, taille permise', () => {
   assert.equal(CONSIGNES_DEPART.length, 8);
@@ -75,14 +75,6 @@ test('joindre : consignes puis séparateur puis dossier ; le dossier seul sans c
   assert.ok(j.indexOf('REGLES') < j.indexOf(SEPARATEUR_DOSSIER) && j.indexOf(SEPARATEUR_DOSSIER) < j.indexOf('DOSSIER', 8));
 });
 
-test('format conseillé : « Complet » pour étudier et réviser sous la limite, « Court » ailleurs', () => {
-  assert.equal(formatConseille('etudier', 50000), 'complet');
-  assert.equal(formatConseille('reviser', TAILLE_LONGUE), 'complet');
-  assert.equal(formatConseille('etudier', TAILLE_LONGUE + 1), 'court');
-  assert.equal(formatConseille('verset', 1000), 'court');
-  assert.equal(formatConseille('etudier', 0), 'court');
-  assert.ok(tailleCompletEstimee([10]) > 3000);
-});
 
 test('éléments repérés actifs : versets, racines (aussi celles des mots), mots inconnus, mots-clés', () => {
   const e = elementsActifs([
@@ -95,14 +87,11 @@ test('éléments repérés actifs : versets, racines (aussi celles des mots), mo
   assert.deepEqual(e.motsCles, ['#sabr']);
 });
 
-test('texte entier (réviser) : gardé en entier sans modifier les limites partagées', () => {
-  const long = 'م'.repeat(LIMITES_DOSSIER.court.texteSource + 500);
-  const base = { titre: 'T', texte: long, format: 'court', date: '1/1/2027', reperes: { mots: [], motsCles: [] }, incomplets: [], versets: [], racines: [], articles: [], commentaires: [], mesCommentaires: '' };
-  const coupe = assembler(base);
-  const entier = assembler({ ...base, texteEntier: true });
-  assert.ok(coupe.includes('texte coupé') && !entier.includes('texte coupé'));
-  assert.equal(LIMITES_DOSSIER.court.texteSource, 3000, 'la constante partagée ne change pas');
-  assert.ok(assembler(base).includes('texte coupé'), 'après un « entier », le court coupe toujours');
+test('texte à étudier : gardé en entier jusqu\'au seuil de sécurité, qui le dit s\'il coupe', () => {
+  const long = 'م'.repeat(LIMITES_DOSSIER.texteSource + 500);
+  const base = { titre: 'T', texte: long, date: '1/1/2027', reperes: { mots: [], motsCles: [] }, incomplets: [], versets: [], racines: [], articles: [], commentaires: [], mesCommentaires: '' };
+  assert.ok(assembler(base).includes('texte coupé'));
+  assert.ok(!assembler({ ...base, texte: 'م'.repeat(20000) }).includes('texte coupé'), 'un long article tient en entier (plus de format Court)');
 });
 
 test('écran des consignes : champs nommés, ampoule, aucune boîte du navigateur, quatre états', () => {

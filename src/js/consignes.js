@@ -9,7 +9,7 @@ import { modifierHtml, brancherModifier } from './consignes-admin.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
-import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, remplacerConsignes, formatConseille, tailleCompletEstimee, AUCUNE } from './consignes-outils.js';
+import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, remplacerConsignes, AUCUNE } from './consignes-outils.js';
 import { elementsActifs, tailleDossier, phraseTaille, limiteDossier } from './atelier-dossier-outils.js';
 
 export const consignesInitial = () => ({ etat: 'repos', erreur: '', liste: null, tache: '', choisi: false, ajouts: [], lecture: null });
@@ -96,7 +96,7 @@ export function consignesHtml(etat) {
     <p class="aide" data-consigne-conseil aria-live="polite"></p>`);
 }
 
-// Met à jour la liste (valeur, « (conseillé) »), la description, le conseil de format et la taille, sans redessiner.
+// Met à jour la liste (valeur, « (conseillé) »), la description et la taille, sans redessiner.
 export async function rafraichirConsignes(contenu, etat) {
   const c = etat.consignes; const zone = contenu.querySelector('[data-consignes]'); if (!zone || c.etat !== 'pret') return;
   const sel = zone.querySelector('[data-consigne-tache]'); if (!sel) return;
@@ -111,13 +111,6 @@ export async function rafraichirConsignes(contenu, etat) {
   zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : etat.source?.tacheProjet === 'choisir' ? (etat.source.phraseTache || TEXTE_CHOISIR_TACHE) : '';
   const conseil = zone.querySelector('[data-consigne-conseil]');
   conseil.innerHTML = '';
-  if (etat.dossier.format === 'court' && ['etudier', 'etudier-mot', 'reviser'].includes(actuelle) && el.racines.length) {
-    try {
-      const R = await D.racines();
-      const taille = tailleCompletEstimee(el.racines.map((r) => (R[r] || []).length));
-      if (formatConseille(actuelle, taille) === 'complet') conseil.innerHTML = `Pour cette tâche, le format « Complet » est conseillé : le dossier resterait sous la limite (environ ${(Math.round(taille / 1000) * 1000).toLocaleString('fr-CA')} caractères). <button type="button" class="lien-bouton" data-format="complet">Passer en Complet</button>`;
-    } catch { /* le conseil est facultatif */ }
-  }
   majTaille(contenu, etat);
 }
 

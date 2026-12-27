@@ -311,7 +311,7 @@ service cloud.firestore {
     match /projets/{id} {
       function projetValide() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'majLe'])
+        return d.keys().hasOnly(['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'mesCommentaires', 'commentairesT', 'majLe'])
           && d.keys().hasAll(['auteurUid', 'titre', 'question', 'recherches', 'refs', 'majLe'])
           && d.titre is string && d.titre.size() <= 120
           && d.question is map && d.question.keys().hasOnly(['type', 'texte', 'ref', 'racine'])
@@ -324,6 +324,8 @@ service cloud.firestore {
           && (!('autoActif' in d) || (d.autoActif is map && d.autoActif.keys().size() <= 30))
           && (!('articles' in d) || (d.articles is map && d.articles.keys().size() <= 200))
           && (!('depot' in d) || d.depot == null || (d.depot is map && d.depot.keys().size() <= 12))
+          && (!('mesCommentaires' in d) || (d.mesCommentaires is string && d.mesCommentaires.size() <= 5000))
+          && (!('commentairesT' in d) || d.commentairesT is number)
           && d.majLe == request.time;
       }
       // get : un membre connecté peut demander un projet qui n'existe pas encore (la transaction de création commence par le lire) ;

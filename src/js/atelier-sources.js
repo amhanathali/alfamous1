@@ -8,10 +8,11 @@ import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
-import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
+import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet, noterCommentaires } from './projets.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
 import { phraseChoisir } from './projets-depart-outils.js';
-import { TEXTE_CHOISIR_TACHE, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
+import { reprendreCommentaires } from './atelier-dossier.js';
+import { TEXTE_CHOISIR_TACHE, commentairesDuProjet, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
 import { normaliserEtat, refPoint } from './croiser-outils.js';
 import { normaliserEtatVerset } from './croiser-verset-outils.js';
 
@@ -90,13 +91,20 @@ export function brancherSources(contenu, etat) {
     dessinerZone();
   }
 
+  // Une autre source qu'un projet : les commentaires redeviennent ceux de l'appareil.
+  function quitterProjetDuDossier() { if (etat.source.projetId) { etat.source.projetId = ''; reprendreCommentaires(contenu, etat); } }
+
   // Un projet : il devient le projet en cours, puis le dossier réunit ses versets gardés (jamais deux fois le même), sans les articles écartés.
   // La recherche qui porte le dossier est choisie par la question du projet ; sans recherche de ce genre, le texte reprend la question et les versets.
   async function choisirProjet(x) {
     if (!(await entrerProjet(x.projetId))) return;
     const { projet } = projetCourant(); const gardes = versetsGardesTries(projet);
     if (!gardes.length) { msg('Ce projet n’a aucun verset gardé : ouvre-le pour en choisir, ou ajoutes-y une recherche.'); return; }
-    const p = recherchePrincipale(projet); const q = projet.question.texte ? `\n${projet.question.texte}` : '';
+    const p = recherchePrincipale(projet);
+    // « Mes commentaires » suit le projet. La phrase d'un ancien projet y est reprise une seule fois (elle ne part donc plus dans le texte à étudier).
+    const note = commentairesDuProjet(projet); const q = '';
+    etat.source.projetId = x.projetId; reprendreCommentaires(contenu, etat, note);
+    if (!projet.commentairesT && note) noterCommentaires(x.projetId, note);
     const commun = { gardes, ecartes: versetsEcartes(projet), articlesEcartes: articlesEcartes(projet), projet: x.projetId };
     let texte;
     if (p?.type === 'verset') { const e = normaliserEtatVerset(p.etat); etat.source.depot = { verset: p.ref, etat: e, ...commun }; texte = texteVerset({ ref: p.ref, etat: e }) + q; }
@@ -120,7 +128,7 @@ export function brancherSources(contenu, etat) {
     if (b.dataset.source) {
       const type = b.dataset.source;
       Object.assign(s, { type, ref: type === s.type ? s.ref : '', filtre: '', erreur: '', liste: type === s.type ? s.liste : null, depot: type === s.type ? s.depot : null });
-      if (type !== 'recherches') { s.depot = null; s.tacheProjet = ''; s.racineProjet = ''; s.phraseTache = ''; } // le dépôt d'un croisement ne suit pas une autre source
+      if (type !== 'recherches') { s.depot = null; s.tacheProjet = ''; s.racineProjet = ''; s.phraseTache = ''; quitterProjetDuDossier(); } // le dépôt d'un croisement ne suit pas une autre source
       contenu.querySelectorAll('[data-source]').forEach((x) => { const on = x.dataset.source === type; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
       dessinerZone();
       if (lireListe[type] && (!s.liste || type === 'recherches')) { // « Mes recherches » : relue à chaque fois (un croisement a pu changer)
@@ -129,7 +137,7 @@ export function brancherSources(contenu, etat) {
       }
     } else if (b.dataset.choisirSource) {
       const x = s.liste?.find((y) => y.id === b.dataset.choisirSource);
-      if (x?.projetId) await choisirProjet(x); else if (x) { s.depot = null; await reprendre(x.texte, x.titre, x.id, { remplacerD: s.type === 'recherches' }); }
+      if (x?.projetId) await choisirProjet(x); else if (x) { s.depot = null; quitterProjetDuDossier(); await reprendre(x.texte, x.titre, x.id, { remplacerD: s.type === 'recherches' }); }
     } else if ('nouveauProjet' in b.dataset) {
       nouveauProjetFenetre(async (id) => { s.liste = await lireListe.recherches(); await choisirProjet(s.liste.find((y) => y.projetId === id)); dessinerZone(); });
     } else if ('lireLien' in b.dataset) {

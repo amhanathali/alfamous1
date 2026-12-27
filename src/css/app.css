@@ -331,6 +331,8 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .fenetre .fenetre-bas { position: sticky; bottom: 0; background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
 .fenetre::backdrop { background: rgba(0, 0, 0, .35); }
 .fenetre h2 { margin: 0 0 10px; font-size: 20px; }
+/* L'ampoule d'un titre de fenêtre (ampouleTitre) reste collée au titre, jamais au milieu du contenu (27 déc. 2026). */
+.fenetre h2 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; width: 26px; height: 26px; margin-left: 2px; }
 /* × toujours visible : collé en haut à droite de la fenêtre qui défile (16 déc. 2026). */
 .fenetre .fermer { position: sticky; top: 0; float: right; z-index: 2; margin: -4px -6px 0 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--bordure); font-size: 22px; line-height: 1; cursor: pointer; color: var(--texte); }
 .fenetre .fermer:hover, .fenetre .fermer:focus-visible { background: var(--accent-doux); color: var(--accent); }

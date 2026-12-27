@@ -67,7 +67,8 @@ test('point 5 : en ajouter d\'autres ne change pas la recherche de départ ; la 
   const choisie = projet(['m:مسلمين', 'r:سلم'], { type: 'racine', texte: '', racine: 'جرم' });
   assert.deepEqual(questionApresRetrait(choisie, rechercheDeDepart(choisie), choisie.recherches[1], R), choisie.question, 'cible choisie à la main : inchangée');
   assert.equal(questionApresRetrait(p, retiree, null, R).type, 'libre', 'plus aucune recherche : question libre');
-  const s = src('src/js/projets.js'); assert.match(s, /questionApresRetrait\(courant\.projet, r, suivante/); assert.match(s, /prend sa place/);
+  const s = src('src/js/projets.js'); assert.match(s, /questionApresRetrait\(courant\.projet, r, suivante/); assert.match(s, /titreApresRetrait\(courant\.projet, r, suivante/);
+  assert.match(src('src/js/projet-page.js'), /devient la recherche de départ/);
 });
 
 // ---------- 6 et 12. Les projets qui contiennent une recherche ----------
@@ -122,7 +123,7 @@ test('point 1 : « Nouveau projet » = un seul champ « Recherche de départ »,
 test('point 2 : « Ajouter à un projet » = « Nouveau projet « titre » », puis la liste, avec ✓ ; plus de formulaire', () => {
   const f = src('src/js/projets-fenetres.js'); const i = f.indexOf('export async function fenetreAjouter');
   const corps = f.slice(i, f.indexOf('// ---------- « Dans N projets »'));
-  assert.match(corps, /Nouveau projet « \$\{echapper/); assert.match(corps, /✓ /); assert.doesNotMatch(corps, /<form|name="titre"/);
+  assert.match(corps, /Nouveau projet « \$\{bdiArabe\(echapper/); assert.match(corps, /✓ /); assert.doesNotMatch(corps, /<form|name="titre"/);
   assert.match(src('src/js/projets.js'), /fenetreAjouter\(API, info, d\)/);
 });
 test('point 6 : le projet existant montre sa fiche (recherches, versets, articles, tâche, activité) ; « Ouvrir le projet » ou « En créer un autre »', () => {
@@ -157,7 +158,7 @@ test('point 4 : plus de « Ta question », de cible ni de phrase ; le champ ques
   assert.equal(titreDeDepart({ type: 'texte', q: 'r:ظلل' }, R), 'Racine ظلل'); assert.equal(titreDeDepart({ type: 'racine', titre: 'Racine سلم' }, R), 'Racine سلم');
   // règles Firestore et anciens projets inchangés : la phrase d'un ancien projet part encore dans le dossier
   const rg = src('firestore.rules'); assert.match(rg, /hasOnly\(\['type', 'texte', 'ref', 'racine'\]\)/);
-  assert.match(src('src/js/atelier-sources.js'), /projet\.question\.texte \? /);
+  assert.match(src('src/js/projets-outils.js'), /commentairesDuProjet = \(p\) => .*question\?\.texte/); // la phrase d'un ancien projet devient « Mes commentaires », une seule fois
 });
 
 // ---------- 10. Deux textes d'ampoules en attente ----------
@@ -166,4 +167,71 @@ test('point 10 : Livres (statut et type, une ampoule) et Atelier (Source du text
   assert.match(l, /ampouleTitre\('Statut et type'/); assert.match(l, /Le <b>statut<\/b> \(Brut, En révision, Validé\) sert à suivre ton avancement ; il ne change pas le livre exporté\./);
   assert.match(l, /seuls les chapitres sont numérotés ; une section « Hors texte » reste visible ici, mais n\\'est pas dans le livre exporté\./);
   assert.match(src('src/js/atelier-sources.js'), /la recherche de départ du projet propose aussi la tâche de ton IA/);
+});
+
+// ---------- 27 déc. 2026 : corrections de l'essai (points 7 à 12) ----------
+import { bdiArabe, isolerArabe } from '../src/js/arabe-isole.js';
+import { titreApresRetrait, titreDeDepart as titreDepart27 } from '../src/js/projets-depart-outils.js';
+import { titreRecherche as titreRech27, commentairesDuProjet, normaliserProjet as normaliser27, fusionnerProjets as fusionner27 } from '../src/js/projets-outils.js';
+
+test('point 7 : chaque suite arabe est isolée (bdi en HTML, FSI … PDI sans balise), chiffres et français restent hors de l\'isolat', () => {
+  assert.equal(bdiArabe('Racine جرم · 65 versets'), 'Racine <bdi class="police-ar">جرم</bdi> · 65 versets');
+  assert.equal(bdiArabe('Mot « مسلمين »'), 'Mot « <bdi class="police-ar">مسلمين</bdi> »');
+  assert.equal(bdiArabe('Racines سلم et جرم'), 'Racines <bdi class="police-ar">سلم</bdi> et <bdi class="police-ar">جرم</bdi>');
+  assert.equal(isolerArabe('Racine جرم · 65 versets'), 'Racine \u2068جرم\u2069 · 65 versets');
+  assert.equal(bdiArabe('Sans arabe 65'), 'Sans arabe 65');
+});
+test('point 7 : partout où un titre ou une recherche est écrit, l\'arabe est isolé (suggestions, ajouter, avis, barre, page du projet)', () => {
+  const f = src('src/js/projets-fenetres.js');
+  assert.doesNotMatch(f, /\$\{echapper\((x\.)?(projet\.titre|titre)[^}]*\}(?!\))/, 'aucun titre échappé sans bdiArabe dans les fenêtres');
+  assert.match(f, /bdiArabe\(echapper\(x\.titre\)\)/);
+  assert.match(src('src/js/avis.js'), /isolerArabe\(message\)/);
+  assert.match(src('src/js/selection.js'), /bdiArabe\(echapper\(nomProjet\)\)/);
+  assert.match(src('src/js/projets.js'), /bdiArabe\(echapper\(courant\.projet\.titre/);
+  assert.match(src('src/js/projet-page.js'), /<h1>\$\{bdiArabe\(echapper\(p\.titre/);
+});
+test('point 8 : l\'ampoule d\'un titre de fenêtre est collée au titre (une règle pour toutes les fenêtres)', () => {
+  assert.match(src('src/css/app.css'), /\.fenetre h2 \.ampoule-titre \{ position: static; transform: none; display: inline-grid;/);
+});
+test('point 9 : la page du projet écrit le titre lisible (« Racine ظلل », « Mot « مسلمين » »), jamais « r:ظلل »', () => {
+  assert.equal(titreRech27({ type: 'texte', q: 'r:ظلل', titre: 'r:ظلل', cle: '#/q/r%3A' }, R), 'Racine ظلل');
+  assert.equal(titreRech27({ type: 'texte', q: 'm:مسلمين' }, R), 'Mot « مسلمين »');
+  assert.doesNotMatch(titreRech27({ type: 'texte', q: 'r:ظلل' }, R), /r:/);
+  assert.match(src('src/js/projet-page.js'), /titreRecherche\(depart, racinesDejaLues\(\)\)/);
+});
+test('point 10 : retirer la recherche de départ ne donne qu\'un seul avis, avec les deux informations', () => {
+  const s = src('src/js/projets.js'); const i = s.indexOf('export function retirerRechercheDuProjet'); const corps = s.slice(i, s.indexOf('export function noterCommentaires'));
+  assert.doesNotMatch(corps, /avis\(/, 'la fonction ne dit rien : la page écrit l\'avis unique');
+  const page = src('src/js/projet-page.js'); assert.equal((page.match(/Recherche retirée/g) || []).length, 2); // les deux variantes du même avis
+  assert.match(page, /devient la recherche de départ/);
+});
+test('point 11 : un titre automatique suit la recherche de départ ; un titre choisi reste', () => {
+  const auto = projet(['m:مسلمين', 'r:ظلل']); auto.titre = titreDepart27(auto.recherches[0], R);
+  assert.equal(auto.titre, 'Mot « مسلمين »');
+  assert.equal(titreApresRetrait(auto, auto.recherches[0], auto.recherches[1], R), 'Racine ظلل');
+  const choisi = projet(['m:مسلمين', 'r:ظلل']); choisi.titre = 'Mon étude sur les soumis';
+  assert.equal(titreApresRetrait(choisi, choisi.recherches[0], choisi.recherches[1], R), 'Mon étude sur les soumis');
+  assert.equal(titreApresRetrait(auto, auto.recherches[0], null, R), auto.titre, 'plus de départ : le titre reste');
+});
+test('point 12 : « Dans N projets » compte aussi un projet lu dans Firebase sans copie sur cet appareil', () => {
+  const s = src('src/js/projets.js');
+  assert.match(s, /const connus = new Map\(\)/); assert.match(s, /const par = new Map\(connus\)/);
+  assert.match(s, /connus\.clear\(\); par\.forEach\(\(p, id\) => connus\.set\(id, p\)\)/);
+  assert.match(s, /listerProjets\(\)\.catch/, 'une lecture par visite, après la connexion');
+});
+
+// ---------- 27 déc. 2026 : « Mes commentaires » gardés avec le projet ----------
+test('mes commentaires : champ du projet, 5 000 caractères, le plus récemment écrit l\'emporte, l\'ancienne phrase reprise une seule fois', () => {
+  const vide = normaliser27({}); assert.equal(vide.mesCommentaires, ''); assert.equal(vide.commentairesT, 0);
+  assert.equal(normaliser27({ mesCommentaires: 'x'.repeat(6000) }).mesCommentaires.length, 5000);
+  assert.equal(normaliser27({ mesCommentaires: 'a  ' }).mesCommentaires, 'a  ', 'sans trim : on tape encore');
+  const l = normaliser27({ mesCommentaires: 'local', commentairesT: 20 }); const d = normaliser27({ mesCommentaires: 'distant', commentairesT: 10 });
+  assert.equal(fusionner27(l, d).mesCommentaires, 'local'); assert.equal(fusionner27(d, l).mesCommentaires, 'local');
+  assert.equal(fusionner27(normaliser27({ mesCommentaires: 'a', commentairesT: 5 }), normaliser27({ mesCommentaires: 'b', commentairesT: 5 })).mesCommentaires, 'a', 'à égalité : cet appareil');
+  const ancien = normaliser27({ question: { type: 'libre', texte: 'Ma vieille phrase' } });
+  assert.equal(commentairesDuProjet(ancien), 'Ma vieille phrase', 'reprise une fois');
+  assert.equal(commentairesDuProjet({ ...ancien, mesCommentaires: '', commentairesT: 9 }), '', 'un champ vidé reste vide : la phrase ne revient pas');
+  assert.match(src('src/js/projets.js'), /mesCommentaires: p\.mesCommentaires \|\| '', commentairesT: p\.commentairesT \|\| 0/);
+  assert.match(src('src/js/atelier-sources.js'), /const note = commentairesDuProjet\(projet\); const q = ''/, 'la phrase n\'est plus aussi dans le texte à étudier');
+  const rg = src('firestore.rules'); assert.match(rg, /'mesCommentaires', 'commentairesT', 'majLe'\]/); assert.match(rg, /d\.mesCommentaires\.size\(\) <= 5000/);
 });

@@ -114,6 +114,13 @@ export function questionApresRetrait(projet, retiree, suivante, racinesConnues =
   return automatique ? proposee(suivante) : projet.question;
 }
 
+// Le titre suit la recherche de départ tant qu'il est automatique (le même que celui de l'ancienne recherche de départ) ; un titre choisi par le membre reste.
+export function titreApresRetrait(projet, retiree, suivante, racinesConnues = null) {
+  if (!suivante || !retiree) return projet.titre;
+  const automatique = projet.titre === titreDeDepart(retiree, racinesConnues, '');
+  return automatique ? titreDeDepart(suivante, racinesConnues, projet.titre) : projet.titre;
+}
+
 // ---------- Les projets qui contiennent une recherche ----------
 // projets : [{ id, projet }]. Rend ceux dont une recherche a la même empreinte (la recherche de départ d'abord).
 export function projetsContenant(projets, empreinte, racinesConnues = null) {

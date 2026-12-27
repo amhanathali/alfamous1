@@ -2,6 +2,7 @@
 // muet, voix injoignable, envoi en attente…) le dit ici au lieu de rester silencieux. Un seul avis à la fois ; il se
 // ferme seul (duree, ms) ou par ×. role="status" : lu par les lecteurs d'écran sans voler le focus.
 let boite = null;
+import { isolerArabe } from './arabe-isole.js';
 let minuterie = null;
 const dejaDits = new Set();
 
@@ -21,7 +22,7 @@ export function avis(message, { duree = 8000, cle = null, compte = null, action:
     boite.querySelector('.avis-action').addEventListener('click', (e) => { if (e.target.closest('button')) fermerAvis(); });
     document.body.append(boite);
   }
-  boite.querySelector('.avis-texte').textContent = message;
+  boite.querySelector('.avis-texte').textContent = isolerArabe(message); // l'arabe d'un titre ne bouscule pas les chiffres autour
   const action = boite.querySelector('.avis-action');
   action.innerHTML = '';
   if (compte) {

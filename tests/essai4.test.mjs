@@ -46,10 +46,11 @@ test('dossier de 68.35 avec sept longs articles : le dossier entier, consignes c
 test('dossier sans article : inchangé', () => {
   assert.match(assemblerVerset(verset({ articles: [] }).d), /- Articles : aucun article relié à ces mots, et aucun ne cite ce verset\./);
 });
-test('avertissement de taille : 40 000 pour un dépôt de croisement, 120 000 sinon, sous le champ', () => {
-  assert.equal(limiteDossier({ depot: { code: 'X' } }), AVERTISSEMENT_TAILLE); assert.equal(limiteDossier({ depot: null }), 120000);
+test('avertissement de taille : 40 000 pour tous les dossiers (27 déc. 2026), sous le champ', () => {
+  assert.equal(limiteDossier({ depot: { code: 'X' } }), AVERTISSEMENT_TAILLE); assert.equal(limiteDossier({ depot: null }), AVERTISSEMENT_TAILLE);
   assert.equal(tailleDossier('x'.repeat(40001), limiteDossier({ depot: {} })).long, true);
-  assert.equal(tailleDossier('x'.repeat(40001), limiteDossier({})).long, false);
+  assert.equal(tailleDossier('x'.repeat(40001), limiteDossier({})).long, true);
+  assert.equal(tailleDossier('x'.repeat(40000), limiteDossier({})).long, false);
   assert.match(lire('consignes.js'), /tailleDossier\(z\.value, limiteDossier\(etat\.dossier\)\)/);
   assert.match(lire('atelier-dossier.js'), /tailleDossier\(d\.texte, limiteDossier\(d\)\)/);
 });

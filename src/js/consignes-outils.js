@@ -5,7 +5,6 @@
 // Trois genres : « commune » (règles toujours ajoutées), « tache » (une seule à la fois : deux tâches donneraient des ordres
 // contraires à l'IA), « ajout » (case facultative, décochée au départ).
 import { titreDuTexte } from './atelier-outils.js';
-import { TAILLE_LONGUE } from './atelier-dossier-outils.js';
 
 export const AUCUNE = 'aucune'; // « aucune consigne » : le dossier part seul
 export const EMPLACEMENTS = ['choix', 'titre', 'pages'];
@@ -75,9 +74,3 @@ export function remplacerConsignes(champ, ancien, nouveau) {
   return { texte, change: texte !== champ, conflit: !intact && texte !== champ };
 }
 
-// « Complet » est conseillé pour étudier et réviser, tant que le dossier reste sous la limite de taille.
-export function formatConseille(tache, tailleComplet) {
-  return ['etudier', 'etudier-mot', 'reviser'].includes(tache) && tailleComplet > 0 && tailleComplet <= TAILLE_LONGUE ? 'complet' : 'court';
-}
-// Estimation (caractères) du dossier complet : n = nombre d'emplois de chaque racine. Sert à conseiller, pas à découper.
-export const tailleCompletEstimee = (emplois) => 3000 + emplois.reduce((s, n) => s + 1500 + Math.min(n, 400) * 230 + 12000, 0);

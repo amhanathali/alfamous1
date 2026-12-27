@@ -78,6 +78,19 @@ test('limites : 30 recherches, 2 000 entrées de versets, 200 articles ; au-del�
   await assertFails(setDoc(doc(d, 'projets/a'), projet('membre', { articles: arts(201) })));
 });
 
+// 27 déc. 2026 : « Mes commentaires » du dossier, gardés avec le projet (5 000 caractères au plus, titulaire seul).
+test('mes commentaires : 5 000 caractères au plus, texte seulement, titulaire seul', async () => {
+  const d = db('membre');
+  await assertSucceeds(setDoc(doc(d, 'projets/ok'), projet('membre', { mesCommentaires: 'x'.repeat(5000), commentairesT: 12 })));
+  await assertSucceeds(updateDoc(doc(d, 'projets/ok'), { mesCommentaires: 'Ce que je cherche', commentairesT: 13, majLe: serverTimestamp() }));
+  await assertFails(setDoc(doc(d, 'projets/long'), projet('membre', { mesCommentaires: 'x'.repeat(5001), commentairesT: 1 })));
+  await assertFails(setDoc(doc(d, 'projets/pas-texte'), projet('membre', { mesCommentaires: 5, commentairesT: 1 })));
+  await assertFails(setDoc(doc(d, 'projets/pas-nombre'), projet('membre', { mesCommentaires: 'a', commentairesT: 'hier' })));
+  await semer('membre', 'p9');
+  await assertFails(updateDoc(doc(db('autre'), 'projets/p9'), { mesCommentaires: 'pris', commentairesT: 2, majLe: serverTimestamp() }));
+  await assertFails(getDoc(doc(db('autre'), 'projets/p9')));
+});
+
 // Essai du 26 déc., point 1 : la vraie transaction de projets.js lit le projet (absent) puis le crée.
 test('transaction de création : lire un projet absent, puis le créer (ce que fait l\'application)', async () => {
   const d = db('membre');

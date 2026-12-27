@@ -8,7 +8,7 @@
 //
 // Codes des statuts dans le document : m = à la main, a = automatique (« Tout choisir »), e = écarté, '' = retiré.
 
-export const LIMITES = { titre: 120, question: 300, recherches: 30, retirees: 50, refs: 2000, autoActif: 30, articles: 200, projets: 30, origine: 120, versetsAvantQuestion: 50 };
+export const LIMITES = { titre: 120, question: 300, commentaires: 5000, recherches: 30, retirees: 50, refs: 2000, autoActif: 30, articles: 200, projets: 30, origine: 120, versetsAvantQuestion: 50 };
 // Projet libre sans racine unique : la tâche n'est pas devinée, le membre la choisit (écrit dans la page, rappelé au « Rassembler »).
 export const TEXTE_CHOISIR_TACHE = 'Ce projet réunit plusieurs racines : choisis ce que ton IA doit faire.';
 export const TYPES_QUESTION = [['verset', 'Interpréter un verset'], ['racine', 'Étudier une racine'], ['libre', 'Question libre']];
@@ -84,8 +84,13 @@ export function normaliserProjet(brut) {
     refs, autoActif, articles,
     depot: b.depot && typeof b.depot === 'object' ? b.depot : null,
     cree: nombre(b.cree), metaT: nombre(b.metaT),
+    // « Mes commentaires » du dossier (27 déc. 2026) : la note du membre pour son IA, gardée avec le projet. Sans trim : on tape encore.
+    mesCommentaires: typeof b.mesCommentaires === 'string' ? b.mesCommentaires.slice(0, LIMITES.commentaires) : '', commentairesT: nombre(b.commentairesT),
   };
 }
+// Le texte de « Mes commentaires » d'un projet. Un ancien projet sans commentaires reprend la phrase de sa question, une seule fois
+// (commentairesT reste à 0 jusqu'à la première écriture : après, un champ vidé reste vide).
+export const commentairesDuProjet = (p) => (p?.commentairesT ? p.mesCommentaires : (p?.mesCommentaires || p?.question?.texte || ''));
 
 // ---------- Les recherches d'un projet ----------
 // Ce qu'on garde d'une recherche : de quoi la refaire (mots, options), pas la liste de ses versets (le texte du Coran est fixe).
@@ -104,11 +109,12 @@ export function normaliserRecherche(r) {
 }
 const cleSure = (cle) => `r${[...cle].reduce((h, c) => (Math.imul(h, 31) + c.codePointAt(0)) >>> 0, 7).toString(36)}`;
 
-// Titre lisible d'une recherche.
-export function titreRecherche(r) {
+// Titre lisible d'une recherche. Une recherche de texte (« r:ظلل », « m:مسلمين ») porte le même titre que le projet qui en part :
+// « Racine ظلل », « Mot « مسلمين » » (27 déc. 2026) ; connues : les racines connues, pour reconnaître une racine écrite sans r:.
+export function titreRecherche(r, connues = null) {
   if (r.type === 'racine') return `Racine ${r.racine}${r.etat?.mots?.length ? ` croisée avec ${r.etat.mots.join(', ')}` : ''}`;
   if (r.type === 'verset') return `Verset ${r.ref.replace(':', '.')}${r.etat?.mots?.length ? ` croisé avec ${r.etat.mots.join(', ')}` : ''}`;
-  if (r.type === 'texte') return `Recherche « ${r.q} »`;
+  if (r.type === 'texte') return titreDeRequete(r.q, connues);
   return r.titre;
 }
 
@@ -200,6 +206,8 @@ export function fusionnerProjets(local, distant, { maintenant = Date.now() } = {
     refs: fusionnerCartes(local.refs, distant.refs), autoActif: fusionnerCartes(local.autoActif, distant.autoActif), articles: fusionnerCartes(local.articles, distant.articles),
     depot: nombre(local.depot?.le) > nombre(distant.depot?.le) ? local.depot : distant.depot ?? local.depot,
     cree: distant.cree || local.cree,
+    // Les commentaires : le plus récemment écrit l'emporte (sur cet appareil à égalité).
+    ...(nombre(local.commentairesT) >= nombre(distant.commentairesT) ? { mesCommentaires: local.mesCommentaires ?? '', commentairesT: nombre(local.commentairesT) } : { mesCommentaires: distant.mesCommentaires ?? '', commentairesT: nombre(distant.commentairesT) }),
   };
   return oublierTraces(fusion, maintenant);
 }
@@ -250,6 +258,7 @@ export const consigneDeQuestion = (q) => (q?.type === 'verset' ? 'verset' : q?.t
 
 // ---------- Lot 2 : la page du projet et le dossier ----------
 import { RESERVE_CONSIGNES } from './depot-croise-outils.js';
+import { titreDeRequete } from './projets-depart-outils.js';
 // La recherche qui porte le dossier : la question du projet décide (verset -> un verset croisé, racine -> une racine croisée ;
 // libre -> la première racine croisée, sinon le premier verset). Sans recherche de ce genre, null : le dossier part du texte.
 export function recherchePrincipale(projet) {

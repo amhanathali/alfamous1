@@ -3,6 +3,7 @@
 // (copie locale, envoi à Firebase) est dans projets.js. Un projet est privé : seul son titulaire l'ouvre.
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
+import { bdiArabe } from './arabe-isole.js';
 import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
 import * as D from './donnees.js';
@@ -41,13 +42,13 @@ const departHtml = (p) => {
   const depart = rechercheDeDepart(p); const t = tacheAffichee(p, racinesDejaLues());
   const ancienne = p.question.texte ? `<p class="proj-phrase">${echapper(p.question.texte)}</p>` : ''; // la phrase d'un ancien projet part encore dans le dossier
   return `<div class="carte proj-carte"><h2>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h2>
-    <p>${depart ? `<b class="proj-cible">${echapper(titreRecherche(depart))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>
+    <p>${depart ? `<b class="proj-cible">${bdiArabe(echapper(titreRecherche(depart, racinesDejaLues())))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>
     <p>Ton IA fera : <span class="proj-type">${echapper(t.libelle)}</span></p>${t.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(t.genre))}</p>` : ''}${ancienne}
     <p><button type="button" class="btn" data-proj-modifier>Renommer</button></p></div>`;
 };
 const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches de ce projet. Quand tu en retires une, Alfamous te demande si tu retires aussi les versets qu\'elle seule a apportés.</p>')}</h2>
   ${p.recherches.length
-    ? `<ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = echapper(titreRecherche(r));
+    ? `<ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = bdiArabe(echapper(titreRecherche(r, racinesDejaLues())));
       return `<li>${h ? `<a href="${h}">${t}</a>` : t} <span class="discret">${nombre(r.nb, 'verset', 'versets')}</span> <button type="button" class="lien-bouton" data-proj-retirer="${echapper(r.id)}" title="Retirer cette recherche du projet" aria-label="Retirer la recherche ${t}">Retirer</button></li>`; }).join('')}</ul>`
     : '<p class="aide">Aucune recherche pour l\'instant. Fais une recherche (ou croise des mots), puis touche « Ajouter à un projet ».</p>'}</div>`;
 
@@ -99,7 +100,7 @@ async function dessiner(contenu) {
   try { const I = await index(); for (const r of [...versetsGardesTries(p), ...versetsEcartes(p)]) { const i = I.pos.get(r); if (i !== undefined) textes.set(r, I.liste[i].ar); } } catch { /* le texte manque : la référence reste */ }
   if (projetCourant()?.id !== cour.id) return;
   contenu.innerHTML = `<section class="proj-page">
-    <div class="titre"><h1>${echapper(p.titre || 'Sans titre')}</h1>${ampouleTitre('Projet de recherche', AIDE)}
+    <div class="titre"><h1>${bdiArabe(echapper(p.titre || 'Sans titre'))}</h1>${ampouleTitre('Projet de recherche', AIDE)}
       <span class="resume">${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` · ${nombre(c.ecartes, 'écarté', 'écartés')}` : ''}</span></div>
     ${departHtml(p)}${recherchesHtml(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${tailleHtml(p)}
     <p><button type="button" class="lien-bouton" data-proj-quitter title="Garder le projet, mais ne plus y ajouter tes choix">Travailler sans projet</button></p>
@@ -141,16 +142,17 @@ async function demanderRetrait(id) {
     for (const x of autres) { const l = await versetsDeLaRecherche(x); if (l) l.forEach((v) => dansAutres.add(v)); else incertain = true; }
   } catch { dansAutres = new Set(); incertain = true; }
   const seuls = versetsApportesSeuls(p, r.cle, dansAutres);
-  const titre = echapper(titreRecherche(r));
+  const titre = bdiArabe(echapper(titreRecherche(r, racinesDejaLues())));
   ouvrirFenetre(`<h2>Retirer cette recherche ?</h2><p>« ${titre} » sera retirée du projet.</p>
     ${seuls.length ? `<p><b>${seuls.length}</b> verset${seuls.length > 1 ? 's ne viennent' : ' ne vient'} que de cette recherche. Retire-${seuls.length > 1 ? 'les' : 'le'} aussi ? Les versets cochés à la main et les versets écartés restent.${incertain ? ' Une recherche de texte ne se recalcule pas : si elle redonnait un de ces versets, tu peux le remettre.' : ''}</p>` : '<p>Aucun verset ne vient que d\'elle : tes versets restent.</p>'}
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
       <button type="button" class="btn${seuls.length ? '' : ' principal'}" data-retrait="seule">Retirer la recherche${seuls.length ? ' seulement' : ''}</button>
       ${seuls.length ? `<button type="button" class="btn principal" data-retrait="tout">Retirer aussi les ${seuls.length} verset${seuls.length > 1 ? 's' : ''}</button>` : ''}</div>`);
   document.getElementById('fenetre').querySelectorAll('[data-retrait]').forEach((b) => b.addEventListener('click', () => {
-    const n = retirerRechercheDuProjet(id, { avecVersets: b.dataset.retrait === 'tout', dansAutres });
+    const { n, depart, suivante } = retirerRechercheDuProjet(id, { avecVersets: b.dataset.retrait === 'tout', dansAutres });
     fermerFenetre();
-    avis(n ? `Recherche retirée, avec ${n} verset${n > 1 ? 's' : ''}.` : 'Recherche retirée. Tes versets restent.');
+    const base = n ? `Recherche retirée, avec ${n} verset${n > 1 ? 's' : ''}.` : 'Recherche retirée. Tes versets restent.';
+    avis(`${base}${depart ? (suivante ? ` « ${suivante} » devient la recherche de départ.` : ' Le projet n\'a plus de recherche de départ.') : ''}`); // un seul avis
   }));
 }
 
@@ -158,7 +160,7 @@ async function demanderRetrait(id) {
 function demanderSuppression() {
   const cour = projetCourant(); if (!cour) return; const p = cour.projet; const c = chiffres(p);
   ouvrirFenetre(`<h2>Supprimer ce projet ?</h2>
-    <p>« ${echapper(p.titre || 'Sans titre')} » sera supprimé de tous tes appareils : ${nombre(c.recherches, 'recherche', 'recherches')}, ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` et ${nombre(c.ecartes, 'verset écarté', 'versets écartés')}` : ''}. Cela ne se défait pas.</p>
+    <p>« ${bdiArabe(echapper(p.titre || 'Sans titre'))} » sera supprimé de tous tes appareils : ${nombre(c.recherches, 'recherche', 'recherches')}, ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` et ${nombre(c.ecartes, 'verset écarté', 'versets écartés')}` : ''}. Cela ne se défait pas.</p>
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal danger-plein" data-suppression>Supprimer le projet</button></div>`);
   const f = document.getElementById('fenetre'); const b = f.querySelector('[data-suppression]');

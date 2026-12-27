@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { estLiaison, separerLiaison, LETTRES_ISOLEES } from '../src/js/mots-liaison.js';
-import { assembler, LIMITES_DOSSIER, limitesPour, tailleDossier, phraseTaille, TAILLE_LONGUE } from '../src/js/atelier-dossier-outils.js';
+import { assembler, assemblerAllege, ETAPES_ALLEGEMENT, signatureDossier, LIMITES_DOSSIER, MAX_VERSETS_DOSSIER, OBJECTIF_TAILLE, tailleDossier, phraseTaille } from '../src/js/atelier-dossier-outils.js';
 
 const racines = JSON.parse(readFileSync(new URL('../donnees/racines.json', import.meta.url), 'utf8'));
 
@@ -37,8 +37,8 @@ test('separerLiaison garde l\'ordre et ne perd rien', () => {
 });
 
 const ami = (racine, n) => ({ racine, n, moyenne: 2.5, min: 1, lien: n / 2.5, versets: n });
-const donnees = (format, plus = {}) => ({
-  titre: 'Mon étude', texte: 'Le texte.', format, date: '24/12/2026', reperes: { mots: ['عَبَدَ'], motsCles: ['#sabr'] }, incomplets: [],
+const donnees = (plus = {}) => ({
+  titre: 'Mon étude', texte: 'Le texte.', date: '24/12/2026', reperes: { mots: ['عَبَدَ'], motsCles: ['#sabr'] }, incomplets: [],
   versets: [{ ref: '2:255', ar: 'اللَّهُ لَا إِلَٰهَ', tr: 'Allahu la ilaha', interpretations: { defs: [1, 2, 3, 4, 5].map((i) => ({ auteurNom: `Membre ${i}`, date: '1 déc.', texte: `Texte ${i}` })) } }],
   racines: [{
     racine: 'عبد', total: 275, nbVersets: 229, refs: ['1:5', '2:21'], formes: [{ forme: 'نعبد', tr: 'naʿbudu', n: 3, premier: '1:5' }],
@@ -52,9 +52,9 @@ const donnees = (format, plus = {}) => ({
   mesCommentaires: '', ...plus,
 });
 
-test('dossier court : versets copiés, amis significatifs, mots de liaison à part, limites annoncées', () => {
-  const t = assembler(donnees('court'));
-  assert.match(t, /Format : Court/);
+test('dossier : versets copiés, amis significatifs, mots de liaison à part, tout gardé', () => {
+  const t = assembler(donnees());
+  assert.ok(!/Format : /.test(t), 'plus de choix Court / Complet');
   assert.match(t, /### 2:255\nاللَّهُ لَا إِلَٰهَ\nAllahu la ilaha/);
   assert.match(t, /Racine عبد — 275 occurrences dans 229 versets/);
   const sig = t.indexOf('Amis — significatifs'); const lia = t.indexOf('Amis — mots de liaison');
@@ -62,39 +62,32 @@ test('dossier court : versets copiés, amis significatifs, mots de liaison à pa
   assert.ok(!t.slice(sig, lia).includes('- من —'), 'من ne figure pas parmi les significatifs');
   assert.ok(t.slice(lia).includes('- من —'), 'mais il reste consultable');
   assert.match(t, /Amis contigus.*significatifs/);
-  assert.match(t, /… \d+ racines? de plus : choisis le format « Complet »/);
-  assert.match(t, /… 3 versets de plus/); // 8 exemples, 5 gardés
-  assert.match(t, /… 2 interprétations de plus/); // 5 interprétations, 3 gardées
+  assert.ok(t.includes('ar7'), 'les 8 versets d\'exemple sont tous là');
+  assert.ok(t.includes('Texte 5'), 'les 5 interprétations sont toutes là');
+  assert.ok(t.includes('رك29'), 'les 30 amis sont tous là');
   assert.ok(!t.includes('Tanzil'));
   assert.match(t, /Amha, 2 déc\. : servir/);
 });
 
-test('dossier complet : tout est gardé, plus court ne dépasse pas complet', () => {
-  const c = assembler(donnees('complet')); const k = assembler(donnees('court'));
-  assert.ok(c.length > k.length);
-  assert.ok(!/choisis le format « Complet »/.test(c));
-  assert.ok(c.includes('ar7'));
-  assert.ok(LIMITES_DOSSIER.complet.amis >= LIMITES_DOSSIER.court.amis);
-});
-
-test('dossier : articles et commentaires seulement si demandés ; mes commentaires entrent tels quels, après le texte', () => {
-  const sans = assembler(donnees('court', { articles: null, commentaires: null }));
+test('dossier : articles et commentaires seulement si demandés ; mes commentaires entrent tels quels, tout en haut', () => {
+  const sans = assembler(donnees({ articles: null, commentaires: null }));
   assert.ok(!/Articles liés|Commentaires visibles|Mes commentaires/.test(sans));
-  const avec = assembler(donnees('court', { mesCommentaires: '  Compare avec 3.7.  ' }));
+  const avec = assembler(donnees({ mesCommentaires: '  Compare avec 3.7.  ' }));
   assert.match(avec, /## Mes commentaires \(note de l'auteur pour toi\)\nCompare avec 3\.7\./);
-  assert.ok(avec.indexOf('## Texte à étudier') < avec.indexOf('## Mes commentaires'));
+  assert.ok(avec.indexOf('## Mes commentaires') < avec.indexOf('## Texte à étudier'), 'avant le texte et les données');
+  assert.ok(avec.indexOf('## Mes commentaires') < avec.indexOf('## Versets'));
 });
 
 test('dossier : une source ou une lecture en échec est signalée en tête ; rien à traiter est dit', () => {
-  const t = assembler(donnees('court', { incomplets: ['Articles liés indisponibles : réseau'] }));
+  const t = assembler(donnees({ incomplets: ['Articles liés indisponibles : réseau'] }));
   assert.ok(t.indexOf('Dossier incomplet') < t.indexOf('## Versets'));
   assert.match(t, /Articles liés indisponibles : réseau/);
-  const vide = assembler({ titre: '', texte: '', format: 'court', date: 'x', reperes: {}, versets: [], racines: [], incomplets: [] });
+  const vide = assembler({ titre: '', texte: '', date: 'x', reperes: {}, versets: [], racines: [], incomplets: [] });
   assert.match(vide, /Rien à traiter/);
 });
 
 test('dossier : racine inconnue et verset introuvable sont dits, jamais inventés', () => {
-  const t = assembler(donnees('court', { versets: [{ ref: '2:300', introuvable: true }], racines: [{ racine: 'ززز', total: 0, nbVersets: 0, refs: [], formes: [], exemples: [], amis: { liste: [] }, contigus: { liste: [] }, lexique: { defs: [], erreur: 'hors ligne' } }] }));
+  const t = assembler(donnees({ versets: [{ ref: '2:300', introuvable: true }], racines: [{ racine: 'ززز', total: 0, nbVersets: 0, refs: [], formes: [], exemples: [], amis: { liste: [] }, contigus: { liste: [] }, lexique: { defs: [], erreur: 'hors ligne' } }] }));
   assert.match(t, /2:300\n\(introuvable dans les données\)/);
   assert.match(t, /pas une racine du Coran/);
   assert.match(t, /lexique indisponible : hors ligne/);
@@ -102,8 +95,8 @@ test('dossier : racine inconnue et verset introuvable sont dits, jamais inventé
 
 test('taille du dossier : avertissement au-delà du seuil', () => {
   assert.equal(tailleDossier('x'.repeat(10)).long, false);
-  const t = tailleDossier('x'.repeat(TAILLE_LONGUE + 1));
-  assert.ok(t.long && /très long/.test(phraseTaille(t)));
+  const t = tailleDossier('x'.repeat(OBJECTIF_TAILLE + 1));
+  assert.ok(t.long && /Dossier long : 40\s000 caractères/.test(phraseTaille({ ...t, n: 40000 })) && /envoie-le alors en fichier/.test(phraseTaille(t)));
 });
 
 test('écran du dossier : champs nommés, aucune case sans data-aide, module de 400 lignes au plus, lectures dans les briques', () => {
@@ -113,13 +106,6 @@ test('écran du dossier : champs nommés, aucune case sans data-aide, module de 
   assert.ok(!/\b(alert|confirm|prompt)\(/.test(src));
   assert.ok(!/collection\(db,/.test(src), 'les lectures Firestore sont dans dossier-briques.js');
   assert.ok(!/D\.traduction\b|traductions\//.test(src + readFileSync(new URL('../src/js/dossier-briques.js', import.meta.url), 'utf8')), 'jamais de traduction Tanzil dans le dossier');
-});
-
-test('beaucoup de racines : le format court résume chacune, le complet ne change pas', () => {
-  assert.equal(limitesPour('court', 3).amis, LIMITES_DOSSIER.court.amis);
-  assert.ok(limitesPour('court', 20).amis < LIMITES_DOSSIER.court.amis);
-  assert.ok(limitesPour('court', 20).exemples < LIMITES_DOSSIER.court.exemples);
-  assert.equal(limitesPour('complet', 20).amis, LIMITES_DOSSIER.complet.amis);
 });
 
 import { adresseArticle, adresseLexique, adresseVerset, SITE_PUBLIC } from '../src/js/atelier-dossier-outils.js';
@@ -132,7 +118,7 @@ test('dossier qui se suffit : adresses complètes de production pour les article
   assert.equal(adresseLexique('عبد'), 'https://alfamous.ca/#/lexique/عبد');
   assert.equal(adresseVerset('2:178'), 'https://alfamous.ca/#/tafsir/2:178');
   assert.equal(adresseVerset('2.178'), 'https://alfamous.ca/#/tafsir/2:178');
-  const t = assembler(donnees('court', { articles: [{ titre: 'Un article', resume: 'R', adresse: adresseArticle('mon-article') }, { titre: 'Sans page', resume: '', adresse: '' }] }));
+  const t = assembler(donnees({ articles: [{ titre: 'Un article', resume: 'R', adresse: adresseArticle('mon-article') }, { titre: 'Sans page', resume: '', adresse: '' }] }));
   assert.ok(t.includes('https://alfamous.ca/articles/mon-article/') && !t.includes('adresse mon-article'));
   assert.ok(t.includes('Sans page (pas de page publique)'));
   assert.ok(t.includes('Page du verset et de ses interprétations : https://alfamous.ca/#/tafsir/2:255'));
@@ -145,4 +131,67 @@ test('« Et maintenant ? » et « Comment ça marche » : le texte, sans abonnem
   assert.ok(!/abonnement|payant/i.test(dossier.slice(dossier.indexOf('function etMaintenantHtml'), dossier.indexOf('function resultatHtml'))));
   const page = readFileSync(new URL('../src/js/atelier.js', import.meta.url), 'utf8');
   assert.ok(page.includes('Tu copies le texte') && !page.includes('Tu copies le prompt') && page.includes('contient déjà les consignes'));
+});
+
+// ---------- 27 déc. 2026 : le dossier est toujours complet, « Mes commentaires » en tête, allègement dans l'ordre ----------
+const grosDossier = (plus = {}) => donnees({
+  articles: Array.from({ length: 20 }, (_, i) => ({ titre: `Article ${i}`, resume: 'Un résumé assez long pour peser dans le dossier. '.repeat(8), adresse: `https://alfamous.ca/articles/a-${i}/` })),
+  commentaires: Array.from({ length: 30 }, (_, i) => ({ auteurNom: 'Sam', date: '3 déc.', articleTitre: 'Un article', texte: `Commentaire ${i} `.repeat(20) })),
+  mesCommentaires: 'MA NOTE : cherche le sens de la patience.', ...plus,
+});
+
+test('projet de 83 versets : tous sont dans le dossier (plus de coupe à 40)', () => {
+  const versets = Array.from({ length: 83 }, (_, i) => ({ ref: `36:${i + 1}`, ar: `ar${i}`, tr: `tr${i}` }));
+  const t = assembler(donnees({ versets, racines: [] }));
+  for (let i = 1; i <= 83; i++) assert.ok(t.includes(`### 36:${i}\n`), `36:${i}`);
+  assert.ok(MAX_VERSETS_DOSSIER >= 286, 'plus que la plus longue sourate');
+  const src = readFileSync(new URL('../src/js/atelier-dossier.js', import.meta.url), 'utf8');
+  assert.ok(!/\? 40 :|'court'|FORMATS|data-format/.test(src), 'ni coupe à 40, ni choix de format');
+});
+
+test('allègement : seulement au-delà de la cible, dans l\'ordre, en le disant dans le dossier', () => {
+  const plein = assembler(grosDossier());
+  const sans = assemblerAllege(grosDossier(), plein.length + 10);
+  assert.deepEqual(sans.retires, []); assert.equal(sans.texte, plein); assert.ok(!sans.texte.includes('## Dossier allégé'));
+  const un = assemblerAllege(grosDossier(), plein.length - 100);
+  assert.equal(un.retires.length, 1); assert.match(un.retires[0], /résumés des articles/);
+  assert.match(un.texte, /## Dossier allégé\nPour tenir en environ 40\s000 caractères, Alfamous a retiré, dans cet ordre : les résumés des articles/);
+  assert.match(un.texte, /Jamais retirés : les consignes, « Mes commentaires » et les versets gardés/);
+  assert.ok(un.texte.includes('Article 19') && un.texte.includes('https://alfamous.ca/articles/a-19/'), 'titre et adresse restent');
+  const deux = assemblerAllege(grosDossier(), assemblerAllege(grosDossier(), plein.length - 100).texte.length - 100);
+  assert.match(deux.retires[1], /commentaires des articles/); assert.ok(!deux.texte.includes('Commentaire 0'));
+});
+
+test('allègement : l\'ordre est résumés, commentaires des articles, amis faibles, interprétations anciennes', () => {
+  const ordre = ETAPES_ALLEGEMENT.map((e) => e.quoi).filter((q, i, l) => l.indexOf(q) === i);
+  assert.match(ordre[0], /résumés/); assert.match(ordre[1], /commentaires des articles/); assert.match(ordre[2], /amis/); assert.match(ordre[3], /interprétations/);
+  const r = assemblerAllege(grosDossier(), 1000); // impossible : tout est retiré, rien d'autre
+  assert.deepEqual(r.retires, ordre);
+  assert.ok(r.long, 'il reste long : l\'appelant prévient');
+  assert.ok(r.texte.includes('Texte 1') && !r.texte.includes('Texte 2'), 'la plus récente (la première) reste, les anciennes partent');
+  assert.ok(r.texte.includes('- من —') || r.texte.includes('ربب'), 'les amis les plus forts restent');
+  assert.ok(!r.texte.includes('رك29'), 'les amis les plus faibles partent');
+});
+
+test('allègement : « Mes commentaires » et les versets gardés ne sont jamais retirés ni coupés', () => {
+  const longue = 'Ma longue note. '.repeat(300);
+  const versets = Array.from({ length: 83 }, (_, i) => ({ ref: `36:${i + 1}`, ar: `ar${i}`, tr: `tr${i}` }));
+  const r = assemblerAllege(grosDossier({ versets, mesCommentaires: longue }), 500);
+  assert.ok(r.texte.includes(longue.trim()), 'la note entière');
+  for (let i = 1; i <= 83; i++) assert.ok(r.texte.includes(`### 36:${i}\n`), `36:${i}`);
+  assert.ok(r.texte.indexOf('## Mes commentaires') < r.texte.indexOf('## Versets'));
+});
+
+test('commentaire changé juste avant de copier : il entre dans le dossier, et l\'ancien dossier se voit', () => {
+  const etat = (c) => ({ texte: 'a', source: { type: 'texte' }, dossier: { options: { lexique: true }, mesCommentaires: c } });
+  assert.notEqual(signatureDossier(etat('avant'), 'etudier'), signatureDossier(etat('après'), 'etudier'), 'un dossier d\'avant est signalé');
+  assert.ok(assembler(donnees({ mesCommentaires: 'après' })).includes('après'));
+  assert.ok(!assembler(donnees({ mesCommentaires: 'après' })).includes('avant'));
+});
+
+test('copier pour mon IA : un seul geste, la copie part dans le clic (promesse), repli avec un bouton « Copier »', () => {
+  const src = readFileSync(new URL('../src/js/atelier-dossier.js', import.meta.url), 'utf8');
+  assert.match(src, /Copier pour mon IA/); assert.match(src, /new ClipboardItem\(\{ 'text\/plain': texte\.then/);
+  assert.match(src, /data-copier-pret/); assert.match(src, /Voir le dossier/); assert.match(src, /data-telecharger-dossier/);
+  assert.match(src, /Tu as corrigé le dossier/); assert.match(src, /garderCommentaires\(\);\r?\n\s+if \(d\.etat === 'pret' && d\.modifie\)/);
 });

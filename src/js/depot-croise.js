@@ -4,10 +4,11 @@
 import * as D from './donnees.js';
 import { messageErreur } from './commentaires-format.js';
 import { indexerTexte, versetsDe, chiffresMot, croiserRacine, normaliserEtat } from './croiser-outils.js';
-import { classerArticlesProjet, demandeArticlesProjet, dossierRacineProjet, dossierVersetProjet, assemblerCroise, assemblerVerset, genererCode, choisirPreuves, depotPourControle, garderDepot } from './depot-croise-outils.js';
+import { classerArticlesProjet, demandeArticlesProjet, dossierRacineProjet, dossierVersetProjet, assemblerCroise, assemblerVerset, allegerDepot, genererCode, choisirPreuves, depotPourControle, garderDepot } from './depot-croise-outils.js';
 import { croiserVerset, normaliserEtatVerset, totalMot, motsDecisifs } from './croiser-verset-outils.js';
 import { lexiqueDe, articlesLies, interpretationsDe } from './dossier-briques.js';
 import { versetsChoisis } from './selection.js';
+import { OBJECTIF_TAILLE } from './atelier-dossier-outils.js';
 import { recherchesRecentes } from './historique.js';
 import { recherchePrincipale, versetsGardesTries } from './projets-outils.js';
 
@@ -116,10 +117,11 @@ export async function lireDepotCroise(etat, incomplets) {
   const allege = !d.options.textesArticles; // dossier allégé : titre et adresse des articles, sans leur texte
   const code = genererCode(); const preuves = choisirPreuves(choisis.length);
   if (!choisis.length) incomplets.push('Aucun verset du croisement n\'est choisi : le dépôt n\'en contient aucun. Reviens au croisement et « Tout choisir ».');
-  const texte = assemblerCroise({
+  const al = allegerDepot(assemblerCroise, {
     date: new Date().toLocaleString('fr-CA'), racine, totalRacine: versetsDe(I, racine).length, mots, voisins: ce.voisins,
     allege, versets: choisis, nbCroisement: calcul.versets.length, nbAutres: pr?.nbAutres || 0, horsListe: hors, lexiques, articles, mesCommentaires: d.mesCommentaires, code, preuves, incomplets,
-  });
+  }, etat.cibleDossier ?? OBJECTIF_TAILLE);
+  const texte = al.texte; d.allege = al.retires; d.long = al.long;
   // Le contrôle du retour : gardé dans le stockage local avec le dossier (il survit au rechargement). Sans fonction : « contient la racine » se recalcule.
   d.depot = depotPourControle('croisement', { code, preuves, versets: choisis, racine, mots });
   garderDepot(localStorage, d.depot);
@@ -149,9 +151,10 @@ export async function lireDepotVerset(etat, incomplets) {
   const interpretations = d.options.commentaires ? await essayer('Interprétations du verset indisponibles', () => interpretationsDe(ref), []) : null;
   const code = genererCode(); const preuves = choisirPreuves(versets.length);
   if (versets.length < 2 && !calcul.rares.length) incomplets.push('Aucun verset croisé n\'est choisi : seul le verset étudié est joint. Reviens au verset et « Tout choisir ».');
-  const texte = assemblerVerset({
+  const al = allegerDepot(assemblerVerset, {
     date: new Date().toLocaleString('fr-CA'), allege, ref, mots, versets, nbAutres: pr?.nbAutres || 0, contexte, proches, endroits: pr ? pr.endroits : calcul.endroits, endroitsTotal: pr ? pr.endroitsTotal : calcul.endroitsTotal, uniques: calcul.uniques, voisins: calcul.voisins, lexiques, interpretations, articles, paires: calcul.paires, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
-  });
+  }, etat.cibleDossier ?? OBJECTIF_TAILLE);
+  const texte = al.texte; d.allege = al.retires; d.long = al.long;
   d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [], contexte: [...contexte, ...proches] });
   garderDepot(localStorage, d.depot);
   await memoriserDansProjet(etat.source.depot.projet, d.depot);
