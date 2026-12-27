@@ -29,7 +29,7 @@ test('les outils de correction ne sont chargés que pour l\'admin, et jamais de 
 });
 test('toute écriture passe par ecrireCorrection : vérifiée, en transaction, avec son journal ; rien d\'autre n\'écrit la carte', () => {
   const d = src('src/js/themes-donnees.js');
-  assert.match(d, /verifierCarte\(nouvelle/); assert.match(d, /runTransaction/); assert.match(d, /carteThemes\/carte\/journal\/\$\{version\}/); assert.match(d, /version !== attendue\.version/);
+  assert.match(d, /verifierCarte\(nouvelle/); assert.match(d, /runTransaction/); assert.match(d, /carteThemes\/carte\/journal\/\$\{version\}/); assert.match(d, /version !== attendue\.data\.version/); assert.doesNotMatch(d, /attendue\.version/); // la version est dans la fiche : carteEnMemoire() rend { data, carte, horsLigne }
   for (const f of ['themes', 'themes-corriger', 'themes-liste']) assert.doesNotMatch(src(`src/js/${f}.js`), /\.(set|update|delete)Doc\(|writeBatch|tx\.set/, f);
 });
 test('le texte collé est une donnée : échappé, jamais interprété', () => {
