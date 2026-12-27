@@ -480,6 +480,7 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
       <div class="outils-chap">
         <label class="aide">Statut <select name="statut">${Object.entries(STATUTS_CHAPITRE).map(([k, l]) => `<option value="${k}"${c.statut === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="aide">Type <select name="type">${Object.entries(TYPES_CHAPITRE).map(([k, l]) => `<option value="${k}"${c.type === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${ampouleTitre('Statut et type', '<p>Le <b>statut</b> (Brut, En révision, Validé) sert à suivre ton avancement ; il ne change pas le livre exporté.</p><p>Le <b>type</b> décide de la place de la section : seuls les chapitres sont numérotés ; une section « Hors texte » reste visible ici, mais n\'est pas dans le livre exporté.</p>')}
         <button type="button" class="btn" data-chap="dossier" title="Claude, GPT, Gemini, etc. : chapitre, contexte et règles du livre">Dossier pour IA</button>
         ${prec ? `<a class="btn" href="#/biblio/livre/${livre.id}/${prec.id}" title="${echapper(prec.titre)}">← Précédent</a>` : ''}
         ${suiv ? `<a class="btn" href="#/biblio/livre/${livre.id}/${suiv.id}" title="${echapper(suiv.titre)}">Suivant →</a>` : ''}

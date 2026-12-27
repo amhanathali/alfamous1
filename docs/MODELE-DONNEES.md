@@ -218,7 +218,7 @@ synchronisation), `src/js/projets-outils.js` (calculs purs, testés) ; tests : `
 | --- | --- | --- |
 | `auteurUid` | texte | Compte du titulaire (seul à lire, écrire, supprimer) |
 | `titre` | texte | 1 à 120 caractères |
-| `question` | `{ type, texte, ref?, racine? }` | `type` : `verset`, `racine` ou `libre` ; `texte` ≤ 300 ; `ref` (« 68:35 ») pour un verset à interpréter, `racine` pour une racine à étudier ; décide la consigne et le dossier de l'Atelier |
+| `question` | `{ type, texte, ref?, racine? }` | `type` : `verset`, `racine` ou `libre` ; `texte` ≤ 300 ; `ref` (« 68:35 ») pour un verset à interpréter, `racine` pour une racine à étudier ; décide la consigne et le dossier de l'Atelier ; depuis le 27 déc. 2026, remplie automatiquement d'après la première recherche du projet (texte vide), jamais saisie |
 | `recherches` | liste (≤ 30) | `{ type: racine\|verset\|texte\|liste, cle, … }` ; une même clé ne compte qu'une fois (mise à jour) |
 | `retirees` | liste (≤ 50) | Traces des recherches retirées (pour qu'un autre appareil ne les ramène pas) |
 | `refs` | table (≤ 2 000) | `{ "s:v": { s: m\|a\|e\|'' , o, t } }` : manuel / auto / écarté / retiré ; `t` en ms ; trace de retrait oubliée après 30 jours |

@@ -233,12 +233,8 @@ export function racineSeule(recherche) {
 }
 // Les racines d'un projet : celles de ses recherches de racine et de ses recherches « r:X ».
 export const racinesDuProjet = (projet) => [...new Set(projet.recherches.flatMap((r) => (r.type === 'racine' ? [r.racine] : r.type === 'texte' && racineSeule(r) ? [racineSeule(r)] : [])))];
-// La tâche d'un projet sans croisement (recherches de texte seulement) : une seule racine -> « étudier un mot ou une racine » ;
-// sinon le membre choisit (un bloc par verset pour 31 références n'est jamais proposé tout seul).
-export function tacheDeProjet(projet) {
-  const racines = racinesDuProjet(projet);
-  return racines.length === 1 ? { tache: 'etudier-mot', racine: racines[0] } : { tache: 'choisir', racine: '' };
-}
+// La tâche d'un projet sans croisement : la recherche de départ décide (projets-depart-outils.js).
+export { tacheDeProjet } from './projets-depart-outils.js';
 // La question d'un nouveau projet, d'après la recherche d'où l'on vient (modifiable).
 // refUnique : la recherche ne donne qu'un verset (ex. 68.35) : la question proposée est de l'interpréter.
 export function questionProposee(recherche, refUnique = '') {

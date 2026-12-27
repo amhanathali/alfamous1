@@ -1798,6 +1798,7 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .chap-tete { display: flex; flex-direction: column; gap: 4px; }
 .chap-titre { font-size: 20px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); color: var(--texte); }
 .outils-chap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; }
+.outils-chap .ampoule-titre { position: static; transform: none; display: inline-grid; }
 .onglets-chap { display: flex; gap: 4px; margin: 8px 0 0; border-bottom: 1px solid var(--bordure); }
 .onglets-chap button { border: 1px solid transparent; border-bottom: 0; background: none; border-radius: 8px 8px 0 0; padding: 6px 12px; cursor: pointer; color: var(--discret); margin-bottom: -1px; }
 .onglets-chap button.actif { border-color: var(--bordure); background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }

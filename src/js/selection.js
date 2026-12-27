@@ -245,8 +245,8 @@ export function initSelection({ traduction } = {}) {
     if (o) { options[o.dataset.option] = o.checked; garderOptions(); apercu(); }
   });
   document.addEventListener('click', (e) => {
-    const proj = e.target.closest('[data-proj-direct], [data-proj-ajouter]');
-    if (proj && projets) { projets.clic(proj.hasAttribute('data-proj-direct') ? 'direct' : 'choisir', listes.get(Number(proj.closest('[data-sel-liste]').dataset.selListe))); return; }
+    const proj = e.target.closest('[data-proj-direct], [data-proj-ajouter], [data-proj-dans]');
+    if (proj && projets) { projets.clic(proj.hasAttribute('data-proj-direct') ? 'direct' : proj.hasAttribute('data-proj-dans') ? 'dans' : 'choisir', listes.get(Number(proj.closest('[data-sel-liste]').dataset.selListe))); return; }
     const tout = e.target.closest('[data-sel-tout]');
     if (tout) { toutChoisirListe(Number(tout.closest('[data-sel-liste]').dataset.selListe)); return; }
     if (e.target.closest('[data-sel-aucun]')) {

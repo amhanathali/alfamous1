@@ -155,8 +155,8 @@ test('câblage : projets.js — copie locale d\'abord, transaction qui fusionne,
   assert.match(p, /document\.addEventListener\('selection-changee'/);
   assert.match(p, /CLE_HORS_PROJET/); assert.match(p, /export function quitterProjet/);
   assert.match(p, /demanderAvant\(info\.refs\.length\)/); // plus de 50 versets : on demande
-  assert.match(p, /Réessayer/); assert.match(p, /Chargement de tes projets/); // états : chargement, erreur ; vide : « pas encore de projet »
-  assert.match(p, /Tu n\\'as pas encore de projet/);
+  assert.match(p, /Réessayer/); const fen = lire('projets-fenetres.js'); assert.match(fen, /Chargement de tes projets/); // états : chargement, erreur ; vide : « pas encore de projet »
+  assert.match(fen, /Tu n\\'as pas encore de projet/);
   assert.ok(!/\balert\(|\bconfirm\(|\bprompt\(/.test(p));
 });
 

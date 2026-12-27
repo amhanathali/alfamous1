@@ -227,7 +227,7 @@ export function brancherDossier(contenu, etat) {
       if (etat.consignes.etat === 'pret' && !etat.consignes.choisi) {
         try { await repererTexte(etat); } catch { /* le dossier le redira */ }
         dessinerR(); await rafraichirConsignes(contenu, etat);
-        if (!tacheEffective(etat) || etat.source?.tacheProjet === 'choisir') { msg(etat.source?.tacheProjet === 'choisir' ? `${TEXTE_CHOISIR_TACHE} Sans choix, le dossier partirait sans consigne : choisis une tâche, ou « Aucune consigne ».` : 'Choisis d’abord ce que doit faire ton IA (ou « Aucune consigne »), dans « Que doit faire ton IA ? ».'); contenu.querySelector('[data-consigne-tache]')?.focus(); return; }
+        if (!tacheEffective(etat) || etat.source?.tacheProjet === 'choisir') { msg(etat.source?.tacheProjet === 'choisir' ? `${etat.source.phraseTache || TEXTE_CHOISIR_TACHE} Sans choix, le dossier partirait sans consigne : choisis une tâche, ou « Aucune consigne ».` : 'Choisis d’abord ce que doit faire ton IA (ou « Aucune consigne »), dans « Que doit faire ton IA ? ».'); contenu.querySelector('[data-consigne-tache]')?.focus(); return; }
       }
       d.copie = false; d.etat = 'charge'; dessinerD();
       const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;

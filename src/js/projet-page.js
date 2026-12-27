@@ -8,8 +8,10 @@ import { ampouleTitre } from './aides-outils.js';
 import * as D from './donnees.js';
 import { indexerTexte, refPoint } from './croiser-outils.js';
 import { articlesDuDossier, versetsDeLaRecherche } from './depot-croise.js';
-import { LIMITES, TYPES_QUESTION, versetsApportesSeuls, cibleEcrite, chiffres, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
-import { champQuestionHtml, brancherFormulaireProjet, lireFormulaireProjet, entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, supprimerProjet } from './projets.js';
+import { LIMITES, versetsApportesSeuls, chiffres, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
+import { racinesDejaLues } from './recherche-refs.js';
+import { rechercheDeDepart, tacheAffichee, phraseChoisir } from './projets-depart-outils.js';
+import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, supprimerProjet } from './projets.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p><b>Les versets</b> : ceux que tu gardes iront dans le dossier ; ceux que tu écartes y restent absents, même si une autre recherche les ramène. <b>Les articles</b> liés sont ceux qui parlent des racines ou des versets du projet : écarte ceux qui ne servent pas.</p>
@@ -33,11 +35,15 @@ const lienRecherche = (r) => {
 };
 
 // ---------- Les morceaux de la page ----------
-const questionHtml = (p) => {
-  const type = (TYPES_QUESTION.find(([k]) => k === p.question.type) || [, 'Question libre'])[1];
-  return `<div class="carte proj-carte"><h2>Ta question ${ampouleTitre('Question du projet', '<p>La question décide de ce que ton IA fait : étudier un verset, étudier une racine, ou chercher le sens d\'un mot. Tu peux la changer à tout moment.</p>')}</h2>
-    <p><span class="proj-type">${echapper(type)}</span> ${cibleEcrite(p.question) ? `<b class="proj-cible${p.question.type === 'racine' ? ' ar' : ''}"${p.question.type === 'racine' ? ' lang="ar"' : ''}>${echapper(cibleEcrite(p.question))}</b> ` : (p.question.type === 'libre' ? '' : '<span class="message erreur">Quelle cible ? Modifie la question pour la préciser.</span> ')}${p.question.texte ? echapper(p.question.texte) : '<span class="discret">Pas encore de phrase.</span>'}</p>
-    <p><button type="button" class="btn" data-proj-modifier>Modifier le titre et la question</button></p></div>`;
+const AIDE_DEPART = '<p>La première recherche du projet. Elle décide de ce que ton IA fera : interpréter un verset, étudier une racine, un mot ou une expression.</p><p>Pour plusieurs versets, plusieurs racines ou une sourate, rien n\'est deviné : tu choisis dans l\'Atelier. Si tu retires cette recherche, la suivante prend sa place.</p>';
+// « Recherche de départ » : la première recherche du projet et ce que l'IA fera (la question ne se tape plus : elle suit la recherche).
+const departHtml = (p) => {
+  const depart = rechercheDeDepart(p); const t = tacheAffichee(p, racinesDejaLues());
+  const ancienne = p.question.texte ? `<p class="proj-phrase">${echapper(p.question.texte)}</p>` : ''; // la phrase d'un ancien projet part encore dans le dossier
+  return `<div class="carte proj-carte"><h2>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h2>
+    <p>${depart ? `<b class="proj-cible">${echapper(titreRecherche(depart))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>
+    <p>Ton IA fera : <span class="proj-type">${echapper(t.libelle)}</span></p>${t.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(t.genre))}</p>` : ''}${ancienne}
+    <p><button type="button" class="btn" data-proj-modifier>Renommer</button></p></div>`;
 };
 const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches de ce projet. Quand tu en retires une, Alfamous te demande si tu retires aussi les versets qu\'elle seule a apportés.</p>')}</h2>
   ${p.recherches.length
@@ -95,7 +101,7 @@ async function dessiner(contenu) {
   contenu.innerHTML = `<section class="proj-page">
     <div class="titre"><h1>${echapper(p.titre || 'Sans titre')}</h1>${ampouleTitre('Projet de recherche', AIDE)}
       <span class="resume">${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` · ${nombre(c.ecartes, 'écarté', 'écartés')}` : ''}</span></div>
-    ${questionHtml(p)}${recherchesHtml(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${tailleHtml(p)}
+    ${departHtml(p)}${recherchesHtml(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${tailleHtml(p)}
     <p><button type="button" class="lien-bouton" data-proj-quitter title="Garder le projet, mais ne plus y ajouter tes choix">Travailler sans projet</button></p>
     <p class="proj-danger"><button type="button" class="btn" data-proj-supprimer>Supprimer ce projet</button></p>
   </section>`;
@@ -118,16 +124,12 @@ async function chargerArticles(contenu, p, force = false) {
 
 function fenetreModifier() {
   const p = projetCourant()?.projet; if (!p) return;
-  ouvrirFenetre(`<h2>Titre et question</h2><form data-proj-edition class="proj-nouveau">
+  ouvrirFenetre(`<h2>Renommer le projet</h2><form data-proj-edition class="proj-nouveau">
     <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(p.titre)}"></label>
-    ${champQuestionHtml()}
-    <label data-proj-cible>Cible<input name="cible" maxlength="40" autocomplete="off" dir="auto"></label>
-    <label>En une phrase<textarea name="texte" rows="3" maxlength="${LIMITES.question}"></textarea></label>
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Enregistrer</button></div></form>`);
   const f = document.getElementById('fenetre').querySelector('[data-proj-edition]');
-  brancherFormulaireProjet(f, p.question);
-  f.addEventListener('submit', (e) => { e.preventDefault(); const v = lireFormulaireProjet(f); if (v.erreur) return; renommerProjet(v); fermerFenetre(); });
+  f.addEventListener('submit', (e) => { e.preventDefault(); const titre = f.titre.value.trim(); if (!titre) { f.querySelector('.form-msg').textContent = 'Écris un titre.'; return; } renommerProjet({ titre }); fermerFenetre(); });
 }
 
 // Retirer une recherche : si des versets ne viennent que d'elle, on demande si on les retire aussi (ceux cochés à la main restent).

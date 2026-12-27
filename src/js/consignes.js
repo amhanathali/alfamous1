@@ -108,7 +108,7 @@ export async function rafraichirConsignes(contenu, etat) {
   const actuelle = c.choisi ? c.tache : conseillee;
   if (sel.value !== actuelle) sel.value = actuelle;
   const t = taches.find((x) => x.id === actuelle);
-  zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : etat.source?.tacheProjet === 'choisir' ? TEXTE_CHOISIR_TACHE : '';
+  zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : etat.source?.tacheProjet === 'choisir' ? (etat.source.phraseTache || TEXTE_CHOISIR_TACHE) : '';
   const conseil = zone.querySelector('[data-consigne-conseil]');
   conseil.innerHTML = '';
   if (etat.dossier.format === 'court' && ['etudier', 'etudier-mot', 'reviser'].includes(actuelle) && el.racines.length) {
