@@ -1,0 +1,25 @@
+// Carte des thèmes : textes et petites phrases de la page (purs, testés par tests/themes-page.test.mjs).
+import { ETATS_RELU } from './themes-corriger-outils.js';
+
+export const MENTION = 'Découpage proposé, à corriger. Un thème range les versets ; il ne prouve pas le sens d’un mot.';
+
+export const AIDE_PAGE = `<p>La carte range les 6 236 versets en passages, et chaque passage en un à trois thèmes. C’est un <b>avis signé</b>, proposé puis corrigé par l’auteur : il aide à retrouver des versets voisins, jamais à prouver le sens d’un mot (le sens se déduit des emplois du mot dans le Coran).</p>
+  <p>Quatre vues : <b>Chercher</b> (un verset, une sourate, une racine ou un mot donne ses thèmes), <b>Parcourir</b> (un thème donne ses passages), <b>Croiser</b> (les versets où deux critères se rencontrent), <b>Comparer</b> (deux racines côte à côte).</p>
+  <p>Les versets trouvés se choisissent, se copient et se gardent dans un projet, comme partout dans Alfamous.</p>`;
+export const AIDE_RECHERCHE = '<p>Écris un verset (<code>11.89</code>), une sourate (<code>36</code>), une racine ou un mot en arabe. Alfamous cherche comme le champ principal, puis te dit à quels thèmes appartiennent les versets trouvés.</p>';
+export const AIDE_FOIS = '<p>« Plus souvent qu’au hasard » compare : si les versets de ta recherche étaient tirés au hasard dans le Coran, combien en tomberait-il dans ce thème ? Un thème très présent partout (comme « Le jour, le rassemblement ») apparaît beaucoup sans rien dire de particulier ; c’est l’écart avec le hasard qui compte.</p>';
+export const AIDE_CROISER = '<p>Choisis deux critères au moins : deux thèmes, ou un thème et une racine (ou un mot). Tu obtiens les versets où ils se rencontrent. Un résultat vide est normal : essaie d’enlever un critère.</p>';
+export const AIDE_COMPARER = '<p>Deux racines ou deux mots : les thèmes qu’ils ont en commun, puis ceux qui sont propres à chacun. Les nombres sont des versets.</p>';
+export const AIDE_ADMIN = '<p>Réservé aux admins. Chaque correction demande une raison courte, montre l’avant et l’après, puis s’écrit avec sa ligne du journal. « Annuler » remet la carte comme elle était, tant que rien d’autre n’a touché ces passages.</p>';
+
+// Un thème par rapport au hasard : 1 = ni plus ni moins que dans tout le Coran.
+export function phraseFois(fois) {
+  const x = fois.toLocaleString('fr-CA', { maximumFractionDigits: 1 });
+  if (fois >= 1.5) return `plus souvent qu’au hasard (×${x})`;
+  if (fois <= 0.67) return `moins souvent qu’au hasard (×${x})`;
+  return 'à peu près autant qu’au hasard';
+}
+export const texteRelu = (etat) => ETATS_RELU[etat] || 'état de lecture inconnu';
+export const pluriel = (n, un, plusieurs = `${un}s`) => `${n.toLocaleString('fr-CA')} ${n > 1 ? plusieurs : un}`;
+export const nomPassage = (p) => `${p.s}.${p.de}${p.a > p.de ? `-${p.a}` : ''}`;
+export const adresseVerset = (s, v) => `#/themes?q=${s}:${v}`;

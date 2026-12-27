@@ -1,0 +1,18 @@
+/* Carte des thèmes (#/themes) : seulement ce que les composants communs (carte, onglets, croiser-cadre, croiser-v) ne donnent pas. Couleurs par variables. */
+.themes-mention { margin: 4px 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 6px; }
+.themes-recherche label { display: block; font-weight: 600; margin-bottom: 4px; }
+.themes-champ { display: flex; gap: 8px; align-items: stretch; }
+.themes-champ input { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; }
+.themes-champ .btn { min-height: 44px; }
+.themes-carte { margin: 12px 0; }
+.themes-carte label { display: block; margin: 8px 0; }
+.themes-carte input, .themes-carte select { min-height: 44px; font-size: 16px; max-width: 100%; }
+.themes-carte .themes-choix { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; }
+.themes-carte .themes-choix input { min-height: 0; width: 20px; height: 20px; }
+.themes-bande, .themes-ailleurs, .themes-liste-themes { margin: 6px 0; padding-left: 22px; }
+.themes-bande li, .themes-liste-themes li { padding: 6px 0; min-height: 32px; }
+.themes-bande li[hidden] { display: none; }
+.themes-ligne .croiser-v-tete { justify-content: space-between; }
+.themes-outils { display: flex; flex-wrap: wrap; gap: 8px; }
+.themes-outils .btn, .themes-carte .btn { min-height: 44px; }
+.themes-carte fieldset { border: 1px solid var(--bordure); border-radius: 8px; margin: 8px 0; }

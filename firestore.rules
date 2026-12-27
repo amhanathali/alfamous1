@@ -693,6 +693,48 @@ service cloud.firestore {
       }
     }
 
+    // ---------- Carte des thèmes du Coran (docs/MODELE-DONNEES.md) ----------
+    // carteThemes/carte : UNE seule fiche (≈ 20 Ko) : { grands, themes, sourates, versets, relu, version, majLe, majPar }.
+    // Lisible des membres connectés ; créée et modifiée par l'admin seulement. Chaque écriture monte la version de 1 et
+    // écrit sa ligne du journal (carteThemes/carte/journal/{version}) dans le même lot : la carte ne peut pas changer sans
+    // trace, ni rester à moitié écrite. Jamais supprimée. Les règles ne savent pas vérifier un découpage (aucune boucle) :
+    // verifierLigne (src/js/themes-outils.js) passe avant toute écriture, dans la page et dans le script.
+    function carteValide(d) {
+      return d.keys().hasOnly(['grands', 'themes', 'sourates', 'versets', 'relu', 'version', 'majLe', 'majPar'])
+        && d.keys().hasAll(['grands', 'themes', 'sourates', 'versets', 'relu', 'version', 'majLe', 'majPar'])
+        && d.grands is map && d.grands.size() >= 1 && d.grands.size() <= 12
+        && d.themes is map && d.themes.size() >= 1 && d.themes.size() <= 200
+        && d.sourates is map && d.sourates.size() >= 1 && d.sourates.size() <= 114
+        && d.versets is map && d.versets.size() <= 3000
+        && d.relu is map && d.relu.size() <= 114
+        && d.version is int && d.version >= 1
+        && d.majLe == request.time && d.majPar == moi();
+    }
+    match /carteThemes/{id} {
+      allow read: if niveau() >= 1;
+      allow create: if niveau() >= 3 && id == 'carte'
+        && carteValide(request.resource.data) && request.resource.data.version == 1
+        && existsAfter(/databases/$(database)/documents/carteThemes/carte/journal/1);
+      allow update: if niveau() >= 3 && id == 'carte'
+        && carteValide(request.resource.data)
+        && request.resource.data.version == resource.data.version + 1
+        && existsAfter(/databases/$(database)/documents/carteThemes/carte/journal/$(string(request.resource.data.version)));
+      allow delete: if false;
+      match /journal/{n} {
+        allow read: if niveau() >= 3;
+        allow create: if niveau() >= 3
+          && n == string(getAfter(/databases/$(database)/documents/carteThemes/carte).data.version)
+          && request.resource.data.keys().hasOnly(['genre', 'cible', 'avant', 'apres', 'raison', 'par', 'le'])
+          && request.resource.data.genre in ['installation', 'couper', 'reunir', 'borne', 'themes', 'verset', 'theme', 'relu', 'import', 'annulation']
+          && request.resource.data.cible is string && request.resource.data.cible.size() >= 1 && request.resource.data.cible.size() <= 200
+          && request.resource.data.avant is map && request.resource.data.avant.size() <= 6
+          && request.resource.data.apres is map && request.resource.data.apres.size() <= 6
+          && request.resource.data.raison is string && request.resource.data.raison.size() >= 1 && request.resource.data.raison.size() <= 300
+          && request.resource.data.par == moi() && request.resource.data.le == request.time;
+        allow update, delete: if false;
+      }
+    }
+
     // interpretes/{uid} { nom, dernier, majLe } : membres qui ont interprété au moins un verset (catégorie « Alfamous »
     // du menu de l'en-tête). Lisible par tous ; écrit par le membre dans le lot où il publie une interprétation
     // (« dernier » = cette interprétation, qui doit exister après le lot et être la sienne) ; effacé par l'admin.

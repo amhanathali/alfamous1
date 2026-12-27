@@ -1018,6 +1018,12 @@ async function router() {
     try { await pageDifferee(() => import('./atelier.js'), (m, page) => m.routeAtelier(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
+  // Carte des thèmes du Coran (#/themes, membres connectés)
+  if (/^#\/themes(\?|$)/.test(location.hash)) {
+    $('#requete').value = ''; majChamp();
+    try { await pageDifferee(() => import('./themes.js'), (m, page) => m.routeThemes(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    return;
+  }
   // Page d'un projet de recherche (#/projet/<id>, membres connectés)
   if (/^#\/projet\//.test(location.hash)) {
     $('#requete').value = ''; majChamp();
