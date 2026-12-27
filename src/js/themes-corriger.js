@@ -38,7 +38,9 @@ function apercu(d, data) {
   if (sour.length > 6) t.push(`<p class="discret">… et ${pluriel(sour.length - 6, 'autre sourate')}.</p>`);
   for (const [k, n] of Object.entries(d.apres.themes || {})) t.push(`<p><b>Thème ${echapper(k)}</b> : ${echapper(d.avant.themes[k]?.nom || '(nouveau)')} → ${echapper(n?.nom || '(retiré)')}</p>`);
   for (const [r, l] of Object.entries(d.apres.versets || {}).slice(0, 12)) t.push(`<p><b>Verset ${r.replace(':', '.')}</b> : ${(d.avant.versets[r] || []).join(' ') || '—'} → ${(l || []).join(' ') || '—'}</p>`);
-  for (const [s, n] of Object.entries(d.apres.relu || {})) t.push(`<p><b>Sourate ${s}</b> : ${texteRelu(d.avant.relu[s])} → ${texteRelu(n)}</p>`);
+  const lus = Object.entries(d.apres.relu || {});
+  for (const [s, n] of lus.slice(0, 12)) t.push(`<p><b>Sourate ${s}</b> : ${texteRelu(d.avant.relu[s])} → ${texteRelu(n)}</p>`);
+  if (lus.length > 12) t.push(`<p class="discret">… et ${pluriel(lus.length - 12, 'autre sourate')} (état de lecture).</p>`);
   for (const [k, n] of Object.entries(d.apres.grands || {})) t.push(`<p><b>Grand thème ${echapper(k)}</b> : ${echapper(n)}</p>`);
   return `<div class="croiser-cadre" tabindex="0" aria-label="Avant et après">${t.join('')}</div>`;
 }
@@ -171,7 +173,7 @@ const LIMITE_IMPORT = 1048576;
 async function fenetreImport(ctx) {
   let nb; try { nb = await versetsParSourate(); } catch (e) { avis(`Je n’ai pas pu lire la liste des sourates : ${messageErreur(e)}`); return; }
   const acceptees = new Set(); let vu = new Set();
-  fenetreCorrection(ctx, { titre: 'Importer une mise à jour', aide: '<p>Colle le texte d’une carte ou dépose un fichier (<code>.txt</code>). Il peut être partiel : seules ses lignes comptent. L’aperçu montre ce qui changerait ; rien n’est écrit avant « Enregistrer ». Une seule erreur bloque tout l’import. Une sourate « validée » n’est remplacée que si tu coches sa ligne.</p>',
+  fenetreCorrection(ctx, { titre: 'Importer une mise à jour', aide: '<p>Colle le texte d’une carte ou dépose un fichier (<code>.txt</code>). Il peut être partiel : seules ses lignes comptent. L’aperçu montre ce qui changerait ; rien n’est écrit avant « Enregistrer ». Une seule erreur bloque tout l’import. Une sourate « validée » n’est remplacée que si tu coches sa ligne. Une ligne <code>R|1-114|lu</code> (ou <code>debut</code>) change seulement l’état de lecture, jamais celui d’une sourate validée.</p>',
     corps: `${htmlDepot({ nom: 'fichier', accept: '.txt', titre: 'Dépose un fichier ici', aide: 'Texte (.txt), 1 Mo au plus' })}<label>ou colle le texte ici<textarea name="carte" rows="6" spellcheck="false" autocomplete="off"></textarea></label>`,
     lier: (f, maj) => {
       brancherDepot(f.querySelector('[data-depot]'), async (fichier) => {
@@ -192,7 +194,7 @@ async function fenetreImport(ctx) {
       for (const x of plan.sourates) if (!vu.has(x.s)) { vu.add(x.s); if (!C.sourateAValider(d, x.s)) acceptees.add(x.s); }
       const aValider = plan.sourates.filter((x) => C.sourateAValider(d, x.s));
       const nouvelle = C.appliquerImport(d, lu, plan, acceptees);
-      return { nouvelle, genre: 'import', cible: `import : ${pluriel(plan.sourates.length, 'sourate')}, ${pluriel(plan.themes.length, 'thème')}, ${pluriel(plan.versets.length, 'verset')}`,
-        plus: aValider.length ? `<fieldset><legend>Sourates validées par l’auteur</legend>${aValider.map((x) => `<label class="themes-choix"><input type="checkbox" data-th-ok="${x.s}"${acceptees.has(x.s) ? ' checked' : ''}> Remplacer la sourate ${x.s}</label>`).join('')}</fieldset>` : '' };
+      return { nouvelle, genre: 'import', cible: `import : ${pluriel(plan.sourates.length, 'sourate')}, ${pluriel(plan.themes.length, 'thème')}, ${pluriel(plan.versets.length, 'verset')}, ${pluriel(plan.relu.length, 'état de lecture', 'états de lecture')}`,
+        plus: (plan.ignorees.length ? `<p class="discret">${pluriel(plan.ignorees.length, 'sourate validée', 'sourates validées')} : état de lecture inchangé.</p>` : '') + aValider.length ? `<fieldset><legend>Sourates validées par l’auteur</legend>${aValider.map((x) => `<label class="themes-choix"><input type="checkbox" data-th-ok="${x.s}"${acceptees.has(x.s) ? ' checked' : ''}> Remplacer la sourate ${x.s}</label>`).join('')}</fieldset>` : '' };
     } });
 }

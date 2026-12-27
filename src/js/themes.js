@@ -101,7 +101,7 @@ function vueVerset(ctx, ref) {
     <p>${voisin(v.avant, 'Passage d’avant')}<br>${voisin(v.apres, 'Passage d’après')}</p>
     <h3 class="croiser-sous">Même thème ailleurs</h3>
     ${v.ailleurs.length ? `<ul class="themes-ailleurs">${v.ailleurs.slice(0, 12).map((x) => `<li><a href="${adresseVerset(x.s, x.de)}">${nomPassage(x)}</a></li>`).join('')}</ul>
-      <p class="discret">${pluriel(v.ailleurs.length, 'autre passage')} avec « ${echapper(c.themes[v.principal]?.nom || '')} » en thème principal. <a href="#/themes?theme=${v.principal}">Voir tout le thème</a></p>` : '<p class="aide">Ce thème n’a pas d’autre passage.</p>'}
+      <p class="discret">${pluriel(v.ailleurs.length, 'autre passage', 'autres passages')} avec « ${echapper(c.themes[v.principal]?.nom || '')} » en thème principal. <a href="#/themes?theme=${v.principal}">Voir tout le thème</a></p>` : '<p class="aide">Ce thème n’a pas d’autre passage.</p>'}
     <p data-themes-corriger-zone></p></div>`;
   const refs = []; for (let i = p.de; i <= p.a; i++) refs.push(`${p.s}:${i}`);
   listeVersets(zone.querySelector('[data-themes-passage]'), refs, { origine: `themes:passage:${p.s}:${p.de}`, titre: `Passage ${nomPassage(p)}` });
@@ -129,7 +129,7 @@ function vueSourate(ctx, s) {
 function vueRecherche(ctx, r) {
   const { c, zone } = ctx; const themes = T.themesDesRefs(c, r.refs); const n = r.refs.length;
   zone.innerHTML = `<div class="carte themes-carte"><h2>${echapper(r.titre)}</h2>
-    <p>${pluriel(n, 'verset')} ${themes.length ? `, rangés dans ${pluriel(themes.length, 'thème')}` : ''}. ${ampouleTitre('Comparaison au hasard', AIDE_FOIS)}</p>
+    <p>${pluriel(n, 'verset')}${themes.length ? `, rangés dans ${pluriel(themes.length, 'thème')}` : ''}. ${ampouleTitre('Comparaison au hasard', AIDE_FOIS)}</p>
     <div class="croiser-cadre" tabindex="0" aria-label="Thèmes de la recherche">${themes.map((x) => `<div class="croiser-v themes-ligne"><div class="croiser-v-tete"><b>${lien(x.code, c)}</b>
       <span>${pluriel(x.refs.length, 'verset')} sur ${n}</span> <span class="discret">${phraseFois(x.fois)}</span>
       <button type="button" class="btn" data-themes-voir="${x.code}">Voir ces versets</button></div></div>`).join('')}</div>

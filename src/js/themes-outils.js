@@ -107,9 +107,19 @@ export function comparerListes(c, refsA, refsB) {
 }
 
 // ---------- Fichier de la carte (exporter, importer) ----------
-// # commentaire ; G|A|Nom ; T|A|cre|Nom ; S|1|1-4 lou jou;5-7 dua ; V|36:33|mor
+// # commentaire ; G|A|Nom ; T|A|cre|Nom ; S|1|1-4 lou jou;5-7 dua ; V|36:33|mor ; R|1-114|lu (état de lecture : lu ou debut, jamais valide)
+const ETATS_IMPORT = ['lu', 'debut'];
+function sourates(spec) { // « 1-114 » ou « 2,5-7 » -> [1…] ; null si illisible
+  const out = [];
+  for (const part of String(spec || '').split(',')) {
+    const m = /^\s*(\d{1,3})\s*(?:-\s*(\d{1,3}))?\s*$/.exec(part); if (!m) return null;
+    const a = Number(m[1]); const b = m[2] ? Number(m[2]) : a; if (a < 1 || b > 114 || b < a) return null;
+    for (let n = a; n <= b; n++) out.push(n);
+  }
+  return out;
+}
 export function lireFichierCarte(texte) {
-  const r = { grands: {}, themes: {}, sourates: {}, versets: {}, erreurs: [] };
+  const r = { grands: {}, themes: {}, sourates: {}, versets: {}, relu: {}, erreurs: [] };
   String(texte || '').split(/\r?\n/).forEach((l, i) => {
     if (!l.trim() || l.startsWith('#')) return;
     const [g, a, ...x] = l.split('|').map((z) => z.trim()); const mal = (m) => r.erreurs.push(`Ligne ${i + 1} : ${m}`);
@@ -117,14 +127,28 @@ export function lireFichierCarte(texte) {
     else if (g === 'T' && a && /^[a-z]{3}$/.test(x[0] || '') && x[1]) r.themes[x[0]] = { nom: x[1], grand: a };
     else if (g === 'S' && Number(a) >= 1 && Number(a) <= 114 && x[0]) { if (r.sourates[Number(a)]) mal(`sourate ${a} en double`); r.sourates[Number(a)] = x[0]; }
     else if (g === 'V' && paire(a)) r.versets[cle(...paire(a))] = (x[0] || '').split(/\s+/).filter(Boolean);
-    else mal('illisible');
+    else if (g === 'R') {
+      const l = sourates(a); const etat = x[0];
+      if (!l) mal('sourates illisibles'); else if (etat === 'valide') mal('« valide » ne s\'écrit pas par import'); else if (!ETATS_IMPORT.includes(etat)) mal('état de lecture inconnu (lu ou debut)');
+      else for (const n of l) { if (n in r.relu) mal(`état de la sourate ${n} en double`); r.relu[n] = etat; }
+    } else mal('illisible');
   });
   return r;
 }
 export function ecrireFichierCarte(c) {
   return [...Object.entries(c.grands).map(([k, n]) => `G|${k}|${n}`), ...Object.entries(c.themes).map(([k, t]) => `T|${t.grand}|${k}|${t.nom}`),
     ...Object.keys(c.sourates).map(Number).sort((a, b) => a - b).map((s) => `S|${s}|${c.sourates[s]}`),
-    ...Object.entries(c.versets || {}).map(([r, t]) => `V|${r}|${t.join(' ')}`)].join('\n') + '\n';
+    ...Object.entries(c.versets || {}).map(([r, t]) => `V|${r}|${t.join(' ')}`), ...lignesRelu(c.relu || {})].join('\n') + '\n';
+}
+// Les états « lu » et « debut » en lignes R, les sourates voisines au même état réunies (« valide » : jamais écrit, un import ne la touche pas).
+function lignesRelu(relu) {
+  const out = []; let d = null; let f = null; let e = null;
+  const fin = () => { if (e) out.push(`R|${d === f ? d : `${d}-${f}`}|${e}`); };
+  for (const n of Object.keys(relu).map(Number).sort((a, b) => a - b)) {
+    const etat = ETATS_IMPORT.includes(relu[n]) ? relu[n] : null;
+    if (etat && etat === e && n === f + 1) f = n; else { fin(); [d, f, e] = etat ? [n, n, etat] : [null, null, null]; }
+  }
+  fin(); return out;
 }
 // Ce qu'un import changerait. Le fichier peut être partiel : seules ses lignes comptent. Rien n'est écrit ici.
 export function planImport(actuelle, lu, versetsParSourate) {
@@ -136,7 +160,10 @@ export function planImport(actuelle, lu, versetsParSourate) {
     const propre = ecrireLigne(lireLigne(ligne)); if (propre !== actuelle.sourates?.[s]) sourates.push({ s: Number(s), avant: actuelle.sourates?.[s] || '', apres: propre });
   }
   for (const [ref, t] of Object.entries(lu.versets)) { const [s, v] = paire(ref); if (!(v >= 1 && v <= versetsParSourate[s])) erreurs.push(`Verset inconnu : ${ref}`); t.filter((x) => !codes.has(x)).forEach((x) => erreurs.push(`Verset ${ref} : thème inconnu « ${x} »`)); }
-  return { erreurs, sourates,
+  // État de lecture : seulement lu / debut, jamais sur une sourate « validée » (elle est comptée à part).
+  const relu = []; const ignorees = [];
+  for (const [n, etat] of Object.entries(lu.relu || {})) { const avant = actuelle.relu?.[n]; if (avant === 'valide') ignorees.push(Number(n)); else if (avant !== etat) relu.push({ s: Number(n), avant: avant || '', apres: etat }); }
+  return { erreurs, sourates, relu, ignorees,
     themes: Object.entries(lu.themes).filter(([k, t]) => JSON.stringify(t) !== JSON.stringify(actuelle.themes?.[k])).map(([k]) => k),
     versets: Object.entries(lu.versets).filter(([r, t]) => t.join(' ') !== (actuelle.versets?.[r] || []).join(' ')).map(([r]) => r) };
 }

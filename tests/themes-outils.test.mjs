@@ -37,7 +37,7 @@ test('thème propre à un verset', () => {
   assert.equal(d.refsTheme.get('mor').size, c.refsTheme.get('mor').size + 1);
 });
 test('exporter puis importer : aucun changement ; import partiel : seulement ce qui change', () => {
-  assert.deepEqual(T.planImport(lu, T.lireFichierCarte(T.ecrireFichierCarte(lu)), nb), { erreurs: [], sourates: [], themes: [], versets: [] });
+  assert.deepEqual(T.planImport(lu, T.lireFichierCarte(T.ecrireFichierCarte(lu)), nb), { erreurs: [], sourates: [], relu: [], ignorees: [], themes: [], versets: [] });
   const p = T.planImport(lu, T.lireFichierCarte('S|1|1-7 lou\nV|36:33|mor'), nb); assert.equal(p.sourates.length, 1); assert.deepEqual(p.versets, ['36:33']);
   assert.ok(T.planImport(lu, T.lireFichierCarte('S|1|1-8 lou'), nb).erreurs.length); assert.ok(T.lireFichierCarte('bonjour').erreurs.length);
 });

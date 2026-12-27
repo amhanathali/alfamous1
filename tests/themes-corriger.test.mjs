@@ -58,3 +58,19 @@ test('importer : une sourate validée ne change que si on la coche ; le texte fa
   assert.deepEqual(C.verifierCarte(sans, nb), []);
   assert.ok(T.planImport(d0, T.lireFichierCarte('S|1|1-7 zzz'), nb).erreurs.length); // un thème inconnu bloque tout l'import
 });
+
+test('ligne R : état de lecture, jamais « valide », jamais sur une sourate validée ; sans ligne R rien ne change', () => {
+  const d0 = { ...data, relu: { 1: 'valide', 2: 'lu', 3: 'debut', 4: 'debut' } };
+  assert.deepEqual(T.lireFichierCarte('R|1-3|lu\nR|5,7-8|debut').relu, { 1: 'lu', 2: 'lu', 3: 'lu', 5: 'debut', 7: 'debut', 8: 'debut' });
+  for (const mauvais of ['R|1-3|valide', 'R|0-3|lu', 'R|115|lu', 'R|abc|lu', 'R|1-3|zzz', 'R|1-3|lu\nR|3|debut']) assert.ok(T.lireFichierCarte(mauvais).erreurs.length, mauvais);
+  const plan = T.planImport(d0, T.lireFichierCarte('R|1-4|lu'), nb);
+  assert.deepEqual(plan.erreurs, []); assert.deepEqual(plan.ignorees, [1]); assert.deepEqual(plan.relu.map((x) => x.s), [3, 4]); // 2 est déjà « lu », 1 est validée
+  const apres = C.appliquerImport(d0, T.lireFichierCarte('R|1-4|lu'), plan, new Set());
+  assert.deepEqual(apres.relu, { 1: 'valide', 2: 'lu', 3: 'lu', 4: 'lu' }); assert.deepEqual(apres.sourates, d0.sourates);
+  const d = C.delta(d0, apres); assert.deepEqual(Object.keys(d.apres), ['relu']); assert.deepEqual(C.appliquer(apres, d.avant), d0); // annuler défait
+  const vide = T.planImport(d0, T.lireFichierCarte('# rien'), nb); assert.deepEqual([vide.sourates, vide.relu, vide.ignorees, vide.themes, vide.versets], [[], [], [], [], []]);
+  assert.equal(C.nbChangements(C.delta(d0, C.appliquerImport(d0, T.lireFichierCarte('# rien'), vide, new Set()))), 0);
+  const sortie = T.ecrireFichierCarte({ ...d0, relu: { 1: 'valide', 2: 'lu', 3: 'lu', 4: 'debut', 6: 'debut' } });
+  assert.match(sortie, /R\|2-3\|lu\n/); assert.match(sortie, /R\|4\|debut\n/); assert.match(sortie, /R\|6\|debut\n/); assert.doesNotMatch(sortie, /valide/);
+  assert.deepEqual(T.lireFichierCarte(sortie).relu, { 2: 'lu', 3: 'lu', 4: 'debut', 6: 'debut' });
+});

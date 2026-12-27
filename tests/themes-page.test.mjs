@@ -41,3 +41,18 @@ test('le document ne contient aucun titre du Coran des historiens ; les classes 
   const css = src('src/css/themes.css'); const js = ['themes', 'themes-corriger', 'themes-liste'].map((f) => src(`src/js/${f}.js`)).join('\n');
   for (const c of new Set([...js.matchAll(/class="([^"]*themes-[^"$]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter((x) => x.startsWith('themes-'))))) assert.match(css, new RegExp(`\\.${c}\\b`), `règle manquante : ${c}`);
 });
+
+// Essai de la PR 205 : #/themes ouvert ou rechargé restait sur « Chargement… » (la route manquait au routeur relancé par la session).
+test('#/themes est reconnue partout où la liste des pages est répétée (vue et relance à la session)', () => {
+  const app = src('src/js/app.js');
+  const vue = /function vueDuLien\(h\) \{ return \/(.*?)\/\.test/.exec(app)[1]; const relance = /\|\| \/(\^#\\\/\(notes\|.*?)\/\.test\(location\.hash\)\) router\(\)/.exec(app)[1];
+  for (const [nom, motif] of [['vueDuLien', vue], ['relance à la session', relance]]) {
+    const re = new RegExp(motif.startsWith('^') ? motif : '^' + motif);
+    for (const h of ['#/themes', '#/themes?q=11.89', '#/themes?vue=croiser']) assert.ok(re.test(h), nom + ' ' + h);
+    assert.ok(!re.test('#/themesx'), nom);
+  }
+});
+test('les ampoules de la page suivent leur titre : jamais en position absolue', () => {
+  const css = src('src/css/themes.css');
+  assert.match(css, /\.themes h2 \.ampoule-titre[^{]*\.themes label \.ampoule-titre[^{]*\.themes p \.ampoule-titre[^{]*\{[^}]*position: static; transform: none; display: inline-grid/);
+});

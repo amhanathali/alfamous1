@@ -123,6 +123,7 @@ export function appliquerImport(data, lu, plan, acceptees) {
   Object.assign(d.grands, lu.grands);
   for (const k of plan.themes) d.themes[k] = lu.themes[k];
   for (const x of plan.sourates) if (acceptees.has(x.s)) d.sourates[x.s] = x.apres;
+  for (const x of plan.relu || []) d.relu[x.s] = x.apres;
   for (const r of plan.versets) { if (lu.versets[r].length) d.versets[r] = lu.versets[r]; else delete d.versets[r]; }
   return d;
 }

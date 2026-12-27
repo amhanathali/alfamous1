@@ -16,3 +16,5 @@
 .themes-outils { display: flex; flex-wrap: wrap; gap: 8px; }
 .themes-outils .btn, .themes-carte .btn { min-height: 44px; }
 .themes-carte fieldset { border: 1px solid var(--bordure); border-radius: 8px; margin: 8px 0; }
+/* Les ampoules suivent leur titre ou leur étiquette (comme .proj-carte h2 .ampoule-titre) : jamais en position absolue, sinon elles s'empilent. */
+.themes h2 .ampoule-titre, .themes h3 .ampoule-titre, .themes label .ampoule-titre, .themes p .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
