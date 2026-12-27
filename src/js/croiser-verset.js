@@ -6,6 +6,7 @@ import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { caseChoisir, barreListe, statutVerset, reajusterListe } from './selection.js';
 import { indexerTexte, caracteresVersets, tropLong, refPoint } from './croiser-outils.js';
+import { refsDuPassage, surRetourDeSession, MAX_PASSAGE_CONTEXTE } from './themes-lecture.js';
 import { croiserVerset, motsDecisifs, normaliserEtatVerset, phrasePaire, peutCroiser, MOTS_CONSEILLES, TRES_FREQUENT } from './croiser-verset-outils.js';
 
 const CONSIGNES_APPROX = 6500; // consigne commune + « interpréter un verset » (≈ caractères)
@@ -14,8 +15,10 @@ const pluriel = (n, mot) => `${nb(n)} ${mot}${n > 1 ? 's' : ''}`;
 let indexe = null;
 
 const AIDE = `<p>Un verset a souvent plusieurs mots qui décident de son sens. Coche <b>deux ou trois</b> d'entre eux : seuls les versets où ils se trouvent ensemble sont gardés, pour comparer leurs emplois sans lire tout le Coran. Un mot rare (50 versets ou moins) apporte tous ses versets.</p>
-  <p>Le verset que tu étudies est <b>toujours</b> dans le résultat, en premier. Les deux versets avant et les deux après sont joints au dossier, marqués « contexte », sans être comptés.</p>
+  <p>Le verset que tu étudies est <b>toujours</b> dans le résultat, en premier. Les deux versets avant et les deux après sont joints au dossier, marqués « contexte », sans être comptés. Si la carte des thèmes est lisible, tu peux choisir à la place <b>le passage du verset</b>.</p>
   <p>Ensuite : « Voir les versets croisés », choisis-les, puis « Utiliser dans l'atelier » (barre du bas). Le dossier est rassemblé dans <b>Atelier › Mes recherches</b>.</p>`;
+const AIDE_PASSAGE = `<p>Un passage est une suite de versets de la même sourate qui parlent du même sujet, selon la carte des thèmes d'Alfamous. C'est un découpage proposé, à corriger : il aide à lire le verset dans son ensemble, il ne prouve rien.</p>
+  <p>Choisis-le pour joindre au dossier tout le passage du verset (${MAX_PASSAGE_CONTEXTE} versets au plus, les plus proches du verset étudié) à la place des versets d'avant et d'après. Les versets joints sont marqués « contexte » et jamais comptés.</p>`;
 const AIDE_RARE = '<p>Un mot qui n\'a que 50 versets ou moins : tous ses versets sont pris, même sans un autre mot décisif. Décoche si tu veux seulement les versets où deux mots se croisent.</p>';
 
 const cle = (ref) => `croiserV:${ref}`;
@@ -42,11 +45,15 @@ export async function initCroiserVerset(zone, ref) {
     <p class="aide">Pour interpréter ${refPoint(ref)} en le comparant aux autres emplois de ses mots : coche les mots décisifs (${MOTS_CONSEILLES} au plus sont conseillés).</p>
     <div data-crv-mots></div>
     <label class="croiser-rare"><input type="checkbox" name="rare-tous" data-crv-rare> Prendre tous les versets d'un mot rare ${ampouleTitre('Mot rare', AIDE_RARE)}</label>
+    <fieldset class="croiser-contexte" data-crv-contexte hidden><legend>Contexte joint au dossier ${ampouleTitre('Le passage du verset', AIDE_PASSAGE)}</legend>
+      <label><input type="radio" name="crv-contexte" value="voisins" checked> Les versets d'avant et d'après</label>
+      <label><input type="radio" name="crv-contexte" value="passage"> Le passage du verset</label></fieldset>
     <div class="croiser-total" data-crv-total role="status"></div>
     <p><button type="button" class="btn principal" data-crv-voir>Voir les versets croisés</button></p>
     <div data-crv-res></div></section>`;
 
-  const calcul = () => croiserVerset(idx, ref, etat.mots, { rareTous: etat.rareTous });
+  let passageRefs = null; // les versets du passage, une fois la carte lue (null : carte illisible, l'option reste cachée)
+  const calcul = () => croiserVerset(idx, ref, etat.mots, { rareTous: etat.rareTous, passage: etat.passage ? passageRefs : null });
   const sauver = () => garder(ref, etat);
   const refsDe = (c) => c.versets.map((x) => x.ref);
 
@@ -103,6 +110,7 @@ export async function initCroiserVerset(zone, ref) {
     const m = e.target.closest('[data-crv-mot]');
     if (m) { const r = m.dataset.crvMot; etat.mots = m.checked ? [...new Set([...etat.mots, r])] : etat.mots.filter((x) => x !== r); recalculer(); return; }
     if (e.target.matches('[data-crv-rare]')) { etat.rareTous = e.target.checked; recalculer(); }
+    if (e.target.name === 'crv-contexte') { etat.passage = e.target.value === 'passage'; recalculer(); }
   });
   zone.addEventListener('click', (e) => {
     if (!e.target.closest('[data-crv-voir]')) return;
@@ -111,4 +119,11 @@ export async function initCroiserVerset(zone, ref) {
   const surSelection = () => { if (!zone.isConnected) { document.removeEventListener('selection-changee', surSelection); return; } majResultats(); };
   document.addEventListener('selection-changee', surSelection);
   maj();
+  // La carte arrive après le verset (et la session peut arriver après la page) : le choix du contexte apparaît quand elle est lue, sans retarder la page.
+  const chargerPassage = () => refsDuPassage(ref).then((refs) => {
+    if (!zone.isConnected) return;
+    passageRefs = refs; const f = $('[data-crv-contexte]'); if (!f) return;
+    f.hidden = !refs; if (refs) f.querySelector(`[value="${etat.passage ? 'passage' : 'voisins'}"]`).checked = true; maj();
+  }).catch(() => {});
+  chargerPassage(); surRetourDeSession(() => { if (!zone.isConnected) return false; chargerPassage(); return true; });
 }

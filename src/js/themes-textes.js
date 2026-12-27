@@ -1,5 +1,6 @@
 // Carte des thèmes : textes et petites phrases de la page (purs, testés par tests/themes-page.test.mjs).
 import { ETATS_RELU } from './themes-corriger-outils.js';
+import { echapper } from './commentaires-format.js';
 
 export const MENTION = 'Découpage proposé, à corriger. Un thème range les versets ; il ne prouve pas le sens d’un mot.';
 
@@ -24,5 +25,12 @@ export const pluriel = (n, un, plusieurs = `${un}s`) => `${n.toLocaleString('fr-
 // Sous l'aperçu d'un import : sourates validées ignorées, et cadre à cocher pour celles que l'import remplacerait (absent s'il n'y en a aucune).
 export const htmlPlusImport = (nbIgnorees, aValider, acceptees) => (nbIgnorees ? `<p class="discret">${pluriel(nbIgnorees, 'sourate validée', 'sourates validées')} : état de lecture inchangé.</p>` : '')
   + (aValider.length ? `<fieldset><legend>Sourates validées par l’auteur</legend>${aValider.map((s) => `<label class="themes-choix"><input type="checkbox" data-th-ok="${s}"${acceptees.has(s) ? ' checked' : ''}> Remplacer la sourate ${s}</label>`).join('')}</fieldset>` : '');
+// H : la ligne « Thème : … » sous un verset (thème principal, autres thèmes du passage, thèmes propres) ; '' si le verset n'a pas de passage.
+export function ligneThemeVerset(c, ref) {
+  const [s, v] = String(ref).split(':').map(Number);
+  const noms = (c.themesDe(s, v) || []).map((t) => c.themes[t]?.nom || t);
+  if (!noms.length) return '';
+  return `<span class="discret">Thème :</span> <a href="${adresseVerset(s, v)}" title="Ouvrir la carte des thèmes à ce verset">${echapper(noms.join(' · '))}</a>`;
+}
 export const nomPassage = (p) => `${p.s}.${p.de}${p.a > p.de ? `-${p.a}` : ''}`;
 export const adresseVerset = (s, v) => `#/themes?q=${s}:${v}`;

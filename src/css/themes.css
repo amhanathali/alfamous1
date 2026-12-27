@@ -18,3 +18,13 @@
 .themes-carte fieldset { border: 1px solid var(--bordure); border-radius: 8px; margin: 8px 0; }
 /* Les ampoules suivent leur titre ou leur étiquette (comme .proj-carte h2 .ampoule-titre) : jamais en position absolue, sinon elles s'empilent. */
 .themes h2 .ampoule-titre, .themes h3 .ampoule-titre, .themes label .ampoule-titre, .themes p .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
+/* Lot 2 : « Thème : … » sous un verset (Lecture, Tafsir), thèmes d'une racine, choix du contexte d'un verset croisé. */
+.verset-theme { margin: 2px 0 0; font-size: 14px; color: var(--discret); }
+.verset-theme a { display: inline-flex; align-items: center; min-height: 44px; }
+.verset-theme[hidden] { display: none; }
+.themes-racine { padding-left: 20px; }
+.themes-racine li { margin: 6px 0; }
+.themes-racine a, #o-themes p a { display: inline-flex; align-items: center; min-height: 44px; }
+.croiser-contexte { margin: 8px 0; }
+.croiser-contexte label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.croiser-contexte legend .ampoule-titre, #o-themes p .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }

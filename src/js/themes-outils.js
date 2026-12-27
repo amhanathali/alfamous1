@@ -169,9 +169,27 @@ export function planImport(actuelle, lu, versetsParSourate) {
     versets: Object.entries(lu.versets).filter(([r, t]) => t.join(' ') !== (actuelle.versets?.[r] || []).join(' ')).map(([r]) => r) };
 }
 
+// Les versets du passage d'un verset, hors lui, les plus proches d'abord (au plus `max`), rendus dans l'ordre du Coran ; null si le verset n'a pas de passage.
+export function refsPassage(c, ref, max = 20) {
+  const r = paire(ref); const p = r && c.passageDe(...r); if (!p) return null;
+  const l = []; for (let x = p.de; x <= p.a; x++) if (x !== r[1]) l.push(x);
+  return l.sort((a, b) => Math.abs(a - r[1]) - Math.abs(b - r[1]) || a - b).slice(0, max).sort((a, b) => a - b).map((x) => cle(p.s, x));
+}
+
 // ---------- Dossier pour l'IA ----------
+export const AVIS_DOSSIER = 'Les thèmes rangent les versets ; ils ne prouvent pas le sens d\'un mot. C\'est un avis pour ranger, pas une preuve : ne définis jamais un mot par son thème, éprouve plutôt ton sens d\'un thème à l\'autre.';
+const lignesThemes = (c, refs, max) => {
+  const nom = (t) => c.themes[t]?.nom || t; const point = (r) => r.replace(':', '.');
+  return themesDesRefs(c, refs).slice(0, max).map((x) => `- ${nom(x.code)} : ${x.refs.length} verset${x.refs.length > 1 ? 's' : ''} (${x.refs.slice(0, 12).map(point).join(', ')}${x.refs.length > 12 ? '…' : ''})`);
+};
 export function blocThemes(c, refs, max = 8) {
-  const nom = (t) => c.themes[t]?.nom || t; const point = (r) => r.replace(':', '.'); const l = themesDesRefs(c, refs).slice(0, max); if (!l.length) return '';
-  return ['## Thèmes des passages (carte d\'Alfamous)', 'Un avis pour ranger les versets, pas une preuve. Ne définis jamais un mot par son thème ; éprouve plutôt ton sens d\'un thème à l\'autre.',
-    ...l.map((x) => `- ${nom(x.code)} : ${x.refs.length} verset${x.refs.length > 1 ? 's' : ''} (${x.refs.slice(0, 12).map(point).join(', ')}${x.refs.length > 12 ? '…' : ''})`)].join('\n');
+  const l = lignesThemes(c, refs, max); if (!l.length) return '';
+  return ['## Thèmes des passages (carte d\'Alfamous)', AVIS_DOSSIER, ...l].join('\n');
+}
+// Le bloc facultatif du dossier de l'Atelier : un groupe par ensemble de versets (« Les versets du dossier », une racine…).
+// groupes : [{ titre, refs }]. Rend '' si aucun verset du dossier n'a de passage dans la carte.
+export function blocThemesDossier(c, groupes, max = 8) {
+  const parties = [];
+  for (const g of groupes) { const l = lignesThemes(c, g.refs || [], max); if (l.length) parties.push('', `### ${g.titre}`, ...l); }
+  return parties.length ? ['## Thèmes des passages (carte d\'Alfamous)', AVIS_DOSSIER, ...parties].join('\n') : '';
 }

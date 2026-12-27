@@ -23,6 +23,7 @@ import { vueClavierParlant } from './clavier-parlant.js';
 import { fenetreSerie } from './serie-voix.js';
 import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
+import { initThemesVersets } from './themes-lecture.js';
 import { initHistorique, noterRecherche } from './historique.js';
 import { initSelection, caseChoisir, barreListe } from './selection.js';
 import { initProjets } from './projets.js';
@@ -179,6 +180,7 @@ function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = f
       <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p></details>
     ${motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : ''}
     ${rangeesHtml(cle)}
+    <p class="verset-theme" data-verset-theme="${cle}" hidden></p>
     <div class="verset-pied">${nbVersets.length ? boutonsVoisins(s, x.v) : '<span></span>'}<span class="pied-boutons">${boutonInterpretations(cle)}</span></div>
   </article>`;
 }
@@ -506,11 +508,13 @@ async function vueRacine(R) {
       <button role="tab" data-onglet="versets" class="actif">Versets</button>
       <button role="tab" data-onglet="amis">Amis <small>${amis.length}</small></button>
       <button role="tab" data-onglet="contigus">Amis contigus <small>${contigus.length}</small></button>
+      <button role="tab" data-onglet="themes" hidden>Thèmes</button>
       <button role="tab" data-onglet="formes">Déclinaisons <small>${dec.formes.length}</small></button>
     </div>
     <div class="onglet" id="o-versets"></div>
     <div class="onglet" id="o-amis" hidden><p class="aide">Racines présentes dans les mêmes versets. N = nombre de paires (occurrence de ${echapper(R)}, mot ami) ; lien = N / distance moyenne. Cliquez un en-tête pour trier.</p><div class="t"></div><div class="croiser-zone"></div></div>
     <div class="onglet" id="o-contigus" hidden><p class="aide">Racines des mots immédiatement voisins (distance 1).</p><div class="t"></div></div>
+    <div class="onglet" id="o-themes" hidden></div>
     <div class="onglet" id="o-formes" hidden></div>`;
 
   encadreLexique($('.encadre-lex', contenu), R);
@@ -537,6 +541,8 @@ async function vueRacine(R) {
   $('#o-formes').innerHTML = `<p class="aide">Formes du texte portant la racine, par fréquence.</p>
     <div class="tableau-cadre"><table class="tableau"><thead><tr><th>Forme</th><th>Lecture</th><th>Occurrences</th><th>Premier verset</th></tr></thead>
     <tbody>${dec.formes.map((f) => `<tr><td><a class="ar" lang="ar" href="${lienRequete(`m:${f.forme}`)}">${echapper(f.forme)}</a></td><td><em>${echapper(f.tr)}</em></td><td>${f.n}</td><td><a href="${lienRequete(f.premier)}">${f.premier}</a></td></tr>`).join('')}</tbody></table></div>`;
+  // Thèmes de la racine (carte des thèmes, lot 2) : chargés après la fiche ; l'onglet reste caché si la carte n'est pas lisible
+  import('./themes-lecture.js').then((m) => m.afficherThemesRacine(contenu, R, resultats.map((x) => `${x.s}:${x.v}`))).catch(() => {});
   // Versets
   await afficherVersets(resultats, { cible: $('#o-versets') });
 }
@@ -1260,6 +1266,7 @@ initListes();
 initClics(contenu);
 initNotes(contenu);
 initLexique();
+initThemesVersets(contenu); // carte des thèmes : « Thème : … » sous un verset seul (lot 2)
 initSons();
 initApprendre();
 initSelectionVoix();

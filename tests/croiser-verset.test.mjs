@@ -57,8 +57,9 @@ test('mot rare : tous ses versets sont joints, sauf si on décoche « mot rare �
 
 test('état de session : mots du verset seulement, sans doublon, abîmé → état valide', () => {
   const ok = motsDecisifs(idx, REF).map((x) => x.racine);
-  assert.deepEqual(normaliserEtatVerset({ mots: [ok[0], ok[0], 'xx', 5], rareTous: false, resultats: 1 }, ok), { mots: [ok[0]], rareTous: false, resultats: true });
-  assert.deepEqual(normaliserEtatVerset('abîmé'), { mots: [], rareTous: true, resultats: false });
+  assert.deepEqual(normaliserEtatVerset({ mots: [ok[0], ok[0], 'xx', 5], rareTous: false, resultats: 1 }, ok), { mots: [ok[0]], rareTous: false, resultats: true, passage: false });
+  assert.equal(normaliserEtatVerset({ mots: [], passage: true }).passage, true); assert.equal(normaliserEtatVerset({ passage: 'oui' }).passage, false); // le contexte « passage » : vrai seulement si c'est vrai
+  assert.deepEqual(normaliserEtatVerset('abîmé'), { mots: [], rareTous: true, resultats: false, passage: false });
 });
 
 const dossier = (extra = {}) => {
@@ -104,4 +105,21 @@ test('câblage : fiche Tafsir, Mes recherches, Atelier, consignes', () => {
   assert.match(d, /croiseV: c/); assert.match(d, /if \(etat\.source\.depot\.verset\) return lireDepotVerset/); assert.match(d, /\[calcul\.versets\[0\], \.\.\.choisis\.filter\(\(x\) => !x\.etude\)\]/);
   assert.match(lire('atelier-sources.js'), /p\?\.type === 'verset'/); // le projet choisit le dépôt : verset croisé ou racine croisée
   const c = lire('consignes.js') + lire('consignes-outils.js'); assert.match(c, /etat\.source\.depot\.verset \? 'verset' : 'etudier'/); assert.match(c, /etat\.source\.depot\.verset \? 'verset' : 'etudier'/);
+});
+
+test('K : le passage du verset remplace les versets d\'avant et d\'après ; sans passage, rien ne change', () => {
+  const mots = ['سلم', 'جرم'];
+  const voisins = croiserVerset(idx, REF, mots);
+  assert.equal(voisins.contextePassage, false); assert.ok(voisins.contexte.length > 0);
+  const passage = ['68:30', '68:31', '68:33', '68:34', '68:36', '68:37', '68:99']; // 68:99 n'existe pas : ignoré ; 68:35 n'est jamais son propre contexte
+  const c = croiserVerset(idx, REF, mots, { passage: [...passage, REF] });
+  assert.equal(c.contextePassage, true);
+  assert.deepEqual(c.contexte.map((x) => x.ref).filter((r) => r !== '68:36' && r !== '68:34').every((r) => passage.includes(r)), true);
+  assert.ok(c.contexte.every((x) => x.ref !== REF && x.ref !== '68:99' && x.ar), 'jamais le verset étudié, jamais un verset inconnu, toujours l\'arabe copié des données');
+  assert.ok(c.contexte.some((x) => x.ref === '68:30'), 'le passage va plus loin que deux versets de chaque côté');
+  assert.equal(croiserVerset(idx, REF, mots, { passage: [] }).contexte.length, 0, 'passage d\'un seul verset : aucun contexte');
+  assert.deepEqual(croiserVerset(idx, REF, mots, { passage: null }).contexte, voisins.contexte, 'carte illisible : les voisins, comme avant');
+  assert.deepEqual(c.versets.map((x) => x.ref), voisins.versets.map((x) => x.ref), 'les versets croisés ne changent pas');
+  const t = assemblerVerset({ date: 'x', ref: REF, mots: [], versets: c.versets, contexte: c.contexte, contextePassage: true, proches: [], endroits: [], code: 'ABC', preuves: [] });
+  assert.match(t, /du passage du verset étudié \(carte des thèmes/); assert.doesNotMatch(t, /d'avant et d'après, dans la même sourate/);
 });

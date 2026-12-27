@@ -110,6 +110,7 @@ function sectionArticles(L, art, qui, allege = false) {
 // Allègement d'un dépôt de projet (27 déc. 2026), dans l'ordre : les textes des articles, puis les interprétations et le lexique les plus anciens.
 // Jamais : les consignes, « Mes commentaires », les versets gardés. assemble : assemblerCroise ou assemblerVerset ; cible : taille voulue sans les consignes.
 const ETAPES_DEPOT = [
+  { quoi: 'le bloc « Thèmes des passages » (facultatif)', va: (d) => !!d.themes, f: (d) => ({ ...d, themes: null }) },
   { quoi: 'les textes des articles (le titre et l\'adresse restent)', va: (d) => !d.allege && Array.isArray(d.articles) && d.articles.some((a) => a.texte), f: (d) => ({ ...d, allege: true }) },
   ...[10, 4, 2, 1].map((n) => ({ quoi: 'les interprétations les plus anciennes (les plus récentes restent)', va: () => true, f: (d) => ({ ...d, lexiques: (d.lexiques || []).map((x) => ({ ...x, defs: (x.defs || []).slice(0, n) })), interpretations: d.interpretations ? d.interpretations.slice(0, n) : d.interpretations }) })),
 ];
@@ -165,6 +166,7 @@ export function assemblerCroise(d) {
     for (const x of d.lexiques.filter((y) => y.defs?.length)) L.push('', `### ${x.racine}`, ...x.defs.map(ligneDef));
   }
   sectionArticles(L, art, `la racine ${d.racine}`, d.allege);
+  if (d.themes) L.push('', d.themes); // bloc facultatif de la carte des thèmes (le premier retiré par l'allègement)
   L.push('', `FIN DU DOSSIER. Code : ${d.code}`);
   return L.join('\n');
 }
@@ -188,7 +190,7 @@ function construireVerset(d, art, passeSeche) {
   L.push(`- Verset étudié : ${refPoint(d.ref)}, toujours joint, en tête (n° 1).`);
   const autres = d.nbAutres || 0; const croises = Math.max(0, nb - 1 - autres);
   L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(croises, 'verset')} croisé${croises > 1 ? 's' : ''} par les mots décisifs${autres ? `, et ${mot(autres, 'verset')} venu${autres > 1 ? 's' : ''} des recherches du projet` : ''}.`);
-  L.push(`- Contexte : ${mot(C.length, 'verset')} d'avant et d'après, dans la même sourate (jusqu'à ${d.voisins || VOISINS_CONTEXTE} de chaque côté), marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
+  L.push(`- Contexte : ${mot(C.length, 'verset')} ${d.contextePassage ? 'du passage du verset étudié (carte des thèmes d\'Alfamous, un découpage proposé et non une preuve), dans la même sourate' : `d'avant et d'après, dans la même sourate (jusqu'à ${d.voisins || VOISINS_CONTEXTE} de chaque côté)`}, marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
   L.push(`- Mots décisifs choisis par le membre : ${mots.length ? mots.map((m) => `${m.mot} : dans ${V.filter((v) => (v.via || []).includes(m.mot)).length} des ${nb} versets joints (${nombre(m.total)} dans le Coran${m.rare ? ', mot rare : tous ses versets sont pris' : ''})`).join(' ; ') : 'aucun'}.`);
   if ((d.paires || []).length) L.push(`- Versets qui réunissent chaque paire de mots, en plus du verset étudié : ${d.paires.map(phrasePaire).join(' ; ')}.`);
   for (const x of d.uniques || []) L.push(`- Emploi unique : ${x} n'est que dans un verset, le verset étudié : aucune comparaison avec d'autres emplois n'est possible. Le contexte joint est élargi (jusqu'à ${d.voisins || VOISINS_CONTEXTE} versets de chaque côté) ; déduis le sens du verset lui-même.`);
@@ -211,6 +213,7 @@ function construireVerset(d, art, passeSeche) {
     L.push('', '## Lexique (interprétations publiées, avis signés et non des preuves)');
     for (const x of d.lexiques.filter((y) => y.defs?.length)) L.push('', `### ${x.racine}`, ...x.defs.map(ligneDef));
   }
+  if (d.themes) L.push('', d.themes); // bloc facultatif de la carte des thèmes (le premier retiré par l'allègement)
   L.push('', `FIN DU DOSSIER. Code : ${d.code}`);
   return L.join('\n');
 }
@@ -262,6 +265,7 @@ export function assemblerEpreuve(d) {
     if (blocs.length > 1) L.push('', `### Bloc ${k + 1} sur ${blocs.length} (n° ${a + 1} à ${b})`);
     for (let i = a; i < b; i++) L.push('', `#### n° ${i + 1} — ${refPoint(V[i].ref)}`, V[i].ar);
   });
+  if (d.themes) L.push('', d.themes); // bloc facultatif de la carte des thèmes (le premier retiré par l'allègement)
   L.push('', `FIN DU DOSSIER. Code : ${d.code}`);
   return L.join('\n');
 }

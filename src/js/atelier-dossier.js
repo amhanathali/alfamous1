@@ -16,6 +16,7 @@ import { avis } from './avis.js';
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
 import { lireDepotCroise } from './depot-croise.js';
+import { themesDuDossier } from './themes-lecture.js';
 import { preparerEpreuve } from './epreuve.js';
 import { fenetreSensPropre } from './epreuve-propre.js';
 import { nouvelleVersionAttend } from './version-attente.js';
@@ -27,7 +28,7 @@ import { genererCode, garderDepot } from './depot-croise-outils.js';
 const uidCourant = () => session.utilisateur?.uid || '';
 const cleCommentaires = () => `atelier:mes-commentaires:${uidCourant()}`;
 const lireCommentairesLocaux = () => { try { return localStorage.getItem(cleCommentaires()) || ''; } catch { return ''; } };
-export const dossierInitial = () => ({ reperes: null, options: { lexique: true, articles: true, commentaires: true, textesArticles: false }, mesCommentaires: '', projetId: null, projetUid: null, texte: '', etat: 'repos', erreur: '', allege: [], modifie: false });
+export const dossierInitial = () => ({ reperes: null, options: { lexique: true, articles: true, commentaires: true, themes: false, textesArticles: false }, mesCommentaires: '', projetId: null, projetUid: null, texte: '', etat: 'repos', erreur: '', allege: [], modifie: false });
 // Synchronise le champ avec le projet en cours (ou l'appareil) ; rend true si le texte a changé. Appelé à chaque dessin et à chaque changement de projet.
 export function suivreProjet(etat) {
   const d = etat.dossier; const c = projetCourant(); const id = c?.id || ''; const uid = uidCourant();
@@ -55,12 +56,12 @@ const AIDE_REPERAGE = `<p>Alfamous lit ton texte et repère ce qu'il peut rassem
   <p><b>À quoi ça sert :</b> chaque mot arabe de ton texte est ramené à sa <b>racine</b> (يَعْبُدُونَ → عبد), car c'est la racine qui permet de rassembler ses occurrences, ses amis et son lexique. Seules les racines significatives sont retenues : un mot dont la racine n'a que 1 ou 2 lettres (« qui », « dans »…) est un mot de liaison, il est ignoré.</p>
   <p>Clique une pastille pour la retirer du dossier (re-clique pour la remettre). Une référence qui n'existe pas, ou un mot que le Coran ne contient pas, est marqué et n'est pas utilisé.</p>`;
 const AIDE_DOSSIER = `<p>Le dossier est un texte que tu copies dans ton IA. Alfamous le construit sans IA, avec ce que l'application sait déjà : versets, occurrences, amis des racines, lexique, interprétations, articles liés.</p>
-  <p>Il est toujours complet : tous tes versets gardés y sont. S'il dépasse 40 000 caractères, Alfamous retire seul, dans cet ordre, les résumés des articles, leurs commentaires, les amis les plus faibles puis les interprétations les plus anciennes, et le dit dans la page et dans le dossier. Jamais retirés : les consignes, tes commentaires et tes versets.</p>
+  <p>Il est toujours complet : tous tes versets gardés y sont. S'il dépasse 40 000 caractères, Alfamous retire seul, dans cet ordre, le bloc « Thèmes des passages » (si tu l'as coché), les résumés des articles, leurs commentaires, les amis les plus faibles puis les interprétations les plus anciennes, et le dit dans la page et dans le dossier. Jamais retirés : les consignes, tes commentaires et tes versets.</p>
   <p><b>Mes commentaires</b> : ta propre note pour ton IA (ce que tu cherches, ce que tu as déjà compris, une consigne). Elle est tout en haut du dossier, telle que tu l'écris, sans jamais être coupée. Dans un projet, elle est gardée avec lui, sur tous tes appareils. Les traductions de Tanzil ne sont jamais incluses.</p>
   <p><b>Copier pour mon IA</b> prépare le dossier avec l'état du moment (source, tâche, commentaires, cases) puis le copie, en un seul geste. « Voir le dossier » te laisse le relire et le corriger avant de le coller.</p>`;
 
 const LIMITE_COMMENTAIRES = 5000;
-const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', 'Les articles liés'], ['commentaires', 'Les commentaires visibles']];
+const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', 'Les articles liés'], ['commentaires', 'Les commentaires visibles'], ['themes', 'Les thèmes des passages']];
 const CASE_TEXTES = ['textesArticles', 'Joindre le texte des articles']; // seulement pour un croisement : le texte est long, les adresses suffisent
 let indexFormes = null; // formes du Coran → racines, construit une fois (114 fichiers déjà en mémoire pour les amis)
 const NOM_TYPE = { verset: 'Verset', racine: 'Racine', mot: 'Mot', 'mot-cle': 'Mot-clé' };
@@ -198,7 +199,9 @@ async function lire(etat) {
     if (d.options.articles) articles = liste;
     if (d.options.commentaires) commentaires = await essayer(incomplets, 'Commentaires indisponibles', () => commentairesDe(liste, 5), []);
   }
-  const al = assemblerAllege({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, mesCommentaires: d.mesCommentaires, incomplets }, etat.cibleDossier);
+  // Bloc facultatif de la carte des thèmes (décoché au départ) : les thèmes des versets du dossier, puis ceux de chaque racine.
+  const themes = await themesDuDossier(d.options, [...(gardes.length ? [{ titre: 'Les versets du dossier', refs: gardes }] : []), ...blocs.map((b) => ({ titre: `Racine ${b.racine}`, refs: b.refs }))], incomplets);
+  const al = assemblerAllege({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, themes, mesCommentaires: d.mesCommentaires, incomplets }, etat.cibleDossier);
   const texte = al.texte; d.allege = al.retires;
   // Fin du dossier : le code que l'IA doit recopier (consignes version 4). Ce dossier ne numérote pas ses versets : pas de preuve.
   const code = genererCode();
