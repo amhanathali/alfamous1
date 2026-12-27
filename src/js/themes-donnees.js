@@ -40,7 +40,7 @@ export async function ecrireCorrection(attendue, nouvelle, info) {
   let conflit = null;
   await lireDelai(F.runTransaction(db, async (tx) => {
     const cur = await tx.get(ref); const actuelle = cur.data();
-    if (actuelle.version !== attendue.version) { conflit = actuelle; return; }
+    if (actuelle.version !== attendue.data.version) { conflit = actuelle; return; } // la version est dans la fiche : carteEnMemoire() rend { data, carte, horsLigne }
     const version = actuelle.version + 1;
     const net = { ...attendue.data }; delete net.majLe;
     const journal = { ...ligneJournal(info, attendue.data, nouvelle, uid), le: F.serverTimestamp() };
@@ -51,8 +51,8 @@ export async function ecrireCorrection(attendue, nouvelle, info) {
     const avant = attendue.data; const apres = rangerCarte(conflit);
     return { conflit: true, quoi: delta(avant, apres.data), version: conflit.version };
   }
-  rangerCarte({ ...nouvelle, version: attendue.version + 1 });
-  return { ok: true, version: attendue.version + 1 };
+  rangerCarte({ ...nouvelle, version: attendue.data.version + 1 });
+  return { ok: true, version: attendue.data.version + 1 };
 }
 
 // Le journal (admin) : les plus récentes d'abord, par tranches.

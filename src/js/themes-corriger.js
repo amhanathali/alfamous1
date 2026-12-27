@@ -35,12 +35,12 @@ function apercu(d, data) {
   if (!C.nbChangements(d)) return '<p class="aide">Rien ne change.</p>';
   const t = []; const sour = Object.entries(d.apres.sourates || {});
   for (const [s, apres] of sour.slice(0, 6)) { const x = C.diffLigne(d.avant.sourates[s], apres); t.push(`<p><b>Sourate ${s}</b></p><p>Avant : ${echapper(x.retires.map((l) => mots(l, data)).join(' ; ') || '—')}</p><p>Après : ${echapper(x.ajoutes.map((l) => mots(l, data)).join(' ; ') || '—')}</p>`); }
-  if (sour.length > 6) t.push(`<p class="discret">… et ${pluriel(sour.length - 6, 'autre sourate')}.</p>`);
+  if (sour.length > 6) t.push(`<p class="discret">… et ${pluriel(sour.length - 6, 'autre sourate', 'autres sourates')}.</p>`);
   for (const [k, n] of Object.entries(d.apres.themes || {})) t.push(`<p><b>Thème ${echapper(k)}</b> : ${echapper(d.avant.themes[k]?.nom || '(nouveau)')} → ${echapper(n?.nom || '(retiré)')}</p>`);
   for (const [r, l] of Object.entries(d.apres.versets || {}).slice(0, 12)) t.push(`<p><b>Verset ${r.replace(':', '.')}</b> : ${(d.avant.versets[r] || []).join(' ') || '—'} → ${(l || []).join(' ') || '—'}</p>`);
   const lus = Object.entries(d.apres.relu || {});
   for (const [s, n] of lus.slice(0, 12)) t.push(`<p><b>Sourate ${s}</b> : ${texteRelu(d.avant.relu[s])} → ${texteRelu(n)}</p>`);
-  if (lus.length > 12) t.push(`<p class="discret">… et ${pluriel(lus.length - 12, 'autre sourate')} (état de lecture).</p>`);
+  if (lus.length > 12) t.push(`<p class="discret">… et ${pluriel(lus.length - 12, 'autre sourate', 'autres sourates')} (état de lecture).</p>`);
   for (const [k, n] of Object.entries(d.apres.grands || {})) t.push(`<p><b>Grand thème ${echapper(k)}</b> : ${echapper(n)}</p>`);
   return `<div class="croiser-cadre" tabindex="0" aria-label="Avant et après">${t.join('')}</div>`;
 }
