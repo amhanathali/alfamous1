@@ -21,5 +21,8 @@ export function phraseFois(fois) {
 }
 export const texteRelu = (etat) => ETATS_RELU[etat] || 'état de lecture inconnu';
 export const pluriel = (n, un, plusieurs = `${un}s`) => `${n.toLocaleString('fr-CA')} ${n > 1 ? plusieurs : un}`;
+// Sous l'aperçu d'un import : sourates validées ignorées, et cadre à cocher pour celles que l'import remplacerait (absent s'il n'y en a aucune).
+export const htmlPlusImport = (nbIgnorees, aValider, acceptees) => (nbIgnorees ? `<p class="discret">${pluriel(nbIgnorees, 'sourate validée', 'sourates validées')} : état de lecture inchangé.</p>` : '')
+  + (aValider.length ? `<fieldset><legend>Sourates validées par l’auteur</legend>${aValider.map((s) => `<label class="themes-choix"><input type="checkbox" data-th-ok="${s}"${acceptees.has(s) ? ' checked' : ''}> Remplacer la sourate ${s}</label>`).join('')}</fieldset>` : '');
 export const nomPassage = (p) => `${p.s}.${p.de}${p.a > p.de ? `-${p.a}` : ''}`;
 export const adresseVerset = (s, v) => `#/themes?q=${s}:${v}`;

@@ -74,3 +74,40 @@ test('ligne R : état de lecture, jamais « valide », jamais sur une sourate va
   assert.match(sortie, /R\|2-3\|lu\n/); assert.match(sortie, /R\|4\|debut\n/); assert.match(sortie, /R\|6\|debut\n/); assert.doesNotMatch(sortie, /valide/);
   assert.deepEqual(T.lireFichierCarte(sortie).relu, { 2: 'lu', 3: 'lu', 4: 'debut', 6: 'debut' });
 });
+
+// ---------- Thèmes propres d'un verset : jusqu'à 6 (MAX_PROPRES) ; un passage reste à 3 (MAX_THEMES) ----------
+const CODES = ['mar', 'mus', 'ibr', 'nuh', 'ada', 'ayy', 'lut'];
+test('verset : 5 thèmes propres acceptés, 7 refusés ; passage : 4 thèmes refusés', () => {
+  assert.equal(T.MAX_PROPRES, 6); assert.equal(T.MAX_THEMES, 3);
+  const cinq = C.themesPropres(data, '2:177', CODES.slice(0, 5)); assert.deepEqual(cinq.versets['2:177'], CODES.slice(0, 5)); assert.deepEqual(C.verifierCarte(cinq, nb), []);
+  assert.deepEqual(C.verifierCarte(C.themesPropres(data, '2:177', CODES.slice(0, 6)), nb), []);
+  assert.equal(C.themesPropres(data, '2:177', CODES), null); // 7
+  const sept = { ...data, versets: { '2:177': CODES } }; assert.deepEqual(C.verifierCarte(sept, nb), ['Verset 2:177 : 6 thèmes propres au plus']);
+  const i = T.lireLigne(data.sourates[11]).findIndex((p) => p.de === 84); assert.equal(C.themesDuPassage(data, 11, i, ['shu', 'jus', 'peu', 'ibr']), null); // 4 pour un passage
+});
+test('la fenêtre d\'un verset propose 6 listes, celle d\'un passage 3', () => {
+  const src = readFileSync(new URL('../src/js/themes-corriger.js', import.meta.url), 'utf8');
+  assert.match(src, /NOMS_T = \['t1', 't2', 't3', 't4', 't5', 't6'\]/);
+  assert.match(src, /g === 'verset' \? T\.MAX_PROPRES : T\.MAX_THEMES/);
+  assert.match(src, /const fautes = C\.verifierCarte\(nouvelle, nb\)/); // l'aperçu de l'import fait les mêmes contrôles que l'enregistrement
+  assert.match(src, /NOMS_T\.forEach\(\(n, j\) => \{ f\[n\]\.value = base\[j\]/); // préremplit les 6 : corriger un verset à 5 thèmes n'en efface aucun
+});
+test('cadre « Sourates validées » : absent sans sourate validée', async () => {
+  const { htmlPlusImport } = await import('../src/js/themes-textes.js');
+  assert.equal(htmlPlusImport(0, [], new Set()), ''); assert.doesNotMatch(htmlPlusImport(2, [], new Set()), /fieldset/);
+  const h = htmlPlusImport(0, [3, 4], new Set([3])); assert.match(h, /<fieldset>/); assert.match(h, /data-th-ok="3" checked/); assert.doesNotMatch(h, /data-th-ok="4" checked/);
+});
+
+// ---------- Importer « mise à jour 1 » (page Notion du 27 déc. 2026) sur la carte de départ ----------
+test('mise à jour 1 : importée sur la carte de départ, aucune erreur jusqu\'à verifierCarte', () => {
+  const relu = Object.fromEntries(S.map((x) => [x.n, [2, 11, 36].includes(x.n) ? 'lu' : 'debut']));
+  const depart = { ...data, relu };
+  const maj = T.lireFichierCarte(readFileSync(new URL('./fixtures/carte-themes-maj1.txt', import.meta.url), 'utf8'));
+  const plan = T.planImport(depart, maj, nb); assert.deepEqual(plan.erreurs, []);
+  assert.equal(plan.sourates.length, 12); assert.equal(plan.versets.length, 130);
+  const apres = C.appliquerImport(depart, maj, plan, new Set(plan.sourates.map((x) => x.s)));
+  assert.deepEqual(C.verifierCarte(apres, nb), []);
+  assert.ok(Object.values(apres.versets).some((t) => t.length === 5)); // 4:163 et 6:84
+  assert.ok(Object.values(apres.versets).every((t) => t.length <= T.MAX_PROPRES));
+  assert.ok(S.every((x) => apres.relu[x.n] === 'lu')); // R|1-114|lu
+});

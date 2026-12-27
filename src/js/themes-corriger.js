@@ -9,10 +9,10 @@ import { htmlDepot, brancherDepot } from './depot-fichier.js';
 import * as T from './themes-outils.js';
 import * as C from './themes-corriger-outils.js';
 import { carteEnMemoire, ecrireCorrection, lireJournal, versetsParSourate } from './themes-donnees.js';
-import { AIDE_ADMIN, texteRelu, nomPassage, pluriel } from './themes-textes.js';
+import { AIDE_ADMIN, texteRelu, nomPassage, pluriel, htmlPlusImport } from './themes-textes.js';
 
 const fen = () => document.querySelector('#fenetre');
-const AIDE_PASSAGE = '<p>Choisis un geste : couper le passage ici, faire commencer le passage à ce verset, réunir avec le suivant, changer les thèmes du passage, ou donner un thème propre à ce seul verset. Tu vois l’avant et l’après avant d’enregistrer ; une raison courte est demandée.</p>';
+const AIDE_PASSAGE = '<p>Choisis un geste : couper le passage ici, faire commencer le passage à ce verset, réunir avec le suivant, changer les thèmes du passage, ou donner à ce seul verset jusqu’à six thèmes propres (trois au plus pour un passage). Tu vois l’avant et l’après avant d’enregistrer ; une raison courte est demandée.</p>';
 
 export function brancherAdmin(ctx) {
   const racine = ctx.contenu.querySelector('.themes'); if (!racine) return;
@@ -55,7 +55,7 @@ function fenetreCorrection(ctx, { titre, aide, corps, calcul, lier }) {
   const f = fen().querySelector('form'); const ok = f.querySelector('[data-th-ok]'); const zone = f.querySelector('[data-th-apercu]'); let r = {};
   const maj = () => {
     r = calcul(f, courant.data) || {};
-    zone.innerHTML = r.erreurs ? `<ul class="erreur">${r.erreurs.slice(0, 12).map((e) => `<li>${echapper(e)}</li>`).join('')}</ul>${r.erreurs.length > 12 ? `<p class="discret">… et ${r.erreurs.length - 12} autres.</p>` : ''}`
+    zone.innerHTML = r.erreurs ? `${r.erreurs.length > 3 ? `<p class="message erreur">${r.erreurs.length} erreurs en tout.</p>` : ''}<ul class="erreur">${r.erreurs.slice(0, 12).map((e) => `<li>${echapper(e)}</li>`).join('')}</ul>${r.erreurs.length > 12 ? `<p class="discret">… et ${r.erreurs.length - 12} autres.</p>` : ''}`
       : r.message ? `<p class="aide">${r.message}</p>` : r.nouvelle ? `${apercu(C.delta(courant.data, r.nouvelle), courant.data)}${r.plus || ''}` : '';
     ok.disabled = !(r.nouvelle && f.raison.value.trim());
   };
@@ -65,7 +65,7 @@ function fenetreCorrection(ctx, { titre, aide, corps, calcul, lier }) {
     ok.disabled = true; direDans(fen(), 'Enregistrement…');
     try {
       const res = await ecrireCorrection(courant, r.nouvelle, { genre: r.genre, cible: r.cible, raison: f.raison.value });
-      if (res.erreurs) direDans(fen(), res.erreurs.slice(0, 3).join(' '));
+      if (res.erreurs) direDans(fen(), `${res.erreurs.length > 3 ? `${res.erreurs.length} erreurs en tout. ` : ''}${res.erreurs.slice(0, 3).join(' ')}`);
       else if (res.conflit) {
         courant = carteEnMemoire();
         direDans(fen(), `La carte a changé pendant que tu corrigeais (version ${res.version}, ${pluriel(C.nbChangements(res.quoi), 'élément')}). Ta saisie est gardée : relis l’avant et l’après, puis enregistre à nouveau.`); maj();
@@ -91,6 +91,8 @@ export async function annuler(ctx, version, d) {
 }
 
 // ---------- Un passage ou un verset ----------
+const NOMS_T = ['t1', 't2', 't3', 't4', 't5', 't6']; // 3 listes pour un passage, 6 pour un verset (MAX_THEMES, MAX_PROPRES)
+const LIBELLES_T = ['Thème principal', 'Deuxième thème (facultatif)', 'Troisième thème (facultatif)', 'Quatrième thème (facultatif)', 'Cinquième thème (facultatif)', 'Sixième thème (facultatif)'];
 const optionsThemes = (data, choisi = '') => `<option value="">—</option>${Object.entries(data.themes).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr')).map(([k, t]) => `<option value="${k}"${k === choisi ? ' selected' : ''}>${echapper(t.nom)}</option>`).join('')}`;
 function corrigerPassage(ctx, ref) {
   const { data } = carteEnMemoire(); const [s, v] = ref.split(':').map(Number);
@@ -101,14 +103,14 @@ function corrigerPassage(ctx, ref) {
   fenetreCorrection(ctx, { titre: `Corriger le passage ${nomPassage({ s, ...p })}`, aide: AIDE_PASSAGE,
     corps: `<p class="aide">Verset ${s}.${v} · thèmes du passage : ${p.themes.map((t) => echapper(data.themes[t]?.nom || t)).join(' · ')}</p>
       <fieldset><legend>Que veux-tu faire ?</legend>${gestes.map(([k, t, ok]) => `<label class="themes-choix"><input type="radio" name="geste" value="${k}"${dis(ok)}> ${echapper(t)}</label>`).join('')}</fieldset>
-      <div data-th-sel hidden>${['t1', 't2', 't3'].map((n, j) => `<label>${['Thème principal', 'Deuxième thème (facultatif)', 'Troisième thème (facultatif)'][j]}<select name="${n}">${optionsThemes(data)}</select></label>`).join('')}</div>`,
+      <div data-th-sel hidden>${NOMS_T.slice(0, 3).map((n, j) => `<label>${LIBELLES_T[j]}<select name="${n}">${optionsThemes(data)}</select></label>`).join('')}<div data-th-plus hidden>${NOMS_T.slice(3).map((n, j) => `<label>${LIBELLES_T[j + 3]}<select name="${n}">${optionsThemes(data)}</select></label>`).join('')}</div></div>`,
     lier: (f) => f.addEventListener('change', (e) => {
-      if (e.target.name !== 'geste') return; const g = e.target.value; f.querySelector('[data-th-sel]').hidden = !['themes', 'verset'].includes(g);
-      const base = g === 'themes' ? p.themes : (carteEnMemoire().data.versets[ref] || []); ['t1', 't2', 't3'].forEach((n, j) => { f[n].value = base[j] || ''; });
+      if (e.target.name !== 'geste') return; const g = e.target.value; f.querySelector('[data-th-sel]').hidden = !['themes', 'verset'].includes(g); f.querySelector('[data-th-plus]').hidden = g !== 'verset';
+      const base = g === 'themes' ? p.themes : (carteEnMemoire().data.versets[ref] || []); NOMS_T.forEach((n, j) => { f[n].value = base[j] || ''; });
     }),
     calcul: (f, d) => {
       const g = f.geste.value; if (!g) return { message: 'Choisis ce que tu veux faire.' };
-      const sel = ['t1', 't2', 't3'].map((n) => f[n].value).filter(Boolean); const cible = `sourate ${s}, verset ${v}`;
+      const sel = NOMS_T.slice(0, g === 'verset' ? T.MAX_PROPRES : T.MAX_THEMES).map((n) => f[n].value).filter(Boolean); const cible = `sourate ${s}, verset ${v}`;
       const n = { couper: () => C.couperIci(d, s, v), borne: () => (v === p.de ? null : C.deplacerLaBorne(d, s, i, v)), reunir: () => C.reunirAvecSuivant(d, s, i), themes: () => (sel.length ? C.themesDuPassage(d, s, i, sel) : null), verset: () => C.themesPropres(d, ref, sel) }[g]();
       if (!n) return { message: g === 'themes' ? 'Choisis un à trois thèmes différents.' : 'Ce geste n’est pas possible ici.' };
       return { nouvelle: n, genre: { couper: 'couper', borne: 'borne', reunir: 'reunir', themes: 'themes', verset: 'verset' }[g], cible };
@@ -194,7 +196,10 @@ async function fenetreImport(ctx) {
       for (const x of plan.sourates) if (!vu.has(x.s)) { vu.add(x.s); if (!C.sourateAValider(d, x.s)) acceptees.add(x.s); }
       const aValider = plan.sourates.filter((x) => C.sourateAValider(d, x.s));
       const nouvelle = C.appliquerImport(d, lu, plan, acceptees);
+      // Les mêmes contrôles qu'à l'enregistrement : aucune erreur ne doit apparaître seulement après « Enregistrer ».
+      const fautes = C.verifierCarte(nouvelle, nb);
+      if (fautes.length) return { erreurs: fautes };
       return { nouvelle, genre: 'import', cible: `import : ${pluriel(plan.sourates.length, 'sourate')}, ${pluriel(plan.themes.length, 'thème')}, ${pluriel(plan.versets.length, 'verset')}, ${pluriel(plan.relu.length, 'état de lecture', 'états de lecture')}`,
-        plus: (plan.ignorees.length ? `<p class="discret">${pluriel(plan.ignorees.length, 'sourate validée', 'sourates validées')} : état de lecture inchangé.</p>` : '') + aValider.length ? `<fieldset><legend>Sourates validées par l’auteur</legend>${aValider.map((x) => `<label class="themes-choix"><input type="checkbox" data-th-ok="${x.s}"${acceptees.has(x.s) ? ' checked' : ''}> Remplacer la sourate ${x.s}</label>`).join('')}</fieldset>` : '' };
+        plus: htmlPlusImport(plan.ignorees.length, aValider.map((x) => x.s), acceptees) };
     } });
 }

@@ -1,7 +1,7 @@
 // Carte des thèmes : corriger la carte (calculs purs, sans DOM ni Firebase), testés par tests/themes-corriger.test.mjs.
 // Une correction est un changement de la fiche entière ; le journal garde seulement ce qui change :
 // delta(avant, apres) = { avant: {sourates: {'2': ligne}}, apres: {…} } (null = absent). Annuler = appliquer « avant ».
-import { lireLigne, ecrireLigne, verifierLigne, couper, fusionner, deplacerBorne, changerThemes, MAX_THEMES } from './themes-outils.js';
+import { lireLigne, ecrireLigne, verifierLigne, couper, fusionner, deplacerBorne, changerThemes, MAX_PROPRES } from './themes-outils.js';
 
 export const PARTIES = ['grands', 'themes', 'sourates', 'versets', 'relu'];
 export const ETATS_RELU = { debut: 'début de chaque verset lu', lu: 'lue en entier', valide: 'validée par l\'auteur' };
@@ -42,7 +42,7 @@ export function verifierCarte(data, versetsParSourate) {
   for (const [r, t] of Object.entries(data.versets)) {
     const [s, v] = r.split(':').map(Number);
     if (!(v >= 1 && v <= versetsParSourate[s])) erreurs.push(`Verset inconnu : ${r}`);
-    if (t.length > MAX_THEMES) erreurs.push(`Verset ${r} : ${MAX_THEMES} thèmes au plus`);
+    if (t.length > MAX_PROPRES) erreurs.push(`Verset ${r} : ${MAX_PROPRES} thèmes propres au plus`);
     t.filter((x) => !codes.has(x)).forEach((x) => erreurs.push(`Verset ${r} : thème inconnu « ${x} »`));
   }
   return erreurs;
@@ -59,7 +59,7 @@ export const deplacerLaBorne = (data, s, i, v) => surSourate(data, s, (p) => dep
 export const themesDuPassage = (data, s, i, themes) => surSourate(data, s, (p) => changerThemes(p, i, themes));
 export function themesPropres(data, ref, themes) { // thèmes à lui seul, en plus de ceux du passage ; liste vide = aucun
   const d = copie(data); const t = [...new Set(themes)];
-  if (t.length > MAX_THEMES) return null;
+  if (t.length > MAX_PROPRES) return null;
   if (t.length) d.versets[ref] = t; else delete d.versets[ref];
   return d;
 }

@@ -3,7 +3,8 @@
 // Une sourate s'écrit sur une ligne : « 1-4 lou jou;5-7 dua » (bornes, puis codes des thèmes).
 // Un verset peut avoir en plus des thèmes à lui : versets = { '36:33': ['mor'] }.
 // Un thème range les versets : c'est un avis signé, jamais une preuve du sens d'un mot.
-export const MAX_THEMES = 3;
+export const MAX_THEMES = 3; // thèmes d'un passage
+export const MAX_PROPRES = 6; // thèmes propres à un seul verset (en plus de ceux de son passage)
 const cle = (s, v) => `${s}:${v}`;
 const paire = (ref) => { const m = /^\s*(\d{1,3})\s*[:.]\s*(\d{1,3})\s*$/.exec(ref || ''); return m ? [Number(m[1]), Number(m[2])] : null; };
 
