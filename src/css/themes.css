@@ -1,6 +1,5 @@
 /* Carte des thèmes (#/themes) : seulement ce que les composants communs (carte, onglets, croiser-cadre, croiser-v) ne donnent pas. Couleurs par variables. */
 .themes-mention { margin: 4px 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 6px; }
-.themes-recherche label { display: block; font-weight: 600; margin-bottom: 4px; }
 .themes-champ { display: flex; gap: 8px; align-items: stretch; }
 .themes-champ input { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; }
 .themes-champ .btn { min-height: 44px; }
@@ -51,7 +50,6 @@ a.tm-texte { color: var(--lien, inherit); }
 @media (max-width: 600px) { .tm-liste .tm-liste { margin-left: 6px; padding-left: 6px; } .tm-contenu { padding-left: 2px; } }
 @media (prefers-reduced-motion: reduce) { .tm-fleche, .tm-texte { transition: none; } }
 /* Champ unique (28 déc. 2026) : étiquettes de critères sous l'étiquette du champ, liste de suggestions sous le champ (classe commune .historique). */
-.themes-saisie { position: relative; }
 .themes-criteres { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .themes-criteres[hidden] { display: none; }
 .themes-critere { display: inline-flex; align-items: stretch; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); overflow: hidden; }
@@ -61,14 +59,6 @@ button.themes-critere-nom:hover, button.themes-critere-nom:focus-visible { backg
 .themes-critere-genre { font-size: 12px; color: var(--discret); }
 .themes-critere-x { min-width: 44px; min-height: 44px; background: none; border: 0; border-inline-start: 1px solid var(--bordure); color: var(--texte); font-size: 20px; line-height: 1; cursor: pointer; }
 .themes-critere-x:hover, .themes-critere-x:focus-visible { background: var(--accent-doux); }
-.themes-loupe { flex: 0 0 auto; min-width: 44px; display: inline-flex; align-items: center; gap: 2px; }
-/* Téléphone : comme le champ principal, le champ prend toute la largeur ; « Chercher » et la loupe passent dessous. Le champ est enveloppé
-   par le clavier arabe (.avec-clavier) : c'est l'enveloppe qui occupe la ligne. */
-.themes-saisie .themes-champ { flex-wrap: wrap; }
-.themes-saisie .themes-champ > .avec-clavier { flex: 1 1 100%; min-width: 0; }
-.themes-saisie .themes-champ > .avec-clavier input { width: 100%; box-sizing: border-box; }
-.themes-saisie .themes-champ .btn.principal { flex: 1 1 auto; }
-@media (min-width: 640px) { .themes-saisie .themes-champ > .avec-clavier { flex: 1 1 0; } .themes-saisie .themes-champ .btn.principal { flex: 0 0 auto; } }
 /* Résultat en liste simple (lot 2 ter, 28 déc. 2026) : passages sous leur sourate, versets en arabe à l'ouverture d'une ligne. */
 .tr-grand { margin: 0 0 2px; }
 .tr-envoi { margin: 4px 0; }
@@ -89,3 +79,8 @@ button.themes-critere-nom:hover, button.themes-critere-nom:focus-visible { backg
 .tr-contenant-lien { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--bordure); border-radius: 999px; }
 .themes .tr-tete .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; flex: 0 0 auto; }
 @media (prefers-reduced-motion: reduce) { .tr-bascule { transition: none; } }
+
+/* Champ de la carte = jumeau du champ principal (index.html) : mêmes classes, donc les mêmes styles (app.css). Ici seulement ce qui diffère. */
+.recherche-ciel-jumeau .rangee-bas .autres-zone { margin-left: auto; } /* pas de roue « Mes réglages » : la loupe va seule à droite */
+.recherche-jumelle .themes-criteres { margin: 0 0 4px; }
+.themes-exemples { margin: 8px 0 0; }
