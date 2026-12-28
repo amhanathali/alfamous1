@@ -63,6 +63,34 @@ export default async function (n) {
   await ouvrir();
   verifier('recherche refaite : elle revient en tête', (await recentes()).startsWith('2:255'), await recentes());
 
+  // Suggestions du lexique (28 déc. 2026) : la saisie est cherchée n'importe où dans la clé ; après une espace ou « + », sur le dernier terme.
+  // Clés d'essai : بشر, أرض, صلاة الجمعة.
+  const saisir = async (texte) => {
+    await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.focus(); c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
+    await pause(300);
+    await cmd('Input.insertText', { text: texte });
+    await pause(700);
+  };
+  const lexique = () => evaluer("return [...document.querySelectorAll('#historique a[href^=\"#/lexique/\"]')].map((a) => a.dataset.historique).join(',');");
+  await saisir('شر');
+  verifier('saisie au milieu d\'une clé : « شر » propose « بشر »', (await lexique()).includes('بشر'), await lexique());
+  await saisir('الجمعة');
+  verifier('saisie au milieu d\'une clé à plusieurs mots : « الجمعة » propose « صلاة الجمعة »', (await lexique()).includes('صلاة الجمعة'), await lexique());
+  await saisir('صلاة ج');
+  verifier('plusieurs mots : « صلاة ج » propose « صلاة الجمعة » (ouvre l\'entrée)', (await lexique()).includes('صلاة الجمعة'), await lexique());
+  await saisir('أرض + شر');
+  verifier('dernier terme : « أرض + شر » propose « بشر »', (await lexique()).includes('بشر'), await lexique());
+  await capture('h4-dernier-terme');
+  await clic('#historique a[data-historique="بشر"]');
+  await pause(500);
+  verifier('choisir une suggestion garde le premier terme et le champ actif',
+    (await evaluer("return document.querySelector('#requete').value;")) === 'أرض + بشر'
+    && (await evaluer("return document.activeElement === document.querySelector('#requete');")));
+  await saisir('أرض + ');
+  verifier('juste après « + » : aucune suggestion du lexique', (await lexique()) === '', await lexique());
+  await saisir('2.87 5.46');
+  verifier('série de versets : aucune suggestion du lexique', (await lexique()) === '', await lexique());
+
   // Membre : le retrait est gardé dans historiques/{uid} (retirees) et ne revient pas à la synchronisation
   await connecter('membre@essai.local');
   await pause(1500);
