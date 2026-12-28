@@ -47,6 +47,6 @@ a.tm-texte { color: var(--lien, inherit); }
 .tm-envoi { margin: 4px 0; }
 .themes .tm-ligne .ampoule-titre, .themes .croiser-v-tete .ampoule-titre, .verset-theme .ampoule-titre, .themes-racine li .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; flex: 0 0 auto; }
 .themes-effacer { min-height: 44px; flex: 0 0 auto; }
-.themes [data-themes-zone], .themes [data-themes-res] { scroll-margin-top: 72px; }
+.themes [data-themes-zone], .themes [data-themes-res] { scroll-margin-top: 140px; } /* l'en-tête fixe fait ≈ 125 px à 390 px ; amener() mesure la vraie hauteur */
 @media (max-width: 600px) { .tm-liste .tm-liste { margin-left: 6px; padding-left: 6px; } .tm-contenu { padding-left: 2px; } }
 @media (prefers-reduced-motion: reduce) { .tm-fleche, .tm-texte { transition: none; } }

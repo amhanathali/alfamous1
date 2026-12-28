@@ -108,6 +108,8 @@ export default async function (n) {
   await aller('#/themes?vue=croiser'); await attendre("document.querySelector('#cr-racine')", 30000);
   await evaluer("window.__f = document.querySelector('form[data-themes-croiser]'); window.__i = document.querySelector('#cr-racine'); window.__a = document.querySelector('#cr-a'); return 1;");
   const memes = () => evaluer("return window.__f === document.querySelector('form[data-themes-croiser]') && window.__i === document.querySelector('#cr-racine') && window.__a === document.querySelector('#cr-a');");
+  // Le haut du résultat doit être sous l'en-tête fixe (≈ 125 px à 390 px), pas caché derrière lui.
+  const sousEntete = (sel) => evaluer(`const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); const h = document.querySelector('.entete').getBoundingClientRect().bottom; return { haut: Math.round(r.top), entete: Math.round(h), ok: r.top >= h - 1 && r.top < window.innerHeight };`);
   const enVue = () => evaluer("const r = document.querySelector('[data-themes-res]').getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0;");
   verifier('le libellé dit « et une racine ou un mot (facultatif) », relié au champ par for/id', await evaluer("const l = document.querySelector('label[for=\"cr-racine\"]'); return !!l && /et une racine ou un mot \\(facultatif\\)/.test(l.textContent) && !l.contains(document.querySelector('#cr-racine'));"));
   const croiser = async (a, b, racine) => {
@@ -117,6 +119,8 @@ export default async function (n) {
   await croiser('jou', 'ref', '');
   verifier('croiser 1 : le formulaire, le champ et la liste sont les mêmes éléments (===)', await memes());
   verifier('croiser 1 : le résultat est sous les yeux et annoncé (role="status")', (await enVue()) && /\d+ versets? dans/.test(await texte('[data-themes-res] [role="status"]')));
+  await pause(800); const e1 = await sousEntete('[data-themes-res]');
+  verifier('croiser 1 : le haut du résultat est sous l\'en-tête fixe (première ligne visible)', e1.ok, JSON.stringify(e1));
   await capture('croiser-resultat-390');
   await croiser('jou', '', 'جرم');
   verifier('croiser 2 (thème + racine, champ modifié) : toujours les mêmes éléments (===)', await memes());
@@ -144,10 +148,14 @@ export default async function (n) {
   await attendre("document.querySelector('[data-themes-res] [role=\"status\"]')", 30000);
   await evaluer("window.__f = document.querySelector('form[data-themes-comparer]'); window.__ia = document.querySelector('#cp-a'); return 1;");
   for (const [x, y2] of [['سلم', 'جرم'], ['جرم', 'سلم']]) { await frapper('#cp-a', x); await frapper('#cp-b', y2); await toucher('form[data-themes-comparer] .btn.principal'); await pause(2500); }
+  await pause(800); const e2 = await sousEntete('[data-themes-res]');
+  verifier('comparer : le haut du résultat est sous l\'en-tête fixe', e2.ok, JSON.stringify(e2));
   verifier('comparer, deux envois : même formulaire, même champ (===)', await evaluer("return window.__f === document.querySelector('form[data-themes-comparer]') && window.__ia === document.querySelector('#cp-a');"));
   await aller('#/themes'); await attendre("document.querySelector('#themes-q')", 30000);
   await evaluer("window.__q = document.querySelector('#themes-q'); window.__fq = document.querySelector('[data-themes-form]'); return 1;");
   for (const q of ['11.89', '36']) { await frapper('#themes-q', q); await toucher('[data-themes-form] .btn.principal'); await pause(2000); }
+  await pause(800); const e3 = await sousEntete('[data-themes-zone]');
+  verifier('chercher : le haut du résultat est sous l\'en-tête fixe', e3.ok, JSON.stringify(e3));
   verifier('chercher, deux envois : même formulaire, même champ (===), résultat amené sous les yeux', await evaluer("return window.__q === document.querySelector('#themes-q') && window.__fq === document.querySelector('[data-themes-form]') && document.querySelector('[data-themes-zone]').getBoundingClientRect().top < window.innerHeight;"));
 
   // ---------- 1440 px ----------

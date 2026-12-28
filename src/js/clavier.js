@@ -9,6 +9,7 @@
 // Les champs sont décorés par champs.js (MutationObserver) : appeler equiperClavier(champ) suffit.
 
 const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>';
+import { sensDuTexte } from './arabe.js';
 import { arabeVersLatin, latinVersArabe, lettrePour } from './translitteration.js';
 import { premierPlan } from './superposition.js';
 import { creerHistorique } from './historique-saisie.js';
@@ -537,13 +538,39 @@ export function fermer(refocus = true) {
   delier(refocus);
 }
 
+// Sens d'un champ de saisie (input, textarea) : calculé d'après sa première lettre, au départ, à chaque frappe et quand la page
+// remplit le champ. Le curseur ne bouge pas quand le sens change. Un sens fixé par la page (dir="rtl" ou "ltr") est respecté ;
+// dir="auto" est remplacé (il plaçait la vraie position du curseur au début sur iPhone). Au premier focus d'un champ rempli par
+// la page, le curseur va à la fin ; ensuite, l'endroit touché est respecté. Les éditeurs mis en forme gardent dir="auto" (app.css).
+function sensDuChamp(champ) {
+  if (champ.tagName !== 'INPUT' && champ.tagName !== 'TEXTAREA') { if (!champ.hasAttribute('dir')) champ.setAttribute('dir', 'auto'); return; }
+  const fixe = champ.hasAttribute('dir') && champ.getAttribute('dir') !== 'auto';
+  const majSens = () => {
+    if (fixe) return;
+    const sens = sensDuTexte(champ.value); if (champ.getAttribute('dir') === sens) return;
+    let sel = null; try { sel = [champ.selectionStart, champ.selectionEnd, champ.selectionDirection]; } catch { /* type sans sélection */ }
+    champ.setAttribute('dir', sens);
+    if (sel && document.activeElement === champ) { try { champ.setSelectionRange(...sel); } catch { /* idem */ } }
+  };
+  let neuf = champ.value !== ''; // rempli par la page : le premier focus place le curseur à la fin
+  const proto = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), 'value');
+  if (proto?.set) Object.defineProperty(champ, 'value', { configurable: true, get() { return proto.get.call(this); }, set(v) { proto.set.call(this, v); majSens(); neuf = String(v) !== ''; } });
+  champ.addEventListener('input', majSens);
+  champ.addEventListener('focus', () => {
+    majSens(); if (!neuf) return; neuf = false;
+    setTimeout(() => { if (document.activeElement !== champ) return; const n = champ.value.length; try { if (champ.selectionStart !== champ.selectionEnd) return; /* une sélection posée par la page ou par la personne reste */ champ.setSelectionRange(n, n); } catch { /* type sans sélection */ } }, 0);
+  });
+  majSens();
+}
+
 // Pose l'icône : dans le champ de recherche (déjà positionné), sinon dans une enveloppe autour du champ,
 // à droite (champ d'une ligne) ou en haut à droite (zone de texte, éditeur).
 export function equiperClavier(champ) {
   if (champ.dataset.clavier || !accepteClavier(champ)) return;
   champ.dataset.clavier = '1';
-  // Sens d'écriture d'après le premier caractère (arabe → de droite à gauche) ; ligne par ligne : app.css.
-  if (!champ.hasAttribute('dir')) champ.setAttribute('dir', 'auto');
+  // Sens d'écriture d'après la première lettre (arabe → de droite à gauche, sinon de gauche à droite) ; ligne par ligne : app.css.
+  // Un seul endroit pour tous les champs : voir sensDuChamp.
+  sensDuChamp(champ);
   const bouton = document.createElement('button');
   bouton.type = 'button';
   bouton.className = 'bouton-clavier';

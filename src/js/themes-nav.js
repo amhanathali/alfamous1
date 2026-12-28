@@ -9,11 +9,13 @@ export function pousserAdresse(hash) {
   history.pushState(history.state, '', `${location.pathname}${location.search}${hash}`);
 }
 const reduit = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-// Amène le résultat sous les yeux s'il est hors de l'écran (il commençait à plus de 900 px sur un téléphone).
+// Le bas de l'en-tête fixe (≈ 125 px à 390 px : barre, fil d'Ariane) : un résultat amené plus haut aurait sa première ligne cachée.
+export const basEntete = () => Math.ceil(document.querySelector('.entete')?.getBoundingClientRect().bottom || 0);
+// Amène le résultat sous les yeux, juste sous l'en-tête, s'il est hors de l'écran ou caché par l'en-tête.
 export function amener(el) {
   if (!el?.isConnected) return;
-  const r = el.getBoundingClientRect();
-  if (r.top > window.innerHeight * 0.6 || r.top < 0) el.scrollIntoView({ block: 'start', behavior: reduit() ? 'auto' : 'smooth' });
+  const haut = basEntete() + 8; const r = el.getBoundingClientRect();
+  if (r.top > window.innerHeight * 0.6 || r.top < haut) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - haut), behavior: reduit() ? 'auto' : 'smooth' });
 }
 // Un champ de texte : étiquette reliée par for/id (le champ n'est pas dans le <label>), bouton « Effacer » qui vide sans clavier.
 export function champEffacable({ id, nom, libelle, valeur = '', arabe = false, placeholder = '', aide = '' }) {

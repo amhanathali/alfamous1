@@ -102,5 +102,5 @@ test('Croiser, Comparer, Chercher : l\'envoi ne remplace ni le formulaire ni ses
   assert.match(x, /Voir ce verset dans la carte|LIBELLE_VOIR/);
   assert.match(m, /pousserAdresse\(adr\); montrer\('chercher'/, 'Chercher ne redessine que la zone du résultat');
   assert.ok(!/<form[^>]*>[\s\S]*data-themes-res[\s\S]*<\/form>/.test(x.slice(x.indexOf('zone.innerHTML'), x.indexOf('const f = '))), 'le résultat est hors du formulaire');
-  const n = lire('../src/js/themes-nav.js'); assert.match(n, /<label for="\$\{id\}">/); assert.match(n, /data-effacer/);
+  const n = lire('../src/js/themes-nav.js'); assert.match(n, /basEntete/); assert.match(n, /querySelector\('\.entete'\)/, 'amener() tient compte de la hauteur de l\'en-tête fixe'); assert.match(n, /<label for="\$\{id\}">/); assert.match(n, /data-effacer/);
 });

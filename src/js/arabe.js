@@ -45,4 +45,14 @@ export function normaliserLatin(texte) {
 }
 
 export const estArabe = (texte) => /[؀-ۿ]/.test(texte || '');
+// Sens d'écriture d'un champ : « rtl » si la première lettre (premier caractère « fort ») est arabe ou hébraïque, sinon « ltr »
+// (chiffres, ponctuation et champ vide : « ltr »). Remplace dir="auto", qui plaçait sur iPhone la vraie position du curseur au début
+// d'un champ comme « 33.2 » alors qu'il paraissait à la fin.
+export function sensDuTexte(texte) {
+  for (const c of String(texte || '')) {
+    if (/[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(c) && /\p{L}|\p{M}/u.test(c)) return 'rtl';
+    if (/\p{L}/u.test(c)) return 'ltr';
+  }
+  return 'ltr';
+}
 export const aDesVoyelles = (texte) => /[ً-ْ]/.test(texte || '');
