@@ -15,10 +15,13 @@ const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 
 test('H : « Thème : … » donne les thèmes du verset (passage et propres), échappés, avec un lien vers la carte', () => {
   const h = ligneThemeVerset(c, '11:89');
-  assert.match(h, /Thème :/); assert.match(h, /href="#\/themes\?q=11:89"/); assert.match(h, /Šuʿayb|Madyan/);
+  assert.match(h, /Thèmes? :/); assert.match(h, /href="#\/themes\?q=11:89"[^>]*>Voir dans la carte</); assert.match(h, /Šuʿayb|Madyan/);
+  const codes = c.themesDe(11, 89); assert.ok(codes.length >= 2);
+  for (const t of codes) assert.ok(h.includes(`href="#/themes?theme=${t}"`), `le thème ${t} est son propre lien`);
+  assert.match(h, new RegExp(`<b><a href="#/themes\\?theme=${codes[0]}"`), 'le thème principal est en gras'); assert.equal((h.match(/<b>/g) || []).length, 1);
   assert.ok(h.includes(c.themes.nuh.nom.replace(/&/g, '&amp;')) || h.includes(c.themes.nuh.nom), 'le thème propre est dit');
   const faux = T.construireCarte({ grands: { A: 'a' }, themes: { zzz: { nom: '<b>x</b>', grand: 'A' } }, sourates: { 1: '1-7 zzz' }, versets: {}, relu: {} });
-  assert.ok(!ligneThemeVerset(faux, '1:1').includes('<b>'), 'le nom du thème est échappé');
+  const hf = ligneThemeVerset(faux, '1:1'); assert.ok(!hf.includes('<b>x'), 'le nom du thème est échappé'); assert.ok(hf.includes('&lt;b&gt;x'));
   assert.equal(ligneThemeVerset(c, '2:9999'), '', 'verset sans passage : aucune ligne');
 });
 
@@ -41,6 +44,16 @@ test('J : le bloc dit que les thèmes rangent et ne prouvent pas, par groupe de 
   assert.match(b, /^## Thèmes des passages/); assert.match(b, /ne prouvent pas le sens d'un mot/); assert.match(b, /### Les versets du dossier/); assert.match(b, /### Racine سلم/); assert.match(b, /11\.89/);
   assert.equal(T.blocThemesDossier(c, [{ titre: 'x', refs: ['2:9999'] }]), '');
   assert.equal(T.blocThemesDossier(c, []), '');
+});
+
+test('J : au-delà de 8 thèmes, le bloc finit par « … et N autres thèmes »', () => {
+  const themes = {}; for (let i = 0; i < 10; i++) themes['t' + i] = { nom: 'Thème ' + i, grand: 'A' };
+  const g = T.construireCarte({ grands: { A: 'a' }, themes, sourates: { 1: '1-7 t0' }, versets: { '1:1': ['t1', 't2', 't3', 't4', 't5'], '1:2': ['t6', 't7', 't8'], '1:3': ['t9'] }, relu: {} });
+  const refs = ['1:1', '1:2', '1:3', '1:4'];
+  const b = T.blocThemesDossier(g, [{ titre: 'x', refs }]); assert.match(b, /- … et 2 autres thèmes\s*$/);
+  assert.equal((b.match(/^- Thème/gm) || []).length, 8);
+  assert.match(T.blocThemes(g, refs, 9), /- … et 1 autre thème\s*$/);
+  assert.ok(!/… et/.test(T.blocThemesDossier(g, [{ titre: 'x', refs: ['1:1'] }])), 'six thèmes : rien à ajouter');
 });
 
 test('J : la case est décochée au départ, la limite de 40 000 caractères est gardée, le bloc part en premier', () => {

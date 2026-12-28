@@ -7,20 +7,24 @@ import { echapper } from './commentaires-format.js';
 import { themesDesRefs, blocThemesDossier, refsPassage } from './themes-outils.js';
 import { phraseFois, pluriel, ligneThemeVerset } from './themes-textes.js';
 
-let enCours = null;
+// On garde le module, jamais la carte : themes-donnees.js garde la sienne en mémoire et la remplace après une correction, un import
+// ou une annulation ; relire à chaque fois la rend à jour sans nouvelle lecture réseau. Deux appels en même temps au démarrage
+// partagent la même lecture.
+let module = null; let enLecture = null;
 // La carte construite, ou null. Jamais d'exception : appelée depuis des pages qui n'ont rien à voir avec la carte.
 export async function carteLisible() {
   if (!session.utilisateur || session.niveau < 1) return null;
   try {
-    enCours ??= import('./themes-donnees.js').then((m) => m.lireCarte());
-    return (await enCours).carte;
-  } catch { enCours = null; return null; }
+    module ??= import('./themes-donnees.js');
+    enLecture ??= (await module).lireCarte().finally(() => { enLecture = null; });
+    return (await enLecture).carte;
+  } catch { return null; }
 }
 
 // Ces pages ne sont pas redessinées quand la session arrive ou part (elles ne sont pas dans la liste du routeur) :
 // chacune s'abonne ici, et se désabonne en rendant false quand sa page a disparu.
 const apresSession = new Set();
-surChangement(() => { enCours = null; for (const f of [...apresSession]) if (f() === false) apresSession.delete(f); });
+surChangement(() => { for (const f of [...apresSession]) if (f() === false) apresSession.delete(f); });
 export const surRetourDeSession = (f) => { apresSession.add(f); };
 
 // ---------- H : « Thème : … » sous un verset (Lecture, fiche Tafsir) ----------

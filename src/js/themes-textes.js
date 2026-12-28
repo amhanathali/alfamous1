@@ -28,9 +28,11 @@ export const htmlPlusImport = (nbIgnorees, aValider, acceptees) => (nbIgnorees ?
 // H : la ligne « Thème : … » sous un verset (thème principal, autres thèmes du passage, thèmes propres) ; '' si le verset n'a pas de passage.
 export function ligneThemeVerset(c, ref) {
   const [s, v] = String(ref).split(':').map(Number);
-  const noms = (c.themesDe(s, v) || []).map((t) => c.themes[t]?.nom || t);
-  if (!noms.length) return '';
-  return `<span class="discret">Thème :</span> <a href="${adresseVerset(s, v)}" title="Ouvrir la carte des thèmes à ce verset">${echapper(noms.join(' · '))}</a>`;
+  const codes = c.themesDe(s, v) || [];
+  if (!codes.length) return '';
+  // Chaque thème est son propre lien (le premier, le principal du passage, en gras), puis un lien vers le verset dans la carte.
+  const liens = codes.map((t, i) => { const a = `<a href="#/themes?theme=${encodeURIComponent(t)}" title="Voir tout le thème dans la carte">${echapper(c.themes[t]?.nom || t)}</a>`; return i === 0 ? `<b>${a}</b>` : a; });
+  return `<span class="discret">${codes.length > 1 ? 'Thèmes' : 'Thème'} :</span> ${liens.join(' ')} <a class="verset-theme-carte" href="${adresseVerset(s, v)}" title="Ouvrir la carte des thèmes à ce verset">Voir dans la carte</a>`;
 }
 export const nomPassage = (p) => `${p.s}.${p.de}${p.a > p.de ? `-${p.a}` : ''}`;
 export const adresseVerset = (s, v) => `#/themes?q=${s}:${v}`;

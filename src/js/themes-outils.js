@@ -180,7 +180,10 @@ export function refsPassage(c, ref, max = 20) {
 export const AVIS_DOSSIER = 'Les thèmes rangent les versets ; ils ne prouvent pas le sens d\'un mot. C\'est un avis pour ranger, pas une preuve : ne définis jamais un mot par son thème, éprouve plutôt ton sens d\'un thème à l\'autre.';
 const lignesThemes = (c, refs, max) => {
   const nom = (t) => c.themes[t]?.nom || t; const point = (r) => r.replace(':', '.');
-  return themesDesRefs(c, refs).slice(0, max).map((x) => `- ${nom(x.code)} : ${x.refs.length} verset${x.refs.length > 1 ? 's' : ''} (${x.refs.slice(0, 12).map(point).join(', ')}${x.refs.length > 12 ? '…' : ''})`);
+  const tous = themesDesRefs(c, refs);
+  const l = tous.slice(0, max).map((x) => `- ${nom(x.code)} : ${x.refs.length} verset${x.refs.length > 1 ? 's' : ''} (${x.refs.slice(0, 12).map(point).join(', ')}${x.refs.length > 12 ? '…' : ''})`);
+  if (tous.length > max) l.push(`- … et ${tous.length - max} autre${tous.length - max > 1 ? 's' : ''} thème${tous.length - max > 1 ? 's' : ''}`);
+  return l;
 };
 export function blocThemes(c, refs, max = 8) {
   const l = lignesThemes(c, refs, max); if (!l.length) return '';

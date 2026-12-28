@@ -6,6 +6,7 @@ const STUBS = {
   './donnees.js': new URL('./stub-donnees.mjs', import.meta.url).href,
 };
 export async function resolve(specifier, context, suite) {
-  if (STUBS[specifier] && context.parentURL?.endsWith('/src/js/themes-donnees.js')) return { url: STUBS[specifier], shortCircuit: true };
+  const parent = context.parentURL || '';
+  if (STUBS[specifier] && (parent.endsWith('/src/js/themes-donnees.js') || (specifier === './compte.js' && parent.endsWith('/src/js/themes-lecture.js')))) return { url: STUBS[specifier], shortCircuit: true };
   return suite(specifier, context);
 }

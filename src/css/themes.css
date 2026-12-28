@@ -19,8 +19,9 @@
 /* Les ampoules suivent leur titre ou leur étiquette (comme .proj-carte h2 .ampoule-titre) : jamais en position absolue, sinon elles s'empilent. */
 .themes h2 .ampoule-titre, .themes h3 .ampoule-titre, .themes label .ampoule-titre, .themes p .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
 /* Lot 2 : « Thème : … » sous un verset (Lecture, Tafsir), thèmes d'une racine, choix du contexte d'un verset croisé. */
-.verset-theme { margin: 2px 0 0; font-size: 14px; color: var(--discret); }
-.verset-theme a { display: inline-flex; align-items: center; min-height: 44px; }
+.verset-theme { margin: 2px 0 0; font-size: 14px; color: var(--discret); display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.verset-theme a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+.verset-theme .verset-theme-carte { margin-inline-start: auto; }
 .verset-theme[hidden] { display: none; }
 .themes-racine { padding-left: 20px; }
 .themes-racine li { margin: 6px 0; }
