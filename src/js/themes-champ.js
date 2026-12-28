@@ -10,6 +10,7 @@ import { suggererCles } from './suggestions-outils.js';
 import { nomsDeLaCarte, decouperSaisie, trouverNom } from './themes-index.js';
 import { AIDE_RECHERCHE } from './themes-textes.js';
 import * as D from './donnees.js';
+import { groupeRecentes, retirerRecherches, retirerToutes } from './historique.js';
 
 const EXEMPLES = ['11.89', '36', 'جرم', 'سلم'];
 const LIBELLE = { theme: 'thème', grand: 'grand thème', texte: 'mot' };
@@ -65,17 +66,20 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
   });
 
   // Liste sous le champ : clés du lexique, racines du Coran, thèmes et grands thèmes ; pas de recherches récentes ici.
-  let racines = null;
+  let racines = null; let racinesSet = null;
   const lireRacines = async () => racines || (racines = Object.keys(await D.racines()));
   let cles = null;
   const lireCles = async () => { if (!cles) { try { cles = await (await import('./lexique.js')).clesLexique(); } catch { cles = []; } } return cles; };
   const fournir = async ({ brute, curseur }) => {
-    if (curseur == null || !brute.trim()) return null;
     const [r, k] = await Promise.all([lireRacines().catch(() => []), lireCles()]);
-    const sug = suggererCles(k, brute, curseur, { racines: r, themes: noms.themes, grands: noms.grands, apresReference: ['themes', 'grands'] });
-    if (!sug) return null;
+    const connues = (racinesSet ||= new Set(r));
+    // Recherches récentes du champ principal, mêmes règles (une recherche lancée ici n'y entre pas, pour l'instant).
+    const recentes = groupeRecentes(brute, curseur, connues);
+    const sug = curseur != null && brute.trim() ? suggererCles(k, brute, curseur, { racines: r, themes: noms.themes, grands: noms.grands, apresReference: ['themes', 'grands'], racinesConnues: connues }) : null;
+    if (!sug) return recentes.lignes.length ? { effacer: true, groupes: [recentes] } : null;
     const ligne = (texte, note, extra = {}) => ({ texte, note, debut: sug.debut, fin: sug.fin, ...extra });
-    return { groupes: [
+    return { effacer: !!recentes.lignes.length, groupes: [
+      recentes,
       { titre: 'Thèmes de la carte', genre: 'theme', lignes: sug.themes.map((t) => ligne(t, 'thème', { arabe: false })) },
       { titre: 'Grands thèmes', genre: 'grand', lignes: sug.grands.map((t) => ligne(t, 'grand thème', { arabe: false })) },
       { titre: 'Lexique', genre: 'lexique', lignes: sug.cles.map((t) => ligne(t, 'lexique')) },
@@ -93,7 +97,7 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     dessiner();
     return true;
   };
-  creerListeChamp({ champ, zone: form.querySelector('#themes-liste'), fournir, surChoix });
+  creerListeChamp({ champ, zone: form.querySelector('#themes-liste'), fournir, surChoix, surRetirer: (q) => retirerRecherches([q]), surEffacer: retirerToutes });
 
   dessiner();
   return {

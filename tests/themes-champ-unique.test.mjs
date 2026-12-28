@@ -54,3 +54,12 @@ test('rien n\'est perdu au clavier ouvert : le champ n\'est jamais remplacé par
   const m = t.slice(t.indexOf('async function montrer'), t.indexOf('// Un envoi, ou une étiquette retirée'));
   assert.doesNotMatch(m, /form\.innerHTML|champ\.value\s*=/, 'montrer ne remplace que la zone du résultat');
 });
+
+test('carte : recherches récentes du champ principal (mêmes règles), champ pleine largeur au téléphone', () => {
+  const c = readFileSync(new URL('../src/js/themes-champ.js', import.meta.url), 'utf8');
+  assert.match(c, /groupeRecentes\(brute, curseur, connues\)/); assert.match(c, /surRetirer: \(q\) => retirerRecherches\(\[q\]\), surEffacer: retirerToutes/);
+  const h = readFileSync(new URL('../src/js/historique.js', import.meta.url), 'utf8');
+  assert.match(h, /export function groupeRecentes/); assert.doesNotMatch(h.slice(h.indexOf('export function groupeRecentes')), /themes/, 'une recherche lancée dans la carte n\'entre pas dans l\'historique');
+  const css = readFileSync(new URL('../src/css/themes.css', import.meta.url), 'utf8');
+  assert.match(css, /\.themes-saisie \.themes-champ > \.avec-clavier \{ flex: 1 1 100%;/); assert.match(css, /\.themes-saisie \.themes-champ \{ flex-wrap: wrap; \}/);
+});

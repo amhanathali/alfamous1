@@ -136,6 +136,28 @@ export default async function (n) {
   await frapper('#themes-q', '2'); await toucher('[data-themes-form] .btn.principal'); await pause(2500);
   verifier('une sourate avec un thème : les versets de la sourate qui portent ce thème (pas de refus)', /\d+ versets? dans/.test(await texte('[data-themes-zone] [role="status"]')) && !/ne se croise pas|on ne le croise pas/.test(await texte('[data-themes-zone]')));
 
+  // Une référence avec un mot : « 36 جرم » et « جرم 36 » ne gardent que les versets de la sourate 36 qui contiennent جرم
+  const compte = async () => { await attendre("document.querySelector('[data-themes-zone] .themes-carte p') && !/Je cherche/.test(document.querySelector('[data-themes-zone]').textContent)", 30000); return evaluer("return document.querySelector('[data-themes-zone] .themes-carte p').textContent;"); };
+  await aller(`#/themes?q=${encodeURIComponent('36 جرم')}`); await attendre("document.querySelector('#themes-q')", 30000);
+  const a36 = await compte();
+  verifier('« 36 جرم » : un seul verset (le numéro n\'est plus ignoré), de la sourate 36', /^1 verset/.test(a36) && /36[.:]59/.test(await texte('[data-themes-zone]')), a36);
+  await aller(`#/themes?q=${encodeURIComponent('جرم 36')}`); await attendre("document.querySelector('#themes-q')", 30000);
+  verifier('« جرم 36 » : le même résultat', /^1 verset/.test(await compte()), await compte());
+  // Deux envois d'affilée : le dernier gagne, même si la première réponse arrive plus tard
+  await aller('#/themes'); await attendre("document.querySelector('#themes-q')", 30000);
+  await frapper('#themes-q', '36'); await toucher('[data-themes-form] .btn.principal');
+  await frapper('#themes-q', '11.89'); await toucher('[data-themes-form] .btn.principal'); await pause(3500);
+  verifier('deux envois d\'affilée : le résultat affiché est celui du dernier (verset 11.89)', /11\.89/.test(await texte('[data-themes-zone] h2')) && !(await existe('[data-themes-sourate]')), await texte('[data-themes-zone] h2'));
+  // Téléphone : le champ prend toute la largeur, « Chercher » et la loupe passent dessous
+  const forme = await evaluer("const i = document.querySelector('#themes-q').getBoundingClientRect(); const b = document.querySelector('[data-themes-form] .btn.principal').getBoundingClientRect(); const l = document.querySelector('[data-loupe-carte]').getBoundingClientRect(); const f = document.querySelector('[data-themes-form]').getBoundingClientRect(); return { pleine: i.width >= f.width - 24, dessous: b.top >= i.bottom - 1 && l.top >= i.bottom - 1, i: Math.round(i.width), f: Math.round(f.width) };");
+  verifier('390 px : le champ prend toute la largeur, « Chercher » et la loupe sont dessous', forme.pleine && forme.dessous, JSON.stringify(forme));
+  await capture('chercher-champ-390');
+  // Recherches récentes du champ principal, proposées dans la carte
+  await aller('#/q/sabr'); await pause(1500);
+  await aller('#/themes'); await attendre("document.querySelector('#themes-q')", 30000);
+  await frapper('#themes-q', 'sab'); await pause(900);
+  verifier('carte : « sab » propose la recherche récente « sabr » (mêmes règles que le champ principal)', await evaluer("return [...document.querySelectorAll('#themes-liste a[data-genre=\"recente\"]')].some((a) => a.dataset.historique === 'sabr');"));
+
   // ---------- Comparer et Chercher : mêmes éléments après deux envois ----------
   await aller('#/themes?vue=comparer'); await attendre("document.querySelector('#cp-a')", 30000);
   await attendre("document.querySelector('[data-themes-res] [role=\"status\"]')", 30000);

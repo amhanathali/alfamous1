@@ -4,7 +4,8 @@
 import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
-import { resoudreRequete } from './recherche-refs.js';
+import { resoudreTexte } from './themes-resoudre.js';
+import { creerOrdre } from './themes-ordre.js';
 import { trierReferences } from './selection-outils.js';
 import { pousserAdresse, amener } from './themes-nav.js';
 import { vueParcourir } from './themes-table.js';
@@ -59,15 +60,17 @@ async function dessiner(contenu) {
   const zone = contenu.querySelector('[data-themes-zone]'); const form = contenu.querySelector('[data-themes-form]');
   const ctx = { c, data, zone, contenu, rafraichir: () => dessiner(contenu), recherche: effectifs(depart.criteres, depart.texte) };
   // Une vue (ou un envoi) ne remplace que la zone du résultat : le formulaire, ses champs et le clavier ne bougent pas.
+  const ordre = creerOrdre(); // une réponse lente n'écrase jamais la suivante (themes-ordre.js)
   async function montrer(v, pp) {
+    const ok = ordre.demarrer();
     contenu.querySelectorAll('[data-themes-vue]').forEach((b) => { const on = b.dataset.themesVue === v; b.classList.toggle('actif', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     ctx.verset = null; ctx.sourate = null;
     try {
-      if (v === 'chercher') await vueChercher(ctx);
+      if (v === 'chercher') await vueChercher(ctx, ok);
       else if (v === 'parcourir') vueParcourir(ctx, pp.get('theme'));
-      else await vueComparer(ctx, pp);
-    } catch (e) { zone.innerHTML = `<p class="message erreur" role="alert">${echapper(messageErreur(e))} <button type="button" class="btn" data-themes-reessayer>Réessayer</button></p>`; zone.querySelector('[data-themes-reessayer]').addEventListener('click', ctx.rafraichir); }
-    if (session.niveau >= 3) import('./themes-corriger.js').then((m) => m.brancherAdmin(ctx)).catch(() => {});
+      else await vueComparer(ctx, pp, ok);
+    } catch (e) { if (!ok()) return; zone.innerHTML = `<p class="message erreur" role="alert">${echapper(messageErreur(e))} <button type="button" class="btn" data-themes-reessayer>Réessayer</button></p>`; zone.querySelector('[data-themes-reessayer]').addEventListener('click', ctx.rafraichir); }
+    if (ok() && session.niveau >= 3) import('./themes-corriger.js').then((m) => m.brancherAdmin(ctx)).catch(() => {});
   }
   // Un envoi, ou une étiquette retirée : l'adresse est mise à jour (Retour rend les critères), seule la zone du résultat change.
   const champ = brancherChamp(form, c, { criteres: depart.criteres, lancer: ({ criteres, texte, envoi }) => {
@@ -88,13 +91,14 @@ async function dessiner(contenu) {
 // ---------- Chercher (et croiser) ----------
 // Un critère : le résultat de Chercher (verset, sourate, racine, mot) ; un seul thème : Parcourir ; deux ou plus : les versets qui les
 // réunissent tous (thèmes, grands thèmes, et un verset, une sourate, une racine ou un mot).
-async function vueChercher(ctx) {
+async function vueChercher(ctx, ok) {
   const { c, zone } = ctx; const { codes, grands, texte: q } = ctx.recherche;
   if (!codes.length && !grands.length && !q) { zone.innerHTML = '<p class="aide">Écris un verset, une sourate, une racine, un mot ou un thème : tu verras ses thèmes, son passage et les passages voisins. Avec deux critères ou plus, tu verras les versets qui les réunissent.</p>'; return; }
   if (codes.length === 1 && !grands.length && !q) return vueParcourir(ctx, codes[0]);
-  if (codes.length || grands.length) return vueCriteres(ctx);
+  if (codes.length || grands.length) return vueCriteres(ctx, ok);
   zone.innerHTML = '<p class="aide" role="status">Je cherche…</p>';
-  const r = await resoudreRequete(q);
+  const r = await resoudreTexte(q);
+  if (!ok()) return;
   if (r.erreur) { zone.innerHTML = `<p class="message" role="status">${echapper(r.erreur)} Essaie un verset (11.89), une sourate (36), une racine ou un mot.</p>${rappelPrincipale(q)}`; return; }
   if (r.genre === 'verset') return vueVerset(ctx, r.refs[0]);
   if (r.genre === 'sourate') return vueSourate(ctx, Number(r.refs[0].split(':')[0]));

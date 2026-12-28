@@ -80,3 +80,17 @@ export function effectifs(criteres, texte) {
   const q = [...criteres.filter((x) => x.genre === 'texte').map((x) => x.texte), String(texte || '').trim()].filter(Boolean).join(' ');
   return { codes: criteres.filter((x) => x.genre === 'theme').map((x) => x.code), grands: criteres.filter((x) => x.genre === 'grand').map((x) => x.code), texte: q };
 }
+
+// Références (verset, plage, sourate) d'une saisie, séparées du reste (mots, racines) : « 36 جرم » → { references: ['36'], reste: 'جرم' }.
+// « p 50 » n'est pas une référence (une page) : il reste dans le reste, la recherche principale le dira comme avant.
+const REF_VERSET = /^\d{1,3}[:.,]\d{1,3}(?:-\d{1,3})?$/;
+const REF_SOURATE = /^\d{1,3}$/;
+export function separerReferences(texte) {
+  const mots = String(texte ?? '').replace(/(\d)\s*-\s*(\d)/g, '$1-$2').split(/[\s+]+/).filter(Boolean);
+  const references = []; const reste = [];
+  mots.forEach((m, i) => {
+    const page = /^p(?:age)?$/i.test(mots[i - 1] || '');
+    if (!page && (REF_VERSET.test(m) || REF_SOURATE.test(m))) references.push(m); else reste.push(m);
+  });
+  return { references, reste: reste.join(' ') };
+}

@@ -62,3 +62,10 @@ button.themes-critere-nom:hover, button.themes-critere-nom:focus-visible { backg
 .themes-critere-x { min-width: 44px; min-height: 44px; background: none; border: 0; border-inline-start: 1px solid var(--bordure); color: var(--texte); font-size: 20px; line-height: 1; cursor: pointer; }
 .themes-critere-x:hover, .themes-critere-x:focus-visible { background: var(--accent-doux); }
 .themes-loupe { flex: 0 0 auto; min-width: 44px; display: inline-flex; align-items: center; gap: 2px; }
+/* Téléphone : comme le champ principal, le champ prend toute la largeur ; « Chercher » et la loupe passent dessous. Le champ est enveloppé
+   par le clavier arabe (.avec-clavier) : c'est l'enveloppe qui occupe la ligne. */
+.themes-saisie .themes-champ { flex-wrap: wrap; }
+.themes-saisie .themes-champ > .avec-clavier { flex: 1 1 100%; min-width: 0; }
+.themes-saisie .themes-champ > .avec-clavier input { width: 100%; box-sizing: border-box; }
+.themes-saisie .themes-champ .btn.principal { flex: 1 1 auto; }
+@media (min-width: 640px) { .themes-saisie .themes-champ > .avec-clavier { flex: 1 1 0; } .themes-saisie .themes-champ .btn.principal { flex: 0 0 auto; } }
