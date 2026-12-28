@@ -16,7 +16,7 @@ export function normaliserEtatVerset(brut, motsDuVerset = null) {
   const b = brut && typeof brut === 'object' ? brut : {};
   const permis = motsDuVerset ? new Set(motsDuVerset) : null;
   const mots = [...new Set(Array.isArray(b.mots) ? b.mots.filter((m) => typeof m === 'string' && m && (!permis || permis.has(m))) : [])].slice(0, 12);
-  return { mots, rareTous: b.rareTous !== false, resultats: !!b.resultats };
+  return { mots, rareTous: b.rareTous !== false, resultats: !!b.resultats, passage: b.passage === true };
 }
 
 // Mots décisifs possibles : les mots significatifs du verset, les plus rares d'abord (ce sont eux qui distinguent).
@@ -49,7 +49,8 @@ export function endroitsProches(idx, ref, paires) {
 // uniques : mots décisifs présents dans un seul verset (« emploi unique ») ; le contexte passe alors à VOISINS_EMPLOI_UNIQUE de chaque côté.
 // proches : les versets des endroits, hors versets croisés et hors contexte ; non comptés parmi les emplois.
 // versets : le verset étudié en tête (étude: true), puis les versets croisés dans l'ordre du Coran.
-export function croiserVerset(idx, ref, mots, { rareTous = true } = {}) {
+// passage : les refs du passage du verset (carte des thèmes), ou null = les versets d'avant et d'après. Un tableau, même vide, remplace ces voisins.
+export function croiserVerset(idx, ref, mots, { rareTous = true, passage = null } = {}) {
   const i = idx.pos.get(ref); if (i === undefined) return { paires: [], versets: [], rares: [], contexte: [], nbCroises: 0 };
   const base = croiserMots(idx, mots, { rareTous });
   const via = (r) => { const racines = new Set(idx.liste[idx.pos.get(r)].racines); return mots.filter((m) => racines.has(m)); };
@@ -58,13 +59,15 @@ export function croiserVerset(idx, ref, mots, { rareTous = true } = {}) {
   const dedans = new Set(versets.map((x) => x.ref));
   const uniques = mots.filter((m) => versetsDe(idx, m).length === 1);
   const voisins = uniques.length ? VOISINS_EMPLOI_UNIQUE : VOISINS_VERSET;
-  const contexte = versetsAutour(idx, ref, voisins).filter((x) => !x.centre && !dedans.has(x.ref)).map((x) => ({ ref: x.ref, ar: x.ar }));
+  const contextePassage = Array.isArray(passage);
+  const contexte = contextePassage ? passage.filter((r) => r !== ref && !dedans.has(r) && idx.pos.has(r)).map((r) => ({ ref: r, ar: idx.liste[idx.pos.get(r)].ar }))
+    : versetsAutour(idx, ref, voisins).filter((x) => !x.centre && !dedans.has(x.ref)).map((x) => ({ ref: x.ref, ar: x.ar }));
   // « autres » : les versets qui réunissent la paire, sans compter le verset étudié (qui réunit toujours ses propres mots).
   const paires = base.paires.map((p) => ({ ...p, autres: Math.max(0, p.n - ((via(ref).includes(p.a) && via(ref).includes(p.b)) ? 1 : 0)) }));
   const { endroits, total: endroitsTotal } = endroitsProches(idx, ref, paires);
   const connus = new Set([...dedans, ...contexte.map((x) => x.ref)]);
   const proches = [...new Set(endroits.flatMap((e) => e.refs))].filter((r) => !connus.has(r)).map((r) => ({ ref: r, ar: idx.liste[idx.pos.get(r)].ar }));
-  return { paires, versets, rares: base.rares, contexte, nbCroises: croises.length, voisins, uniques, endroits, endroitsTotal, proches };
+  return { paires, versets, rares: base.rares, contexte, contextePassage, nbCroises: croises.length, voisins, uniques, endroits, endroitsTotal, proches };
 }
 
 // « سلم + جرم : seulement le verset étudié (aucun autre verset ne les réunit) » ou « سلم + جعل : 7 autres versets ».

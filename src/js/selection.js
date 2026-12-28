@@ -242,7 +242,7 @@ export function initSelection({ traduction } = {}) {
       if (c.checked) choisir(etat, ref, origineCourante()); else decocher(etat, ref, origineCourante());
       garder(); majTout(); return;
     }
-    const o = e.target.closest('[data-option]');
+    const o = e.target.closest('#fenetre [data-option]'); // seulement la fenêtre de copie : les cases de l'Atelier portent aussi data-option
     if (o) { options[o.dataset.option] = o.checked; garderOptions(); apercu(); }
   });
   document.addEventListener('click', (e) => {

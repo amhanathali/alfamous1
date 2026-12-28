@@ -28,6 +28,10 @@ et on corrige cette page dans la même PR.
 | Texte complet d'un Word ou d'un PDF | `versDocx(arrayBuffer, …)` (Word) ; `lirePdf(fichier)` (PDF) | `articles-import.js`, `livres-pdf.js` |
 | Choix de la langue | `selecteurLangue(options)` | `langues-choix.js` |
 | Liste de versets avec l'arabe, la barre commune et « Afficher la suite » | `listeVersets(zone, refs, options)` | `themes-liste.js` |
+| Table des matières à déplier (flèche = déplie, texte = ouvre, 44 px chacun, niveaux chargés à l'ouverture, état gardé) | `vueParcourir(ctx, code)`, calculs `themes-table-outils.js` | `themes-table.js` |
+| Ampoule d'un thème, d'un grand thème, d'une sourate, d'un passage ou d'une ligne (description + rappel « le découpage ne prouve pas le sens d'un mot ») | `ampouleTheme`, `ampouleGrand`, `ampouleSourate`, `ampoulePassage`, `ampouleThemes` | `themes-ampoules.js` |
+| Formulaire dont l'envoi ne remplace ni le formulaire ni ses champs : adresse sans routeur, champ avec « Effacer », résultat amené sous les yeux | `pousserAdresse`, `champEffacable`, `brancherEffacer`, `amener` | `themes-nav.js` |
+| Lire la carte des thèmes hors de sa page (ligne sous un verset, onglet d'une racine, bloc d'un dossier, passage d'un verset) ; suivre la session sans redessiner | `carteLisible()`, `surRetourDeSession(f)`, `themesDuDossier(...)`, `refsDuPassage(ref)` | `themes-lecture.js` |
 | Liste longue | classes de « Listes longues » (`--liste-max`, `--liste-max-2`) ; position retrouvée par `initListes` | `src/css/app.css`, `listes.js` |
 | Terme trouvé surligné | `surlignerDans(racine, terme)` | `surligner.js` |
 | Page, menu, tuile, fil d'Ariane | une ligne dans `SERVICES` | `services.js` |

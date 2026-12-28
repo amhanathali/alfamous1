@@ -9,6 +9,7 @@ import { croiserVerset, normaliserEtatVerset, totalMot, motsDecisifs } from './c
 import { lexiqueDe, articlesLies, interpretationsDe } from './dossier-briques.js';
 import { versetsChoisis } from './selection.js';
 import { OBJECTIF_TAILLE } from './atelier-dossier-outils.js';
+import { themesDuDossier, refsDuPassage } from './themes-lecture.js';
 import { recherchesRecentes } from './historique.js';
 import { recherchePrincipale, versetsGardesTries } from './projets-outils.js';
 
@@ -50,7 +51,8 @@ export const texteVerset = (c) => `${titreVerset(c)}.\nInterpréter le verset ${
 // Le verset croisé d'aujourd'hui et ce que le membre en a choisi : { calcul, liste, choisis, hors }.
 export async function versetEtChoix(c, gardes = null) {
   const I = await index();
-  const r = croiserVerset(I, c.ref, c.etat.mots, { rareTous: c.etat.rareTous });
+  const passage = c.etat.passage ? await refsDuPassage(c.ref) : null; // « Le passage du verset » : null (carte illisible) = les versets d'avant et d'après
+  const r = croiserVerset(I, c.ref, c.etat.mots, { rareTous: c.etat.rareTous, passage });
   const choisis = new Set(gardes ?? versetsChoisis());
   const refs = new Set(r.versets.map((x) => x.ref));
   return { calcul: r, liste: r.versets, choisis: r.versets.filter((x) => choisis.has(x.ref)), hors: [...choisis].filter((x) => !refs.has(x)).length };
@@ -114,12 +116,13 @@ export async function lireDepotCroise(etat, incomplets) {
     ? await Promise.all([racine, ...mots.map((m) => m.mot)].map((r) => lexiqueDe(r).then((defs) => ({ racine: r, defs }), (e) => ({ racine: r, defs: [], erreur: messageErreur(e) }))))
     : [];
   const articles = d.options.articles ? sansEcartes(await essayer('Articles liés indisponibles', () => articlesLies({ racines: [racine, ...mots.map((m) => m.mot)], refs: choisis.map((x) => x.ref) }), []), ecartes) : null;
+  const themes = await themesDuDossier(d.options, [{ titre: `Les versets choisis (racine ${racine})`, refs: choisis.map((x) => x.ref) }], incomplets);
   const allege = !d.options.textesArticles; // dossier allégé : titre et adresse des articles, sans leur texte
   const code = genererCode(); const preuves = choisirPreuves(choisis.length);
   if (!choisis.length) incomplets.push('Aucun verset du croisement n\'est choisi : le dépôt n\'en contient aucun. Reviens au croisement et « Tout choisir ».');
   const al = allegerDepot(assemblerCroise, {
     date: new Date().toLocaleString('fr-CA'), racine, totalRacine: versetsDe(I, racine).length, mots, voisins: ce.voisins,
-    allege, versets: choisis, nbCroisement: calcul.versets.length, nbAutres: pr?.nbAutres || 0, horsListe: hors, lexiques, articles, mesCommentaires: d.mesCommentaires, code, preuves, incomplets,
+    allege, versets: choisis, nbCroisement: calcul.versets.length, nbAutres: pr?.nbAutres || 0, horsListe: hors, lexiques, articles, themes, mesCommentaires: d.mesCommentaires, code, preuves, incomplets,
   }, etat.cibleDossier ?? OBJECTIF_TAILLE);
   const texte = al.texte; d.allege = al.retires; d.long = al.long;
   // Le contrôle du retour : gardé dans le stockage local avec le dossier (il survit au rechargement). Sans fonction : « contient la racine » se recalcule.
@@ -148,11 +151,12 @@ export async function lireDepotVerset(etat, incomplets) {
     : [];
   const articles = d.options.articles ? sansEcartes(await essayer('Articles liés indisponibles', () => articlesLies({ racines: ce.mots, refs: [ref] }), []), ecartes) : null;
   const allege = !d.options.textesArticles;
+  const themes = await themesDuDossier(d.options, [{ titre: 'Les versets du dossier', refs: versets.map((x) => x.ref) }], incomplets);
   const interpretations = d.options.commentaires ? await essayer('Interprétations du verset indisponibles', () => interpretationsDe(ref), []) : null;
   const code = genererCode(); const preuves = choisirPreuves(versets.length);
   if (versets.length < 2 && !calcul.rares.length) incomplets.push('Aucun verset croisé n\'est choisi : seul le verset étudié est joint. Reviens au verset et « Tout choisir ».');
   const al = allegerDepot(assemblerVerset, {
-    date: new Date().toLocaleString('fr-CA'), allege, ref, mots, versets, nbAutres: pr?.nbAutres || 0, contexte, proches, endroits: pr ? pr.endroits : calcul.endroits, endroitsTotal: pr ? pr.endroitsTotal : calcul.endroitsTotal, uniques: calcul.uniques, voisins: calcul.voisins, lexiques, interpretations, articles, paires: calcul.paires, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
+    date: new Date().toLocaleString('fr-CA'), allege, ref, mots, versets, nbAutres: pr?.nbAutres || 0, contexte, proches, endroits: pr ? pr.endroits : calcul.endroits, endroitsTotal: pr ? pr.endroitsTotal : calcul.endroitsTotal, uniques: calcul.uniques, voisins: calcul.voisins, lexiques, interpretations, articles, themes, contextePassage: calcul.contextePassage, paires: calcul.paires, mesCommentaires: d.mesCommentaires, code, preuves, incomplets, nbCroises: calcul.nbCroises, horsListe: hors,
   }, etat.cibleDossier ?? OBJECTIF_TAILLE);
   const texte = al.texte; d.allege = al.retires; d.long = al.long;
   d.depot = depotPourControle('verset', { code, preuves, versets, racine: ref, mots: [], contexte: [...contexte, ...proches] });

@@ -1,5 +1,6 @@
 // Carte des thèmes : textes et petites phrases de la page (purs, testés par tests/themes-page.test.mjs).
 import { ETATS_RELU } from './themes-corriger-outils.js';
+import { echapper } from './commentaires-format.js';
 
 export const MENTION = 'Découpage proposé, à corriger. Un thème range les versets ; il ne prouve pas le sens d’un mot.';
 
@@ -24,5 +25,14 @@ export const pluriel = (n, un, plusieurs = `${un}s`) => `${n.toLocaleString('fr-
 // Sous l'aperçu d'un import : sourates validées ignorées, et cadre à cocher pour celles que l'import remplacerait (absent s'il n'y en a aucune).
 export const htmlPlusImport = (nbIgnorees, aValider, acceptees) => (nbIgnorees ? `<p class="discret">${pluriel(nbIgnorees, 'sourate validée', 'sourates validées')} : état de lecture inchangé.</p>` : '')
   + (aValider.length ? `<fieldset><legend>Sourates validées par l’auteur</legend>${aValider.map((s) => `<label class="themes-choix"><input type="checkbox" data-th-ok="${s}"${acceptees.has(s) ? ' checked' : ''}> Remplacer la sourate ${s}</label>`).join('')}</fieldset>` : '');
+// H : la ligne « Thème : … » sous un verset (thème principal, autres thèmes du passage, thèmes propres) ; '' si le verset n'a pas de passage.
+export function ligneThemeVerset(c, ref) {
+  const [s, v] = String(ref).split(':').map(Number);
+  const codes = c.themesDe(s, v) || [];
+  if (!codes.length) return '';
+  // Chaque thème est son propre lien (le premier, le principal du passage, en gras), puis un lien vers le verset dans la carte.
+  const liens = codes.map((t, i) => { const a = `<a href="#/themes?theme=${encodeURIComponent(t)}" title="Voir tout le thème dans la carte">${echapper(c.themes[t]?.nom || t)}</a>`; return i === 0 ? `<b>${a}</b>` : a; });
+  return `<span class="discret">${codes.length > 1 ? 'Thèmes' : 'Thème'} :</span> ${liens.join(' ')} <a class="verset-theme-carte" href="${adresseVerset(s, v)}" title="Ouvrir la carte des thèmes à ce verset">Voir dans la carte</a>`;
+}
 export const nomPassage = (p) => `${p.s}.${p.de}${p.a > p.de ? `-${p.a}` : ''}`;
 export const adresseVerset = (s, v) => `#/themes?q=${s}:${v}`;

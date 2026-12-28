@@ -18,3 +18,35 @@
 .themes-carte fieldset { border: 1px solid var(--bordure); border-radius: 8px; margin: 8px 0; }
 /* Les ampoules suivent leur titre ou leur étiquette (comme .proj-carte h2 .ampoule-titre) : jamais en position absolue, sinon elles s'empilent. */
 .themes h2 .ampoule-titre, .themes h3 .ampoule-titre, .themes label .ampoule-titre, .themes p .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
+/* Lot 2 : « Thème : … » sous un verset (Lecture, Tafsir), thèmes d'une racine, choix du contexte d'un verset croisé. */
+.verset-theme { margin: 2px 0 0; font-size: 14px; color: var(--discret); display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.verset-theme a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+.verset-theme .verset-theme-carte { margin-inline-start: auto; }
+.verset-theme[hidden] { display: none; }
+.themes-racine { padding-left: 20px; }
+.themes-racine li { margin: 6px 0; }
+.themes-racine a, #o-themes p a { display: inline-flex; align-items: center; min-height: 44px; }
+.croiser-contexte { margin: 8px 0; }
+.croiser-contexte label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.croiser-contexte legend .ampoule-titre, #o-themes p .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
+
+/* Parcourir : la table des matières (flèche = déplier, texte = ouvrir ; 44 px chacun). */
+.tm-liste { list-style: none; margin: 0; padding: 0; }
+.tm-liste .tm-liste { margin-left: 14px; padding-left: 10px; border-left: 1px solid var(--bordure); }
+.tm-ligne { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.tm-fleche { flex: 0 0 44px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 1px solid var(--bordure); border-radius: 8px; color: inherit; font-size: 16px; cursor: pointer; }
+.tm-texte { flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 4px 6px; background: none; border: 0; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+a.tm-texte { color: var(--lien, inherit); }
+.tm-grand > .tm-ligne b { font-size: 1.08em; }
+.tm-contenu { padding: 2px 0 6px 6px; }
+.tm-contenu[hidden] { display: none; }
+.tm-titre { margin: 12px 0 2px; font-size: 14px; color: var(--discret); font-weight: 600; }
+.tm-barre label { display: block; font-weight: 600; margin-bottom: 4px; }
+.tm-barre { margin: 8px 0; }
+.tm-suite { margin: 6px 0; }
+.tm-envoi { margin: 4px 0; }
+.themes .tm-ligne .ampoule-titre, .themes .croiser-v-tete .ampoule-titre, .verset-theme .ampoule-titre, .themes-racine li .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; flex: 0 0 auto; }
+.themes-effacer { min-height: 44px; flex: 0 0 auto; }
+.themes [data-themes-zone], .themes [data-themes-res] { scroll-margin-top: 140px; } /* l'en-tête fixe fait ≈ 125 px à 390 px ; amener() mesure la vraie hauteur */
+@media (max-width: 600px) { .tm-liste .tm-liste { margin-left: 6px; padding-left: 6px; } .tm-contenu { padding-left: 2px; } }
+@media (prefers-reduced-motion: reduce) { .tm-fleche, .tm-texte { transition: none; } }

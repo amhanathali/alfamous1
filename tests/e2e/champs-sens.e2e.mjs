@@ -36,6 +36,18 @@ export default async function (n) {
   verifier('recherche : ampoule au lieu de « ? »', await evaluer("return !!document.querySelector('.recherche .bouton-aide.ampoule') && !document.querySelector('.bouton-aide.question');"));
   verifier('recherche : arabe → de droite à gauche, latin → de gauche à droite', await evaluer(`const c = document.querySelector('#requete');
     c.value = 'كتاب'; const ar = c.matches(':dir(rtl)'); c.value = 'kitab'; return ar && c.matches(':dir(ltr)');`));
+  // Sens et curseur (iPhone : « 33.2 » paraissait avoir son curseur à droite, mais tout se tapait au début) : le sens est calculé d'après
+  // la première lettre, et le curseur est à la fin dès le premier focus d'un champ rempli par la page.
+  const sens = (txt) => evaluer(`const c = document.querySelector('#requete'); c.focus(); c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;`).then(() => pause(300)).then(() => evaluer("return document.activeElement === document.querySelector('#requete');")).then(() => cmd('Input.insertText', { text: txt })).then(() => pause(200)).then(() => evaluer("const c = document.querySelector('#requete'); return [c.getAttribute('dir'), c.selectionStart, c.value.length];"));
+  for (const [txt, dir] of [['33.2', 'ltr'], ['جرم', 'rtl'], ['r:جرم', 'ltr']]) { const [d, pos, long] = await sens(txt); verifier(`recherche : « ${txt} » tapé → dir=${dir}, curseur à la fin`, d === dir && pos === long && long === txt.length, `dir=${d} curseur=${pos}/${long}`); }
+  verifier('recherche : champ vide → ltr', await evaluer("const c = document.querySelector('#requete'); c.value = ''; return c.getAttribute('dir') === 'ltr';"));
+  await evaluer("const c = document.querySelector('#requete'); c.blur(); c.value = '33.2'; return 1;"); // rempli par la page, puis touché
+  await evaluer("document.querySelector('#requete').focus(); return 1;"); await pause(200);
+  await cmd('Input.insertText', { text: '5' });
+  verifier('champ rempli par la page : le premier focus place le curseur à la fin (le caractère tapé s\'ajoute à la fin)', (await evaluer("return document.querySelector('#requete').value;")) === '33.25');
+  await evaluer("const c = document.querySelector('#requete'); c.setSelectionRange(1, 1); return 1;"); await cmd('Input.insertText', { text: 'x' });
+  verifier('ensuite, l\'endroit choisi est respecté', (await evaluer("return document.querySelector('#requete').value;")) === '3x3.25');
+  await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.blur(); return 1;");
   let ko = JSON.parse(await evaluer(VERIF));
   verifier('accueil : icônes hors du texte', !ko.length, ko.join(' ; '));
 

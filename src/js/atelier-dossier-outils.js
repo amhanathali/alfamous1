@@ -81,6 +81,7 @@ const ligneInterp = (z) => `- ${z.auteurNom}, ${z.date} : ${une(z.texte)}`;
 // Ce que retire chaque étape d'allègement, dans l'ordre (cumulatif). « amis » et « interps » sont des plafonds par liste :
 // les amis sont classés du plus fort au plus faible, les interprétations du plus récent au plus ancien.
 export const ETAPES_ALLEGEMENT = [
+  { quoi: 'le bloc « Thèmes des passages » (facultatif)', va: (d) => !!d.themes, a: { themes: true } }, // seulement s'il est dans le dossier
   { quoi: 'les résumés des articles liés (le titre et l\'adresse restent)', a: { resumes: true } },
   { quoi: 'les commentaires des articles liés', a: { commentaires: true } },
   { quoi: 'les amis les plus faibles des racines (les plus forts restent)', a: { amis: 30 } },
@@ -104,6 +105,7 @@ export function assemblerAllege(d, cible = OBJECTIF_TAILLE) {
   let texte = assembler({ ...d, allegement, retires });
   for (const e of ETAPES_ALLEGEMENT) {
     if (texte.length <= cible) break;
+    if (e.va && !e.va(d)) continue;
     allegement = { ...allegement, ...e.a };
     if (!retires.includes(e.quoi)) retires.push(e.quoi);
     texte = assembler({ ...d, allegement, retires });
@@ -173,6 +175,8 @@ export function assembler(d) {
       L.push(...g.gardes.map(ligneInterp), ...reste(g.reste, 'interprétation'));
     }
   }
+
+  if (d.themes && !al.themes) L.push('', d.themes); // bloc facultatif de la carte des thèmes : le premier retiré par l'allègement
 
   if (articlesListe) {
     L.push('', '## Articles liés (déjà publiés)');

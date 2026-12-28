@@ -1,0 +1,28 @@
+// Carte des thèmes : le texte des ampoules (purs, testés par tests/themes-table.test.mjs). Une seule ampoule par ligne, rien d'affiché
+// si la description manque ; chacune rappelle que le découpage est proposé et ne prouve pas le sens d'un mot.
+import { ampouleTitre } from './aides-outils.js';
+import { echapper } from './commentaires-format.js';
+import { nomGrand, descGrand, descTheme, themesDeSourate } from './themes-outils.js';
+import { NOMS_SOURATES } from './sourates.js';
+import { ETATS_RELU } from './themes-corriger-outils.js';
+
+export const RAPPEL = 'Le découpage est proposé ; il ne prouve pas le sens d’un mot.';
+const fin = `<p class="discret">${RAPPEL}</p>`;
+const nbr = (n, un, pl = `${un}s`) => `${n.toLocaleString('fr-CA')} ${n > 1 ? pl : un}`;
+const ampoule = (titre, html) => ampouleTitre(echapper(titre), html + fin);
+
+export const ampouleGrand = (c, g) => (descGrand(c, g) ? ampoule(nomGrand(c, g), `<p>${echapper(descGrand(c, g))}</p>`) : '');
+export const ampouleTheme = (c, code) => (descTheme(c, code) ? ampoule(c.themes[code]?.nom || code, `<p>${echapper(descTheme(c, code))}</p>`) : '');
+// Plusieurs thèmes sur une seule ligne (passage, ligne sous un verset) : chacun avec sa description ; '' si aucun n'en a.
+export function ampouleThemes(c, codes, titre = 'Les thèmes') {
+  if (!codes.some((k) => descTheme(c, k))) return '';
+  return ampoule(titre, codes.map((k, i) => `<p><b>${echapper(c.themes[k]?.nom || k)}</b>${i === 0 && codes.length > 1 ? ' <span class="discret">(thème principal)</span>' : ''}${descTheme(c, k) ? ` : ${echapper(descTheme(c, k))}` : ''}</p>`).join(''));
+}
+export const ampoulePassage = (c, p) => ampouleThemes(c, p.themes, `Passage ${p.s}.${p.de}${p.a > p.de ? `-${p.a}` : ''}`);
+// Une sourate : nombre de versets et de passages, trois thèmes dominants, état de lecture (tout est calculé).
+export function ampouleSourate(c, s) {
+  const liste = c.parSourate.get(Number(s)); if (!liste) return '';
+  const total = liste[liste.length - 1].a; const dom = themesDeSourate(c, s).slice(0, 3);
+  return ampoule(`Sourate ${s}`, `<p>${nbr(total, 'verset')} en ${nbr(liste.length, 'passage')}.</p>${dom.length ? `<p>Thèmes dominants : ${dom.map((x) => echapper(c.themes[x.code]?.nom || x.code)).join(' · ')}.</p>` : ''}<p>Lecture du découpage : ${echapper(ETATS_RELU[c.relu?.[s]] || 'état inconnu')}.</p>`);
+}
+export const nomSourate = (s) => NOMS_SOURATES[s - 1]?.[1] || '';

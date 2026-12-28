@@ -162,11 +162,11 @@ test('allègement : seulement au-delà de la cible, dans l\'ordre, en le disant 
   assert.match(deux.retires[1], /commentaires des articles/); assert.ok(!deux.texte.includes('Commentaire 0'));
 });
 
-test('allègement : l\'ordre est résumés, commentaires des articles, amis faibles, interprétations anciennes', () => {
+test('allègement : l\'ordre est thèmes (facultatif), résumés, commentaires des articles, amis faibles, interprétations anciennes', () => {
   const ordre = ETAPES_ALLEGEMENT.map((e) => e.quoi).filter((q, i, l) => l.indexOf(q) === i);
-  assert.match(ordre[0], /résumés/); assert.match(ordre[1], /commentaires des articles/); assert.match(ordre[2], /amis/); assert.match(ordre[3], /interprétations/);
+  assert.match(ordre[0], /Thèmes des passages/); assert.match(ordre[1], /résumés/); assert.match(ordre[2], /commentaires des articles/); assert.match(ordre[3], /amis/); assert.match(ordre[4], /interprétations/);
   const r = assemblerAllege(grosDossier(), 1000); // impossible : tout est retiré, rien d'autre
-  assert.deepEqual(r.retires, ordre);
+  assert.deepEqual(r.retires, ordre.slice(1)); // ce dossier n'a pas de bloc de thèmes : rien à en retirer, et le dossier ne dit rien de faux
   assert.ok(r.long, 'il reste long : l\'appelant prévient');
   assert.ok(r.texte.includes('Texte 1') && !r.texte.includes('Texte 2'), 'la plus récente (la première) reste, les anciennes partent');
   assert.ok(r.texte.includes('- من —') || r.texte.includes('ربب'), 'les amis les plus forts restent');
@@ -194,4 +194,15 @@ test('copier pour mon IA : un seul geste, la copie part dans le clic (promesse),
   assert.match(src, /Copier pour mon IA/); assert.match(src, /new ClipboardItem\(\{ 'text\/plain': blob \}\)/);
   assert.match(src, /data-copier-pret/); assert.match(src, /Voir le dossier/); assert.match(src, /data-telecharger-dossier/);
   assert.match(src, /Tu as corrigé le dossier/); assert.match(src, /garderCommentaires\(etat\);\r?\n\s+if \(d\.etat === 'pret' && d\.modifie\)/);
+});
+
+test('bloc « Thèmes des passages » : facultatif, le premier retiré par l\'allègement, et seulement s\'il est dans le dossier', () => {
+  const bloc = '## Thèmes des passages (carte d\'Alfamous)\nLes thèmes rangent les versets ; ils ne prouvent pas le sens d\'un mot.\n- Le jour : 2 versets (2.1, 2.2)';
+  const avec = { ...grosDossier(), themes: bloc };
+  const plein = assembler(avec); assert.ok(plein.includes('- Le jour : 2 versets'));
+  assert.ok(!assembler(grosDossier()).includes('Thèmes des passages'), 'décoché : aucune trace');
+  assert.deepEqual(assemblerAllege(avec, plein.length + 10).retires, []);
+  const un = assemblerAllege(avec, plein.length - 20);
+  assert.match(un.retires[0], /Thèmes des passages/); assert.ok(!un.texte.includes('- Le jour : 2 versets')); assert.match(un.texte, /Dossier allégé/);
+  assert.match(un.texte, /Alfamous a retiré, dans cet ordre : le bloc « Thèmes des passages »/);
 });
