@@ -6,6 +6,7 @@
 // Toucher une ligne remplit le champ (jamais de recherche lancée) : la ligne remplace le terme commencé, ou s'ajoute à la fin.
 import { suggestionsCles, normaliserCle } from './lexique-outils.js';
 import { analyserRequete } from './recherche.js';
+import { analyserCroisee } from './recherche-croisee-outils.js';
 import { plier } from './surligner.js';
 
 export const MAX_LEXIQUE = 30;
@@ -35,18 +36,14 @@ export function termesEnCours(saisie, curseur = String(saisie ?? '').length) {
   return termes;
 }
 
-// Ce qui précède le terme est-il un verset, une série, une sourate ou une page ? Alors ni mot, ni racine, ni clé ne s'y combinent.
+// Une référence (verset, série, sourate, page) se croise avec les mots et les racines (lot 2 bis, 28 déc. 2026) : après elle, la liste
+// propose tout, comme après un mot. Seul le préfixe r: ou m: qui changerait le type d'une recherche est écarté (voir secombine).
 const REFS = new Set(['versets', 'serie', 'sourate', 'page']);
-const precedeUneReference = (s, debut, racinesConnues = null) => {
-  const avant = s.slice(0, debut).replace(/(?:^|[\s+])[rm]:$/i, '').replace(/[\s+]+$/, '');
-  return !!avant && REFS.has(analyserRequete(avant, racinesConnues).type);
-};
 
 // Clés du lexique, racines du Coran qui n'y figurent pas, puis noms de thèmes et de grands thèmes de la carte, pour la saisie au
-// curseur : { debut, fin, cles, racines, themes, grands } ou null. Après un verset (ou une série, une sourate, une page) : rien,
-// sauf les groupes de `apresReference` (le champ de la carte garde ses thèmes : un thème se croise avec un verset).
-export function suggererCles(cles, saisie, curseur = String(saisie ?? '').length, { racines = [], themes = [], grands = [], apresReference = [],
-  racinesConnues = null, maxLexique = MAX_LEXIQUE, maxRacines = MAX_RACINES } = {}) {
+// curseur : { debut, fin, cles, racines, themes, grands } ou null. Les mêmes groupes après un verset qu'après un mot.
+export function suggererCles(cles, saisie, curseur = String(saisie ?? '').length, { racines = [], themes = [], grands = [],
+  maxLexique = MAX_LEXIQUE, maxRacines = MAX_RACINES } = {}) {
   const s = String(saisie ?? '');
   const entrees = cles.map((cle) => ({ cle }));
   const connues = new Set(cles.map(normaliserCle));
@@ -55,12 +52,7 @@ export function suggererCles(cles, saisie, curseur = String(saisie ?? '').length
   const gr = grands.map((cle) => ({ cle }));
   const trouver = (liste, t, max) => suggestionsCles(liste, t.texte, { max, plier }).map((e) => e.cle);
   for (const t of termesEnCours(s, curseur)) {
-    const ref = precedeUneReference(s, t.debut, racinesConnues);
-    const garde = (nom) => !ref || apresReference.includes(nom);
-    const r = {
-      cles: garde('cles') ? trouver(entrees, t, maxLexique) : [], racines: garde('racines') ? trouver(autres, t, maxRacines) : [],
-      themes: garde('themes') ? trouver(th, t, maxRacines) : [], grands: garde('grands') ? trouver(gr, t, maxRacines) : [],
-    };
+    const r = { cles: trouver(entrees, t, maxLexique), racines: trouver(autres, t, maxRacines), themes: trouver(th, t, maxRacines), grands: trouver(gr, t, maxRacines) };
     if (r.cles.length || r.racines.length || r.themes.length || r.grands.length) return { debut: t.debut, fin: t.fin, ...r };
   }
   return null;
@@ -86,12 +78,13 @@ export const contientPlie = (texte, saisie) => plierTexte(texte).includes(plierT
 // Les récentes sans préfixe, en mots ou en racines, s'ajoutent toujours. « versets » et « serie » comptent pour le même type.
 const PREFIXE = /^\s*(?:r|racines?|m|mots?)\s*:/i;
 const type = (t) => (t === 'serie' ? 'versets' : t);
-export function secombine(recente, obtenue, racinesConnues = null, reste = '') {
+// Le type d'une saisie : celui de son reste quand elle croise des références avec des mots (« 36 r:جرم » : des racines).
+const typeDe = (texte, racinesConnues) => type((analyserCroisee(texte, racinesConnues)?.analyse || analyserRequete(texte, racinesConnues)).type);
+export function secombine(recente, obtenue, racinesConnues = null) {
   const t = analyserRequete(recente, racinesConnues);
-  // Après un verset, une série, une sourate ou une page : seule une autre série de versets se combine (jamais un mot ni une racine).
-  if (reste && REFS.has(analyserRequete(reste, racinesConnues).type)) return type(t.type) === 'versets' && type(analyserRequete(obtenue, racinesConnues).type) === 'versets';
-  if (!PREFIXE.test(recente) && (t.type === 'mots' || t.type === 'racines')) return true;
-  return type(t.type) === type(analyserRequete(obtenue, racinesConnues).type);
+  // Une référence se croise avec tout ; des mots ou des racines sans préfixe s'ajoutent toujours.
+  if (REFS.has(t.type) || (!PREFIXE.test(recente) && (t.type === 'mots' || t.type === 'racines'))) return true;
+  return type(t.type) === typeDe(obtenue, racinesConnues);
 }
 
 // La récente est déjà ce qu'on lit dans le champ (en entier, ou à la fin) : l'ajouter la doublerait.
@@ -119,7 +112,7 @@ export function recentesPour(recentes, saisie, curseur, { racinesConnues = null,
       if (t && PREFIXE.test(q) && /(?:^|[\s+])[rm]:$/i.test(s.slice(0, debut))) debut -= 2;
       const { valeur } = insererTexte(s, debut, fin, q);
       const reste = (t ? s.slice(0, debut) + s.slice(fin) : s).trim();
-      if (reste && !secombine(q, valeur, racinesConnues, reste)) continue;
+      if (reste && !secombine(q, valeur, racinesConnues)) continue;
       if (dejaEcrite(s, valeur, q, t)) continue; // « سلم » ne propose pas « سلم » : on aurait « سلم سلم »
       lignes.push({ q, debut, fin });
     }

@@ -98,7 +98,8 @@ const apres = (saisie) => recentesPour(RECENTES, saisie, null, { racinesConnues:
 test('récentes ajoutées après un terme : seules celles qui gardent leur type (racines réelles)', () => {
   const a = apres('صبر ');
   assert.ok(a.includes('r:شكر') && a.includes('r:سلم + r:جرم'));
-  for (const q of ['m:شكر', '2:255', '36', 'p 50']) assert.ok(!a.includes(q), `${q} masquée après صبر`);
+  assert.ok(!a.includes('m:شكر'), 'm:شكر masquée après صبر (le préfixe changerait le type)');
+  for (const q of ['2:255', '36', 'p 50']) assert.ok(a.includes(q), `${q} se croise avec صبر (lot 2 bis)`);
   assert.ok(a.includes('سلم جرم') && a.includes('جرم'), 'sans préfixe : toujours proposées');
   assert.ok(apres('مسلمين ').includes('m:شكر'), 'm:شكر après مسلمين');
   assert.ok(!apres('Ibrahim ').includes('r:شكر'), 'r:شكر masquée après Ibrahim');
@@ -134,23 +135,23 @@ test('préfixe tapé : gardé, sauf si la récente a le sien', () => {
 
 test('secombine : même type, versets et série comptant pour le même', () => {
   assert.equal(secombine('2:255', '2.87 2:255', CONNUES), true);
-  assert.equal(secombine('2:255', 'صبر 2:255', CONNUES), false);
+  assert.equal(secombine('2:255', 'صبر 2:255', CONNUES), true, 'une référence se croise avec un mot (lot 2 bis)');
+  assert.equal(secombine('r:شكر', '36 r:شكر', CONNUES), true, 'après une référence, le reste garde son type');
   assert.equal(secombine('r:شكر', 'صبر r:شكر', CONNUES), true);
   assert.equal(secombine('m:شكر', 'صبر m:شكر', CONNUES), false);
 });
 
 // ---- Retouches du lot 2 (28 déc. 2026) ----
-test('après un verset ou une série : ni clés, ni racines, ni récentes de mots ; les thèmes de la carte restent proposés', () => {
-  assert.equal(suggererCles(CLES, '2.87 سل', undefined, { racines: RACINES_COMPLETES }), null);
-  assert.equal(suggererCles(CLES, '2.87 5.46 سل'), null);
-  assert.equal(suggererCles(CLES, '36 سل'), null);
-  assert.ok(suggererCles(CLES, 'سلم سل'), 'après un mot : proposées comme avant');
-  const t = suggererCles(CLES, '2.87 ibra', undefined, { themes: ['Ibrāhīm'], apresReference: ['themes', 'grands'] });
-  assert.deepEqual(t.themes, ['Ibrāhīm']); assert.deepEqual(t.cles, []);
+test('après un verset, une série ou une sourate : lexique, racines et récentes comme après un mot (lot 2 bis)', () => {
+  assert.ok(suggererCles(CLES, '2.87 سل', undefined, { racines: RACINES_COMPLETES }), 'après 2.87');
+  assert.ok(suggererCles(CLES, '2.87 5.46 سل'), 'après une série');
+  assert.ok(suggererCles(CLES, '36 سل'), 'après une sourate');
+  assert.ok(suggererCles(CLES, 'سلم سل'), 'après un mot : comme avant');
+  const t = suggererCles(CLES, '2.87 ibra', undefined, { themes: ['Ibrāhīm'] });
+  assert.deepEqual(t.themes, ['Ibrāhīm']);
   const r = apres('2.87 ');
-  assert.deepEqual(r, ['2:255'], 'après 2.87 : seulement une autre référence de verset');
-  assert.deepEqual(apres('2.87 5.46 '), ['2:255']);
-  assert.deepEqual(apres('36 ').filter((q) => !/^\d/.test(q)), [], 'après une sourate : aucun mot, aucune racine');
+  assert.ok(r.includes('2:255') && r.includes('سلم جرم'), 'après 2.87 : références et mots');
+  assert.ok(apres('36 ').some((q) => !/^\d/.test(q)), 'après une sourate : des mots aussi');
 });
 
 test('une récente identique à ce qui est déjà écrit n\'est pas proposée (« سلم » ne donne pas « سلم سلم »)', () => {

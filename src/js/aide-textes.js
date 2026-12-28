@@ -128,6 +128,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
       <ul>
         <li><b>Plusieurs termes</b> : sépare-les par un espace ou « + ». Les versets affichés contiennent <b>tous</b> les termes.
           Exemples : ${ex('رحم غفر', true)} (deux racines), ${ex('رحمن رحيم', true)} (deux mots).</li>
+        <li><b>Un verset, une sourate ou une page avec un mot</b> : les versets, sourates et pages se réunissent, puis on garde ceux qui contiennent le mot ou la racine.
+          ${ex('36 جرم', true)} donne les versets de la sourate 36 où se trouve la racine جرم ; l'ordre n'a pas d'importance. Si rien ne correspond, un lien propose de chercher dans tout le Coran.</li>
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
           Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
         <li><span aria-hidden="true">ℹ️</span> Le champ cherche d'abord dans 📖 <b>le Coran</b> (le texte arabe et sa translittération). Si rien ne s'y trouve, il cherche tout seul dans 💬 <b>les interprétations</b> (celles des membres et tes traductions Tanzil), et un bouton propose 🌳 <b>le lexique</b> (tous les auteurs). Le bouton 🔍… liste les pages qui ont leur propre champ ou filtre.</li>

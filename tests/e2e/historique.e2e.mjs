@@ -104,11 +104,12 @@ export default async function (n) {
   await clic('#historique a[data-genre="theme"][data-historique="Ibrāhīm"]');
   await pause(400);
   verifier('un thème choisi remplit le champ, adresse inchangée', (await champ()) === 'Ibrāhīm' && (await evaluer('return location.hash;')) === hash, await champ());
-  // Après un verset : ni clés, ni racines, ni récentes de mots ; une autre référence reste proposée
+  // Après un verset : comme après un mot (lot 2 bis, la recherche croise les termes) : récentes de mots et de références, racines
   await saisir('2.87 ');
-  verifier('après « 2.87 » : seule la référence « 2:255 » reste proposée (pas de « sabr »)', (await genre('recente')) === '2:255', await genre('recente'));
+  const apresVerset = (await genre('recente')).split(',');
+  verifier('après « 2.87 » : « 2:255 » et « sabr » sont proposées (une référence se croise avec un mot)', apresVerset.includes('2:255') && apresVerset.includes('sabr'), apresVerset.join(','));
   await saisir('2.87 سل');
-  verifier('après « 2.87 » : aucune clé ni racine pendant la frappe', (await genre('lexique')) === '' && (await genre('racine')) === '', await genre('racine'));
+  verifier('après « 2.87 » : les racines sont proposées pendant la frappe', (await genre('racine')) !== '', await genre('racine'));
   // Une récente déjà écrite n'est pas reproposée
   await saisir('sabr ');
   verifier('« sabr » déjà écrit : pas reproposée (« sabr sabr »)', !(await genre('recente')).split(',').includes('sabr'), await genre('recente'));
@@ -119,7 +120,8 @@ export default async function (n) {
   await pause(400);
   verifier('récente à la place du terme commencé : « a sabr », adresse inchangée', (await champ()) === 'a sabr' && (await evaluer('return location.hash;')) === hash && await actif(), await champ());
   await saisir('a ');
-  verifier('après une espace : toutes les récentes qui se combinent (« 2:255 » masquée après « a »)', (await genre('recente')) === 'sabr', await genre('recente'));
+  const apresA = (await genre('recente')).split(',');
+  verifier('après une espace : les récentes qui se combinent (« sabr » et la référence « 2:255 »)', ['sabr', '2:255'].every((q) => apresA.includes(q)), apresA.join(','));
   await clic('#historique a[data-genre="recente"][data-historique="sabr"]');
   await pause(400);
   verifier('récente ajoutée après l\'espace : « a sabr »', (await champ()) === 'a sabr', await champ());

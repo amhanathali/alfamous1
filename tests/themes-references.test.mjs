@@ -13,35 +13,25 @@ test('références séparées du reste : verset, plage, sourate, avant ou après
   assert.deepEqual(separerReferences('11.84 - 95 جرم'), { references: ['11.84-95'], reste: 'جرم' });
   assert.deepEqual(separerReferences('2.87 5.46 جرم سلم'), { references: ['2.87', '5.46'], reste: 'جرم سلم' });
   assert.deepEqual(separerReferences('جرم'), { references: [], reste: 'جرم' });
-  assert.deepEqual(separerReferences('p 50'), { references: [], reste: 'p 50' }, 'une page n\'est pas une référence');
+  assert.deepEqual(separerReferences('p 50'), { references: ['p 50'], reste: '' }, 'une page est une référence (lot 2 bis)');
+  assert.deepEqual(separerReferences('p 50 جرم'), { references: ['p 50'], reste: 'جرم' });
+  assert.deepEqual(separerReferences('جرم page50'), { references: ['p 50'], reste: 'جرم' });
   assert.deepEqual(separerReferences('r:جرم 36'), { references: ['36'], reste: 'r:جرم' });
 });
 
-// Un résolveur simulé : la sourate 36 a 83 versets ; جرم est dans 65 versets dont 36:59 (et 11:89, 2:1).
-const jrm = ['36:59', '11:89', '2:1', ...Array.from({ length: 62 }, (_, i) => `7:${i + 1}`)];
-const faux = async (q) => {
-  if (q === '36') return { genre: 'sourate', refs: Array.from({ length: 83 }, (_, i) => `36:${i + 1}`) };
-  if (q === '2.87') return { genre: 'verset', refs: ['2:87'] };
-  if (q === '5.46') return { genre: 'verset', refs: ['5:46'] };
-  if (q === 'جرم') return { genre: 'racine', refs: jrm };
-  if (q === 'r:جرم') return { genre: 'racine', refs: jrm };
-  if (q === 'inconnu') return { erreur: 'inconnu : racine inconnue.' };
-  return { erreur: 'Je ne comprends pas cette recherche.' };
+// Carte : plusieurs références sans reste se réunissent en série ; le reste (croisement) est celui de la recherche principale.
+const refsFausses = async (liste) => {
+  const refs = new Set();
+  for (const r of liste) { if (r === '2.87') refs.add('2:87'); else if (r === '5.46') refs.add('5:46'); else if (r === 'p 50') ['2:20', '2:21'].forEach((x) => refs.add(x)); else return { erreur: `${r} ?` }; }
+  return { refs, libelle: liste.join(' + ') };
 };
+const autre = async (q) => ({ q, genre: 'racine', refs: ['9:9'], titre: 'Racine جرم dans ...' });
 
-test('« 36 جرم » et « جرم 36 » donnent 36:59 seulement ; plusieurs références s\'additionnent puis se croisent', async () => {
-  for (const q of ['36 جرم', 'جرم 36', 'جرم + 36']) assert.deepEqual((await resoudreTexte(q, faux)).refs, ['36:59'], q);
-  assert.deepEqual((await resoudreTexte('2.87 5.46', faux)).refs.sort(), ['2:87', '5:46']);
-  assert.equal((await resoudreTexte('2.87 36 جرم', faux)).erreur, undefined, 'les références s\'additionnent');
-  assert.deepEqual((await resoudreTexte('2.87 36 جرم', faux)).refs, ['36:59']);
-  assert.match((await resoudreTexte('2.87 جرم', faux)).erreur, /Aucun verset de 2\.87 ne contient جرم/);
-});
-
-test('une seule partie : comme avant ; erreur d\'une partie : dite telle quelle', async () => {
-  assert.equal((await resoudreTexte('36', faux)).genre, 'sourate');
-  assert.equal((await resoudreTexte('جرم', faux)).refs.length, 65);
-  assert.match((await resoudreTexte('36 inconnu', faux)).erreur, /racine inconnue/);
-  assert.match((await resoudreTexte('p 50', faux)).erreur, /ne comprends pas/);
+test('carte : plusieurs références sans reste se réunissent ; une seule partie ou un croisement : resoudreRequete décide', async () => {
+  assert.deepEqual((await resoudreTexte('2.87 5.46', autre, refsFausses)).refs.sort(), ['2:87', '5:46']);
+  assert.deepEqual((await resoudreTexte('p 50 2.87', autre, refsFausses)).refs.sort(), ['2:20', '2:21', '2:87']);
+  assert.match((await resoudreTexte('2.87 9.99', autre, refsFausses)).erreur, /9\.99/);
+  for (const q of ['36', 'جرم', '36 جرم', 'p 50 جرم']) assert.equal((await resoudreTexte(q, autre, refsFausses)).genre, 'racine', `${q} : délégué`);
 });
 
 test('ordre : une réponse lente n\'écrase pas la suivante (réponse retardée)', async () => {
