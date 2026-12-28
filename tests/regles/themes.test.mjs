@@ -3,7 +3,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+import { doc, getDoc, getDocs, collection, setDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
 
 setLogLevel('silent');
 
@@ -31,14 +31,22 @@ const semer = () => env.withSecurityRulesDisabled(async (c) => {
 // Une écriture complète : la carte et sa ligne du journal dans le même lot.
 const ecrire = (d, c, l, version = c.version) => { const b = writeBatch(d); b.set(doc(d, 'carteThemes/carte'), c); b.set(doc(d, `carteThemes/carte/journal/${version}`), l); return b.commit(); };
 
-test('lecture : un membre vérifié lit la carte ; un visiteur et un courriel non vérifié non ; le journal est pour l\'admin', async () => {
+test('lecture : la fiche est publique (get) ; ni liste, ni journal, ni écriture pour un visiteur ou un membre ; le journal est pour l\'admin', async () => {
   await semer();
   await assertSucceeds(getDoc(doc(db('m', 1), 'carteThemes/carte')));
   await assertSucceeds(getDoc(doc(db('mod', 2), 'carteThemes/carte')));
-  await assertFails(getDoc(doc(db(null), 'carteThemes/carte')));
-  await assertFails(getDoc(doc(db('nv', 1, false), 'carteThemes/carte')));
+  await assertSucceeds(getDoc(doc(db(null), 'carteThemes/carte'))); // visiteur (28 déc. 2026)
+  await assertSucceeds(getDoc(doc(db('nv', 1, false), 'carteThemes/carte'))); // courriel non vérifié
+  // Pas de liste de la collection : on ne peut que lire la fiche « carte ».
+  await assertFails(getDocs(collection(db(null), 'carteThemes')));
+  await assertFails(getDocs(collection(db('m', 1), 'carteThemes')));
+  // Le journal reste à l'admin ; visiteur et membre n'écrivent rien.
+  await assertFails(getDoc(doc(db(null), 'carteThemes/carte/journal/1')));
   await assertFails(getDoc(doc(db('m', 1), 'carteThemes/carte/journal/1')));
   await assertFails(getDoc(doc(db('mod', 2), 'carteThemes/carte/journal/1')));
+  await assertFails(getDocs(collection(db(null), 'carteThemes/carte/journal')));
+  await assertFails(setDoc(doc(db(null), 'carteThemes/carte'), carte({ version: 3 })));
+  await assertFails(setDoc(doc(db('m', 1), 'carteThemes/carte'), carte({ version: 3, majPar: 'm' })));
   await assertSucceeds(getDoc(doc(db('admin', 3), 'carteThemes/carte/journal/1')));
 });
 

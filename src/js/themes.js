@@ -1,4 +1,4 @@
-// Carte des thèmes du Coran (#/themes, membres connectés) : quatre vues sur la carte (Chercher, Parcourir, Croiser, Comparer),
+// Carte des thèmes du Coran (#/themes, ouverte à tous en lecture) : trois vues sur la carte (Chercher, qui croise aussi, Parcourir, Comparer),
 // chargée à la demande. Calculs : themes-outils.js (purs, testés) ; fiche Firestore : themes-donnees.js ; corrections de l'admin :
 // themes-corriger.js (chargé seulement pour lui). Un thème range les versets : jamais une preuve du sens d'un mot.
 import { session } from './compte.js';
@@ -8,15 +8,18 @@ import { resoudreRequete } from './recherche-refs.js';
 import { trierReferences } from './selection-outils.js';
 import { pousserAdresse, amener } from './themes-nav.js';
 import { vueParcourir } from './themes-table.js';
-import { vueCroiser, vueComparer } from './themes-croiser.js';
+import { vueCriteres, vueComparer } from './themes-croiser.js';
+import { htmlChamp, brancherChamp } from './themes-champ.js';
+import { lireCriteres, adresseCriteres, effectifs } from './themes-index.js';
+import { enregistrerCarte, departCarte } from './autres-recherche.js';
+import { rappelPrincipale } from './themes-rappel.js';
 import { ampouleTheme, ampoulePassage, ampouleSourate } from './themes-ampoules.js';
 import * as T from './themes-outils.js';
 import { lireCarte } from './themes-donnees.js';
 import { listeVersets } from './themes-liste.js';
 import { MENTION, AIDE_PAGE, AIDE_RECHERCHE, AIDE_FOIS, phraseFois, texteRelu, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
 
-const VUES = { chercher: 'Chercher', parcourir: 'Parcourir', croiser: 'Croiser', comparer: 'Comparer' };
-const EXEMPLES = ['11.89', '36', 'جرم', 'سلم'];
+const VUES = { chercher: 'Chercher', parcourir: 'Parcourir', comparer: 'Comparer' };
 const ar = (t) => `<bdi class="ar" lang="ar">${echapper(t)}</bdi>`;
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const lien = (code, c) => `<a href="#/themes?theme=${code}">${echapper(c.themes[code]?.nom || code)}</a>`;
@@ -26,12 +29,6 @@ export async function routeThemes(contenu) {
   if (!/^#\/themes(\?|$)/.test(location.hash)) return false;
   document.title = 'Carte des thèmes — Alfamous';
   if (!session.pret) { contenu.innerHTML = '<p class="message">Chargement…</p>'; return true; }
-  if (!session.utilisateur) {
-    contenu.innerHTML = `<p class="message">Connecte-toi pour ouvrir la carte des thèmes : elle range les versets par thème, pour t’aider à retrouver des passages voisins.<br>
-      <button class="btn principal" data-compte="connexion">Se connecter</button> <button class="btn" data-compte="inscription">Créer un compte</button></p>`;
-    return true;
-  }
-  if (session.niveau < 1) { contenu.innerHTML = '<p class="message">Vérifie ton courriel pour ouvrir la carte des thèmes. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>'; return true; }
   contenu.innerHTML = '<p class="message" role="status">Je lis la carte…</p>';
   try { await lireCarte(); } catch (e) { erreurCarte(contenu, e); return true; }
   dessiner(contenu);
@@ -46,51 +43,59 @@ function erreurCarte(contenu, e) {
   contenu.querySelector('[data-themes-reessayer]')?.addEventListener('click', () => routeThemes(contenu));
 }
 
-function vueCourante(p) { return p.get('theme') ? 'parcourir' : p.get('vue') in VUES ? p.get('vue') : p.get('croiser') != null ? 'croiser' : p.get('comparer') != null ? 'comparer' : p.get('q') != null ? 'chercher' : 'chercher'; }
+function vueCourante(p) { return p.get('theme') ? 'parcourir' : p.get('vue') in VUES ? p.get('vue') : p.get('comparer') != null ? 'comparer' : 'chercher'; } // ?vue=croiser (ancienne adresse) : Chercher
 
 async function dessiner(contenu) {
-  const { carte: c, data, horsLigne } = await lireCarte(); const p = params(); const vue = vueCourante(p); const q = p.get('q') || '';
+  const { carte: c, data, horsLigne } = await lireCarte(); const p = params(); const vue = vueCourante(p); let depart = lireCriteres(p, c);
+  // Retour depuis la recherche principale : les critères et la saisie d'avant le passage reviennent (même sans envoi).
+  const garde = departCarte(); if (garde && !depart.criteres.length && !depart.texte) depart = { criteres: garde.criteres || [], texte: garde.texte || '' };
   contenu.innerHTML = `<section class="themes">
     <div class="titre"><h1>Carte des thèmes</h1>${ampouleTitre('Carte des thèmes', AIDE_PAGE)}</div>
     <p class="themes-mention">${MENTION}${horsLigne ? ' <span class="discret">(copie gardée sur cet appareil)</span>' : ''}</p>
-    <form class="themes-recherche" data-themes-form role="search">
-      <label for="themes-q">Un verset, une sourate, une racine ou un mot ${ampouleTitre('Chercher', AIDE_RECHERCHE)}</label>
-      <div class="themes-champ"><input id="themes-q" name="q" type="search" value="${echapper(q)}" autocomplete="off" enterkeyhint="search" placeholder="11.89 · 36 · جرم">
-        <button class="btn principal">Chercher</button></div>
-      <p class="discret">Par exemple : ${EXEMPLES.map((x) => `<a href="#/themes?q=${encodeURIComponent(x)}"${/[؀-ۿ]/.test(x) ? ' lang="ar"' : ''}>${x}</a>`).join(' · ')}</p>
-    </form>
+    ${htmlChamp(depart.texte)}
     <div class="onglets" role="group" aria-label="Vues de la carte">${Object.entries(VUES).map(([k, n]) => `<button type="button" data-themes-vue="${k}" class="${k === vue ? 'actif' : ''}" ${k === vue ? 'aria-current="true"' : ''}>${n}</button>`).join('')}</div>
     <div data-themes-zone aria-live="polite"></div>
     <div data-themes-admin></div></section>`;
   const zone = contenu.querySelector('[data-themes-zone]'); const form = contenu.querySelector('[data-themes-form]');
-  const ctx = { c, data, zone, contenu, rafraichir: () => dessiner(contenu) };
+  const ctx = { c, data, zone, contenu, rafraichir: () => dessiner(contenu), recherche: effectifs(depart.criteres, depart.texte) };
   // Une vue (ou un envoi) ne remplace que la zone du résultat : le formulaire, ses champs et le clavier ne bougent pas.
   async function montrer(v, pp) {
     contenu.querySelectorAll('[data-themes-vue]').forEach((b) => { const on = b.dataset.themesVue === v; b.classList.toggle('actif', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     ctx.verset = null; ctx.sourate = null;
     try {
-      if (v === 'chercher') await vueChercher(ctx, pp.get('q') || '');
+      if (v === 'chercher') await vueChercher(ctx);
       else if (v === 'parcourir') vueParcourir(ctx, pp.get('theme'));
-      else if (v === 'croiser') await vueCroiser(ctx, pp);
       else await vueComparer(ctx, pp);
     } catch (e) { zone.innerHTML = `<p class="message erreur" role="alert">${echapper(messageErreur(e))} <button type="button" class="btn" data-themes-reessayer>Réessayer</button></p>`; zone.querySelector('[data-themes-reessayer]').addEventListener('click', ctx.rafraichir); }
     if (session.niveau >= 3) import('./themes-corriger.js').then((m) => m.brancherAdmin(ctx)).catch(() => {});
   }
-  form.addEventListener('submit', (e) => {
-    e.preventDefault(); document.activeElement?.blur?.(); const v = form.q.value.trim(); const adr = v ? `#/themes?q=${encodeURIComponent(v)}` : '#/themes';
-    pousserAdresse(adr); montrer('chercher', new URLSearchParams(adr.split('?')[1] || '')).then(() => amener(zone));
-  });
-  contenu.querySelectorAll('[data-themes-vue]').forEach((b) => b.addEventListener('click', () => { const adr = b.dataset.themesVue === 'chercher' ? '#/themes' : `#/themes?vue=${b.dataset.themesVue}`; pousserAdresse(adr); montrer(b.dataset.themesVue, new URLSearchParams(adr.split('?')[1] || '')); }));
+  // Un envoi, ou une étiquette retirée : l'adresse est mise à jour (Retour rend les critères), seule la zone du résultat change.
+  const champ = brancherChamp(form, c, { criteres: depart.criteres, lancer: ({ criteres, texte, envoi }) => {
+    ctx.recherche = effectifs(criteres, texte); ctx.criteres = criteres; ctx.texteSaisi = texte;
+    const adr = adresseCriteres(criteres, texte); pousserAdresse(adr);
+    return montrer('chercher', new URLSearchParams(adr.split('?')[1] || '')).then(() => { if (envoi) amener(zone); });
+  } });
+  ctx.criteres = depart.criteres; ctx.texteSaisi = depart.texte;
+  // « Enlever … » d'un message sans résultat : même geste que le × de l'étiquette (ou vider le champ).
+  ctx.enlever = (qui) => { const { criteres } = champ.lire(); if (qui === 'texte') champ.poser(criteres, ''); else champ.poser(criteres.filter((_, i) => i !== Number(qui)), champ.lire().texte); const r = champ.lire(); ctx.recherche = effectifs(r.criteres, r.texte); ctx.criteres = r.criteres; ctx.texteSaisi = r.texte; pousserAdresse(adresseCriteres(r.criteres, r.texte)); return montrer('chercher', new URLSearchParams()); };
+  zone.addEventListener('click', (e) => { const b = e.target.closest('[data-themes-enlever]'); if (b) ctx.enlever(b.dataset.themesEnlever); });
+  // Menu « loupe … » du champ : lit la saisie, passe à la recherche principale (les thèmes ne passent pas : elle ne les connaît pas).
+  enregistrerCarte({ bouton: form.querySelector('[data-loupe-carte]'), lire: () => champ.lire() });
+  contenu.querySelectorAll('[data-themes-vue]').forEach((b) => b.addEventListener('click', () => { const r = champ.lire(); if (b.dataset.themesVue === 'chercher') { ctx.recherche = effectifs(r.criteres, r.texte); ctx.criteres = r.criteres; ctx.texteSaisi = r.texte; } const adr = b.dataset.themesVue === 'chercher' ? adresseCriteres(r.criteres, r.texte) : `#/themes?vue=${b.dataset.themesVue}`; pousserAdresse(adr); montrer(b.dataset.themesVue, new URLSearchParams(adr.split('?')[1] || '')); }));
   await montrer(vue, p);
 }
 
-// ---------- Chercher ----------
-async function vueChercher(ctx, q) {
-  const { c, zone } = ctx;
-  if (!q) { zone.innerHTML = '<p class="aide">Écris un verset, une sourate, une racine ou un mot : tu verras ses thèmes, son passage et les passages voisins.</p>'; return; }
+// ---------- Chercher (et croiser) ----------
+// Un critère : le résultat de Chercher (verset, sourate, racine, mot) ; un seul thème : Parcourir ; deux ou plus : les versets qui les
+// réunissent tous (thèmes, grands thèmes, et un verset, une sourate, une racine ou un mot).
+async function vueChercher(ctx) {
+  const { c, zone } = ctx; const { codes, grands, texte: q } = ctx.recherche;
+  if (!codes.length && !grands.length && !q) { zone.innerHTML = '<p class="aide">Écris un verset, une sourate, une racine, un mot ou un thème : tu verras ses thèmes, son passage et les passages voisins. Avec deux critères ou plus, tu verras les versets qui les réunissent.</p>'; return; }
+  if (codes.length === 1 && !grands.length && !q) return vueParcourir(ctx, codes[0]);
+  if (codes.length || grands.length) return vueCriteres(ctx);
   zone.innerHTML = '<p class="aide" role="status">Je cherche…</p>';
   const r = await resoudreRequete(q);
-  if (r.erreur) { zone.innerHTML = `<p class="message">${echapper(r.erreur)} Essaie un verset (11.89), une sourate (36), une racine ou un mot.</p>`; return; }
+  if (r.erreur) { zone.innerHTML = `<p class="message" role="status">${echapper(r.erreur)} Essaie un verset (11.89), une sourate (36), une racine ou un mot.</p>${rappelPrincipale(q)}`; return; }
   if (r.genre === 'verset') return vueVerset(ctx, r.refs[0]);
   if (r.genre === 'sourate') return vueSourate(ctx, Number(r.refs[0].split(':')[0]));
   return vueRecherche(ctx, r);

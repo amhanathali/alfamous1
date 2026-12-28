@@ -11,6 +11,7 @@ et on corrige cette page dans la même PR.
 | Message dans une fenêtre | `direDans(conteneur, message)` et une zone `.form-msg` | `avis.js` |
 | Avis en bas de l'écran | `avis(message)` | `avis.js` |
 | Bulle, menu, suggestions au premier plan | `premierPlan(bulle, reference)` ; pas de `z-index` fixe | `superposition.js` |
+| Liste de suggestions sous un champ de texte (récentes, clés du lexique, racines, thèmes) | `creerListeChamp({ champ, zone, fournir, surChoix })` : flèches, Entrée, Échap, Suppr, ×, thème inverse ; toucher une ligne REMPLIT le champ, ne lance rien. Données : `suggestions-outils.js` (purs), `themes-index.js` (clés de la carte) | `liste-champ.js` |
 | Ampoule d'un titre ou d'une section | `ampouleTitre(titre, html)` | `aides-outils.js` |
 | Ampoule d'un champ | attribut `data-aide="<clé>"` et texte dans `AIDES` | `aides-outils.js`, `aides.js` |
 | Compteur « affichés / total » | `compteFiltre(champ, affiches, total)` | `aides.js` |

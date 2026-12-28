@@ -103,10 +103,10 @@ export function themesDesRefs(c, refs) {
     .sort((a, b) => b.refs.length - a.refs.length || b.fois - a.fois);
 }
 // Versets qui ont tous les thèmes demandés, rangés par passage ; refs (facultatif) : seulement parmi ceux-là (ex. une racine).
-export function croiserThemes(c, codes, refs = null) {
+export function croiserThemes(c, codes, refs = null, grands = []) {
   const dans = refs ? new Set(refs.map((r) => { const p = paire(r); return p ? cle(...p) : r; })) : null; const sortie = [];
   for (const p of c.passages) {
-    const l = []; for (let v = p.de; v <= p.a; v++) { const t = c.themesDe(p.s, v); if (codes.every((x) => t.includes(x)) && (!dans || dans.has(cle(p.s, v)))) l.push(cle(p.s, v)); }
+    const l = []; for (let v = p.de; v <= p.a; v++) { const t = c.themesDe(p.s, v); if (codes.every((x) => t.includes(x)) && grands.every((g) => t.some((x) => c.themes[x]?.grand === g)) && (!dans || dans.has(cle(p.s, v)))) l.push(cle(p.s, v)); }
     if (l.length) sortie.push({ passage: p, refs: l });
   }
   return sortie;
