@@ -37,7 +37,7 @@ export default async function (n) {
   await clic('[data-livres-onglet="manuscrits"]');
 
   // Autres pages : la même tête.
-  for (const [h, t] of [['#/lexique', '🌳Le lexique'], ['#/tafsir/versets', '💬Les interprétations'], ['#/sourates', '🗂️Les sourates'], ['#/moi', '👤Mon compte']]) {
+  for (const [h, t] of [['#/lexique', '🌳Lexique : Interprétations et annotations'], ['#/tafsir/versets', '💬Versets : Interprétations'], ['#/sourates', '🗂️Les sourates'], ['#/moi', '👤Mon compte']]) {
     await aller(h);
     await attendre("document.querySelector('#contenu h1')", 15000);
     await pause(300);

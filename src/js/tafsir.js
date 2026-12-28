@@ -71,7 +71,7 @@ export async function routeTafsir(contenu) {
   // Ancienne adresse de la liste (avant le 7 déc. 2026) : renvoi, sans entrée de plus dans l'historique.
   if (/^#\/tafsir\/?$/.test(location.hash)) { location.replace(LISTE_VERSETS); return; }
   if (!estListe()) { await vueFiche(contenu, cleFiche(location.hash)); return; }
-  document.title = 'Les interprétations — Alfamous';
+  document.title = 'Versets — Alfamous';
   await dessiner(contenu);
 }
 
@@ -114,7 +114,7 @@ async function dessiner(contenu) {
   try { membres = await interpretes(); } catch { /* filtre par auteur indisponible ; la liste dira l'erreur */ }
   if (!estListe()) return; // l'utilisateur a changé de page entre-temps
   trierMembres(membres, uid);
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/tafsir/versets')}</h1>${ampouleTitre('Versets', `Pour interpréter un verset : bouton <b>Interprétations</b> sous chaque verset. Une interprétation par membre et par verset, elle couvre tout le verset : si vous en avez déjà une, vous la modifiez (l'ancienne version reste dans l'historique). Cliquez sur un verset de la liste pour ouvrir sa fiche : ses interprétations et ses racines avec leurs interprétations du lexique.`)}<span class="resume">membres d'Alfamous et traductions de Tanzil</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/tafsir/versets', 'Versets : Interprétations')}</h1><a class="btn renvoi-page" href="#/lexique" title="Aller au lexique">Lexique →</a>${ampouleTitre('Versets', `Pour interpréter un verset : bouton <b>Interprétations</b> sous chaque verset. Une interprétation par membre et par verset, elle couvre tout le verset : si vous en avez déjà une, vous la modifiez (l'ancienne version reste dans l'historique). Cliquez sur un verset de la liste pour ouvrir sa fiche : ses interprétations et ses racines avec leurs interprétations du lexique.`)}<span class="resume">membres d'Alfamous et traductions de Tanzil</span></div>
     ${blocListe(membres, uid)}
     ${lienDonnees()}`;
   installerListe(contenu);

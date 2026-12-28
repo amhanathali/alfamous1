@@ -150,7 +150,7 @@ test('menu ☰ : trois verbes ; sections fermées sauf celle de la page ouverte'
 
 test('structure des pages : mêmes noms partout, une seule bibliothèque, plus de « Partager une ressource » au menu', () => {
   const menu = menuHtml(membre);
-  assert.match(menu, />Les interprétations</);
+  assert.match(menu, />Les versets</);
   assert.doesNotMatch(menu + tuilesHtml(membre) + piedHtml(), /Les versets interprétés|Mon atelier|Mes livres|Mes audios|Mes vidéos|Mes sites|Mes ressources|Partager une ressource/);
   assert.ok(!liens(menu).includes('#/biblio/proposer'));
   // La page existe toujours : fil d'Ariane et récents la connaissent.

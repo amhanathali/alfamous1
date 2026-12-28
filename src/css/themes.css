@@ -69,3 +69,23 @@ button.themes-critere-nom:hover, button.themes-critere-nom:focus-visible { backg
 .themes-saisie .themes-champ > .avec-clavier input { width: 100%; box-sizing: border-box; }
 .themes-saisie .themes-champ .btn.principal { flex: 1 1 auto; }
 @media (min-width: 640px) { .themes-saisie .themes-champ > .avec-clavier { flex: 1 1 0; } .themes-saisie .themes-champ .btn.principal { flex: 0 0 auto; } }
+/* Résultat en liste simple (lot 2 ter, 28 déc. 2026) : passages sous leur sourate, versets en arabe à l'ouverture d'une ligne. */
+.tr-grand { margin: 0 0 2px; }
+.tr-envoi { margin: 4px 0; }
+.tr-cadre { margin-top: 8px; }
+.tr-sourate { margin: 12px 0 4px; }
+.tr-liste { list-style: none; margin: 0; padding: 0; }
+.tr-ligne { border-bottom: 1px solid var(--bordure); }
+.tr-tete { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-height: 44px; }
+.tr-tete > a.ref { display: inline-flex; align-items: center; min-height: 44px; }
+.tr-bascule { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 6px; background: none; border: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.tr-bascule:hover, .tr-bascule:focus-visible { background: var(--accent-doux); }
+.tr-fleche { display: inline-block; width: 1em; }
+.tr-detail { min-width: 0; }
+.tr-versets { padding: 0 0 8px 6px; }
+.tr-versets[hidden] { display: none; }
+.tr-contenant { margin: 8px 0; }
+.tr-contenant-liste { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-contenant-lien { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--bordure); border-radius: 999px; }
+.themes .tr-tete .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; flex: 0 0 auto; }
+@media (prefers-reduced-motion: reduce) { .tr-bascule { transition: none; } }

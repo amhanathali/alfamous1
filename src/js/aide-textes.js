@@ -214,7 +214,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           <b>racines du verset</b>. Une interprétation couvre <b>tout le verset</b> : une seule par membre et par verset.</li>
         <li>Courriel vérifié : écris la tienne, puis modifie-la quand tu veux (les versions précédentes restent dans l'historique).
           Ton interprétation apparaît dans la rangée « Interprétations Alfamous » sous le verset, à ton nom.</li>
-        <li>La page <a href="#/tafsir/versets">Les interprétations</a> : la liste des versets interprétés, <b>tes versets</b> d'abord
+        <li>La page <a href="#/tafsir/versets">Les versets</a> : la liste des versets interprétés, <b>tes versets</b> d'abord
           (menu <b>Auteur</b> pour voir ceux d'un autre membre, de tous, ou une de tes 3 traductions Tanzil), à filtrer par sourate (<code>2</code>), verset
           (<code>2:255</code>), nom ou mot. Un clic ouvre la <b>fiche du verset</b> (aussi par le lien « Fiche du verset » sous
           chaque verset) : ses interprétations, les <b>racines du verset</b> avec leurs interprétations du lexique (ajoute la tienne

@@ -96,13 +96,11 @@ export default async function (n) {
   const y = await evaluer('return window.scrollY;'); verifier('au retour : la position est retrouvée', y > 100, `scrollY = ${y}`);
 
   // filtre, « Tout replier »
-  await frapper('#tm-filtre', 'rassemblement'); await pause(400);
-  verifier('le filtre par nom garde « Le jour, le rassemblement » et compte', (await texte('[data-tm-compte]')).startsWith('1 affichés / 59') && await existe(noeud('t:jou')) && !(await existe(noeud(`t:${petit}`))), await texte('[data-tm-compte]'));
   await clic('[data-tm-replier]'); await pause(300);
-  verifier('« Tout replier » : tout est replié, le filtre est vidé', !(await ouvert(`g:${GRAND}`)) && (await evaluer("return document.querySelector('#tm-filtre').value;")) === '' && (await texte('[data-tm-compte]')).startsWith('59 affichés'));
+  verifier('« Tout replier » : tout est replié, le compte est complet', !(await ouvert(`g:${GRAND}`)) && (await texte('[data-tm-compte]')).startsWith('59 affichés') && !(await existe('#tm-filtre')));
   // adresse d'un thème
-  await aller('#/themes?theme=jou'); await attendre("document.querySelector('.tm-noeud[data-cle=\"t:jou\"] .tm-titre')", 30000);
-  verifier('#/themes?theme=jou ouvre la table dépliée sur ce thème', (await ouvert(`g:${GRAND}`)) && (await ouvert('t:jou')));
+  await aller('#/themes?theme=jou'); await attendre("document.querySelector('[data-themes-resultat] .tr-ligne')", 30000);
+  verifier('#/themes?theme=jou ouvre la liste simple du thème, sans la structure', (await existe('[data-themes-resultat]')) && !(await existe('.tm-racine')) && /Le jour, le rassemblement/.test(await texte('[data-themes-resultat] h2')));
 
   // ---------- Chercher à plusieurs critères (ex-Croiser) sans remplacer le champ (390 px) ----------
   await aller('#/themes?t=jou,ref'); await attendre("document.querySelector('#themes-q') && document.querySelectorAll('.themes-critere').length === 2", 30000);
@@ -174,7 +172,7 @@ export default async function (n) {
   verifier('chercher, deux envois : même formulaire, même champ (===), résultat amené sous les yeux', await evaluer("return window.__q === document.querySelector('#themes-q') && window.__fq === document.querySelector('[data-themes-form]') && document.querySelector('[data-themes-zone]').getBoundingClientRect().top < window.innerHeight;"));
 
   // ---------- 1440 px ----------
-  await taille(1440); await aller('#/themes?theme=jou'); await attendre("document.querySelector('.tm-noeud[data-cle=\"t:jou\"] .tm-titre')", 30000); await pause(600);
+  await taille(1440); await aller('#/themes?theme=jou'); await attendre("document.querySelector('[data-themes-resultat] .tr-ligne')", 30000); await pause(600);
   verifier('1440 px : pas de débordement horizontal', !(await debordement()));
   await capture('table-jour-1440');
   await evaluer("document.documentElement.dataset.theme = 'clair'; return 1;"); await pause(300); await capture('table-jour-1440-clair'); await evaluer("document.documentElement.dataset.theme = 'sombre'; return 1;");
