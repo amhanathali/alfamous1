@@ -102,3 +102,25 @@ test('g. lire, corriger, relire sans recharger : themes-lecture.js rend la carte
   const { ligneThemeVerset } = await import('../../src/js/themes-textes.js');
   assert.notEqual(ligneThemeVerset(apres, '11:84'), ligneThemeVerset(p, '11:84'), 'la ligne sous le verset se refait');
 });
+
+test('h. importer la mise à jour 2 (descriptions) : 6 grands thèmes et 59 thèmes changent, rien d\'autre ; écriture, relecture, puis annulation', async () => {
+  const avant = DON.carteEnMemoire(); const lu = T.lireFichierCarte(lire('../fixtures/carte-themes-mise-a-jour-2.txt'));
+  const plan = T.planImport(avant.data, lu, nb); assert.deepEqual(plan.erreurs, []);
+  assert.equal(plan.grands.length, 6); assert.equal(plan.themes.length, 59); assert.deepEqual([plan.sourates.length, plan.versets.length, plan.relu.length], [0, 0, 0]);
+  const nouvelle = C.appliquerImport(avant.data, lu, plan, new Set()); assert.deepEqual(C.verifierCarte(nouvelle, nb), []);
+  const res = await DON.ecrireCorrection(avant, nouvelle, { genre: 'import', cible: 'import : 6 grands thèmes, 59 thèmes (descriptions)', raison: 'Mise à jour 2' });
+  assert.equal(res.ok, true); const v = res.version; assert.equal(v, avant.data.version + 1);
+  const f = await relireFiche(); assert.equal(f.version, v);
+  for (const k of Object.keys(avant.data.themes)) { assert.equal(f.themes[k].nom, avant.data.themes[k].nom, k); assert.equal(f.themes[k].grand, avant.data.themes[k].grand, k); assert.ok(f.themes[k].desc, `${k} décrit`); }
+  for (const g of Object.keys(avant.data.grands)) { assert.equal(T.nomGrand(f, g), T.nomGrand(avant.data, g)); assert.ok(T.descGrand(f, g)); }
+  assert.deepEqual(f.sourates, avant.data.sourates); assert.deepEqual(f.versets, avant.data.versets); assert.deepEqual(f.relu, avant.data.relu);
+  const l = await journal(v); assert.equal(l.genre, 'import'); assert.equal(Object.keys(l.apres.themes).length, 59); assert.equal(Object.keys(l.apres.grands).length, 6);
+  // réimporter le même fichier : plus rien ne change
+  const p2 = T.planImport(DON.carteEnMemoire().data, lu, nb); assert.deepEqual([p2.grands, p2.themes, p2.sourates, p2.versets], [[], [], [], []]);
+  // annuler : la carte revient comme avant, sans description
+  const cur = DON.carteEnMemoire(); assert.equal(C.peutAnnuler(cur.data, { apres: l.apres }).ok, true);
+  const an = await DON.ecrireCorrection(cur, C.appliquer(cur.data, l.avant), { genre: 'annulation', cible: `annulation de la version ${v}`, raison: `Annulation de la version ${v}` });
+  assert.equal(an.ok, true); const g = await relireFiche(); assert.equal(g.version, v + 1);
+  assert.deepEqual(fiche(g), fiche(avant.data), 'la fiche est revenue exactement comme avant l\'import');
+  assert.ok(!Object.values(g.themes).some((t) => t.desc) && Object.values(g.grands).every((x) => typeof x === 'string'));
+});

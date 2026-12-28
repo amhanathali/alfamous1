@@ -1,0 +1,67 @@
+# Mise à jour 2 : descriptions des 6 grands thèmes et des 59 thèmes. Écrites par Claude, à corriger par l'auteur.
+# Format : G|lettre|nom|description et T|grand thème|code|nom|description
+G|A|Allah et la création|Ce que le texte dit d'Allah et de ce qu'il crée : le ciel, la terre, ce qui nourrit, l'humain.
+G|B|Le message|Le kitāb, ceux qui le transmettent, ce qu'on leur oppose et la façon dont le texte s'explique.
+G|C|Les récits|Les personnes et les peuples d'avant, d'Ādam à ʿĪsā.
+G|D|Les gens face au message|Comment les gens reçoivent le message : ils le suivent, le refusent, le disent sans le vivre, le changent.
+G|E|La conduite|Ce qui est demandé dans la vie : envers Allah, la famille, les biens, les autres.
+G|F|La suite|Ce qui vient après : la mort, le retour à la vie, le jour, ǧanna et nār.
+T|A|cre|Ciel, terre, nuit et jour|Le ciel, la terre, le soleil, la lune, la nuit et le jour, montrés comme œuvre d'Allah.
+T|A|sub|Eau, plantes, animaux, subsistance|La pluie, les plantes, les animaux, la mer, le fulk : ce qui nourrit et porte les humains.
+T|A|hum|Création de l'humain|De quoi et comment l'humain est créé : terre, goutte, formation, ouïe et vue, âges de la vie.
+T|A|seu|Allah seul, savoir et pouvoir|Allah est seul ; ce qu'il sait, ce qu'il possède et ce qu'il peut.
+T|A|lou|Tasbīḥ et ḥamd|Ce qui est dans les cieux et la terre fait tasbīḥ ; appels au tasbīḥ et au ḥamd.
+T|B|kit|Le kitāb, le qurʾān|Ce que le texte dit de lui-même : sa descente, sa langue, sa clarté, l'écoute, et les livres d'avant.
+T|B|mes|Les messagers et leur rôle|Pourquoi des messagers sont envoyés, ce qu'ils doivent faire et ce qu'ils ne peuvent pas.
+T|B|sou|Soutien et consignes au messager|Paroles adressées au messager : patience, consolation, consignes sur ce qu'il doit dire ou faire.
+T|B|obj|Objections et réponses|Ce que les contradicteurs disent (« ils disent… ») et la réponse donnée (« dis… »).
+T|B|max|Le maṯal (exemple comparé)|Les passages qui donnent un maṯal, une comparaison pour faire comprendre.
+T|C|ada|Ādam et Iblīs|Ādam, son épouse, le refus d'Iblīs et la sortie du jardin.
+T|C|nuh|Nūḥ|Nūḥ, son peuple, le fulk et le déluge.
+T|C|hud|Hūd et ʿĀd|Hūd et le peuple de ʿĀd, jusqu'à sa fin.
+T|C|tha|Ṣāliḥ et Ṯamūd|Ṣāliḥ, le peuple de Ṯamūd, la chamelle et la fin de ce peuple.
+T|C|ibr|Ibrāhīm|Ibrāhīm : son père, son peuple, les idoles, ses visiteurs, ses fils, la maison.
+T|C|lut|Lūṭ|Lūṭ, son peuple et la fin de sa ville.
+T|C|shu|Šuʿayb et Madyan|Šuʿayb et Madyan : la mesure et la balance, le refus, la fin.
+T|C|yus|Yūsuf|Le récit de Yūsuf ; presque toute la sourate 12.
+T|C|mus|Mūsā et Firʿawn|Mūsā face à Firʿawn : naissance, Madyan, appel, bâton, magiciens, traversée de la mer.
+T|C|bim|Mūsā et les Banī Isrāʾīl|Mūsā et son peuple après la sortie : le désert, les tablettes, le veau, l'entrée refusée.
+T|C|bis|Banī Isrāʾīl : rappel et reproches|Ce qui est rappelé ou reproché aux Banī Isrāʾīl, hors du récit suivi de Mūsā.
+T|C|dau|Ṭālūt, Dāwūd, Sulaymān|Ṭālūt, Dāwūd et Sulaymān : le pouvoir, le jugement, la reine de Sabaʾ.
+T|C|ayy|Ayyūb, Yūnus, Ilyās, Idrīs et autres|Récits courts : Ayyūb, Yūnus, Ilyās, Idrīs, Ismāʿīl et d'autres.
+T|C|mar|Zakariyyā, Yaḥyā, Maryam, ʿĪsā|Zakariyyā, Yaḥyā, Maryam et ʿĪsā, et ce qui est dit au sujet de ʿĪsā.
+T|C|rec|Autres récits|Récits placés hors des autres : les gens de la caverne, Mūsā et le serviteur (18.60-82), Ḏū l-Qarnayn, Luqmān, Qārūn, les deux fils d'Ādam.
+T|C|peu|Fin des peuples passés|Des peuples d'avant, avertis puis détruits ; l'appel à regarder leur fin.
+T|D|sui|Ceux qui suivent le message|Ceux qui reçoivent le message : ce qu'ils font, ce qui leur est demandé et promis.
+T|D|ref|Ceux qui le refusent|Ceux qui refusent : leur attitude, leur surdité, leurs moqueries, ce qui les attend.
+T|D|dis|Ceux qui disent « āmannā » sans l'être|Ceux qui disent « āmannā » sans l'être, dont les munāfiqūn.
+T|D|ahl|Ahl al-kitāb, yahūd et naṣārā|Ce qui est dit aux ahl al-kitāb, aux yahūd et aux naṣārā, ou à leur sujet.
+T|D|cac|Le kitāb caché, vendu ou altéré|Ceux qui cachent, vendent ou changent ce qui est dans le kitāb.
+T|D|pri|Ce qu'on prend en dehors d'Allah|Ce que des gens prennent ou appellent en dehors d'Allah, et pourquoi cela ne peut rien.
+T|D|sha|Le šayṭān et les ǧinn|Le šayṭān, ses pas, ses promesses ; les ǧinn.
+T|D|div|Accord et divergence|Une umma, puis la divergence ; à chacun sa voie ; Allah tranchera.
+T|D|ins|L'insān devant le bien et le mal|L'insān qui appelle dans le malheur et oublie dans le bien ; son impatience, son avidité.
+T|E|ahd|ʿAhd et mīṯāq|L'engagement pris, tenu ou rompu, avec Allah ou entre les gens.
+T|E|sal|Ṣalāt|La ṣalāt : la tenir, ses moments, les ablutions, ceux qui la négligent.
+T|E|qib|Qibla, bayt, masāǧid|La direction, la maison, les masāǧid : qui les fréquente, qui en écarte.
+T|E|haj|Ḥaǧǧ et mois sacrés|Le ḥaǧǧ, la ʿumra, les bêtes offertes, les mois sacrés.
+T|E|siy|Ṣiyām|Le ṣiyām ; un seul passage, 2.183-187.
+T|E|dua|Duʿāʾ|Les demandes adressées à Allah, et comment lui demander.
+T|E|epr|Épreuve et ṣabr|L'épreuve par la peur, la perte, les biens ou les enfants, et le ṣabr.
+T|E|tau|Tawba et maġfira|Revenir vers Allah, lui demander pardon ; quand le retour est accepté ou non.
+T|E|dro|Droiture : parents, parole, conduite|Se conduire bien : les parents, la parole, l'orgueil, la moquerie, les interdits de conduite.
+T|E|jus|Justice, mesure, témoignage|Peser juste, juger, témoigner ; les peines et les réparations.
+T|E|ser|Serments (aymān)|Les serments prononcés et ce qu'on doit quand on les rompt.
+T|E|nou|Nourriture, permis et interdit|Ce qui se mange ou non, l'abattage, la chasse, les boissons, les interdits inventés.
+T|E|dep|Dépense et ṣadaqāt|Donner de ses biens : à qui, comment, et ceux qui retiennent.
+T|E|rib|Biens, ribā, dette|Les biens d'autrui, le ribā, la dette et son écriture.
+T|E|was|Héritage, waṣiyya, orphelins|Le testament, les parts d'héritage, les biens des orphelins.
+T|E|nik|Nikāḥ, ṭalāq, enfants|Le mariage, la séparation, l'attente, l'allaitement, les enfants.
+T|E|mai|Maisons et convenances|Entrer chez les gens, le regard et le vêtement, la maison du messager, le repas, la voix.
+T|E|com|Combat et silm|Le combat, quand il est demandé ou arrêté, ses récits, le silm.
+T|E|hij|Hiǧra|Quitter sa terre pour Allah ; ceux qui sont chassés, ceux qui les accueillent.
+T|E|all|Alliances et liens avec les autres|Qui prendre ou ne pas prendre comme awliyāʾ ; les liens avec ceux qui combattent ou non.
+T|F|mor|Mort et retour à la vie|La mort, et la question du retour à la vie : leur doute, les signes qui y répondent.
+T|F|jou|Le jour, le rassemblement|L'heure, le ciel qui se fend, le rassemblement, les comptes, les registres.
+T|F|jan|Ǧanna|La ǧanna : pour qui, et ce qui s'y trouve.
+T|F|nar|Nār|Nār, ǧahannam : pour qui, ce qui s'y passe, ce qui s'y dit.
