@@ -40,6 +40,12 @@ test('page Versets : ordre des choix, traductions chargées à la demande, messa
   assert.doesNotMatch(t, /Tous les auteurs/);
 });
 
+test('page Versets : défaut « Alfamous » pour un visiteur, « Mes versets » pour un membre', () => {
+  const t = lu('src/js/tafsir.js');
+  assert.match(t, /return choixAuteur \?\? \(uid \? 'moi' : 'alfamous'\)/);
+  assert.match(t, /if \(choixAuteur === 'moi' && !uid\) return 'alfamous'/);
+});
+
 test('barre des versets choisis : thème inverse de la page (clair et sombre), liens lisibles', () => {
   const css = lu('src/css/app.css');
   assert.match(css, /\.barre-copie, \.fiche-mot, \.fenetre, \.infobulle, \.historique, \.mention-liste, \.modes-menu, \.clavier-ar \{\n\s+--fond: #15171a;/);

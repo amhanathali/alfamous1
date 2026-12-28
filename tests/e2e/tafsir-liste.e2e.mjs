@@ -13,13 +13,15 @@ export default async function (n) {
   const ligneRacine = (r) => `.racines-verset .rv-ligne[data-racine="${r}"]`;
   const listePrete = "document.querySelector('#tafsir-liste .lex-ligne, #tafsir-liste .vide, #tafsir-liste .erreur')";
 
-  // Visiteur : tous les auteurs par défaut.
+  // Visiteur : « Alfamous (tous les membres) » par défaut (28 déc. 2026), pas les traductions Tanzil.
   await aller('#/tafsir/versets');
   await attendre(listePrete, 15000);
-  verifier('visiteur : « Tous les auteurs » par défaut', (await evaluer("return document.querySelector('#tafsir-filtre-auteur').value;")) === 'tous');
+  verifier('visiteur : « Alfamous (tous les membres) » par défaut', (await evaluer("return document.querySelector('#tafsir-filtre-auteur').value;")) === 'alfamous');
+  verifier('visiteur : la liste n\'est pas noyée sous les traductions (moins de 500 versets)', (await cles()).length < 500, String((await cles()).length));
   const tous = await cles();
   verifier('liste : 112:1 et 112:2 (Admin Essai)', tous.includes('112:1') && tous.includes('112:2'), tous.join(' '));
-  verifier('liste : nom de l\'auteur et extrait', /Admin Essai — \[Texte d'essai\]/.test(await texteDe('#tafsir-liste .lex-ligne[data-cle="112:2"]')));
+  // Une ligne nomme l'auteur du texte montré (28 déc. 2026), sans filtre : la plus récente.
+  verifier('liste : nom de l\'auteur du texte montré et extrait', /(Admin|Membre) Essai — \[Texte d'essai\]/.test(await texteDe('#tafsir-liste .lex-ligne[data-cle="112:2"]')));
   await evaluer("const c = document.querySelector('#filtre-tafsir'); c.value = '112:2'; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
   verifier('filtre « 112:2 » : une seule ligne', JSON.stringify(await cles()) === '["112:2"]', JSON.stringify(await cles()));
   await capture('tafsir-liste1-visiteur');
@@ -107,9 +109,23 @@ export default async function (n) {
   const miens = await cles();
   verifier('mes versets : 112:1 et 112:2', miens.includes('112:1') && miens.includes('112:2'), miens.join(' '));
   verifier('mes versets : pas de nom d\'auteur répété', !/Admin Essai —/.test(await texteDe('#tafsir-liste')));
-  await evaluer("const s = document.querySelector('#tafsir-filtre-auteur'); s.value = 'tous'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1;");
+  await evaluer("const s = document.querySelector('#tafsir-filtre-auteur'); s.value = 'alfamous'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1;");
+  // Le filtre par nom d'auteur montre le texte de cet auteur, dans l'ordre du Coran.
+  await evaluer("const c = document.querySelector('#filtre-tafsir'); c.value = 'Admin Essai'; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
   await attendre("/Admin Essai —/.test(document.querySelector('#tafsir-liste').textContent)", 15000);
-  verifier('menu Auteur : tous les auteurs', true);
+  verifier('menu Auteur : Alfamous (tous les membres), le filtre nomme l\'auteur du texte trouvé', true);
+  // Groupes « Tous » et « Tanzil » (28 déc. 2026) : le filtre cherche dans le groupe choisi ; sans traduction choisie, le dire.
+  const nbTanzil = await evaluer("return document.querySelectorAll('#tafsir-filtre-auteur optgroup[label^=\"Tanzil\"] option').length;");
+  const choisir = async (v) => { await evaluer(`const s = document.querySelector('#tafsir-filtre-auteur'); s.value = '${v}'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1;`); await attendre(listePrete, 20000); };
+  await evaluer("const c = document.querySelector('#filtre-tafsir'); c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
+  await choisir('tanzil');
+  if (nbTanzil) verifier('groupe Tanzil : des versets traduits listés', (await cles()).length > 0);
+  else verifier('groupe Tanzil sans traduction choisie : le dire et proposer d\'en choisir', await evaluer("const v = document.querySelector('#tafsir-liste .vide'); return !!v && /aucune traduction de Tanzil/.test(v.textContent) && !!v.querySelector('a');"));
+  await choisir('tous');
+  await evaluer("const c = document.querySelector('#filtre-tafsir'); c.value = '112:2'; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
+  await attendre("document.querySelector('#tafsir-liste .lex-ligne[data-cle=\"112:2\"]')", 15000);
+  const uneFois = (await cles()).filter((c) => c === '112:2').length;
+  verifier('groupe Tous : 112:2 une seule fois, avec l\'auteur du texte trouvé', uneFois === 1 && /Essai — /.test(await texteDe('#tafsir-liste .lex-ligne[data-cle="112:2"]')));
   await capture('tafsir-liste3-admin');
 
   await aller('#/tafsir/112:1');

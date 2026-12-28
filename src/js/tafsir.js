@@ -121,14 +121,14 @@ async function dessiner(contenu) {
 }
 
 // ---------- Liste des versets interprétés ----------
-// Auteur par défaut : « Mes versets » pour un membre connecté, sinon tous ; un choix « Mes versets » sans connexion
-// (déconnexion) revient à tous. « t:<id> » : une traduction Tanzil parmi les trois choisies (21 déc. 2026) ; si elle n'est
+// Auteur par défaut : « Mes versets » pour un membre connecté, « Alfamous (tous les membres) » pour un visiteur ; un choix
+// « Mes versets » sans connexion (déconnexion) revient au défaut du visiteur. « t:<id> » : une traduction Tanzil parmi les trois choisies (21 déc. 2026) ; si elle n'est
 // plus choisie, retour à tous.
 const EST_TANZIL = /^t:/;
 function auteurEffectif(uid) {
-  if (choixAuteur === 'moi' && !uid) return 'tous';
-  if (EST_TANZIL.test(choixAuteur ?? '') && !mesTraductions().some((t) => `t:${t.id}` === choixAuteur)) return 'tous'; // « tanzil » (le groupe) reste, avec son message si rien n'est choisi
-  return choixAuteur ?? (uid ? 'moi' : 'tous');
+  if (choixAuteur === 'moi' && !uid) return 'alfamous';
+  if (EST_TANZIL.test(choixAuteur ?? '') && !mesTraductions().some((t) => `t:${t.id}` === choixAuteur)) return uid ? 'tous' : 'alfamous'; // « tanzil » (le groupe) reste, avec son message si rien n'est choisi
+  return choixAuteur ?? (uid ? 'moi' : 'alfamous');
 }
 
 function blocListe(membres, uid) {
