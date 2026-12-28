@@ -8,7 +8,7 @@ export default async function (n) {
     await evaluer("document.querySelector('#requete').blur(); return 1;");
     await pause(250);
     // Le champ doit contenir du texte (vide, la liste reste fermée) ; sans événement « input », toutes les récentes s'affichent.
-    await evaluer("const c = document.querySelector('#requete'); c.value = 'x'; c.focus(); return 1;");
+    await evaluer("const c = document.querySelector('#requete'); c.value = ' '; c.focus(); return 1;");
     await attendre("!document.querySelector('#historique').hidden", 5000);
   };
   const recentes = () => evaluer("return [...document.querySelectorAll('#historique .historique-ligne a')].map((a) => a.dataset.historique).join(',');");
@@ -63,33 +63,52 @@ export default async function (n) {
   await ouvrir();
   verifier('recherche refaite : elle revient en tête', (await recentes()).startsWith('2:255'), await recentes());
 
-  // Suggestions du lexique (28 déc. 2026) : la saisie est cherchée n'importe où dans la clé ; après une espace ou « + », sur le dernier terme.
-  // Clés d'essai : بشر, أرض, صلاة الجمعة.
+  // Liste sous le champ (28 déc. 2026) : lexique et racines cherchés n'importe où dans la clé, sur le terme en cours ;
+  // toucher une ligne remplit le champ (rien n'est lancé, adresse inchangée, champ actif). Clés d'essai : بشر, أرض, صلاة الجمعة.
   const saisir = async (texte) => {
     await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.focus(); c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
     await pause(300);
     await cmd('Input.insertText', { text: texte });
     await pause(700);
   };
-  const lexique = () => evaluer("return [...document.querySelectorAll('#historique a[href^=\"#/lexique/\"]')].map((a) => a.dataset.historique).join(',');");
+  const genre = (g) => evaluer(`return [...document.querySelectorAll('#historique a[data-genre="${g}"]')].map((a) => a.dataset.historique).join(',');`);
+  const champ = () => evaluer("return document.querySelector('#requete').value;");
+  const actif = () => evaluer("return document.activeElement === document.querySelector('#requete');");
   await saisir('شر');
-  verifier('saisie au milieu d\'une clé : « شر » propose « بشر »', (await lexique()).includes('بشر'), await lexique());
+  verifier('saisie au milieu d\'une clé : « شر » propose « بشر » (lexique)', (await genre('lexique')).includes('بشر'), await genre('lexique'));
   await saisir('الجمعة');
-  verifier('saisie au milieu d\'une clé à plusieurs mots : « الجمعة » propose « صلاة الجمعة »', (await lexique()).includes('صلاة الجمعة'), await lexique());
-  await saisir('صلاة ج');
-  verifier('plusieurs mots : « صلاة ج » propose « صلاة الجمعة » (ouvre l\'entrée)', (await lexique()).includes('صلاة الجمعة'), await lexique());
+  verifier('« الجمعة » propose « صلاة الجمعة »', (await genre('lexique')).includes('صلاة الجمعة'), await genre('lexique'));
+  await saisir('اجر');
+  verifier('« اجر » propose la racine « أجر » (racine du Coran)', (await genre('racine')).split(',').includes('أجر'), await genre('racine'));
   await saisir('أرض + شر');
-  verifier('dernier terme : « أرض + شر » propose « بشر »', (await lexique()).includes('بشر'), await lexique());
+  verifier('dernier terme : « أرض + شر » propose « بشر »', (await genre('lexique')).includes('بشر'), await genre('lexique'));
   await capture('h4-dernier-terme');
-  await clic('#historique a[data-historique="بشر"]');
+  const hash = await evaluer('return location.hash;');
+  await clic('#historique a[data-genre="lexique"][data-historique="بشر"]');
   await pause(500);
-  verifier('choisir une suggestion garde le premier terme et le champ actif',
-    (await evaluer("return document.querySelector('#requete').value;")) === 'أرض + بشر'
-    && (await evaluer("return document.activeElement === document.querySelector('#requete');")));
+  verifier('toucher une clé : le champ est rempli, premier terme gardé', (await champ()) === 'أرض + بشر', await champ());
+  verifier('toucher une clé : adresse inchangée, champ toujours actif, curseur à la fin', (await evaluer('return location.hash;')) === hash && await actif()
+    && (await evaluer("const c = document.querySelector('#requete'); return c.selectionStart === c.value.length;")));
+  await cmd('Input.insertText', { text: ' ص' });
+  await pause(700);
+  verifier('« espace + lettre » propose le terme suivant', (await evaluer("return document.querySelectorAll('#historique a[data-genre=\"lexique\"], #historique a[data-genre=\"racine\"]').length;")) > 0
+    && (await evaluer("return document.querySelector('#historique a[data-genre=\"racine\"]')?.dataset.debut;")) === String('أرض + بشر '.length));
   await saisir('أرض + ');
-  verifier('juste après « + » : aucune suggestion du lexique', (await lexique()) === '', await lexique());
+  verifier('juste après « + » : ni clé ni racine', (await genre('lexique')) === '' && (await genre('racine')) === '', await genre('lexique'));
   await saisir('2.87 5.46');
-  verifier('série de versets : aucune suggestion du lexique', (await lexique()) === '', await lexique());
+  verifier('série de versets : ni clé ni racine', (await genre('lexique')) === '' && (await genre('racine')) === '');
+  // Recherches récentes : à la place d'un terme commencé, ou ajoutées après une espace
+  await saisir('a sab');
+  verifier('récente filtrée par le terme en cours : « sab » propose « sabr »', (await genre('recente')).includes('sabr'), await genre('recente'));
+  await clic('#historique a[data-genre="recente"][data-historique="sabr"]');
+  await pause(400);
+  verifier('récente à la place du terme commencé : « a sabr », adresse inchangée', (await champ()) === 'a sabr' && (await evaluer('return location.hash;')) === hash && await actif(), await champ());
+  await saisir('a ');
+  verifier('après une espace : toutes les récentes qui se combinent (« 2:255 » masquée après « a »)', (await genre('recente')) === 'sabr', await genre('recente'));
+  await clic('#historique a[data-genre="recente"][data-historique="sabr"]');
+  await pause(400);
+  verifier('récente ajoutée après l\'espace : « a sabr »', (await champ()) === 'a sabr', await champ());
+  await evaluer("const c = document.querySelector('#requete'); c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); return 1;");
 
   // Membre : le retrait est gardé dans historiques/{uid} (retirees) et ne revient pas à la synchronisation
   await connecter('membre@essai.local');
