@@ -2,7 +2,8 @@
 // - Visiteur : gardé dans ce navigateur seulement.
 // - Connecté : synchronisé sur toutes ses machines (décision de l'auteur, 23 nov. 2026) dans le document
 //   privé historiques/{uid} (lu et écrit par son seul titulaire ; firestore.rules), fusionné avec la copie locale.
-// 50 recherches au plus, la plus récente en premier ; ensuite les clés du lexique qui commencent par la saisie.
+// 50 recherches au plus, la plus récente en premier ; puis les clés du lexique et les racines du Coran (suggestions-outils.js).
+// Toucher une ligne remplit le champ sans rien lancer (28 déc. 2026).
 // Chaque recherche récente se retire seule (× ou touche Suppr, 6 déc. 2026) ; « Effacer » les retire toutes.
 // Liste courte (cinq lignes environ, puis défilement) avec un × de fermeture en haut à droite (21 déc. 2026).
 import { firebase, avecDelai } from './firebase.js';
@@ -10,6 +11,7 @@ import { session, surChangement } from './compte.js';
 import { echapper } from './commentaires-format.js';
 import { estArabe } from './arabe.js';
 import { fusionnerHistoriques, sansRetirees } from './historique-outils.js';
+import { suggererCles, insererTexte, recentesPour } from './suggestions-outils.js';
 
 const $ = (s) => document.querySelector(s);
 let liste = []; // [{ q, t }] — t = millisecondes
@@ -18,6 +20,9 @@ let proprietaire = null; // uid ou 'visiteur'
 let attente = null; // minuterie d'envoi
 let derniereLecture = 0;
 let clesLexique = async () => [];
+let racinesCles = async () => []; // racines du Coran (racines.json), chargées à la première saisie
+let racinesListe = null;
+let racinesSet = null;
 let avantSession = []; // recherches faites avant que le compte soit connu (chargement de la page)
 
 const cleLocale = () => `historique:${proprietaire || 'visiteur'}`;
@@ -83,32 +88,64 @@ function changerProprietaire() {
 
 // ---------- Liste sous le champ ----------
 let actif = -1;
+let inseree = false; // l'événement « input » vient d'une ligne insérée : pas de nouvelle liste
 let tape = false; // à l'arrivée dans un champ qui contient déjà du texte : toutes les recherches récentes ; ensuite, filtrées par la saisie
+
+async function racinesDuCoran() {
+  if (!racinesListe) {
+    try { racinesListe = await racinesCles(); racinesSet = new Set(racinesListe); } catch { return []; }
+  }
+  return racinesListe;
+}
 
 async function dessiner() {
   if (ferme) return;
   const zone = $('#historique');
+  const champ = $('#requete');
   // Champ vide : aucune liste (22 déc. 2026). Elle s'ouvre dès qu'il y a un caractère, une espace comprise (toutes les récentes).
-  if (!$('#requete').value) { zone.hidden = true; actif = -1; return; }
-  const saisie = tape ? $('#requete').value.trim() : '';
-  const q = saisie.toLowerCase();
-  const recentes = liste.filter((x) => !q || x.q.toLowerCase().includes(q)).slice(0, 12);
-  let lexique = [];
-  if (saisie) {
-    try { lexique = (await clesLexique()).filter((k) => k.startsWith(saisie) && k !== saisie).sort((a, b) => a.localeCompare(b, 'ar')).slice(0, 8); } catch { /* lexique indisponible */ }
+  if (!champ.value) { zone.hidden = true; actif = -1; return; }
+  const brute = champ.value;
+  // Rien de tapé (champ déjà rempli à l'arrivée) : les récentes s'ajoutent à la fin. Sinon : liste du terme en cours.
+  const curseur = tape ? (champ.selectionStart ?? brute.length) : null;
+  let sug = null;
+  let racines = [];
+  try { racines = await racinesDuCoran(); } catch { /* racines indisponibles */ }
+  if (tape && brute.trim()) {
+    try { sug = suggererCles(await clesLexique(), brute, curseur, { racines }); } catch { /* lexique indisponible */ }
   }
-  if (ferme || (tape && $('#requete').value.trim() !== saisie) || document.activeElement !== $('#requete')) return; // saisie changée entre-temps
-  const ligne = (q2, href, note, retirable = false) => `<div class="historique-ligne"><a href="${href}" data-historique="${echapper(q2)}" role="option"><span dir="ltr" class="${estArabe(q2) ? 'police-ar' : ''}">${echapper(q2)}</span><small>${note}</small></a>${retirable
+  if (ferme || (tape && champ.value !== brute) || document.activeElement !== champ) return; // saisie changée entre-temps
+  const recentes = recentesPour(liste.map((x) => x.q), brute, curseur, { racinesConnues: racinesSet });
+  const lexique = sug?.cles || [];
+  const rac = sug?.racines || [];
+  const attr = (v) => (v == null ? '' : ` data-debut="${v.debut}" data-fin="${v.fin}"`);
+  const ligne = (q2, href, note, genre, v, retirable = false) => `<div class="historique-ligne"><a href="${href}" data-historique="${echapper(q2)}" data-genre="${genre}"${attr(v)} role="option"><span dir="ltr" class="${estArabe(q2) ? 'police-ar' : ''}">${echapper(q2)}</span><small>${note}</small></a>${retirable
     ? `<button type="button" class="historique-retirer" data-historique-retirer="${echapper(q2)}" aria-label="Retirer « ${echapper(q2)} » des recherches récentes" title="Retirer de la liste">×</button>` : ''}</div>`;
   const note = session.utilisateur ? 'toutes vos machines' : 'ce navigateur';
   // En-tête fixe (titre, « Effacer », × de fermeture) ; seules les lignes défilent.
-  const titre = recentes.length ? 'Recherches récentes <button type="button" data-historique-effacer>Effacer</button>' : 'Lexique';
-  const lignes = recentes.map((x) => ligne(x.q, `#/q/${encodeURIComponent(x.q)}`, note, true)).join('')
-    + (lexique.length ? `${recentes.length ? '<h4>Lexique</h4>' : ''}${lexique.map((k) => ligne(k, `#/lexique/${encodeURIComponent(k)}`, 'entrée du lexique')).join('')}` : '');
+  const titre = recentes.length ? 'Recherches récentes <button type="button" data-historique-effacer>Effacer</button>' : lexique.length ? 'Lexique' : 'Racines du Coran';
+  const lignes = recentes.map((x) => ligne(x.q, `#/q/${encodeURIComponent(x.q)}`, note, 'recente', x.debut == null ? null : x, true)).join('')
+    + (lexique.length ? `${recentes.length ? '<h4>Lexique</h4>' : ''}${lexique.map((k) => ligne(k, `#/lexique/${encodeURIComponent(k)}`, 'lexique', 'lexique', sug)).join('')}` : '')
+    + (rac.length ? `${recentes.length || lexique.length ? '<h4>Racines du Coran</h4>' : ''}${rac.map((k) => ligne(k, `#/q/${encodeURIComponent(`r:${k}`)}`, 'racine du Coran', 'racine', sug)).join('')}` : '');
   zone.innerHTML = lignes ? `<div class="historique-tete"><h4>${titre}</h4><button type="button" class="historique-fermer" data-historique-fermer aria-label="Fermer la liste" title="Fermer">×</button></div>
     <div class="historique-defile">${lignes}</div>` : '';
   zone.hidden = !zone.innerHTML;
   actif = -1;
+}
+
+// Toucher une ligne (ou ↓ puis Entrée) remplit le champ : jamais de recherche lancée, adresse inchangée, clavier ouvert.
+// Terme commencé : la ligne prend sa place, le reste est gardé. Sinon elle s'ajoute à la fin (avec une espace si nécessaire).
+function inserer(lien) {
+  const champ = $('#requete');
+  const debut = lien.dataset.debut === undefined ? null : Number(lien.dataset.debut);
+  const fin = lien.dataset.fin === undefined ? null : Number(lien.dataset.fin);
+  const { valeur, curseur } = insererTexte(champ.value, debut, fin, lien.dataset.historique);
+  champ.value = valeur;
+  champ.focus();
+  champ.setSelectionRange(curseur, curseur);
+  inseree = true;
+  champ.dispatchEvent(new Event('input', { bubbles: true }));
+  inseree = false;
+  congedier();
 }
 
 function fermer() { $('#historique').hidden = true; actif = -1; }
@@ -134,8 +171,9 @@ function deplacer(sens) {
   items[actif].scrollIntoView({ block: 'nearest' });
 }
 
-export function initHistorique({ lexique } = {}) {
+export function initHistorique({ lexique, racines } = {}) {
   if (lexique) clesLexique = lexique;
+  if (racines) racinesCles = racines;
   const champ = $('#requete');
   champ.insertAdjacentHTML('afterend', '<div id="historique" class="historique" role="listbox" hidden></div>');
   champ.setAttribute('aria-controls', 'historique');
@@ -146,7 +184,7 @@ export function initHistorique({ lexique } = {}) {
     if (session.utilisateur && Date.now() - derniereLecture > 60000) synchroniser().then(dessiner);
     dessiner();
   });
-  champ.addEventListener('input', () => { tape = true; rouvrir(); });
+  champ.addEventListener('input', () => { if (inseree) return; tape = true; rouvrir(); });
   champ.addEventListener('click', () => { if ($('#historique').hidden) rouvrir(); });
   champ.addEventListener('blur', () => setTimeout(fermer, 150));
   champ.addEventListener('keydown', (e) => {
@@ -162,7 +200,7 @@ export function initHistorique({ lexique } = {}) {
     else if (e.key === 'Enter' && actif >= 0) {
       e.preventDefault();
       const a = $('#historique').querySelectorAll('a')[actif];
-      fermer(); champ.blur(); location.hash = a.getAttribute('href');
+      inserer(a);
     }
   });
   $('#historique').addEventListener('mousedown', (e) => e.preventDefault()); // garder le champ actif
@@ -171,7 +209,8 @@ export function initHistorique({ lexique } = {}) {
     if (e.target.closest('[data-historique-fermer]')) { congedier(); return; }
     const r = e.target.closest('[data-historique-retirer]');
     if (r) { e.preventDefault(); retirer([r.dataset.historiqueRetirer]); dessiner(); return; }
-    if (e.target.closest('a')) { fermer(); champ.blur(); }
+    const lien = e.target.closest('a');
+    if (lien) { e.preventDefault(); inserer(lien); }
   });
   changerProprietaire();
   surChangement(changerProprietaire);

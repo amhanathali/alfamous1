@@ -1275,7 +1275,7 @@ initSite();
 initAccueil();
 initRangees(contenu);
 majBascule();
-initHistorique({ lexique: clesLexique });
+initHistorique({ lexique: clesLexique, racines: async () => Object.keys(await D.racines()) });
 initSelection({ traduction: () => traductionActive });
 initProjets(); // projets de recherche : la sélection suit le projet en cours (projets.js)
 initArticlesLiens(contenu);

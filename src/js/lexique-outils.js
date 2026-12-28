@@ -186,13 +186,15 @@ export function suggestionsCles(entrees, saisie, { max = 8, plier = (c) => c.toL
   const p = (t) => [...normaliserCle(t)].map(plier).join('');
   const q = p(saisie);
   if (!q) return [];
-  const debut = [], dedans = [];
+  const brute = normaliserCle(saisie);
+  const egal = [], debut = [], dedans = [];
   for (const e of entrees) {
+    if (normaliserCle(e.cle) === brute) continue; // la clé identique : rien à proposer
     const k = p(e.cle);
-    if (k === q) continue;
-    if (k.startsWith(q)) debut.push(e);
+    if (k === q) egal.push(e); // égale seulement après pliage (« اجر » → أجر, « Ibrahim » → « Ibrāhīm ») : en tête
+    else if (k.startsWith(q)) debut.push(e);
     else if (k.includes(q)) dedans.push(e);
   }
   const alpha = (a, b) => a.cle.localeCompare(b.cle, 'ar');
-  return [...debut.sort(alpha), ...dedans.sort(alpha)].slice(0, max);
+  return [...egal.sort(alpha), ...debut.sort(alpha), ...dedans.sort(alpha)].slice(0, max);
 }
