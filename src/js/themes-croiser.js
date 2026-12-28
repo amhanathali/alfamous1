@@ -1,59 +1,42 @@
-// Carte des thèmes : les vues « Croiser » et « Comparer » (formulaires). Un envoi ne remplace jamais le formulaire ni ses champs
+// Carte des thèmes : « Chercher » à plusieurs critères (ex-Croiser) et la vue « Comparer » (formulaire). Un envoi ne remplace jamais le formulaire ni ses champs
 // (sur iPhone, un champ remplacé pendant que le clavier est ouvert ne répond plus à la touche d'effacement) : seule la zone du
 // résultat change, puis elle est amenée sous les yeux et annoncée. Calculs : themes-outils.js (purs).
 import { ampouleTitre } from './aides-outils.js';
 import { echapper } from './commentaires-format.js';
 import { resoudreRequete } from './recherche-refs.js';
+import { resoudreTexte } from './themes-resoudre.js';
 import * as T from './themes-outils.js';
 import { listeVersets } from './themes-liste.js';
 import { ampouleTheme } from './themes-ampoules.js';
-import { AIDE_FOIS, AIDE_CROISER, AIDE_COMPARER, phraseFois, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
-import { pousserAdresse, amener, champEffacable, brancherEffacer, genreDeReference, LIBELLE_VOIR } from './themes-nav.js';
+import { AIDE_FOIS, AIDE_COMPARER, phraseFois, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
+import { pousserAdresse, amener, champEffacable, brancherEffacer } from './themes-nav.js';
+import { rappelPrincipale } from './themes-rappel.js';
 
 const ar = (t) => `<bdi class="ar" lang="ar">${echapper(t)}</bdi>`;
 const lien = (code, c) => `<a href="#/themes?theme=${code}">${echapper(c.themes[code]?.nom || code)}</a>`;
-const options = (c, choisi) => `<option value="">—</option>${Object.keys(c.grands).sort().map((g) => `<optgroup label="${echapper(T.nomGrand(c, g))}">${Object.entries(c.themes).filter(([, t]) => t.grand === g).map(([k, t]) => `<option value="${k}"${k === choisi ? ' selected' : ''}>${echapper(t.nom)}</option>`).join('')}</optgroup>`).join('')}`;
 
-export async function vueCroiser(ctx, p) {
-  const { c, zone } = ctx; const [a = '', b = ''] = (p.get('croiser') || '').split(',').filter((x) => c.themes[x] || x === ''); const racine = p.get('racine') || '';
-  zone.innerHTML = `<form class="carte themes-carte" data-themes-croiser novalidate><h2>Croiser ${ampouleTitre('Croiser', AIDE_CROISER)}</h2>
-    <label for="cr-a">Premier thème</label><select id="cr-a" name="a">${options(c, a)}</select>
-    <label for="cr-b">Deuxième thème</label><select id="cr-b" name="b">${options(c, b)}</select>
-    ${champEffacable({ id: 'cr-racine', nom: 'racine', libelle: 'et une racine ou un mot (facultatif)', valeur: racine, arabe: true, placeholder: 'جرم' })}
-    <p class="discret">Les critères s’ajoutent : deux thèmes, ou un thème et une racine (ou un mot).</p>
-    <div class="themes-outils"><button class="btn principal">Croiser</button><button type="button" class="btn" data-tout-effacer>Tout effacer</button></div>
-    <p class="form-msg" role="alert"></p></form><div data-themes-res></div>`;
-  const f = zone.querySelector('form'); const res = zone.querySelector('[data-themes-res]'); const msg = f.querySelector('.form-msg'); let seq = 0;
-  brancherEffacer(f);
-  async function lancer(envoi) {
-    const codes = [f.a.value, f.b.value].filter(Boolean); const r = f.racine.value.trim(); const n = ++seq; msg.textContent = '';
-    const genre = r && genreDeReference(r);
-    if (genre) { // un verset, une plage ou une sourate : on ne croise pas, on propose la carte
-      res.innerHTML = `<p class="message" role="status">« ${echapper(r)} » désigne ${genre === 'sourate' ? 'une sourate' : genre === 'verset' ? 'un verset' : 'des versets'} : on ne le croise pas avec des thèmes. <a class="btn" href="#/themes?q=${encodeURIComponent(r)}">${LIBELLE_VOIR[genre]}</a></p>`;
-      if (envoi) amener(res); return;
-    }
-    if (codes.length + (r ? 1 : 0) < 2) { if (envoi) msg.textContent = 'Choisis au moins deux critères : deux thèmes, ou un thème et une racine.'; else res.innerHTML = ''; return; }
-    if (envoi) pousserAdresse(`#/themes?croiser=${codes.join(',')}${r ? `&racine=${encodeURIComponent(r)}` : ''}`);
-    res.innerHTML = '<p class="aide" role="status">Je croise…</p>';
-    let rr = null; if (r) { rr = await resoudreRequete(r); if (n !== seq) return; if (rr.erreur) { res.innerHTML = `<p class="message" role="status">${echapper(rr.erreur)}</p>`; if (envoi) amener(res); return; } }
-    if (n !== seq) return;
-    const trouves = T.croiserThemes(c, codes, rr ? rr.refs : null); const refs = trouves.flatMap((x) => x.refs);
-    const criteres = [...codes.map((k) => ({ nom: c.themes[k].nom, adr: `#/themes?croiser=${codes.filter((x) => x !== k).join(',')}${r ? `&racine=${encodeURIComponent(r)}` : ''}` })), ...(r ? [{ nom: r, adr: `#/themes?croiser=${codes.join(',')}` }] : [])];
-    if (!refs.length) res.innerHTML = `<p class="message" role="status">Aucun verset ne réunit ces critères. Essaie d’en enlever un :</p><p>${criteres.map((x) => `<a class="btn" href="${x.adr}">Enlever « ${echapper(x.nom)} »</a>`).join(' ')}</p>`;
-    else {
-      res.innerHTML = `<p role="status"><b>${pluriel(refs.length, 'verset')}</b> dans ${pluriel(trouves.length, 'passage')}.</p>
-        <ul class="themes-ailleurs">${trouves.slice(0, 40).map((x) => `<li><a href="${adresseVerset(x.passage.s, x.passage.de)}">${nomPassage(x.passage)}</a> <span class="discret">${pluriel(x.refs.length, 'verset')}</span></li>`).join('')}</ul>${trouves.length > 40 ? `<p class="discret">40 passages affichés sur ${trouves.length} ; les versets sont dans la liste ci-dessous.</p>` : ''}
-        <div data-themes-liste></div>`;
-      listeVersets(res.querySelector('[data-themes-liste]'), refs, { origine: `themes:croiser:${codes.join('+')}:${r}`, recherche: rr?.recherche || null, titre: 'Versets croisés' });
-    }
-    if (envoi) amener(res);
+// Chercher avec deux critères ou plus (28 déc. 2026) : les versets qui réunissent tous les thèmes et grands thèmes choisis, et le verset,
+// la sourate, la racine ou le mot écrit dans le champ. Seule la zone du résultat change ; les critères sont les étiquettes du champ.
+export async function vueCriteres(ctx, ok = () => true) {
+  const { c, zone } = ctx; const { codes, grands, texte: q } = ctx.recherche;
+  // Chaque critère peut être enlevé d'un toucher (comme son × dans le champ).
+  const enlever = () => [...(ctx.criteres || []).map((x, i) => ({ nom: x.texte, id: i })), ...(ctx.texteSaisi ? [{ nom: ctx.texteSaisi, id: 'texte' }] : [])]
+    .map((x) => `<button type="button" class="btn" data-themes-enlever="${x.id}">Enlever « ${echapper(x.nom)} »</button>`).join(' ');
+  zone.innerHTML = '<p class="aide" role="status">Je croise…</p>';
+  let rr = null;
+  if (q) {
+    rr = await resoudreTexte(q); if (!ok()) return;
+    if (rr.erreur) { zone.innerHTML = `<p class="message" role="status">${echapper(rr.erreur)} La carte ne peut pas croiser ceci : enlève un critère.</p><p>${enlever()}</p>${rappelPrincipale(q)}`; return; }
   }
-  f.addEventListener('submit', (e) => { e.preventDefault(); document.activeElement?.blur?.(); lancer(true); }); // le clavier se ferme avant l'envoi
-  f.querySelector('[data-tout-effacer]').addEventListener('click', () => { seq++; f.reset(); f.a.value = ''; f.b.value = ''; f.racine.value = ''; msg.textContent = ''; res.innerHTML = ''; pousserAdresse('#/themes?vue=croiser'); });
-  if (a || b || racine) await lancer(false);
+  const trouves = T.croiserThemes(c, codes, rr ? rr.refs : null, grands); const refs = trouves.flatMap((x) => x.refs);
+  if (!refs.length) { zone.innerHTML = `<p class="message" role="status">Aucun verset ne réunit ces critères. Essaie d’en enlever un :</p><p>${enlever()}</p>`; return; }
+  zone.innerHTML = `<p role="status"><b>${pluriel(refs.length, 'verset')}</b> dans ${pluriel(trouves.length, 'passage')}.</p>
+    <ul class="themes-ailleurs">${trouves.slice(0, 40).map((x) => `<li><a href="${adresseVerset(x.passage.s, x.passage.de)}">${nomPassage(x.passage)}</a> <span class="discret">${pluriel(x.refs.length, 'verset')}</span></li>`).join('')}</ul>${trouves.length > 40 ? `<p class="discret">Les 40 premiers passages sur ${trouves.length}.</p>` : ''}
+    <div data-themes-liste></div>`;
+  listeVersets(zone.querySelector('[data-themes-liste]'), refs, { origine: `themes:croiser:${codes.join('+')}:${grands.join('+')}:${q}`, recherche: rr?.recherche || null, titre: 'Versets croisés' });
 }
 
-export async function vueComparer(ctx, p) {
+export async function vueComparer(ctx, p, ok = () => true) {
   const { c, zone } = ctx; const [a, b] = (p.get('comparer') || 'سلم,جرم').split(',').map((x) => x.trim());
   zone.innerHTML = `<form class="carte themes-carte" data-themes-comparer novalidate><h2>Comparer deux racines ${ampouleTitre('Comparer', AIDE_COMPARER)}</h2>
     ${champEffacable({ id: 'cp-a', nom: 'a', libelle: 'Première racine ou mot', valeur: a || '', arabe: true })}
@@ -67,7 +50,7 @@ export async function vueComparer(ctx, p) {
     if (!x || !y) { if (envoi) msg.textContent = 'Écris deux racines ou deux mots.'; else res.innerHTML = ''; return; }
     if (envoi) pousserAdresse(`#/themes?comparer=${encodeURIComponent(x)},${encodeURIComponent(y)}`);
     res.innerHTML = '<p class="aide" role="status">Je compare…</p>';
-    const [ra, rb] = await Promise.all([resoudreRequete(x), resoudreRequete(y)]); if (n !== seq) return;
+    const [ra, rb] = await Promise.all([resoudreRequete(x), resoudreRequete(y)]); if (n !== seq || !ok()) return;
     const err = ra.erreur ? `${x} : ${ra.erreur}` : rb.erreur ? `${y} : ${rb.erreur}` : '';
     if (err) { res.innerHTML = `<p class="message" role="status">${echapper(err)}</p>`; if (envoi) amener(res); return; }
     const k = T.comparerListes(c, ra.refs, rb.refs);

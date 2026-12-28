@@ -1,7 +1,7 @@
 // Essai de bout en bout : carte des thèmes, lot 2 (H fiche de verset, I fiche de racine, J bloc de l'Atelier, K passage du verset),
-// d'abord comme visiteur (rien ne doit apparaître), puis comme membre qui se connecte SANS recharger la page (elle doit se compléter),
+// d'abord comme visiteur (la carte est ouverte à tous en lecture depuis le 28 déc. 2026 : tout apparaît), puis comme membre qui se connecte SANS recharger la page (rien ne disparaît),
 // à 390 et à 1440 px. La carte de départ est installée par le peuplement des émulateurs. Captures : .e2e-captures/themes-lot2/.
-export const titre = 'Carte des thèmes, lot 2 : verset, racine, Atelier, passage du verset (visiteur puis membre, 390 et 1440 px)';
+export const titre = 'Carte des thèmes, lot 2 : verset, racine, Atelier, passage du verset (visiteur puis membre, 390 et 1440 px)'; // visiteur : lecture ouverte
 export const options = { largeur: 390, hauteur: 900 };
 
 export default async function (n) {
@@ -13,22 +13,27 @@ export default async function (n) {
   const themeClair = async (nom) => { await evaluer("document.documentElement.dataset.theme = 'clair'; return 1;"); await pause(300); await capture(nom); await evaluer("document.documentElement.dataset.theme = 'sombre'; return 1;"); await pause(200); };
   const RACINE = encodeURIComponent('r:سلم');
 
-  // ---------- Visiteur (pas de compte) : rien ne change ----------
+  // ---------- Visiteur (pas de compte) : la carte se lit comme pour un membre ----------
   await aller('#/tafsir/68:35');
   await attendre("document.querySelector('.fiche-tafsir .verset')", 30000);
   await attendre("document.querySelector('[data-crv-mot]')", 30000);
   await pause(1500);
-  verifier('H visiteur : pas de ligne « Thème : » sur la fiche Tafsir', !(await visible('.verset-theme')));
-  verifier('K visiteur : pas de choix « Le passage du verset »', !(await visible('[data-crv-contexte]')));
+  await attendre("document.querySelector('.verset-theme:not([hidden])')", 30000);
+  verifier('H visiteur : la ligne « Thème : » apparaît sur la fiche Tafsir', await visible('.verset-theme'));
+  await attendre("!document.querySelector('[data-crv-contexte]').hidden", 30000);
+  verifier('K visiteur : le choix « Le passage du verset » apparaît', await visible('[data-crv-contexte]'));
+  verifier('visiteur : aucun outil de correction sur la fiche', !(await visible('[data-themes-corriger]')));
   await capture('visiteur-tafsir-390');
   await aller(`#/q/${RACINE}`);
   await attendre("document.querySelector('[data-onglet=amis]')", 30000);
   await pause(1500);
-  verifier('I visiteur : pas d\'onglet « Thèmes » sur la fiche de racine', !(await visible('[data-onglet="themes"]')));
+  await attendre("document.querySelector('[data-onglet=\"themes\"]:not([hidden])')", 30000);
+  verifier('I visiteur : l\'onglet « Thèmes » apparaît sur la fiche de racine', await visible('[data-onglet="themes"]'));
   await aller('#/q/68:35');
   await attendre("document.querySelector('.verset')", 30000);
   await pause(1500);
-  verifier('H visiteur : pas de ligne « Thème : » dans Lecture', !(await visible('.verset-theme')));
+  await attendre("document.querySelector('.verset-theme:not([hidden])')", 30000);
+  verifier('H visiteur : la ligne « Thème : » apparaît dans Lecture', await visible('.verset-theme'));
 
   // ---------- Membre : il se connecte sans recharger ----------
   await aller('#/tafsir/68:35');

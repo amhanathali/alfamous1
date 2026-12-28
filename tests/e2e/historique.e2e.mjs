@@ -97,6 +97,21 @@ export default async function (n) {
   verifier('juste après « + » : ni clé ni racine', (await genre('lexique')) === '' && (await genre('racine')) === '', await genre('lexique'));
   await saisir('2.87 5.46');
   verifier('série de versets : ni clé ni racine', (await genre('lexique')) === '' && (await genre('racine')) === '');
+  // Thèmes de la carte (ouverte aux visiteurs) : proposés comme les clés ; un thème choisi remplit le champ, sans ouvrir la carte.
+  await saisir('ibrahim');
+  await attendre("document.querySelector('#historique a[data-genre=\"theme\"]')", 15000);
+  verifier('visiteur : « ibrahim » propose le thème « Ibrāhīm » (carte lue à la première saisie)', (await genre('theme')).includes('Ibrāhīm'), await genre('theme'));
+  await clic('#historique a[data-genre="theme"][data-historique="Ibrāhīm"]');
+  await pause(400);
+  verifier('un thème choisi remplit le champ, adresse inchangée', (await champ()) === 'Ibrāhīm' && (await evaluer('return location.hash;')) === hash, await champ());
+  // Après un verset : ni clés, ni racines, ni récentes de mots ; une autre référence reste proposée
+  await saisir('2.87 ');
+  verifier('après « 2.87 » : seule la référence « 2:255 » reste proposée (pas de « sabr »)', (await genre('recente')) === '2:255', await genre('recente'));
+  await saisir('2.87 سل');
+  verifier('après « 2.87 » : aucune clé ni racine pendant la frappe', (await genre('lexique')) === '' && (await genre('racine')) === '', await genre('racine'));
+  // Une récente déjà écrite n'est pas reproposée
+  await saisir('sabr ');
+  verifier('« sabr » déjà écrit : pas reproposée (« sabr sabr »)', !(await genre('recente')).split(',').includes('sabr'), await genre('recente'));
   // Recherches récentes : à la place d'un terme commencé, ou ajoutées après une espace
   await saisir('a sab');
   verifier('récente filtrée par le terme en cours : « sab » propose « sabr »', (await genre('recente')).includes('sabr'), await genre('recente'));

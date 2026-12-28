@@ -50,3 +50,22 @@ a.tm-texte { color: var(--lien, inherit); }
 .themes [data-themes-zone], .themes [data-themes-res] { scroll-margin-top: 140px; } /* l'en-tête fixe fait ≈ 125 px à 390 px ; amener() mesure la vraie hauteur */
 @media (max-width: 600px) { .tm-liste .tm-liste { margin-left: 6px; padding-left: 6px; } .tm-contenu { padding-left: 2px; } }
 @media (prefers-reduced-motion: reduce) { .tm-fleche, .tm-texte { transition: none; } }
+/* Champ unique (28 déc. 2026) : étiquettes de critères sous l'étiquette du champ, liste de suggestions sous le champ (classe commune .historique). */
+.themes-saisie { position: relative; }
+.themes-criteres { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.themes-criteres[hidden] { display: none; }
+.themes-critere { display: inline-flex; align-items: stretch; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); overflow: hidden; }
+.themes-critere-nom { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--texte); font: inherit; text-align: start; }
+button.themes-critere-nom { cursor: pointer; }
+button.themes-critere-nom:hover, button.themes-critere-nom:focus-visible { background: var(--accent-doux); }
+.themes-critere-genre { font-size: 12px; color: var(--discret); }
+.themes-critere-x { min-width: 44px; min-height: 44px; background: none; border: 0; border-inline-start: 1px solid var(--bordure); color: var(--texte); font-size: 20px; line-height: 1; cursor: pointer; }
+.themes-critere-x:hover, .themes-critere-x:focus-visible { background: var(--accent-doux); }
+.themes-loupe { flex: 0 0 auto; min-width: 44px; display: inline-flex; align-items: center; gap: 2px; }
+/* Téléphone : comme le champ principal, le champ prend toute la largeur ; « Chercher » et la loupe passent dessous. Le champ est enveloppé
+   par le clavier arabe (.avec-clavier) : c'est l'enveloppe qui occupe la ligne. */
+.themes-saisie .themes-champ { flex-wrap: wrap; }
+.themes-saisie .themes-champ > .avec-clavier { flex: 1 1 100%; min-width: 0; }
+.themes-saisie .themes-champ > .avec-clavier input { width: 100%; box-sizing: border-box; }
+.themes-saisie .themes-champ .btn.principal { flex: 1 1 auto; }
+@media (min-width: 640px) { .themes-saisie .themes-champ > .avec-clavier { flex: 1 1 0; } .themes-saisie .themes-champ .btn.principal { flex: 0 0 auto; } }

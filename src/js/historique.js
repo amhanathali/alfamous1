@@ -8,10 +8,10 @@
 // Liste courte (cinq lignes environ, puis défilement) avec un × de fermeture en haut à droite (21 déc. 2026).
 import { firebase, avecDelai } from './firebase.js';
 import { session, surChangement } from './compte.js';
-import { echapper } from './commentaires-format.js';
-import { estArabe } from './arabe.js';
 import { fusionnerHistoriques, sansRetirees } from './historique-outils.js';
-import { suggererCles, insererTexte, recentesPour } from './suggestions-outils.js';
+import { suggererCles, recentesPour } from './suggestions-outils.js';
+import { creerListeChamp } from './liste-champ.js';
+import { nomsDeLaCarte } from './themes-index.js';
 
 const $ = (s) => document.querySelector(s);
 let liste = []; // [{ q, t }] — t = millisecondes
@@ -86,11 +86,7 @@ function changerProprietaire() {
   if (uid !== 'visiteur') synchroniser();
 }
 
-// ---------- Liste sous le champ ----------
-let actif = -1;
-let inseree = false; // l'événement « input » vient d'une ligne insérée : pas de nouvelle liste
-let tape = false; // à l'arrivée dans un champ qui contient déjà du texte : toutes les recherches récentes ; ensuite, filtrées par la saisie
-
+// ---------- Liste sous le champ (composant : liste-champ.js) ----------
 async function racinesDuCoran() {
   if (!racinesListe) {
     try { racinesListe = await racinesCles(); racinesSet = new Set(racinesListe); } catch { return []; }
@@ -98,61 +94,46 @@ async function racinesDuCoran() {
   return racinesListe;
 }
 
-async function dessiner() {
-  if (ferme) return;
-  const zone = $('#historique');
-  const champ = $('#requete');
-  // Champ vide : aucune liste (22 déc. 2026). Elle s'ouvre dès qu'il y a un caractère, une espace comprise (toutes les récentes).
-  if (!champ.value) { zone.hidden = true; actif = -1; return; }
-  const brute = champ.value;
-  // Rien de tapé (champ déjà rempli à l'arrivée) : les récentes s'ajoutent à la fin. Sinon : liste du terme en cours.
-  const curseur = tape ? (champ.selectionStart ?? brute.length) : null;
-  let sug = null;
-  let racines = [];
-  try { racines = await racinesDuCoran(); } catch { /* racines indisponibles */ }
-  if (tape && brute.trim()) {
-    try { sug = suggererCles(await clesLexique(), brute, curseur, { racines }); } catch { /* lexique indisponible */ }
+// Noms des thèmes et grands thèmes de la carte : lus à la première saisie, une fois par visite (ouverte aux visiteurs) ; si la
+// lecture échoue, le champ marche sans les thèmes.
+let nomsCarte = null;
+async function themesDeLaCarte() {
+  if (!nomsCarte) {
+    nomsCarte = (async () => {
+      try { const { carteLisible } = await import('./themes-lecture.js'); const c = await carteLisible(); return c ? nomsDeLaCarte(c) : { themes: [], grands: [] }; } catch { return { themes: [], grands: [] }; }
+    })();
   }
-  if (ferme || (tape && champ.value !== brute) || document.activeElement !== champ) return; // saisie changée entre-temps
-  const recentes = recentesPour(liste.map((x) => x.q), brute, curseur, { racinesConnues: racinesSet });
-  const lexique = sug?.cles || [];
-  const rac = sug?.racines || [];
-  const attr = (v) => (v == null ? '' : ` data-debut="${v.debut}" data-fin="${v.fin}"`);
-  const ligne = (q2, href, note, genre, v, retirable = false) => `<div class="historique-ligne"><a href="${href}" data-historique="${echapper(q2)}" data-genre="${genre}"${attr(v)} role="option"><span dir="ltr" class="${estArabe(q2) ? 'police-ar' : ''}">${echapper(q2)}</span><small>${note}</small></a>${retirable
-    ? `<button type="button" class="historique-retirer" data-historique-retirer="${echapper(q2)}" aria-label="Retirer « ${echapper(q2)} » des recherches récentes" title="Retirer de la liste">×</button>` : ''}</div>`;
+  return nomsCarte;
+}
+
+// Ce que la liste affiche : recherches récentes, clés du lexique, racines du Coran, puis thèmes (28 déc. 2026).
+async function fournir({ brute, curseur }) {
+  let sug = null;
+  const racines = await racinesDuCoran().catch(() => []);
+  if (curseur != null && brute.trim()) {
+    try { const t = await themesDeLaCarte(); sug = suggererCles(await clesLexique(), brute, curseur, { racines, themes: t.themes, grands: t.grands, racinesConnues: racinesSet }); } catch { /* lexique indisponible */ }
+  }
+  const lignes = (cles, note2) => (cles || []).map((k) => ({ texte: k, note: note2, debut: sug.debut, fin: sug.fin, href: `#/lexique/${encodeURIComponent(k)}` }));
+  const recentes = groupeRecentes(brute, curseur);
+  const groupes = [
+    recentes,
+    { titre: 'Lexique', genre: 'lexique', lignes: lignes(sug?.cles, 'lexique') },
+    { titre: 'Racines du Coran', genre: 'racine', lignes: lignes(sug?.racines, 'racine du Coran').map((l) => ({ ...l, href: `#/q/${encodeURIComponent(`r:${l.texte}`)}` })) },
+    { titre: 'Thèmes de la carte', genre: 'theme', lignes: lignes(sug?.themes, 'thème').map((l) => ({ ...l, arabe: false })) },
+    { titre: 'Grands thèmes', genre: 'grand', lignes: lignes(sug?.grands, 'grand thème').map((l) => ({ ...l, arabe: false })) },
+  ];
+  return { effacer: !!recentes.lignes.length, groupes };
+}
+
+// Le groupe « Recherches récentes » de la liste : mêmes règles dans le champ principal et dans celui de la carte (themes-champ.js).
+// Une recherche lancée dans la carte n'entre pas dans cet historique (pour l'instant).
+export function groupeRecentes(brute, curseur, racinesConnues = racinesSet) {
   const note = session.utilisateur ? 'toutes vos machines' : 'ce navigateur';
-  // En-tête fixe (titre, « Effacer », × de fermeture) ; seules les lignes défilent.
-  const titre = recentes.length ? 'Recherches récentes <button type="button" data-historique-effacer>Effacer</button>' : lexique.length ? 'Lexique' : 'Racines du Coran';
-  const lignes = recentes.map((x) => ligne(x.q, `#/q/${encodeURIComponent(x.q)}`, note, 'recente', x.debut == null ? null : x, true)).join('')
-    + (lexique.length ? `${recentes.length ? '<h4>Lexique</h4>' : ''}${lexique.map((k) => ligne(k, `#/lexique/${encodeURIComponent(k)}`, 'lexique', 'lexique', sug)).join('')}` : '')
-    + (rac.length ? `${recentes.length || lexique.length ? '<h4>Racines du Coran</h4>' : ''}${rac.map((k) => ligne(k, `#/q/${encodeURIComponent(`r:${k}`)}`, 'racine du Coran', 'racine', sug)).join('')}` : '');
-  zone.innerHTML = lignes ? `<div class="historique-tete"><h4>${titre}</h4><button type="button" class="historique-fermer" data-historique-fermer aria-label="Fermer la liste" title="Fermer">×</button></div>
-    <div class="historique-defile">${lignes}</div>` : '';
-  zone.hidden = !zone.innerHTML;
-  actif = -1;
+  const recentes = recentesPour(liste.map((x) => x.q), brute, curseur, { racinesConnues });
+  return { titre: 'Recherches récentes', genre: 'recente', lignes: recentes.map((x) => ({ texte: x.q, note, debut: x.debut, fin: x.fin, retirable: true, href: `#/q/${encodeURIComponent(x.q)}` })) };
 }
-
-// Toucher une ligne (ou ↓ puis Entrée) remplit le champ : jamais de recherche lancée, adresse inchangée, clavier ouvert.
-// Terme commencé : la ligne prend sa place, le reste est gardé. Sinon elle s'ajoute à la fin (avec une espace si nécessaire).
-function inserer(lien) {
-  const champ = $('#requete');
-  const debut = lien.dataset.debut === undefined ? null : Number(lien.dataset.debut);
-  const fin = lien.dataset.fin === undefined ? null : Number(lien.dataset.fin);
-  const { valeur, curseur } = insererTexte(champ.value, debut, fin, lien.dataset.historique);
-  champ.value = valeur;
-  champ.focus();
-  champ.setSelectionRange(curseur, curseur);
-  inseree = true;
-  champ.dispatchEvent(new Event('input', { bubbles: true }));
-  inseree = false;
-  congedier();
-}
-
-function fermer() { $('#historique').hidden = true; actif = -1; }
-// Fermée à la demande (× ou Échap) : ne pas la rouvrir avant une nouvelle saisie ou un nouveau toucher du champ.
-let ferme = false;
-function congedier() { ferme = true; fermer(); }
-function rouvrir() { ferme = false; dessiner(); }
+export const retirerRecherches = (qs) => retirer(qs);
+export const retirerToutes = () => retirer(liste.map((x) => x.q));
 
 // Retirer des recherches récentes (une, ou toutes avec « Effacer ») ; synchronisé sur toutes les machines du membre.
 function retirer(qs) {
@@ -163,55 +144,14 @@ function retirer(qs) {
   if (session.utilisateur) { clearTimeout(attente); synchroniser(); }
 }
 
-function deplacer(sens) {
-  const items = [...$('#historique').querySelectorAll('a')];
-  if (!items.length) return;
-  actif = (actif + sens + items.length) % items.length;
-  items.forEach((a, i) => a.classList.toggle('actif', i === actif));
-  items[actif].scrollIntoView({ block: 'nearest' });
-}
-
 export function initHistorique({ lexique, racines } = {}) {
   if (lexique) clesLexique = lexique;
   if (racines) racinesCles = racines;
   const champ = $('#requete');
   champ.insertAdjacentHTML('afterend', '<div id="historique" class="historique" role="listbox" hidden></div>');
-  champ.setAttribute('aria-controls', 'historique');
-  champ.addEventListener('focus', () => {
-    tape = false;
-    ferme = false;
-    // Une autre machine a pu ajouter des recherches : relecture au plus une fois par minute.
-    if (session.utilisateur && Date.now() - derniereLecture > 60000) synchroniser().then(dessiner);
-    dessiner();
-  });
-  champ.addEventListener('input', () => { if (inseree) return; tape = true; rouvrir(); });
-  champ.addEventListener('click', () => { if ($('#historique').hidden) rouvrir(); });
-  champ.addEventListener('blur', () => setTimeout(fermer, 150));
-  champ.addEventListener('keydown', (e) => {
-    if ($('#historique').hidden) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); deplacer(1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); deplacer(-1); }
-    else if (e.key === 'Escape') { congedier(); }
-    else if (e.key === 'Delete' && actif >= 0) {
-      // Suppr sur une recherche récente surlignée : la retirer (comme ×)
-      const b = $('#historique').querySelectorAll('a')[actif]?.parentElement.querySelector('[data-historique-retirer]');
-      if (b) { e.preventDefault(); const garde = actif; retirer([b.dataset.historiqueRetirer]); dessiner().then(() => { const n = $('#historique').querySelectorAll('a').length; if (n) deplacer(Math.min(garde, n - 1) + 1); }); }
-    }
-    else if (e.key === 'Enter' && actif >= 0) {
-      e.preventDefault();
-      const a = $('#historique').querySelectorAll('a')[actif];
-      inserer(a);
-    }
-  });
-  $('#historique').addEventListener('mousedown', (e) => e.preventDefault()); // garder le champ actif
-  $('#historique').addEventListener('click', (e) => {
-    if (e.target.closest('[data-historique-effacer]')) { retirer(liste.map((x) => x.q)); dessiner(); return; }
-    if (e.target.closest('[data-historique-fermer]')) { congedier(); return; }
-    const r = e.target.closest('[data-historique-retirer]');
-    if (r) { e.preventDefault(); retirer([r.dataset.historiqueRetirer]); dessiner(); return; }
-    const lien = e.target.closest('a');
-    if (lien) { e.preventDefault(); inserer(lien); }
-  });
+  const composant = creerListeChamp({ champ, zone: $('#historique'), fournir, surRetirer: (q) => retirer([q]), surEffacer: () => retirer(liste.map((x) => x.q)) });
+  // Une autre machine a pu ajouter des recherches : relecture au plus une fois par minute, à l'arrivée dans le champ.
+  champ.addEventListener('focus', () => { if (session.utilisateur && Date.now() - derniereLecture > 60000) synchroniser().then(composant.dessiner); });
   changerProprietaire();
   surChangement(changerProprietaire);
 }

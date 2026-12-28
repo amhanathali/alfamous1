@@ -695,7 +695,7 @@ service cloud.firestore {
 
     // ---------- Carte des thèmes du Coran (docs/MODELE-DONNEES.md) ----------
     // carteThemes/carte : UNE seule fiche (≈ 20 Ko) : { grands, themes, sourates, versets, relu, version, majLe, majPar }.
-    // Lisible des membres connectés ; créée et modifiée par l'admin seulement. Chaque écriture monte la version de 1 et
+    // Lisible de tous, visiteurs compris (28 déc. 2026), mais par `get` seulement (jamais `list`) ; créée et modifiée par l'admin seulement. Chaque écriture monte la version de 1 et
     // écrit sa ligne du journal (carteThemes/carte/journal/{version}) dans le même lot : la carte ne peut pas changer sans
     // trace, ni rester à moitié écrite. Jamais supprimée. Les règles ne savent pas vérifier un découpage (aucune boucle) :
     // verifierLigne (src/js/themes-outils.js) passe avant toute écriture, dans la page et dans le script.
@@ -711,7 +711,7 @@ service cloud.firestore {
         && d.majLe == request.time && d.majPar == moi();
     }
     match /carteThemes/{id} {
-      allow read: if niveau() >= 1;
+      allow get: if true;
       allow create: if niveau() >= 3 && id == 'carte'
         && carteValide(request.resource.data) && request.resource.data.version == 1
         && existsAfter(/databases/$(database)/documents/carteThemes/carte/journal/1);

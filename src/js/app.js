@@ -124,7 +124,7 @@ async function afficherVersets(items, { titre, resume, avant = '', surligner = t
   if (!cible) zone.innerHTML = `<div class="titre">${titre}<span class="resume">${resume || ''}</span></div>${avant}`;
   zone.insertAdjacentHTML('beforeend', `${barreListe(items.map((it) => `${it.s}:${it.v}`), undefined, rechercheDeLaPage)}<div class="liste"></div>`); // « Tout choisir » et « Ajouter à un projet » (selection.js, projets.js)
   const liste = zone.querySelector('.liste:last-of-type');
-  if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; return; }
+  if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; import('./themes-rappel.js').then((m) => m.rappelCarte(liste, decodeURIComponent((location.hash.match(/^#\/q\/(.*)$/) || [])[1] || ''))).catch(() => {}); return; }
   let affiches = 0;
   const suite = async () => {
     const lot = items.slice(affiches, affiches + PAR_PAGE);

@@ -14,7 +14,6 @@ import { ampouleTheme, ampouleThemes } from './themes-ampoules.js';
 let module = null; let enLecture = null;
 // La carte construite, ou null. Jamais d'exception : appelée depuis des pages qui n'ont rien à voir avec la carte.
 export async function carteLisible() {
-  if (!session.utilisateur || session.niveau < 1) return null;
   try {
     module ??= import('./themes-donnees.js');
     enLecture ??= (await module).lireCarte().finally(() => { enLecture = null; });
@@ -44,8 +43,7 @@ export function initThemesVersets(contenu) {
   };
   new MutationObserver(() => { clearTimeout(minuterie); minuterie = setTimeout(remplir, 250); }).observe(contenu, { childList: true, subtree: true });
   surRetourDeSession(() => {
-    if (!session.utilisateur || session.niveau < 1) contenu.querySelectorAll('[data-verset-theme][data-fait]').forEach((z) => { z.hidden = true; z.innerHTML = ''; delete z.dataset.fait; }); // déconnexion : la ligne part
-    else remplir(); // connexion après l'affichage du verset : la ligne arrive
+    remplir(); // la carte est ouverte à tous : la ligne ne part pas à la déconnexion (les outils de l'admin, eux, partent : themes.js)
     return true;
   });
 }

@@ -45,8 +45,8 @@ export const SERVICES = [
     actif: /^#\/apprendre(\/|$|\?)/ },
   // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; ouvert à tous (le visiteur y trouve « Connecte-toi »).
   { f: 'apprendre', ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?|$)/ },
-  // Carte des thèmes du Coran (27 déc. 2026) : près de l'Atelier ; réservée aux membres connectés.
-  { f: 'apprendre', role: 'membre', ico: '🗺️', titre: 'Carte des thèmes', desc: 'Les versets rangés par thème', adr: '#/themes', actif: /^#\/themes(\?|$)/ },
+  // Carte des thèmes du Coran (27 déc. 2026) : près de l'Atelier ; ouverte à tous en lecture, visiteurs compris (28 déc. 2026).
+  { f: 'apprendre', ico: '🗺️', titre: 'Carte des thèmes', desc: 'Les versets rangés par thème', adr: '#/themes', actif: /^#\/themes(\?|$)/ },
   // Page d'un projet de recherche (26 déc. 2026) : on y arrive depuis l'Atelier ou la barre du bas ; pas d'entrée au menu.
   { f: 'apprendre', tuile: false, menu: false, ico: '🗂', titre: 'Projet de recherche', desc: 'Tes recherches, tes versets, ton dossier', adr: '#/atelier?projets', actif: /^#\/projet\// },
   { f: 'apprendre', tuile: false, ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', pied: 'Apprendre', actif: /^#\/sons(\/|$)/ },

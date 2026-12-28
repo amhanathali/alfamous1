@@ -16,9 +16,9 @@ test('phrases : comparaison au hasard, pluriels, adresses', () => {
   assert.equal(nomPassage({ s: 11, de: 84, a: 95 }), '11.84-95'); assert.equal(nomPassage({ s: 1, de: 3, a: 3 }), '1.3'); assert.equal(adresseVerset(6, 74), '#/themes?q=6:74');
   assert.match(texteRelu('debut'), /début/); assert.match(texteRelu('valide'), /validée/);
 });
-test('la page est dans la liste des services, pour les membres, près de l\'Atelier', () => {
+test('la page est dans la liste des services, pour tous (visiteurs compris), près de l\'Atelier', () => {
   const i = SERVICES.findIndex((s) => s.adr === '#/themes'); assert.ok(i > 0);
-  assert.equal(SERVICES[i].role, 'membre'); assert.equal(permis(SERVICES[i], 0), false); assert.equal(permis(SERVICES[i], 1), true);
+  assert.equal(SERVICES[i].role, undefined); assert.equal(permis(SERVICES[i], 0), true); assert.equal(permis(SERVICES[i], 1), true);
   assert.equal(SERVICES[i].f, SERVICES.find((s) => s.adr === '#/atelier').f); assert.ok(SERVICES[i].actif.test('#/themes?q=11.89'));
   assert.match(src('src/js/app.js'), /import\('\.\/themes\.js'\)[^]*routeThemes/); // chargée à la demande
 });
@@ -35,7 +35,7 @@ test('toute écriture passe par ecrireCorrection : vérifiée, en transaction, a
 test('le texte collé est une donnée : échappé, jamais interprété', () => {
   const c = src('src/js/themes-corriger.js');
   assert.doesNotMatch(c, /eval\(|new Function/); assert.match(c, /echapper\(e\)/); assert.match(c, /echapper\(x\.retires/);
-  const p = src('src/js/themes.js'); assert.match(p, /value="\$\{echapper\(q\)\}"/); assert.match(p, /echapper\(r\.erreur\)/);
+  const p = src('src/js/themes.js'); assert.match(src('src/js/themes-champ.js'), /value="\$\{echapper\(texte\)\}"/); assert.match(p, /echapper\(r\.erreur\)/);
 });
 test('le document ne contient aucun titre du Coran des historiens ; les classes employées ont une règle CSS', () => {
   const css = src('src/css/themes.css'); const js = ['themes', 'themes-corriger', 'themes-liste'].map((f) => src(`src/js/${f}.js`)).join('\n');

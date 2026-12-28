@@ -138,3 +138,34 @@ test('secombine : même type, versets et série comptant pour le même', () => {
   assert.equal(secombine('r:شكر', 'صبر r:شكر', CONNUES), true);
   assert.equal(secombine('m:شكر', 'صبر m:شكر', CONNUES), false);
 });
+
+// ---- Retouches du lot 2 (28 déc. 2026) ----
+test('après un verset ou une série : ni clés, ni racines, ni récentes de mots ; les thèmes de la carte restent proposés', () => {
+  assert.equal(suggererCles(CLES, '2.87 سل', undefined, { racines: RACINES_COMPLETES }), null);
+  assert.equal(suggererCles(CLES, '2.87 5.46 سل'), null);
+  assert.equal(suggererCles(CLES, '36 سل'), null);
+  assert.ok(suggererCles(CLES, 'سلم سل'), 'après un mot : proposées comme avant');
+  const t = suggererCles(CLES, '2.87 ibra', undefined, { themes: ['Ibrāhīm'], apresReference: ['themes', 'grands'] });
+  assert.deepEqual(t.themes, ['Ibrāhīm']); assert.deepEqual(t.cles, []);
+  const r = apres('2.87 ');
+  assert.deepEqual(r, ['2:255'], 'après 2.87 : seulement une autre référence de verset');
+  assert.deepEqual(apres('2.87 5.46 '), ['2:255']);
+  assert.deepEqual(apres('36 ').filter((q) => !/^\d/.test(q)), [], 'après une sourate : aucun mot, aucune racine');
+});
+
+test('une récente identique à ce qui est déjà écrit n\'est pas proposée (« سلم » ne donne pas « سلم سلم »)', () => {
+  const R = ['سلم', 'جرم', 'سلم جرم'];
+  const a = (s, c = null) => recentesPour(R, s, c, { racinesConnues: CONNUES, maxTout: 50 }).map((x) => x.q);
+  assert.ok(!a('سلم ').includes('سلم'));
+  assert.ok(a('سلم ').includes('جرم'));
+  assert.ok(!a('سلم').includes('سلم') && !a('سلم', 3).includes('سلم'), 'terme commencé déjà complet');
+  assert.ok(!a('صبر جرم ').includes('جرم'), 'déjà à la fin du champ');
+  assert.ok(!a('صبر + جرم ').includes('جرم'));
+  assert.ok(a('سلم جرم ').includes('سلم'), 'seulement la fin compte : « سلم » après « سلم جرم » reste possible');
+});
+
+test('thèmes et grands thèmes : proposés comme les clés, noms trouvés sans accents', () => {
+  const r = suggererCles(CLES, 'ibrahim + nuh', undefined, { themes: ['Nūḥ', 'Ibrāhīm'], grands: ['Les prophètes'] });
+  assert.deepEqual(r.themes, ['Nūḥ']);
+  assert.deepEqual(suggererCles([], 'prophet', undefined, { grands: ['Les prophètes'] }).grands, ['Les prophètes']);
+});
