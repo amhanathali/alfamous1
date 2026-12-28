@@ -6,6 +6,7 @@ import { session, surChangement } from './compte.js';
 import { echapper } from './commentaires-format.js';
 import { themesDesRefs, blocThemesDossier, refsPassage } from './themes-outils.js';
 import { phraseFois, pluriel, ligneThemeVerset } from './themes-textes.js';
+import { ampouleTheme, ampouleThemes } from './themes-ampoules.js';
 
 // On garde le module, jamais la carte : themes-donnees.js garde la sienne en mémoire et la remplace après une correction, un import
 // ou une annulation ; relire à chaque fois la rend à jour sans nouvelle lecture réseau. Deux appels en même temps au démarrage
@@ -38,7 +39,7 @@ export function initThemesVersets(contenu) {
     const c = await carteLisible(); if (!c) return;
     for (const z of zones) {
       if (z.dataset.fait) continue; z.dataset.fait = '1';
-      const html = ligneThemeVerset(c, z.dataset.versetTheme); if (html) { z.innerHTML = html; z.hidden = false; }
+      const html = ligneThemeVerset(c, z.dataset.versetTheme); if (html) { const [s, v] = z.dataset.versetTheme.split(':').map(Number); z.innerHTML = html + ampouleThemes(c, c.themesDe(s, v), 'Les thèmes de ce verset'); z.hidden = false; } // une seule ampoule pour toute la ligne
     }
   };
   new MutationObserver(() => { clearTimeout(minuterie); minuterie = setTimeout(remplir, 250); }).observe(contenu, { childList: true, subtree: true });
@@ -61,7 +62,7 @@ export function afficherThemesRacine(contenu, racine, refs) {
     }
     const n = new Set(refs).size;
     zone.innerHTML = `<p class="aide">Les thèmes des passages où se trouve ${echapper(racine)}. Un thème range les versets ; il ne prouve pas le sens d’un mot.</p>
-      <ul class="themes-racine">${l.map((x) => `<li><a href="#/themes?theme=${x.code}">${echapper(c.themes[x.code]?.nom || x.code)}</a> : ${pluriel(x.refs.length, 'verset')} sur ${n.toLocaleString('fr-CA')} <span class="discret">${phraseFois(x.fois)}</span></li>`).join('')}</ul>
+      <ul class="themes-racine">${l.map((x) => `<li><a href="#/themes?theme=${x.code}">${echapper(c.themes[x.code]?.nom || x.code)}</a>${ampouleTheme(c, x.code)} : ${pluriel(x.refs.length, 'verset')} sur ${n.toLocaleString('fr-CA')} <span class="discret">${phraseFois(x.fois)}</span></li>`).join('')}</ul>
       <p><a href="#/themes?q=${encodeURIComponent(`r:${racine}`)}">Ouvrir cette racine dans la carte des thèmes</a></p>`;
     bouton.hidden = false;
   };

@@ -22,6 +22,7 @@ export function brancherAdmin(ctx) {
   const z = ctx.zone.querySelector('[data-themes-corriger-zone]');
   if (z && ctx.verset) z.innerHTML = `<button type="button" class="btn" data-themes-corriger="${ctx.verset.ref}">Corriger ce passage</button>`;
   if (z && ctx.sourate) z.innerHTML = `<button type="button" class="btn" data-th-act="relu" data-s="${ctx.sourate}">État de lecture de la sourate</button>`;
+  if (racine.dataset.adminBranche) return; racine.dataset.adminBranche = '1'; // une seule écoute, même si une vue change sans redessiner la page
   racine.addEventListener('click', (e) => {
     const p = e.target.closest('[data-themes-corriger]'); if (p) return corrigerPassage(ctx, p.dataset.themesCorriger);
     const b = e.target.closest('[data-th-act]'); if (!b) return;
@@ -36,12 +37,12 @@ function apercu(d, data) {
   const t = []; const sour = Object.entries(d.apres.sourates || {});
   for (const [s, apres] of sour.slice(0, 6)) { const x = C.diffLigne(d.avant.sourates[s], apres); t.push(`<p><b>Sourate ${s}</b></p><p>Avant : ${echapper(x.retires.map((l) => mots(l, data)).join(' ; ') || '—')}</p><p>Après : ${echapper(x.ajoutes.map((l) => mots(l, data)).join(' ; ') || '—')}</p>`); }
   if (sour.length > 6) t.push(`<p class="discret">… et ${pluriel(sour.length - 6, 'autre sourate', 'autres sourates')}.</p>`);
-  for (const [k, n] of Object.entries(d.apres.themes || {})) t.push(`<p><b>Thème ${echapper(k)}</b> : ${echapper(d.avant.themes[k]?.nom || '(nouveau)')} → ${echapper(n?.nom || '(retiré)')}</p>`);
+  for (const [k, n] of Object.entries(d.apres.themes || {})) t.push(`<p><b>Thème ${echapper(k)}</b> : ${echapper(d.avant.themes[k]?.nom || '(nouveau)')} → ${echapper(n?.nom || '(retiré)')}${(d.avant.themes[k]?.desc || '') !== (n?.desc || '') ? ` <span class="discret">· description : ${echapper(d.avant.themes[k]?.desc || '—')} → ${echapper(n?.desc || '—')}</span>` : ''}</p>`);
   for (const [r, l] of Object.entries(d.apres.versets || {}).slice(0, 12)) t.push(`<p><b>Verset ${r.replace(':', '.')}</b> : ${(d.avant.versets[r] || []).join(' ') || '—'} → ${(l || []).join(' ') || '—'}</p>`);
   const lus = Object.entries(d.apres.relu || {});
   for (const [s, n] of lus.slice(0, 12)) t.push(`<p><b>Sourate ${s}</b> : ${texteRelu(d.avant.relu[s])} → ${texteRelu(n)}</p>`);
   if (lus.length > 12) t.push(`<p class="discret">… et ${pluriel(lus.length - 12, 'autre sourate', 'autres sourates')} (état de lecture).</p>`);
-  for (const [k, n] of Object.entries(d.apres.grands || {})) t.push(`<p><b>Grand thème ${echapper(k)}</b> : ${echapper(n)}</p>`);
+  for (const [k, n] of Object.entries(d.apres.grands || {})) t.push(`<p><b>Grand thème ${echapper(k)}</b> : ${echapper(T.nomGrand({ grands: { [k]: d.avant.grands[k] } }, k) || '(nouveau)')} → ${echapper(T.nomGrand({ grands: { [k]: n } }, k))}${(T.descGrand({ grands: { [k]: d.avant.grands[k] } }, k)) !== T.descGrand({ grands: { [k]: n } }, k) ? ` <span class="discret">· description : ${echapper(T.descGrand({ grands: { [k]: d.avant.grands[k] } }, k) || '—')} → ${echapper(T.descGrand({ grands: { [k]: n } }, k) || '—')}</span>` : ''}</p>`);
   return `<div class="croiser-cadre" tabindex="0" aria-label="Avant et après">${t.join('')}</div>`;
 }
 
@@ -129,17 +130,24 @@ function fenetreRelu(ctx, s) {
 function fenetreThemes(ctx) {
   const { data } = carteEnMemoire();
   fenetreCorrection(ctx, { titre: 'Les thèmes', aide: '<p>Renommer, créer, réunir deux thèmes (le premier disparaît : ses passages passent au second) ou supprimer un thème que plus aucun passage n’utilise. Le code d’un thème (trois lettres) ne change jamais.</p>',
-    corps: `<fieldset><legend>Que veux-tu faire ?</legend>${[['renommer', 'Renommer un thème'], ['creer', 'Créer un thème'], ['reunir', 'Réunir deux thèmes'], ['supprimer', 'Supprimer un thème inutilisé']].map(([k, t]) => `<label class="themes-choix"><input type="radio" name="geste" value="${k}"> ${t}</label>`).join('')}</fieldset>
+    corps: `<fieldset><legend>Que veux-tu faire ?</legend>${[['renommer', 'Renommer un thème'], ['creer', 'Créer un thème'], ['reunir', 'Réunir deux thèmes'], ['decrire', 'Décrire un thème ou un grand thème'], ['supprimer', 'Supprimer un thème inutilisé']].map(([k, t]) => `<label class="themes-choix"><input type="radio" name="geste" value="${k}"> ${t}</label>`).join('')}</fieldset>
       <div data-th-g="renommer" hidden><label>Thème<select name="r1">${optionsThemes(data)}</select></label><label>Nouveau nom<input name="nom" maxlength="120" autocomplete="off"></label></div>
       <div data-th-g="creer" hidden><label>Code (trois lettres minuscules)<input name="code" maxlength="3" autocomplete="off"></label><label>Nom<input name="nom2" maxlength="120" autocomplete="off"></label>
-        <label>Grand thème<select name="grand">${Object.entries(data.grands).sort().map(([k, n]) => `<option value="${k}">${echapper(n)}</option>`).join('')}</select></label></div>
+        <label>Grand thème<select name="grand">${Object.keys(data.grands).sort().map((k) => `<option value="${k}">${echapper(T.nomGrand(data, k))}</option>`).join('')}</select></label></div>
       <div data-th-g="reunir" hidden><label>Le thème qui disparaît<select name="b">${optionsThemes(data)}</select></label><label>Le thème qui reste<select name="a">${optionsThemes(data)}</select></label></div>
+      <div data-th-g="decrire" hidden><label>Thème ou grand thème<select name="d1"><option value="">—</option>${Object.keys(data.grands).sort().map((k) => `<option value="G:${k}">Grand thème : ${echapper(T.nomGrand(data, k))}</option>`).join('')}${Object.entries(data.themes).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr')).map(([k, t]) => `<option value="T:${k}">${echapper(t.nom)}</option>`).join('')}</select></label>
+        <label>Description (facultative, 300 caractères au plus, une phrase ou deux)<textarea name="desc" rows="3" maxlength="300"></textarea></label></div>
       <div data-th-g="supprimer" hidden><label>Thème<select name="s1">${optionsThemes(data)}</select></label></div>`,
-    lier: (f) => f.addEventListener('change', (e) => { if (e.target.name === 'geste') f.querySelectorAll('[data-th-g]').forEach((z) => { z.hidden = z.dataset.thG !== e.target.value; }); }),
+    lier: (f) => f.addEventListener('change', (e) => {
+      if (e.target.name === 'geste') f.querySelectorAll('[data-th-g]').forEach((z) => { z.hidden = z.dataset.thG !== e.target.value; });
+      if (e.target.name === 'd1') { const [t, k] = e.target.value.split(':'); const cur = carteEnMemoire().data; f.desc.value = t === 'G' ? T.descGrand(cur, k) : (cur.themes[k]?.desc || ''); } // la description actuelle est reprise
+    }),
     calcul: (f, d) => {
       const g = f.geste.value; if (!g) return { message: 'Choisis ce que tu veux faire.' };
       if (g === 'renommer') { const n = f.r1.value && C.renommerTheme(d, f.r1.value, f.nom.value); return n ? { nouvelle: n, genre: 'theme', cible: `thème ${f.r1.value}` } : { message: 'Choisis un thème et écris son nouveau nom.' }; }
       if (g === 'creer') { const n = C.creerTheme(d, f.code.value.trim(), f.nom2.value, f.grand.value); return n ? { nouvelle: n, genre: 'theme', cible: `nouveau thème ${f.code.value.trim()}` } : { message: 'Le code doit faire trois lettres minuscules, ne pas exister déjà, et le nom ne doit pas être vide.' }; }
+      if (g === 'decrire') { const [t, k] = f.d1.value.split(':'); const n = t === 'G' ? C.decrireGrand(d, k, f.desc.value) : t === 'T' ? C.decrireTheme(d, k, f.desc.value) : null;
+        return n && C.nbChangements(C.delta(d, n)) ? { nouvelle: n, genre: 'theme', cible: `description de ${t === 'G' ? 'grand thème' : 'thème'} ${k}` } : { message: 'Choisis un thème, puis écris ou change sa description (300 caractères au plus, sans barre verticale).' }; }
       if (g === 'reunir') { const n = C.reunirThemes(d, f.a.value, f.b.value); if (!n) return { message: 'Choisis deux thèmes différents.' }; const u = C.usagesTheme(d, f.b.value);
         return { nouvelle: n, genre: 'theme', cible: `${f.b.value} réuni dans ${f.a.value}`, plus: `<p class="discret">${pluriel(u.passages, 'passage')} et ${pluriel(u.versets, 'verset')} changent de thème.</p>` }; }
       const u = f.s1.value && C.usagesTheme(d, f.s1.value); if (!u) return { message: 'Choisis un thème.' };

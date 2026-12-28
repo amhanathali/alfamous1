@@ -5,7 +5,19 @@
 // Un thème range les versets : c'est un avis signé, jamais une preuve du sens d'un mot.
 export const MAX_THEMES = 3; // thèmes d'un passage
 export const MAX_PROPRES = 6; // thèmes propres à un seul verset (en plus de ceux de son passage)
+export const MAX_DESC = 300; // description facultative d'un thème ou d'un grand thème
 const cle = (s, v) => `${s}:${v}`;
+// Un grand thème s'écrit « Nom » (comme avant) ou { nom, desc } ; un thème { nom, grand, desc? }. Tout le code passe par ces fonctions.
+export const nomGrand = (c, g) => { const x = c?.grands?.[g]; return (typeof x === 'string' ? x : x?.nom) || ''; };
+export const descGrand = (c, g) => { const x = c?.grands?.[g]; return x && typeof x === 'object' ? String(x.desc || '') : ''; };
+export const descTheme = (c, code) => String(c?.themes?.[code]?.desc || '');
+const grandEcrit = (nom, desc) => (desc ? { nom, desc } : nom);
+// Un import sans description n'efface pas celle qui existe : la description lue l'emporte seulement si elle est écrite.
+export const fusionGrand = (avant, lu) => { const nom = typeof lu === 'string' ? lu : lu.nom; return grandEcrit(nom, (typeof lu === 'object' && lu.desc) || (avant && typeof avant === 'object' && avant.desc) || ''); };
+export const fusionTheme = (avant, lu) => { const r = { nom: lu.nom, grand: lu.grand }; const d = lu.desc || avant?.desc; if (d) r.desc = d; return r; };
+// Comparaison qui ignore l'ordre des clés (Firestore range les champs d'une fiche par ordre alphabétique).
+const stable = (x) => JSON.stringify(x ?? null, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+export const egalCarte = (a, b) => stable(a) === stable(b);
 const paire = (ref) => { const m = /^\s*(\d{1,3})\s*[:.]\s*(\d{1,3})\s*$/.exec(ref || ''); return m ? [Number(m[1]), Number(m[2])] : null; };
 
 // ---------- Ligne d'une sourate ----------
@@ -124,8 +136,9 @@ export function lireFichierCarte(texte) {
   String(texte || '').split(/\r?\n/).forEach((l, i) => {
     if (!l.trim() || l.startsWith('#')) return;
     const [g, a, ...x] = l.split('|').map((z) => z.trim()); const mal = (m) => r.erreurs.push(`Ligne ${i + 1} : ${m}`);
-    if (g === 'G' && a && x[0]) r.grands[a] = x[0];
-    else if (g === 'T' && a && /^[a-z]{3}$/.test(x[0] || '') && x[1]) r.themes[x[0]] = { nom: x[1], grand: a };
+    const desc = (debut) => { const d = x.slice(debut).join('|').trim(); if (d.length > MAX_DESC) mal(`description de plus de ${MAX_DESC} caractères`); return d; };
+    if (g === 'G' && a && x[0]) { const d = desc(1); r.grands[a] = d ? { nom: x[0], desc: d } : x[0]; }
+    else if (g === 'T' && a && /^[a-z]{3}$/.test(x[0] || '') && x[1]) { const d = desc(2); r.themes[x[0]] = d ? { nom: x[1], grand: a, desc: d } : { nom: x[1], grand: a }; }
     else if (g === 'S' && Number(a) >= 1 && Number(a) <= 114 && x[0]) { if (r.sourates[Number(a)]) mal(`sourate ${a} en double`); r.sourates[Number(a)] = x[0]; }
     else if (g === 'V' && paire(a)) r.versets[cle(...paire(a))] = (x[0] || '').split(/\s+/).filter(Boolean);
     else if (g === 'R') {
@@ -137,7 +150,7 @@ export function lireFichierCarte(texte) {
   return r;
 }
 export function ecrireFichierCarte(c) {
-  return [...Object.entries(c.grands).map(([k, n]) => `G|${k}|${n}`), ...Object.entries(c.themes).map(([k, t]) => `T|${t.grand}|${k}|${t.nom}`),
+  return [...Object.keys(c.grands).map((k) => `G|${k}|${nomGrand(c, k)}${descGrand(c, k) ? `|${descGrand(c, k)}` : ''}`), ...Object.entries(c.themes).map(([k, t]) => `T|${t.grand}|${k}|${t.nom}${t.desc ? `|${t.desc}` : ''}`),
     ...Object.keys(c.sourates).map(Number).sort((a, b) => a - b).map((s) => `S|${s}|${c.sourates[s]}`),
     ...Object.entries(c.versets || {}).map(([r, t]) => `V|${r}|${t.join(' ')}`), ...lignesRelu(c.relu || {})].join('\n') + '\n';
 }
@@ -165,7 +178,8 @@ export function planImport(actuelle, lu, versetsParSourate) {
   const relu = []; const ignorees = [];
   for (const [n, etat] of Object.entries(lu.relu || {})) { const avant = actuelle.relu?.[n]; if (avant === 'valide') ignorees.push(Number(n)); else if (avant !== etat) relu.push({ s: Number(n), avant: avant || '', apres: etat }); }
   return { erreurs, sourates, relu, ignorees,
-    themes: Object.entries(lu.themes).filter(([k, t]) => JSON.stringify(t) !== JSON.stringify(actuelle.themes?.[k])).map(([k]) => k),
+    grands: Object.entries(lu.grands).filter(([k, g]) => !egalCarte(fusionGrand(actuelle.grands?.[k], g), actuelle.grands?.[k])).map(([k]) => k),
+    themes: Object.entries(lu.themes).filter(([k, t]) => !egalCarte(fusionTheme(actuelle.themes?.[k], t), actuelle.themes?.[k])).map(([k]) => k),
     versets: Object.entries(lu.versets).filter(([r, t]) => t.join(' ') !== (actuelle.versets?.[r] || []).join(' ')).map(([r]) => r) };
 }
 

@@ -1,11 +1,11 @@
 // Carte des thèmes : corriger la carte (calculs purs, sans DOM ni Firebase), testés par tests/themes-corriger.test.mjs.
 // Une correction est un changement de la fiche entière ; le journal garde seulement ce qui change :
 // delta(avant, apres) = { avant: {sourates: {'2': ligne}}, apres: {…} } (null = absent). Annuler = appliquer « avant ».
-import { lireLigne, ecrireLigne, verifierLigne, couper, fusionner, deplacerBorne, changerThemes, MAX_PROPRES } from './themes-outils.js';
+import { lireLigne, ecrireLigne, verifierLigne, couper, fusionner, deplacerBorne, changerThemes, MAX_PROPRES, MAX_DESC, nomGrand, descGrand, fusionGrand, fusionTheme, egalCarte } from './themes-outils.js';
 
 export const PARTIES = ['grands', 'themes', 'sourates', 'versets', 'relu'];
 export const ETATS_RELU = { debut: 'début de chaque verset lu', lu: 'lue en entier', valide: 'validée par l\'auteur' };
-const egal = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const egal = egalCarte;
 export const copie = (d) => JSON.parse(JSON.stringify(d));
 
 // Ce qui change entre deux états de la fiche.
@@ -37,7 +37,9 @@ export function peutAnnuler(data, ligne) {
 // Toute la fiche : ce que verifierLigne ne voit pas seul (thèmes connus, grands thèmes, versets propres).
 export function verifierCarte(data, versetsParSourate) {
   const erreurs = []; const codes = new Set(Object.keys(data.themes));
-  for (const [k, t] of Object.entries(data.themes)) { if (!t.nom || t.nom.length > 120) erreurs.push(`Thème « ${k} » : nom absent ou trop long`); if (!data.grands[t.grand]) erreurs.push(`Thème « ${k} » : grand thème inconnu`); }
+  const descMal = (d) => (d && (String(d).length > MAX_DESC || /[|\r\n]/.test(d)));
+  for (const g of Object.keys(data.grands)) { if (!nomGrand(data, g)) erreurs.push(`Grand thème « ${g} » : nom absent`); if (descMal(descGrand(data, g))) erreurs.push(`Grand thème « ${g} » : description de ${MAX_DESC} caractères au plus, sans barre verticale ni saut de ligne`); }
+  for (const [k, t] of Object.entries(data.themes)) { if (descMal(t.desc)) erreurs.push(`Thème « ${k} » : description de ${MAX_DESC} caractères au plus, sans barre verticale ni saut de ligne`); if (!t.nom || t.nom.length > 120) erreurs.push(`Thème « ${k} » : nom absent ou trop long`); if (!data.grands[t.grand]) erreurs.push(`Thème « ${k} » : grand thème inconnu`); }
   for (const [s, l] of Object.entries(data.sourates)) erreurs.push(...verifierLigne(l, versetsParSourate[s], codes).map((e) => `Sourate ${s} : ${e}`));
   for (const [r, t] of Object.entries(data.versets)) {
     const [s, v] = r.split(':').map(Number);
@@ -72,6 +74,15 @@ export function creerTheme(data, code, nom, grand) {
   const n = String(nom || '').trim();
   if (!CODE_THEME.test(code) || data.themes[code] || !n || n.length > 120 || !data.grands[grand]) return null;
   const d = copie(data); d.themes[code] = { nom: n, grand }; return d;
+}
+// Décrire un thème ou un grand thème (facultatif, 300 caractères au plus) ; une description vide la retire.
+export function decrireTheme(data, code, desc) {
+  const x = String(desc ?? '').trim(); if (!data.themes[code] || x.length > MAX_DESC || /[|\r\n]/.test(x)) return null;
+  const d = copie(data); if (x) d.themes[code].desc = x; else delete d.themes[code].desc; return d;
+}
+export function decrireGrand(data, g, desc) {
+  const x = String(desc ?? '').trim(); if (!data.grands[g] || x.length > MAX_DESC || /[|\r\n]/.test(x)) return null;
+  const d = copie(data); d.grands[g] = x ? { nom: nomGrand(data, g), desc: x } : nomGrand(data, g); return d;
 }
 // Passages et versets qui portent un thème.
 export function usagesTheme(data, code) {
@@ -120,8 +131,8 @@ export const passageEnMots = (txt, themes) => { const [bornes, ...t] = txt.split
 export const sourateAValider = (data, s) => data.relu?.[s] === 'valide';
 export function appliquerImport(data, lu, plan, acceptees) {
   const d = copie(data);
-  Object.assign(d.grands, lu.grands);
-  for (const k of plan.themes) d.themes[k] = lu.themes[k];
+  for (const k of plan.grands ?? Object.keys(lu.grands)) d.grands[k] = fusionGrand(data.grands[k], lu.grands[k]);
+  for (const k of plan.themes) d.themes[k] = fusionTheme(data.themes[k], lu.themes[k]);
   for (const x of plan.sourates) if (acceptees.has(x.s)) d.sourates[x.s] = x.apres;
   for (const x of plan.relu || []) d.relu[x.s] = x.apres;
   for (const r of plan.versets) { if (lu.versets[r].length) d.versets[r] = lu.versets[r]; else delete d.versets[r]; }

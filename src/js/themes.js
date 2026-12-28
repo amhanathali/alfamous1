@@ -6,18 +6,21 @@ import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { resoudreRequete } from './recherche-refs.js';
 import { trierReferences } from './selection-outils.js';
+import { pousserAdresse, amener } from './themes-nav.js';
+import { vueParcourir } from './themes-table.js';
+import { vueCroiser, vueComparer } from './themes-croiser.js';
+import { ampouleTheme, ampoulePassage, ampouleSourate } from './themes-ampoules.js';
 import * as T from './themes-outils.js';
 import { lireCarte } from './themes-donnees.js';
 import { listeVersets } from './themes-liste.js';
-import { MENTION, AIDE_PAGE, AIDE_RECHERCHE, AIDE_FOIS, AIDE_CROISER, AIDE_COMPARER, phraseFois, texteRelu, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
+import { MENTION, AIDE_PAGE, AIDE_RECHERCHE, AIDE_FOIS, phraseFois, texteRelu, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
 
 const VUES = { chercher: 'Chercher', parcourir: 'Parcourir', croiser: 'Croiser', comparer: 'Comparer' };
 const EXEMPLES = ['11.89', '36', 'جرم', 'سلم'];
 const ar = (t) => `<bdi class="ar" lang="ar">${echapper(t)}</bdi>`;
-const aller = (adr) => { if (location.hash === adr) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = adr; };
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const lien = (code, c) => `<a href="#/themes?theme=${code}">${echapper(c.themes[code]?.nom || code)}</a>`;
-const grandDe = (code, c) => c.grands[c.themes[code]?.grand] || '';
+const grandDe = (code, c) => T.nomGrand(c, c.themes[code]?.grand);
 
 export async function routeThemes(contenu) {
   if (!/^#\/themes(\?|$)/.test(location.hash)) return false;
@@ -59,17 +62,26 @@ async function dessiner(contenu) {
     <div class="onglets" role="group" aria-label="Vues de la carte">${Object.entries(VUES).map(([k, n]) => `<button type="button" data-themes-vue="${k}" class="${k === vue ? 'actif' : ''}" ${k === vue ? 'aria-current="true"' : ''}>${n}</button>`).join('')}</div>
     <div data-themes-zone aria-live="polite"></div>
     <div data-themes-admin></div></section>`;
-  const zone = contenu.querySelector('[data-themes-zone]');
-  contenu.querySelector('[data-themes-form]').addEventListener('submit', (e) => { e.preventDefault(); const v = e.target.q.value.trim(); aller(v ? `#/themes?q=${encodeURIComponent(v)}` : '#/themes'); });
-  contenu.querySelectorAll('[data-themes-vue]').forEach((b) => b.addEventListener('click', () => aller(b.dataset.themesVue === 'chercher' ? '#/themes' : `#/themes?vue=${b.dataset.themesVue}`)));
+  const zone = contenu.querySelector('[data-themes-zone]'); const form = contenu.querySelector('[data-themes-form]');
   const ctx = { c, data, zone, contenu, rafraichir: () => dessiner(contenu) };
-  try {
-    if (vue === 'chercher') await vueChercher(ctx, q);
-    else if (vue === 'parcourir') vueParcourir(ctx, p.get('theme'));
-    else if (vue === 'croiser') await vueCroiser(ctx, p);
-    else await vueComparer(ctx, p);
-  } catch (e) { zone.innerHTML = `<p class="message erreur" role="alert">${echapper(messageErreur(e))} <button type="button" class="btn" data-themes-reessayer>Réessayer</button></p>`; zone.querySelector('[data-themes-reessayer]').addEventListener('click', ctx.rafraichir); }
-  if (session.niveau >= 3) import('./themes-corriger.js').then((m) => m.brancherAdmin(ctx)).catch(() => {});
+  // Une vue (ou un envoi) ne remplace que la zone du résultat : le formulaire, ses champs et le clavier ne bougent pas.
+  async function montrer(v, pp) {
+    contenu.querySelectorAll('[data-themes-vue]').forEach((b) => { const on = b.dataset.themesVue === v; b.classList.toggle('actif', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    ctx.verset = null; ctx.sourate = null;
+    try {
+      if (v === 'chercher') await vueChercher(ctx, pp.get('q') || '');
+      else if (v === 'parcourir') vueParcourir(ctx, pp.get('theme'));
+      else if (v === 'croiser') await vueCroiser(ctx, pp);
+      else await vueComparer(ctx, pp);
+    } catch (e) { zone.innerHTML = `<p class="message erreur" role="alert">${echapper(messageErreur(e))} <button type="button" class="btn" data-themes-reessayer>Réessayer</button></p>`; zone.querySelector('[data-themes-reessayer]').addEventListener('click', ctx.rafraichir); }
+    if (session.niveau >= 3) import('./themes-corriger.js').then((m) => m.brancherAdmin(ctx)).catch(() => {});
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault(); document.activeElement?.blur?.(); const v = form.q.value.trim(); const adr = v ? `#/themes?q=${encodeURIComponent(v)}` : '#/themes';
+    pousserAdresse(adr); montrer('chercher', new URLSearchParams(adr.split('?')[1] || '')).then(() => amener(zone));
+  });
+  contenu.querySelectorAll('[data-themes-vue]').forEach((b) => b.addEventListener('click', () => { const adr = b.dataset.themesVue === 'chercher' ? '#/themes' : `#/themes?vue=${b.dataset.themesVue}`; pousserAdresse(adr); montrer(b.dataset.themesVue, new URLSearchParams(adr.split('?')[1] || '')); }));
+  await montrer(vue, p);
 }
 
 // ---------- Chercher ----------
@@ -96,7 +108,7 @@ function vueVerset(ctx, ref) {
     <p><b>Thème principal</b> : ${lien(v.principal, c)} <span class="discret">(${echapper(grandDe(v.principal, c))})</span></p>
     <p><b>Autres thèmes du passage</b> : ${blocThemes(c, v.autres)}</p>
     <p><b>Thèmes propres à ce verset</b> : ${blocThemes(c, v.propres)}</p>
-    <h3 class="croiser-sous">Passage ${nomPassage(p)}</h3>
+    <h3 class="croiser-sous">Passage ${nomPassage(p)} ${ampoulePassage(c, p)}</h3>
     <div data-themes-passage></div>
     <p>${voisin(v.avant, 'Passage d’avant')}<br>${voisin(v.apres, 'Passage d’après')}</p>
     <h3 class="croiser-sous">Même thème ailleurs</h3>
@@ -112,7 +124,7 @@ function vueSourate(ctx, s) {
   const { c, zone } = ctx; const liste = c.parSourate.get(s);
   if (!liste) { zone.innerHTML = '<p class="message">Cette sourate n’est pas dans la carte.</p>'; return; }
   const themes = T.themesDeSourate(c, s); const total = liste[liste.length - 1].a;
-  zone.innerHTML = `<div class="carte themes-carte" data-themes-sourate="${s}"><h2>Sourate ${s}</h2>
+  zone.innerHTML = `<div class="carte themes-carte" data-themes-sourate="${s}"><h2>Sourate ${s} ${ampouleSourate(c, s)}</h2>
     <p class="discret">${pluriel(liste.length, 'passage')}, ${pluriel(total, 'verset')} : ${texteRelu(c.relu?.[s])}.</p>
     <h3 class="croiser-sous">Les thèmes de la sourate</h3>
     <p>${themes.map((x) => `${lien(x.code, c)} <span class="discret">(${pluriel(x.versets, 'verset')})</span>`).join(' · ')}</p>
@@ -130,7 +142,7 @@ function vueRecherche(ctx, r) {
   const { c, zone } = ctx; const themes = T.themesDesRefs(c, r.refs); const n = r.refs.length;
   zone.innerHTML = `<div class="carte themes-carte"><h2>${echapper(r.titre)}</h2>
     <p>${pluriel(n, 'verset')}${themes.length ? `, rangés dans ${pluriel(themes.length, 'thème')}` : ''}. ${ampouleTitre('Comparaison au hasard', AIDE_FOIS)}</p>
-    <div class="croiser-cadre" tabindex="0" aria-label="Thèmes de la recherche">${themes.map((x) => `<div class="croiser-v themes-ligne"><div class="croiser-v-tete"><b>${lien(x.code, c)}</b>
+    <div class="croiser-cadre" tabindex="0" aria-label="Thèmes de la recherche">${themes.map((x) => `<div class="croiser-v themes-ligne"><div class="croiser-v-tete"><b>${lien(x.code, c)}</b>${ampouleTheme(c, x.code)}
       <span>${pluriel(x.refs.length, 'verset')} sur ${n}</span> <span class="discret">${phraseFois(x.fois)}</span>
       <button type="button" class="btn" data-themes-voir="${x.code}">Voir ces versets</button></div></div>`).join('')}</div>
     <div data-themes-un></div></div><h3 class="croiser-sous">Tous les versets trouvés</h3><div data-themes-liste></div>`;
@@ -141,74 +153,4 @@ function vueRecherche(ctx, r) {
     z.scrollIntoView({ block: 'nearest' });
   }));
   listeVersets(zone.querySelector('[data-themes-liste]'), r.refs, { origine: r.origine, recherche: r.recherche, titre: r.titre });
-}
-
-// ---------- Parcourir ----------
-function vueParcourir(ctx, code) {
-  const { c, zone } = ctx;
-  if (code && !c.themes[code]) { zone.innerHTML = '<p class="message">Ce thème n’existe pas. <a href="#/themes?vue=parcourir">Voir tous les thèmes</a></p>'; return; }
-  if (!code) {
-    zone.innerHTML = `<p class="aide">Six grands thèmes ; touche un thème pour voir ses passages. ${ampouleTitre('Parcourir', '<p>Un thème rassemble des passages, rangés par sourate. Les nombres sont des passages et des versets de toute la carte.</p>')}</p>
-      ${Object.keys(c.grands).sort().map((g) => `<div class="carte themes-carte"><h2>${echapper(c.grands[g])}</h2><ul class="themes-liste-themes">${Object.entries(c.themes).filter(([, t]) => t.grand === g).map(([k, t]) =>
-        `<li><a href="#/themes?theme=${k}">${echapper(t.nom)}</a> <span class="discret">${pluriel((c.parTheme.get(k) || []).length, 'passage')} · ${pluriel(c.refsTheme.get(k)?.size || 0, 'verset')}</span></li>`).join('')}</ul></div>`).join('')}`;
-    return;
-  }
-  const passages = c.parTheme.get(code) || []; const refs = trierReferences([...(c.refsTheme.get(code) || [])]);
-  zone.innerHTML = `<div class="carte themes-carte"><h2>${echapper(c.themes[code].nom)}</h2><p class="discret">${echapper(grandDe(code, c))} · ${pluriel(passages.length, 'passage')} · ${pluriel(refs.length, 'verset')}</p>
-    <label for="themes-filtre">Sourate <input id="themes-filtre" type="search" inputmode="numeric" placeholder="Filtrer par numéro de sourate" autocomplete="off"></label>
-    <p class="discret" data-themes-compte role="status"></p>
-    <ol class="croiser-cadre themes-bande" tabindex="0" aria-label="Passages du thème">${passages.map((p) => `<li data-s="${p.s}"><a href="${adresseVerset(p.s, p.de)}">${nomPassage(p)}</a> <span class="discret">${p.themes.filter((t) => t !== code).map((t) => echapper(c.themes[t]?.nom || t)).join(' · ')}</span></li>`).join('')}</ol>
-    <h3 class="croiser-sous">Les versets du thème</h3><div data-themes-liste></div></div>`;
-  const filtre = zone.querySelector('#themes-filtre'); const lignes = [...zone.querySelectorAll('.themes-bande li')]; const cpt = zone.querySelector('[data-themes-compte]');
-  const maj = () => { const f = filtre.value.trim(); let n = 0; for (const li of lignes) { const ok = !f || li.dataset.s === f; li.hidden = !ok; if (ok) n++; } cpt.textContent = `${n} affichés / ${lignes.length} au total`; };
-  filtre.addEventListener('input', maj); maj();
-  listeVersets(zone.querySelector('[data-themes-liste]'), refs, { origine: `themes:theme:${code}`, titre: c.themes[code].nom });
-}
-
-// ---------- Croiser ----------
-const options = (c, choisi) => `<option value="">—</option>${Object.keys(c.grands).sort().map((g) => `<optgroup label="${echapper(c.grands[g])}">${Object.entries(c.themes).filter(([, t]) => t.grand === g).map(([k, t]) => `<option value="${k}"${k === choisi ? ' selected' : ''}>${echapper(t.nom)}</option>`).join('')}</optgroup>`).join('')}`;
-async function vueCroiser(ctx, p) {
-  const { c, zone } = ctx; const [a = '', b = ''] = (p.get('croiser') || '').split(',').filter((x) => c.themes[x] || x === ''); const racine = p.get('racine') || '';
-  zone.innerHTML = `<form class="carte themes-carte" data-themes-croiser><h2>Croiser ${ampouleTitre('Croiser', AIDE_CROISER)}</h2>
-    <label>Premier thème<select name="a">${options(c, a)}</select></label>
-    <label>Deuxième thème<select name="b">${options(c, b)}</select></label>
-    <label>ou une racine, un mot<input name="racine" value="${echapper(racine)}" autocomplete="off" lang="ar" placeholder="جرم"></label>
-    <button class="btn principal">Croiser</button><p class="form-msg" role="alert"></p><div data-themes-res></div></form>`;
-  const f = zone.querySelector('form');
-  f.addEventListener('submit', (e) => { e.preventDefault(); const l = [f.a.value, f.b.value].filter(Boolean); const r = f.racine.value.trim();
-    if (l.length + (r ? 1 : 0) < 2) { f.querySelector('.form-msg').textContent = 'Choisis au moins deux critères : deux thèmes, ou un thème et une racine.'; return; }
-    aller(`#/themes?croiser=${l.join(',')}${r ? `&racine=${encodeURIComponent(r)}` : ''}`); });
-  const codes = [a, b].filter(Boolean); if (codes.length + (racine ? 1 : 0) < 2) return;
-  const res = f.querySelector('[data-themes-res]'); res.innerHTML = '<p class="aide" role="status">Je croise…</p>';
-  let r = null; if (racine) { r = await resoudreRequete(racine); if (r.erreur) { res.innerHTML = `<p class="message">${echapper(r.erreur)}</p>`; return; } }
-  const trouves = T.croiserThemes(c, codes, r ? r.refs : null); const refs = trouves.flatMap((x) => x.refs);
-  const criteres = [...codes.map((k) => ({ nom: c.themes[k].nom, adr: `#/themes?croiser=${codes.filter((x) => x !== k).join(',')}${racine ? `&racine=${encodeURIComponent(racine)}` : ''}` })), ...(racine ? [{ nom: racine, adr: `#/themes?croiser=${codes.join(',')}` }] : [])];
-  if (!refs.length) { res.innerHTML = `<p class="message">Aucun verset ne réunit ces critères. Essaie d’en enlever un :</p><p>${criteres.map((x) => `<a class="btn" href="${x.adr}">Enlever « ${echapper(x.nom)} »</a>`).join(' ')}</p>`; return; }
-  res.innerHTML = `<p><b>${pluriel(refs.length, 'verset')}</b> dans ${pluriel(trouves.length, 'passage')}.</p>
-    <ul class="themes-ailleurs">${trouves.slice(0, 40).map((x) => `<li><a href="${adresseVerset(x.passage.s, x.passage.de)}">${nomPassage(x.passage)}</a> <span class="discret">${pluriel(x.refs.length, 'verset')}</span></li>`).join('')}</ul>${trouves.length > 40 ? `<p class="discret">40 passages affichés sur ${trouves.length} ; les versets sont dans la liste ci-dessous.</p>` : ''}
-    <div data-themes-liste></div>`;
-  listeVersets(res.querySelector('[data-themes-liste]'), refs, { origine: `themes:croiser:${codes.join('+')}:${racine}`, recherche: r?.recherche || null, titre: 'Versets croisés' });
-}
-
-// ---------- Comparer ----------
-async function vueComparer(ctx, p) {
-  const { c, zone } = ctx; const [a, b] = (p.get('comparer') || 'سلم,جرم').split(',').map((x) => x.trim());
-  zone.innerHTML = `<form class="carte themes-carte" data-themes-comparer><h2>Comparer deux racines ${ampouleTitre('Comparer', AIDE_COMPARER)}</h2>
-    <label>Première racine ou mot<input name="a" value="${echapper(a || '')}" autocomplete="off" lang="ar"></label>
-    <label>Deuxième racine ou mot<input name="b" value="${echapper(b || '')}" autocomplete="off" lang="ar"></label>
-    <button class="btn principal">Comparer</button><p class="form-msg" role="alert"></p><div data-themes-res></div></form>`;
-  const f = zone.querySelector('form'); const res = f.querySelector('[data-themes-res]');
-  f.addEventListener('submit', (e) => { e.preventDefault(); if (!f.a.value.trim() || !f.b.value.trim()) { f.querySelector('.form-msg').textContent = 'Écris deux racines ou deux mots.'; return; } aller(`#/themes?comparer=${encodeURIComponent(f.a.value.trim())},${encodeURIComponent(f.b.value.trim())}`); });
-  if (!a || !b) return;
-  res.innerHTML = '<p class="aide" role="status">Je compare…</p>';
-  const [ra, rb] = await Promise.all([resoudreRequete(a), resoudreRequete(b)]);
-  const err = ra.erreur ? `${a} : ${ra.erreur}` : rb.erreur ? `${b} : ${rb.erreur}` : '';
-  if (err) { res.innerHTML = `<p class="message">${echapper(err)}</p>`; return; }
-  const k = T.comparerListes(c, ra.refs, rb.refs);
-  const ligne = (x, n) => `<div class="croiser-v themes-ligne"><div class="croiser-v-tete"><b>${lien(x.code, c)}</b> <span>${pluriel(x.refs.length, 'verset')} sur ${n}</span> <span class="discret">${phraseFois(x.fois)}</span></div></div>`;
-  const colonne = (liste, n, t) => `<h3 class="croiser-sous">${t}</h3>${liste.length ? `<div class="croiser-cadre" tabindex="0" aria-label="${echapper(t)}">${liste.map((x) => ligne(x, n)).join('')}</div>` : '<p class="aide">Aucun.</p>'}`;
-  res.innerHTML = `<p>${ar(a)} : ${pluriel(ra.refs.length, 'verset')} · ${ar(b)} : ${pluriel(rb.refs.length, 'verset')}. ${ampouleTitre('Comparaison au hasard', AIDE_FOIS)}</p>
-    <h3 class="croiser-sous">Thèmes communs (${k.communs.length})</h3>${k.communs.length ? `<div class="croiser-cadre" tabindex="0" aria-label="Thèmes communs">${k.communs.map((x) => `<div class="croiser-v themes-ligne"><div class="croiser-v-tete"><b>${lien(x.code, c)}</b>
-      <span>${ar(a)} : ${pluriel(x.a.refs.length, 'verset')} <span class="discret">${phraseFois(x.a.fois)}</span></span><span>${ar(b)} : ${pluriel(x.b.refs.length, 'verset')} <span class="discret">${phraseFois(x.b.fois)}</span></span></div></div>`).join('')}</div>` : '<p class="aide">Aucun thème en commun.</p>'}
-    ${colonne(k.seulA, ra.refs.length, `Seulement avec ${ar(a)} (${k.seulA.length})`)}${colonne(k.seulB, rb.refs.length, `Seulement avec ${ar(b)} (${k.seulB.length})`)}`;
 }
