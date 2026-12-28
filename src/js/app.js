@@ -50,6 +50,8 @@ import { initFileAttente } from './file-attente.js';
 import { messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
 import { resoudreSerie, texteRef } from './references.js';
+import { analyserCroisee, garderDans } from './recherche-croisee-outils.js';
+import { versetsDesReferences, versetsDePage } from './recherche-refs.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -348,10 +350,7 @@ async function vueSerie(refs) {
 
 async function vuePage(p) {
   if (p < 1 || p > 604) return message('Les pages vont de 1 à 604.');
-  const liste = await D.sourates();
-  const concernees = liste.filter((x) => x.pageDebut <= p && x.pageFin >= p).map((x) => x.n);
-  const textes = await Promise.all(concernees.map(D.texte));
-  const items = textes.flatMap((t) => t.versets.filter((x) => x.page === p).map((x) => ({ s: t.sourate, v: x.v })));
+  const items = await versetsDePage(p);
   await afficherVersets(items, { titre: `<h1>Page ${p}</h1>`, resume: pluriel(items.length, 'verset'), surligner: false });
   contenu.insertAdjacentHTML('beforeend', `<nav class="nav">${p > 1 ? `<a href="${lienRequete(`p ${p - 1}`)}">← page ${p - 1}</a>` : '<span></span>'}${p < 604 ? `<a href="${lienRequete(`p ${p + 1}`)}">page ${p + 1} →</a>` : ''}</nav>`);
 }
@@ -388,9 +387,9 @@ function blocRepartition(resultats) {
 // ---------- Recherche de mots ----------
 // Deux espaces (15 déc. 2026) : 📖 le texte arabe et sa translittération ; 💬 les interprétations des membres et mes
 // traductions choisies (3 au plus), réunies. Un seul espace à la fois.
-async function vueMots(termes, langue) {
+async function vueMots(termes, langue, rs = null) {
   const mode = modeRecherche();
-  if (mode !== 'coran') return vueMotsTextes(termes);
+  if (mode !== 'coran') return vueMotsTextes(termes, false, rs);
   oublierTrouvailles();
   message('Recherche dans les 6 236 versets…');
   const o = options();
@@ -398,31 +397,34 @@ async function vueMots(termes, langue) {
   let resultats;
   let sans = 0;
   if (langue === 'ar') {
-    resultats = chercherMots(texte, termes, langue, { motEntier: o.motEntier, contigus: o.contigus });
-    if (o.contigus && !resultats.length) sans = chercherMots(texte, termes, langue, { motEntier: o.motEntier }).length;
+    resultats = garderDans(chercherMots(texte, termes, langue, { motEntier: o.motEntier, contigus: o.contigus }), rs?.refs);
+    if (o.contigus && !resultats.length) sans = garderDans(chercherMots(texte, termes, langue, { motEntier: o.motEntier }), rs?.refs).length;
   } else {
-    resultats = chercherLatin(texte, termes, { motEntier: o.motEntier, contigus: o.contigus }).map((r) => ({ ...r, latin: true }));
-    if (o.contigus && !resultats.length) sans = chercherLatin(texte, termes, { motEntier: o.motEntier }).length;
+    resultats = garderDans(chercherLatin(texte, termes, { motEntier: o.motEntier, contigus: o.contigus }), rs?.refs).map((r) => ({ ...r, latin: true }));
+    if (o.contigus && !resultats.length) sans = garderDans(chercherLatin(texte, termes, { motEntier: o.motEntier }), rs?.refs).length;
   }
   // Rien dans le Coran : on cherche dans les interprétations, avec un bandeau qui le dit.
-  if (!resultats.length) return vueMotsTextes(termes, true);
+  if (!resultats.length) return vueMotsTextes(termes, true, rs);
   const ou = langue === 'ar' ? 'texte arabe' : 'translittération';
   const occ = resultats.reduce((t, r) => t + r.positions.length, 0);
-  const cleR = resultats.length ? cleRecherche({ type: 'mots', termes, langue }) : null;
+  const cleR = resultats.length && !rs ? cleRecherche({ type: 'mots', termes, langue }) : null; // un croisement n'est pas compté comme la recherche seule
   if (cleR) compter(cleR);
   await afficherVersets(resultats, {
-    titre: `<h1>${titreTermes(termes, langue)}</h1>`,
+    titre: `<h1>${titreTermes(termes, langue)}${dansRefs(rs)}</h1>`,
     resume: `${pluriel(occ, 'mot')} surligné${occ > 1 ? 's' : ''} dans ${pluriel(resultats.length, 'verset')} · ${ou} · ${modeTexte()}${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
     avant: blocRepartition(resultats),
-    vide: o.contigus ? aideContigus(sans, 'coran') : aideAutresModes('coran'),
+    vide: rs ? videCroise(rs) : o.contigus ? aideContigus(sans, 'coran') : aideAutresModes('coran'),
   });
 }
+// Recherche croisée (lot 2 bis) : « جرم dans la sourate 36 » ; rien trouvé : le dire et proposer la recherche dans tout le Coran.
+const dansRefs = (rs) => (rs ? ` <span class="plus-terme">dans ${echapper(rs.libelle)}</span>` : '');
+const videCroise = (rs) => `Aucun verset ne contient <b>${echapper(rs.reste)}</b> dans ${echapper(rs.libelle)}. <a href="${lienRequete(rs.reste)}">Chercher ${echapper(rs.reste)} dans tout le Coran</a>.`;
 const titreTermes = (termes, langue) => termes.map((t) => (langue === 'ar' ? `<span class="ar" lang="ar">${echapper(t)}</span>` : `« ${echapper(t)} »`)).join(' <span class="plus-terme">+</span> ');
 // Quand rien ne se trouve dans le mode choisi : un bouton par autre mode (Coran, interprétations, lexique).
 const aideAutresModes = (actuel) => `Aucun verset ne correspond. Essaie de chercher dans ${boutonsAutresModes(actuel)}.`;
 
 // « Les interprétations » : celles des membres d'Alfamous + mes traductions Tanzil choisies (3 au plus), réunies.
-async function vueMotsTextes(termes, repli = false) {
+async function vueMotsTextes(termes, repli = false, rs = null) {
   message('Recherche dans les interprétations et mes traductions…');
   const o = options();
   const mes = mesTraductions();
@@ -434,16 +436,16 @@ async function vueMotsTextes(termes, repli = false) {
   const textes = fusionnerTextes(membres, reunirTraductions(cartes, 'trad'));
   const ou = `interprétations des membres${mes.length ? ` et interprétations Tanzil (${mes.map((t) => echapper(t.nom)).join(', ')})` : ''}`;
   const sansTrad = mes.length ? '' : ` <a href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir</a> pour y chercher aussi.`;
-  const resultats = chercherDansTextes(textes, termes, { motEntier: o.motEntier, contigus: o.contigus });
-  const sans = o.contigus && !resultats.length ? chercherDansTextes(textes, termes, { motEntier: o.motEntier }).length : 0;
+  const resultats = garderDans(chercherDansTextes(textes, termes, { motEntier: o.motEntier, contigus: o.contigus }), rs?.refs);
+  const sans = o.contigus && !resultats.length ? garderDans(chercherDansTextes(textes, termes, { motEntier: o.motEntier }), rs?.refs).length : 0;
   noterTrouvailles(resultats, termes);
   const langue = estArabe(termes.join(' ')) ? 'ar' : 'latin';
   await afficherVersets(resultats, {
-    titre: `<h1>${titreTermes(termes, langue)}</h1>`,
+    titre: `<h1>${titreTermes(termes, langue)}${dansRefs(rs)}</h1>`,
     resume: `${pluriel(resultats.length, 'verset')} · ${MODES.interpretations.ico} ${ou} · ${modeTexte()}${sansTrad}`,
     avant: repli ? `<p class="bandeau-repli" role="status">Rien dans le Coran pour « <b>${echapper(termes.join(' '))}</b> ». Voici les interprétations (membres et Tanzil) qui contiennent ce texte. Chercher aussi dans ${boutonsAutresModes('interpretations', ['coran'])}.</p>` : '',
     surligner: false,
-    vide: o.contigus ? aideContigus(sans, 'interpretations') : `Aucun verset ne correspond non plus dans les interprétations.${sansTrad}${repli ? '' : ` Chercher dans ${boutonsAutresModes('interpretations')}.`}`,
+    vide: rs ? videCroise(rs) : o.contigus ? aideContigus(sans, 'interpretations') : `Aucun verset ne correspond non plus dans les interprétations.${sansTrad}${repli ? '' : ` Chercher dans ${boutonsAutresModes('interpretations')}.`}`,
   });
 }
 contenu.addEventListener('click', (e) => {
@@ -457,23 +459,23 @@ function choisirMode(m) {
 }
 
 // ---------- Recherche de racines ----------
-async function vueRacines(termes) {
+async function vueRacines(termes, rs = null) {
   const index = await D.racines();
   const inconnues = termes.filter((r) => !index[r]);
   if (inconnues.length) {
     return message(`${inconnues.map((r) => `« <span lang="ar">${echapper(r)}</span> »`).join(', ')} : racine inconnue.
       <a href="${lienRequete(`m:${termes.join(' ')}`)}">Chercher comme mot</a>`);
   }
-  if (termes.length === 1) return vueRacine(termes[0]);
+  if (termes.length === 1 && !rs) return vueRacine(termes[0]); // la page d'une racine (statistiques, amis) n'est pas un croisement
   message('Recherche des versets…');
   const { contigus } = options();
-  const resultats = chercherRacines(await D.toutLeTexte(), termes, { contigus });
-  const sans = contigus && !resultats.length ? chercherRacines(await D.toutLeTexte(), termes).length : 0;
-  const cleR = resultats.length ? cleRecherche({ type: 'racines', termes }) : null;
+  const resultats = garderDans(chercherRacines(await D.toutLeTexte(), termes, { contigus }), rs?.refs);
+  const sans = contigus && !resultats.length ? garderDans(chercherRacines(await D.toutLeTexte(), termes), rs?.refs).length : 0;
+  const cleR = resultats.length && !rs ? cleRecherche({ type: 'racines', termes }) : null;
   if (cleR) compter(cleR);
   await afficherVersets(resultats, {
-    vide: contigus ? aideContigus(sans, 'coran') : undefined,
-    titre: `<h1 lang="ar" class="ar">${termes.map((r) => `<a class="lien-racine-titre" href="${lienRequete(`r:${r}`)}">${echapper(r)}</a>`).join(' <span class="plus-terme">+</span> ')}</h1>`,
+    vide: rs ? videCroise(rs) : contigus ? aideContigus(sans, 'coran') : undefined,
+    titre: `<h1 lang="ar" class="ar">${termes.map((r) => `<a class="lien-racine-titre" href="${lienRequete(`r:${r}`)}">${echapper(r)}</a>`).join(' <span class="plus-terme">+</span> ')}${dansRefs(rs)}</h1>`,
     resume: `racines · ${pluriel(resultats.length, 'verset')} contenant toutes ces racines${contigus ? ' (contiguës)' : ''} · <a href="${lienRequete(`m:${termes.join(' ')}`)}">chercher comme mots</a>${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
     avant: blocRepartition(resultats),
   });
@@ -1136,8 +1138,12 @@ async function router() {
     document.title = `${q} — Alfamous`;
     if (sansHistorique) sansHistorique = false; else noterRecherche(q);
     // « Mots entiers » ou « Les interprétations » : un mot arabe qui est aussi une racine est cherché comme mot (« m: »).
-    const r = analyserRequete(q, new Set(Object.keys(await D.racines())),
-      { motsSeulement: options().motEntier || modeRecherche() !== 'coran' });
+    const racines = new Set(Object.keys(await D.racines()));
+    const sens = { motsSeulement: options().motEntier || modeRecherche() !== 'coran' };
+    // Plusieurs termes : les références (verset, plage, série, sourate, page) forment un ensemble, croisé avec les mots ou racines (lot 2 bis).
+    const croisee = analyserCroisee(q, racines, sens);
+    if (croisee) return await vueCroisee(croisee);
+    const r = analyserRequete(q, racines, sens);
     if (r.type === 'versets') return await vueSourate(r.sourate, r.de, r.a);
     if (r.type === 'sourate') return await vueSourate(r.sourate);
     if (r.type === 'serie') return await vueSerie(r.refs);
@@ -1147,6 +1153,15 @@ async function router() {
     if (r.type === 'racines') return await vueRacines(r.termes);
     if (r.type === 'mots') return await vueMots(r.termes, r.langue);
   } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) { window.scrollTo(0, 0); if (versetCible) allerAuVerset(versetCible); } }
+}
+
+async function vueCroisee(c) {
+  const d = await versetsDesReferences(c.references);
+  if (d.erreur) return message(`<span class="erreur">${echapper(d.erreur)}</span>`); // jamais une référence ignorée en silence
+  const rs = { refs: d.refs, libelle: d.libelle, reste: c.reste };
+  const r = c.analyse;
+  if (modeRecherche() === 'lexique') return chercherDansLexique(nouvellePage(), r.termes.join(' '));
+  return r.type === 'racines' ? vueRacines(r.termes, rs) : vueMots(r.termes, r.langue, rs);
 }
 
 // Fait défiler les résultats jusqu'au verset cible (en chargeant les versets suivants s'il le faut) et l'encadre.

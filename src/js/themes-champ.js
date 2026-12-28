@@ -75,7 +75,7 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     const connues = (racinesSet ||= new Set(r));
     // Recherches récentes du champ principal, mêmes règles (une recherche lancée ici n'y entre pas, pour l'instant).
     const recentes = groupeRecentes(brute, curseur, connues);
-    const sug = curseur != null && brute.trim() ? suggererCles(k, brute, curseur, { racines: r, themes: noms.themes, grands: noms.grands, apresReference: ['themes', 'grands'], racinesConnues: connues }) : null;
+    const sug = curseur != null && brute.trim() ? suggererCles(k, brute, curseur, { racines: r, themes: noms.themes, grands: noms.grands, racinesConnues: connues }) : null;
     if (!sug) return recentes.lignes.length ? { effacer: true, groupes: [recentes] } : null;
     const ligne = (texte, note, extra = {}) => ({ texte, note, debut: sug.debut, fin: sug.fin, ...extra });
     return { effacer: !!recentes.lignes.length, groupes: [

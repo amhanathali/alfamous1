@@ -4,6 +4,7 @@
 // son empreinte (deux écritures de la même recherche ont la même : « 68.35 » = « 68:35 », voyelles ignorées),
 // la question et la tâche de l'IA qu'on en tire, et les projets qui la contiennent.
 import { analyserRequete } from './recherche.js';
+import { analyserCroisee, libelleReferences, empreinteReferences } from './recherche-croisee-outils.js';
 import { LIMITES, TEXTE_CHOISIR_TACHE, versetsMax, racinesDuProjet } from './projets-outils.js';
 
 const sansVoyelles = (s) => String(s ?? '').normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '');
@@ -15,6 +16,8 @@ const unique = (l) => [...new Set(l)];
 // Rend { genre, ... } : verset (ref), versets (refs), sourate (sourate), page (page), racine (racine), racines (termes),
 // mot (termes), expression (termes), vide.
 export function genreDeRequete(q, racinesConnues = null) {
+  const c = analyserCroisee(q, racinesConnues); // « 36 جرم » : le reste dans des références (lot 2 bis)
+  if (c) return { genre: 'croisement', references: c.references, reste: c.reste };
   const r = analyserRequete(q, racinesConnues);
   if (r.type === 'versets') return r.de === r.a ? { genre: 'verset', ref: `${r.sourate}:${r.de}` } : { genre: 'versets', refs: [`${r.sourate}:${r.de}-${r.a}`] };
   if (r.type === 'serie') {
@@ -41,6 +44,7 @@ export function titreDeRequete(q, racinesConnues = null) {
   else if (g.genre === 'racines') t = `Racines ${liste(g.termes)}`;
   else if (g.genre === 'mot') t = `Mot « ${g.termes[0]} »`;
   else if (g.genre === 'expression') t = `Expression « ${g.termes.join(' ')} »`;
+  else if (g.genre === 'croisement') t = `${titreDeRequete(g.reste, racinesConnues)} dans ${libelleReferences(g.references)}`;
   else t = String(q || '').trim() || 'Nouveau projet';
   return t.slice(0, LIMITES.titre);
 }
@@ -54,6 +58,7 @@ export function empreinteDeRequete(q, racinesConnues = null) {
   if (g.genre === 'page') return `p:${g.page}`;
   if (g.genre === 'racine' || g.genre === 'racines') return `r:${unique(g.termes).sort().join('+')}`;
   if (g.genre === 'mot' || g.genre === 'expression') return `m:${g.termes.map(sansVoyelles).sort().join('+')}`;
+  if (g.genre === 'croisement') return `c:${empreinteDeRequete(g.reste, racinesConnues)}|${empreinteReferences(g.references)}`;
   return `q:${String(q || '').trim().toLowerCase()}`;
 }
 // Une recherche gardée dans un projet : texte -> comme sa saisie ; croisement -> son verset ou sa racine, avec ses mots ; liste -> son titre.
