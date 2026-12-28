@@ -27,6 +27,7 @@ et on corrige cette page dans la même PR.
 | Titre, auteur, année, résumé d'un fichier | `extraireDuFichier(fichier)` (ne rend pas le texte complet) | `biblio-extraction.js` |
 | Texte complet d'un Word ou d'un PDF | `versDocx(arrayBuffer, …)` (Word) ; `lirePdf(fichier)` (PDF) | `articles-import.js`, `livres-pdf.js` |
 | Choix de la langue | `selecteurLangue(options)` | `langues-choix.js` |
+| Liste de versets avec l'arabe, la barre commune et « Afficher la suite » | `listeVersets(zone, refs, options)` | `themes-liste.js` |
 | Liste longue | classes de « Listes longues » (`--liste-max`, `--liste-max-2`) ; position retrouvée par `initListes` | `src/css/app.css`, `listes.js` |
 | Terme trouvé surligné | `surlignerDans(racine, terme)` | `surligner.js` |
 | Page, menu, tuile, fil d'Ariane | une ligne dans `SERVICES` | `services.js` |

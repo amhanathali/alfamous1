@@ -23,6 +23,7 @@
     "niveau": "node scripts/changer-niveau.mjs",
     "migrer:noms": "node scripts/migrer-noms.mjs",
     "installer:consignes": "node scripts/installer-consignes.mjs",
+    "installer:themes": "node scripts/installer-themes.mjs",
     "remplir:racines": "node scripts/remplir-racines-articles.mjs",
     "menage:stockage": "node scripts/menage-stockage.mjs",
     "racines:corriger": "node scripts/corriger-racines.mjs",

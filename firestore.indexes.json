@@ -425,6 +425,41 @@
           "queryScope": "COLLECTION_GROUP"
         }
       ]
+    },
+    {
+      "collectionGroup": "carteThemes",
+      "fieldPath": "grands",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "carteThemes",
+      "fieldPath": "themes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "carteThemes",
+      "fieldPath": "sourates",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "carteThemes",
+      "fieldPath": "versets",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "carteThemes",
+      "fieldPath": "relu",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "journal",
+      "fieldPath": "avant",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "journal",
+      "fieldPath": "apres",
+      "indexes": []
     }
   ]
 }

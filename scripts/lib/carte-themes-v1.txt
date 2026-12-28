@@ -1,0 +1,180 @@
+# Carte des thèmes, version 1 (27 déc. 2026). Proposée par Claude, à corriger par l'auteur.
+G|A|Allah et la création
+G|B|Le message
+G|C|Les récits
+G|D|Les gens face au message
+G|E|La conduite
+G|F|La suite
+T|A|cre|Ciel, terre, nuit et jour
+T|A|sub|Eau, plantes, animaux, subsistance
+T|A|hum|Création de l'humain
+T|A|seu|Allah seul, savoir et pouvoir
+T|A|lou|Tasbīḥ et ḥamd
+T|B|kit|Le kitāb, le qurʾān
+T|B|mes|Les messagers et leur rôle
+T|B|sou|Soutien et consignes au messager
+T|B|obj|Objections et réponses
+T|B|max|Le maṯal (exemple comparé)
+T|C|ada|Ādam et Iblīs
+T|C|nuh|Nūḥ
+T|C|hud|Hūd et ʿĀd
+T|C|tha|Ṣāliḥ et Ṯamūd
+T|C|ibr|Ibrāhīm
+T|C|lut|Lūṭ
+T|C|shu|Šuʿayb et Madyan
+T|C|yus|Yūsuf
+T|C|mus|Mūsā et Firʿawn
+T|C|bim|Mūsā et les Banī Isrāʾīl
+T|C|bis|Banī Isrāʾīl : rappel et reproches
+T|C|dau|Ṭālūt, Dāwūd, Sulaymān
+T|C|ayy|Ayyūb, Yūnus, Ilyās, Idrīs et autres
+T|C|mar|Zakariyyā, Yaḥyā, Maryam, ʿĪsā
+T|C|rec|Autres récits
+T|C|peu|Fin des peuples passés
+T|D|sui|Ceux qui suivent le message
+T|D|ref|Ceux qui le refusent
+T|D|dis|Ceux qui disent « āmannā » sans l'être
+T|D|ahl|Ahl al-kitāb, yahūd et naṣārā
+T|D|cac|Le kitāb caché, vendu ou altéré
+T|D|pri|Ce qu'on prend en dehors d'Allah
+T|D|sha|Le šayṭān et les ǧinn
+T|D|div|Accord et divergence
+T|D|ins|L'insān devant le bien et le mal
+T|E|ahd|ʿAhd et mīṯāq
+T|E|sal|Ṣalāt
+T|E|qib|Qibla, bayt, masāǧid
+T|E|haj|Ḥaǧǧ et mois sacrés
+T|E|siy|Ṣiyām
+T|E|dua|Duʿāʾ
+T|E|epr|Épreuve et ṣabr
+T|E|tau|Tawba et maġfira
+T|E|dro|Droiture : parents, parole, conduite
+T|E|jus|Justice, mesure, témoignage
+T|E|ser|Serments (aymān)
+T|E|nou|Nourriture, permis et interdit
+T|E|dep|Dépense et ṣadaqāt
+T|E|rib|Biens, ribā, dette
+T|E|was|Héritage, waṣiyya, orphelins
+T|E|nik|Nikāḥ, ṭalāq, enfants
+T|E|mai|Maisons et convenances
+T|E|com|Combat et silm
+T|E|hij|Hiǧra
+T|E|all|Alliances et liens avec les autres
+T|F|mor|Mort et retour à la vie
+T|F|jou|Le jour, le rassemblement
+T|F|jan|Ǧanna
+T|F|nar|Nār
+S|1|1-4 lou jou;5-7 dua
+S|2|1-5 kit sui;6-7 ref;8-16 dis;17-20 dis max;21-22 cre seu;23-24 kit nar;25 jan sui;26-27 max ahd;28-29 mor cre;30-39 ada;40-46 bis ahd sal;47-48 bis jou;49-61 bim;62 sui ahl;63-66 bim ahd;67-74 bim mor;75-79 bis cac;80-82 bis nar jan;83-86 bis ahd;87-93 bis mes kit;94-96 bis mor;97-101 mes kit ahd;102-103 dau sha;104-110 ahl kit;111-113 ahl jan;114-115 qib;116-117 seu cre;118-121 obj ahl mes;122-123 bis jou;124-129 ibr qib dua;130-141 ibr ahl;142-150 qib ahl;151-152 mes;153-157 epr mor;158 haj;159-162 cac ref;163-164 seu cre;165-167 pri jou;168-171 nou sha ref;172-173 nou;174-176 cac nar;177 dro;178-179 jus;180-182 was;183-187 siy dua;188 rib;189 haj;190-194 com;195 dep;196-199 haj;200-203 haj dua;204-207 dis;208-210 com sha;211-213 bis div mes;214 epr;215 dep was;216-218 com;219-220 nou dep was;221-223 nik;224-225 ser;226-232 nik;233 nik;234-237 nik;238-239 sal;240-242 nik;243-245 mor com dep;246-252 dau com;253 mes div;254 dep jou;255 seu;256-257 pri sui;258-260 ibr mor;261-266 dep max;267-274 dep;275-281 rib dep jou;282-283 rib jus;284 seu;285-286 mes dua sui
+S|3|1-6 kit seu;7-9 kit dua;10-13 ref com;14-17 ins sui dua;18-20 seu ahl;21-25 ahl ref jou;26-27 seu;28-30 all jou;31-32 sui mes;33-37 mar;38-41 mar;42-51 mar;52-58 mar sui;59-63 mar obj;64-68 ahl ibr;69-74 ahl;75-78 ahl ahd cac;79-80 mes seu;81-82 ahd mes;83-85 sui mes;86-91 ref tau;92 dep;93-94 nou obj;95-97 ibr haj qib;98-99 ahl;100-103 sui div;104-109 dro div jou;110-112 sui ahl;113-115 ahl sui;116-117 ref dep max;118-120 all;121-129 com mes;130-132 rib nar;133-136 jan dro tau;137-141 peu epr;142-148 epr com mes;149-151 all com;152-155 com;156-158 com mor;159-164 mes;165-168 com dis;169-175 com jan;176-180 ref dep;181-184 obj ahl;185-186 mor epr;187-189 cac ahd;190-195 cre dua jan;196-198 nar jan;199 ahl;200 epr
+S|4|1 hum;2-6 was nik;7-14 was;15-18 nik tau;19-21 nik;22-25 nik;26-28 seu tau;29-33 rib dro was;34-35 nik;36-42 dro dep jou;43 sal;44-47 ahl cac;48-50 pri;51-55 ahl pri;56-57 nar jan;58-59 jus;60-65 dis mes;66-70 sui mes;71-76 com;77-79 com mor;80-81 mes dis;82-83 kit dis;84-85 com;86-87 dro jou;88-91 dis com;92-93 jus;94-96 com;97-100 hij mor;101-103 sal com;104 com;105-109 jus kit;110-113 tau;114-115 dro mes;116-121 pri sha;122-124 jan sui;125-126 ibr seu;127-130 nik was;131-134 seu;135 jus;136-137 sui ref;138-147 dis all;148-149 dro;150-152 ref mes;153-155 bis ahd;156-159 mar ahl;160-161 bis nou;162 ahl sui;163-166 mes kit;167-170 ref mes;171-173 ahl mar;174-175 kit sui;176 was
+S|5|1-2 ahd nou haj;3-5 nou;6 sal;7 ahd;8 jus;9-10 jan nar;11 sui;12-14 ahd bis ahl;15-16 ahl kit;17-19 ahl mar;20-26 bim;27-31 rec ada;32 jus bis;33-34 jus;35-37 sui nar;38-40 jus;41-43 ahl jus;44-50 kit jus ahl;51-53 all dis;54-56 all sui;57-58 all;59-66 ahl;67-69 mes ahl;70-71 bis ahd;72-77 mar ahl;78-81 bis all;82-86 ahl sui;87-88 nou;89 ser;90-92 nou sha;93 nou;94-96 haj nou;97-100 haj qib;101-102 obj;103-104 nou ref;105 sui;106-108 jus was;109-115 mar;116-118 mar jou;119-120 jan seu
+S|6|1-3 cre hum;4-6 ref peu;7-11 obj peu;12-18 seu;19-21 kit pri;22-24 jou pri;25-26 ref;27-32 nar jou mor;33-36 sou ref;37-39 obj;40-41 dua pri;42-45 peu;46-49 seu mes;50-55 mes sui;56-58 seu obj;59-62 seu mor;63-64 dua seu;65-67 seu ref;68-70 ref sou;71-73 seu pri;74-83 ibr pri;84-90 mes ibr;91-92 kit;93-94 mor nar;95-99 cre sub;100-103 seu pri;104-108 kit sou;109-111 obj ref;112-117 sha mes;118-121 nou;122-127 sui ref;128-132 jou sha;133-135 seu jou;136-140 pri nou;141-144 sub nou;145-147 nou;148-150 pri obj;151-153 dro was jus;154-157 kit;158 jou;159-160 div jou;161-165 seu sal
+S|7|1-3 kit;4-5 peu;6-9 jou;10 sub;11-25 ada;26-27 ada sha;28-30 dro sha;31-33 dro nou;34 peu;35-39 mes nar;40-41 nar;42-43 jan;44-51 jan nar;52-53 kit jou;54 cre;55-56 dua;57-58 sub mor;59-64 nuh peu;65-72 hud peu;73-79 tha peu;80-84 lut peu;85-93 shu jus peu;94-102 peu;103-126 mus;127-129 mus epr;130-137 mus peu;138-141 bim;142-147 bim kit;148-154 bim;155-157 bim mes;158 mes;159-162 bim;163-166 bis;167-170 bis kit;171 bim ahd;172-174 ahd;175-177 max ref;178-179 ref nar;180 dua;181-186 ref;187 jou;188 mes;189-190 hum pri;191-198 pri;199-202 dro sha;203-204 kit;205-206 dua lou
+S|8|1 com;2-4 sui;5-14 com;15-19 com;20-23 ref mes;24-29 sui;30-35 ref obj;36-37 ref dep nar;38-40 com;41-44 com;45-47 com epr;48-49 sha dis;50-54 mor peu;55-58 ahd com;59-61 com;62-66 com sou;67-71 com;72-75 hij all
+S|9|1-6 ahd com;7-12 ahd;13-16 com;17-19 qib;20-22 hij jan;23-24 all;25-27 com;28 qib;29 com ahl;30-33 ahl pri;34-35 dep nar;36-37 haj;38-41 com hij;42-48 dis com;49-52 dis;53-59 dis dep;60 dep;61-66 dis mes;67-69 dis nar;70 peu;71-72 sui jan;73-74 dis;75-78 dis ahd;79-80 dis dep;81-87 dis com;88-89 sui com;90-93 com;94-98 dis;99-100 sui;101 dis;102-106 tau dep;107-110 qib dis;111-112 com ahd;113-114 dua ibr;115-116 seu;117-119 tau com;120-123 com;124-127 dis kit;128-129 mes
+S|10|1-2 kit mes;3-6 cre;7-10 nar jan;11-12 ins;13-14 peu;15-17 kit obj;18 pri;19 div;20 obj;21-23 ins;24 max;25-27 jan nar;28-30 jou pri;31-36 seu pri;37-40 kit;41-44 ref sou;45-47 jou mes;48-53 obj jou;54-56 jou seu;57-58 kit;59-60 nou pri;61 seu;62-64 sui;65-67 sou seu;68-70 pri;71-74 nuh peu;75-89 mus;90-92 mus;93 bis;94-97 kit ref;98 ayy;99-103 ref peu;104-107 seu;108-109 sou
+S|11|1-4 kit seu;5-7 seu cre;8-11 ins;12-14 obj kit;15-16 nar ins;17-24 ref sui jou;25-34 nuh obj;35 obj;36-44 nuh peu;45-49 nuh sou;50-60 hud peu;61-68 tha peu;69-76 ibr;77-83 lut peu;84-95 shu jus peu;96-99 mus peu;100-102 peu pri;103-108 jou jan nar;109-111 kit pri;112-115 dro sal;116-119 peu div;120-123 sou seu
+S|12|1-3 kit;4-6 yus;7-18 yus;19-22 yus;23-34 yus;35-42 yus;43-49 yus;50-57 yus;58-68 yus;69-82 yus;83-87 yus;88-93 yus;94-101 yus;102-107 sou ref;108-109 mes;110-111 peu kit
+S|13|1 kit;2-4 cre sub;5 mor;6-7 obj;8-11 seu;12-13 cre lou;14-16 seu pri;17 max;18 jou;19-24 sui ahd jan;25-26 ahd;27-29 obj sui;30-32 kit ref;33-34 pri nar;35 jan;36-39 kit mes;40-43 sou ref
+S|14|1-3 kit ref;4 mes;5-8 bim;9-15 peu mes;16-17 nar;18 max;19-20 cre;21-22 jou sha;23 jan;24-27 max;28-30 pri nar;31 sal dep;32-34 cre sub;35-41 ibr dua;42-46 jou ref;47-52 jou
+S|15|1-5 kit ref;6-9 obj kit;10-15 ref;16-18 cre sha;19-22 sub;23-25 mor;26-27 hum sha;28-42 ada;43-44 nar;45-48 jan;49-50 tau;51-60 ibr lut;61-77 lut peu;78-79 shu peu;80-84 tha peu;85-86 cre jou;87-93 kit sou;94-99 sou lou
+S|16|1-2 seu mes;3-4 cre hum;5-8 sub;9-11 sub;12-16 cre sub;17-23 seu pri;24-25 ref;26-29 peu nar;30-32 jan;33-34 ref;35-37 pri mes;38-40 mor;41-42 hij;43-44 mes kit;45-47 ref;48-50 lou;51-55 seu ins;56-60 pri;61-64 ref sha;65-69 sub;70-72 hum;73-76 pri max;77 seu jou;78-81 sub hum;82-83 ref;84-89 jou pri;90-97 dro ahd;98-100 kit sha;101-105 kit obj;106-109 ref;110-111 hij jou;112-113 max peu;114-118 nou;119 tau;120-123 ibr;124 bis;125-128 sou epr
+S|17|1 mes;2-8 bis kit;9-10 kit;11 ins;12 cre;13-15 jou;16-17 peu;18-21 jou;22 seu;23-25 dro;26-30 dep;31-33 dro jus;34-35 was ahd jus;36-39 dro;40-44 pri lou;45-48 ref kit;49-52 mor;53 dro sha;54-55 mes seu;56-57 pri;58-60 obj;61-65 ada sha;66-69 sub ins;70 hum;71-72 jou;73-77 sou;78-81 sal sou;82 kit;83-84 ins;85 obj;86-89 kit;90-96 obj;97-98 nar mor;99-100 mor ins;101-104 mus;105-109 kit;110-111 dua lou
+S|18|1-5 kit lou;6-8 sou;9-12 rec;13-20 rec;21-26 rec;27-28 kit sou;29-31 nar jan;32-44 max ref;45-46 max;47-49 jou;50-53 ada pri;54-59 ref peu;60-70 rec;71-77 rec;78-82 rec;83-91 rec;92-98 rec;99-101 jou nar;102-106 ref nar;107-108 jan;109 seu;110 mes seu
+S|19|1-11 mar;12-15 mar;16-21 mar;22-26 mar;27-33 mar;34-37 mar div;38-40 jou;41-50 ibr;51-53 mus;54-57 ayy;58 mes;59-63 ref jan;64-65 seu;66-72 mor jou;73-76 ref peu;77-80 ref;81-82 pri;83-87 jou sha;88-95 pri;96-98 sui kit peu
+S|20|1-8 kit seu;9-16 mus;17-24 mus;25-36 mus;37-48 mus;49-55 mus cre;56-64 mus;65-76 mus;77-79 mus;80-82 bim;83-98 bim;99-104 kit jou;105-112 jou;113-114 kit;115-123 ada;124-127 ref jou;128-129 peu;130-132 sou sal;133-135 obj
+S|21|1-5 ref obj;6-10 mes kit;11-15 peu;16-20 cre seu lou;21-24 pri;25 mes seu;26-29 pri;30-33 cre;34-35 mor;36-41 ref obj;42-44 seu pri;45-46 mes ref;47 jou;48-50 kit bim;51-70 ibr pri;71-73 ibr;74-75 lut;76-77 nuh;78-82 dau;83-88 ayy;89-91 mar;92-94 div;95-97 jou peu;98-100 pri nar;101-103 jan;104 jou;105-107 kit mes;108-112 mes seu
+S|22|1-2 jou;3-4 ref sha;5-7 mor hum;8-10 ref;11-13 ref pri;14 sui jan;15-16 ref kit;17 jou div;18 lou;19-22 nar;23-24 jan;25 qib ref;26-29 ibr haj;30-33 haj nou;34-37 haj;38-41 com;42-48 peu;49-51 mes;52-55 mes sha;56-57 jou jan nar;58-60 hij jan;61-66 seu cre;67-70 div haj;71-72 pri ref;73-74 pri max;75-76 mes;77-78 sui sal
+S|23|1-11 sui dro;12-16 hum mor;17-22 cre sub;23-30 nuh;31-41 peu mes;42-44 peu mes;45-49 mus;50 mar;51-56 mes div;57-61 sui;62-67 ref;68-75 obj ref;76-77 ref;78-80 cre seu;81-83 mor;84-92 seu pri;93-98 sou sha;99-100 mor;101-111 jou nar;112-115 jou;116-118 seu
+S|24|1 kit;2-3 jus nik;4-5 jus;6-10 jus nik;11-20 dro jus;21-22 sha dro;23-26 jus jou;27-29 mai;30-31 mai;32-33 nik;34 kit;35-38 max lou;39-40 ref max;41-42 lou;43-45 cre sub;46-50 dis;51-54 sui dis;55-57 sui;58-60 mai;61 mai;62-64 mes sui
+S|25|1-3 kit seu;4-6 obj kit;7-10 obj mes;11-14 nar;15-16 jan;17-19 jou pri;20 mes;21-24 obj jou;25-29 jou;30-31 kit mes;32-34 obj kit;35-40 peu mus;41-44 ref obj;45-50 cre sub;51-52 sou;53-54 cre hum;55 pri;56-58 sou;59-62 cre seu;63-67 dro sui;68-71 dro tau;72-76 dro jan;77 dua
+S|26|1-6 kit sou ref;7-9 sub;10-17 mus;18-22 mus;23-31 mus;32-42 mus;43-51 mus;52-68 mus;69-77 ibr pri;78-89 ibr dua;90-104 jou pri nar;105-122 nuh peu;123-140 hud peu;141-159 tha peu;160-175 lut peu;176-191 shu jus peu;192-199 kit;200-209 ref peu;210-212 kit sha;213-220 sou;221-227 sha obj
+S|27|1-6 kit sui ref;7-14 mus;15-19 dau;20-28 dau;29-37 dau;38-44 dau;45-53 tha peu;54-58 lut peu;59-64 seu cre;65-69 mor ref;70-75 sou jou;76-78 kit bis;79-81 sou ref;82-85 jou;86 cre;87-90 jou;91-93 mes kit
+S|28|1-6 mus;7-13 mus;14-21 mus;22-28 mus;29-35 mus;36-42 mus;43 kit;44-50 kit mes obj;51-55 ahl kit;56-57 mes ref;58-59 peu;60-61 jou;62-67 jou pri;68-70 seu;71-73 cre;74-75 jou pri;76-82 rec dep;83-84 jou jan;85-88 sou seu
+S|29|1-3 epr;4-7 sui;8 dro;9 sui;10-11 dis;12-13 ref;14-15 nuh;16-18 ibr;19-23 cre mor;24-27 ibr lut;28-35 lut peu;36-37 shu peu;38-40 peu;41-43 pri max;44 cre;45 kit sal;46-49 ahl kit;50-52 obj kit;53-55 ref nar;56-59 hij mor jan;60 sub;61-63 seu sub;64 jou;65-66 ins pri;67-68 ref;69 sui
+S|30|1-6 rec seu;7-8 ref cre;9-10 peu;11-16 jou;17-19 lou mor;20-25 cre hum;26-27 seu;28-29 pri max;30-32 sui div;33-37 ins;38-39 dep rib;40 seu;41-42 peu;43-45 jou;46-51 sub;52-53 sou;54 hum;55-57 jou;58-60 kit sou
+S|31|1-5 kit sui;6-7 ref;8-9 jan;10-11 cre;12-13 rec dro;14-15 dro;16-19 rec dro;20-21 ref cre;22-24 sui ref;25-28 seu;29-32 cre ins;33-34 jou seu
+S|32|1-3 kit;4-6 cre;7-9 hum;10-14 mor jou;15-17 sui lou;18-22 jan nar;23-25 bim kit;26-27 peu sub;28-30 obj jou
+S|33|1-3 mes;4-6 nik;7-8 ahd mes;9-11 com epr;12-20 dis com;21-24 sui epr;25-27 com ahl;28-34 mai nik;35 sui;36-40 mai nik mes;41-44 lou;45-48 mes;49 nik;50-52 nik mai;53-55 mai;56-58 mes dis;59 mai;60-62 dis;63-68 jou nar;69-71 dro;72-73 ahd
+S|34|1-2 lou seu;3-6 jou ref;7-9 mor obj;10-14 dau;15-19 peu rec;20-21 sha;22-23 pri;24-27 seu obj;28-30 mes jou;31-33 ref jou;34-39 ref dep;40-42 jou pri;43-45 obj;46-50 mes obj;51-54 ref jou
+S|35|1-3 lou seu;4 mes;5-7 sha;8 ref;9 mor sub;10 seu;11 hum;12-13 cre sub;14 pri;15-17 seu;18 jou;19-23 max mes;24-26 mes peu;27-28 cre;29-30 sui dep;31-32 kit;33-35 jan;36-37 nar;38-39 seu;40-41 pri seu;42-44 ref peu;45 seu
+S|36|1-6 kit mes;7-12 ref sou;13-19 rec obj;20-27 rec sui pri;28-32 peu jou;33-36 sub;37-40 cre;41-44 sub;45-47 ref dep;48-54 jou mor;55-58 jan;59-65 nar jou;66-68 seu;69-70 kit;71-73 sub;74-76 pri sou;77-83 mor hum seu
+S|37|1-5 seu;6-10 cre sha;11-17 mor ref;18-26 jou;27-34 jou nar;35-39 ref;40-49 jan;50-61 jan;62-68 nar;69-74 peu;75-82 nuh;83-98 ibr pri;99-113 ibr epr;114-122 mus;123-132 ayy;133-138 lut;139-148 ayy;149-160 pri;161-166 pri lou;167-170 ref;171-179 sou;180-182 lou
+S|38|1-3 kit ref;4-8 obj ref;9-11 ref;12-16 peu;17-26 dau;27-29 cre kit;30-40 dau;41-44 ayy;45-48 ibr ayy;49-54 jan;55-64 nar;65-70 mes seu;71-85 ada;86-88 mes kit
+S|39|1-4 kit seu pri;5-6 cre hum;7 seu;8 ins;9 sui;10-14 sui seu;15-16 nar;17-20 sui jan;21 sub;22-23 kit;24-26 nar peu;27-29 kit max;30-31 mor jou;32-35 ref sui;36-38 seu pri;39-41 sou kit;42 mor;43-46 pri;47-48 jou;49-52 ins;53-55 tau;56-61 jou;62-66 seu;67-70 jou;71-72 nar;73-75 jan
+S|40|1-4 kit ref;5-6 peu;7-9 lou dua;10-12 nar mor;13-17 seu jou;18-20 jou;21-22 peu;23-27 mus;28-35 mus;36-37 mus;38-46 mus jou;47-50 nar;51-52 mes jou;53-55 bim sou;56 ref;57-59 cre jou;60 dua;61-65 cre seu;66 seu pri;67-68 hum mor;69-76 ref nar;77-78 sou mes;79-81 sub;82-85 peu
+S|41|1-5 kit ref;6-8 mes pri;9-12 cre;13-18 peu;19-24 jou nar;25 sha;26-29 ref kit;30-32 sui jan;33-36 dro sha;37-38 cre lou;39 sub mor;40 ref;41-44 kit;45-46 bim;47-48 jou pri;49-51 ins;52-54 kit seu
+S|42|1-6 kit seu;7-8 kit div;9-10 seu div;11-12 seu;13-15 div mes;16-18 jou ref;19-20 seu jou;21-22 pri;23 mes sui;24 obj;25-28 tau sub;29 cre;30-31 epr;32-35 cre;36-39 sui;40-43 jus dro;44-46 nar jou;47-48 ins jou;49-50 seu;51-53 kit
+S|43|1-4 kit;5-8 ref peu;9-14 cre sub;15-20 pri;21-25 pri peu;26-28 ibr;29-32 obj;33-35 ins;36-39 sha;40-45 sou;46-56 mus;57-59 mar;60-62 jou sha;63-65 mar div;66-67 jou;68-73 jan;74-78 nar;79-80 ref;81-85 seu;86-89 pri sou
+S|44|1-6 kit;7-8 seu;9-16 jou ref;17-29 mus;30-33 bis;34-37 mor peu;38-39 cre;40-42 jou;43-50 nar;51-57 jan;58-59 kit
+S|45|1-2 kit;3-5 cre;6-11 ref;12-13 sub;14-15 sui;16-17 bis div;18-20 mes kit;21-22 jou;23 ref pri;24-26 mor;27-31 jou;32-35 ref jou nar;36-37 lou
+S|46|1-3 kit cre;4-6 pri;7-10 obj kit;11-12 obj kit;13-14 sui jan;15-16 dro hum;17-18 dro ref;19 jou;20 nar;21-25 hud peu;26-28 peu;29-32 sha kit;33 mor;34 nar;35 sou
+S|47|1-3 ref sui;4-6 com;7-11 com ref;12-14 jan ref;15 jan nar;16-19 dis;20-24 dis com;25-30 dis;31 epr;32-34 ref;35 com;36-38 dep
+S|48|1-3 com mes;4-7 sui dis;8-9 mes;10 ahd;11-17 com dis;18-21 com;22-24 com;25-26 com qib;27 haj;28-29 mes sui
+S|49|1-5 mai;6-8 dro mes;9-10 jus;11-13 dro;14-18 sui
+S|50|1-5 kit mor;6-11 cre sub;12-14 peu;15-18 hum seu;19-29 mor jou;30 nar;31-35 jan;36-37 peu;38-40 cre sou lou;41-45 jou mor
+S|51|1-6 jou;7-14 ref jou;15-19 jan sui;20-23 cre;24-30 ibr;31-37 lut;38-40 mus;41-42 hud;43-45 tha;46 nuh;47-49 cre;50-51 seu;52-55 obj mes;56-58 seu;59-60 ref
+S|52|1-8 jou;9-16 jou nar;17-28 jan;29-34 obj;35-43 obj pri;44-47 ref;48-49 sou lou
+S|53|1-18 mes;19-23 pri;24-26 seu;27-30 pri;31-32 jou dro;33-41 jou;42-49 seu hum;50-55 peu;56-62 jou
+S|54|1-5 ref jou;6-8 jou;9-17 nuh peu;18-22 hud peu;23-32 tha peu;33-40 lut peu;41-42 mus peu;43-48 ref nar;49-53 seu jou;54-55 jan
+S|55|1-4 kit hum;5-13 cre sub;14-16 hum;17-25 cre;26-30 seu;31-36 jou;37-45 jou nar;46-61 jan;62-78 jan
+S|56|1-10 jou;11-26 jan;27-40 jan;41-56 nar;57-62 hum mor;63-74 sub;75-82 kit;83-96 mor jou
+S|57|1-6 lou seu cre;7-11 dep sui;12-15 jou dis;16-17 sui;18-19 dep sui;20-21 max jan;22-24 epr dep;25-27 mes mar;28-29 sui ahl
+S|58|1-4 nik;5-6 ref jou;7 seu;8-10 dro sha;11 mai;12-13 mai dep;14-19 dis;20-22 ref all
+S|59|1 lou;2-5 com ahl;6-7 com dep;8-10 hij sui;11-17 dis sha;18-20 sui;21 kit max;22-24 seu
+S|60|1-3 all;4-6 ibr all;7-9 all;10-11 hij nik;12 ahd;13 all
+S|61|1 lou;2-4 dro com;5 bim;6 mar;7-9 ref mes;10-13 com jan;14 mar sui
+S|62|1-4 lou mes;5 ahl max;6-8 ahl mor;9-11 sal
+S|63|1-8 dis;9-11 dep mor
+S|64|1-4 lou seu cre;5-6 peu;7 mor;8-10 sui jou;11-13 epr seu;14-15 epr;16-18 dep
+S|65|1-7 nik;8-10 peu;11 mes jan;12 seu cre
+S|66|1-5 mai;6-7 nar sui;8 tau;9 dis;10-12 max
+S|67|1-5 seu cre;6-11 nar;12-14 sui seu;15 sub;16-18 seu peu;19 cre;20-22 seu;23-24 hum;25-27 jou;28-30 seu
+S|68|1-7 sou;8-16 ref;17-33 rec dep;34-41 jan obj;42-43 jou;44-45 ref;46-47 obj;48-50 sou ayy;51-52 kit
+S|69|1-3 jou;4-12 peu;13-18 jou;19-24 jou jan;25-37 jou nar;38-43 kit;44-52 kit
+S|70|1-7 jou;8-14 jou;15-18 nar;19-21 ins;22-35 sui dro;36-41 ref;42-44 jou
+S|71|1-4 nuh;5-12 nuh;13-20 nuh cre;21-28 nuh
+S|72|1-15 sha kit;16-17 epr;18-19 qib dua;20-23 mes;24-28 jou seu
+S|73|1-9 sal kit;10-11 sou;12-14 nar jou;15-16 mes mus;17-19 jou;20 sal dep
+S|74|1-7 sou;8-10 jou;11-25 ref kit;26-31 nar;32-37 jou;38-48 jou nar;49-56 ref kit
+S|75|1-6 mor jou;7-15 jou;16-19 kit;20-25 jou;26-30 mor;31-35 ref;36-40 hum mor
+S|76|1-3 hum;4 nar;5-10 sui dep;11-22 jan;23-26 sou lou;27-28 ref hum;29-31 kit seu
+S|77|1-7 jou;8-15 jou;16-19 peu;20-24 hum;25-28 cre;29-40 jou nar;41-45 jan;46-50 ref
+S|78|1-5 jou;6-16 cre sub;17-20 jou;21-30 nar;31-36 jan;37-40 jou
+S|79|1-5 jou;6-14 jou mor;15-26 mus;27-33 cre;34-41 jou nar jan;42-46 jou
+S|80|1-10 mes;11-16 kit;17-23 hum ins;24-32 sub;33-42 jou
+S|81|1-14 jou;15-25 kit mes;26-29 kit
+S|82|1-5 jou;6-8 hum ins;9-12 jou;13-19 jan nar jou
+S|83|1-6 jus jou;7-17 nar ref;18-28 jan;29-36 ref sui
+S|84|1-5 jou;6-15 jou;16-19 cre;20-25 ref
+S|85|1-3 cre jou;4-9 rec epr;10-11 nar jan;12-16 seu;17-20 peu;21-22 kit
+S|86|1-4 cre;5-8 hum mor;9-10 jou;11-14 kit;15-17 ref
+S|87|1-5 lou cre;6-8 kit sou;9-13 nar;14-17 sui;18-19 kit
+S|88|1-7 nar;8-16 jan;17-20 cre;21-26 mes jou
+S|89|1-5 cre;6-14 peu;15-20 ins was;21-26 jou;27-30 jan
+S|90|1-4 hum;5-10 ins;11-18 dep dro;19-20 nar
+S|91|1-8 cre;9-10 dro;11-15 tha peu
+S|92|1-4 cre ins;5-11 dep;12-16 nar;17-21 dep
+S|93|1-8 sou;9-11 was
+S|94|1-8 sou
+S|95|1-6 hum;7-8 jou
+S|96|1-5 hum kit;6-8 ins;9-19 ref sal
+S|97|1-5 kit
+S|98|1-5 ahl kit;6 nar;7-8 jan
+S|99|1-8 jou
+S|100|1-8 ins;9-11 jou
+S|101|1-11 jou
+S|102|1-2 ins;3-8 jou nar
+S|103|1-3 ins sui
+S|104|1-3 ins rib;4-9 nar
+S|105|1-5 peu rec
+S|106|1-4 qib
+S|107|1-3 ref was;4-7 sal
+S|108|1-3 sou sal
+S|109|1-6 div
+S|110|1-3 com lou
+S|111|1-5 ref nar
+S|112|1-4 seu
+S|113|1-5 dua
+S|114|1-6 dua sha
