@@ -175,6 +175,19 @@ export function filtrerVersetsTafsir(lignes, saisie, { nomSourate = () => '', pl
     || l.auteurs.some((a) => p(a.nom).includes(terme) || (!a.masque && p(a.texte).includes(terme))));
 }
 
+// Les groupes de la liste « Auteur » (28 déc. 2026) : « tous » (Alfamous et mes Tanzil), « alfamous » (tous les membres), « tanzil » (mes choix),
+// « moi », un membre (son uid) ou une traduction (« t:<id> »). Les traductions ne sont chargées que si le groupe choisi les demande.
+export const besoinTraductions = (choix) => choix === 'tous' || choix === 'tanzil' || /^t:/.test(String(choix ?? ''));
+export const estGroupe = (choix) => choix === 'tous' || choix === 'alfamous' || choix === 'tanzil';
+// L'auteur dont on montre le texte pour une ligne : celui dont le texte contient ce que tu cherches (puis celui dont le nom le contient),
+// sinon le plus récent. Un verset n'apparaît qu'une fois ; chaque résultat dit de quel auteur vient le texte trouvé.
+export function auteurAffiche(ligne, saisie, plier = (c) => c.toLowerCase()) {
+  const q = String(saisie ?? '').trim();
+  if (!q || /^\d{1,3}(?:\s*[:.]\s*\d{1,3})?$/.test(q)) return ligne.auteurs[0];
+  const p = (t) => [...String(t ?? '')].map(plier).join(''); const terme = p(q);
+  return ligne.auteurs.find((a) => !a.masque && p(a.texte).includes(terme)) || ligne.auteurs.find((a) => p(a.nom).includes(terme)) || ligne.auteurs[0];
+}
+
 // Filtre qui désigne un seul verset (« 3:5 », « 3.5 ») absent de la liste affichée : ce verset (« 3:5 »), pour proposer
 // de l'interpréter (demande de l'auteur, 9 déc. 2026) ; sinon null. nbVersets(s) : nombre de versets de la sourate s.
 export function versetAInterpreter(saisie, liste, nbVersets) {

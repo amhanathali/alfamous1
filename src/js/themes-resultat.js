@@ -42,7 +42,7 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
   const brut = [...m.nomsThemes, ...m.nomsGrands, ...(titre ? [titre] : [])].join(' + '); const nom = echapper(brut);
   const rech = recherche || (e ? { type: 'texte', q: e.q, titre: brut } : null);
   zone.innerHTML = `<div class="carte themes-carte themes-resultat" data-themes-resultat>
-    ${m.grandsEntete.length ? `<p class="discret tr-grand">${m.nomsGrands.length && !m.nomsThemes.length ? 'Grand thème' : 'Grand thème du thème'} : ${m.grandsEntete.map(echapper).join(' · ')}</p>` : ''}
+    ${m.nomsThemes.length && m.grandsEntete.length ? `<p class="discret tr-grand">${m.grandsEntete.map(echapper).join(' · ')}</p>` : ''}
     <h2>${nom}</h2>
     <p role="status"><b>${phraseTotal(m)}</b> ${ampouleTitre('Liste des passages', AIDE_RESULTAT)}</p>
     ${e ? `<p><a class="btn tr-envoi" href="${adresseRecherche(e.q)}">Ouvrir les ${e.n.toLocaleString('fr-CA')} versets dans la recherche</a></p>`

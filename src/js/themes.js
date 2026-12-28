@@ -101,7 +101,9 @@ async function vueChercher(ctx, ok) {
   const r = await resoudreTexte(q);
   if (!ok()) return;
   const contenant = blocContenant(c, q); // une partie de nom (« jour ») : les thèmes qui la contiennent, au-dessus du résultat
-  if (r.erreur) { zone.innerHTML = `${contenant}<p class="message" role="status">${echapper(r.erreur)} Essaie un verset (11.89), une sourate (36), une racine ou un mot.</p>${rappelPrincipale(q)}`; return; }
+  // Une partie de nom (« jour ») qui propose des thèmes : pas de message d'échec, on invite à choisir un thème.
+  if (r.erreur && contenant) { zone.innerHTML = `${contenant}<p class="aide" role="status">Choisis un thème ci-dessus pour voir ses passages.</p>`; return; }
+  if (r.erreur) { zone.innerHTML = `<p class="message" role="status">${echapper(r.erreur)} Essaie un verset (11.89), une sourate (36), une racine ou un mot.</p>${rappelPrincipale(q)}`; return; }
   if (r.genre === 'verset') vueVerset(ctx, r.refs[0]);
   else if (r.genre === 'sourate') vueSourate(ctx, Number(r.refs[0].split(':')[0]));
   else vueRecherche(ctx, r);

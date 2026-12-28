@@ -61,7 +61,7 @@ button.themes-critere-nom:hover, button.themes-critere-nom:focus-visible { backg
 .themes-critere-x:hover, .themes-critere-x:focus-visible { background: var(--accent-doux); }
 /* Résultat en liste simple (lot 2 ter, 28 déc. 2026) : passages sous leur sourate, versets en arabe à l'ouverture d'une ligne. */
 .tr-grand { margin: 0 0 2px; }
-.tr-envoi { margin: 4px 0; }
+a.btn.tr-envoi { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; line-height: 1.2; margin: 4px 0; text-decoration: none; }
 .tr-cadre { margin-top: 8px; }
 .tr-sourate { margin: 12px 0 4px; }
 .tr-liste { list-style: none; margin: 0; padding: 0; }

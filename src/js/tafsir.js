@@ -23,7 +23,7 @@ import { afficherRacinesVerset } from './racines-verset.js';
 import { compteFiltre } from './aides.js';
 import { plier, extrait, surlignerDans } from './surligner.js';
 import {
-  idInterpretation, lireFichierTanzil, planImport, fichierTanzil, enLots, uneLigne,
+  idInterpretation, estGroupe, auteurAffiche, lireFichierTanzil, planImport, fichierTanzil, enLots, uneLigne,
   cleFiche, lienFiche, LISTE_VERSETS, versetsInterpretes, filtrerVersetsTafsir, versetAInterpreter,
   MES_DONNEES, estMesDonnees, lienDonnees, MES_TRADUCTIONS,
 } from './interpretations-outils.js';
@@ -127,7 +127,7 @@ async function dessiner(contenu) {
 const EST_TANZIL = /^t:/;
 function auteurEffectif(uid) {
   if (choixAuteur === 'moi' && !uid) return 'tous';
-  if (EST_TANZIL.test(choixAuteur ?? '') && !mesTraductions().some((t) => `t:${t.id}` === choixAuteur)) return 'tous';
+  if (EST_TANZIL.test(choixAuteur ?? '') && !mesTraductions().some((t) => `t:${t.id}` === choixAuteur)) return 'tous'; // « tanzil » (le groupe) reste, avec son message si rien n'est choisi
   return choixAuteur ?? (uid ? 'moi' : 'tous');
 }
 
@@ -138,30 +138,35 @@ function blocListe(membres, uid) {
   const tanzil = mesTraductions();
   return `<div class="bloc tafsir-bloc tafsir-liste-bloc"><h2>Interprétations <small id="tafsir-resume"></small></h2>
     <div class="tafsir-ligne">
-      <label>Auteur <select id="tafsir-filtre-auteur">${uid ? opt('moi', 'Mes versets') : ''}${opt('tous', 'Tous les auteurs')}
+      <label>Auteur <select id="tafsir-filtre-auteur">${opt('tous', 'Tous (Alfamous et mes Tanzil)')}${opt('alfamous', 'Alfamous (tous les membres)')}${opt('tanzil', 'Tanzil (mes choix)')}${uid ? opt('moi', 'Mes versets') : ''}
         ${autres.length ? `<optgroup label="Alfamous">${autres.map((m) => opt(m.uid, m.nom)).join('')}</optgroup>` : ''}
-        ${tanzil.length ? `<optgroup label="Tanzil — mes choix">${tanzil.map((t) => opt(`t:${t.id}`, t.nom)).join('')}</optgroup>` : ''}</select></label>
+        ${tanzil.length ? `<optgroup label="Tanzil — une traduction">${tanzil.map((t) => opt(`t:${t.id}`, t.nom)).join('')}</optgroup>` : ''}</select></label>
       <span class="filtres tafsir-ordre">${[['coran', 'Ordre du Coran'], ['recent', 'Plus récentes']]
         .map(([k, l]) => `<button type="button" data-tafsir-ordre="${k}" class="${ordre === k ? 'actif' : ''}">${l}</button>`).join('')}</span>
     </div>
     <div class="tafsir-ligne"><input id="filtre-tafsir" class="filtre-lexique" type="search" autocomplete="off" spellcheck="false"
       data-aide="filtre-tafsir" placeholder="Filtrer : 2, 2:255, sourate, auteur, mot…" value="${echapper(saisie)}" aria-label="Filtrer les versets interprétés"></div>
-    <p class="aide tafsir-tanzil">Les traductions de Tanzil que vous avez choisies sont dans la liste « Auteur » (3 au plus). <a href="${MES_TRADUCTIONS}">Choisir mes traductions Tanzil</a></p>
+    <p class="aide tafsir-tanzil">${tanzil.length ? 'Les traductions de Tanzil que tu as choisies (3 au plus) sont dans la liste « Auteur ».' : 'Tu n’as choisi aucune traduction de Tanzil : seules les interprétations d’Alfamous sont listées.'} <a href="${MES_TRADUCTIONS}">${tanzil.length ? 'Changer mes traductions Tanzil' : 'Choisir mes traductions Tanzil'}</a></p>
     <div class="liste-lex tafsir-liste" id="tafsir-liste"><p class="aide">Chargement…</p></div></div>`;
 }
 
-async function chargerListe(choix, uid) {
-  // Une traduction Tanzil : ses 6 236 versets, au même format que les interprétations des membres (sans date).
-  if (EST_TANZIL.test(choix)) {
-    const t = mesTraductions().find((x) => `t:${x.id}` === choix);
-    const carte = await traductionTanzil(choix.slice(2));
-    return [...carte].map(([cle, texte]) => ({ id: `${choix}_${cle}`, cle, texte, auteurUid: choix, auteurNom: t?.nom || '' }));
-  }
+// Une traduction Tanzil : ses 6 236 versets, au même format que les interprétations des membres (sans date). Chargée seulement si le groupe la demande.
+async function docsTanzil(t) {
+  const carte = await traductionTanzil(t.id);
+  return [...carte].map(([cle, texte]) => ({ id: `t:${t.id}_${cle}`, cle, texte, auteurUid: `t:${t.id}`, auteurNom: t.nom || '' }));
+}
+async function docsAlfamous(auteur) {
   const { db, F } = await firebase();
   const col = F.collection(db, 'interpretations');
-  const auteur = choix === 'moi' ? uid : choix === 'tous' ? null : choix;
   const snap = await avecRelance(() => F.getDocsFromServer(auteur ? F.query(col, F.where('auteurUid', '==', auteur)) : col));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+async function chargerListe(choix, uid) {
+  if (EST_TANZIL.test(choix)) return docsTanzil(mesTraductions().find((x) => `t:${x.id}` === choix) || { id: choix.slice(2) });
+  if (choix === 'tanzil') return (await Promise.all(mesTraductions().map(docsTanzil))).flat();
+  if (choix === 'alfamous') return docsAlfamous(null);
+  if (choix === 'tous') { const [a, t] = await Promise.all([docsAlfamous(null), Promise.all(mesTraductions().map(docsTanzil))]); return [...a, ...t.flat()]; }
+  return docsAlfamous(choix === 'moi' ? uid : choix);
 }
 
 let jeton = 0; // dernier chargement de la liste demandé (un chargement plus ancien qui finit après est ignoré)
@@ -172,7 +177,7 @@ async function installerListe(contenu) {
   if (!zone) return;
   const uid = session.utilisateur?.uid;
   const choix = auteurEffectif(uid);
-  const unAuteur = choix !== 'tous';
+  const unAuteur = !estGroupe(choix);
   let lignes;
   zone.innerHTML = '<p class="aide">Chargement…</p>';
   try {
@@ -185,9 +190,9 @@ async function installerListe(contenu) {
   let affiches = PAR_PAGE;
 
   const ligne = (l) => {
-    const a = l.auteurs[0];
+    const a = auteurAffiche(l, saisie, plier); // l'auteur du texte trouvé
     const texte = a.masque ? 'Interprétation masquée par un modérateur.' : extrait(a.texte, 170, saisie);
-    const noms = unAuteur ? '' : `${l.auteurs.map((x) => x.nom).join(', ')} — `;
+    const noms = unAuteur ? '' : `${a.nom} — `;
     return `<a class="lex-ligne" href="${lienFiche(l.cle)}" data-cle="${l.cle}">
       <span class="lex-cle">${l.cle} <span class="discret tafsir-sourate">${echapper(nomSourate(l.s))}</span></span>
       <span class="lex-droite">${unAuteur ? '' : `<b>${l.auteurs.length}</b> interprétation${l.auteurs.length > 1 ? 's' : ''}<br>`}${l.le ? dateCourte(new Date(l.le)) : ''}</span>
@@ -196,6 +201,7 @@ async function installerListe(contenu) {
 
   const vide = () => {
     if (lignes.length) return '<p class="vide">Aucun verset ne correspond.</p>';
+    if (choix === 'tanzil' && !mesTraductions().length) return `<p class="vide">Tu n’as choisi aucune traduction de Tanzil. <a class="btn principal" href="${MES_TRADUCTIONS}">Choisir mes traductions Tanzil</a></p>`;
     if (choix === 'moi') {
       return `<p class="vide">Vous n'avez encore interprété aucun verset. Bouton <b>Interprétations</b> sous un verset, ou
         importez un fichier (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-tafsir="tous">Voir tous les auteurs</button></p>`;
@@ -209,7 +215,7 @@ async function installerListe(contenu) {
   if (mien !== jeton || !zone.isConnected) return;
   const proposer = (cle) => {
     const ecrire = session.niveau >= 1;
-    return `<p class="tafsir-proposer"><span>${choix === 'tous' ? `Le verset <b>${cle}</b> n'est encore interprété par personne.` : `Aucune interprétation de <b>${cle}</b> dans cette liste.`}</span>
+    return `<p class="tafsir-proposer"><span>${estGroupe(choix) ? `Le verset <b>${cle}</b> n'est encore interprété par personne.` : `Aucune interprétation de <b>${cle}</b> dans cette liste.`}</span>
       <a class="btn${ecrire ? ' principal' : ''}" href="${lienFiche(cle)}" data-cle="${cle}">${ecrire ? `+ Interpréter ${cle}` : `Voir le verset ${cle}`}</a></p>`;
   };
 
