@@ -6,9 +6,10 @@ import { echapper } from './commentaires-format.js';
 import { resoudreRequete } from './recherche-refs.js';
 import { resoudreTexte } from './themes-resoudre.js';
 import * as T from './themes-outils.js';
-import { listeVersets } from './themes-liste.js';
+import { construireResultat } from './themes-resultat-outils.js';
+import { afficherResultat } from './themes-resultat.js';
 import { ampouleTheme } from './themes-ampoules.js';
-import { AIDE_FOIS, AIDE_COMPARER, phraseFois, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
+import { AIDE_FOIS, AIDE_COMPARER, phraseFois, pluriel } from './themes-textes.js';
 import { pousserAdresse, amener, champEffacable, brancherEffacer } from './themes-nav.js';
 import { rappelPrincipale } from './themes-rappel.js';
 
@@ -28,12 +29,9 @@ export async function vueCriteres(ctx, ok = () => true) {
     rr = await resoudreTexte(q); if (!ok()) return;
     if (rr.erreur) { zone.innerHTML = `<p class="message" role="status">${echapper(rr.erreur)} La carte ne peut pas croiser ceci : enlève un critère.</p><p>${enlever()}</p>${rappelPrincipale(q)}`; return; }
   }
-  const trouves = T.croiserThemes(c, codes, rr ? rr.refs : null, grands); const refs = trouves.flatMap((x) => x.refs);
-  if (!refs.length) { zone.innerHTML = `<p class="message" role="status">Aucun verset ne réunit ces critères. Essaie d’en enlever un :</p><p>${enlever()}</p>`; return; }
-  zone.innerHTML = `<p role="status"><b>${pluriel(refs.length, 'verset')}</b> dans ${pluriel(trouves.length, 'passage')}.</p>
-    <ul class="themes-ailleurs">${trouves.slice(0, 40).map((x) => `<li><a href="${adresseVerset(x.passage.s, x.passage.de)}">${nomPassage(x.passage)}</a> <span class="discret">${pluriel(x.refs.length, 'verset')}</span></li>`).join('')}</ul>${trouves.length > 40 ? `<p class="discret">Les 40 premiers passages sur ${trouves.length}.</p>` : ''}
-    <div data-themes-liste></div>`;
-  listeVersets(zone.querySelector('[data-themes-liste]'), refs, { origine: `themes:croiser:${codes.join('+')}:${grands.join('+')}:${q}`, recherche: rr?.recherche || null, titre: 'Versets croisés' });
+  const m = construireResultat(c, { codes, grands, refs: rr ? rr.refs : null });
+  if (!m.nbVersets) { zone.innerHTML = `<p class="message" role="status">Aucun verset ne réunit ces critères. Essaie d’en enlever un :</p><p>${enlever()}</p>`; return; }
+  afficherResultat(ctx, m, { origine: `themes:croiser:${codes.join('+')}:${grands.join('+')}:${q}`, recherche: rr?.recherche || null, titre: rr ? rr.titre || q : '' });
 }
 
 export async function vueComparer(ctx, p, ok = () => true) {

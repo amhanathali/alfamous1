@@ -46,7 +46,7 @@ a { color: var(--lien); }
 .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 24px/1 var(--latin); color: var(--texte); text-decoration: none; letter-spacing: -.01em; }
 .logo-image { flex: none; width: 40px; height: 40px; display: block; }
 /* Champ principal et réglages : seulement dans Lecture (html[data-vue], posé dans index.html puis par le routeur). */
-:root[data-vue='autre'] .recherche, :root[data-vue='autre'] .recherche-ciel, :root[data-vue='autre'] .options { display: none; }
+:root[data-vue='autre'] .recherche:not(.recherche-jumelle), :root[data-vue='autre'] .recherche-ciel:not(.recherche-ciel-jumeau), :root[data-vue='autre'] .options { display: none; } /* le champ de la carte des thèmes (jumeau du principal) reste visible */
 /* Site d'essai (alfamous-essai) : pastille rouge au logo (scripts/lib/site-essai.mjs). */
 .badge-essai { align-self: center; padding: 3px 7px; border-radius: 999px; background: #c62828; color: #fff; font: 700 11px/1 var(--latin); letter-spacing: .06em; }
 .logo-sous { display: block; font-weight: 400; font-size: 13px; color: var(--discret); margin-top: 2px; }
@@ -1180,10 +1180,10 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 5px; }
 .avec-clavier:has(> .a-aide[hidden]) > .bouton-aide { display: none; }
 /* Recherche principale : × (effacer) à 38 px, clavier à 6 px, ampoule à leur gauche. */
 .recherche .bouton-aide.ampoule { right: 70px; }
-.recherche input#requete { padding-right: 104px; }
+.recherche input:is(#requete, .requete-jumeau) { padding-right: 104px; }
 /* ▶ Écouter (référence saisie : verset, plage, sourate, page) : à gauche de l'ampoule ; le texte lui laisse la place. */
 .recherche .ecouter-champ { position: absolute; right: 104px; top: 50%; transform: translateY(-50%); }
-.recherche .champ:has(> .ecouter-champ:not([hidden])) > input#requete { padding-right: 138px; }
+.recherche .champ:has(> .ecouter-champ:not([hidden])) > input:is(#requete, .requete-jumeau) { padding-right: 138px; }
 /* Compteur « affichés / total » au bout du filtre, avant l'ampoule et le clavier. */
 .compteur-filtre {
   position: absolute; right: 72px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--discret);
@@ -1391,19 +1391,19 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) { --msg-erreur: #ff8a80; } }
 /* Popups (fiche d'un mot, fenêtres, infobulles, clavier arabe depuis le 22 déc. 2026) : thème inverse de la page, comme le menu des termes (16 déc. 2026).
    Page claire → popup sombre ; page sombre → popup clair. L'accent reste le brun, lisible sur les deux. */
-.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar {
+.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar {
   --fond: #15171a; --surface: #1d2024; --texte: #e8e6e1; --discret: #a3a8b0; --bordure: #30343a;
   --accent: #8a4b16; --accent-doux: #3a2b1d; --champ-fond: #282d33; --champ-bord: #8d939c; --ombre: none; color-scheme: dark;
   --lien: #e8b27d; --msg-erreur: #ff8a80; --msg-ok: #8fd19e;
   color: var(--texte);
 }
-:root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar) {
+:root[data-theme='sombre'] :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar) {
   --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
   --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
     --lien: #8a4b16; --msg-erreur: #b42318; --msg-ok: #1f6b35;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar) {
+  :root:not([data-theme='clair']) :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar) {
     --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
     --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
     --lien: #8a4b16; --msg-erreur: #b42318; --msg-ok: #1f6b35;
@@ -1411,11 +1411,13 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 }
 /* Lisibilité dans les popups (21 déc. 2026) : liens, messages et bouton principal suivent le fond du popup, pas celui
    de la page (les règles du thème sombre les rendaient illisibles sur un popup clair). Même poids que ces règles : ici après. */
-:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .form-msg { color: var(--msg-erreur); }
-:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .form-msg.ok { color: var(--msg-ok); }
-:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .lecteur-erreur { color: var(--msg-erreur); }
-:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .btn.principal { color: #fff; }
-:root :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) :is(.fermer:hover, .fermer:focus-visible, .fermer-bulle:hover, .exemples button:hover), :root :is(.modes-menu) button[aria-checked='true']::after { color: var(--lien); }
+:root :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .form-msg { color: var(--msg-erreur); }
+:root :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .form-msg.ok { color: var(--msg-ok); }
+:root :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .lecteur-erreur { color: var(--msg-erreur); }
+:root :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .btn.principal { color: #fff; }
+:root :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) :is(.fermer:hover, .fermer:focus-visible, .fermer-bulle:hover, .exemples button:hover), :root :is(.modes-menu) button[aria-checked='true']::after { color: var(--lien); }
+/* Barre des versets choisis (tout en bas) : thème inverse comme les popups ; ses liens prennent la couleur de lien du fond inverse (contraste d'au moins 4,5). */
+.barre-copie a { color: var(--lien); }
 .verset.cible { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }
 .fiche-mot-tete { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fiche-mot-tete .ar { font-size: 32px; }
@@ -2139,8 +2141,8 @@ html[data-connecte] .mam-mention { display: block; font-size: 12px; color: var(-
 /* Barre de recherche (15 déc. 2026) : carte blanche comme la référence ; champ en haut, espace, cases et bouton en bas. */
 .recherche { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 12px; padding: 12px 14px 10px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; box-shadow: 0 6px 22px rgba(0, 0, 0, .07); }
 .recherche .champ { width: 100%; }
-.recherche input#requete { border: 0; background: transparent; box-shadow: none; padding: 8px 104px 8px 4px; font-size: 18px; }
-.recherche input#requete:focus { outline: none; }
+.recherche input:is(#requete, .requete-jumeau) { border: 0; background: transparent; box-shadow: none; padding: 8px 104px 8px 4px; font-size: 18px; }
+.recherche input:is(#requete, .requete-jumeau):focus { outline: none; }
 .barre-recherche { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .barre-recherche > label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .barre-recherche > label input { accent-color: var(--accent); margin: 0; }
@@ -2266,8 +2268,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Barre de recherche en noir (verre sombre) ; textes et boutons en clair. */
 .recherche { background: rgba(14, 16, 20, .84); border-color: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 32px rgba(0, 0, 0, .28); }
-.recherche input#requete { color: #f2f2f2; }
-.recherche input#requete::placeholder { color: rgba(255, 255, 255, .5); }
+.recherche input:is(#requete, .requete-jumeau) { color: #f2f2f2; }
+.recherche input:is(#requete, .requete-jumeau)::placeholder { color: rgba(255, 255, 255, .5); }
 .recherche .bouton-aide, .recherche .bouton-clavier { color: rgba(255, 255, 255, .6); }
 .barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .08); color: #eaeaea; border-color: rgba(255, 255, 255, .18); }
 .barre-recherche > label:has(input:checked) { color: #e6f0ff; }
@@ -2275,8 +2277,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Barre de recherche en dégradé fondu vert menthe / bleu-vert (remplace le noir) ; textes foncés. */
 .recherche { background: radial-gradient(60% 90% at 88% 92%, rgba(60, 185, 200, .75), transparent 70%), radial-gradient(45% 70% at 100% 35%, rgba(46, 140, 104, .6), transparent 70%), linear-gradient(160deg, #e6fbf0 0%, #c5f2e2 45%, #9fe0e0 100%); border-color: rgba(255, 255, 255, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 10px 32px rgba(20, 110, 110, .18); }
-.recherche input#requete { color: #0f3b3a; }
-.recherche input#requete::placeholder { color: rgba(15, 59, 58, .55); }
+.recherche input:is(#requete, .requete-jumeau) { color: #0f3b3a; }
+.recherche input:is(#requete, .requete-jumeau)::placeholder { color: rgba(15, 59, 58, .55); }
 .recherche .bouton-aide, .recherche .bouton-clavier { color: rgba(15, 59, 58, .6); }
 .barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .45); color: #0f3b3a; border-color: rgba(255, 255, 255, .75); }
 .barre-recherche > label:has(input:checked) { color: #0f2a5c; }
@@ -2291,7 +2293,7 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Barre de recherche plus grande ; exemples qui glissent horizontalement dans la barre (sans ampoule). */
 @media (min-width: 900px) {
   :root[data-accueil] .recherche { max-width: 780px; padding: 20px 24px 16px; border-radius: 24px; }
-  :root[data-accueil] .recherche input#requete { font-size: 20px; padding: 12px 110px 12px 6px; }
+  :root[data-accueil] .recherche input:is(#requete, .requete-jumeau) { font-size: 20px; padding: 12px 110px 12px 6px; }
   :root[data-accueil] .barre-recherche > label, :root[data-accueil] .barre-recherche .mode-bouton { font-size: 15px; padding: 6px 15px; }
   :root[data-accueil] .barre-recherche .bouton-chercher { width: 52px; height: 52px; }
 }
@@ -2310,8 +2312,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Barre de recherche : dégradé vert lumineux (haut droite) vers le noir, avec grain (image de référence). Textes clairs. */
 .recherche { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(90% 110% at 100% 0%, rgba(150, 255, 110, .95), transparent 60%), linear-gradient(180deg, #2f9a1e 0%, #14500f 40%, #050a04 80%, #000 100%); background-color: #000; border-color: rgba(120, 255, 90, .25); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 10px 32px rgba(30, 120, 20, .3); }
-.recherche input#requete { color: #f4fff0; }
-.recherche input#requete::placeholder { color: rgba(240, 255, 235, .6); }
+.recherche input:is(#requete, .requete-jumeau) { color: #f4fff0; }
+.recherche input:is(#requete, .requete-jumeau)::placeholder { color: rgba(240, 255, 235, .6); }
 .recherche .bouton-aide, .recherche .bouton-clavier { color: #e8ffe0; }
 .barre-recherche > label, .barre-recherche .mode-bouton { background: rgba(255, 255, 255, .12); color: #f4fff0; border-color: rgba(255, 255, 255, .3); }
 .barre-recherche > label:has(input:checked) { color: #f4fff0; border-color: #f4fff0; }
@@ -2334,8 +2336,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Barre de recherche en blanc (référence) : fond blanc uni, ombre douce, textes foncés. */
 .recherche { background: #ffffff; border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, .10); }
-.recherche input#requete { color: #222; }
-.recherche input#requete::placeholder { color: #9a9a9a; }
+.recherche input:is(#requete, .requete-jumeau) { color: #222; }
+.recherche input:is(#requete, .requete-jumeau)::placeholder { color: #9a9a9a; }
 .recherche .bouton-aide, .recherche .bouton-clavier { color: #555; background: #f2f2f2; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .barre-recherche > label, .barre-recherche .mode-bouton { background: #f4f4f4; color: #222; border: 1px solid #e2e2e2; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .barre-recherche > label:has(input:checked) { background: #ffffff; color: #111; border: 2px solid #111; box-shadow: none; }
@@ -2366,13 +2368,13 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 4px 16px rgba(20, 60, 120, .10);
 }
 .recherche .champ:focus-within { border-color: rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .38); }
-.recherche input#requete { background: transparent; color: #1b1b1b; }
-.recherche input#requete::placeholder { color: rgba(40, 40, 40, .6); }
+.recherche input:is(#requete, .requete-jumeau) { background: transparent; color: #1b1b1b; }
+.recherche input:is(#requete, .requete-jumeau)::placeholder { color: rgba(40, 40, 40, .6); }
 .recherche .champ .bouton-aide, .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .55); color: #333; }
 
 /* Rangée dans la vitre, de gauche à droite : saisie, écouter, effacer, ampoule, clavier, Chercher (tout à droite). */
 .recherche .champ { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 0; min-height: 52px; }
-:root .recherche .champ > input#requete { flex: 1 1 auto; min-width: 0; padding: 10px 8px 10px 14px !important; }
+:root .recherche .champ > input:is(#requete, .requete-jumeau) { flex: 1 1 auto; min-width: 0; padding: 10px 8px 10px 14px !important; }
 .recherche .champ > .ecouter-champ, .recherche .champ > .effacer,
 .recherche .champ > .bouton-aide.ampoule, .recherche .champ > .bouton-clavier,
 .recherche .champ > .bouton-chercher {
@@ -2439,7 +2441,7 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Icônes : loupe dans la saisie (à gauche de « Verset… »), curseurs de filtres noirs à gauche du choix d'espace. */
 .recherche .champ > .icone-loupe { order: 0; flex: none; width: 18px; height: 18px; margin: 0 0 0 14px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; }
-.recherche .champ > input#requete { padding-left: 10px !important; }
+.recherche .champ > input:is(#requete, .requete-jumeau) { padding-left: 10px !important; }
 .barre-recherche > .icone-filtres { flex: none; width: 22px; height: 22px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; margin-right: 2px; }
 .barre-recherche > .icone-filtres circle { fill: #111; stroke: none; }
 /* Rangée des filtres centrée en bas de la barre : « Filtrer », icône, espace, mots entiers, mots qui se suivent. */
@@ -2494,8 +2496,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 :root[data-theme='sombre'] .recherche-ciel { background: linear-gradient(180deg, #2a2e35 0%, #1b1e23 100%) !important; box-shadow: 0 16px 40px rgba(0, 0, 0, .45) !important; }
 :root[data-theme='sombre'] .recherche-ciel > .recherche { background: rgba(255, 255, 255, .06) !important; }
 :root[data-theme='sombre'] .recherche .champ { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); }
-:root[data-theme='sombre'] .recherche input#requete { color: #f2f2f2; }
-:root[data-theme='sombre'] .recherche input#requete::placeholder { color: rgba(255, 255, 255, .55); }
+:root[data-theme='sombre'] .recherche input:is(#requete, .requete-jumeau) { color: #f2f2f2; }
+:root[data-theme='sombre'] .recherche input:is(#requete, .requete-jumeau)::placeholder { color: rgba(255, 255, 255, .55); }
 :root[data-theme='sombre'] .recherche .icone-loupe { stroke: #f2f2f2; }
 :root[data-theme='sombre'] .recherche .champ .bouton-aide,
 :root[data-theme='sombre'] .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .12); color: #eee; }
@@ -2513,8 +2515,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   :root:not([data-theme='clair']) .recherche-ciel { background: linear-gradient(180deg, #2a2e35 0%, #1b1e23 100%) !important; box-shadow: 0 16px 40px rgba(0, 0, 0, .45) !important; }
   :root:not([data-theme='clair']) .recherche-ciel > .recherche { background: rgba(255, 255, 255, .06) !important; }
   :root:not([data-theme='clair']) .recherche .champ { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); }
-  :root:not([data-theme='clair']) .recherche input#requete { color: #f2f2f2; }
-  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: rgba(255, 255, 255, .55); }
+  :root:not([data-theme='clair']) .recherche input:is(#requete, .requete-jumeau) { color: #f2f2f2; }
+  :root:not([data-theme='clair']) .recherche input:is(#requete, .requete-jumeau)::placeholder { color: rgba(255, 255, 255, .55); }
   :root:not([data-theme='clair']) .recherche .icone-loupe { stroke: #f2f2f2; }
   :root:not([data-theme='clair']) .recherche .champ .bouton-aide,
   :root:not([data-theme='clair']) .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .12); color: #eee; }
@@ -2574,9 +2576,9 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Champ de recherche d'accueil : contraste lisible dans les deux thèmes (16 déc. 2026).
    Bloc final : il remplace les couleurs posées plus haut pour un fond clair. En sombre, les vagues blanches du
    ciel et le reflet du verre étaient trop forts (cadre gris clair) : ils sont atténués ; les textes deviennent clairs. */
-.recherche input#requete { font-size: 18px; }
-.recherche input#requete::placeholder { color: #4a3a28; opacity: 1; }
-.recherche input#requete { color: #1b1305; }
+.recherche input:is(#requete, .requete-jumeau) { font-size: 18px; }
+.recherche input:is(#requete, .requete-jumeau)::placeholder { color: #4a3a28; opacity: 1; }
+.recherche input:is(#requete, .requete-jumeau) { color: #1b1305; }
 .recherche .champ > .icone-loupe { stroke: #1b1305; }
 .barre-recherche > .filtrer-titre, .barre-recherche > .icone-filtres { color: #1b1305; stroke: #1b1305; }
 .barre-recherche > .icone-filtres circle { fill: #1b1305; }
@@ -2586,8 +2588,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 :root[data-theme='sombre'] .recherche-ciel::before { opacity: .15; }
 :root[data-theme='sombre'] .recherche::after { background: linear-gradient(160deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, 0) 60%); }
-:root[data-theme='sombre'] .recherche input#requete { color: #f5f5f5; }
-:root[data-theme='sombre'] .recherche input#requete::placeholder { color: rgba(255, 255, 255, .72); }
+:root[data-theme='sombre'] .recherche input:is(#requete, .requete-jumeau) { color: #f5f5f5; }
+:root[data-theme='sombre'] .recherche input:is(#requete, .requete-jumeau)::placeholder { color: rgba(255, 255, 255, .72); }
 :root[data-theme='sombre'] .recherche .champ > .icone-loupe { stroke: #f5f5f5; }
 :root[data-theme='sombre'] .barre-recherche > .filtrer-titre, :root[data-theme='sombre'] .barre-recherche > .icone-filtres { color: #f5f5f5; stroke: #f5f5f5; }
 :root[data-theme='sombre'] .barre-recherche > .icone-filtres circle { fill: #f5f5f5; }
@@ -2597,8 +2599,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='clair']) .recherche-ciel::before { opacity: .15; }
   :root:not([data-theme='clair']) .recherche::after { background: linear-gradient(160deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, 0) 60%); }
-  :root:not([data-theme='clair']) .recherche input#requete { color: #f5f5f5; }
-  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: rgba(255, 255, 255, .72); }
+  :root:not([data-theme='clair']) .recherche input:is(#requete, .requete-jumeau) { color: #f5f5f5; }
+  :root:not([data-theme='clair']) .recherche input:is(#requete, .requete-jumeau)::placeholder { color: rgba(255, 255, 255, .72); }
   :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #f5f5f5; }
   :root:not([data-theme='clair']) .barre-recherche > .filtrer-titre, :root:not([data-theme='clair']) .barre-recherche > .icone-filtres { color: #f5f5f5; stroke: #f5f5f5; }
   :root:not([data-theme='clair']) .barre-recherche > .icone-filtres circle { fill: #f5f5f5; }
@@ -2611,15 +2613,15 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Champ de saisie en thème sombre : apparence du thème clair (fond clair, texte foncé), le reste reste sombre (16 déc. 2026). */
 :root[data-theme='sombre'] .recherche .champ { background: #f4ebe0; border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 16px rgba(0, 0, 0, .25); }
 :root[data-theme='sombre'] .recherche .champ:focus-within { background: #fbf6ef; border-color: #ffffff; }
-:root[data-theme='sombre'] .recherche input#requete { color: #1b1305; }
-:root[data-theme='sombre'] .recherche input#requete::placeholder { color: #4a3a28; }
+:root[data-theme='sombre'] .recherche input:is(#requete, .requete-jumeau) { color: #1b1305; }
+:root[data-theme='sombre'] .recherche input:is(#requete, .requete-jumeau)::placeholder { color: #4a3a28; }
 :root[data-theme='sombre'] .recherche .champ > .icone-loupe { stroke: #1b1305; }
 :root[data-theme='sombre'] .recherche .champ .bouton-aide, :root[data-theme='sombre'] .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .6); color: #333; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='clair']) .recherche .champ { background: #f4ebe0; border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 16px rgba(0, 0, 0, .25); }
   :root:not([data-theme='clair']) .recherche .champ:focus-within { background: #fbf6ef; border-color: #ffffff; }
-  :root:not([data-theme='clair']) .recherche input#requete { color: #1b1305; }
-  :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: #4a3a28; }
+  :root:not([data-theme='clair']) .recherche input:is(#requete, .requete-jumeau) { color: #1b1305; }
+  :root:not([data-theme='clair']) .recherche input:is(#requete, .requete-jumeau)::placeholder { color: #4a3a28; }
   :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #1b1305; }
   :root:not([data-theme='clair']) .recherche .champ .bouton-aide, :root:not([data-theme='clair']) .recherche .champ .bouton-clavier { background: rgba(255, 255, 255, .6); color: #333; }
 }
@@ -2640,8 +2642,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   background: rgba(255, 255, 255, .28); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 4px 16px rgba(20, 60, 120, .10);
 }
 :root[data-theme='sombre'] .recherche .champ:focus-within, :root:not([data-theme='clair']) .recherche .champ:focus-within { background: rgba(255, 255, 255, .38); border-color: rgba(255, 255, 255, .95); }
-:root[data-theme='sombre'] .recherche input#requete, :root:not([data-theme='clair']) .recherche input#requete { color: #1b1305; }
-:root[data-theme='sombre'] .recherche input#requete::placeholder, :root:not([data-theme='clair']) .recherche input#requete::placeholder { color: #4a3a28; }
+:root[data-theme='sombre'] .recherche input:is(#requete, .requete-jumeau), :root:not([data-theme='clair']) .recherche input:is(#requete, .requete-jumeau) { color: #1b1305; }
+:root[data-theme='sombre'] .recherche input:is(#requete, .requete-jumeau)::placeholder, :root:not([data-theme='clair']) .recherche input:is(#requete, .requete-jumeau)::placeholder { color: #4a3a28; }
 :root[data-theme='sombre'] .recherche .icone-loupe, :root:not([data-theme='clair']) .recherche .icone-loupe,
 :root[data-theme='sombre'] .recherche .champ > .icone-loupe, :root:not([data-theme='clair']) .recherche .champ > .icone-loupe { stroke: #1b1305; }
 :root[data-theme='sombre'] .recherche .champ .bouton-aide, :root[data-theme='sombre'] .recherche .champ .bouton-clavier,
@@ -2718,7 +2720,7 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Loupe suivie de … dans le champ de recherche (remplace « Lancer la recherche ») : puce au standard .ref. 16 déc. 2026. */
 .recherche .bouton-autres {
-  flex: none; display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px; margin: 0;
+  flex: none; display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px; margin: 0;
   border: 0; border-radius: 999px; background: var(--accent-doux); color: var(--accent); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
 }
 .recherche .bouton-autres svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -2774,10 +2776,10 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='clair']) { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
 }
-.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
-:root[data-theme='sombre'] :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
+:root[data-theme='sombre'] :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) :is(.fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+  :root:not([data-theme='clair']) :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
 }
 /* :not(#_):not(#_) : plus fort que la règle des champs de saisie (qui donne déjà la spécificité d'un identifiant) */
 select:not(#_):not(#_) { background-color: var(--sel-fond); color: var(--sel-texte); color-scheme: var(--sel-schema); }

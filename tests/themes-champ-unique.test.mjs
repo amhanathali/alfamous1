@@ -44,7 +44,7 @@ test('menu « loupe … » : « Carte des thèmes » dans le champ principal, «
 test('les classes de la carte ont une règle CSS ; les anciens onglets Croiser ont disparu, les anciennes adresses restent lues', () => {
   const css = src('src/css/themes.css'); const js = ['themes', 'themes-champ', 'themes-croiser'].map((f) => src(`src/js/${f}.js`)).join('\n');
   for (const c of new Set([...js.matchAll(/class="([^"]*themes-[^"$]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter((x) => x.startsWith('themes-'))))) assert.match(css, new RegExp(`\\.${c}\\b`), `règle manquante : ${c}`);
-  assert.match(src('src/js/themes.js'), /const VUES = \{ chercher: 'Chercher', parcourir: 'Parcourir', comparer: 'Comparer' \}/);
+  assert.match(src('src/js/themes.js'), /const VUES = \{ chercher: 'Chercher', comparer: 'Comparer' \}/);
   assert.match(src('src/js/themes-index.js'), /params\.get\('t'\) \?\? params\.get\('croiser'\)/); assert.match(src('src/js/themes-index.js'), /params\.get\('racine'\)/);
 });
 
@@ -55,11 +55,31 @@ test('rien n\'est perdu au clavier ouvert : le champ n\'est jamais remplacé par
   assert.doesNotMatch(m, /form\.innerHTML|champ\.value\s*=/, 'montrer ne remplace que la zone du résultat');
 });
 
-test('carte : recherches récentes du champ principal (mêmes règles), champ pleine largeur au téléphone', () => {
+test('carte : recherches récentes du champ principal (mêmes règles)', () => {
   const c = readFileSync(new URL('../src/js/themes-champ.js', import.meta.url), 'utf8');
   assert.match(c, /groupeRecentes\(brute, curseur, connues\)/); assert.match(c, /surRetirer: \(q\) => retirerRecherches\(\[q\]\), surEffacer: retirerToutes/);
   const h = readFileSync(new URL('../src/js/historique.js', import.meta.url), 'utf8');
   assert.match(h, /export function groupeRecentes/); assert.doesNotMatch(h.slice(h.indexOf('export function groupeRecentes')), /themes/, 'une recherche lancée dans la carte n\'entre pas dans l\'historique');
-  const css = readFileSync(new URL('../src/css/themes.css', import.meta.url), 'utf8');
-  assert.match(css, /\.themes-saisie \.themes-champ > \.avec-clavier \{ flex: 1 1 100%;/); assert.match(css, /\.themes-saisie \.themes-champ \{ flex-wrap: wrap; \}/);
+});
+
+test('le champ de la carte est le jumeau du champ principal : mêmes classes, mêmes styles, sans copie (lot 2 ter, point 6)', async () => {
+  const lu = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const champ = lu('src/js/themes-champ.js'); const html = champ.slice(champ.indexOf('export const htmlChamp'), champ.indexOf('// Branche le champ.'));
+  const idx = lu('src/index.html'); const principal = idx.slice(idx.indexOf('<div class="recherche-ciel">'), idx.indexOf('<div id="accueil-suite"'));
+  // La même carte, les mêmes éléments (loupe à gauche, ×, →, trait du bas, menu « loupe … »).
+  for (const k of ['recherche-ciel', 'class="recherche', 'class="champ"', 'icone-loupe', 'class="effacer"', 'bouton-chercher', 'rangee-bas', 'autres-zone', 'bouton-autres']) {
+    assert.ok(principal.includes(k), `le champ principal a ${k}`); assert.ok(html.includes(k), `le jumeau a ${k}`);
+  }
+  // Ce que le jumeau n'a pas : Chercher, Réciter, Mes réglages, cases « entiers » et « qui se suivent ».
+  assert.doesNotMatch(html, /btn principal|ecouter-champ|bouton-reglages|reglages-zone|mot-entier|contigus|barre-recherche/);
+  assert.ok(html.indexOf('data-themes-criteres') < html.indexOf('class="champ"'), 'les étiquettes sont dans la carte, au-dessus du champ');
+  assert.ok(html.indexOf('themes-exemples') > html.indexOf('</form></div>'), '« Par exemple » reste sous la carte');
+  assert.match(html, /data-loupe-carte/); assert.match(html, /data-aide="carte-recherche"/); assert.match(champ, /AIDES\['carte-recherche'\]/);
+  // Les styles du champ principal valent pour lui : plus aucun sélecteur propre à #requete seul ; clavier et ampoule le posent comme sur #requete.
+  const app = lu('src/css/app.css'); assert.doesNotMatch(app, /input#requete/); assert.match(app, /input:is\(#requete, \.requete-jumeau\)/);
+  assert.match(app, /data-vue='autre'\] \.recherche:not\(\.recherche-jumelle\)/, 'la carte reste visible sur la page de la carte');
+  assert.match(lu('src/js/clavier.js'), /champ\.classList\.contains\('requete-jumeau'\)/); assert.match(lu('src/js/aides.js'), /classList\.contains\('requete-jumeau'\)/);
+  const css = lu('src/css/themes.css'); assert.doesNotMatch(css, /\.themes-saisie|\.themes-loupe/);
+  // × et → comme le champ principal : × s'il y a du texte, → s'il y a du texte ou une étiquette ; Entrée lance (submit).
+  assert.match(champ, /effacer\.hidden = !champ\.value; fleche\.hidden = !champ\.value\.trim\(\) && !criteres\.length/);
 });

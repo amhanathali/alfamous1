@@ -127,7 +127,7 @@ async function vueListe(contenu, encoreLa = estListe) {
   const nouvelle = session.niveau >= 1 ? '<button type="button" class="btn principal" data-lex="nouvelle">+ Nouvelle entrée</button>'
     : session.utilisateur ? '' : '<button type="button" class="lien-bouton" data-compte="connexion">Se connecter pour ajouter une entrée</button>';
 
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/lexique')}</h1>${ampouleTitre('Lexique', AMPOULE)}<span class="resume">${pluriel(toutes.length, 'entrée')} · ${pluriel(nbDefs, 'interprétation')} · racines et expressions</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/lexique', 'Lexique : Interprétations et annotations')}</h1><a class="btn renvoi-page" href="#/tafsir/versets" title="Aller aux versets">Versets →</a>${ampouleTitre('Lexique', AMPOULE)}<span class="resume">${pluriel(toutes.length, 'entrée')} · ${pluriel(nbDefs, 'interprétation')} · racines et expressions</span></div>
     <div class="bloc tafsir-bloc tafsir-liste-bloc"><h2>Entrées interprétées <small id="lex-resume"></small></h2>
       <div class="tafsir-ligne">
         <label>Auteur <select id="lex-filtre-auteur">${uid ? opt('moi', 'Mes entrées') : ''}${opt('tous', 'Tous les auteurs')}

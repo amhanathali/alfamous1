@@ -66,7 +66,7 @@ function ouvrir(bouton, champ, aide, plus = '') {
 // Enveloppe du champ : celle du clavier (.avec-clavier), le cadre de la recherche principale, ou une nouvelle.
 function enveloppe(champ) {
   const p = champ.parentElement;
-  if (p?.classList.contains('avec-clavier') || (champ.id === 'requete' && p)) return p;
+  if (p?.classList.contains('avec-clavier') || ((champ.id === 'requete' || champ.classList.contains('requete-jumeau')) && p)) return p;
   const e = document.createElement(champ.tagName === 'INPUT' ? 'span' : 'div');
   e.className = champ.tagName === 'INPUT' ? 'avec-clavier' : 'avec-clavier zone';
   champ.before(e);

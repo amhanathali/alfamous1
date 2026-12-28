@@ -1,4 +1,4 @@
-// Carte des thèmes du Coran (#/themes, ouverte à tous en lecture) : trois vues sur la carte (Chercher, qui croise aussi, Parcourir, Comparer),
+// Carte des thèmes du Coran (#/themes, ouverte à tous en lecture) : deux vues sur la carte (Chercher, qui croise aussi et montre la structure quand le champ est vide ; Comparer),
 // chargée à la demande. Calculs : themes-outils.js (purs, testés) ; fiche Firestore : themes-donnees.js ; corrections de l'admin :
 // themes-corriger.js (chargé seulement pour lui). Un thème range les versets : jamais une preuve du sens d'un mot.
 import { session } from './compte.js';
@@ -9,6 +9,7 @@ import { creerOrdre } from './themes-ordre.js';
 import { trierReferences } from './selection-outils.js';
 import { pousserAdresse, amener } from './themes-nav.js';
 import { vueParcourir } from './themes-table.js';
+import { blocContenant } from './themes-resultat.js';
 import { vueCriteres, vueComparer } from './themes-croiser.js';
 import { htmlChamp, brancherChamp } from './themes-champ.js';
 import { lireCriteres, adresseCriteres, effectifs } from './themes-index.js';
@@ -20,7 +21,7 @@ import { lireCarte } from './themes-donnees.js';
 import { listeVersets } from './themes-liste.js';
 import { MENTION, AIDE_PAGE, AIDE_RECHERCHE, AIDE_FOIS, phraseFois, texteRelu, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
 
-const VUES = { chercher: 'Chercher', parcourir: 'Parcourir', comparer: 'Comparer' };
+const VUES = { chercher: 'Chercher', comparer: 'Comparer' }; // Parcourir est réuni à Chercher (lot 2 ter) : champ vide = la structure
 const ar = (t) => `<bdi class="ar" lang="ar">${echapper(t)}</bdi>`;
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const lien = (code, c) => `<a href="#/themes?theme=${code}">${echapper(c.themes[code]?.nom || code)}</a>`;
@@ -44,12 +45,14 @@ function erreurCarte(contenu, e) {
   contenu.querySelector('[data-themes-reessayer]')?.addEventListener('click', () => routeThemes(contenu));
 }
 
-function vueCourante(p) { return p.get('theme') ? 'parcourir' : p.get('vue') in VUES ? p.get('vue') : p.get('comparer') != null ? 'comparer' : 'chercher'; } // ?vue=croiser (ancienne adresse) : Chercher
+function vueCourante(p) { return p.get('vue') in VUES ? p.get('vue') : p.get('comparer') != null ? 'comparer' : 'chercher'; } // ?vue=parcourir, ?vue=croiser et ?theme= (anciennes adresses) : Chercher
 
 async function dessiner(contenu) {
   const { carte: c, data, horsLigne } = await lireCarte(); const p = params(); const vue = vueCourante(p); let depart = lireCriteres(p, c);
   // Retour depuis la recherche principale : les critères et la saisie d'avant le passage reviennent (même sans envoi).
   const garde = departCarte(); if (garde && !depart.criteres.length && !depart.texte) depart = { criteres: garde.criteres || [], texte: garde.texte || '' };
+  // Ancienne adresse ?theme=code : le thème devient une étiquette, donc la liste simple.
+  const themeAdr = p.get('theme'); if (themeAdr && c.themes[themeAdr]) depart = { criteres: [{ genre: 'theme', code: themeAdr, texte: c.themes[themeAdr].nom }], texte: '' };
   contenu.innerHTML = `<section class="themes">
     <div class="titre"><h1>Carte des thèmes</h1>${ampouleTitre('Carte des thèmes', AIDE_PAGE)}</div>
     <p class="themes-mention">${MENTION}${horsLigne ? ' <span class="discret">(copie gardée sur cet appareil)</span>' : ''}</p>
@@ -67,7 +70,6 @@ async function dessiner(contenu) {
     ctx.verset = null; ctx.sourate = null;
     try {
       if (v === 'chercher') await vueChercher(ctx, ok);
-      else if (v === 'parcourir') vueParcourir(ctx, pp.get('theme'));
       else await vueComparer(ctx, pp, ok);
     } catch (e) { if (!ok()) return; zone.innerHTML = `<p class="message erreur" role="alert">${echapper(messageErreur(e))} <button type="button" class="btn" data-themes-reessayer>Réessayer</button></p>`; zone.querySelector('[data-themes-reessayer]').addEventListener('click', ctx.rafraichir); }
     if (ok() && session.niveau >= 3) import('./themes-corriger.js').then((m) => m.brancherAdmin(ctx)).catch(() => {});
@@ -89,20 +91,23 @@ async function dessiner(contenu) {
 }
 
 // ---------- Chercher (et croiser) ----------
-// Un critère : le résultat de Chercher (verset, sourate, racine, mot) ; un seul thème : Parcourir ; deux ou plus : les versets qui les
-// réunissent tous (thèmes, grands thèmes, et un verset, une sourate, une racine ou un mot).
+// Champ vide : la structure à déplier (ex-Parcourir). Un critère : le résultat de Chercher (verset, sourate, racine, mot). Un thème ou un grand
+// thème, seul ou croisé : la liste simple des passages qui conviennent (themes-resultat.js).
 async function vueChercher(ctx, ok) {
   const { c, zone } = ctx; const { codes, grands, texte: q } = ctx.recherche;
-  if (!codes.length && !grands.length && !q) { zone.innerHTML = '<p class="aide">Écris un verset, une sourate, une racine, un mot ou un thème : tu verras ses thèmes, son passage et les passages voisins. Avec deux critères ou plus, tu verras les versets qui les réunissent.</p>'; return; }
-  if (codes.length === 1 && !grands.length && !q) return vueParcourir(ctx, codes[0]);
+  if (!codes.length && !grands.length && !q) return vueParcourir(ctx);
   if (codes.length || grands.length) return vueCriteres(ctx, ok);
   zone.innerHTML = '<p class="aide" role="status">Je cherche…</p>';
   const r = await resoudreTexte(q);
   if (!ok()) return;
+  const contenant = blocContenant(c, q); // une partie de nom (« jour ») : les thèmes qui la contiennent, au-dessus du résultat
+  // Une partie de nom (« jour ») qui propose des thèmes : pas de message d'échec, on invite à choisir un thème.
+  if (r.erreur && contenant) { zone.innerHTML = `${contenant}<p class="aide" role="status">Choisis un thème ci-dessus pour voir ses passages.</p>`; return; }
   if (r.erreur) { zone.innerHTML = `<p class="message" role="status">${echapper(r.erreur)} Essaie un verset (11.89), une sourate (36), une racine ou un mot.</p>${rappelPrincipale(q)}`; return; }
-  if (r.genre === 'verset') return vueVerset(ctx, r.refs[0]);
-  if (r.genre === 'sourate') return vueSourate(ctx, Number(r.refs[0].split(':')[0]));
-  return vueRecherche(ctx, r);
+  if (r.genre === 'verset') vueVerset(ctx, r.refs[0]);
+  else if (r.genre === 'sourate') vueSourate(ctx, Number(r.refs[0].split(':')[0]));
+  else vueRecherche(ctx, r);
+  if (contenant) zone.insertAdjacentHTML('afterbegin', contenant);
 }
 
 const blocThemes = (c, codes) => codes.length ? codes.map((t) => `${lien(t, c)}`).join(' · ') : '<span class="discret">aucun</span>';

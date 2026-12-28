@@ -4,7 +4,7 @@
 // à un seul mot (Ibrāhīm, Nūḥ…) en fait un mot, et inversement. La liste sous le champ est le composant commun (liste-champ.js).
 // Le champ n'est jamais remplacé pendant que le clavier est ouvert (iPhone) : seules les étiquettes et la zone du résultat changent.
 import { echapper } from './commentaires-format.js';
-import { ampouleTitre } from './aides-outils.js';
+import { AIDES } from './aides-outils.js';
 import { creerListeChamp } from './liste-champ.js';
 import { suggererCles } from './suggestions-outils.js';
 import { nomsDeLaCarte, decouperSaisie, trouverNom } from './themes-index.js';
@@ -16,25 +16,39 @@ const EXEMPLES = ['11.89', '36', 'جرم', 'سلم'];
 const LIBELLE = { theme: 'thème', grand: 'grand thème', texte: 'mot' };
 const unMot = (t) => !/\s/.test(String(t || '').trim());
 
-export const htmlChamp = (texte) => `<form class="themes-recherche" data-themes-form role="search">
-  <label for="themes-q">Un verset, une sourate, un thème, une racine ou un mot ${ampouleTitre('Chercher', AIDE_RECHERCHE)}</label>
+// Jumeau du champ principal (index.html) : même carte (.recherche-ciel > .recherche), mêmes styles (app.css), loupe à gauche, × et → dans le champ,
+// ampoule et clavier en ronds (aides.js et clavier.js les posent comme sur #requete), menu « loupe … » sous le trait du bas. Seules différences :
+// pas de « Réciter », de « Mes réglages » ni de cases « entiers » et « qui se suivent » ; les étiquettes de thèmes sont dans la carte, au-dessus du champ.
+AIDES['carte-recherche'] = { titre: 'Chercher dans la carte', html: AIDE_RECHERCHE }; // l'ampoule du champ (aides.js)
+export const htmlChamp = (texte) => `<div class="recherche-ciel recherche-ciel-jumeau"><form class="recherche recherche-jumelle" data-themes-form role="search">
   <ul class="themes-criteres" data-themes-criteres aria-label="Critères choisis"></ul>
-  <div class="themes-saisie"><div class="themes-champ"><input id="themes-q" name="q" type="search" value="${echapper(texte)}" autocomplete="off" enterkeyhint="search" placeholder="11.89 · 36 · جرم · un thème">
-    <button class="btn principal">Chercher</button>
-    <button type="button" class="btn themes-loupe" data-loupe-carte aria-haspopup="true" aria-expanded="false" title="Autres recherches" aria-label="Autres recherches"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" fill="none" stroke="currentColor" stroke-width="2"/></svg><span aria-hidden="true">…</span></button></div>
-    <div id="themes-liste" class="historique" hidden></div></div>
-  <p class="discret">Par exemple : ${EXEMPLES.map((x) => `<a href="#/themes?q=${encodeURIComponent(x)}"${/[؀-ۿ]/.test(x) ? ' lang="ar"' : ''}>${x}</a>`).join(' · ')}</p>
-</form>`;
+  <div class="champ">
+    <svg class="icone-loupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
+    <input id="themes-q" class="requete-jumeau" name="q" type="text" dir="auto" spellcheck="false" value="${echapper(texte)}" autocomplete="off" enterkeyhint="search" data-aide="carte-recherche"
+      placeholder="Verset, sourate, thème, mot ou racine…" aria-label="Chercher dans la carte des thèmes">
+    <div id="themes-liste" class="historique" hidden></div>
+    <button type="button" class="effacer" data-themes-effacer title="Effacer" aria-label="Effacer la recherche" hidden>×</button>
+    <button type="submit" class="bouton-chercher" aria-label="Lancer la recherche" title="Lancer la recherche" hidden>
+      <span class="sr-seul">Lancer la recherche</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+    </button>
+  </div>
+  <div class="rangee-bas"><span class="autres-zone"><button type="button" class="bouton-autres" data-loupe-carte aria-haspopup="true" aria-expanded="false" title="Autres recherches" aria-label="Autres recherches"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><span aria-hidden="true">…</span></button></span></div>
+</form></div>
+<p class="discret themes-exemples">Par exemple : ${EXEMPLES.map((x) => `<a href="#/themes?q=${encodeURIComponent(x)}"${/[؀-ۿ]/.test(x) ? ' lang="ar"' : ''}>${x}</a>`).join(' · ')}</p>`;
 
 // Branche le champ. criteres : étiquettes de départ ; lancer({ criteres, texte, envoi }) : le résultat (themes.js).
 // Rend { lire(), poser(criteres, texte) }.
 export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
   let criteres = depart.map((x) => ({ ...x }));
   const champ = form.q; const ul = form.querySelector('[data-themes-criteres]');
+  const effacer = form.querySelector('[data-themes-effacer]'); const fleche = form.querySelector('.bouton-chercher');
+  // × quand le champ a du texte ; → quand il y a quelque chose à chercher (texte ou étiquette), comme dans le champ principal.
+  const majBoutons = () => { effacer.hidden = !champ.value; fleche.hidden = !champ.value.trim() && !criteres.length; };
   const noms = nomsDeLaCarte(c);
 
   const dessiner = () => {
-    ul.hidden = !criteres.length;
+    ul.hidden = !criteres.length; majBoutons();
     ul.innerHTML = criteres.map((x, i) => {
       const bascule = (x.genre === 'theme' && unMot(x.texte)) || (x.genre === 'texte' && x.code);
       const nom = `<span class="themes-critere-genre">${LIBELLE[x.genre]}</span> ${echapper(x.texte)}`;
@@ -43,6 +57,8 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
         : `<span class="themes-critere-nom">${nom}</span>`}<button type="button" class="themes-critere-x" data-critere-retirer="${i}" aria-label="Retirer le critère « ${echapper(x.texte)} »" title="Retirer">×</button></li>`;
     }).join('');
   };
+  champ.addEventListener('input', majBoutons);
+  effacer.addEventListener('click', () => { champ.value = ''; champ.dispatchEvent(new Event('input', { bubbles: true })); champ.focus(); });
   const relancer = () => lancer({ criteres: [...criteres], texte: champ.value.trim(), envoi: false });
   ul.addEventListener('click', (e) => {
     const r = e.target.closest('[data-critere-retirer]'); const b = e.target.closest('[data-critere-bascule]');

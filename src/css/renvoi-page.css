@@ -1,0 +1,2 @@
+/* Renvoi direct entre deux pages sœurs (Versets → Lexique, Lexique → Versets) : cible de 44 px (lot 2 ter, 28 déc. 2026). */
+a.btn.renvoi-page { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; line-height: 1.2; text-decoration: none; }

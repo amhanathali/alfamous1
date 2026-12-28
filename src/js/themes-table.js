@@ -1,4 +1,4 @@
-// Carte des thèmes, vue « Parcourir » : une table des matières à déplier. Grand thème → thème → passages → versets (un niveau « sourate »
+// Carte des thèmes, structure de « Chercher » (champ vide ; ex-vue Parcourir) : une table des matières à déplier. Grand thème → thème → passages → versets (un niveau « sourate »
 // de plus pour un thème de plus de 20 passages). Deux gestes par ligne : la flèche déplie, le texte ouvre (un passage ou un verset ouvre
 // la recherche principale ; un grand thème, un thème ou une sourate se déplient aussi par leur texte). Chaque niveau n'est dessiné qu'à
 // son ouverture ; l'arabe d'un verset n'est lu qu'à son ouverture. Ce qui est déplié et la position sont gardés (retour, rechargement).
@@ -16,10 +16,10 @@ import { listeVersets } from './themes-liste.js';
 import { pluriel, nomPassage } from './themes-textes.js';
 
 const CLE = 'themes-table';
-const lire = () => { try { const j = JSON.parse(sessionStorage.getItem(CLE) || 'null'); return { ouverts: new Set(j?.ouverts || []), filtre: j?.filtre || '', y: j?.y || 0 }; } catch { return { ouverts: new Set(), filtre: '', y: 0 }; } };
+const lire = () => { try { const j = JSON.parse(sessionStorage.getItem(CLE) || 'null'); return { ouverts: new Set(j?.ouverts || []), y: j?.y || 0 }; } catch { return { ouverts: new Set(), y: 0 }; } };
 const etat = lire();
-const garder = () => { try { sessionStorage.setItem(CLE, JSON.stringify({ ouverts: [...etat.ouverts], filtre: etat.filtre, y: etat.y })); } catch { /* stockage plein ou refusé : la table marche sans */ } };
-export const oublierTable = () => { etat.ouverts.clear(); etat.filtre = ''; etat.y = 0; garder(); }; // pour les essais
+const garder = () => { try { sessionStorage.setItem(CLE, JSON.stringify({ ouverts: [...etat.ouverts], y: etat.y })); } catch { /* stockage plein ou refusé : la table marche sans */ } };
+export const oublierTable = () => { etat.ouverts.clear(); etat.y = 0; garder(); }; // pour les essais
 
 const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie ; le nom d’un passage ou d’un verset ouvre la recherche principale. Dans un thème, « Tout envoyer à la recherche » ouvre tous ses versets d’un coup.</p>
   <p>Dans un thème, d’abord les passages où il est <b>principal</b>, puis ceux où il est <b>secondaire</b> (« Aussi dans »), puis les <b>versets seuls</b> (thèmes propres à un verset). Un thème de plus de ${O.SEUIL_SOURATES} passages se range aussi par sourate.</p>
@@ -96,13 +96,10 @@ function chargerVerset(li) {
     .catch((e) => { zone.innerHTML = `<p class="message erreur" role="alert">Je n’ai pas pu lire ce verset : ${echapper(messageErreur(e))} <button type="button" class="btn" data-tm-reessayer>Réessayer</button></p>`; });
 }
 
-export function vueParcourir(ctx, codeCible) {
+export function vueParcourir(ctx) {
   const { c, zone } = ctx; ctx.codes = Object.keys(c.themes);
-  if (codeCible && !c.themes[codeCible]) { zone.innerHTML = '<p class="message">Ce thème n’existe pas. <a href="#/themes?vue=parcourir">Voir tous les thèmes</a></p>'; return; }
-  if (codeCible) { etat.ouverts.add(`g:${c.themes[codeCible].grand}`); etat.ouverts.add(`t:${codeCible}`); etat.filtre = ''; garder(); }
-  zone.innerHTML = `<div class="tm"><p class="aide">Touche la flèche pour déplier un grand thème, un thème, un passage. ${ampouleTitre('Parcourir', AIDE)}</p>
-    <div class="tm-barre"><label for="tm-filtre">Filtrer par nom de thème</label><div class="themes-champ"><input id="tm-filtre" type="search" autocomplete="off" enterkeyhint="search" value="${echapper(etat.filtre)}" placeholder="Un nom de thème">
-      <button type="button" class="btn" data-tm-replier>Tout replier</button></div><p class="discret" data-tm-compte role="status"></p></div>
+  zone.innerHTML = `<div class="tm"><p class="aide">Touche la flèche pour déplier un grand thème, un thème, un passage. Écris un thème dans le champ pour voir ses passages. ${ampouleTitre('Les thèmes', AIDE)}</p>
+    <div class="tm-barre"><button type="button" class="btn" data-tm-replier>Tout replier</button><p class="discret" data-tm-compte role="status"></p></div>
     <ul class="tm-liste tm-racine" data-tm-racine></ul></div>`;
   const racine = zone.querySelector('[data-tm-racine]'); const compte = zone.querySelector('[data-tm-compte]');
 
@@ -115,11 +112,11 @@ export function vueParcourir(ctx, codeCible) {
     if (ouvert) for (const n of z.querySelectorAll('.tm-noeud')) if (n.parentElement.closest('.tm-noeud') === li && etat.ouverts.has(n.dataset.cle)) regler(n, true);
   }
   function dessiner() {
-    const codes = O.themesFiltres(c, etat.filtre); ctx.visibles = new Set(codes); const force = !!etat.filtre.trim(); // un filtre déplie les grands thèmes
+    const codes = ctx.codes; ctx.visibles = new Set(codes);
     const grands = Object.keys(c.grands).sort().filter((g) => codes.some((k) => c.themes[k].grand === g));
     racine.innerHTML = grands.map((g) => noeud({ cle: `g:${g}`, texte: `<b>${echapper(nomGrand(c, g))}</b> <span class="discret">${pluriel(ctx.codes.filter((k) => c.themes[k].grand === g).length, 'thème')}</span>`,
-      libelle: `le grand thème ${nomGrand(c, g)}`, classe: 'tm-grand', ampoule: A.ampouleGrand(c, g) })).join('') || '<li class="aide">Aucun thème ne porte ce nom. Efface le filtre pour tout revoir.</li>';
-    for (const li of racine.querySelectorAll(':scope > .tm-noeud')) if (force || etat.ouverts.has(li.dataset.cle)) regler(li, true, !force);
+      libelle: `le grand thème ${nomGrand(c, g)}`, classe: 'tm-grand', ampoule: A.ampouleGrand(c, g) })).join('') || '<li class="aide">La carte est vide.</li>';
+    for (const li of racine.querySelectorAll(':scope > .tm-noeud')) if (etat.ouverts.has(li.dataset.cle)) regler(li, true, false);
     compte.textContent = `${codes.length} affichés / ${ctx.codes.length} thèmes`;
   }
   dessiner();
@@ -127,7 +124,7 @@ export function vueParcourir(ctx, codeCible) {
   zone.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tm-basculer]');
     if (b) { const li = b.closest('.tm-noeud'); const ouvert = li.querySelector(':scope > .tm-contenu').hidden; regler(li, ouvert); garder(); return; }
-    if (e.target.closest('[data-tm-replier]')) { etat.ouverts.clear(); etat.filtre = ''; zone.querySelector('#tm-filtre').value = ''; garder(); dessiner(); return; }
+    if (e.target.closest('[data-tm-replier]')) { etat.ouverts.clear(); garder(); dessiner(); return; }
     const s = e.target.closest('[data-tm-suite]');
     if (s) { const x = lots.get(s.dataset.tmSuite); const ul = zone.querySelector(`[data-lot="${s.dataset.tmSuite}"]`); if (!x || !ul) return;
       const suite = x.items.slice(x.n, x.n + O.PAS_PASSAGES); ul.insertAdjacentHTML('beforeend', suite.map(x.rendre).join('')); x.n += suite.length;
@@ -139,15 +136,10 @@ export function vueParcourir(ctx, codeCible) {
       listeVersets(z, trierReferences([...(c.refsTheme.get(code) || [])]), { origine: `themes:theme:${code}`, titre: c.themes[code].nom }); return; }
     if (e.target.closest('a.tm-texte, a.tm-envoi')) { etat.y = window.scrollY; garder(); }
   });
-  zone.querySelector('#tm-filtre').addEventListener('input', (e) => { etat.filtre = e.target.value; garder(); dessiner(); });
 
   let att = false; // la position est gardée tant que la table est à l'écran
   const suivre = () => { if (!zone.isConnected) { window.removeEventListener('scroll', suivre); return; } if (att) return; att = true; requestAnimationFrame(() => { att = false; etat.y = window.scrollY; garder(); }); };
-  if (codeCible) {
-    const cible = racine.querySelector(`[data-cle="t:${codeCible}"]`); requestAnimationFrame(() => { cible?.scrollIntoView({ block: 'start' }); window.addEventListener('scroll', suivre, { passive: true }); });
-  } else {
-    const y = etat.y; const aller = () => window.scrollTo(0, y);
-    if (y > 0) { requestAnimationFrame(aller); setTimeout(aller, 300); }
-    setTimeout(() => window.addEventListener('scroll', suivre, { passive: true }), 350);
-  }
+  const y = etat.y; const aller = () => window.scrollTo(0, y);
+  if (y > 0) { requestAnimationFrame(aller); setTimeout(aller, 300); }
+  setTimeout(() => window.addEventListener('scroll', suivre, { passive: true }), 350);
 }

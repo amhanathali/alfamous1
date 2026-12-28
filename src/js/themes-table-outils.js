@@ -48,5 +48,7 @@ export function themesFiltres(c, texte) {
   const f = norme(texte).trim(); const codes = Object.keys(c.themes);
   return f ? codes.filter((k) => norme(c.themes[k].nom).includes(f) || norme(descTheme(c, k)).includes(f)) : codes;
 }
+// Le texte est dans le nom du thème (et pas seulement dans sa description) : sert à mettre les noms d'abord.
+export const nomContient = (c, code, texte) => norme(c.themes[code]?.nom).includes(norme(texte).trim());
 // Trois thèmes les plus présents d'une sourate, pour l'ampoule.
 export const dominantsSourate = (c, s, n = 3) => themesDeSourate(c, s).slice(0, n);

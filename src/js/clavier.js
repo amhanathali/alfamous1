@@ -584,7 +584,7 @@ export function equiperClavier(champ) {
     if (champ.disabled) return;
     if (cible === champ && !panneau.hidden) fermer(true); else ouvrir(champ);
   });
-  if (champ.id === 'requete') { champ.parentElement.append(bouton); return; }
+  if (champ.id === 'requete' || champ.classList.contains('requete-jumeau')) { champ.parentElement.append(bouton); return; } // le champ de la carte des thèmes est le jumeau du principal
   // Déplacer un champ lui fait perdre le focus : on le lui rend, curseur compris.
   const actif = document.activeElement === champ;
   const sel = actif && !editable(champ) ? [champ.selectionStart, champ.selectionEnd] : null;
