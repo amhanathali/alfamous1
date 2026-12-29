@@ -66,6 +66,6 @@ test('cibles de 44 px : loupe « … » des deux champs, renvois Lexique → et 
 
 test('liste simple : seulement le nom du grand thème au-dessus du titre ; partie de nom sans verset : on invite à choisir un thème', () => {
   const r = lu('src/js/themes-resultat.js'); const th = lu('src/js/themes.js');
-  assert.doesNotMatch(r, /Grand thème du thème|Grand thème :/); assert.match(r, /m\.nomsThemes\.length && m\.grandsEntete\.length \? `<p class="discret tr-grand">\$\{m\.grandsEntete\.map\(echapper\)\.join\(' · '\)\}<\/p>`/);
+  assert.doesNotMatch(r, /Grand thème du thème|Grand thème :/); assert.match(r, /m\.nomsThemes\.length && m\.codesGrands\.length \? `<div class="tr-grand">\$\{puces\(c, \[\], \{ grands: m\.codesGrands \}\)\}<\/div>`/);
   assert.match(th, /if \(r\.erreur && contenant\) \{ zone\.innerHTML = `\$\{contenant\}<p class="aide" role="status">Choisis un thème ci-dessus pour voir ses passages\.<\/p>`; return; \}/);
 });

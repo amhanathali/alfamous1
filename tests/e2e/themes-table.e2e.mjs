@@ -156,14 +156,23 @@ export default async function (n) {
   await frapper('#themes-q', 'sab'); await pause(900);
   verifier('carte : « sab » propose la recherche récente « sabr » (mêmes règles que le champ principal)', await evaluer("return [...document.querySelectorAll('#themes-liste a[data-genre=\"recente\"]')].some((a) => a.dataset.historique === 'sabr');"));
 
-  // ---------- Comparer et Chercher : mêmes éléments après deux envois ----------
-  await aller('#/themes?vue=comparer'); await attendre("document.querySelector('#cp-a')", 30000);
-  await attendre("document.querySelector('[data-themes-res] [role=\"status\"]')", 30000);
-  await evaluer("window.__f = document.querySelector('form[data-themes-comparer]'); window.__ia = document.querySelector('#cp-a'); return 1;");
-  for (const [x, y2] of [['سلم', 'جرم'], ['جرم', 'سلم']]) { await frapper('#cp-a', x); await frapper('#cp-b', y2); await toucher('form[data-themes-comparer] .btn.principal'); await pause(2500); }
-  await pause(800); const e2 = await sousEntete('[data-themes-res]');
+  // ---------- Carte, balance et Chercher : mêmes éléments après plusieurs envois (29 déc. 2026 : deux boutons, plus d'onglets) ----------
+  await aller('#/themes'); await attendre("document.querySelector('#themes-q')", 30000);
+  await evaluer("window.__q = document.querySelector('#themes-q'); window.__fq = document.querySelector('[data-themes-form]'); return 1;");
+  verifier('plus d\'onglets : deux boutons, carte et balance, sous le champ', await evaluer("return !document.querySelector('.themes .onglets') && !!document.querySelector('[data-themes-form] .rangee-bas [data-themes-vue=\"carte\"]') && !!document.querySelector('[data-themes-form] .rangee-bas [data-themes-vue=\"comparer\"]');"));
+  for (const [x, y2] of [['سلم', 'جرم'], ['جرم', 'سلم']]) { await frapper('#themes-q', `${x} ${y2}`); await toucher('[data-themes-vue="comparer"]'); await attendre("document.querySelector('[data-themes-comparer]')", 30000); await pause(1500); }
+  await pause(800); const e2 = await sousEntete('[data-themes-zone]');
   verifier('comparer : le haut du résultat est sous l\'en-tête fixe', e2.ok, JSON.stringify(e2));
-  verifier('comparer, deux envois : même formulaire, même champ (===)', await evaluer("return window.__f === document.querySelector('form[data-themes-comparer]') && window.__ia === document.querySelector('#cp-a');"));
+  verifier('comparer, deux envois : même champ (===), bouton balance appuyé', await evaluer("return window.__q === document.querySelector('#themes-q') && window.__fq === document.querySelector('[data-themes-form]') && document.querySelector('[data-themes-vue=\"comparer\"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-themes-vue=\"carte\"]').getAttribute('aria-pressed') === 'false';"));
+  verifier('comparer : l\'adresse garde les deux mots', await evaluer("return location.hash.includes('vue=comparer') && decodeURIComponent(location.hash).includes('جرم سلم');"));
+  await frapper('#themes-q', 'سلم'); await toucher('[data-themes-vue="comparer"]'); await pause(900);
+  verifier('comparer avec un seul mot : le message', await evaluer("return /Pour comparer, écris deux racines ou deux mots dans le champ\\./.test(document.querySelector('[data-themes-zone]').textContent);"));
+  await toucher('[data-themes-vue="carte"]'); await attendre("document.querySelector('.tm-racine .tm-grand')", 30000);
+  verifier('carte : toute repliée, la saisie est gardée', await evaluer("return !document.querySelector('.tm-contenu:not([hidden])') && document.querySelector('#themes-q').value === 'سلم' && document.querySelector('[data-themes-vue=\"carte\"]').getAttribute('aria-pressed') === 'true';"));
+  await toucher('.tm-grand > .tm-ligne .tm-fleche'); await pause(300);
+  verifier('table : déplier un grand thème en ouvre un seul à la fois', await evaluer("const g = [...document.querySelectorAll('.tm-racine > .tm-grand')]; if (g.length < 2) return true; g[1].querySelector(':scope > .tm-ligne .tm-fleche').click(); return g.filter((x) => !x.querySelector(':scope > .tm-contenu').hidden).length === 1;"));
+  await aller('#/themes?comparer=' + encodeURIComponent('سلم,جرم')); await attendre("document.querySelector('[data-themes-comparer], [data-themes-zone] .message')", 30000);
+  verifier('ancienne adresse ?comparer=a,b : lue, les deux mots remplissent le champ', await evaluer("return document.querySelector('#themes-q').value === 'سلم جرم' && document.querySelector('[data-themes-vue=\"comparer\"]').getAttribute('aria-pressed') === 'true';"));
   await aller('#/themes'); await attendre("document.querySelector('#themes-q')", 30000);
   await evaluer("window.__q = document.querySelector('#themes-q'); window.__fq = document.querySelector('[data-themes-form]'); return 1;");
   for (const q of ['11.89', '36']) { await frapper('#themes-q', q); await toucher('[data-themes-form] .bouton-chercher'); await pause(2000); }

@@ -18,7 +18,8 @@ test('H : « Thème : … » donne les thèmes du verset (passage et propres), �
   assert.match(h, /Thèmes? :/); assert.match(h, /href="#\/themes\?q=11:89"[^>]*>Voir dans la carte</); assert.match(h, /Šuʿayb|Madyan/);
   const codes = c.themesDe(11, 89); assert.ok(codes.length >= 2);
   for (const t of codes) assert.ok(h.includes(`href="#/themes?theme=${t}"`), `le thème ${t} est son propre lien`);
-  assert.match(h, new RegExp(`<b><a href="#/themes\\?theme=${codes[0]}"`), 'le thème principal est en gras'); assert.equal((h.match(/<b>/g) || []).length, 1);
+  assert.match(h, new RegExp(`<a class="puce-theme puce-principal" href="#/themes\\?theme=${codes[0]}"`), 'le thème principal : puce à contour épais'); assert.equal((h.match(/puce-principal/g) || []).length, 1, 'une seule puce principale');
+  assert.doesNotMatch(h, /<b>/, 'plus de gras : le gras est réservé au grand thème');
   assert.ok(h.includes(c.themes.nuh.nom.replace(/&/g, '&amp;')) || h.includes(c.themes.nuh.nom), 'le thème propre est dit');
   const faux = T.construireCarte({ grands: { A: 'a' }, themes: { zzz: { nom: '<b>x</b>', grand: 'A' } }, sourates: { 1: '1-7 zzz' }, versets: {}, relu: {} });
   const hf = ligneThemeVerset(faux, '1:1'); assert.ok(!hf.includes('<b>x'), 'le nom du thème est échappé'); assert.ok(hf.includes('&lt;b&gt;x'));

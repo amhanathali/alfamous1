@@ -6,6 +6,9 @@ import { normaliserLatin } from './arabe.js';
 export const SEUIL_SOURATES = 20; // au-delà de 20 passages, un thème se range par sourate
 export const MAX_VERSETS_ENVOI = 400; // « Tout envoyer à la recherche » : au-delà, la liste de la page reste la seule voie
 export const MAX_CAR_ENVOI = 600; // longueur de la requête envoyée (elle est gardée dans l'historique de la recherche)
+// Accordéon (29 déc. 2026) : déplier un grand thème ou un thème replie ses frères ; passages et sourates restent libres.
+// cle : la ligne qu'on ouvre ; ouvertsFreres : les clés des lignes ouvertes de la même liste. Rend celles à replier.
+export const freresAReplier = (cle, ouvertsFreres) => (/^[gt]:/.test(cle) ? ouvertsFreres.filter((k) => k !== cle) : []);
 export const PAS_PASSAGES = 50; // passages montrés d'un coup
 
 const cle = (s, v) => `${s}:${v}`;

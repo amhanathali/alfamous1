@@ -4,11 +4,12 @@
 // à un seul mot (Ibrāhīm, Nūḥ…) en fait un mot, et inversement. La liste sous le champ est le composant commun (liste-champ.js).
 // Le champ n'est jamais remplacé pendant que le clavier est ouvert (iPhone) : seules les étiquettes et la zone du résultat changent.
 import { echapper } from './commentaires-format.js';
-import { AIDES } from './aides-outils.js';
+import { AIDES, ampouleTitre } from './aides-outils.js';
 import { creerListeChamp } from './liste-champ.js';
 import { suggererCles } from './suggestions-outils.js';
 import { nomsDeLaCarte, decouperSaisie, trouverNom } from './themes-index.js';
-import { AIDE_RECHERCHE } from './themes-textes.js';
+import { AIDE_RECHERCHE, AIDE_VUES } from './themes-textes.js';
+import { CLASSE_PUCE } from './themes-puces.js';
 import * as D from './donnees.js';
 import { groupeRecentes, retirerRecherches, retirerToutes } from './historique.js';
 
@@ -20,6 +21,8 @@ const unMot = (t) => !/\s/.test(String(t || '').trim());
 // ampoule et clavier en ronds (aides.js et clavier.js les posent comme sur #requete), menu « loupe … » sous le trait du bas. Seules différences :
 // pas de « Réciter », de « Mes réglages » ni de cases « entiers » et « qui se suivent » ; les étiquettes de thèmes sont dans la carte, au-dessus du champ.
 AIDES['carte-recherche'] = { titre: 'Chercher dans la carte', html: AIDE_RECHERCHE }; // l'ampoule du champ (aides.js)
+const SVG_CARTE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+const SVG_BALANCE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-3 7h6zM19 7l-3 7h6z"/></svg>';
 export const htmlChamp = (texte) => `<div class="recherche-ciel recherche-ciel-jumeau"><form class="recherche recherche-jumelle" data-themes-form role="search">
   <ul class="themes-criteres" data-themes-criteres aria-label="Critères choisis"></ul>
   <div class="champ">
@@ -33,7 +36,9 @@ export const htmlChamp = (texte) => `<div class="recherche-ciel recherche-ciel-j
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
     </button>
   </div>
-  <div class="rangee-bas"><span class="autres-zone"><button type="button" class="bouton-autres" data-loupe-carte aria-haspopup="true" aria-expanded="false" title="Autres recherches" aria-label="Autres recherches"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><span aria-hidden="true">…</span></button></span></div>
+  <div class="rangee-bas"><span class="vues-zone">${ampouleTitre('La carte et la balance', AIDE_VUES)}
+    <button type="button" class="bouton-vue" data-themes-vue="carte" title="Afficher la carte des thèmes" aria-label="Afficher la carte des thèmes" aria-pressed="false">${SVG_CARTE}</button>
+    <button type="button" class="bouton-vue" data-themes-vue="comparer" title="Comparer deux racines ou deux mots" aria-label="Comparer deux racines ou deux mots" aria-pressed="false">${SVG_BALANCE}</button></span><span class="autres-zone"><button type="button" class="bouton-autres" data-loupe-carte aria-haspopup="true" aria-expanded="false" title="Autres recherches" aria-label="Autres recherches"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><span aria-hidden="true">…</span></button></span></div>
 </form></div>
 <p class="discret themes-exemples">Par exemple : ${EXEMPLES.map((x) => `<a href="#/themes?q=${encodeURIComponent(x)}"${/[؀-ۿ]/.test(x) ? ' lang="ar"' : ''}>${x}</a>`).join(' · ')}</p>`;
 
@@ -52,7 +57,7 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     ul.innerHTML = criteres.map((x, i) => {
       const bascule = (x.genre === 'theme' && unMot(x.texte)) || (x.genre === 'texte' && x.code);
       const nom = `<span class="themes-critere-genre">${LIBELLE[x.genre]}</span> ${echapper(x.texte)}`;
-      return `<li class="themes-critere">${bascule
+      return `<li class="themes-critere${CLASSE_PUCE[x.genre] ? ` ${CLASSE_PUCE[x.genre]}` : ''}">${bascule
         ? `<button type="button" class="themes-critere-nom" data-critere-bascule="${i}" title="${x.genre === 'theme' ? 'Toucher pour chercher ce mot dans le texte plutôt que ce thème' : 'Toucher pour chercher ce thème plutôt que ce mot'}">${nom}</button>`
         : `<span class="themes-critere-nom">${nom}</span>`}<button type="button" class="themes-critere-x" data-critere-retirer="${i}" aria-label="Retirer le critère « ${echapper(x.texte)} »" title="Retirer">×</button></li>`;
     }).join('');
@@ -96,8 +101,8 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     const ligne = (texte, note, extra = {}) => ({ texte, note, debut: sug.debut, fin: sug.fin, ...extra });
     return { effacer: !!recentes.lignes.length, groupes: [
       recentes,
-      { titre: 'Thèmes de la carte', genre: 'theme', lignes: sug.themes.map((t) => ligne(t, 'thème', { arabe: false })) },
-      { titre: 'Grands thèmes', genre: 'grand', lignes: sug.grands.map((t) => ligne(t, 'grand thème', { arabe: false })) },
+      { titre: 'Thèmes de la carte', genre: 'theme', classe: CLASSE_PUCE.theme, lignes: sug.themes.map((t) => ligne(t, 'thème', { arabe: false })) },
+      { titre: 'Grands thèmes', genre: 'grand', classe: CLASSE_PUCE.grand, lignes: sug.grands.map((t) => ligne(t, 'grand thème', { arabe: false })) },
       { titre: 'Lexique', genre: 'lexique', lignes: sug.cles.map((t) => ligne(t, 'lexique')) },
       { titre: 'Racines du Coran', genre: 'racine', lignes: sug.racines.map((t) => ligne(t, 'racine du Coran')) },
     ] };

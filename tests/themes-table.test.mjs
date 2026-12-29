@@ -97,10 +97,9 @@ test('table : de vrais boutons, aria-expanded, deux gestes séparés, l\'arabe l
 test('Croiser, Comparer, Chercher : l\'envoi ne remplace ni le formulaire ni ses champs', () => {
   const x = lire('../src/js/themes-croiser.js'); const m = lire('../src/js/themes.js');
   assert.ok(!/\baller\(/.test(x), 'aucun changement d\'adresse qui redessine la page');
-  assert.match(x, /pousserAdresse/); assert.match(x, /document\.activeElement\?\.blur\?\.\(\)/);
-  assert.match(x, /champEffacable/); assert.match(x, /Tout effacer/); // Comparer ; Chercher et Croiser sont réunis (themes-champ.js)
+  assert.doesNotMatch(x, /<form|champEffacable|Tout effacer/, 'Comparer n\'a plus de formulaire : il lit le champ (29 déc. 2026)'); // Chercher et Croiser sont réunis (themes-champ.js)
   assert.match(lire('../src/js/themes-champ.js'), /document\.activeElement\?\.blur\?\.\(\)/, 'le clavier se ferme avant l\'envoi');
-  assert.match(m, /pousserAdresse\(adr\);\s*return montrer\('chercher'/, 'Chercher ne redessine que la zone du résultat');
-  assert.ok(!/<form[^>]*>[\s\S]*data-themes-res[\s\S]*<\/form>/.test(x.slice(x.indexOf('zone.innerHTML'), x.indexOf('const f = '))), 'le résultat est hors du formulaire');
-  const n = lire('../src/js/themes-nav.js'); assert.match(n, /basEntete/); assert.match(n, /querySelector\('\.entete'\)/, 'amener() tient compte de la hauteur de l\'en-tête fixe'); assert.match(n, /<label for="\$\{id\}">/); assert.match(n, /data-effacer/);
+  assert.match(m, /pousserAdresse\(adresseCriteres\(criteres, texte\)\);\s*return montrer\('chercher'\)/, 'Chercher ne redessine que la zone du résultat');
+  assert.match(m, /pousserAdresse\(adresseVue\(v, r\.criteres, r\.texte\)\);\s*montrer\(v\)/, 'la carte et la balance non plus');
+  const n = lire('../src/js/themes-nav.js'); assert.match(n, /basEntete/); assert.match(n, /querySelector\('\.entete'\)/, 'amener() tient compte de la hauteur de l\'en-tête fixe'); assert.doesNotMatch(n, /champEffacable|brancherEffacer|data-effacer/, 'les champs à effacer de l\'ancien Comparer sont retirés');
 });

@@ -44,7 +44,8 @@ test('menu « loupe … » : « Carte des thèmes » dans le champ principal, «
 test('les classes de la carte ont une règle CSS ; les anciens onglets Croiser ont disparu, les anciennes adresses restent lues', () => {
   const css = src('src/css/themes.css'); const js = ['themes', 'themes-champ', 'themes-croiser'].map((f) => src(`src/js/${f}.js`)).join('\n');
   for (const c of new Set([...js.matchAll(/class="([^"]*themes-[^"$]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter((x) => x.startsWith('themes-'))))) assert.match(css, new RegExp(`\\.${c}\\b`), `règle manquante : ${c}`);
-  assert.match(src('src/js/themes.js'), /const VUES = \{ chercher: 'Chercher', comparer: 'Comparer' \}/);
+  assert.match(src('src/js/themes.js'), /const VUES = \{ chercher: 'Chercher', carte: 'Carte', comparer: 'Comparer' \}/);
+  for (const c of ['vues-zone', 'bouton-vue']) assert.match(css, new RegExp(`\\.${c}\\b`), `règle manquante : ${c}`);
   assert.match(src('src/js/themes-index.js'), /params\.get\('t'\) \?\? params\.get\('croiser'\)/); assert.match(src('src/js/themes-index.js'), /params\.get\('racine'\)/);
 });
 

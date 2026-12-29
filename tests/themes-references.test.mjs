@@ -45,8 +45,8 @@ test('ordre : une réponse lente n\'écrase pas la suivante (réponse retardée)
 
 test('themes.js : un seul compteur pour toutes les vues, vérifié après chaque attente', () => {
   const t = readFileSync(new URL('../src/js/themes.js', import.meta.url), 'utf8'); const c = readFileSync(new URL('../src/js/themes-croiser.js', import.meta.url), 'utf8');
-  assert.match(t, /const ok = ordre\.demarrer\(\)/); assert.match(t, /vueChercher\(ctx, ok\)/); assert.match(t, /vueComparer\(ctx, pp, ok\)/); assert.match(t, /vueCriteres\(ctx, ok\)/);
+  assert.match(t, /const ok = ordre\.demarrer\(\)/); assert.match(t, /vueChercher\(ctx, ok\)/); assert.match(t, /vueComparer\(ctx, ok\)/); assert.match(t, /vueCriteres\(ctx, ok\)/);
   assert.match(t, /await resoudreTexte\(q\);\s*if \(!ok\(\)\) return;/);
-  assert.match(c, /await resoudreTexte\(q\); if \(!ok\(\)\) return;/); assert.match(c, /\|\| !ok\(\)\) return;/);
+  assert.match(c, /await resoudreTexte\(q\); if \(!ok\(\)\) return;/); assert.match(c, /resoudreRequete\(y\)\]\); if \(!ok\(\)\) return;/);
   assert.doesNotMatch(c, /ctx\.suite/, 'plus de compteur à part');
 });

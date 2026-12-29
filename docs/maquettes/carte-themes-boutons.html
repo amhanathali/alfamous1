@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Carte des thèmes : boutons Carte et Comparer, sans onglets</title>
+<!-- Les feuilles de style de l'application, pas des copies : la maquette suit le code (ouvrir ce fichier depuis le dépôt). -->
+<link rel="stylesheet" href="../../src/polices/polices.css">
+<link rel="stylesheet" href="../../src/css/app.css">
+<link rel="stylesheet" href="../../src/css/selection.css">
+<link rel="stylesheet" href="../../src/css/croiser.css">
+<link rel="stylesheet" href="../../src/css/themes.css">
+<link rel="stylesheet" href="../../src/css/puces-themes.css">
+<style>
+  .maq { max-width: 760px; margin: 0 auto; padding: 12px 16px 60px; }
+  .maq .bouton-mode { min-width: 44px; min-height: 44px; border-radius: 999px; }
+  .maq-rangee { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .maq .bouton-mode[aria-pressed='true'] { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .maq svg.trait { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .maq-barre { display: flex; justify-content: flex-end; }
+  html, body { overflow-x: hidden; }
+  .maq-barre .btn { position: static; width: auto; min-width: max-content; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main class="maq themes">
+  <div class="maq-barre"><button type="button" class="btn" id="theme">Thème clair / sombre</button></div>
+  <div class="titre"><h1>Carte des thèmes</h1></div>
+  <p class="themes-mention">Découpage proposé, à corriger. Un thème range les versets ; il ne prouve pas le sens d’un mot.</p>
+
+  <div class="recherche-ciel recherche-ciel-jumeau"><form class="recherche recherche-jumelle" id="f">
+    <div class="champ">
+      <svg class="icone-loupe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
+      <input id="q" class="requete-jumeau" type="text" dir="auto" value="سلم صلاة" aria-label="Chercher dans la carte des thèmes" style="font-size:16px">
+      <button type="button" class="effacer" id="x" aria-label="Effacer la recherche">×</button>
+      <button type="submit" class="bouton-chercher" aria-label="Lancer la recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="rangee-bas maq-rangee">
+      <button type="button" class="btn bouton-mode" id="carte" title="Afficher la carte" aria-label="Afficher la carte" aria-pressed="false">
+        <svg class="trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
+      <button type="button" class="btn bouton-mode" id="comparer" title="Comparer deux racines ou deux mots" aria-label="Comparer deux racines ou deux mots" aria-pressed="false">
+        <svg class="trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-3 7h6zM19 7l-3 7h6z"/></svg></button>
+      <button type="button" class="bouton-autres" aria-label="Autres recherches"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><span aria-hidden="true">…</span></button>
+    </div>
+  </form></div>
+  <p class="discret themes-exemples">Maquette : les nombres et les versets sont inventés. Essaie la flèche, la carte et la balance.</p>
+
+  <div id="zone" aria-live="polite"></div>
+</main>
+<script>
+const zone = document.getElementById('zone'), q = document.getElementById('q');
+const bCarte = document.getElementById('carte'), bComp = document.getElementById('comparer');
+const appuye = (b) => [bCarte, bComp].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+
+const CARTE = {
+  'Dieu et la révélation': { 'L’unicité de Dieu': ['2.163', '112.1'], 'La révélation': ['96.1', '2.2'] },
+  'L’au-delà': { 'Le jour, le rassemblement': ['99.6', '64.9'], 'Le jardin': ['55.46', '76.12'] },
+  'Les récits': { 'Mūsā': ['20.9', '28.3'], 'Nūḥ': ['71.1', '11.25'] },
+};
+let n = 0;
+const noeud = (texte, contenu, classe) => `<li class="tm-noeud ${classe}"><div class="tm-ligne">
+  <button type="button" class="tm-fleche" aria-expanded="false" aria-label="Déplier ${texte}">▸</button>
+  <button type="button" class="tm-texte"><b>${texte}</b></button></div><div class="tm-contenu" hidden><ul class="tm-liste">${contenu}</ul></div></li>`;
+const feuille = (r) => `<li class="tm-noeud"><div class="tm-ligne"><a class="tm-texte" href="#"><b>${r}</b> <span class="discret">passage</span></a></div></li>`;
+
+function carte() {
+  appuye(bCarte);
+  zone.innerHTML = `<div class="tm"><p class="aide">Touche la flèche : la ligne ouverte referme ses voisines.</p>
+    <ul class="tm-liste tm-racine">${Object.entries(CARTE).map(([g, t]) =>
+      noeud(g, Object.entries(t).map(([nom, p]) => noeud(nom, p.map(feuille).join(''), '')).join(''), 'tm-grand')).join('')}</ul></div>`;
+}
+function regler(li, ouvert) {
+  li.querySelector(':scope > .tm-contenu').hidden = !ouvert;
+  const f = li.querySelector(':scope > .tm-ligne .tm-fleche');
+  f.setAttribute('aria-expanded', ouvert); f.textContent = ouvert ? '▾' : '▸';
+}
+zone.addEventListener('click', (e) => {
+  if (e.target.closest('a')) { e.preventDefault(); return; }
+  const b = e.target.closest('.tm-fleche, button.tm-texte'); if (!b) return;
+  const li = b.closest('.tm-noeud'); const ouvrir = li.querySelector(':scope > .tm-contenu').hidden;
+  const avant = li.getBoundingClientRect().top;
+  if (ouvrir) li.parentElement.querySelectorAll(':scope > .tm-noeud').forEach((x) => x !== li && regler(x, false));
+  regler(li, ouvrir);
+  window.scrollBy(0, li.getBoundingClientRect().top - avant); // la ligne touchée reste sous le doigt
+});
+
+function comparer() {
+  appuye(bComp);
+  const mots = q.value.trim().split(/[\s+]+/).filter(Boolean);
+  if (mots.length !== 2) { zone.innerHTML = '<p class="message" role="status">Pour comparer, écris deux racines ou deux mots dans le champ, séparés par un espace.</p>'; return; }
+  const [a, b] = mots.map((m) => `<bdi class="ar" lang="ar">${m.replace(/[<>&]/g, '')}</bdi>`);
+  zone.innerHTML = `<div class="carte themes-carte"><h2>${a} et ${b}</h2>
+    <p>${a} : 140 versets · ${b} : 99 versets.</p>
+    <h3 class="croiser-sous">Thèmes communs (2)</h3><div class="croiser-cadre"><div class="croiser-v themes-ligne"><b>La prière</b></div><div class="croiser-v themes-ligne"><b>Le jardin</b></div></div>
+    <h3 class="croiser-sous">Seulement avec ${a} (1)</h3><div class="croiser-cadre"><div class="croiser-v themes-ligne"><b>Mūsā</b></div></div>
+    <h3 class="croiser-sous">Seulement avec ${b} (1)</h3><div class="croiser-cadre"><div class="croiser-v themes-ligne"><b>La révélation</b></div></div></div>`;
+}
+function chercher() {
+  appuye(null);
+  if (!q.value.trim()) { carte(); return; }
+  zone.innerHTML = '<p class="message" role="status">Aucun verset ne réunit ces critères. Touche la carte pour parcourir les thèmes, ou la balance pour comparer les deux mots.</p>';
+}
+bCarte.addEventListener('click', carte);
+bComp.addEventListener('click', comparer);
+document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); chercher(); });
+document.getElementById('x').addEventListener('click', () => { q.value = ''; carte(); });
+document.getElementById('theme').addEventListener('click', () => {
+  const r = document.documentElement;
+  const sombre = r.dataset.theme ? r.dataset.theme === 'sombre' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = sombre ? 'clair' : 'sombre';
+});
+chercher();
+</script>
+</body>
+</html>
