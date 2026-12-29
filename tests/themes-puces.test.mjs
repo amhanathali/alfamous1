@@ -90,5 +90,5 @@ test('44 px, rien ne déborde : puce lien de 44 px, retour à la ligne, largeur 
   assert.match(css, /\.puce-theme \{[^}]*min-height: 44px; max-width: 100%;[^}]*overflow-wrap: anywhere;/);
   assert.match(css, /\.puces-themes \{[^}]*flex-wrap: wrap;/); assert.match(css, /\.puces-themes > li \{[^}]*max-width: 100%;/);
   assert.match(th, /\.tm-puces \{/); assert.match(th, /\.tr-puces \{/); assert.match(lu('src/index.html'), /css\/puces-themes\.css/);
-  assert.match(css, /\.historique \.puce-theme \{ min-height: 32px;/, 'dans une suggestion, la ligne entière (44 px) est le lien');
+  assert.match(css, /\.historique \.puce-theme \{ min-height: 36px;/, 'dans une suggestion : 4 + 36 + 4 = 44 px (avec 32 px, la ligne ne mesurait que 40 px)');
 });
