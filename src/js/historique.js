@@ -31,8 +31,11 @@ const cleRetirees = () => `historique-retirees:${proprietaire || 'visiteur'}`;
 function lireLocal(cle = cleLocale()) {
   try { const l = JSON.parse(localStorage.getItem(cle) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; }
 }
+// L'accueil redessine « Reprendre » quand la liste change (synchronisation arrivée après lui, retrait, changement de compte).
+const annoncer = () => document.dispatchEvent(new Event('historique-change'));
 function ecrireLocal() {
   try { localStorage.setItem(cleLocale(), JSON.stringify(liste)); localStorage.setItem(cleRetirees(), JSON.stringify(retirees)); } catch { /* navigation privée */ }
+  annoncer();
 }
 
 // Lire le document distant, fusionner, réécrire s'il manque quelque chose d'un côté ou de l'autre. Les recherches
@@ -84,6 +87,7 @@ function changerProprietaire() {
   liste = sansRetirees(fusionnerHistoriques(avantSession, lireLocal()), retirees);
   avantSession = [];
   derniereLecture = 0;
+  annoncer();
   if (uid !== 'visiteur') synchroniser();
 }
 
@@ -135,7 +139,7 @@ async function fournir({ brute, curseur }) {
 // Le groupe « Recherches récentes » de la liste : mêmes règles dans le champ principal et dans celui de la carte (themes-champ.js).
 // Une recherche lancée dans la carte n'entre pas dans cet historique (pour l'instant).
 export function groupeRecentes(brute, curseur, racinesConnues = racinesSet) {
-  const note = session.utilisateur ? 'toutes vos machines' : 'ce navigateur';
+  const note = session.utilisateur ? 'tous tes appareils' : 'ce navigateur';
   const recentes = recentesPour(liste.map((x) => x.q), brute, curseur, { racinesConnues });
   return { titre: 'Recherches récentes', genre: 'recente', lignes: recentes.map((x) => ({ texte: x.q, note, debut: x.debut, fin: x.fin, retirable: true, href: `#/q/${encodeURIComponent(x.q)}` })) };
 }

@@ -84,19 +84,29 @@ const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte �
 const AIDE_ATELIER = '<p>Le Coran s\'adresse à tous, sans exclusive : pas seulement aux érudits. Toi aussi, tu peux l\'interpréter, et l\'IA t\'aide maintenant à étudier un mot, une racine ou un verset.</p><p>Alfamous rassemble les versets, le lexique et les articles liés ; ton IA étudie avec toi ; tu publies ce que tu as trouvé, pour enrichir les sens des mots et des versets.</p>';
 const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';
 
-export function vueAccueil(contenu) {
-  const nom = membre() ? session.nom : '';
-  // « Reprendre » (29 déc. 2026) : la dernière recherche sur une seule ligne ; la toucher ouvre les recherches récentes sous le champ.
+// « Reprendre » (29 déc. 2026) : la dernière recherche sur une seule ligne ; la toucher ouvre les recherches récentes sous le
+// champ. Redessinée seule quand l'historique change : la recherche venue d'un autre appareil arrive après l'accueil.
+function dessinerReprendre() {
+  const zone = $('#accueil-tete .acc-sous');
+  if (!zone) return;
   const [derniere] = membre() ? recherchesRecentes(1) : [];
-  const sous = derniere
+  const html = derniere
     ? `<button type="button" class="acc-reprendre" data-reprendre aria-label="Reprendre une recherche récente"><span class="acc-reprendre-mot">Reprendre :</span><span class="acc-reprendre-q" dir="${sensDuTexte(derniere)}">${echapper(derniere)}</span></button>`
     : 'Libérez le texte des interprétations contradictoires : explorez la logique interne du Coran expliqué par le Coran.';
+  if (zone.dataset.q === (derniere || '')) return; // rien de neuf : le bouton garde le clavier
+  zone.dataset.q = derniere || '';
+  zone.innerHTML = html;
+  $('[data-reprendre]', zone)?.addEventListener('click', ouvrirRecentes);
+}
+
+export function vueAccueil(contenu) {
+  const nom = membre() ? session.nom : '';
   const apprendre = !parcoursTermine()
     ? '<p class="acc-apprendre">Tu ne lis pas encore l\'arabe ? <a href="#/apprendre"><b>🎓 Apprendre à lire</b></a></p>' : '';
   // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
   // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
-  $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous">${sous}</p>`;
-  $('#accueil-tete [data-reprendre]')?.addEventListener('click', ouvrirRecentes);
+  $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous"></p>`;
+  dessinerReprendre();
   // « Partager une ressource » n'est plus ici (21 déc. 2026) : le bouton est dans La bibliothèque.
   const atelier = `<p class="acc-apprendre acc-atelier"><a href="#/atelier"><b>🔎 Toi aussi, tu peux interpréter le Coran</b></a>${ampouleTitre('Interpréter le Coran', AIDE_ATELIER)}</p>`;
   $('#accueil-suite').innerHTML = apprendre + atelier;
@@ -211,6 +221,7 @@ export function initAccueil() {
   });
   // Nouvelle page : le menu se refermera, et se rouvrira sur la famille de cette page.
   window.addEventListener('hashchange', () => { ouvertes.clear(); repliees.clear(); ouvrirMenu(false); });
+  document.addEventListener('historique-change', dessinerReprendre);
   surChangement(() => { comptesDe = { cle: '', quand: 0 }; majMenu(); });
   majMenu();
 }

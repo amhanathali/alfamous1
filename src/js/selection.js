@@ -34,7 +34,7 @@ const garder = () => {
 };
 const garderOptions = () => { try { localStorage.setItem('copie:options', JSON.stringify(options)); } catch { /* idem */ } };
 // Projets de recherche (projets.js) : la sélection devient celle du projet en cours. Crochets branchés par projets.js :
-//   zone(info) : HTML du sélecteur sous « Tout choisir » ; clic(genre, info) ; vider() : phrase de la fenêtre « Vider ».
+//   zone(info) : HTML du sélecteur sous « Tout choisir » ; clic(genre, info) ; vider() : titre du projet en cours (ou '') pour la fenêtre « Vider ».
 let projets = null;
 export function brancherProjets(crochets) { projets = crochets; majTout(); }
 export const etatInterne = () => cloner(etat); // copie de la sélection (statuts), pour la garder dans le projet
@@ -218,8 +218,9 @@ function appliquerChoix(remplacer) {
 
 function confirmerVider() {
   const c = compter(etat, []);
-  ouvrirFenetre(`<h2>Vider la sélection ?</h2>
-    <p>${phraseVider(c)} Les versets que tu avais décochés sont oubliés aussi.${projets?.vider() || ''}</p>
+  const projet = projets?.vider() || '';
+  ouvrirFenetre(`<h2>${projet ? 'Vider les versets du projet ?' : 'Vider la sélection ?'}</h2>
+    <p>${phraseVider(c)} Les versets que tu avais décochés sont oubliés aussi.${projet ? ` Ils sont retirés du projet « ${projet} » ; ses recherches et tes commentaires restent.` : ''}</p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
       <button type="button" class="btn principal danger-plein" data-copie="vider-confirme">Vider</button></div>`);
 }

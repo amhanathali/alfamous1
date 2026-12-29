@@ -157,8 +157,6 @@ test('selection.js : garde l\'ancien format « selection » (lu par articles-lie
   assert.match(src, /toutDeselectionner\(etat, info\.refs, info\.origine\)/, 'Tout désélectionner vise la liste affichée');
   assert.match(src, /data-sel-oublier/);
   assert.doesNotMatch(src, /\b(alert|confirm|prompt)\(/);
-  const liens = readFileSync(new URL('../src/js/articles-liens.js', import.meta.url), 'utf8');
-  assert.match(liens, /sessionStorage\.getItem\('selection'\)/);
 });
 
 test('parcours de l\'auteur : Tout choisir (racine), Remplacer par le croisement, puis changer un mot : pas d\'orphelins', async () => {

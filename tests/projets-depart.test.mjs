@@ -124,7 +124,7 @@ test('point 1 : « Nouveau projet » = un seul champ « Recherche de départ »,
 });
 test('point 2 : « Ajouter à un projet » = « Nouveau projet « titre » », puis la liste, avec ✓ ; plus de formulaire', () => {
   const f = src('src/js/projets-fenetres.js'); const i = f.indexOf('export async function fenetreAjouter');
-  const corps = f.slice(i, f.indexOf('// ---------- « Dans N projets »'));
+  const corps = f.slice(i, f.indexOf('// ---------- « Ajouter à un projet » depuis l’aperçu'.replace('’', '\'')));
   assert.match(corps, /Nouveau projet « \$\{bdiArabe\(echapper/); assert.match(corps, /✓ /); assert.doesNotMatch(corps, /<form|name="titre"/);
   assert.match(src('src/js/projets.js'), /fenetreAjouter\(API, info, d\)/);
 });

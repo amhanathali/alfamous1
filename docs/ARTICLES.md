@@ -66,12 +66,12 @@ le document public (et crée une version) dans un seul lot. Lisible et modifiabl
 ### Le panneau « Contexte » (`contexte` dans le brouillon)
 | Élément | Contenu | D'où il vient |
 | --- | --- | --- |
-| Versets | `{ ref, note, cite }` ; `cite` = affiché publiquement sous le verset | Sélection existante → « Ajouter au contexte » ; ou saisie `2:183` |
+| Versets | `{ ref, note, cite }` ; `cite` = affiché publiquement sous le verset | « + Verset » dans l’éditeur, ou saisie `2:183` |
 | Racines | clés ; nombre d'occurrences calculé depuis `donnees/racines.json` | Fiche d'un mot, résultats `r:…`, saisie |
-| Entrées du lexique | clés ; définitions lues dans `commentaires` (type lexique) | Fiche du lexique → « Ajouter au contexte » |
+| Entrées du lexique | clés ; définitions lues dans `commentaires` (type lexique) | Saisie de la clé dans le panneau |
 | Fichiers et images | `{ chemin, nom, type, taille }` dans Storage | Dépôt par glisser-déposer |
 | Sources et liens | `{ titre, url, note, publique }` | Saisie |
-| Discussions du forum | identifiants de fils (`notes` publiées) | Fil → « Ajouter au contexte » ; un fil peut être lié à l'article (`lien.type = 'article'`) |
+| Discussions du forum | identifiants de fils (`notes` publiées) | Adresse du fil collée dans le panneau ; un fil peut être lié à l'article (`lien.type = 'article'`) |
 
 Éléments ajoutés (choisis par Claude le 24 nov., à la demande de l'auteur : ceux qui servent à écrire juste et à
 préparer le « Dossier pour IA ») :
@@ -272,7 +272,7 @@ déposée dans le brouillon (jamais publiée directement). Coût à chiffrer ava
   résultats de recherche, une requête par lot de 30 versets. Seuls les versets marqués « cité » comptent.
 - **Fiche du lexique** : bloc « Articles » (articles dont `lexique` ou `racines` contient la clé), après les
   définitions.
-- **Sélection de versets** : la barre Aperçu · Copier · Vider gagne « Ajouter au contexte… » (choix de l'article,
+- **Sélection de versets** : la barre Aperçu · Copier · Vider offrira l'ajout au contexte seulement dans un projet de type Article (lot B, 29 déc. 2026 ;
   rédacteurs seulement, niveau ≥ 2).
 
 ## 10. Étapes proposées (une PR chacune, rien dans main sans accord)

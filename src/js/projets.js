@@ -10,10 +10,10 @@ import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.j
 import { avis } from './avis.js';
 import { echapper } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
-import { fenetreNouveauProjet, fenetreAjouter, fenetreDans } from './projets-fenetres.js';
+import { fenetreNouveauProjet, fenetreAjouter, fenetreAjouterVersets, fenetreDans } from './projets-fenetres.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
 import { empreinteDeRecherche, questionApresRetrait, titreApresRetrait, titreMigre, rechercheDeDepart, projetsContenant as filtrerContenant, motProjets } from './projets-depart-outils.js';
-import { chargerEtat, choisir, decocher } from './selection-etat.js';
+import { chargerEtat, choisir, decocher, estChoisi } from './selection-etat.js';
 import { garderDepot, lireDepots } from './depot-croise-outils.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
 import {
@@ -311,6 +311,23 @@ function demander(id, info) {
 }
 const ajouterOuDemander = (id, info) => (demanderAvant(info.refs.length) ? demander(id, info) : ajouter(id, info));
 
+// Les versets déjà choisis, sans recherche (aperçu de la barre du bas) : ils entrent dans le projet avec leur statut.
+async function ajouterChoisis(id, choisis) {
+  if (courant?.id !== id && !(await entrerProjet(id))) return false;
+  const nouveaux = Object.keys(choisis).filter((r) => !courant.projet.refs[r]);
+  if (nouveaux.length > placeRestante(courant.projet)) { avis('Ce projet ne peut plus recevoir autant de versets (2 000 au plus, versets retirés compris). Retire des versets, ou choisis un autre projet.'); return false; }
+  const e = etatInterne(); Object.assign(e.refs, choisis); remplacerSelection(e);
+  const n = Object.keys(choisis).length;
+  avis(`${n} verset${n > 1 ? 's' : ''} dans « ${courant.projet.titre || 'Sans titre'} ».`);
+  return true;
+}
+export function ajouterChoisisAProjet() {
+  if (!uid) return;
+  const choisis = Object.fromEntries(Object.entries(etatInterne().refs).filter(([, x]) => estChoisi(x)));
+  const nb = Object.keys(choisis).length; if (!nb) return;
+  fenetreAjouterVersets(API, nb, (id) => ajouterChoisis(id, choisis));
+}
+
 // ---------- Les fenêtres (projets-fenetres.js) ----------
 export const phraseProjet = (p) => { const c = chiffres(p); return `${c.recherches} recherche${c.recherches > 1 ? 's' : ''} · ${c.gardes} verset${c.gardes > 1 ? 's' : ''} gardé${c.gardes > 1 ? 's' : ''}`; };
 // Les projets de cet appareil (copies locales : aucune lecture Firestore à chaque recherche), sans attendre.
@@ -380,7 +397,7 @@ export function initProjets() {
   brancherProjets({
     zone: zoneListe,
     clic: (genre, info) => { if (!info) return; if (genre === 'dans') { const d = descripteur(info); if (d) fenetreDans(contenant(empreinteDeRecherche(d, racinesDejaLues())), phraseProjet); return; } if (genre === 'direct' && courant) ajouterOuDemander(courant.id, info); else ouvrirSelecteur(info); },
-    vider: () => (courant ? ` Ils sont aussi retirés du projet « ${bdiArabe(echapper(courant.projet.titre || 'Sans titre'))} ».` : ''),
+    vider: () => (courant ? bdiArabe(echapper(courant.projet.titre || 'Sans titre')) : ''), // titre du projet en cours, pour la fenêtre « Vider »
   });
   // Chaque changement de sélection est gardé dans le projet en cours (un changement égal ne fait rien).
   document.addEventListener('selection-changee', () => { if (courant) changer(appliquerEtat(courant.projet, etatInterne())); });

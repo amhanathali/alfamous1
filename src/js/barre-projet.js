@@ -1,6 +1,6 @@
 // Barre du bas (30 déc. 2026, maquette docs/maquettes/barre-projet.html) : toujours visible, trois boutons.
 //   [projet ▾]  le projet en cours, ou « Aucun projet » (membres seulement) ; ouvre le sélecteur : « + Nouveau projet », les projets, « Aucun projet ».
-//   [Aperçu · n]  seulement s'il y a des versets choisis, avec ou sans projet : les versets exacts, chacun retirable, puis Copier, Ajouter au contexte, Vider.
+//   [Aperçu · n]  seulement s'il y a des versets choisis, avec ou sans projet : les versets exacts, chacun retirable, puis Copier, « Ouvrir le projet » (dans un projet) ou « Ajouter à un projet… », Vider.
 //   [loupe …]  la seule loupe de l'application : cinq pages au plus, jamais la page ouverte (liste : services.js).
 // Surfaces temporaires : une seule, « volet », en thème inverse (classe commune .historique), avec ×, Échap, clic ailleurs et 44 px.
 // Cachée quand le clavier est ouvert (le nôtre, ou celui de l'appareil). Calculs : barre-projet-outils.js (purs, testés).
@@ -12,7 +12,8 @@ import { premierPlan } from './superposition.js';
 import { refPoint } from './croiser-outils.js';
 import { pagesLoupe } from './services.js';
 import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, demanderVider, copierVersets, messageCopie } from './selection.js';
-import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, creerProjet, phraseProjet } from './projets.js';
+import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, creerProjet, phraseProjet, ajouterChoisisAProjet } from './projets.js';
+import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
 import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert } from './barre-projet-outils.js';
 
@@ -21,7 +22,7 @@ const SVG_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
 const membre = () => !!session.utilisateur;
 let barre = null; let volet = null; let ouvert = null; let declencheur = null; let versets = [];
 
-const tete = (titre) => `<div class="bp-tete"><h2 class="bp-titre-volet">${titre}</h2><button type="button" class="historique-fermer" data-bp-fermer aria-label="Fermer" title="Fermer">×</button></div>`;
+const tete = (titre, aide = '') => `<div class="bp-tete"><h2 class="bp-titre-volet">${titre}</h2>${aide}<button type="button" class="historique-fermer" data-bp-fermer aria-label="Fermer" title="Fermer">×</button></div>`;
 const nbChoisis = () => versets.length;
 
 // ---------- La barre ----------
@@ -29,6 +30,7 @@ function majBarre() {
   if (!barre) return;
   const c = projetCourant(); const m = membre();
   barre.querySelector('[data-bp="projets"]').hidden = !m;
+  barre.querySelector('.bp-label').hidden = !m;
   barre.querySelector('[data-bp-nom]').textContent = libelleProjet(c?.projet);
   barre.querySelector('[data-bp-ico]').hidden = !c;
   const a = barre.querySelector('[data-bp="apercu"]'); a.hidden = !nbChoisis(); a.textContent = libelleApercu(nbChoisis());
@@ -106,20 +108,22 @@ async function creerNouveau(form) {
 
 // ---------- Aperçu : les versets exacts ----------
 async function vueApercu() {
-  const n = nbChoisis(); const jeton = ++vueApercu.jeton;
-  volet.innerHTML = `${tete(titreApercu(n))}<p class="aide" role="status">Je lis les versets…</p>`;
+  const n = nbChoisis(); const jeton = ++vueApercu.jeton; const c = projetCourant();
+  volet.innerHTML = `${tete(titreApercu(n, !!c))}<p class="aide" role="status">Je lis les versets…</p>`;
   let liste;
   try { liste = await lireVersetsChoisis(); } catch (e) {
     if (ouvert !== 'apercu' || jeton !== vueApercu.jeton) return;
-    volet.innerHTML = `${tete(titreApercu(n))}<p class="message erreur" role="alert">Je n’ai pas pu lire les versets : ${echapper(messageErreur(e))} <button type="button" class="lien-bouton" data-bp-reessayer>Réessayer</button></p>`; return;
+    volet.innerHTML = `${tete(titreApercu(n, !!c))}<p class="message erreur" role="alert">Je n’ai pas pu lire les versets : ${echapper(messageErreur(e))} <button type="button" class="lien-bouton" data-bp-reessayer>Réessayer</button></p>`; return;
   }
   if (ouvert !== 'apercu' || jeton !== vueApercu.jeton) return;
-  const niveau2 = session.utilisateur && session.niveau >= 2;
-  volet.innerHTML = `${tete(titreApercu(liste.length))}
+  // Dans un projet, « × » écarte et « Vider » retire : on le dit avant d'agir (ampoule, libellé du bouton, fenêtre de « Vider »).
+  const aide = c ? ampouleTitre('Versets du projet', '<p>« × » écarte le verset du projet : il passe dans les « Versets écartés » de la page du projet, d’où tu peux le remettre. « Vider » retire tous les versets du projet, après confirmation ; les recherches et tes commentaires restent.</p>') : '';
+  const retirer = (ref) => (c ? `Écarter le verset ${refPoint(ref)} du projet` : `Retirer le verset ${refPoint(ref)}`);
+  volet.innerHTML = `${tete(titreApercu(liste.length, !!c), aide)}
     <div class="bp-versets" data-bp-versets>${liste.map((x) => `<div class="bp-verset"><p><b>${refPoint(x.ref)}</b> <bdi class="ar" lang="ar">${echapper(x.ar)}</bdi>${x.trad ? `<br><span class="discret">${echapper(x.trad)}</span>` : ''}</p>
-      <button type="button" class="bp-retirer" data-bp-retirer="${echapper(x.ref)}" aria-label="Retirer le verset ${refPoint(x.ref)}" title="Retirer">×</button></div>`).join('')}</div>
+      <button type="button" class="bp-retirer" data-bp-retirer="${echapper(x.ref)}" aria-label="${retirer(x.ref)}" title="${c ? 'Écarter du projet' : 'Retirer'}">×</button></div>`).join('')}</div>
     <div class="bp-actions"><button type="button" class="btn principal" data-bp-copier>Copier</button>
-      <button type="button" class="btn" data-contexte-selection${niveau2 ? '' : ' hidden'}>Ajouter au contexte…</button>
+      ${c ? `<a class="btn" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir le projet</a>` : membre() ? '<button type="button" class="btn" data-bp-ajouter>Ajouter à un projet…</button>' : ''}
       <button type="button" class="btn bp-vider" data-bp-vider>Vider</button></div>
     <p><button type="button" class="lien-bouton" data-bp-options>Options de copie</button></p>`;
 }
@@ -141,7 +145,7 @@ function brancher() {
   document.addEventListener('click', (e) => {
     if (!ouvert) return;
     const x = e.target.closest('[data-bp-fermer]'); if (x) { fermer(); return; }
-    if (!e.target.closest('#volet-projet, #barre-projet, dialog')) { fermer(false); return; }
+    if (!e.target.closest('#volet-projet, #barre-projet, dialog, .infobulle')) { fermer(false); return; }
     const v = e.target.closest('#volet-projet'); if (!v) return;
     const t = e.target.closest('button, a'); if (!t) return;
     const d = t.dataset;
@@ -151,16 +155,16 @@ function brancher() {
     else if ('bpAucun' in d) { fermer(); quitterProjet(); }
     else if ('bpPage' in d) fermer(false);
     else if ('bpReessayer' in d) { if (ouvert === 'apercu') vueApercu(); else { listeProjets('chargement'); chargerProjets(); } }
-    else if (d.bpRetirer) retirerVerset(d.bpRetirer);
+    else if (d.bpRetirer) { const c = projetCourant(); retirerVerset(d.bpRetirer); if (c) avis(`Verset ${refPoint(d.bpRetirer)} écarté du projet. Tu peux le remettre sur la page du projet.`); }
+    else if ('bpAjouter' in d) { fermer(false); ajouterChoisisAProjet(); }
     else if ('bpCopier' in d) { t.disabled = true; copierVersets().then((r) => avis(messageCopie(r))).finally(() => { t.disabled = false; }); }
     else if ('bpOptions' in d) { fermer(false); ouvrirOptionsCopie(); }
     else if ('bpVider' in d) { fermer(false); demanderVider(); }
-    else if ('contexteSelection' in d) fermer(false); // articles-liens.js ouvre sa fenêtre
     else if (d.bpVers) { e.preventDefault(); fermer(false); allerVers(d.bpVers); }
   });
   volet.addEventListener('input', (e) => { if (e.target.matches('[data-bp-filtre]')) { filtre = e.target.value; listeProjets(); } });
   volet.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target.closest('[data-bp-form]'); if (f) creerNouveau(f); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ouvert) { e.stopPropagation(); fermer(); } }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ouvert && !document.querySelector('.infobulle')) { e.stopPropagation(); fermer(); } }, true);
   window.addEventListener('hashchange', () => fermer(false));
   // Le clavier de l'appareil : la barre disparaît (iPhone : la vue visible rétrécit ; ailleurs : un champ a le focus sur un écran tactile).
   const vv = window.visualViewport; const champ = (el) => el?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=button]), textarea, [contenteditable="true"]');
@@ -180,7 +184,8 @@ function brancher() {
 
 export function initBarreProjet() {
   document.body.insertAdjacentHTML('beforeend', `<nav id="barre-projet" class="barre-projet" aria-label="Projet en cours">
-    <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" title="Mes projets" hidden><span aria-hidden="true" data-bp-ico hidden>🗂</span><span class="bp-nom" data-bp-nom>Aucun projet</span><span aria-hidden="true">▾</span></button>
+    <span class="bp-label" id="bp-label" hidden>Projet</span>
+    <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bp-label bp-nom" title="Mes projets" hidden><span aria-hidden="true" data-bp-ico hidden>🗂</span><span class="bp-nom" id="bp-nom" data-bp-nom>Aucun projet</span><span aria-hidden="true">▾</span></button>
     <button type="button" class="bp-btn bp-apercu" data-bp="apercu" aria-haspopup="dialog" aria-expanded="false" hidden></button>
     <button type="button" class="bp-btn bp-loupe" data-bp="loupe" aria-haspopup="dialog" aria-expanded="false" title="Aller vers une autre page" aria-label="Aller vers une autre page">${SVG_LOUPE}<span aria-hidden="true">…</span></button>
   </nav>
