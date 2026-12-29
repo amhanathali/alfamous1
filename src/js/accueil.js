@@ -9,7 +9,8 @@ import { tuilesHtml, menuHtml, piedHtml, arianeHtml, recentsServices, recentsHtm
 import { noterPage, surMajRecents } from './recents.js';
 import { ampouleTitre } from './aides-outils.js';
 import { parcoursTermine } from './apprendre.js';
-import { recherchesRecentes } from './historique.js';
+import { recherchesRecentes, ouvrirRecentes } from './historique.js';
+import { sensDuTexte } from './arabe.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const pref = {
@@ -17,7 +18,6 @@ const pref = {
   ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch { /* navigation privée */ } },
 };
 const CLE_APPRENDRE_OUVERT = 'accueilApprendreOuvert'; // « rouvrir » la tuile repliée (cet appareil)
-const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const membre = () => !!session.utilisateur && session.niveau >= 1;
 
 // ---------- Compteurs des tuiles ----------
@@ -86,15 +86,17 @@ const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses 
 
 export function vueAccueil(contenu) {
   const nom = membre() ? session.nom : '';
-  const recentes = membre() ? recherchesRecentes(2) : [];
-  const sous = recentes.length
-    ? `Reprendre : ${recentes.map((q) => `<a href="${lienRequete(q)}" dir="auto">${echapper(q)}</a>`).join(' · ')}`
+  // « Reprendre » (29 déc. 2026) : la dernière recherche sur une seule ligne ; la toucher ouvre les recherches récentes sous le champ.
+  const [derniere] = membre() ? recherchesRecentes(1) : [];
+  const sous = derniere
+    ? `<button type="button" class="acc-reprendre" data-reprendre aria-label="Reprendre une recherche récente"><span class="acc-reprendre-mot">Reprendre :</span><span class="acc-reprendre-q" dir="${sensDuTexte(derniere)}">${echapper(derniere)}</span></button>`
     : 'Libérez le texte des interprétations contradictoires : explorez la logique interne du Coran expliqué par le Coran.';
   const apprendre = !parcoursTermine()
     ? '<p class="acc-apprendre">Tu ne lis pas encore l\'arabe ? <a href="#/apprendre"><b>🎓 Apprendre à lire</b></a></p>' : '';
   // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
   // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
   $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous">${sous}</p>`;
+  $('#accueil-tete [data-reprendre]')?.addEventListener('click', ouvrirRecentes);
   // « Partager une ressource » n'est plus ici (21 déc. 2026) : le bouton est dans La bibliothèque.
   const atelier = `<p class="acc-apprendre acc-atelier"><a href="#/atelier"><b>🔎 Toi aussi, tu peux interpréter le Coran</b></a>${ampouleTitre('Interpréter le Coran', AIDE_ATELIER)}</p>`;
   $('#accueil-suite').innerHTML = apprendre + atelier;

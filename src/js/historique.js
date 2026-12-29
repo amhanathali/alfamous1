@@ -24,6 +24,7 @@ let racinesCles = async () => []; // racines du Coran (racines.json), chargées 
 let racinesListe = null;
 let racinesSet = null;
 let avantSession = []; // recherches faites avant que le compte soit connu (chargement de la page)
+let composantListe = null;
 
 const cleLocale = () => `historique:${proprietaire || 'visiteur'}`;
 const cleRetirees = () => `historique-retirees:${proprietaire || 'visiteur'}`;
@@ -106,6 +107,12 @@ async function themesDeLaCarte() {
   return nomsCarte;
 }
 
+// Clés du lexique et noms de thèmes : ceux de plusieurs mots comptent pour un seul terme (pas deux fois le même terme).
+async function composesDuChamp() {
+  const [k, t] = await Promise.all([clesLexique().catch(() => []), themesDeLaCarte()]);
+  return [...k, ...t.themes, ...t.grands];
+}
+
 // Ce que la liste affiche : recherches récentes, clés du lexique, racines du Coran, puis thèmes (28 déc. 2026).
 async function fournir({ brute, curseur }) {
   let sug = null;
@@ -133,6 +140,7 @@ export function groupeRecentes(brute, curseur, racinesConnues = racinesSet) {
   return { titre: 'Recherches récentes', genre: 'recente', lignes: recentes.map((x) => ({ texte: x.q, note, debut: x.debut, fin: x.fin, retirable: true, href: `#/q/${encodeURIComponent(x.q)}` })) };
 }
 export const retirerRecherches = (qs) => retirer(qs);
+export const ouvrirRecentes = () => composantListe?.ouvrirRecentes();
 export const retirerToutes = () => retirer(liste.map((x) => x.q));
 
 // Retirer des recherches récentes (une, ou toutes avec « Effacer ») ; synchronisé sur toutes les machines du membre.
@@ -149,7 +157,10 @@ export function initHistorique({ lexique, racines } = {}) {
   if (racines) racinesCles = racines;
   const champ = $('#requete');
   champ.insertAdjacentHTML('afterend', '<div id="historique" class="historique" role="listbox" hidden></div>');
-  const composant = creerListeChamp({ champ, zone: $('#historique'), fournir, surRetirer: (q) => retirer([q]), surEffacer: () => retirer(liste.map((x) => x.q)) });
+  const contigus = $('#contigus');
+  const composant = composantListe = creerListeChamp({ champ, zone: $('#historique'), fournir, surRetirer: (q) => retirer([q]), surEffacer: () => retirer(liste.map((x) => x.q)),
+    composes: composesDuChamp,
+    garderTout: () => !!contigus?.checked && !contigus.disabled });
   // Une autre machine a pu ajouter des recherches : relecture au plus une fois par minute, à l'arrivée dans le champ.
   champ.addEventListener('focus', () => { if (session.utilisateur && Date.now() - derniereLecture > 60000) synchroniser().then(composant.dessiner); });
   changerProprietaire();

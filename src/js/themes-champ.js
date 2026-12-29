@@ -116,7 +116,8 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     dessiner();
     return true;
   };
-  creerListeChamp({ champ, zone: form.querySelector('#themes-liste'), fournir, surChoix, surRetirer: (q) => retirerRecherches([q]), surEffacer: retirerToutes });
+  creerListeChamp({ champ, zone: form.querySelector('#themes-liste'), fournir, surChoix, surRetirer: (q) => retirerRecherches([q]), surEffacer: retirerToutes,
+    composes: async () => [...await lireCles(), ...noms.themes, ...noms.grands] });
 
   dessiner();
   return {
