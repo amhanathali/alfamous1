@@ -48,10 +48,10 @@ test('page Versets : défaut « Alfamous » pour un visiteur, « Mes versets » 
 
 test('barre des versets choisis : thème inverse de la page (clair et sombre), liens lisibles', () => {
   const css = lu('src/css/app.css');
-  assert.match(css, /\.barre-copie, \.fiche-mot, \.fenetre, \.infobulle, \.historique, \.mention-liste, \.modes-menu, \.clavier-ar \{\n\s+--fond: #15171a;/);
-  assert.match(css, /:root\[data-theme='sombre'\] :is\(\.barre-copie, \.fiche-mot[^)]*\) \{\n\s+--fond: #f7f4ee;/);
-  assert.match(css, /:root:not\(\[data-theme='clair'\]\) :is\(\.barre-copie, \.fiche-mot[^)]*\) \{\n\s+--fond: #f7f4ee;/);
-  assert.match(css, /\.barre-copie a \{ color: var\(--lien\); \}/); assert.match(css, /:root :is\(\.barre-copie, \.fiche-mot[^)]*\) \.btn\.principal \{ color: #fff; \}/);
+  assert.match(css, /\.barre-projet, \.fiche-mot, \.fenetre, \.infobulle, \.historique, \.mention-liste, \.modes-menu, \.clavier-ar \{\n\s+--fond: #15171a;/);
+  assert.match(css, /:root\[data-theme='sombre'\] :is\(\.barre-projet, \.fiche-mot[^)]*\) \{\n\s+--fond: #f7f4ee;/);
+  assert.match(css, /:root:not\(\[data-theme='clair'\]\) :is\(\.barre-projet, \.fiche-mot[^)]*\) \{\n\s+--fond: #f7f4ee;/);
+  assert.match(css, /\.barre-projet a \{ color: var\(--lien\); \}/); assert.match(css, /:root :is\(\.barre-projet, \.fiche-mot[^)]*\) \.btn\.principal \{ color: #fff; \}/);
   // Contrastes calculés sur les couleurs de ces règles : texte sur fond de la barre (≥ 4,5).
   const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const rapport = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };

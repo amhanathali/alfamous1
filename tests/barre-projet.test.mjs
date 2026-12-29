@@ -116,3 +116,23 @@ test('projet sans recherche : « Ce projet réunit plusieurs racines » ne s’a
   assert.match(src('src/js/projet-page.js'), /phraseChoisir\(t\.genre, t\.nbRacines\)/); assert.match(src('src/js/atelier-sources.js'), /phraseChoisir\(genre, nbRacines\)/);
   assert.ok(deux.recherches.length === 2);
 });
+
+test('la barre du bas reste en thème inverse (30 déc. 2026) : dans les trois listes, pas de couleur écrasée, contrastes d’au moins 4,5', () => {
+  const css = src('src/css/app.css');
+  assert.match(css, /\n\.barre-projet, \.fiche-mot, \.fenetre[^{]*\{\n\s+--fond: #15171a;/, 'thème clair : la barre est sombre');
+  assert.match(css, /:root\[data-theme='sombre'\] :is\(\.barre-projet, \.fiche-mot[^)]*\) \{\n\s+--fond: #f7f4ee;/, 'thème sombre : la barre est claire');
+  assert.match(css, /:root:not\(\[data-theme='clair'\]\) :is\(\.barre-projet, \.fiche-mot[^)]*\) \{\n\s+--fond: #f7f4ee;/, 'thème de l’appareil sombre : la barre est claire');
+  assert.doesNotMatch(css, /barre-copie/, 'plus de classe morte dans les listes');
+  assert.match(src('src/css/puces-themes.css'), /\.barre-projet, \.fiche-mot/);
+  const b = src('src/css/barre-projet.css');
+  assert.doesNotMatch(b, /\.barre-projet\s*\{[^}]*(--fond|--surface|--texte|--lien|--accent)\s*:/, 'barre-projet.css ne redéfinit aucune couleur du thème inverse');
+  assert.doesNotMatch(b, /#[0-9a-f]{3,6}\b/i, 'couleurs par variables seulement');
+  const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const rapport = (a, c) => { const [x, y] = [lum(a), lum(c)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  // Barre sombre (page claire) puis barre claire (page sombre) : texte sur surface, lien sur surface, lien sur accent-doux (Aperçu, loupe), discret sur surface.
+  for (const [nom, p] of [['sombre', { surface: '#1d2024', texte: '#e8e6e1', lien: '#e8b27d', doux: '#3a2b1d', discret: '#a3a8b0' }], ['claire', { surface: '#ffffff', texte: '#1f2328', lien: '#8a4b16', doux: '#f3e5d6', discret: '#5f6670' }]]) {
+    for (const [a, c] of [[p.texte, p.surface], [p.lien, p.surface], [p.lien, p.doux], [p.texte, p.doux], [p.discret, p.surface]]) assert.ok(rapport(a, c) >= 4.5, `barre ${nom} : ${a} sur ${c} = ${rapport(a, c).toFixed(2)}`);
+  }
+  assert.match(b, /\.bp-btn:focus-visible \{ outline: 2px solid var\(--lien\)/, 'le focus se voit sur les deux fonds');
+  assert.match(b, /\.barre-projet \{[^}]*border-top: 2px solid var\(--lien\)/, 'un trait la sépare du volet ouvert au-dessus');
+});
