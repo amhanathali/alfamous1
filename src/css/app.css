@@ -1977,6 +1977,11 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .acc-heros { text-align: center; padding: 10px 0 4px; }
 .acc-heros h1 { margin: 0 0 4px; font-size: 27px; }
 .acc-sous { margin: 0 0 14px; color: var(--discret); }
+.acc-reprendre { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.acc-reprendre-mot { flex: none; }
+.acc-reprendre-q { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; unicode-bidi: isolate; color: var(--lien); text-decoration: underline; }
+/* Recherches récentes de la liste sous le champ : une longue série tient sur une ligne (choisie, elle remplit le champ en entier). */
+.historique a[data-genre='recente'] > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Accueil (accueil.js, placerRecherche) : l'en-tête défile avec la page ; la recherche, plus grande, au centre. */
 /* Accueil : l'en-tête ne reste pas collé en haut, mais reste le repère du menu ☰ (sinon le tiroir s'ouvrait tout en bas de la page, hors de vue : 14 déc. 2026). */
 :root[data-accueil] .entete { position: relative; border-bottom: 0; }

@@ -10,7 +10,7 @@
 // Jamais deux fois le même terme (ligne touchée ou texte collé ; la frappe à la main n'est pas touchée). composes() : les clés et noms de
 // plusieurs mots (un seul terme chacun) ; garderTout() : vrai quand les mots répétés comptent (« mots qui se suivent »).
 import { echapper } from './commentaires-format.js';
-import { estArabe } from './arabe.js';
+import { estArabe, sensDuTexte } from './arabe.js';
 import { ajouterTexte, sansDoublons, messageDejaLa } from './suggestions-outils.js';
 import { avis } from './avis.js';
 
@@ -22,14 +22,15 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
   let tape = false; // à l'arrivée dans un champ déjà rempli : toutes les propositions ; ensuite, celles du terme en cours
   let ferme = false; // fermée à la demande (× ou Échap) : pas rouverte avant une nouvelle saisie ou un nouveau toucher du champ
   let inseree = false; // l'événement « input » vient d'une ligne remplie par la liste : pas de nouvelle liste
+  let forcee = false; // ouverte sur demande (accueil, « Reprendre ») : visible même si le champ est vide
   const lignes = () => [...zone.querySelectorAll('a')];
 
-  const fermer = () => { zone.hidden = true; actif = -1; };
+  const fermer = () => { zone.hidden = true; actif = -1; forcee = false; };
   const congedier = () => { ferme = true; fermer(); };
 
   async function dessiner() {
     if (ferme) return;
-    if (!champ.value) { zone.hidden = true; actif = -1; return; } // champ vide : aucune liste ; elle s'ouvre dès un caractère
+    if (!champ.value && !forcee) { zone.hidden = true; actif = -1; return; } // champ vide : aucune liste ; elle s'ouvre dès un caractère
     const brute = champ.value;
     await avantAffichage?.();
     const curseur = tape ? (champ.selectionStart ?? brute.length) : null;
@@ -37,7 +38,7 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
     if (ferme || (tape && champ.value !== brute) || document.activeElement !== champ) return; // saisie changée entre-temps
     if (composes) lireComposes(); // prêts pour le toucher d'une ligne
     const attr = (l) => (l.debut == null ? '' : ` data-debut="${l.debut}" data-fin="${l.fin}"`);
-    const ligne = (l, genre, classe = '') => `<div class="historique-ligne"><a href="${l.href || '#'}" data-historique="${echapper(l.texte)}" data-genre="${genre}"${attr(l)} role="option"><span dir="ltr" class="${classe || (l.arabe ?? estArabe(l.texte) ? 'police-ar' : '')}">${echapper(l.libelle ?? l.texte)}</span><small>${echapper(l.note || '')}</small></a>${l.retirable
+    const ligne = (l, genre, classe = '') => `<div class="historique-ligne"><a href="${l.href || '#'}" data-historique="${echapper(l.texte)}" data-genre="${genre}"${attr(l)} role="option"><span dir="${genre === 'recente' ? sensDuTexte(l.texte) : 'ltr'}" class="${classe || (l.arabe ?? estArabe(l.texte) ? 'police-ar' : '')}">${echapper(l.libelle ?? l.texte)}</span><small>${echapper(l.note || '')}</small></a>${l.retirable
       ? `<button type="button" class="historique-retirer" data-historique-retirer="${echapper(l.texte)}" aria-label="Retirer « ${echapper(l.texte)} » des recherches récentes" title="Retirer de la liste">×</button>` : ''}</div>`;
     const groupes = (rep?.groupes || []).filter((g) => g.lignes.length);
     const corps = groupes.map((g, i) => `${i ? `<h4>${g.titre}</h4>` : ''}${g.lignes.map((l) => ligne(l, g.genre, g.classe)).join('')}`).join('');
@@ -107,9 +108,9 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
   zone.setAttribute('role', 'listbox');
   champ.setAttribute('aria-controls', zone.id);
   champ.addEventListener('focus', () => { tape = false; ferme = false; dessiner(); });
-  champ.addEventListener('input', () => { if (inseree) return; tape = true; rouvrir(); });
+  champ.addEventListener('input', () => { if (inseree) return; tape = true; forcee = false; rouvrir(); });
   champ.addEventListener('click', () => { if (zone.hidden) rouvrir(); });
-  champ.addEventListener('blur', () => setTimeout(fermer, 150));
+  champ.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ) fermer(); }, 150)); // revenu entre-temps : la liste reste
   champ.addEventListener('keydown', (e) => {
     if (zone.hidden) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); deplacer(1); }
@@ -130,5 +131,11 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
     const lien = e.target.closest('a');
     if (lien) { e.preventDefault(); remplir(lien); }
   });
-  return { dessiner, fermer, rouvrir };
+  // Les recherches récentes, sans rien écrire dans le champ. Appelé dans le geste lui-même : sinon l'iPhone n'ouvre pas le clavier.
+  function ouvrirRecentes() {
+    forcee = true; ferme = false; tape = false;
+    champ.focus();
+    return dessiner();
+  }
+  return { dessiner, fermer, rouvrir, ouvrirRecentes };
 }

@@ -24,6 +24,7 @@ let racinesCles = async () => []; // racines du Coran (racines.json), chargées 
 let racinesListe = null;
 let racinesSet = null;
 let avantSession = []; // recherches faites avant que le compte soit connu (chargement de la page)
+let composantListe = null;
 
 const cleLocale = () => `historique:${proprietaire || 'visiteur'}`;
 const cleRetirees = () => `historique-retirees:${proprietaire || 'visiteur'}`;
@@ -139,6 +140,7 @@ export function groupeRecentes(brute, curseur, racinesConnues = racinesSet) {
   return { titre: 'Recherches récentes', genre: 'recente', lignes: recentes.map((x) => ({ texte: x.q, note, debut: x.debut, fin: x.fin, retirable: true, href: `#/q/${encodeURIComponent(x.q)}` })) };
 }
 export const retirerRecherches = (qs) => retirer(qs);
+export const ouvrirRecentes = () => composantListe?.ouvrirRecentes();
 export const retirerToutes = () => retirer(liste.map((x) => x.q));
 
 // Retirer des recherches récentes (une, ou toutes avec « Effacer ») ; synchronisé sur toutes les machines du membre.
@@ -156,7 +158,7 @@ export function initHistorique({ lexique, racines } = {}) {
   const champ = $('#requete');
   champ.insertAdjacentHTML('afterend', '<div id="historique" class="historique" role="listbox" hidden></div>');
   const contigus = $('#contigus');
-  const composant = creerListeChamp({ champ, zone: $('#historique'), fournir, surRetirer: (q) => retirer([q]), surEffacer: () => retirer(liste.map((x) => x.q)),
+  const composant = composantListe = creerListeChamp({ champ, zone: $('#historique'), fournir, surRetirer: (q) => retirer([q]), surEffacer: () => retirer(liste.map((x) => x.q)),
     composes: composesDuChamp,
     garderTout: () => !!contigus?.checked && !contigus.disabled });
   // Une autre machine a pu ajouter des recherches : relecture au plus une fois par minute, à l'arrivée dans le champ.

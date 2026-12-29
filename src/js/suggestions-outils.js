@@ -183,7 +183,8 @@ export function ajouterTexte(saisie, debut, fin, texte, { recente = false, compo
   const s = String(saisie ?? '');
   const enPlace = debut != null && fin != null;
   const reste = enPlace ? `${s.slice(0, debut)} ${s.slice(fin)}` : s;
-  const r = tout ? { texte, retires: [] } : sansDoublons(texte, reste, recente ? composes : [...composes, texte]);
+  // Champ vide : une recherche récente revient telle qu'elle a été lancée.
+  const r = tout || !reste.trim() ? { texte, retires: [] } : sansDoublons(texte, reste, recente ? composes : [...composes, texte]);
   if (!r.retires.length) return { ...insererTexte(s, debut, fin, texte), retires: [] };
   if (r.texte.trim()) return { ...insererTexte(s, debut, fin, r.texte.trim()), retires: r.retires };
   if (!enPlace) return { valeur: s, curseur: s.length, retires: r.retires };
