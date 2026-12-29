@@ -75,6 +75,11 @@ export function adresseCriteres(criteres, texte) {
   const g = criteres.filter((x) => x.genre === 'grand').map((x) => x.code); if (g.length) p.push(`g=${g.join(',')}`);
   return p.length ? `#/themes?${p.join('&')}` : '#/themes';
 }
+// Adresse d'une vue : Chercher n'a pas de « vue » ; Carte et Comparer gardent les critères (étiquettes et saisie) dans la même adresse.
+export function adresseVue(vue, criteres, texte) {
+  const a = adresseCriteres(criteres, texte);
+  return vue === 'chercher' ? a : `${a}${a.includes('?') ? '&' : '?'}vue=${vue}`;
+}
 // Ce que la carte cherche : thèmes, grands thèmes et texte (étiquettes « mot » et saisie réunies).
 export function effectifs(criteres, texte) {
   const q = [...criteres.filter((x) => x.genre === 'texte').map((x) => x.texte), String(texte || '').trim()].filter(Boolean).join(' ');

@@ -2,6 +2,7 @@
 // de plus pour un thème de plus de 20 passages). Deux gestes par ligne : la flèche déplie, le texte ouvre (un passage ou un verset ouvre
 // la recherche principale ; un grand thème, un thème ou une sourate se déplient aussi par leur texte). Chaque niveau n'est dessiné qu'à
 // son ouverture ; l'arabe d'un verset n'est lu qu'à son ouverture. Ce qui est déplié et la position sont gardés (retour, rechargement).
+// Accordéon (29 déc. 2026) : déplier un grand thème ou un thème replie ses frères, et la ligne touchée reste à la même place à l'écran.
 // Calculs : themes-table-outils.js ; ampoules : themes-ampoules.js (purs, testés).
 import * as D from './donnees.js';
 import { session } from './compte.js';
@@ -21,7 +22,7 @@ const etat = lire();
 const garder = () => { try { sessionStorage.setItem(CLE, JSON.stringify({ ouverts: [...etat.ouverts], y: etat.y })); } catch { /* stockage plein ou refusé : la table marche sans */ } };
 export const oublierTable = () => { etat.ouverts.clear(); etat.y = 0; garder(); }; // pour les essais
 
-const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie ; le nom d’un passage ou d’un verset ouvre la recherche principale. Dans un thème, « Tout envoyer à la recherche » ouvre tous ses versets d’un coup.</p>
+const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie (un grand thème ou un thème ouvert referme ses voisins) ; le nom d’un passage ou d’un verset ouvre la recherche principale. Dans un thème, « Tout envoyer à la recherche » ouvre tous ses versets d’un coup.</p>
   <p>Dans un thème, d’abord les passages où il est <b>principal</b>, puis ceux où il est <b>secondaire</b> (« Aussi dans »), puis les <b>versets seuls</b> (thèmes propres à un verset). Un thème de plus de ${O.SEUIL_SOURATES} passages se range aussi par sourate.</p>
   <p>Le découpage est proposé et corrigé par l’auteur ; il range les versets, il ne prouve pas le sens d’un mot. Ce qui est déplié et ta position sont gardés quand tu reviens.</p>`;
 const lots = new Map(); let compteur = 0; // « Afficher la suite » : ce qui reste à montrer, par bouton
@@ -98,9 +99,10 @@ function chargerVerset(li) {
 
 export function vueParcourir(ctx) {
   const { c, zone } = ctx; ctx.codes = Object.keys(c.themes);
-  zone.innerHTML = `<div class="tm"><p class="aide">Touche la flèche pour déplier un grand thème, un thème, un passage. Écris un thème dans le champ pour voir ses passages. ${ampouleTitre('Les thèmes', AIDE)}</p>
+  zone.innerHTML = `<div class="tm"><p class="aide">Touche la flèche pour déplier un grand thème, un thème, un passage : un grand thème ou un thème ouvert referme ses voisins. Écris un thème dans le champ pour voir ses passages. ${ampouleTitre('Les thèmes', AIDE)}</p>
     <div class="tm-barre"><button type="button" class="btn" data-tm-replier>Tout replier</button><p class="discret" data-tm-compte role="status"></p></div>
     <ul class="tm-liste tm-racine" data-tm-racine></ul></div>`;
+  const tm = zone.querySelector('.tm'); // recréé à chaque appel : les écouteurs lui sont attachés, pas à la zone (qui reste), sinon ils s'additionnent
   const racine = zone.querySelector('[data-tm-racine]'); const compte = zone.querySelector('[data-tm-compte]');
 
   function regler(li, ouvert, noter = true) {
@@ -121,9 +123,18 @@ export function vueParcourir(ctx) {
   }
   dessiner();
 
-  zone.addEventListener('click', (e) => {
+  tm.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tm-basculer]');
-    if (b) { const li = b.closest('.tm-noeud'); const ouvert = li.querySelector(':scope > .tm-contenu').hidden; regler(li, ouvert); garder(); return; }
+    if (b) {
+      const li = b.closest('.tm-noeud'); const ouvrir = li.querySelector(':scope > .tm-contenu').hidden; const avant = li.getBoundingClientRect().top;
+      if (ouvrir) {
+        const ouverts = [...li.parentElement.querySelectorAll(':scope > .tm-noeud')].filter((f) => !f.querySelector(':scope > .tm-contenu').hidden);
+        for (const k of O.freresAReplier(li.dataset.cle, ouverts.map((f) => f.dataset.cle))) regler(ouverts.find((f) => f.dataset.cle === k), false);
+      }
+      regler(li, ouvrir); garder();
+      if (/^[gt]:/.test(li.dataset.cle)) window.scrollBy({ top: li.getBoundingClientRect().top - avant, behavior: 'instant' }); // la ligne touchée reste sous le doigt
+      return;
+    }
     if (e.target.closest('[data-tm-replier]')) { etat.ouverts.clear(); garder(); dessiner(); return; }
     const s = e.target.closest('[data-tm-suite]');
     if (s) { const x = lots.get(s.dataset.tmSuite); const ul = zone.querySelector(`[data-lot="${s.dataset.tmSuite}"]`); if (!x || !ul) return;
@@ -138,7 +149,7 @@ export function vueParcourir(ctx) {
   });
 
   let att = false; // la position est gardée tant que la table est à l'écran
-  const suivre = () => { if (!zone.isConnected) { window.removeEventListener('scroll', suivre); return; } if (att) return; att = true; requestAnimationFrame(() => { att = false; etat.y = window.scrollY; garder(); }); };
+  const suivre = () => { if (!tm.isConnected) { window.removeEventListener('scroll', suivre); return; } if (att) return; att = true; requestAnimationFrame(() => { att = false; etat.y = window.scrollY; garder(); }); };
   const y = etat.y; const aller = () => window.scrollTo(0, y);
   if (y > 0) { requestAnimationFrame(aller); setTimeout(aller, 300); }
   setTimeout(() => window.addEventListener('scroll', suivre, { passive: true }), 350);
