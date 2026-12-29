@@ -144,6 +144,12 @@ async function lireDistant(id) {
   return d.exists() ? normaliserProjet(d.data()) : null;
 }
 
+// Lire un projet actif sans y entrer (page d'un projet qui n'est pas le projet en cours).
+export async function projetActif(id) {
+  if (!uid) return null;
+  try { return lireCache(id) || await lireDistant(id); } catch { return null; }
+}
+
 // Entrer dans un projet : la sélection devient la sienne ; celle d'avant est gardée pour le retour « sans projet ».
 export async function entrerProjet(id, { muet = false } = {}) {
   if (!uid) return false;

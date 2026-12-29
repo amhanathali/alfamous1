@@ -19,4 +19,5 @@ export const typeDe = (projet, connues = null) => (LIBELLES_TYPE[projet?.type] ?
 export const libelleType = (projet, connues = null) => LIBELLES_TYPE[typeDe(projet, connues)];
 
 // Le choix du type dans un formulaire ou une fenêtre : Exploration d'office.
-export const choixTypeHtml = (choisi = 'exploration') => `<fieldset class="proj-types"><legend>Type</legend>${TYPES_OFFERTS.map((t) => `<label class="choix"><input type="radio" name="type" value="${t}"${t === choisi ? ' checked' : ''}> ${LIBELLES_TYPE[t]}</label>`).join('')}</fieldset>`;
+// sansLegende : le titre de la fenêtre dit déjà « Type » ; le mot reste pour les lecteurs d'écran.
+export const choixTypeHtml = (choisi = 'exploration', { sansLegende = false } = {}) => `<fieldset class="proj-types"><legend${sansLegende ? ' class="cache-visuel"' : ''}>Type</legend>${TYPES_OFFERTS.map((t) => `<label class="choix"><input type="radio" name="type" value="${t}"${t === choisi ? ' checked' : ''}> ${LIBELLES_TYPE[t]}</label>`).join('')}</fieldset>`;

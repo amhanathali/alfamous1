@@ -14,6 +14,12 @@ export const TEXTE_CHOISIR_TACHE = 'Ce projet réunit plusieurs racines : choisi
 export const TYPES_QUESTION = [['verset', 'Interpréter un verset'], ['racine', 'Étudier une racine'], ['libre', 'Question libre']];
 export const TYPES_RECHERCHE = ['racine', 'verset', 'texte', 'liste'];
 export const TRACE_JOURS = 30;
+// La page #/projet/<id> montre toujours le projet de son adresse, quel que soit le projet en cours. avant : ce qu'elle montrait.
+export function vuePage({ id, courantId = null, actif = false, archive = false, avant = '' }) {
+  if (courantId === id) return 'courant'; // le projet en cours : modifiable
+  if (actif) return avant === 'archive' ? 'entrer' : 'autre'; // remis en actif depuis cette page : on y entre ; sinon il se lit
+  return archive ? 'archive' : 'introuvable';
+}
 // Types de projet (liste fermée, aussi dans firestore.rules) et genres de résultat (lots B et C).
 export const TYPES_PROJET = ['exploration', 'mot', 'verset', 'article', 'livre', 'contenu'];
 

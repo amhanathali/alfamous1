@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LIMITES, TYPES_PROJET, normaliserProjet, fusionnerProjets, decisionSynchro } from '../src/js/projets-outils.js';
+import { LIMITES, TYPES_PROJET, normaliserProjet, fusionnerProjets, decisionSynchro, vuePage } from '../src/js/projets-outils.js';
 import { typeDe, typeDeduit, libelleType, choixTypeHtml, TYPES_OFFERTS } from '../src/js/projets-types.js';
 import { tacheAffichee, tacheDeProjet } from '../src/js/projets-depart-outils.js';
 
@@ -45,4 +45,29 @@ test('10 projets actifs ; un projet absent des actifs mais archivé ailleurs n�
   assert.match(src('src/js/projets-archives.js'), /Tu as déjà \$\{LIMITES\.projets\} projets actifs\. Archive ou supprime un projet pour en commencer un autre\./);
   assert.match(src('functions/suppression.js'), /\['projets', 'projetsArchives'\]/, 'compte supprimé : ses projets partent');
   assert.ok(JSON.parse(src('firestore.indexes.json')).indexes.some((i) => i.collectionGroup === 'projetsArchives'), 'index de la page des archives');
+});
+
+// ---------- Essai d'usage de la PR 216 (claude.ai, 29 déc. 2026) ----------
+test('page d’un projet : chaque bloc à ampoule est un « proj-carte » (sinon l’ampoule flotte loin de son titre)', () => {
+  const page = src('src/js/projet-page.js');
+  const titres = page.match(/<div class="carte [^"]*"><h2>[^\n]*?ampouleTitre\(/g) || [];
+  assert.ok(titres.length >= 6, 'les blocs sont trouvés');
+  for (const t of titres) assert.match(t, /class="carte proj-carte/, t.slice(0, 70));
+  assert.match(page, /class="carte proj-carte"><h2>Versets gardés \(\$\{g\.length\}\)/);
+});
+test('page d’un projet : elle montre le projet de son adresse, pas le projet en cours', () => {
+  assert.equal(vuePage({ id: 'a', courantId: 'a' }), 'courant');
+  assert.equal(vuePage({ id: 'a', courantId: 'b', actif: true }), 'autre', 'un autre projet choisi dans la barre');
+  assert.equal(vuePage({ id: 'a', courantId: null, actif: true }), 'autre', '« Aucun projet »');
+  assert.equal(vuePage({ id: 'a', courantId: null, archive: true }), 'archive');
+  assert.equal(vuePage({ id: 'a', courantId: null, actif: true, avant: 'archive' }), 'entrer', 'remis en actif depuis sa page');
+  assert.equal(vuePage({ id: 'a', courantId: 'b' }), 'introuvable');
+  const page = src('src/js/projet-page.js');
+  assert.match(page, /vuePage\(\{ id, courantId: cour\?\.id/); assert.doesNotMatch(page, /Tu travailles sans projet\./);
+});
+test('fenêtres des projets : le titre n’est pas en flex (l’espace avant un mot arabe reste) ; la liste est haute', () => {
+  const css = src('src/css/selection.css');
+  assert.doesNotMatch(css.match(/\.proj-rang-nom \{[^}]*\}/)[0], /flex/);
+  assert.match(css, /\.proj-liste\[data-limite\], \.proj-liste\[data-archives\] \{ max-height/);
+  assert.match(choixTypeHtml('mot', { sansLegende: true }), /<legend class="cache-visuel">Type</);
 });

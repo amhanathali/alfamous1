@@ -55,6 +55,8 @@ a.btn.desactive { opacity: .5; pointer-events: none; }
 .proj-types .choix { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .proj-types-bloc .ampoule-titre { position: static; transform: none; flex: none; width: 44px; height: 44px; }
 .proj-liste li.proj-rang { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--bordure); }
-.proj-rang-nom { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.proj-rang-nom { display: block; min-height: 44px; box-sizing: border-box; padding: 10px 0; line-height: 24px; font-weight: 600; } /* jamais en flex : l'espace avant un mot arabe disparaît */
+/* Fenêtres des projets actifs et archivés : la liste prend la hauteur disponible. */
+.proj-liste[data-limite], .proj-liste[data-archives] { max-height: max(220px, calc(100vh - 340px)); max-height: max(220px, calc(100dvh - 340px)); }
 .proj-rang-actes { display: flex; flex-wrap: wrap; gap: 8px; }
 .proj-rang-actes .btn { min-height: 44px; }
