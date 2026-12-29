@@ -50,9 +50,9 @@ test('interface allégée : ni phrase d’aide, ni « Tout replier », ni compte
 });
 test('les comptes retirés des lignes sont dans les ampoules : thèmes d’un grand thème, passages et versets d’un thème', () => {
   const c = { grands: { r: { nom: 'Les récits', desc: 'Des récits.' } }, themes: { n: { nom: 'Nūḥ', grand: 'r', desc: 'Nūḥ.' }, a: { nom: 'Ādam', grand: 'r' } },
-    parTheme: new Map([['n', [{}, {}, {}]]]), refsTheme: new Map([['n', new Set(['1:1', '1:2'])]]) };
+    passageDe: (s, v) => v, refsTheme: new Map([['n', new Set(['1:1', '1:2', '1:3'])]]) };
   assert.match(ampouleGrand(c, 'r'), /2 thèmes/);
-  const a = ampouleTheme(c, 'n'); assert.match(a, /3 passages/); assert.match(a, /2 versets/);
+  const a = ampouleTheme(c, 'n'); assert.match(a, /3 passages/); assert.match(a, /3 versets/);
 });
 test('onglet Thèmes d’une racine : la liste est des puces, sans « • »', () => {
   assert.match(lu('src/css/themes.css'), /\.themes-racine \{ list-style: none;/);
@@ -80,7 +80,7 @@ test('sélecteur groupé : intertitre non cliquable, groupe relié à son intert
   assert.match(lu('src/js/themes-textes.js'), /rangés sous leur grand thème/);
 });
 
-const carteN = { grands: { A: { nom: 'Les récits', desc: 'Des récits.' } }, themes: { n: { nom: 'Nūḥ', grand: 'A', desc: 'Le récit.' }, a: { nom: 'Ādam', grand: 'A' }, v: { nom: 'Vide', grand: 'A' } },
+const carteN = { passageDe: () => null, grands: { A: { nom: 'Les récits', desc: 'Des récits.' } }, themes: { n: { nom: 'Nūḥ', grand: 'A', desc: 'Le récit.' }, a: { nom: 'Ādam', grand: 'A' }, v: { nom: 'Vide', grand: 'A' } },
   parTheme: new Map(), refsTheme: new Map([['n', new Set(['1:1', '1:2'])], ['a', new Set(['1:2', '1:3'])]]) };
 
 test('nombres : versets distincts par thème, réunion (jamais la somme) pour le grand thème, 0 sans verset ; le filtre ne change pas les nombres', () => {
