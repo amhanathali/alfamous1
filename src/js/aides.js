@@ -139,7 +139,8 @@ export function initAides() {
     ouvrir(b, null, { titre: t.dataset.titre, html: t.innerHTML });
   });
   document.addEventListener('click', (e) => { if (bulle && !bulle.el.contains(e.target)) fermer(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bulle) fermer({ rendreFocus: true }); });
+  // preventDefault : cet Échap ne ferme que la bulle (sinon le navigateur vide aussi un champ « search » ou ferme la fenêtre).
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bulle) { e.preventDefault(); fermer({ rendreFocus: true }); } });
   // Défilement de la page ou changement de taille : la bulle (position fixe) se fermerait loin du champ.
   window.addEventListener('scroll', (e) => { if (bulle && !bulle.el.contains(e.target)) fermer(); }, true);
   window.addEventListener('resize', () => fermer());

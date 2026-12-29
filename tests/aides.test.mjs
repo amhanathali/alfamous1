@@ -103,8 +103,13 @@ test('infobulle : ouverte par l\'icône, fermée par ×, Échap ou un clic aille
   $('.infobulle .fermer-bulle').click();
   assert.equal($('.infobulle'), null);
   loupe.click();
-  document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }));
+  const echap = new dom.window.KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+  document.dispatchEvent(echap);
   assert.equal($('.infobulle'), null);
+  assert.equal(echap.defaultPrevented, true, 'le champ « search » n’est pas vidé par le même Échap');
+  const sansBulle = new dom.window.KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+  document.dispatchEvent(sansBulle);
+  assert.equal(sansBulle.defaultPrevented, false, 'sans bulle, Échap garde son effet habituel');
   loupe.click();
   document.body.click();
   assert.equal($('.infobulle'), null);

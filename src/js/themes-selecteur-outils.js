@@ -16,12 +16,21 @@ export function filtrerThemes(liste, filtre) {
   return q ? liste.filter((x) => plierNom(x.nom).includes(q)) : liste;
 }
 
+// Versets distincts d'un ou de plusieurs thèmes (réunion : un verset commun à deux thèmes n'est compté qu'une fois).
+export function nbVersets(c, codes) {
+  const refs = new Set();
+  for (const code of codes) for (const ref of c?.refsTheme?.get(code) || []) refs.add(ref);
+  return refs.size;
+}
+
 // Les thèmes groupés par grand thème (30 déc. 2026) : les grands thèmes dans l'ordre de la table « Rechercher par catégories de thèmes »
-// (ordre des codes), sous chacun ses thèmes par ordre alphabétique : [{ grand, nom, themes: [{ code, nom }] }]. Un grand thème sans thème n'a pas de groupe.
+// (ordre des codes), sous chacun ses thèmes par ordre alphabétique : [{ grand, nom, versets, themes: [{ code, nom, versets }] }]. Un grand thème sans thème n'a pas de groupe.
+// Les nombres sont calculés ici, une fois par carte : le filtre ne les recalcule pas (le grand thème garde son total).
 export function groupesThemes(c) {
   const tous = themesAlphabetiques(c);
   return Object.keys(c?.grands || {}).sort()
-    .map((g) => ({ grand: g, nom: nomGrand(c, g), themes: tous.filter((x) => c.themes[x.code].grand === g) }))
+    .map((g) => ({ grand: g, nom: nomGrand(c, g), themes: tous.filter((x) => c.themes[x.code].grand === g).map((x) => ({ ...x, versets: nbVersets(c, [x.code]) })) }))
+    .map((g) => ({ ...g, versets: nbVersets(c, g.themes.map((x) => x.code)) }))
     .filter((g) => g.themes.length);
 }
 

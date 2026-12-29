@@ -99,5 +99,8 @@ a.btn.tr-envoi { display: inline-flex; align-items: center; justify-content: cen
 .themes-volet-liste { margin-top: 10px; max-height: min(18rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
 .themes-volet-grand { margin: 12px 0 6px; font-size: 16px; font-weight: 700; } /* intertitre court : ni flèche ni compteur, non cliquable */
 .themes-volet-groupe:first-child .themes-volet-grand { margin-top: 2px; }
+.themes-volet-entete { display: flex; align-items: center; gap: 4px; }
+.themes-volet-entete .themes-volet-grand { min-width: 0; overflow-wrap: anywhere; }
+.themes-volet-groupe:first-child .themes-volet-entete .themes-volet-grand { margin-bottom: 6px; }
 .themes-volet-puces { display: flex; flex-wrap: wrap; gap: 8px; }
 .themes-volet-vide { margin: 8px 4px; color: var(--discret); }

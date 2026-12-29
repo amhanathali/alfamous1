@@ -25,7 +25,7 @@ export const oublierTable = () => { etat.ouverts.clear(); etat.y = 0; garder(); 
 
 const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie (un grand thème ou un thème ouvert referme ses voisins) ; le nom d’un passage ou d’un verset ouvre la recherche principale. Dans un thème, « Tout envoyer à la recherche » ouvre tous ses versets d’un coup.</p>
   <p>Dans un thème, d’abord les passages où il est <b>principal</b>, puis ceux où il est <b>secondaire</b> (« Aussi dans »), puis les <b>versets seuls</b> (thèmes propres à un verset). Un thème de plus de ${O.SEUIL_SOURATES} passages se range aussi par sourate.</p>
-  <p>Le découpage est proposé et corrigé par l’auteur ; il range les versets, il ne prouve pas le sens d’un mot. Ce qui est déplié et ta position sont gardés quand tu reviens.</p>`;
+  <p>Ce qui est déplié et ta position sont gardés quand tu reviens.</p>`;
 const TITRE_TABLE = 'Rechercher par catégories de thèmes';
 // L'ampoule du titre : le geste, ce que contient la table et ses nombres (les lignes n'en portent plus).
 const aideTable = (grands, themes) => `<p>Touche la flèche pour déplier un grand thème, un thème, un passage : un grand thème ou un thème ouvert referme ses voisins. Écris un thème dans le champ, ou choisis-le dans « Rechercher par thèmes », pour voir ses passages.</p>${AIDE}<p>${pluriel(grands, 'grand thème')}, ${pluriel(themes, 'thème')}.</p>`;

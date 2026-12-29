@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { themesAlphabetiques, filtrerThemes, groupesThemes, filtrerGroupes, MESSAGE_AUCUN_THEME } from '../src/js/themes-selecteur-outils.js';
+import { themesAlphabetiques, filtrerThemes, groupesThemes, filtrerGroupes, nbVersets, MESSAGE_AUCUN_THEME } from '../src/js/themes-selecteur-outils.js';
+import { brancherSelecteur } from '../src/js/themes-selecteur.js';
 import { ampouleGrand, ampouleTheme } from '../src/js/themes-ampoules.js';
 
 const lu = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -27,7 +28,7 @@ test('sélecteur : volet en thème inverse, filtre, ×, Échap, liste qui défil
   assert.match(j, /class="historique themes-volet"/, 'surface temporaire : la classe commune .historique donne le thème inverse');
   assert.match(j, /Filtrer les thèmes/); assert.match(j, /data-selecteur-fermer/); assert.match(j, /e\.key === 'Escape'/);
   assert.match(j, /MESSAGE_AUCUN_THEME/); assert.match(j, /aria-expanded/); assert.match(j, /aria-controls="themes-volet"/);
-  assert.match(j, /class="puce-theme"/, 'les thèmes sont des puces');
+  assert.match(j, /class="puce-theme puce-double"/, 'les thèmes sont des puces');
   assert.match(css, /\.themes-volet-liste \{[^}]*overflow-y: auto/); assert.match(css, /\.themes-volet-liste \{[^}]*max-height/);
   assert.match(css, /\.themes-selecteur-ouvrir \{[^}]*min-height: 44px/); assert.match(css, /\.themes-volet-filtre \{[^}]*min-height: 44px[^}]*font-size: 16px/);
   assert.match(css, /\.themes-volet \.historique-fermer \{ width: 44px; height: 44px/);
@@ -49,9 +50,9 @@ test('interface allégée : ni phrase d’aide, ni « Tout replier », ni compte
 });
 test('les comptes retirés des lignes sont dans les ampoules : thèmes d’un grand thème, passages et versets d’un thème', () => {
   const c = { grands: { r: { nom: 'Les récits', desc: 'Des récits.' } }, themes: { n: { nom: 'Nūḥ', grand: 'r', desc: 'Nūḥ.' }, a: { nom: 'Ādam', grand: 'r' } },
-    parTheme: new Map([['n', [{}, {}, {}]]]), refsTheme: new Map([['n', new Set(['1:1', '1:2'])]]) };
+    passageDe: (s, v) => v, refsTheme: new Map([['n', new Set(['1:1', '1:2', '1:3'])]]) };
   assert.match(ampouleGrand(c, 'r'), /2 thèmes/);
-  const a = ampouleTheme(c, 'n'); assert.match(a, /3 passages/); assert.match(a, /2 versets/);
+  const a = ampouleTheme(c, 'n'); assert.match(a, /3 passages/); assert.match(a, /3 versets/);
 });
 test('onglet Thèmes d’une racine : la liste est des puces, sans « • »', () => {
   assert.match(lu('src/css/themes.css'), /\.themes-racine \{ list-style: none;/);
@@ -77,4 +78,32 @@ test('sélecteur groupé : intertitre non cliquable, groupe relié à son intert
   assert.doesNotMatch(j, /<h3[^>]*(data-|tabindex|button)|<details|aria-expanded="(true|false)">\$\{echapper\(g\.nom/, 'ni flèche, ni compteur, ni clic sur l’intertitre');
   assert.match(css, /\.themes-volet-liste \{[^}]*overflow-y: auto/); assert.match(css, /\.themes-volet-puces \{ display: flex; flex-wrap: wrap/);
   assert.match(lu('src/js/themes-textes.js'), /rangés sous leur grand thème/);
+});
+
+const carteN = { passageDe: () => null, grands: { A: { nom: 'Les récits', desc: 'Des récits.' } }, themes: { n: { nom: 'Nūḥ', grand: 'A', desc: 'Le récit.' }, a: { nom: 'Ādam', grand: 'A' }, v: { nom: 'Vide', grand: 'A' } },
+  parTheme: new Map(), refsTheme: new Map([['n', new Set(['1:1', '1:2'])], ['a', new Set(['1:2', '1:3'])]]) };
+
+test('nombres : versets distincts par thème, réunion (jamais la somme) pour le grand thème, 0 sans verset ; le filtre ne change pas les nombres', () => {
+  const [g] = groupesThemes(carteN);
+  assert.equal(g.versets, 3); assert.deepEqual(g.themes.map((t) => [t.code, t.versets]), [['a', 2], ['n', 2], ['v', 0]]);
+  assert.equal(nbVersets(carteN, []), 0);
+  assert.equal(filtrerGroupes([g], 'nuh')[0].versets, 3);
+});
+
+// Faux éléments : assez pour brancher le sélecteur et lire ce qu'il dessine.
+const element = (plus = {}) => ({ hidden: true, value: '', innerHTML: '', ecoute: {}, addEventListener(t, f) { this.ecoute[t] = f; }, setAttribute() {}, focus() {}, ...plus });
+test('puce en deux parties : nom et nombre lus ensemble, ampoule en bouton frère, rien sans description ; toucher l’ampoule ne choisit pas', () => {
+  const els = { ouvrir: element(), volet: element(), filtre: element(), liste: element(), fermer: element() };
+  const racine = { querySelector: (s) => els[s.match(/data-selecteur-(\w+)/)[1]] };
+  const choix = []; globalThis.matchMedia = () => ({ matches: false });
+  brancherSelecteur(racine, carteN, { surChoix: (code) => choix.push(code) });
+  els.ouvrir.ecoute.click();
+  const h = els.liste.innerHTML;
+  assert.match(h, /aria-label="Nūḥ, 2 versets"/); assert.match(h, /aria-label="Vide, 0 verset"/); assert.match(h, /aria-label="Les récits, 3 versets"/);
+  assert.equal(h.match(/data-ampoule /g).length, 2, 'le grand thème et le seul thème décrit');
+  assert.doesNotMatch(h, /<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/, 'jamais un bouton dans un bouton');
+  const touche = (attribut, data) => els.liste.ecoute.click({ target: { closest: (s) => (s === attribut ? { dataset: data } : null) } });
+  touche('[data-ampoule]', {}); assert.deepEqual(choix, []); assert.equal(els.volet.hidden, false, 'le volet reste ouvert');
+  touche('[data-selecteur-theme]', { selecteurTheme: 'n' }); assert.deepEqual(choix, ['n']);
+  delete globalThis.matchMedia;
 });
