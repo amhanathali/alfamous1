@@ -231,11 +231,21 @@ synchronisation), `src/js/projets-outils.js` (calculs purs, testés) ; tests : `
 | `articles` | table (≤ 200) | Articles écartés du dossier : `{ e, t }` |
 | `depot` | table (≤ 12 clés) ou null | Code et preuves du dernier dossier donné à l'IA (contrôle de la réponse) |
 | `mesCommentaires`, `commentairesT` | texte (≤ 5 000), nombre | « Mes commentaires » du dossier (27 déc. 2026) : la note du membre pour son IA, en tête du dossier ; `commentairesT` (ms) : le plus récemment écrit l'emporte entre appareils. Absents d'un ancien projet : sa phrase `question.texte` est reprise une fois |
+| `type` (facultatif) | texte | `exploration`, `mot`, `verset`, `article`, `livre` ou `contenu` (lot A : les trois premiers sont offerts). Absent : déduit à la lecture (`typeDeduit`, `src/js/projets-types.js`), sans migration |
+| `resultat`, `origine` (facultatifs) | `{ genre, id }`, texte | Le résultat du projet (un seul, un lien, jamais une copie) et le projet d'où il vient ; remplis à partir du lot B |
 | `cree`, `metaT`, `majLe` | nombres, horodatage serveur | Création, date du titre et de la question, dernière écriture |
 `depot` (lot 2) : le dépôt du dernier dossier rassemblé pour ce projet (`genre`, `code`, `preuves`, `nbVersets`, `refs`, `racine`, `communs`, `le`…), repris sur un autre appareil pour contrôler la réponse. Page : `#/projet/<id>`.
-Privé : personne d'autre ne le lit, modérateurs et admin compris. Un utilisateur a 30 projets au plus. Le navigateur garde une
+Privé : personne d'autre ne le lit, modérateurs et admin compris. **10 projets actifs au plus par membre**, comptés sur tous ses appareils (vérifié par
+l'application, pas par les règles) ; un membre qui en avait plus les garde tous. Le navigateur garde une
 copie locale (`projet:cache:<uid>:<id>`) ; chaque changement est fusionné verset par verset dans une transaction
 (`fusionnerProjets`, le plus récent l'emporte) après 1,5 s. Au-delà de 50 versets, l'ajout d'une recherche demande.
+
+## `projetsArchives/{id}` — projets archivés (lot A, 29 déc. 2026)
+Le même document que `projets/{id}` (mêmes bornes, titulaire seul), avec `archiveLe` (heure du serveur) à la place de
+`majLe`. Archiver et remettre en actif déplacent le document dans une transaction : jamais en double, jamais perdu. La liste
+des projets ne lit que `projets` (10 lectures) ; les archives ne sont lues qu'à la demande, par pages de 20 (index
+`auteurUid` + `archiveLe`). Avant d'effacer la copie locale d'un projet absent des actifs, l'application relit les archives.
+Aucun passage pour les anciens projets : ils restent dans `projets`, donc actifs.
 
 ## `preferences/{uid}` — préférences d'affichage d'un membre (lot J, 14 déc. 2026)
 - `translitMasquee` (booléen) : translittération masquée sous les versets (bouton « Aa ») ; `majLe` (heure du serveur).

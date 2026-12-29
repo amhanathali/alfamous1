@@ -15,6 +15,8 @@ import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
 import { empreinteDeRecherche, questionApresRetrait, titreApresRetrait, titreMigre, rechercheDeDepart, projetsContenant as filtrerContenant, motProjets } from './projets-depart-outils.js';
 import { chargerEtat, choisir, decocher, estChoisi } from './selection-etat.js';
 import { garderDepot, lireDepots } from './depot-croise-outils.js';
+import { fenetreLimite, fenetreArchives } from './projets-archives.js';
+import { libelleType } from './projets-types.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
 import {
   LIMITES, titreRecherche, normaliserProjet, projetVide, ajouterRecherche, contientRecherche, etatDepuisProjet, appliquerEtat,
@@ -33,6 +35,7 @@ const cleCache = (id) => `projet:cache:${uid}:${id}`;
 const cleIndex = () => `projet:index:${uid}`;
 const cleEnvoye = (id) => `projet:envoye:${uid}:${id}`; // ce projet a déjà été vu dans Firebase par cet appareil
 const CLE_HORS_PROJET = 'selection:hors-projet';
+const PAGE_ARCHIVES = 20;
 const lireJson = (stock, cle) => { try { return JSON.parse(stock.getItem(cle) || 'null'); } catch { return null; } };
 const ecrireJson = (stock, cle, v) => { try { stock.setItem(cle, JSON.stringify(v)); } catch { /* navigation privée, stockage plein */ } };
 
@@ -55,7 +58,7 @@ function oublierLocal(id) {
 // Ce qui part à Firebase : le projet, sans rien d'inventé.
 // Comparaison sans tenir compte de l'ordre des clés (Firestore range les clés d'une carte à sa façon).
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((c) => [c, x[c]])) : x));
-const donnees = (p) => ({ auteurUid: p.auteurUid, titre: p.titre, question: p.question, recherches: p.recherches, retirees: p.retirees, refs: p.refs, autoActif: p.autoActif, articles: p.articles, depot: p.depot ?? null, cree: p.cree, metaT: p.metaT || 0, mesCommentaires: p.mesCommentaires || '', commentairesT: p.commentairesT || 0 });
+const donnees = (p) => ({ auteurUid: p.auteurUid, titre: p.titre, question: p.question, recherches: p.recherches, retirees: p.retirees, refs: p.refs, autoActif: p.autoActif, articles: p.articles, depot: p.depot ?? null, cree: p.cree, metaT: p.metaT || 0, mesCommentaires: p.mesCommentaires || '', commentairesT: p.commentairesT || 0, ...(p.type ? { type: p.type } : {}), ...(p.resultat ? { resultat: p.resultat } : {}), ...(p.origine ? { origine: p.origine } : {}) });
 
 // ---------- Envoi à Firebase ----------
 async function synchroniser(id) {
@@ -64,19 +67,29 @@ async function synchroniser(id) {
   try {
     const { db, F } = await firebase();
     const ref = F.doc(db, `projets/${id}`);
-    let fusion = null; let suppr = false;
+    const refArchive = F.doc(db, `projetsArchives/${id}`);
+    let fusion = null; let sort = '';
     await avecDelai(F.runTransaction(db, async (tr) => {
       const snap = await tr.get(ref);
       const local = { ...lireCache(id), auteurUid: monUid };
       const distant = snap.exists() ? normaliserProjet(snap.data()) : null;
-      suppr = decisionSynchro({ distant, envoye: estEnvoye(id) }) === 'supprime-ailleurs';
-      if (suppr) return; // supprimé sur un autre appareil : on ne le recrée pas
+      // Absent des actifs alors qu'il a déjà été envoyé : archivé ou supprimé ailleurs ? On relit l'archive avant d'oublier quoi que ce soit.
+      const rangee = !distant && estEnvoye(id) ? await tr.get(refArchive) : null;
+      const archive = rangee?.exists() ? normaliserProjet(rangee.data()) : null;
+      const decision = decisionSynchro({ distant, envoye: estEnvoye(id), archive });
+      if (decision === 'supprime-ailleurs') { sort = 'supprimé'; return; } // on ne le recrée pas
+      if (decision === 'archive-ailleurs') { // ce que cet appareil avait écrit rejoint l'archive
+        sort = 'archivé';
+        const tout = { ...fusionnerProjets(local, archive), auteurUid: monUid };
+        if (canon(donnees(tout)) !== canon(donnees(archive))) tr.set(refArchive, { ...donnees(tout), archiveLe: rangee.data().archiveLe });
+        return;
+      }
       fusion = distant ? fusionnerProjets(local, distant) : local;
       fusion.auteurUid = monUid;
       if (!distant || canon(donnees(fusion)) !== canon(donnees(distant))) tr.set(ref, { ...donnees(fusion), majLe: F.serverTimestamp() });
     }), 15000);
     if (uid !== monUid) return;
-    if (suppr) { const nom = lireCache(id)?.titre || 'Sans titre'; oublierLocal(id); avis(`Le projet « ${nom} » a été supprimé sur un autre appareil.`); return; }
+    if (sort) { const nom = lireCache(id)?.titre || 'Sans titre'; oublierLocal(id); avis(`Le projet « ${nom} » a été ${sort} sur un autre appareil.`); return; }
     marquerEnvoye(id);
     // Un changement a pu arriver pendant l'envoi : on le garde (fusion avec la copie d'aujourd'hui) et l'envoi repart.
     const maintenant = lireCache(id);
@@ -132,11 +145,11 @@ async function lireDistant(id) {
 }
 
 // Entrer dans un projet : la sélection devient la sienne ; celle d'avant est gardée pour le retour « sans projet ».
-export async function entrerProjet(id) {
+export async function entrerProjet(id, { muet = false } = {}) {
   if (!uid) return false;
   let projet = lireCache(id);
   if (!projet) { try { projet = await lireDistant(id); } catch { projet = null; } }
-  if (!projet) { avis('Je ne retrouve pas ce projet.'); return false; }
+  if (!projet) { if (!muet) avis('Je ne retrouve pas ce projet.'); return false; }
   if (courant && courant.id !== id) prevenir();
   if (!courant) { try { if (!sessionStorage.getItem(CLE_HORS_PROJET)) ecrireJson(sessionStorage, CLE_HORS_PROJET, exporterSelection()); } catch { /* idem */ } }
   courant = { id, projet };
@@ -222,17 +235,25 @@ export async function listerProjets() {
   if (!uid) return { liste: [], horsLigne: false };
   const par = new Map();
   let horsLigne = false; let erreur = null;
+  const horsActifs = new Set(); // rangés aux archives, en attente d'envoi : pas dans la liste
   try {
     const { db, F } = await firebase();
     const snap = await lireDocs(F.query(F.collection(db, 'projets'), F.where('auteurUid', '==', uid)), 8000, { videPermis: true });
     horsLigne = !!snap.horsLigne;
     for (const d of snap.docs) { par.set(d.id, normaliserProjet(d.data())); if (!snap.horsLigne) marquerEnvoye(d.id); }
     if (!snap.horsLigne) { // un projet déjà vu sur le serveur et qui n'y est plus : supprimé sur un autre appareil
-      for (const id of lireJson(localStorage, cleIndex()) || []) if (!par.has(id) && estEnvoye(id) && !sales.has(id)) oublierLocal(id);
+      for (const id of lireJson(localStorage, cleIndex()) || []) {
+        if (par.has(id) || !estEnvoye(id) || sales.has(id)) continue;
+        try {
+          const archive = await lireArchive(id); const local = lireCache(id);
+          if (archive && local && canon(donnees(fusionnerProjets(local, archive))) !== canon(donnees(archive))) { horsActifs.add(id); sales.add(id); programmer(); } // des changements non envoyés
+          else oublierLocal(id);
+        } catch { /* archive illisible : la copie reste, on relira */ }
+      }
     }
   } catch (e) { erreur = e; }
   for (const id of lireJson(localStorage, cleIndex()) || []) {
-    const local = lireCache(id); if (!local) continue;
+    const local = lireCache(id); if (!local || horsActifs.has(id)) continue;
     par.set(id, par.has(id) ? fusionnerProjets(local, par.get(id)) : local);
   }
   if (erreur && !par.size) throw erreur;
@@ -259,16 +280,76 @@ export async function supprimerProjet(id) {
   return true;
 }
 
-export async function creerProjet({ titre, question }) {
+// Les projets actifs, sur tous les appareils (10 lectures au plus) ; hors ligne, ceux de cet appareil.
+const nbActifs = async () => { try { return (await listerProjets()).liste.length; } catch { return projetsLocaux().length; } };
+export async function creerProjet({ titre, question, type }) {
   if (!uid) return null;
-  const index = lireJson(localStorage, cleIndex()) || [];
-  if (index.length >= LIMITES.projets) { avis(`Tu as déjà ${LIMITES.projets} projets sur cet appareil : ouvre-en un plutôt que d'en créer un nouveau.`); return null; }
+  if ((await nbActifs()) >= LIMITES.projets && !(await fenetreLimite(API))) return null; // plus de place : archiver ou supprimer sur place
   const id = (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`).replace(/-/g, '').slice(0, 20);
   const t = Date.now();
-  const projet = { ...projetVide({ titre: titre || 'Nouveau projet', question, uid, t }), metaT: t };
+  const projet = { ...projetVide({ titre: titre || 'Nouveau projet', question, uid, t }), metaT: t, ...(type ? { type } : {}) };
   ecrireCache(id, projet); sales.add(id); programmer(300);
   return id;
 }
+
+// ---------- Archiver, remettre en actif (lot A) ----------
+async function lireArchive(id) {
+  const { db, F } = await firebase();
+  const d = await lireDelai(F.getDoc(F.doc(db, `projetsArchives/${id}`)), 8000);
+  return d.exists() ? normaliserProjet(d.data()) : null;
+}
+export const projetArchive = async (id) => { try { return uid ? await lireArchive(id) : null; } catch { return null; } };
+// Déplacer un document d'une collection à l'autre, d'un seul coup : jamais perdu, jamais en double.
+async function deplacer(id, de, vers, extra) {
+  const { db, F } = await firebase(); const monUid = uid;
+  const source = F.doc(db, `${de}/${id}`); let projet = null;
+  await avecDelai(F.runTransaction(db, async (tr) => {
+    const snap = await tr.get(source);
+    const distant = snap.exists() ? normaliserProjet(snap.data()) : null;
+    const local = de === 'projets' ? lireCache(id) : null; // ce que cet appareil n'a pas encore envoyé part avec
+    projet = local ? (distant ? fusionnerProjets(local, distant) : local) : distant;
+    if (!projet) throw new Error('introuvable');
+    projet = { ...projet, auteurUid: monUid };
+    tr.set(F.doc(db, `${vers}/${id}`), { ...donnees(projet), ...extra(F) });
+    tr.delete(source);
+  }), 12000);
+  return projet;
+}
+export async function archiverProjet(id) {
+  if (!uid) return false;
+  try {
+    if (courant?.id === id) prevenir();
+    const projet = await deplacer(id, 'projets', 'projetsArchives', (F) => ({ archiveLe: F.serverTimestamp() }));
+    oublierLocal(id);
+    avis(`Projet « ${projet.titre || 'Sans titre'} » archivé.`);
+    return true;
+  } catch (e) { console.warn('Projet non archivé :', e?.code || e); avis('Le projet n\'est pas archivé. Vérifie ta connexion, puis réessaie.'); return false; }
+}
+// Rend true, 'plein' (déjà 10 actifs) ou false.
+export async function reactiverProjet(id) {
+  if (!uid) return false;
+  if ((await nbActifs()) >= LIMITES.projets) return 'plein';
+  try {
+    const projet = await deplacer(id, 'projetsArchives', 'projets', (F) => ({ majLe: F.serverTimestamp() }));
+    ecrireCache(id, projet); marquerEnvoye(id); connus.set(id, projet);
+    document.dispatchEvent(new Event('projet-change'));
+    return true;
+  } catch (e) { console.warn('Projet non remis en actif :', e?.code || e); return false; }
+}
+export async function supprimerArchive(id) {
+  if (!uid) return false;
+  try { const { db, F } = await firebase(); await avecDelai(F.deleteDoc(F.doc(db, `projetsArchives/${id}`)), 12000); return true; } catch { return false; }
+}
+// Les archives, du plus récent au plus ancien, 20 à la fois. curseur : le dernier document de la page d'avant.
+export async function listerArchives(curseur = null) {
+  if (!uid) return { liste: [], curseur: null, encore: false };
+  const { db, F } = await firebase();
+  const q = F.query(F.collection(db, 'projetsArchives'), F.where('auteurUid', '==', uid), F.orderBy('archiveLe', 'desc'), ...(curseur ? [F.startAfter(curseur)] : []), F.limit(PAGE_ARCHIVES));
+  const snap = await lireDocs(q, 8000, { videPermis: true });
+  return { liste: snap.docs.map((d) => ({ id: d.id, projet: normaliserProjet(d.data()) })), curseur: snap.docs[snap.docs.length - 1] || curseur, encore: snap.docs.length === PAGE_ARCHIVES };
+}
+export const changerType = (type) => { if (courant && !courant.projet.resultat) changer({ ...courant.projet, type, metaT: Date.now() }); };
+export const voirArchives = () => fenetreArchives(API);
 
 // ---------- Ajouter une recherche ----------
 const descripteur = (info) => { const r = typeof info.recherche === 'function' ? info.recherche() : info.recherche; return r ? { ...r, cle: info.origine, nb: info.refs.length } : null; };
@@ -329,7 +410,7 @@ export function ajouterChoisisAProjet() {
 }
 
 // ---------- Les fenêtres (projets-fenetres.js) ----------
-export const phraseProjet = (p) => { const c = chiffres(p); return `${c.recherches} recherche${c.recherches > 1 ? 's' : ''} · ${c.gardes} verset${c.gardes > 1 ? 's' : ''} gardé${c.gardes > 1 ? 's' : ''}`; };
+export const phraseProjet = (p) => { const c = chiffres(p); return `${libelleType(p, racinesDejaLues())} · ${c.recherches} recherche${c.recherches > 1 ? 's' : ''} · ${c.gardes} verset${c.gardes > 1 ? 's' : ''} gardé${c.gardes > 1 ? 's' : ''}`; };
 // Les projets de cet appareil (copies locales : aucune lecture Firestore à chaque recherche), sans attendre.
 // Les copies de cet appareil d'abord, puis les projets lus dans Firebase qui n'y ont pas de copie (après une lecture de la liste).
 function projetsLocaux() {
@@ -342,6 +423,7 @@ const contenant = (empreinte) => filtrerContenant(projetsLocaux(), empreinte, ra
 // Pour la barre du bas (barre-projet.js) : les projets de cet appareil, sans attendre le serveur.
 export const projetsDeCetAppareil = () => projetsLocaux();
 const API = {
+  archiverProjet, reactiverProjet, supprimerProjet, supprimerArchive, listerArchives,
   creerProjet, listerProjets, quitterProjet, phraseProjet, activite, ajouterOuDemander,
   tousLesProjets: async () => { try { return (await listerProjets()).liste; } catch { return projetsLocaux(); } },
   projetsContenant: contenant, courantId: () => courant?.id || null, connues: () => racinesDejaLues(),

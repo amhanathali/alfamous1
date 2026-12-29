@@ -15,6 +15,7 @@ import {
   questionDeRecherche, titreDeDepart,
 } from './projets-depart-outils.js';
 import { chiffres, versetsMax } from './projets-outils.js';
+import { choixTypeHtml, AIDE_TYPES } from './projets-types.js';
 
 export const AIDE_NOUVEAU = '<p>Ici, le projet part d\'une recherche : un verset (68.35), plusieurs versets, un mot, une racine ou une sourate (36). Choisis-la parmi tes recherches récentes.</p>'
   + '<p>Si elle n\'y est pas, ouvre la recherche principale : au-dessus des résultats, touche « Ajouter à un projet ». Alfamous donne le titre et propose ce que ton IA fera ; tu pourras changer les deux.</p>'
@@ -178,6 +179,7 @@ export function fenetreAjouterVersets(api, nb, ajouter) {
   ouvrirFenetre(`<h2>Ajouter à un projet ${ampouleTitre('Ajouter à un projet', '<p>Les versets choisis entrent dans un nouveau projet, ou dans un projet que tu as déjà. Un projet les garde sur tous tes appareils.</p>')}</h2>
     <p class="aide">${nbVersets(nb)}</p>
     <form data-proj-versets><label>Titre du nouveau projet<input name="titre" maxlength="120" autocomplete="off" dir="auto"></label>
+      <div class="proj-types-bloc">${choixTypeHtml()}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
       <p class="form-msg" role="alert" data-proj-msg></p><p><button type="submit" class="btn principal">Créer le projet</button></p></form>
     <div data-proj-liste aria-live="polite"></div>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button></div>`);
@@ -187,7 +189,8 @@ export function fenetreAjouterVersets(api, nb, ajouter) {
     const titre = form.titre.value.replace(/\s+/g, ' ').trim(); const msg = form.querySelector('[data-proj-msg]');
     if (!titre) { msg.textContent = 'Écris un titre pour ton projet.'; form.titre.focus(); return; }
     form.querySelector('[type=submit]').disabled = true;
-    const id = await api.creerProjet({ titre }); if (!id) { form.querySelector('[type=submit]').disabled = false; return; }
+    const type = form.querySelector('[name=type]:checked')?.value;
+    const id = await api.creerProjet({ titre, type }); if (!id) { form.querySelector('[type=submit]').disabled = false; return; }
     fermerFenetre(); await ajouter(id);
   });
   const charger = async () => {

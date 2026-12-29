@@ -12,7 +12,9 @@ import { premierPlan } from './superposition.js';
 import { refPoint } from './croiser-outils.js';
 import { pagesLoupe } from './services.js';
 import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, demanderVider, copierVersets, messageCopie } from './selection.js';
-import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, creerProjet, phraseProjet, ajouterChoisisAProjet } from './projets.js';
+import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, creerProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
+import { choixTypeHtml, libelleType, AIDE_TYPES } from './projets-types.js';
+import { racinesDejaLues } from './recherche-refs.js';
 import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
 import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert } from './barre-projet-outils.js';
@@ -33,6 +35,7 @@ function majBarre() {
   barre.querySelector('.bp-label').hidden = !m;
   barre.querySelector('[data-bp-nom]').textContent = libelleProjet(c?.projet);
   barre.querySelector('[data-bp-ico]').hidden = !c;
+  const t = barre.querySelector('[data-bp-type]'); t.hidden = !c; t.textContent = c ? libelleType(c.projet, racinesDejaLues()) : '';
   const a = barre.querySelector('[data-bp="apercu"]'); a.hidden = !nbChoisis(); a.textContent = libelleApercu(nbChoisis());
   if (ouvert === 'apercu' && !nbChoisis()) fermer(false);
   else if (ouvert === 'apercu') vueApercu();
@@ -68,12 +71,13 @@ function listeProjets(etat = 'ok') {
 function vueProjets() {
   const c = projetCourant(); filtre = '';
   projets = trierProjets(projetsDeCetAppareil());
-  volet.innerHTML = `${tete('Projets')}
+  volet.innerHTML = `${tete('Projets', ampouleTitre('Types de projet', AIDE_TYPES))}
     <button type="button" class="btn bp-nouveau" data-bp-nouveau>+ Nouveau projet</button>
     <input type="search" class="bp-filtre" data-bp-filtre placeholder="Filtrer les projets" aria-label="Filtrer les projets" autocomplete="off" spellcheck="false"${projets.length > SEUIL_FILTRE ? '' : ' hidden'}>
     <ul class="bp-liste" data-bp-projets></ul>
     <button type="button" class="bp-ligne bp-aucun" data-bp-aucun${c ? '' : ' aria-current="true"'}><span class="bp-ligne-nom">Aucun projet</span>${c ? '' : '<span aria-hidden="true">✓</span>'}</button>
-    ${c ? `<a class="bp-page" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir la page du projet</a>` : '<a class="bp-page" href="#/atelier?projets" data-bp-page>Tous mes projets</a>'}`;
+    ${c ? `<a class="bp-page" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir la page du projet</a>` : '<a class="bp-page" href="#/atelier?projets" data-bp-page>Tous mes projets</a>'}
+    <button type="button" class="lien-bouton bp-archives" data-bp-archives>Projets archivés</button>`;
   listeProjets(projets.length ? 'ok' : 'chargement');
   chargerProjets();
 }
@@ -90,6 +94,7 @@ function vueNouveau() {
   volet.innerHTML = `${tete('Nouveau projet')}
     <form data-bp-form>
       <label>Titre<input name="titre" maxlength="120" autocomplete="off" dir="auto" class="bp-champ" aria-describedby="bp-msg"></label>
+      <div class="proj-types-bloc">${choixTypeHtml()}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
       <p class="form-msg" id="bp-msg" role="alert" data-bp-msg></p>
       <div class="bp-actions"><button type="submit" class="btn principal">Créer</button><button type="button" class="btn" data-bp-retour>Annuler</button></div>
     </form>`;
@@ -100,7 +105,7 @@ async function creerNouveau(form) {
   if (r.erreur) { msg.textContent = r.erreur; form.titre.focus(); return; }
   const bouton = form.querySelector('[type="submit"]'); bouton.disabled = true; msg.textContent = '';
   try {
-    const id = await creerProjet({ titre: r.titre });
+    const id = await creerProjet({ titre: r.titre, type: form.querySelector('[name=type]:checked')?.value });
     if (!id) { bouton.disabled = false; return; } // creerProjet a déjà dit pourquoi (limite atteinte)
     await entrerProjet(id); fermer(false); avis(`Projet « ${r.titre} » créé.`);
   } catch (e) { bouton.disabled = false; msg.textContent = `Je n’ai pas pu créer le projet : ${messageErreur(e)}`; }
@@ -150,6 +155,7 @@ function brancher() {
     const t = e.target.closest('button, a'); if (!t) return;
     const d = t.dataset;
     if ('bpNouveau' in d) ouvrir('nouveau', declencheur);
+    else if ('bpArchives' in d) { fermer(false); voirArchives(); }
     else if ('bpRetour' in d) ouvrir('projets', declencheur);
     else if (d.bpProjet) { const id = d.bpProjet; fermer(); if (projetCourant()?.id !== id) entrerProjet(id); }
     else if ('bpAucun' in d) { fermer(); quitterProjet(); }
@@ -185,7 +191,7 @@ function brancher() {
 export function initBarreProjet() {
   document.body.insertAdjacentHTML('beforeend', `<nav id="barre-projet" class="barre-projet" aria-label="Projet en cours">
     <span class="bp-label" id="bp-label" hidden>Projet</span>
-    <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bp-label bp-nom" title="Mes projets" hidden><span aria-hidden="true" data-bp-ico hidden>🗂</span><span class="bp-nom" id="bp-nom" data-bp-nom>Aucun projet</span><span aria-hidden="true">▾</span></button>
+    <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bp-label bp-nom" title="Mes projets" hidden><span aria-hidden="true" data-bp-ico hidden>🗂</span><span class="bp-noms" id="bp-nom"><span class="bp-nom" data-bp-nom>Aucun projet</span><small class="bp-type" data-bp-type hidden></small></span><span aria-hidden="true">▾</span></button>
     <button type="button" class="bp-btn bp-apercu" data-bp="apercu" aria-haspopup="dialog" aria-expanded="false" hidden></button>
     <button type="button" class="bp-btn bp-loupe" data-bp="loupe" aria-haspopup="dialog" aria-expanded="false" title="Aller vers une autre page" aria-label="Aller vers une autre page">${SVG_LOUPE}<span aria-hidden="true">…</span></button>
   </nav>

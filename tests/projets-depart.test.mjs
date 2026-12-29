@@ -235,5 +235,5 @@ test('mes commentaires : champ du projet, 5 000 caractères, le plus récemment 
   assert.equal(commentairesDuProjet({ ...ancien, mesCommentaires: '', commentairesT: 9 }), '', 'un champ vidé reste vide : la phrase ne revient pas');
   assert.match(src('src/js/projets.js'), /mesCommentaires: p\.mesCommentaires \|\| '', commentairesT: p\.commentairesT \|\| 0/);
   assert.doesNotMatch(src('src/js/atelier-sources.js'), /\$\{q\}|\+ q;/, 'la phrase n\'est plus aussi dans le texte à étudier');
-  const rg = src('firestore.rules'); assert.match(rg, /'mesCommentaires', 'commentairesT', 'majLe'\]/); assert.match(rg, /d\.mesCommentaires\.size\(\) <= 5000/);
+  const rg = src('firestore.rules'); assert.match(rg, /'mesCommentaires', 'commentairesT', 'type'/); assert.match(rg, /d\.mesCommentaires\.size\(\) <= 5000/);
 });

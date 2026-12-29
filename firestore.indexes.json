@@ -335,6 +335,20 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "projetsArchives",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "auteurUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "archiveLe",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [

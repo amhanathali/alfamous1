@@ -64,7 +64,7 @@ test('sélecteur : + Nouveau projet (un titre), les projets avec filtre, « Aucu
   const b = src('src/js/barre-projet.js');
   assert.match(b, /\+ Nouveau projet/); assert.match(b, /data-bp-filtre/); assert.match(b, /data-bp-aucun/); assert.match(b, /Ouvrir la page du projet/);
   assert.match(b, /Je cherche tes projets/); assert.match(b, /Je n’ai pas pu lire tes projets/); assert.match(b, /Réessayer/); assert.match(b, /Aucun projet pour l’instant/);
-  assert.match(b, /creerProjet\(\{ titre: r\.titre \}\)/, 'le titre seul crée le projet'); assert.doesNotMatch(b, /resoudreRequete|type="search" name="q"/, 'aucune recherche demandée');
+  assert.match(b, /creerProjet\(\{ titre: r\.titre, type: /, 'le titre seul crée le projet'); assert.doesNotMatch(b, /resoudreRequete|type="search" name="q"/, 'aucune recherche demandée');
   assert.match(b, /bouton\.disabled = true/, 'bouton désactivé pendant l’envoi'); assert.match(b, /role="alert"/);
 });
 test('aperçu : les versets exacts, chacun retirable, puis Copier (principal), ouvrir ou choisir un projet, Vider confirmé ; ces boutons ne sont pas dans la barre', () => {
