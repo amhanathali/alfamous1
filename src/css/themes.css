@@ -1,5 +1,4 @@
 /* Carte des thèmes (#/themes) : seulement ce que les composants communs (carte, croiser-cadre, croiser-v) ne donnent pas. Couleurs par variables. */
-.themes-mention { margin: 4px 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 6px; }
 .themes-carte { margin: 12px 0; }
 .themes-carte label { display: block; margin: 8px 0; }
 .themes-carte input, .themes-carte select { min-height: 44px; font-size: 16px; max-width: 100%; }
@@ -19,7 +18,7 @@
 .verset-theme a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 .verset-theme .verset-theme-carte { margin-inline-start: auto; }
 .verset-theme[hidden] { display: none; }
-.themes-racine { padding-left: 20px; }
+.themes-racine { list-style: none; margin: 6px 0; padding: 0; } /* des puces, pas de « • » devant */
 .themes-racine li { margin: 6px 0; }
 .themes-racine a, #o-themes p a { display: inline-flex; align-items: center; min-height: 44px; }
 .croiser-contexte { margin: 8px 0; }
@@ -37,8 +36,7 @@ a.tm-texte { color: var(--lien, inherit); }
 .tm-contenu { padding: 2px 0 6px 6px; }
 .tm-contenu[hidden] { display: none; }
 .tm-titre { margin: 12px 0 2px; font-size: 14px; color: var(--discret); font-weight: 600; }
-.tm-barre label { display: block; font-weight: 600; margin-bottom: 4px; }
-.tm-barre { margin: 8px 0; }
+.tm-titre-table { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 16px 0 6px; font-size: 18px; }
 .tm-suite { margin: 6px 0; }
 .tm-envoi { margin: 4px 0; }
 .themes .tm-ligne .ampoule-titre, .themes .croiser-v-tete .ampoule-titre, .verset-theme .ampoule-titre, .themes-racine li .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; flex: 0 0 auto; }
@@ -88,4 +86,15 @@ a.btn.tr-envoi { display: inline-flex; align-items: center; justify-content: cen
 .recherche .bouton-vue[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
 .recherche .bouton-vue:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .recherche-jumelle .themes-criteres { margin: 0 0 4px; }
-.themes-exemples { margin: 8px 0 0; }
+/* « Rechercher par thèmes » (29 déc. 2026) : un bouton large, puis un volet en thème inverse (.historique) posé dans la page, pas par-dessus. */
+.themes-selecteur { margin: 10px 0 0; }
+.themes-selecteur-tete { display: flex; align-items: center; gap: 4px; }
+.themes-selecteur-ouvrir { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; font-weight: 600; cursor: pointer; }
+.themes-selecteur-ouvrir:hover, .themes-selecteur-ouvrir:focus-visible { background: var(--accent-doux); }
+.themes-volet { position: static; margin-top: 6px; padding: 8px 10px 10px; }
+.themes-volet[hidden] { display: none; }
+.themes-volet-tete { display: flex; align-items: center; gap: 6px; }
+.themes-volet-filtre { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); color: var(--texte); font: inherit; font-size: 16px; }
+.themes-volet .historique-fermer { width: 44px; height: 44px; }
+.themes-volet-liste { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; max-height: min(18rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
+.themes-volet-vide { margin: 8px 4px; color: var(--discret); }

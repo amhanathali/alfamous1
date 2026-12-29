@@ -49,7 +49,9 @@ test('point 5 : un verset -> interpréter ; une racine -> étudier ; un mot ou u
   assert.equal(tacheDeProjet(projet(['36'])).tache, 'choisir'); assert.equal(tacheDeProjet(projet(['2.87 5.46'])).genre, 'versets');
   assert.match(phraseChoisir('versets'), /plusieurs versets : choisis ce que ton IA doit faire/);
   assert.match(phraseChoisir('racines'), /plusieurs racines/); assert.match(phraseChoisir('sourate'), /part d'une sourate/);
-  assert.equal(phraseChoisir('autre'), TEXTE_CHOISIR_TACHE);
+  assert.equal(phraseChoisir('liste', 3), TEXTE_CHOISIR_TACHE, 'plusieurs racines : la phrase le dit');
+  assert.doesNotMatch(phraseChoisir('autre', 0), /racines/, 'jamais « plusieurs racines » sans plusieurs racines');
+  assert.doesNotMatch(phraseChoisir('liste', 1), /racines/);
   // la carte de la page : « Ton IA fera : … »
   assert.equal(tacheAffichee(projet(['r:ظلل'], { type: 'racine', texte: '', racine: 'ظلل' }), R).libelle, 'Étudier une racine');
   assert.equal(tacheAffichee(projet(['68.35'], { type: 'verset', texte: '', ref: '68:35' }), R).libelle, 'Interpréter un verset');

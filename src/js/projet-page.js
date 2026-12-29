@@ -43,7 +43,7 @@ const departHtml = (p) => {
   const ancienne = p.question.texte ? `<p class="proj-phrase">${echapper(p.question.texte)}</p>` : ''; // la phrase d'un ancien projet part encore dans le dossier
   return `<div class="carte proj-carte"><h2>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h2>
     <p>${depart ? `<b class="proj-cible">${bdiArabe(echapper(titreRecherche(depart, racinesDejaLues())))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>
-    <p>Ton IA fera : <span class="proj-type">${echapper(t.libelle)}</span></p>${t.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(t.genre))}</p>` : ''}${ancienne}
+    <p>Ton IA fera : <span class="proj-type">${echapper(t.libelle)}</span></p>${t.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(t.genre, t.nbRacines))}</p>` : ''}${ancienne}
     <p><button type="button" class="btn" data-proj-modifier>Renommer</button></p></div>`;
 };
 const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches de ce projet. Quand tu en retires une, Alfamous te demande si tu retires aussi les versets qu\'elle seule a apportés.</p>')}</h2>

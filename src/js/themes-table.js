@@ -26,6 +26,9 @@ export const oublierTable = () => { etat.ouverts.clear(); etat.y = 0; garder(); 
 const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie (un grand thème ou un thème ouvert referme ses voisins) ; le nom d’un passage ou d’un verset ouvre la recherche principale. Dans un thème, « Tout envoyer à la recherche » ouvre tous ses versets d’un coup.</p>
   <p>Dans un thème, d’abord les passages où il est <b>principal</b>, puis ceux où il est <b>secondaire</b> (« Aussi dans »), puis les <b>versets seuls</b> (thèmes propres à un verset). Un thème de plus de ${O.SEUIL_SOURATES} passages se range aussi par sourate.</p>
   <p>Le découpage est proposé et corrigé par l’auteur ; il range les versets, il ne prouve pas le sens d’un mot. Ce qui est déplié et ta position sont gardés quand tu reviens.</p>`;
+const TITRE_TABLE = 'Rechercher par catégories de thèmes';
+// L'ampoule du titre : le geste, ce que contient la table et ses nombres (les lignes n'en portent plus).
+const aideTable = (grands, themes) => `<p>Touche la flèche pour déplier un grand thème, un thème, un passage : un grand thème ou un thème ouvert referme ses voisins. Écris un thème dans le champ, ou choisis-le dans « Rechercher par thèmes », pour voir ses passages.</p>${AIDE}<p>${pluriel(grands, 'grand thème')}, ${pluriel(themes, 'thème')}.</p>`;
 const lots = new Map(); let compteur = 0; // « Afficher la suite » : ce qui reste à montrer, par bouton
 
 function noeud({ cle, texte, lien = null, libelle, ampoule = '', classe = '', puces: pu = '' }) {
@@ -64,7 +67,7 @@ function contenuTheme(c, code) {
     const l = sectionDe(sec, S); if (!l.length) continue;
     h += `<h4 class="tm-titre">${TITRES[sec]} <span class="discret">${sec === 'se' ? pluriel(l.length, 'verset') : pluriel(l.length, 'passage')}</span></h4>`;
     if (parS) h += `<ul class="tm-liste">${O.grouperParSourate(l, (x) => (sec === 'se' ? Number(x.split(':')[0]) : x.s)).map((g) => noeud({ cle: `s:${code}/${sec}/${g.s}`,
-      texte: `<b>${g.s}</b> · ${echapper(A.nomSourate(g.s))} <span class="discret">${sec === 'se' ? pluriel(g.items.length, 'verset') : pluriel(g.items.length, 'passage')}</span>`, libelle: `la sourate ${g.s}`, ampoule: A.ampouleSourate(c, g.s) })).join('')}</ul>`;
+      texte: `<b>${g.s}</b> · ${echapper(A.nomSourate(g.s))}`, libelle: `la sourate ${g.s}`, ampoule: A.ampouleSourate(c, g.s) })).join('')}</ul>`;
     else h += lot(l, sec === 'se' ? (r) => rangVerset(code, r) : (p) => rangPassage(c, code, p, sec === 'pr'));
   }
   return h;
@@ -78,7 +81,7 @@ function contenuPassage(c, code, ref) {
   const refs = O.refsDePassages([p]);
   return `${session.niveau >= 3 ? `<p><button type="button" class="lien-bouton" data-themes-corriger="${s}:${p.de}">Corriger</button></p>` : ''}${lot(refs, (r) => rangVerset(code, r))}`;
 }
-const contenuGrand = (c, g, codes) => `<ul class="tm-liste">${codes.map((k) => noeud({ cle: `t:${k}`, texte: `<b>${echapper(c.themes[k].nom)}</b> <span class="discret">${pluriel((c.parTheme.get(k) || []).length, 'passage')} · ${pluriel(c.refsTheme.get(k)?.size || 0, 'verset')}</span>`,
+const contenuGrand = (c, g, codes) => `<ul class="tm-liste">${codes.map((k) => noeud({ cle: `t:${k}`, texte: `<b>${echapper(c.themes[k].nom)}</b>`,
   libelle: `le thème ${c.themes[k].nom}`, ampoule: A.ampouleTheme(c, k) })).join('')}</ul>`;
 
 // Ce qu'une ligne contient à son ouverture, d'après sa clé.
@@ -101,11 +104,11 @@ function chargerVerset(li) {
 
 export function vueParcourir(ctx) {
   const { c, zone } = ctx; ctx.codes = Object.keys(c.themes);
-  zone.innerHTML = `<div class="tm"><p class="aide">Touche la flèche pour déplier un grand thème, un thème, un passage : un grand thème ou un thème ouvert referme ses voisins. Écris un thème dans le champ pour voir ses passages. ${ampouleTitre('Les thèmes', AIDE)}</p>
-    <div class="tm-barre"><button type="button" class="btn" data-tm-replier>Tout replier</button><p class="discret" data-tm-compte role="status"></p></div>
+  const nbGrands = Object.keys(c.grands).filter((g) => ctx.codes.some((k) => c.themes[k].grand === g)).length;
+  zone.innerHTML = `<div class="tm"><h2 class="tm-titre-table">${TITRE_TABLE} ${ampouleTitre(TITRE_TABLE, aideTable(nbGrands, ctx.codes.length))}</h2>
     <ul class="tm-liste tm-racine" data-tm-racine></ul></div>`;
   const tm = zone.querySelector('.tm'); // recréé à chaque appel : les écouteurs lui sont attachés, pas à la zone (qui reste), sinon ils s'additionnent
-  const racine = zone.querySelector('[data-tm-racine]'); const compte = zone.querySelector('[data-tm-compte]');
+  const racine = zone.querySelector('[data-tm-racine]');
 
   function regler(li, ouvert, noter = true) {
     const z = li.querySelector(':scope > .tm-contenu'); const f = li.querySelector(':scope > .tm-ligne .tm-fleche'); const cle = li.dataset.cle;
@@ -118,10 +121,9 @@ export function vueParcourir(ctx) {
   function dessiner() {
     const codes = ctx.codes; ctx.visibles = new Set(codes);
     const grands = Object.keys(c.grands).sort().filter((g) => codes.some((k) => c.themes[k].grand === g));
-    racine.innerHTML = grands.map((g) => noeud({ cle: `g:${g}`, texte: `<b>${echapper(nomGrand(c, g))}</b> <span class="discret">${pluriel(ctx.codes.filter((k) => c.themes[k].grand === g).length, 'thème')}</span>`,
+    racine.innerHTML = grands.map((g) => noeud({ cle: `g:${g}`, texte: `<b>${echapper(nomGrand(c, g))}</b>`,
       libelle: `le grand thème ${nomGrand(c, g)}`, classe: 'tm-grand', ampoule: A.ampouleGrand(c, g) })).join('') || '<li class="aide">La carte est vide.</li>';
     for (const li of racine.querySelectorAll(':scope > .tm-noeud')) if (etat.ouverts.has(li.dataset.cle)) regler(li, true, false);
-    compte.textContent = `${codes.length} affichés / ${ctx.codes.length} thèmes`;
   }
   dessiner();
 
@@ -137,7 +139,6 @@ export function vueParcourir(ctx) {
       if (/^[gt]:/.test(li.dataset.cle)) window.scrollBy({ top: li.getBoundingClientRect().top - avant, behavior: 'instant' }); // la ligne touchée reste sous le doigt
       return;
     }
-    if (e.target.closest('[data-tm-replier]')) { etat.ouverts.clear(); garder(); dessiner(); return; }
     const s = e.target.closest('[data-tm-suite]');
     if (s) { const x = lots.get(s.dataset.tmSuite); const ul = zone.querySelector(`[data-lot="${s.dataset.tmSuite}"]`); if (!x || !ul) return;
       const suite = x.items.slice(x.n, x.n + O.PAS_PASSAGES); ul.insertAdjacentHTML('beforeend', suite.map(x.rendre).join('')); x.n += suite.length;

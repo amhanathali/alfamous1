@@ -27,7 +27,7 @@ test('visiteur : aucun mur à la lecture ; les outils de l\'admin ne sont jamais
   assert.match(t, /session\.niveau >= 3\) import\('\.\/themes-corriger\.js'\)/); assert.doesNotMatch(t, /from '\.\/themes-corriger\.js'/);
   assert.match(src('src/js/themes-table.js'), /session\.niveau >= 3 \?/, 'le bouton Corriger reste réservé à l\'admin');
   assert.match(src('src/js/themes-lecture.js'), /async function carteLisible\(\) \{\s*try \{/, 'la carte est lue sans condition de compte');
-  assert.match(t, /\^#\\\/themes\(\\\?\|\$\)/); assert.match(src('src/js/themes.js'), /MENTION/);
+  assert.match(t, /\^#\\\/themes\(\\\?\|\$\)/); assert.doesNotMatch(src('src/js/themes.js'), /MENTION|themes-mention/, 'interface allégée : plus de bandeau à l’écran, la mention est dans l’ampoule du titre');
   assert.match(src('src/js/themes-textes.js'), /ne prouve pas le sens d’un mot/);
 });
 
@@ -75,7 +75,7 @@ test('le champ de la carte est le jumeau du champ principal : mêmes classes, m�
   // Ce que le jumeau n'a pas : Chercher, Réciter, Mes réglages, cases « entiers » et « qui se suivent ».
   assert.doesNotMatch(html, /btn principal|ecouter-champ|bouton-reglages|reglages-zone|mot-entier|contigus|barre-recherche/);
   assert.ok(html.indexOf('data-themes-criteres') < html.indexOf('class="champ"'), 'les étiquettes sont dans la carte, au-dessus du champ');
-  assert.ok(html.indexOf('themes-exemples') > html.indexOf('</form></div>'), '« Par exemple » reste sous la carte');
+  assert.doesNotMatch(html, /Par exemple|themes-exemples/, 'interface allégée : les exemples sont dans l’ampoule du titre de la page');
   assert.doesNotMatch(html, /data-loupe-carte|autres-zone|bouton-autres/, 'plus de loupe dans les champs (barre du bas)'); assert.match(html, /data-aide="carte-recherche"/); assert.match(champ, /AIDES\['carte-recherche'\]/);
   // Les styles du champ principal valent pour lui : plus aucun sélecteur propre à #requete seul ; clavier et ampoule le posent comme sur #requete.
   const app = lu('src/css/app.css'); assert.doesNotMatch(app, /input#requete/); assert.match(app, /input:is\(#requete, \.requete-jumeau\)/);

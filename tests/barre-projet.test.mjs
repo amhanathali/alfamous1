@@ -100,3 +100,19 @@ test('la saisie du champ passe au filtre de la page ouverte et à la carte ; dep
   assert.match(a, /adresse === '#\/themes'\) \{ versCarte\(valeur\)/); assert.match(a, /adresse === 'principale'/); assert.match(a, /window\.addEventListener\('hashchange', reporterSaisie\)/);
   assert.match(src('src/js/barre-projet.js'), /data-bp-vers="principale"/);
 });
+
+test('projet sans recherche : « Ce projet réunit plusieurs racines » ne s’affiche que s’il y a vraiment plusieurs racines', async () => {
+  const { phraseChoisir, PHRASE_PROJET_VIDE, tacheAffichee, tacheDeProjet } = await import('../src/js/projets-depart-outils.js');
+  const { TEXTE_CHOISIR_TACHE, ajouterRecherche } = await import('../src/js/projets-outils.js');
+  const vide = projetVide({ titre: 'La prière', uid: 'u', t: 5 });
+  const t = tacheAffichee(vide); assert.equal(t.id, 'choisir'); assert.equal(t.genre, 'vide'); assert.equal(t.nbRacines, 0);
+  assert.equal(phraseChoisir(t.genre, t.nbRacines), PHRASE_PROJET_VIDE); assert.doesNotMatch(PHRASE_PROJET_VIDE, /racines/);
+  const a = tacheDeProjet(vide); assert.equal(a.tache, 'choisir'); assert.equal(phraseChoisir(a.genre, a.nbRacines), PHRASE_PROJET_VIDE, 'l’Atelier dit la même chose');
+  const r = (cle, racine) => ({ type: 'racine', cle, racine, titre: `Racine ${racine}`, nb: 3 });
+  let deux = vide; for (const x of [r('a', 'سلم'), r('b', 'جرم')]) deux = ajouterRecherche(deux, x, 9).projet;
+  deux = { ...deux, question: { type: 'libre', texte: '' } };
+  assert.equal(phraseChoisir('liste', 2), TEXTE_CHOISIR_TACHE, 'avec deux racines, le message d’origine reste');
+  assert.doesNotMatch(phraseChoisir('liste', 0), /racines/); assert.doesNotMatch(phraseChoisir('liste', 1), /racines/);
+  assert.match(src('src/js/projet-page.js'), /phraseChoisir\(t\.genre, t\.nbRacines\)/); assert.match(src('src/js/atelier-sources.js'), /phraseChoisir\(genre, nbRacines\)/);
+  assert.ok(deux.recherches.length === 2);
+});

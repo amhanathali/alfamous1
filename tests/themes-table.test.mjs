@@ -87,7 +87,7 @@ test('table : de vrais boutons, aria-expanded, deux gestes séparés, l\'arabe l
   assert.match(t, /<button type="button" class="tm-fleche" data-tm-basculer aria-expanded="false" aria-controls=/); assert.match(t, /setAttribute\('aria-expanded'/);
   assert.match(t, /lien: `#\/q\/\$\{encodeURIComponent\(ref\)\}`/, 'un verset ouvre la recherche principale, comme avant');
   assert.match(t, /lien: O\.adresseRecherche\(O\.requetePassage\(p\)\)/, 'un passage ouvre la recherche de sa plage');
-  assert.match(t, /Tout envoyer à la recherche/); assert.match(t, /Tout replier/); assert.match(t, /sessionStorage/);
+  assert.match(t, /Tout envoyer à la recherche/); assert.doesNotMatch(t, /Tout replier|data-tm-compte/); assert.match(t, /sessionStorage/);
   assert.ok(!/\b(confirm|alert|prompt)\(/.test(t));
   assert.ok(!/D\.texte/.test(t.slice(0, t.indexOf('function chargerVerset'))), 'le texte arabe n\'est lu que dans chargerVerset, à l\'ouverture');
   assert.match(lire('../src/css/themes.css'), /\.tm-fleche \{[^}]*min-width: 44px; min-height: 44px/);

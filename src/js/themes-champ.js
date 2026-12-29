@@ -13,7 +13,6 @@ import { CLASSE_PUCE } from './themes-puces.js';
 import * as D from './donnees.js';
 import { groupeRecentes, retirerRecherches, retirerToutes } from './historique.js';
 
-const EXEMPLES = ['11.89', '36', 'جرم', 'سلم'];
 const LIBELLE = { theme: 'thème', grand: 'grand thème', texte: 'mot' };
 const unMot = (t) => !/\s/.test(String(t || '').trim());
 
@@ -39,8 +38,7 @@ export const htmlChamp = (texte) => `<div class="recherche-ciel recherche-ciel-j
   <div class="rangee-bas"><span class="vues-zone">${ampouleTitre('La carte et la balance', AIDE_VUES)}
     <button type="button" class="bouton-vue" data-themes-vue="carte" title="Afficher la carte des thèmes" aria-label="Afficher la carte des thèmes" aria-pressed="false">${SVG_CARTE}</button>
     <button type="button" class="bouton-vue" data-themes-vue="comparer" title="Comparer deux racines ou deux mots" aria-label="Comparer deux racines ou deux mots" aria-pressed="false">${SVG_BALANCE}</button></span></div>
-</form></div>
-<p class="discret themes-exemples">Par exemple : ${EXEMPLES.map((x) => `<a href="#/themes?q=${encodeURIComponent(x)}"${/[؀-ۿ]/.test(x) ? ' lang="ar"' : ''}>${x}</a>`).join(' · ')}</p>`;
+</form></div>`;
 
 // Branche le champ. criteres : étiquettes de départ ; lancer({ criteres, texte, envoi }) : le résultat (themes.js).
 // Rend { lire(), poser(criteres, texte) }.
@@ -123,6 +121,12 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
   dessiner();
   return {
     lire: () => ({ criteres: [...criteres], texte: champ.value.trim() }),
+    // Un thème choisi dans « Rechercher par thèmes » : une étiquette de plus (jamais deux fois la même), puis la recherche.
+    ajouter(code) {
+      const t = c.themes[code]; if (!t) return;
+      if (!criteres.some((y) => y.code === code && y.genre === 'theme')) criteres.push({ genre: 'theme', code, texte: t.nom });
+      dessiner(); lancer({ criteres: [...criteres], texte: champ.value.trim(), envoi: true });
+    },
     poser(nouveaux, texte) { criteres = nouveaux.map((x) => ({ ...x })); champ.value = texte; dessiner(); },
   };
 }

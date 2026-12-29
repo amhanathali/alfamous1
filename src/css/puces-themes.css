@@ -17,6 +17,10 @@ a.puce-theme.puce-grand:hover, a.puce-theme.puce-grand:focus-visible { backgroun
 /* Dans les lignes déjà cliquables (suggestions du champ) : la puce n'est qu'une apparence, la ligne entière est le lien. La ligne = 4 px de marge + la puce
    + 4 px de marge (.historique a) : une puce de 36 px donne 44 px (avec 32 px, 40 px). Les lignes sans puce (texte, arabe) sont plus basses : règle commune au champ principal, non touchée ici. */
 .historique .puce-theme { min-height: 36px; padding: 0 12px; }
+/* Les thèmes du sélecteur sont des boutons de 44 px, pas des lignes de suggestion. */
+.themes-volet .puce-theme { min-height: 44px; padding: 0 14px; cursor: pointer; }
+button.puce-theme:hover, button.puce-theme:focus-visible { background: var(--accent-doux); }
+button.puce-theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Étiquettes du champ : le thème garde son fond (la carte du champ reste claire dans les deux thèmes), le grand thème est plein. */
 .themes-critere.puce-theme { padding: 0; min-height: 0; background: var(--surface); }
 .themes-critere.puce-theme.puce-grand { background: var(--accent); }

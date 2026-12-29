@@ -249,7 +249,7 @@ test('après 2 : un projet sans croisement ne reçoit jamais « un bloc par vers
   assert.deepEqual(racinesDuProjet(projet(['r:ظلل', 'm:مسلمين'])), ['ظلل']);
   assert.deepEqual(tacheDeProjet(projet(['r:ظلل'])), { tache: 'etudier-mot', racine: 'ظلل' });
   assert.equal(tacheDeProjet(projet(['r:ظلل', 'r:سلم'])).racine, 'ظلل', 'la recherche de départ décide : en ajouter d\'autres ne change rien (27 déc. 2026)');
-  assert.deepEqual(tacheDeProjet(projet(['r:سلم جرم'])), { tache: 'choisir', racine: '', genre: 'racines' }, 'deux racines dans la recherche de départ : le membre choisit');
+  assert.deepEqual(tacheDeProjet(projet(['r:سلم جرم'])), { tache: 'choisir', racine: '', genre: 'racines', nbRacines: 0 }, 'deux racines dans la recherche de départ : le membre choisit');
   assert.deepEqual(tacheDeProjet(projet(['m:مسلمين'])), { tache: 'etudier-mot', racine: '' }, 'un mot : étudier un mot ou une racine (27 déc. 2026)');
   const c = src('src/js/consignes.js') + src('src/js/consignes-outils.js');
   assert.match(c, /if \(etat\.source\?\.tacheProjet\) return etat\.source\.tacheProjet === 'choisir' \? '' : ok\(etat\.source\.tacheProjet\)/, 'la tâche proposée suit la tâche du projet');

@@ -93,9 +93,13 @@ export const rechercheDeDepart = (projet) => projet.recherches[0] || null;
 
 export const ETIQUETTES_TACHE = { verset: 'Interpréter un verset', etudier: 'Étudier une racine', 'etudier-mot': 'Étudier un mot ou une racine' };
 // Phrase de l'Atelier quand la tâche n'est pas devinée, adaptée au cas.
-export function phraseChoisir(genre) {
+// « plusieurs racines » (TEXTE_CHOISIR_TACHE) ne se dit que s'il y en a vraiment plusieurs (nbRacines) ; un projet sans recherche (« + Nouveau projet ») a sa phrase.
+export const PHRASE_PROJET_VIDE = 'Ce projet n’a pas encore de recherche : ajoutes-en une, ou choisis ce que ton IA doit faire.';
+export function phraseChoisir(genre, nbRacines = null) {
+  if (genre === 'vide') return PHRASE_PROJET_VIDE;
   const cas = { versets: 'plusieurs versets', racines: 'plusieurs racines', sourate: 'une sourate', page: 'une page' }[genre];
-  return cas ? `Ce projet ${genre === 'sourate' || genre === 'page' ? 'part d\'' : 'réunit '}${cas} : choisis ce que ton IA doit faire.` : TEXTE_CHOISIR_TACHE;
+  if (cas) return `Ce projet ${genre === 'sourate' || genre === 'page' ? 'part d\'' : 'réunit '}${cas} : choisis ce que ton IA doit faire.`;
+  return nbRacines > 1 ? TEXTE_CHOISIR_TACHE : 'Ce projet réunit plusieurs recherches : choisis ce que ton IA doit faire.';
 }
 // Ce que l'IA fera pour ce projet, dit au membre : « Ton IA fera : … ».
 export function tacheAffichee(projet, racinesConnues = null) {
@@ -104,7 +108,7 @@ export function tacheAffichee(projet, racinesConnues = null) {
   if (q?.type === 'racine' && q.racine) return { id: 'etudier', libelle: ETIQUETTES_TACHE.etudier };
   const g = genreDeRecherche(rechercheDeDepart(projet), racinesConnues);
   const id = g.genre === 'racine' ? 'etudier-mot' : tacheDeGenre(g.genre);
-  return id === 'choisir' ? { id, libelle: 'à choisir dans l\'Atelier', genre: g.genre } : { id, libelle: ETIQUETTES_TACHE[id] };
+  return id === 'choisir' ? { id, libelle: 'à choisir dans l\'Atelier', genre: g.genre, nbRacines: racinesDuProjet(projet).length } : { id, libelle: ETIQUETTES_TACHE[id] };
 }
 
 // Sourate trop longue pour un seul dossier (environ 144 versets) : on prévient avant de créer le projet.
@@ -153,7 +157,7 @@ export function tacheDeProjet(projet, racinesConnues = null) {
     const racines = racinesDuProjet(projet);
     if (racines.length === 1) return { tache: 'etudier-mot', racine: racines[0] };
   }
-  return { tache: 'choisir', racine: '', genre: g.genre };
+  return { tache: 'choisir', racine: '', genre: g.genre, nbRacines: racinesDuProjet(projet).length };
 }
 
 // La question d'un nouveau projet, d'après sa recherche de départ (jamais de phrase : elle n'existe plus à la création).
