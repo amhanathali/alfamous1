@@ -173,6 +173,41 @@ export async function fenetreAjouter(api, info, d) {
   charger();
 }
 
+// ---------- « Ajouter à un projet » depuis l'aperçu : les versets choisis, sans recherche ----------
+export function fenetreAjouterVersets(api, nb, ajouter) {
+  ouvrirFenetre(`<h2>Ajouter à un projet ${ampouleTitre('Ajouter à un projet', '<p>Les versets choisis entrent dans un nouveau projet, ou dans un projet que tu as déjà. Un projet les garde sur tous tes appareils.</p>')}</h2>
+    <p class="aide">${nbVersets(nb)}</p>
+    <form data-proj-versets><label>Titre du nouveau projet<input name="titre" maxlength="120" autocomplete="off" dir="auto"></label>
+      <p class="form-msg" role="alert" data-proj-msg></p><p><button type="submit" class="btn principal">Créer le projet</button></p></form>
+    <div data-proj-liste aria-live="polite"></div>
+    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button></div>`);
+  const f = document.getElementById('fenetre'); const form = f.querySelector('[data-proj-versets]'); const zone = f.querySelector('[data-proj-liste]');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const titre = form.titre.value.replace(/\s+/g, ' ').trim(); const msg = form.querySelector('[data-proj-msg]');
+    if (!titre) { msg.textContent = 'Écris un titre pour ton projet.'; form.titre.focus(); return; }
+    form.querySelector('[type=submit]').disabled = true;
+    const id = await api.creerProjet({ titre }); if (!id) { form.querySelector('[type=submit]').disabled = false; return; }
+    fermerFenetre(); await ajouter(id);
+  });
+  const charger = async () => {
+    zone.innerHTML = '<p class="aide" role="status">Chargement de tes projets…</p>';
+    try {
+      const { liste, horsLigne } = await api.listerProjets();
+      zone.innerHTML = liste.length
+        ? `<h3 class="proj-sous-titre">Ou ajouter à un projet que tu as déjà</h3><ul class="proj-liste">${liste.map(({ id, projet }) => `<li><button type="button" class="btn" data-proj-id="${echapper(id)}">${bdiArabe(echapper(projet.titre || 'Sans titre'))}</button> <small class="discret">${echapper(api.phraseProjet(projet))}</small></li>`).join('')}</ul>${horsLigne ? '<p class="aide">Pas de connexion : voici les projets gardés sur cet appareil.</p>' : ''}`
+        : '<p class="aide">Tu n\'as pas encore de projet.</p>';
+    } catch { zone.innerHTML = '<p class="message erreur" role="alert">Je n\'ai pas pu lire tes projets. <button type="button" class="lien-bouton" data-proj-reessayer>Réessayer</button></p>'; }
+  };
+  zone.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-proj-reessayer]')) { charger(); return; }
+    const b = e.target.closest('[data-proj-id]'); if (!b) return;
+    fermerFenetre(); await ajouter(b.dataset.projId);
+  });
+  charger();
+  form.titre.focus();
+}
+
 // ---------- « Dans N projets » ----------
 export function fenetreDans(projets, phraseProjet) {
   ouvrirFenetre(`<h2>${echapper(motProjets(projets.length))}</h2><p class="aide">Chaque projet garde ses propres choix de versets.</p>

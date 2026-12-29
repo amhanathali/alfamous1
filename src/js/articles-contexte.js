@@ -80,7 +80,7 @@ export function creerPanneau(o) {
         ${x.versets.map((v, i) => `<div class="ctx-item"><div><a class="ref" href="${lienRequete(v.ref)}" target="_blank">${echapper(v.ref)}</a>
           ${o.note ? '' : `<label class="cite"><input type="checkbox" data-cite="${i}" ${v.cite ? 'checked' : ''}> cité (affiché sous le verset)</label>`}
           <input class="note-ctx" type="text" data-note-v="${i}" value="${echapper(v.note || '')}" placeholder="note"></div>
-          <div class="actions"><button type="button" data-inserer-v="${i}">insérer</button>${retirer('versets', i)}</div></div>`).join('') || vide(o.note ? 'Aucun verset.' : 'Aucun verset. « + Verset », la sélection de la lecture (« Ajouter au contexte… ») ou :')}
+          <div class="actions"><button type="button" data-inserer-v="${i}">insérer</button>${retirer('versets', i)}</div></div>`).join('') || vide(o.note ? 'Aucun verset.' : 'Aucun verset. « + Verset » dans l’éditeur, ou par sa référence :')}
         <div class="ctx-ajout"><input type="text" data-ajout="versets" placeholder="2:183 ou 2:183-187"><button type="button" class="btn" data-ajout-ok="versets">Ajouter</button></div>`)}
       ${section('racines', 'Racines', x.racines.length, `
         ${x.racines.map((r, i) => `<div class="ctx-item"><div><a class="ar" lang="ar" href="${lienRequete(`r:${r}`)}" target="_blank">${echapper(r)}</a> <span class="petit">${occ(r)}</span></div><div class="actions">${retirer('racines', i)}</div></div>`).join('') || vide('Aucune racine.')}

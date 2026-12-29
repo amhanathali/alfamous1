@@ -406,7 +406,7 @@ const corpsEntree = (cle, racines) => `
 const remplirEntree = (zone, cle, racines) => Promise.all([
   afficherCommentaires(zone.querySelector('.commentaires')),
   avecProches(cle, racines) ? dessinerProches(zone.querySelector('.proches-entree'), cle, racines) : null,
-  blocArticlesLexique(zone.querySelector('.articles-entree'), cle, estRacine(cle, racines)),
+  blocArticlesLexique(zone.querySelector('.articles-entree'), cle),
 ]);
 
 // ---------- Fiche d'une entrée = page unique (9 déc. 2026, demandes de l'auteur) ----------

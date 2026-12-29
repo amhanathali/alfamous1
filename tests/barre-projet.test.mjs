@@ -67,19 +67,33 @@ test('sélecteur : + Nouveau projet (un titre), les projets avec filtre, « Aucu
   assert.match(b, /creerProjet\(\{ titre: r\.titre \}\)/, 'le titre seul crée le projet'); assert.doesNotMatch(b, /resoudreRequete|type="search" name="q"/, 'aucune recherche demandée');
   assert.match(b, /bouton\.disabled = true/, 'bouton désactivé pendant l’envoi'); assert.match(b, /role="alert"/);
 });
-test('aperçu : les versets exacts, chacun retirable, puis Copier (principal), Ajouter au contexte, Vider confirmé par une fenêtre ; ces trois boutons ne sont plus dans la barre', () => {
+test('aperçu : les versets exacts, chacun retirable, puis Copier (principal), ouvrir ou choisir un projet, Vider confirmé ; ces boutons ne sont pas dans la barre', () => {
   const b = src('src/js/barre-projet.js'); const bar = b.slice(b.indexOf('export function initBarreProjet'));
-  assert.match(b, /data-bp-retirer/); assert.match(b, /aria-label="Retirer le verset/); assert.match(b, /class="btn principal" data-bp-copier>Copier/);
-  assert.match(b, /data-contexte-selection/); assert.match(b, /data-bp-vider/); assert.match(b, /demanderVider\(\)/);
-  assert.ok(b.indexOf('data-bp-copier') < b.indexOf('data-contexte-selection') && b.indexOf('data-contexte-selection') < b.indexOf('data-bp-vider'), 'ordre : Copier, Ajouter au contexte, Vider');
-  assert.doesNotMatch(bar.slice(0, bar.indexOf('</nav>')), /Copier|Vider|contexte/, 'la barre elle-même ne porte plus ces boutons');
-  assert.match(src('src/js/selection.js'), /ouvrirFenetre\(`<h2>Vider la sélection \?<\/h2>/, 'Vider reste confirmé par ouvrirFenetre');
-  assert.doesNotMatch(src('src/js/articles-liens.js'), /#barre-copie/); assert.match(src('src/js/barre-projet.js'), /Options de copie/, 'les options de copie (translittération, interprétation, lien) ne sont pas perdues');
+  assert.match(b, /data-bp-retirer/); assert.match(b, /Retirer le verset/); assert.match(b, /Écarter le verset \$\{refPoint\(ref\)\} du projet/);
+  assert.match(b, /class="btn principal" data-bp-copier>Copier/); assert.match(b, /Ouvrir le projet/); assert.match(b, /Ajouter à un projet…/); assert.match(b, /data-bp-vider/); assert.match(b, /demanderVider()/);
+  assert.ok(b.indexOf('data-bp-copier') < b.indexOf('data-bp-ajouter') && b.indexOf('data-bp-ajouter') < b.indexOf('data-bp-vider'), 'ordre : Copier, projet, Vider');
+  assert.doesNotMatch(bar.slice(0, bar.indexOf('</nav>')), /Copier|Vider/, 'la barre elle-même ne porte pas ces boutons');
+  assert.match(src('src/js/selection.js'), /Vider les versets du projet ?/); assert.match(src('src/js/selection.js'), /Vider la sélection ?/);
+  assert.match(b, /Options de copie/);
+});
+test('barre : libellé « Projet » lié au sélecteur ; « n versets du projet »', () => {
+  const b = src('src/js/barre-projet.js');
+  assert.match(b, /class="bp-label" id="bp-label" hidden>Projet</); assert.match(b, /aria-labelledby="bp-label bp-nom"/);
+  assert.equal(titreApercu(65, true), '65 versets du projet'); assert.equal(titreApercu(1, true), '1 verset du projet');
+});
+test('plus aucun accès à « contexte d’un article » ; l’écriture reste, pour le lot des types', () => {
+  for (const f of ['barre-projet.js', 'articles-liens.js', 'lexique.js', 'articles-contexte.js']) assert.doesNotMatch(src(`src/js/${f}`), /Ajouter au contexte|data-contexte-(selection|entree)/, f);
+  assert.match(src('src/js/articles-liens.js'), /export async function ecrireContexte/);
+});
+test('versets choisis sans recherche : ils entrent dans un projet, nouveau ou existant, avec leur statut', () => {
+  const p = src('src/js/projets.js'); const f = src('src/js/projets-fenetres.js');
+  assert.match(p, /export function ajouterChoisisAProjet/); assert.match(p, /Object\.assign\(e\.refs, choisis\); remplacerSelection\(e\)/);
+  assert.match(f, /export function fenetreAjouterVersets/); assert.match(f, /Créer le projet/); assert.match(f, /data-proj-id/);
 });
 test('surfaces temporaires : thème inverse (.historique), ×, Échap, clic ailleurs, 44 px ; barre cachée au clavier ; rien ne passe sous la barre', () => {
   const b = src('src/js/barre-projet.js'); const css = src('src/css/barre-projet.css');
   assert.match(b, /class="historique barre-volet"/); assert.match(b, /data-bp-fermer aria-label="Fermer"/); assert.match(b, /e\.key === 'Escape'/); assert.match(b, /premierPlan\(volet, barre\)/);
-  assert.match(b, /!e\.target\.closest\('#volet-projet, #barre-projet, dialog'\)\) \{ fermer\(false\)/, 'clic ailleurs ferme');
+  assert.match(b, /!e\.target\.closest\('#volet-projet, #barre-projet, dialog, \.infobulle'\)\) \{ fermer\(false\)/, 'clic ailleurs ferme');
   assert.match(css, /\.bp-btn \{[^}]*min-width: 44px; min-height: 44px/); assert.match(css, /\.barre-volet \.historique-fermer \{ width: 44px; height: 44px; \}/);
   assert.match(css, /\.bp-ligne \{[^}]*min-height: 44px/); assert.match(css, /\.bp-retirer \{[^}]*min-width: 44px; min-height: 44px/); assert.match(css, /\.bp-champ[^{]*\{[^}]*font-size: 16px/);
   assert.match(css, /body\.clavier-ouvert \.barre-projet, body\.clavier-natif \.barre-projet \{ display: none; \}/);
