@@ -820,11 +820,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .verset-infos { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 .choisir { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
 .verset.choisi { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-.barre-copie { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: var(--surface); border-top: 2px solid var(--accent); box-shadow: 0 -4px 16px rgba(0, 0, 0, .08); padding: 8px 16px; }
-.barre-copie-in { max-width: 920px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-.barre-copie small { color: var(--discret); }
-.barre-copie .droite { display: flex; gap: 6px; flex-wrap: wrap; }
-body:has(.barre-copie:not([hidden])) .pied { padding-bottom: 90px; }
 .options-copie { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .options-copie label { margin: 4px 0; }
 .fenetre .options-copie input { display: inline; width: auto; margin: 0 4px 0 0; }
@@ -2728,7 +2723,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Popup des autres recherches : sous la loupe, aligné à droite (le style inversé vient de .tiroir). */
 .tiroir.tiroir-autres { left: auto !important; right: 0 !important; transform: none !important; top: calc(100% + 8px); width: min(340px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow-y: auto; }
 .recherche .champ { position: relative; }
-.autres-zone { position: relative; display: inline-flex; flex: none; }
 /* Rangée du bas : « Réciter » à gauche ; à droite, la loupe « … » puis la flèche « Lancer la recherche » (à sa place). */
 /* Roue (Mes réglages) à gauche de la loupe ; c'est elle qui va à droite de la rangée du bas. */
 .reglages-zone { position: relative; display: inline-flex; flex: none; }

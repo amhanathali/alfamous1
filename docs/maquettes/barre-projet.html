@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Barre de projet</title>
+<style>
+:root { --fond:#f7f4ee; --surface:#fff; --texte:#1f2328; --bordure:#d9d2c4; --accent:#8a4b16; --sur-accent:#fff; --danger:#b3261e; }
+:root.sombre { --fond:#15171a; --surface:#1d2024; --texte:#e8e6e1; --bordure:#3a3f46; --accent:#e0a46c; --sur-accent:#1d2024; --danger:#f2938c; }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+body { margin:0; background:var(--fond); color:var(--texte); font:16px/1.45 system-ui, sans-serif; }
+main { max-width:640px; margin:0 auto; padding:12px 16px 120px; }
+button, input, select { font:inherit; color:inherit; }
+button { min-height:44px; min-width:44px; padding:0 12px; cursor:pointer; background:var(--surface); border:1px solid var(--bordure); border-radius:10px; }
+button.principal { background:var(--accent); color:var(--sur-accent); border-color:var(--accent); font-weight:700; }
+.haut { display:flex; justify-content:space-between; gap:8px; }
+.barre { position:fixed; left:0; right:0; bottom:0; display:flex; gap:8px; padding:8px; background:var(--surface); border-top:1px solid var(--bordure); max-width:640px; margin:0 auto; }
+.barre .projet { flex:1; min-width:0; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* surfaces temporaires : thème inverse */
+.volet { position:fixed; left:8px; right:8px; bottom:68px; max-width:624px; margin:0 auto; max-height:70vh; overflow:auto; background:var(--texte); color:var(--fond); border-radius:14px; padding:12px; }
+.volet button, .volet input, .volet select { background:transparent; border:1px solid currentColor; color:inherit; }
+.volet option { color:#1f2328; }
+.tete { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-weight:700; }
+.liste button, .liens button { display:block; width:100%; text-align:left; margin-top:6px; }
+.volet input, .volet select { width:100%; min-height:44px; font-size:16px; border-radius:10px; padding:0 10px; margin:4px 0 10px; }
+.verset { display:flex; align-items:center; gap:8px; border-bottom:1px solid currentColor; padding:6px 0; }
+.verset p { flex:1; margin:0; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.volet .actions .principal { background:var(--fond); color:var(--texte); }
+.actions .vider { margin-left:auto; }
+</style>
+</head>
+<body>
+<main>
+  <div class="haut">
+    <label>Page : <select id="page"><option value="recherche">Recherche / carte</option><option value="ecriture">Écriture</option></select></label>
+    <button type="button" id="theme">Clair / sombre</button>
+  </div>
+  <p>Maquette : la barre reste en bas. Essaie le projet, l’aperçu et la loupe.</p>
+</main>
+
+<nav class="barre" aria-label="Projet en cours">
+  <button type="button" class="projet" data-volet="projets">Aucun projet ▾</button>
+  <button type="button" data-volet="apercu" id="bApercu" hidden></button>
+  <button type="button" data-volet="loupe" aria-label="Aller vers">🔍…</button>
+</nav>
+<section class="volet" id="volet" hidden></section>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const ICO = { Recherche:'🔎', Article:'📝', Livre:'📖', Audio:'🎙', 'Vidéo':'🎬', Carrousel:'🖼' };
+const projets = [
+  { titre:'Racine جرم', type:'Recherche', v:['2.54','6.55','6.123'] },
+  { titre:'La prière', type:'Article', v:['11.114'] },
+  { titre:'Mūsā', type:'Livre', v:[] },
+];
+let p = null, ouvert = null;
+function barre() {
+  $('.projet').textContent = p ? `${ICO[p.type]} ${p.titre} ▾` : 'Aucun projet ▾';
+  $('#bApercu').hidden = !p || !p.v.length;
+  if (p) $('#bApercu').textContent = `Aperçu · ${p.v.length}`;
+}
+const tete = (t) => `<div class="tete">${t}<button type="button" data-fermer aria-label="Fermer">×</button></div>`;
+const VUES = {
+  projets: () => tete('Projets') + `<div class="liste"><button type="button" data-nouveau>+ Nouveau projet</button>${projets.map((x, i) => `<button type="button" data-projet="${i}">${ICO[x.type]} ${x.titre}</button>`).join('')}<button type="button" data-projet="-1">Aucun projet</button></div>`,
+  nouveau: () => tete('Nouveau projet') + `<label>Titre<input id="titre"></label><label>Type<select id="type">${Object.keys(ICO).map((k) => `<option>${k}</option>`).join('')}</select></label><div class="actions"><button type="button" class="principal" data-creer>Créer</button><button type="button" data-fermer>Annuler</button></div><p id="msg" role="alert"></p>`,
+  apercu: () => tete(`${p.v.length} versets choisis`) + p.v.map((r, i) => `<div class="verset"><p><b>${r}</b> — texte du verset (exemple)</p><button type="button" data-retirer="${i}" aria-label="Retirer ${r}">×</button></div>`).join('') + `<div class="actions"><button type="button" class="principal">Copier</button><button type="button">Ajouter au contexte…</button><button type="button" class="vider" data-vider>Vider</button></div>`,
+  loupe: () => tete('Aller vers') + `<div class="liens">${($('#page').value === 'ecriture' ? ['Recherche','Lexique','Versets','Mes notes','Bibliothèque'] : ['Sourates','Lexique','Versets','Carte des thèmes','Bibliothèque']).map((x) => `<button type="button">${x}</button>`).join('')}</div>`,
+};
+function montrer(v) { ouvert = v; $('#volet').hidden = !v; if (v) $('#volet').innerHTML = VUES[v](); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.volet) montrer(ouvert === d.volet ? null : d.volet);
+  else if ('fermer' in d) montrer(null);
+  else if ('nouveau' in d) montrer('nouveau');
+  else if (d.projet) { p = projets[d.projet] || null; barre(); montrer(null); }
+  else if ('creer' in d) {
+    const titre = $('#titre').value.trim(); if (!titre) { $('#msg').textContent = 'Écris un titre.'; return; }
+    p = { titre: titre.replace(/[<>&]/g, ''), type: $('#type').value, v: [] }; projets.unshift(p); barre(); montrer(null);
+  }
+  else if (d.retirer) { p.v.splice(+d.retirer, 1); barre(); montrer(p.v.length ? 'apercu' : null); }
+  else if ('vider' in d && confirm !== null) { b.textContent = b.dataset.sur ? (p.v = [], barre(), montrer(null), '') : (b.dataset.sur = '1', 'Confirmer : vider'); }
+  else if (b.id === 'theme') document.documentElement.classList.toggle('sombre');
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') montrer(null); });
+barre();
+</script>
+</body>
+</html>

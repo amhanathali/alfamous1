@@ -89,8 +89,9 @@ async function dessiner(contenu) {
   // « Enlever … » d'un message sans résultat : même geste que le × de l'étiquette (ou vider le champ).
   ctx.enlever = (qui) => { const { criteres } = champ.lire(); if (qui === 'texte') champ.poser(criteres, ''); else champ.poser(criteres.filter((_, i) => i !== Number(qui)), champ.lire().texte); const r = champ.lire(); pousserAdresse(adresseCriteres(r.criteres, r.texte)); return montrer('chercher'); };
   zone.addEventListener('click', (e) => { const b = e.target.closest('[data-themes-enlever]'); if (b) ctx.enlever(b.dataset.themesEnlever); });
-  // Menu « loupe … » du champ : lit la saisie, passe à la recherche principale (les thèmes ne passent pas : elle ne les connaît pas).
-  enregistrerCarte({ bouton: form.querySelector('[data-loupe-carte]'), lire: () => champ.lire() });
+  // La loupe « … » est dans la barre du bas : elle lit la saisie de ce champ (autres-recherche.js) pour la passer au filtre de la page ouverte ;
+  // « Recherche principale » reste proposée depuis la carte (les thèmes ne passent pas : la recherche principale ne les connaît pas).
+  enregistrerCarte({ lire: () => champ.lire() });
   // Les deux boutons sous le champ : la carte (toute repliée, les critères sont gardés) et la balance (les deux mots du champ).
   contenu.querySelectorAll('[data-themes-vue]').forEach((b) => b.addEventListener('click', () => {
     const v = b.dataset.themesVue; const r = champ.lire();

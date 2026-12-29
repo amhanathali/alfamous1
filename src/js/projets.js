@@ -322,6 +322,8 @@ function projetsLocaux() {
 }
 // Ceux qui contiennent déjà cette recherche, quelle que soit sa place dans le projet.
 const contenant = (empreinte) => filtrerContenant(projetsLocaux(), empreinte, racinesDejaLues());
+// Pour la barre du bas (barre-projet.js) : les projets de cet appareil, sans attendre le serveur.
+export const projetsDeCetAppareil = () => projetsLocaux();
 const API = {
   creerProjet, listerProjets, quitterProjet, phraseProjet, activite, ajouterOuDemander,
   tousLesProjets: async () => { try { return (await listerProjets()).liste; } catch { return projetsLocaux(); } },
@@ -378,8 +380,6 @@ export function initProjets() {
   brancherProjets({
     zone: zoneListe,
     clic: (genre, info) => { if (!info) return; if (genre === 'dans') { const d = descripteur(info); if (d) fenetreDans(contenant(empreinteDeRecherche(d, racinesDejaLues())), phraseProjet); return; } if (genre === 'direct' && courant) ajouterOuDemander(courant.id, info); else ouvrirSelecteur(info); },
-    barre: () => (courant ? courant.projet.titre || 'Sans titre' : ''),
-    lien: () => (courant ? `#/projet/${courant.id}` : '#/atelier'),
     vider: () => (courant ? ` Ils sont aussi retirés du projet « ${bdiArabe(echapper(courant.projet.titre || 'Sans titre'))} ».` : ''),
   });
   // Chaque changement de sélection est gardé dans le projet en cours (un changement égal ne fait rien).

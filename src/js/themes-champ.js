@@ -38,7 +38,7 @@ export const htmlChamp = (texte) => `<div class="recherche-ciel recherche-ciel-j
   </div>
   <div class="rangee-bas"><span class="vues-zone">${ampouleTitre('La carte et la balance', AIDE_VUES)}
     <button type="button" class="bouton-vue" data-themes-vue="carte" title="Afficher la carte des thèmes" aria-label="Afficher la carte des thèmes" aria-pressed="false">${SVG_CARTE}</button>
-    <button type="button" class="bouton-vue" data-themes-vue="comparer" title="Comparer deux racines ou deux mots" aria-label="Comparer deux racines ou deux mots" aria-pressed="false">${SVG_BALANCE}</button></span><span class="autres-zone"><button type="button" class="bouton-autres" data-loupe-carte aria-haspopup="true" aria-expanded="false" title="Autres recherches" aria-label="Autres recherches"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><span aria-hidden="true">…</span></button></span></div>
+    <button type="button" class="bouton-vue" data-themes-vue="comparer" title="Comparer deux racines ou deux mots" aria-label="Comparer deux racines ou deux mots" aria-pressed="false">${SVG_BALANCE}</button></span></div>
 </form></div>
 <p class="discret themes-exemples">Par exemple : ${EXEMPLES.map((x) => `<a href="#/themes?q=${encodeURIComponent(x)}"${/[؀-ۿ]/.test(x) ? ' lang="ar"' : ''}>${x}</a>`).join(' · ')}</p>`;
 

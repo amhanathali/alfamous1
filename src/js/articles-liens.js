@@ -4,7 +4,7 @@
 // - « Ajouter au contexte… » (rédacteurs) : versets choisis, entrée du lexique ou racine → panneau Contexte d'un article.
 import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { direDans } from './avis.js';
-import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
+import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, dateCourte, messageErreur } from './commentaires-format.js';
 import { FAMILLES, signeListe } from './articles-outils.js';
 
@@ -137,11 +137,7 @@ async function ecrireContexte(a, ajout, cite) {
 // ---------- Initialisation ----------
 export function initArticlesLiens(contenu) {
   new MutationObserver(() => planifier(contenu)).observe(contenu, { childList: true, subtree: true });
-  // Bouton dans la barre de sélection des versets (rédacteurs) : la sélection est gardée par selection.js.
-  const droite = document.querySelector('#barre-copie .droite');
-  droite?.insertAdjacentHTML('afterbegin', '<button type="button" class="btn" data-contexte-selection hidden>Ajouter au contexte…</button>');
-  const maj = () => { const b = document.querySelector('[data-contexte-selection]'); if (b) b.hidden = !(session.utilisateur && session.niveau >= 2); };
-  surChangement(maj); maj();
+  // « Ajouter au contexte… » est dans l'aperçu de la barre du bas (barre-projet.js, rédacteurs seulement) ; la sélection est gardée par selection.js.
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-contexte-selection]')) {
       let versets = [];

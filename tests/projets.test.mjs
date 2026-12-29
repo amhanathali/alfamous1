@@ -146,7 +146,7 @@ test('câblage : le sélecteur est dans barreListe (même pour un seul verset) ;
 test('câblage : sans projet, selection.js ne change rien (les crochets sont facultatifs) ; la sélection n\'importe pas projets.js', () => {
   const s = lire('selection.js');
   assert.ok(!/from '\.\/projets\.js'/.test(s));
-  assert.match(s, /projets && info\.recherche \? projets\.zone\(info\) : ''/); assert.match(s, /projets\?\.barre\(\) \|\| ''/); assert.match(s, /projets\?\.vider\(\) \|\| ''/);
+  assert.match(s, /projets && info\.recherche \? projets\.zone\(info\) : ''/); assert.match(s, /projets\?\.vider\(\) \|\| ''/); assert.doesNotMatch(s, /projets\?\.barre|#barre-copie/, 'la barre du bas (barre-projet.js) a pris le nom du projet');
 });
 
 test('câblage : projets.js — copie locale d\'abord, transaction qui fusionne, sélection gardée par projet, retour sans projet', () => {
@@ -215,7 +215,7 @@ test('câblage (lot 2) : route, page, source « Mes recherches » = projets, dos
   assert.match(s, /listerProjets/); assert.match(s, /data-nouveau-projet/); assert.match(s, /atelier:projet/); assert.match(s, /gardes/);
   assert.ok(!/entreesRecherches/.test(s), 'plus de liste de croisements de session : les projets la remplacent');
   assert.match(d, /gardes \?\? versetsChoisis\(\)/); assert.match(d, /dossierRacineProjet/); assert.match(d, /dossierVersetProjet/); assert.match(d, /memoriserDansProjet\(etat\.source\.depot\.projet/);
-  assert.match(pr, /export function memoriserDepot/); assert.match(pr, /partagerDepot/); assert.match(pr, /\/projet\/\$\{courant\.id\}/);
+  assert.match(pr, /export function memoriserDepot/); assert.match(pr, /partagerDepot/); assert.match(readFileSync(new URL('../src/js/barre-projet.js', import.meta.url), 'utf8'), /#\/projet\/\$\{echapper\(c\.id\)\}/, 'la barre du bas ouvre la page du projet');
   // quatre états de la page : chargement, erreur avec Réessayer, vide, succès ; jamais d'alert/confirm/prompt
   assert.match(page, /Chargement du projet/); assert.match(page, /Réessayer/); assert.match(page, /Aucune recherche pour l.\\?'instant/); assert.match(page, /Aucun verset gardé/);
   assert.ok(!/\balert\(|\bconfirm\(|\bprompt\(/.test(page));

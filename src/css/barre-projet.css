@@ -1,0 +1,62 @@
+/* Barre du bas (30 déc. 2026, barre-projet.js) : toujours visible, trois boutons ; un volet en thème inverse (classe commune .historique) au-dessus.
+   Couleurs par variables seulement. --barre-bas : la place prise par la barre, pour que rien ne passe dessous. */
+:root { --barre-bas: 0px; --vv-haut: 0px; }
+body.avec-barre { --barre-bas: calc(64px + env(safe-area-inset-bottom, 0px)); }
+body.avec-barre.clavier-ouvert, body.avec-barre.clavier-natif { --barre-bas: 0px; }
+
+.barre-projet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; align-items: center; gap: 8px; max-width: 920px; margin: 0 auto;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--bordure); box-shadow: 0 -4px 16px rgba(0, 0, 0, .08); }
+body.clavier-ouvert .barre-projet, body.clavier-natif .barre-projet { display: none; }
+.barre-projet [hidden] { display: none; }
+.bp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 0 12px; margin: 0;
+  border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; font-size: 16px; cursor: pointer; }
+.bp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bp-projet { flex: 1; min-width: 0; justify-content: flex-start; text-align: start; }
+.bp-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-apercu, .bp-loupe { border: 0; border-radius: 999px; background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.bp-apercu { flex: none; }
+.bp-loupe { flex: none; margin-inline-start: auto; }
+.bp-loupe svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.bp-btn[aria-expanded='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Rien ne passe sous la barre : fin de page, avis, bannières, fiche d'un mot, lecteur. */
+body.avec-barre .pied { padding-bottom: calc(40px + var(--barre-bas)); }
+.avis { bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--barre-bas))); }
+.fiche-mot { bottom: calc(16px + var(--barre-bas)); }
+.lecteur { bottom: calc(16px + var(--barre-bas)); }
+.bandeau-app { bottom: calc(10px + var(--barre-bas)); }
+.bandeau-app.mise-a-jour { bottom: calc(52px + var(--barre-bas)); }
+.bouton-sel-remarque.bas-ecran { bottom: calc(16px + var(--barre-bas)); }
+
+/* Le volet (thème inverse par .historique) : posé au-dessus de la barre ; si le clavier de l'appareil est ouvert, en haut de la vue visible. */
+.barre-volet { position: fixed; top: auto; left: 8px; right: 8px; bottom: calc(var(--barre-bas) + 8px); max-width: 640px; margin: 0 auto; padding: 10px 12px 12px; box-sizing: border-box;
+  max-height: min(70vh, 70dvh); overflow-y: auto; overscroll-behavior: contain; font-size: 16px; }
+.barre-volet[hidden] { display: none; }
+body.clavier-natif .barre-volet { bottom: auto; top: calc(var(--vv-haut) + 8px); max-height: 45dvh; }
+.bp-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.bp-titre-volet { margin: 0; font-size: 18px; }
+.barre-volet .historique-fermer { width: 44px; height: 44px; }
+.barre-volet .btn { min-height: 44px; }
+.bp-nouveau { width: 100%; text-align: start; margin: 4px 0 8px; font-weight: 600; }
+.bp-filtre, .bp-champ { box-sizing: border-box; width: 100%; min-height: 44px; margin: 4px 0 8px; padding: 0 12px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond); color: var(--texte); font: inherit; font-size: 16px; }
+.bp-filtre[hidden] { display: none; }
+.bp-liste { list-style: none; margin: 0; padding: 0; max-height: min(40vh, 320px); overflow-y: auto; overscroll-behavior: contain; }
+.bp-ligne { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 6px; padding: 6px 10px; border: 1px solid var(--bordure); border-radius: 10px;
+  background: transparent; color: var(--texte); font: inherit; text-align: start; cursor: pointer; }
+.bp-ligne:hover, .bp-ligne:focus-visible { background: var(--accent-doux); }
+.bp-ligne[aria-current='true'] { border-color: var(--lien); font-weight: 700; }
+.bp-ligne-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-ligne-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.barre-volet a.bp-page, .barre-volet a.bp-lien { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--lien); text-decoration: none; }
+.barre-volet a.bp-lien { color: var(--texte); font-size: 16px; }
+.barre-volet a.bp-page { text-decoration: underline; margin-top: 4px; }
+.barre-volet a.bp-lien:hover, .barre-volet a.bp-lien:focus-visible, .barre-volet a.bp-page:hover, .barre-volet a.bp-page:focus-visible { background: var(--accent-doux); }
+.bp-versets { max-height: min(40vh, 320px); overflow-y: auto; overscroll-behavior: contain; }
+.bp-verset { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--bordure); }
+.bp-verset p { flex: 1; min-width: 0; margin: 0; }
+.bp-verset .ar { font-family: var(--arabe); font-size: 19px; }
+.bp-retirer { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--bordure); border-radius: 10px; background: transparent; color: var(--texte); font-size: 20px; line-height: 1; cursor: pointer; }
+.bp-retirer:hover, .bp-retirer:focus-visible { background: var(--accent-doux); }
+.bp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.bp-vider { margin-inline-start: auto; }
+@media (prefers-reduced-motion: reduce) { .bp-btn, .bp-ligne { transition: none; } }

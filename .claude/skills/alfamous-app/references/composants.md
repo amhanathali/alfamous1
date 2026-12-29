@@ -35,6 +35,7 @@ et on corrige cette page dans la même PR.
 | Lire la carte des thèmes hors de sa page (ligne sous un verset, onglet d'une racine, bloc d'un dossier, passage d'un verset) ; suivre la session sans redessiner | `carteLisible()`, `surRetourDeSession(f)`, `themesDuDossier(...)`, `refsDuPassage(ref)` | `themes-lecture.js` |
 | Liste longue | classes de « Listes longues » (`--liste-max`, `--liste-max-2`) ; position retrouvée par `initListes` | `src/css/app.css`, `listes.js` |
 | Terme trouvé surligné | `surlignerDans(racine, terme)` | `surligner.js` |
+| Barre du bas (projet en cours, « Aperçu · n », loupe), volet en thème inverse ; pages de la loupe : `pagesLoupe(hash, niveau)` (cinq au plus, jamais la page ouverte) | `initBarreProjet()`, calculs `barre-projet-outils.js` ; listes `LOUPE_RECHERCHE`, `LOUPE_ECRITURE` | `barre-projet.js`, `services.js` |
 | Page, menu, tuile, fil d'Ariane | une ligne dans `SERVICES` | `services.js` |
 | Chargement à la demande d'une page | `pageDifferee` | `app.js` |
 | Texte saisi affiché, erreur lisible | `echapper(t)`, `messageErreur(e)` | `commentaires-format.js` |

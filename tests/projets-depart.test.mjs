@@ -142,7 +142,7 @@ test('point 12 : « Dans N projets » au-dessus des résultats (copies locales),
 });
 test('point 8 : les deux ampoules, une par titre, avec le texte de l\'auteur', () => {
   const f = src('src/js/projets-fenetres.js');
-  assert.match(f, /Un projet part toujours d\\'une recherche : un verset \(68\.35\), plusieurs versets, un mot, une racine ou une sourate \(36\)\. Choisis-la parmi tes recherches récentes\./);
+  assert.match(f, /Ici, le projet part d\\'une recherche : un verset \(68\.35\), plusieurs versets, un mot, une racine ou une sourate \(36\)\. Choisis-la parmi tes recherches récentes\./);
   assert.match(f, /au-dessus des résultats, touche « Ajouter à un projet »\. Alfamous donne le titre et propose ce que ton IA fera ; tu pourras changer les deux\./);
   assert.match(f, /Crée un projet à partir de cette recherche, ou ajoute-la à un projet que tu as déjà\. Ses versets sont choisis ; décoche ensuite ceux qui ne servent pas\./);
   assert.match(f, /ampouleTitre\('Nouveau projet', AIDE_NOUVEAU\)/); assert.match(f, /ampouleTitre\('Ajouter à un projet', AIDE_AJOUTER\)/);
@@ -186,7 +186,7 @@ test('point 7 : partout où un titre ou une recherche est écrit, l\'arabe est i
   assert.doesNotMatch(f, /\$\{echapper\((x\.)?(projet\.titre|titre)[^}]*\}(?!\))/, 'aucun titre échappé sans bdiArabe dans les fenêtres');
   assert.match(f, /bdiArabe\(echapper\(x\.titre\)\)/);
   assert.match(src('src/js/avis.js'), /isolerArabe\(message\)/);
-  assert.match(src('src/js/selection.js'), /bdiArabe\(echapper\(nomProjet\)\)/);
+  assert.match(src('src/js/barre-projet.js'), /bdiArabe\(echapper\(projet\.titre/, 'la barre du bas isole l\'arabe d\'un titre');
   assert.match(src('src/js/projets.js'), /bdiArabe\(echapper\(courant\.projet\.titre/);
   assert.match(src('src/js/projet-page.js'), /<h1>\$\{bdiArabe\(echapper\(p\.titre/);
 });

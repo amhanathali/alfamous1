@@ -1,13 +1,12 @@
 // Sélection et copie de versets (phase 3, maquette docs/maquettes/lexique.html).
 // Une case « Choisir » sur chaque verset ; la sélection est gardée en changeant de page (et au rechargement,
-// le temps de la session du navigateur) ; barre en bas : Aperçu · Copier · Vider.
+// le temps de la session du navigateur) ; la barre du bas (barre-projet.js) montre « Aperçu · n », l'aperçu offre Copier, Ajouter au contexte et Vider.
 // Copie en texte simple et en texte mis en forme (Word, courriel).
 // Lot B de « Croiser les mots » (25 déc. 2026) : chaque verset a un statut (à la main, automatique, écarté), et sous une
 // liste de résultats, « Tout choisir » / « Tout désélectionner » (état : selection-etat.js, maquette croiser-les-mots).
 import * as D from './donnees.js';
 import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper } from './commentaires-format.js';
-import { bdiArabe } from './arabe-isole.js';
 import { composerCopie } from './selection-outils.js';
 import { avis } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -35,7 +34,7 @@ const garder = () => {
 };
 const garderOptions = () => { try { localStorage.setItem('copie:options', JSON.stringify(options)); } catch { /* idem */ } };
 // Projets de recherche (projets.js) : la sélection devient celle du projet en cours. Crochets branchés par projets.js :
-//   zone(info) : HTML du sélecteur sous « Tout choisir » ; clic(genre, info) ; barre() : nom du projet en cours ou '' ; vider() : phrase de la fenêtre « Vider ».
+//   zone(info) : HTML du sélecteur sous « Tout choisir » ; clic(genre, info) ; vider() : phrase de la fenêtre « Vider ».
 let projets = null;
 export function brancherProjets(crochets) { projets = crochets; majTout(); }
 export const etatInterne = () => cloner(etat); // copie de la sélection (statuts), pour la garder dans le projet
@@ -104,22 +103,8 @@ function majCartes() {
   });
 }
 
-function majBarre() {
-  const barre = $('#barre-copie');
-  const liste = choisisListe(); const nomProjet = projets?.barre() || '';
-  barre.hidden = !liste.length && !nomProjet;
-  barre.querySelectorAll('[data-copie="apercu"], [data-copie="copier"], [data-copie="vider"]').forEach((b) => { b.disabled = !liste.length; });
-  if (barre.hidden) return;
-  const n = liste.length;
-  const projet = nomProjet ? `<a class="sel-projet-nom" href="${projets.lien()}">Projet « ${bdiArabe(echapper(nomProjet))} »</a> · ` : '';
-  if (!n) { barre.querySelector('.gauche').innerHTML = `${projet}aucun verset choisi`; return; }
-  const { auto } = compter(etat, []);
-  const texte = liste.length > 6 ? `${liste.slice(0, 6).join(', ')}…` : liste.join(', ');
-  // Sur téléphone, seul « N versets choisis » reste : le détail passerait sur plusieurs lignes et pousserait Copier et Vider (selection.css).
-  barre.querySelector('.gauche').innerHTML = `${projet}<b>${n}</b> verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} <small class="sel-detail">(${texte})${auto ? ` · ${auto} par « Tout choisir »` : ''}</small>`;
-}
-
-const majTout = () => { majCartes(); majBarre(); majListes(); document.dispatchEvent(new Event('selection-changee')); };
+// La barre du bas (barre-projet.js) écoute « selection-changee » : elle se met à jour seule.
+const majTout = () => { majCartes(); majListes(); document.dispatchEvent(new Event('selection-changee')); };
 
 // Pour les écrans qui montrent l'état de chaque verset (croiser.js) : statut d'un verset (« manuel », « auto », « ecarte » ou vide).
 export const statutVerset = (ref) => statutDe(etat, ref);
@@ -140,6 +125,12 @@ async function versets() {
     return { ref, ar: x.ar, tr: x.tr, trad: trad?.carte.get(ref) || null };
   });
 }
+
+// Pour la barre du bas (barre-projet.js) : l'aperçu montre les versets exacts, chacun retirable.
+export const lireVersetsChoisis = () => versets(); // [{ ref, ar, tr, trad }]
+export function retirerVerset(ref) { decocher(etat, ref, origineCourante()); garder(); majTout(); }
+export const ouvrirOptionsCopie = () => apercu();
+export const demanderVider = () => confirmerVider();
 
 const baseLien = () => `${location.origin}${location.pathname}`;
 
@@ -162,7 +153,8 @@ async function apercu() {
       <button type="button" class="btn principal" data-copie="copier">Copier</button></div>`);
 }
 
-async function copier(bouton) {
+// Copie les versets choisis (texte simple et texte mis en forme) ; rend { ok, n }.
+export async function copierVersets() {
   const liste = await versets();
   const trad = traductionActive();
   const { texte, html } = composerCopie(liste, { ...options, nomTrad: trad ? `${trad.nom}, ${trad.categorie === 'alfamous' ? 'Alfamous' : 'Tanzil'}` : '', base: baseLien() });
@@ -176,10 +168,14 @@ async function copier(bouton) {
     } else await navigator.clipboard.writeText(texte);
     ok = true;
   } catch { ok = false; }
-  const msg = `${ok ? '✓' : '✗'} ${ok ? `${liste.length} verset${liste.length > 1 ? 's' : ''} copié${liste.length > 1 ? 's' : ''}` : 'Copie refusée par le navigateur'}`;
+  return { ok, n: liste.length };
+}
+export const messageCopie = ({ ok, n }) => `${ok ? '✓' : '✗'} ${ok ? `${n} verset${n > 1 ? 's' : ''} copié${n > 1 ? 's' : ''}` : 'Copie refusée par le navigateur'}`;
+// Le bouton « Copier » de la fenêtre d'options : le résultat se dit dans la fenêtre.
+async function copier(bouton) {
+  const msg = messageCopie(await copierVersets());
   const zone = bouton.closest('dialog')?.querySelector('.form-msg');
-  if (zone) zone.textContent = msg;
-  else { const b = $('#barre-copie [data-copie="copier"]'); b.textContent = msg; setTimeout(() => { b.textContent = 'Copier'; }, 1800); }
+  if (zone) zone.textContent = msg; else avis(msg);
 }
 
 // ---------- « Tout choisir » ----------
@@ -230,11 +226,6 @@ function confirmerVider() {
 
 export function initSelection({ traduction } = {}) {
   if (traduction) traductionActive = traduction;
-  document.body.insertAdjacentHTML('beforeend', `<div id="barre-copie" class="barre-copie" hidden>
-    <div class="barre-copie-in"><span class="gauche"></span>
-      <span class="droite"><button type="button" class="btn" data-copie="apercu">Aperçu</button>
-        <button type="button" class="btn principal" data-copie="copier">Copier</button>
-        <button type="button" class="btn" data-copie="vider">Vider</button></span></div></div>`);
   document.addEventListener('change', (e) => {
     const c = e.target.closest('[data-choisir]');
     if (c) {
@@ -268,7 +259,6 @@ export function initSelection({ traduction } = {}) {
     if (!b) return;
     if (b.dataset.copie === 'apercu') apercu();
     else if (b.dataset.copie === 'copier') copier(b);
-    else if (b.dataset.copie === 'vider') confirmerVider();
     else if (b.dataset.copie === 'vider-confirme') { vider(etat); garder(); majTout(); fermerFenetre(); }
   });
   // Nouvelles cartes affichées : cocher celles déjà choisies.

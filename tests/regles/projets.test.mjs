@@ -133,3 +133,11 @@ test('supprimer un projet : le titulaire seul ; un projet absent se supprime san
   // et il ne revient pas tout seul : plus rien à lire
   await assertSucceeds(getDoc(doc(db('membre'), 'projets/p1')).then((s) => { if (s.exists()) throw new Error('le projet existe encore'); }));
 });
+
+test('projet sans recherche (barre du bas, 30 déc. 2026) : un titre seul est accepté, sans recherche ni verset ; le titre garde sa limite', async () => {
+  const d = db('membre');
+  const vide = { auteurUid: 'membre', titre: 'La prière', question: { type: 'libre', texte: '' }, recherches: [], retirees: [], refs: {}, autoActif: {}, articles: {}, depot: null, cree: 1, metaT: 1, mesCommentaires: '', commentairesT: 0, majLe: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(d, 'projets/vide'), vide));
+  await assertSucceeds(getDoc(doc(d, 'projets/vide')));
+  await assertFails(setDoc(doc(d, 'projets/long'), { ...vide, titre: 'x'.repeat(121) }));
+});
