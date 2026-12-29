@@ -20,7 +20,7 @@ export default async function (n) {
   verifier('« 36 r:جرم » : le préfixe est respecté après une référence', (await refs()) === a, await refs());
   await ouvrir('p 50 جرم');
   verifier('« p 50 جرم » : une page croisée avec un mot (résultat ou message clair, jamais une erreur)', !/Erreur/.test(await texte('#contenu')), (await texte('#contenu')).slice(0, 120));
-  await ouvrir('5 جرم');
+  await ouvrir('1 جرم'); // la sourate 5 contient la racine جرم (5.2, 5.8) : la 1 n'en a aucun mot
   const vide = await texte('#contenu');
   verifier('rien trouvé : « Aucun verset ne contient » et « Chercher جرم dans tout le Coran »', /Aucun verset ne contient/.test(vide) && /dans tout le Coran/.test(vide), vide.slice(0, 160));
   await ouvrir('300 جرم');

@@ -43,7 +43,7 @@ export default async function (n) {
   await attendre("document.querySelector('.verset-theme:not([hidden])')", 30000);
   const ligne = await texte('.verset-theme');
   verifier('H membre : « Thème : … » apparaît sur la fiche Tafsir sans recharger la page', /Thèmes? :/.test(ligne) && /Voir dans la carte/.test(ligne), ligne);
-  verifier('H : chaque thème est un lien, le premier en gras ; le dernier lien ouvre la carte à ce verset', (await evaluer("const a = [...document.querySelectorAll('.verset-theme a')]; return /^#\\/themes\\?theme=/.test(a[0]?.getAttribute('href')) && !!a[0].closest('b') && a.at(-1).getAttribute('href') === '#/themes?q=68:35' && a.length >= 2;")) === true);
+  verifier('H : chaque thème est une puce-lien, la première à contour épais (thème principal) ; le dernier lien ouvre la carte à ce verset', (await evaluer("const a = [...document.querySelectorAll('.verset-theme a')]; return /^#\\/themes\\?theme=/.test(a[0]?.getAttribute('href')) && a[0].classList.contains('puce-principal') && a.at(-1).getAttribute('href') === '#/themes?q=68:35' && a.length >= 2;")) === true);
   verifier('H : zones touchables de 44 px au moins', (await evaluer("return [...document.querySelectorAll('.verset-theme a')].every((x) => x.getBoundingClientRect().height >= 44);")) === true);
   await attendre("!document.querySelector('[data-crv-contexte]').hidden", 30000);
   verifier('K membre : le choix du contexte apparaît (sans recharger)', await visible('[data-crv-contexte]'));

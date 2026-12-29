@@ -92,12 +92,17 @@ export default async function (n) {
   await toucher(`${noeud(`t:${petit}`)} .tm-envoi`); await pause(800);
   verifier('le lien de recherche ouvre #/q/…', /^#\/q\//.test(await evaluer('return location.hash;')));
   await evaluer('history.back(); return 1;'); await attendre("document.querySelector('.tm-racine .tm-grand')", 30000); await pause(900);
-  verifier('au retour : le thème ouvert, la sourate, le passage et le verset sont encore dépliés', (await ouvert('t:jou')) && (await ouvert('s:jou/pr/11')) && (await ouvert(passage.cle)) && (await ouvert(v1)) && (await ouvert(`t:${petit}`)));
+  const etats = { theme: await ouvert('t:jou'), sourate: await ouvert('s:jou/pr/11'), passage: await ouvert(passage.cle), verset: await ouvert(v1), petit: await ouvert(`t:${petit}`) };
+  verifier('au retour : le dernier thème ouvert est encore déplié (l’accordéon du 29 déc. a refermé le premier, « jou », et ce qu’il contenait)', etats.petit && !etats.theme, JSON.stringify(etats));
   const y = await evaluer('return window.scrollY;'); verifier('au retour : la position est retrouvée', y > 100, `scrollY = ${y}`);
 
-  // filtre, « Tout replier »
-  await clic('[data-tm-replier]'); await pause(300);
-  verifier('« Tout replier » : tout est replié, le compte est complet', !(await ouvert(`g:${GRAND}`)) && (await texte('[data-tm-compte]')).startsWith('59 affichés') && !(await existe('#tm-filtre')));
+  // interface allégée (29 déc. 2026) : plus de « Tout replier » ni de compteur ; « Rechercher par thèmes » : thèmes groupés sous leur grand thème
+  verifier('table allégée : ni « Tout replier » ni compteur', !(await existe('[data-tm-replier]')) && !(await existe('[data-tm-compte]')));
+  await clic('[data-selecteur-ouvrir]'); await attendre("document.querySelector('[data-selecteur-liste] .themes-volet-grand')", 10000);
+  verifier('« Rechercher par thèmes » : des groupes reliés à leur intertitre, sans flèche ni lien sur l’intertitre', await evaluer("const g = [...document.querySelectorAll('.themes-volet-groupe')]; return g.length >= 2 && g.every((x) => x.getAttribute('role') === 'group' && x.getAttribute('aria-labelledby') === x.querySelector('.themes-volet-grand').id && !x.querySelector('.themes-volet-grand button, .themes-volet-grand a') && x.querySelectorAll('.puce-theme').length >= 1);"));
+  await frapper('[data-selecteur-filtre]', 'jou');
+  verifier('le filtre « jou » cache les groupes vides et garde l’intertitre des thèmes trouvés', await evaluer("const g = [...document.querySelectorAll('.themes-volet-groupe')]; return g.length >= 1 && g.every((x) => x.querySelectorAll('.puce-theme').length >= 1) && [...document.querySelectorAll('[data-selecteur-theme=\"jou\"]')].length === 1;"));
+  await clic('[data-selecteur-fermer]'); await pause(300);
   // adresse d'un thème
   await aller('#/themes?theme=jou'); await attendre("document.querySelector('[data-themes-resultat] .tr-ligne')", 30000);
   verifier('#/themes?theme=jou ouvre la liste simple du thème, sans la structure', (await existe('[data-themes-resultat]')) && !(await existe('.tm-racine')) && /Le jour, le rassemblement/.test(await texte('[data-themes-resultat] h2')));
@@ -147,8 +152,8 @@ export default async function (n) {
   await frapper('#themes-q', '11.89'); await toucher('[data-themes-form] .bouton-chercher'); await pause(3500);
   verifier('deux envois d\'affilée : le résultat affiché est celui du dernier (verset 11.89)', /11\.89/.test(await texte('[data-themes-zone] h2')) && !(await existe('[data-themes-sourate]')), await texte('[data-themes-zone] h2'));
   // Téléphone : le champ prend toute la largeur ; la loupe « … » est dans la rangée du bas, sous le trait
-  const forme = await evaluer("const i = document.querySelector('[data-themes-form] .champ').getBoundingClientRect(); const b = document.querySelector('[data-themes-form] .rangee-bas').getBoundingClientRect(); const l = document.querySelector('[data-loupe-carte]').getBoundingClientRect(); const f = document.querySelector('[data-themes-form]').getBoundingClientRect(); return { pleine: i.width >= f.width - 34, /* la carte a 14 px de marge de chaque côté */ dessous: b.top >= i.bottom - 1 && l.top >= i.bottom - 1, i: Math.round(i.width), f: Math.round(f.width) };");
-  verifier('390 px : le champ prend toute la largeur, la rangée du bas (loupe …) est dessous', forme.pleine && forme.dessous, JSON.stringify(forme));
+  const forme = await evaluer("const i = document.querySelector('[data-themes-form] .champ').getBoundingClientRect(); const b = document.querySelector('[data-themes-form] .rangee-bas').getBoundingClientRect(); const f = document.querySelector('[data-themes-form]').getBoundingClientRect(); return { pleine: i.width >= f.width - 34, /* la carte a 14 px de marge de chaque côté */ dessous: b.top >= i.bottom - 1, i: Math.round(i.width), f: Math.round(f.width) };");
+  verifier('390 px : le champ prend toute la largeur, la rangée du bas (carte, balance) est dessous, et il n’y a plus de loupe dans le champ', forme.pleine && forme.dessous && !(await existe('[data-loupe-carte]')), JSON.stringify(forme));
   await capture('chercher-champ-390');
   // Recherches récentes du champ principal, proposées dans la carte
   await aller('#/q/sabr'); await pause(1500);
