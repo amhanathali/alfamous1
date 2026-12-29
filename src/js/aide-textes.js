@@ -136,7 +136,7 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>loupe …</b> ouvre les autres recherches (la Carte des thèmes avec ta saisie, Sourates, Lexique, Articles, Discussions, Témoignages, Bibliothèque, Sons, Contact) : pour le Lexique et les Sourates, ta saisie passe dans leur filtre ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données).</li>
         <li>La fiche d'une racine montre ses versets, ses <b>amis</b> (les mots des mêmes versets) et ses <b>amis contigus</b>
           (collés au mot, juste avant ou juste après).</li>
-        <li><b>La liste sous le champ</b> s'ouvre dès que tu y écris une lettre ou une espace : tes <b>recherches récentes</b> (50 au plus ; membre : sur toutes tes machines),
+        <li><b>La liste sous le champ</b> s'ouvre dès que tu y écris une lettre ou une espace : tes <b>recherches récentes</b> (50 au plus ; membre : sur tous tes appareils),
           puis les clés du <b>lexique</b> et les <b>racines du Coran</b> qui contiennent ce que tu tapes, n'importe où dans la clé (« سل » trouve aussi « مسلم »).
           Après une espace ou un « + », elle porte sur le dernier terme. <b>Toucher une ligne</b> (ou ↓ puis Entrée) remplit le champ sans rien lancer :
           elle prend la place du terme commencé, ou s'ajoute à la fin ; Entrée sans ligne choisie, ou la flèche →, lance la recherche.
