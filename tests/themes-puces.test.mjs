@@ -68,7 +68,7 @@ test('contraste des puces : texte ≥ 4,5, bord ≥ 3, dans la page claire, la p
   assert.match(css, /\.puce-theme \{[^}]*border: 1\.5px solid var\(--lien\)[^}]*background: transparent; color: var\(--texte\)/);
   assert.match(css, /\.puce-theme\.puce-grand \{ background: var\(--accent\); border-color: var\(--lien\); color: #fff; font-weight: 700; \}/);
   assert.match(css, /:root\[data-theme='sombre'\] \.puce-theme\.puce-grand \{ color: #1d2024; \}/);
-  assert.match(css, /:root :is\(\.barre-copie, \.fiche-mot, \.fenetre, \.infobulle, \.historique, \.mention-liste, \.modes-menu\) \.puce-theme\.puce-grand \{ color: #fff; \}/);
+  assert.match(css, /:root :is\(\.barre-projet, \.fiche-mot, \.fenetre, \.infobulle, \.historique, \.mention-liste, \.modes-menu\) \.puce-theme\.puce-grand \{ color: #fff; \}/);
   assert.match(css, /\.puce-theme\.puce-principal \{ border-width: 3px; font-weight: 600; \}/);
   // Couleurs des variables (app.css) dans chaque contexte : fond, texte, lien (bord), accent, texte posé sur l'accent.
   assert.match(app, /--accent: #8a4b16; --accent-doux: #f3e5d6;/); assert.match(app, /--accent: #e0a46c; --accent-doux: #3a2b1d;/); assert.match(app, /--lien: #e8b27d;/);

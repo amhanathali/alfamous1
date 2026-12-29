@@ -45,8 +45,9 @@ test('plus d\'onglets : deux boutons sous le champ, avant la loupe, avec ampoule
   const champ = src('src/js/themes-champ.js'); const page = src('src/js/themes.js');
   assert.doesNotMatch(page, /class="onglets"|aria-current/, 'les onglets Chercher / Comparer sont retirés');
   const html = champ.slice(champ.indexOf('export const htmlChamp'), champ.indexOf('// Branche le champ.'));
-  const pos = ["ampouleTitre('La carte et la balance'", 'data-themes-vue="carte"', 'data-themes-vue="comparer"', 'data-loupe-carte'].map((x) => html.indexOf(x));
-  assert.ok(pos.every((p) => p > 0) && pos.every((p, i) => !i || p > pos[i - 1]), `ordre ampoule, carte, balance, loupe : ${pos}`);
+  const pos = ["ampouleTitre('La carte et la balance'", 'data-themes-vue="carte"', 'data-themes-vue="comparer"'].map((x) => html.indexOf(x));
+  assert.ok(pos.every((p) => p > 0) && pos.every((p, i) => !i || p > pos[i - 1]), `ordre ampoule, carte, balance : ${pos}`);
+  assert.ok(!html.includes('data-loupe-carte'), 'plus de loupe dans le champ : elle est dans la barre du bas');
   for (const v of ['carte', 'comparer']) {
     const b = html.match(new RegExp(`<button[^>]*data-themes-vue="${v}"[^>]*>`))[0];
     assert.match(b, /title="[^"]+"/); assert.match(b, /aria-label="[^"]+"/); assert.match(b, /aria-pressed="false"/);

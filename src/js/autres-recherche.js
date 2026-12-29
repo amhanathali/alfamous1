@@ -1,15 +1,15 @@
-// Deux popups de sélection au bas du champ de recherche principal, à droite :
-//  - la loupe « … » : les pages qui ont leur propre champ de filtre (Sourates, Lexique, Interprétations,
-//    Discussions, Témoignages, Bibliothèque (articles compris), Notes, Sons, Membres, Contact) — rien d'autre (21 déc. 2026) ;
+// Passage vers une autre page depuis la loupe de la barre du bas (barre-projet.js, 30 déc. 2026), et le popup « Mes réglages » du champ principal.
+//  - La loupe est UNE seule, dans la barre du bas : sa liste (cinq pages au plus, jamais la page ouverte) est définie dans services.js.
+//    Ici : ce qui reste du passage — la saisie du champ passe au filtre de la page ouverte (Lexique, Sourates, Versets) et à la carte des thèmes ;
+//    depuis la carte, « Recherche principale » reste proposée ;
 //  - la roue dentelée « … » : les réglages de Tafsir du menu ☰ (Interprétations Tanzil, Ma récitation, Mes données).
-// Les entrées sont reprises du menu ☰ au moment de l'ouverture (icône et libellé), donc elles suivent la connexion et
-// le niveau de la personne. Fermeture : clic ailleurs, Échap, ou choix d'une page (16 déc. 2026).
+// Les entrées des réglages sont reprises du menu ☰ au moment de l'ouverture (icône et libellé), donc elles suivent la connexion et le niveau.
 
 import { avis } from './avis.js';
 
 const $ = (sel) => document.querySelector(sel);
 
-// Pages qui reçoivent la saisie dans leur propre filtre (Lexique, Sourates) : les autres restent vides.
+// Pages qui reçoivent la saisie dans leur propre filtre (Lexique, Sourates, Versets) : les autres restent vides.
 const PAGES_AVEC_SAISIE = { '#/lexique': '#filtre-lexique', '#/sourates': '.filtre-sourates', '#/tafsir/versets': '#filtre-tafsir' };
 let transmis = null; // { page, valeur } : saisie à reporter dans le filtre de la page ouverte
 
@@ -29,10 +29,6 @@ function reporterSaisie() {
   };
   chercher();
 }
-
-// Adresses (href du menu ☰) des pages qui ont un champ de filtre.
-const PAGES_AVEC_FILTRE = ['#/sourates', '#/lexique', '#/tafsir/versets', '#/themes', '#/discussions', '#/temoignages', '#/biblio',
-  '#/notes', '#/sons', '#/membres', '#/contact'];
 
 // ---------- Passage entre la recherche principale et la carte des thèmes (28 déc. 2026) ----------
 // La seule commande, dans le menu « loupe … » des deux champs : jamais de renvoi automatique, rien ne part sans que la personne l'ait touchée.
@@ -82,67 +78,48 @@ function liensDuMenu(adresses, vide) {
   return liens.length ? liens.join('') : `<p class="autres-vide">${vide}</p>`;
 }
 
+// Ce que la loupe emporte : la saisie du champ de la page de recherche, ou celle de la carte quand elle est ouverte ; ailleurs, rien.
+function saisieCourante() {
+  if (/^#\/themes/.test(location.hash) && carte) return texteCarte();
+  const champ = $('#requete');
+  return champ && champ.offsetParent !== null ? champ.value.trim() : '';
+}
+// adresse : une page de la loupe (services.js) ou 'principale' (depuis la carte). Rien ne part sans que la personne ait touché la ligne.
+export function allerVers(adresse) {
+  const valeur = saisieCourante();
+  if (adresse === 'principale') { if (carte) versPrincipale(); else location.hash = '#/'; return; }
+  if (adresse === '#/themes') { versCarte(valeur); return; }
+  transmis = PAGES_AVEC_SAISIE[adresse] && valeur ? { page: adresse, valeur } : null;
+  location.hash = adresse; // « hashchange » reporte la saisie dans le filtre de la page
+}
+
 export function initAutresRecherche() {
-  const branches = [
-    { bouton: $('#bouton-autres'), popup: $('#autres-recherche'), adresses: PAGES_AVEC_FILTRE, titre: 'Rechercher ou filtrer dans :',
-      vide: 'Aucune autre page avec un filtre.', transmet: true },
-    { bouton: $('#bouton-reglages'), popup: $('#reglages-recherche'), adresses: PAGES_REGLAGES, titre: 'Mes réglages :',
-      vide: 'Aucun réglage.', transmet: false },
-  ].filter((b) => b.bouton && b.popup);
-  if (!branches.length) return;
-
-  for (const { bouton, popup, adresses, titre, vide, transmet } of branches) {
-    let declencheur = bouton; // sous la loupe de la carte, le même menu s'ouvre sous le bouton de la carte
-    let deCarte = false;
-    // Rangé à la fin de la page : hors de la carte de recherche, il passe au-dessus de tout (pastille, bannière).
-    document.body.append(popup);
-    // Le popup est fixé sous le bouton, aligné sur son bord droit, mais jamais hors de l'écran (16 déc. 2026).
-    const placer = () => {
-      if (popup.hidden) return;
-      const r = declencheur.getBoundingClientRect();
-      const largeur = popup.offsetWidth;
-      const x = Math.max(12, Math.min(r.right - largeur, window.innerWidth - largeur - 12));
-      popup.style.setProperty('position', 'fixed', 'important');
-      popup.style.setProperty('left', `${x}px`, 'important');
-      popup.style.setProperty('right', 'auto', 'important');
-      popup.style.setProperty('top', `${r.bottom + 8}px`, 'important');
-    };
-    const ouvrir = (etat = popup.hidden, depuisCarte = false) => {
-      if (etat) {
-        deCarte = transmet && depuisCarte && !!carte; declencheur = deCarte ? carte.bouton : bouton;
-        // Dans la carte : « Recherche principale » en première ligne, la carte ne se propose pas elle-même.
-        const principale = deCarte ? '<a href="#/" class="autres-page" data-vers-principale><span class="tiroir-ico" aria-hidden="true">🔎</span><span class="tiroir-txt">Recherche principale</span></a>' : '';
-        popup.innerHTML = `<p class="autres-titre">${titre}</p>${principale}${liensDuMenu(deCarte ? adresses.filter((a) => a !== '#/themes') : adresses, vide)}`;
-      }
-      popup.hidden = !etat;
-      bouton.setAttribute('aria-expanded', String(etat && !deCarte));
-      carte?.bouton?.setAttribute('aria-expanded', String(etat && deCarte));
-      placer();
-    };
-    window.addEventListener('resize', placer);
-    window.addEventListener('scroll', placer, { passive: true });
-
-    bouton.addEventListener('click', () => ouvrir(popup.hidden || deCarte));
-    if (transmet) document.addEventListener('click', (e) => { // la loupe de la carte (themes.js) ouvre le même menu
-      const b = e.target.closest('[data-loupe-carte]');
-      if (b) ouvrir(popup.hidden || !deCarte, true);
-    });
-    popup.addEventListener('click', (e) => {
-      const lien = e.target.closest('a[href]');
-      if (!lien) return;
-      const page = lien.getAttribute('href');
-      const valeur = (deCarte && carte ? texteCarte() : $('#requete')?.value.trim()) || '';
-      if (transmet && lien.hasAttribute('data-vers-principale')) { e.preventDefault(); ouvrir(false); versPrincipale(); return; }
-      if (transmet && page === '#/themes' && !deCarte) { e.preventDefault(); ouvrir(false); versCarte(valeur); return; }
-      transmis = transmet && PAGES_AVEC_SAISIE[page] && valeur ? { page, valeur } : null;
-      ouvrir(false);
-    });
-    document.addEventListener('click', (e) => {
-      if (!popup.hidden && !e.target.closest(`#${popup.id}, #${bouton.id}, [data-loupe-carte]`)) ouvrir(false);
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !popup.hidden) { ouvrir(false); (deCarte && carte ? carte.bouton : bouton).focus(); }
-    });
-  }
   window.addEventListener('hashchange', reporterSaisie);
+  const bouton = $('#bouton-reglages'); const popup = $('#reglages-recherche');
+  if (!bouton || !popup) return;
+  // Rangé à la fin de la page : hors de la carte de recherche, il passe au-dessus de tout (pastille, bannière).
+  document.body.append(popup);
+  // Le popup est fixé sous le bouton, aligné sur son bord droit, mais jamais hors de l'écran (16 déc. 2026).
+  const placer = () => {
+    if (popup.hidden) return;
+    const r = bouton.getBoundingClientRect();
+    const largeur = popup.offsetWidth;
+    const x = Math.max(12, Math.min(r.right - largeur, window.innerWidth - largeur - 12));
+    popup.style.setProperty('position', 'fixed', 'important');
+    popup.style.setProperty('left', `${x}px`, 'important');
+    popup.style.setProperty('right', 'auto', 'important');
+    popup.style.setProperty('top', `${r.bottom + 8}px`, 'important');
+  };
+  const ouvrir = (etat = popup.hidden) => {
+    if (etat) popup.innerHTML = `<p class="autres-titre">Mes réglages :</p>${liensDuMenu(PAGES_REGLAGES, 'Aucun réglage.')}`;
+    popup.hidden = !etat;
+    bouton.setAttribute('aria-expanded', String(etat));
+    placer();
+  };
+  window.addEventListener('resize', placer);
+  window.addEventListener('scroll', placer, { passive: true });
+  bouton.addEventListener('click', () => ouvrir());
+  popup.addEventListener('click', (e) => { if (e.target.closest('a[href]')) ouvrir(false); });
+  document.addEventListener('click', (e) => { if (!popup.hidden && !e.target.closest(`#${popup.id}, #${bouton.id}`)) ouvrir(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !popup.hidden) { ouvrir(false); bouton.focus(); } });
 }

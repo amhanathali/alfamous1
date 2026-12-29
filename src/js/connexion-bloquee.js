@@ -70,8 +70,8 @@ export function initConnexionBloquee() {
     b.querySelector('[data-cb="normal"]').addEventListener('click', () => recharger(reglageNormal(reglageConnexion(), REGLAGE_DEFAUT), false));
     b.querySelector('.fermer').addEventListener('click', () => { clearInterval(suivi); b.remove(); });
     document.body.append(b);
-    // Au-dessus de la barre « Aperçu / Copier / Vider » quand des versets sont choisis (elle serait cachée sinon).
-    const placer = () => { const barre = document.querySelector('#barre-copie'); b.style.bottom = `${barre && !barre.hidden ? barre.offsetHeight + 10 : 10}px`; };
+    // Au-dessus de la barre du bas (projet, aperçu, loupe), toujours là sauf clavier ouvert (elle le cacherait sinon).
+    const placer = () => { const barre = document.querySelector('#barre-projet'); b.style.bottom = `${barre && barre.offsetHeight ? barre.offsetHeight + 10 : 10}px`; };
     const suivi = setInterval(placer, 400); placer();
   }
 }

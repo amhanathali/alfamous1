@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Carte des thèmes allégée</title>
+<style>
+:root { --fond:#f7f4ee; --surface:#fff; --texte:#1f2328; --discret:#5f6670; --bordure:#d9d2c4; --accent:#8a4b16; --doux:#f3e5d6; }
+:root.sombre { --fond:#15171a; --surface:#1d2024; --texte:#e8e6e1; --discret:#a3a8b0; --bordure:#3a3f46; --accent:#e0a46c; --doux:#3a2b1d; }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+body { margin:0; background:var(--fond); color:var(--texte); font:17px/1.5 system-ui, sans-serif; }
+main { max-width:640px; margin:0 auto; padding:12px 16px 60px; }
+button, input { font:inherit; color:inherit; }
+button { min-height:44px; cursor:pointer; background:none; border:1px solid var(--bordure); border-radius:10px; }
+h1 { font-size:22px; } h1, h2 { display:flex; align-items:center; gap:8px; } h2 { font-size:18px; margin:20px 0 6px; }
+.ampoule { min-width:44px; border:0; flex:none; }
+.champ { display:flex; gap:8px; } .champ input { flex:1; min-width:0; min-height:44px; border:1px solid var(--bordure); border-radius:999px; padding:0 14px; background:var(--surface); font-size:16px; }
+.rangee { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; } .rangee button { min-width:44px; border-radius:999px; background:var(--doux); }
+.large { width:100%; display:flex; justify-content:space-between; align-items:center; padding:0 14px; margin-top:14px; font-weight:600; background:var(--surface); }
+/* thème inverse pour les surfaces temporaires */
+.volet, .bulle { background:var(--texte); color:var(--fond); border-radius:12px; padding:10px; margin-top:6px; }
+.tete { display:flex; gap:8px; align-items:center; } .tete input { flex:1; min-width:0; min-height:44px; font-size:16px; border-radius:8px; border:0; padding:0 10px; background:var(--fond); color:var(--texte); }
+.volet button, .bulle button { border-color:currentColor; }
+.liste { max-height:300px; overflow:auto; display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.puce { border:1.5px solid var(--accent); border-radius:999px; padding:0 14px; font-size:14px; }
+ul { list-style:none; margin:0; padding:0; } ul ul { margin-left:14px; border-left:1px solid var(--bordure); padding-left:8px; }
+li button.ligne { display:flex; gap:10px; width:100%; align-items:center; text-align:left; border:0; border-bottom:1px solid var(--bordure); border-radius:0; font-weight:600; }
+.outils { display:flex; justify-content:flex-end; }
+</style>
+</head>
+<body>
+<main>
+  <div class="outils"><button type="button" id="theme">Clair / sombre</button></div>
+  <h1>Carte des thèmes <button type="button" class="ampoule" data-aide="Découpage proposé, à corriger : un thème range les versets, il ne prouve pas le sens d’un mot.&#10;Exemples : 11.89 · 36 · سلم · جرم" aria-label="À savoir : Carte des thèmes">💡</button></h1>
+
+  <div class="champ"><input value="" placeholder="Verset, thème, mot…" aria-label="Chercher" dir="auto"><button type="button" aria-label="Lancer la recherche">→</button></div>
+  <div class="rangee"><button type="button" aria-label="Carte" id="carte">🗺</button><button type="button" aria-label="Comparer">⚖</button><button type="button" aria-label="Autres recherches">🔍…</button></div>
+
+  <button type="button" class="large" id="ouvrir" aria-expanded="false">Rechercher par thèmes <span aria-hidden="true">▾</span></button>
+  <div class="volet" id="volet" hidden>
+    <div class="tete"><input id="filtre" placeholder="Filtrer les thèmes" aria-label="Filtrer les thèmes"><button type="button" id="fermer" aria-label="Fermer">×</button></div>
+    <div class="liste" id="liste"></div>
+  </div>
+  <p id="choix" hidden></p>
+
+  <section id="table">
+    <h2>Rechercher par catégories de thèmes <button type="button" class="ampoule" data-aide="Touche une catégorie pour voir ses thèmes, puis un thème pour voir ses passages. La ligne ouverte referme ses voisines.&#10;6 catégories, 59 thèmes." aria-label="À savoir : catégories de thèmes">💡</button></h2>
+    <ul id="arbre"></ul>
+  </section>
+</main>
+<script>
+const C = { 'Allah et la création':['Allah seul, savoir et pouvoir','Ciel, terre, nuit et jour','Création de l’humain'], 'Le message':['Le kitāb','Les messagers et leur rôle'], 'Les récits':['Ādam et Iblīs','Nūḥ','Mūsā et Firʿawn'], 'Les gens face au message':['Ceux qui le refusent','Ceux qui suivent le message'], 'La conduite':['Ṣalāt','Justice, mesure, témoignage'], 'La suite':['Janna','Nār'] };
+const $ = (s) => document.querySelector(s);
+const themes = Object.values(C).flat().sort((a, b) => a.localeCompare(b, 'fr'));
+function lister(f = '') {
+  const n = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  $('#liste').innerHTML = themes.filter((t) => n(t).includes(n(f))).map((t) => `<button type="button" class="puce">${t}</button>`).join('') || 'Aucun thème. Essaie un autre mot.';
+}
+const volet = (o) => { $('#volet').hidden = !o; $('#ouvrir').setAttribute('aria-expanded', o); };
+$('#ouvrir').onclick = () => { volet($('#volet').hidden); lister($('#filtre').value); };
+$('#fermer').onclick = () => volet(false);
+$('#filtre').oninput = (e) => lister(e.target.value);
+$('#liste').onclick = (e) => { if (!e.target.classList.contains('puce')) return; volet(false); $('#table').hidden = true; $('#choix').hidden = false; $('#choix').innerHTML = `<span class="puce">${e.target.textContent} ×</span> — ici, la liste des passages du thème. La carte 🗺 revient aux catégories.`; };
+$('#carte').onclick = () => { $('#table').hidden = false; $('#choix').hidden = true; arbre(); };
+function arbre() {
+  $('#arbre').innerHTML = Object.entries(C).map(([g, l]) => `<li><button type="button" class="ligne" aria-expanded="false"><span>▸</span>${g}</button><ul hidden>${l.map((t) => `<li><button type="button" class="ligne" aria-expanded="false"><span>▸</span>${t}</button><ul hidden><li>11.25-49 (exemple)</li></ul></li>`).join('')}</ul></li>`).join('');
+}
+$('#arbre').onclick = (e) => {
+  const b = e.target.closest('.ligne'); if (!b) return; const ouvrir = b.nextElementSibling.hidden;
+  b.closest('ul').querySelectorAll(':scope > li > .ligne').forEach((x) => { x.nextElementSibling.hidden = true; x.setAttribute('aria-expanded', false); x.firstChild.textContent = '▸'; });
+  b.nextElementSibling.hidden = !ouvrir; b.setAttribute('aria-expanded', ouvrir); b.firstChild.textContent = ouvrir ? '▾' : '▸';
+};
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-aide]'); const vieille = $('.bulle'); if (vieille) vieille.remove();
+  if (a) a.parentElement.insertAdjacentHTML('afterend', `<div class="bulle" style="white-space:pre-line">${a.dataset.aide}</div>`);
+});
+$('#theme').onclick = () => document.documentElement.classList.toggle('sombre');
+arbre();
+</script>
+</body>
+</html>

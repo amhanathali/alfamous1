@@ -7,9 +7,7 @@
 .sel-choix li { margin: 6px 0; }
 /* L'ampoule commune est posée en absolu par défaut : ici elle suit le texte. */
 .sel-liste .ampoule-titre, .sel-titre .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
-/* Téléphone : la barre du bas ne garde que « N versets choisis » ; l'avis ne la recouvre pas. */
-@media (max-width: 600px) { .barre-copie .sel-detail { display: none; } }
-body:has(.barre-copie:not([hidden])) .avis { bottom: calc(92px + env(safe-area-inset-bottom)); }
+/* La barre du bas est dans barre-projet.css (30 déc. 2026). */
 
 /* Projets de recherche (projets.js) : sélecteur sous « Tout choisir », projet dans la barre du bas, fenêtre « Ajouter à un projet ». */
 .sel-projet { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }

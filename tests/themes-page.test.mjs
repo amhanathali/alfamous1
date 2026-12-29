@@ -2,13 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MENTION, phraseFois, texteRelu, nomPassage, adresseVerset, pluriel } from '../src/js/themes-textes.js';
+import { MENTION, AIDE_PAGE, phraseFois, texteRelu, nomPassage, adresseVerset, pluriel } from '../src/js/themes-textes.js';
 import { SERVICES, permis } from '../src/js/services.js';
 const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('la mention dit que c\'est un avis, jamais une preuve', () => {
   assert.match(MENTION, /Découpage proposé, à corriger/); assert.match(MENTION, /ne prouve pas le sens d’un mot/);
-  assert.match(src('src/js/themes.js'), /\$\{MENTION\}/);
+  assert.match(AIDE_PAGE, /\$\{MENTION\}|Découpage proposé, à corriger/, 'la mention est dans l’ampoule du titre de la page, plus à l’écran');
+  assert.match(AIDE_PAGE, /11\.89/, 'les exemples aussi');
 });
 test('phrases : comparaison au hasard, pluriels, adresses', () => {
   assert.match(phraseFois(2.3), /plus souvent qu’au hasard/); assert.match(phraseFois(0.3), /moins souvent/); assert.match(phraseFois(1), /autant/);

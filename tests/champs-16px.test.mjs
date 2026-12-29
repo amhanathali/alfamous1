@@ -73,8 +73,10 @@ test('le zoom n\'est pas bloqué', () => {
   assert.doesNotMatch(html, /maximum-scale|user-scalable\s*=\s*(no|0)/i);
 });
 
-test('bouton loupe du champ : nom accessible « Autres recherches », popup relié', () => {
-  assert.match(html, /<button type="button" id="bouton-autres" class="bouton-autres"[^>]*aria-label="Autres recherches"/);
-  assert.match(html, /<nav id="autres-recherche" class="tiroir tiroir-autres" aria-label="Autres recherches" hidden>/);
-  assert.match(html, /<svg[^>]*aria-hidden="true"/);
+test('la loupe n\'est plus dans le champ : une seule, dans la barre du bas, avec nom accessible et icône cachée aux lecteurs', () => {
+  assert.doesNotMatch(html, /id="bouton-autres"|id="autres-recherche"/);
+  const barre = readFileSync(new URL('../src/js/barre-projet.js', import.meta.url), 'utf8');
+  assert.match(barre, /class="bp-btn bp-loupe"[^>]*aria-label="Aller vers une autre page"/);
+  assert.match(barre, /<svg viewBox="0 0 24 24" aria-hidden="true"/);
+  assert.match(html, /id="bouton-reglages"[^>]*aria-label="Mes réglages"/, 'la roue des réglages reste dans le champ');
 });

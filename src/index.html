@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/propositions.css">
   <link rel="stylesheet" href="css/selection.css">
+  <link rel="stylesheet" href="css/barre-projet.css">
   <link rel="stylesheet" href="css/croiser.css">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/renvoi-page.css">
@@ -88,15 +89,7 @@
           </button>
           <nav id="reglages-recherche" class="tiroir tiroir-autres" aria-label="Mes réglages" hidden></nav>
         </span>
-        <!-- Loupe suivie de … : autres recherches (popup, src/js/autres-recherche.js), à droite, à côté de la flèche. -->
-        <!-- Loupe suivie de … : ouvre le popup des autres recherches (même contenu que le menu ☰ ; src/js/autres-recherche.js).
-             Entrée dans la saisie lance la recherche (pas de bouton d'envoi). -->
-        <span class="autres-zone">
-          <button type="button" id="bouton-autres" class="bouton-autres" aria-haspopup="true" aria-expanded="false" aria-controls="autres-recherche" title="Autres recherches" aria-label="Autres recherches">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><span aria-hidden="true">…</span>
-          </button>
-          <nav id="autres-recherche" class="tiroir tiroir-autres" aria-label="Autres recherches" hidden></nav>
-        </span>
+        <!-- Plus de loupe ici (30 déc. 2026) : la loupe « … » est unique, dans la barre du bas (src/js/barre-projet.js ; pages : services.js). -->
       </div>
     </form>
     </div>

@@ -27,16 +27,17 @@ test('visiteur : aucun mur à la lecture ; les outils de l\'admin ne sont jamais
   assert.match(t, /session\.niveau >= 3\) import\('\.\/themes-corriger\.js'\)/); assert.doesNotMatch(t, /from '\.\/themes-corriger\.js'/);
   assert.match(src('src/js/themes-table.js'), /session\.niveau >= 3 \?/, 'le bouton Corriger reste réservé à l\'admin');
   assert.match(src('src/js/themes-lecture.js'), /async function carteLisible\(\) \{\s*try \{/, 'la carte est lue sans condition de compte');
-  assert.match(t, /\^#\\\/themes\(\\\?\|\$\)/); assert.match(src('src/js/themes.js'), /MENTION/);
+  assert.match(t, /\^#\\\/themes\(\\\?\|\$\)/); assert.doesNotMatch(src('src/js/themes.js'), /MENTION|themes-mention/, 'interface allégée : plus de bandeau à l’écran, la mention est dans l’ampoule du titre');
   assert.match(src('src/js/themes-textes.js'), /ne prouve pas le sens d’un mot/);
 });
 
-test('menu « loupe … » : « Carte des thèmes » dans le champ principal, « Recherche principale » en première ligne dans la carte', () => {
-  const a = src('src/js/autres-recherche.js');
-  assert.match(a, /PAGES_AVEC_FILTRE = \[[^\]]*'#\/themes'/);
-  assert.match(a, /data-vers-principale/); assert.match(a, /adresses\.filter\(\(a\) => a !== '#\/themes'\)/, 'la carte ne se propose pas elle-même');
+test('loupe de la barre du bas : « Carte des thèmes » depuis la recherche, « Recherche principale » en première ligne dans la carte', () => {
+  const a = src('src/js/autres-recherche.js'); const b = src('src/js/barre-projet.js');
+  assert.match(src('src/js/services.js'), /LOUPE_RECHERCHE = \[[^\]]*'#\/themes'/);
+  assert.match(b, /data-bp-vers="principale"/); assert.match(b, /\^#\\\/themes\/\.test\(location\.hash\)/, '« Recherche principale » seulement depuis la carte');
+  assert.match(a, /export function allerVers/); assert.match(a, /adresse === '#\/themes'/);
   assert.match(a, /ils ne sont pas gardés/, 'les thèmes laissés sont dits en une ligne');
-  assert.match(src('src/js/themes-champ.js'), /data-loupe-carte/);
+  assert.doesNotMatch(src('src/js/themes-champ.js'), /data-loupe-carte/, 'plus de loupe dans le champ de la carte');
   // Aucun renvoi automatique : seule la commande du menu change de champ.
   for (const f of ['src/js/historique.js', 'src/js/liste-champ.js', 'src/js/themes-champ.js']) assert.doesNotMatch(src(f), /autres-recherche|versCarte|versPrincipale/, `${f} ne renvoie pas d'un champ à l'autre`);
 });
@@ -68,14 +69,14 @@ test('le champ de la carte est le jumeau du champ principal : mêmes classes, m�
   const champ = lu('src/js/themes-champ.js'); const html = champ.slice(champ.indexOf('export const htmlChamp'), champ.indexOf('// Branche le champ.'));
   const idx = lu('src/index.html'); const principal = idx.slice(idx.indexOf('<div class="recherche-ciel">'), idx.indexOf('<div id="accueil-suite"'));
   // La même carte, les mêmes éléments (loupe à gauche, ×, →, trait du bas, menu « loupe … »).
-  for (const k of ['recherche-ciel', 'class="recherche', 'class="champ"', 'icone-loupe', 'class="effacer"', 'bouton-chercher', 'rangee-bas', 'autres-zone', 'bouton-autres']) {
+  for (const k of ['recherche-ciel', 'class="recherche', 'class="champ"', 'icone-loupe', 'class="effacer"', 'bouton-chercher', 'rangee-bas']) {
     assert.ok(principal.includes(k), `le champ principal a ${k}`); assert.ok(html.includes(k), `le jumeau a ${k}`);
   }
   // Ce que le jumeau n'a pas : Chercher, Réciter, Mes réglages, cases « entiers » et « qui se suivent ».
   assert.doesNotMatch(html, /btn principal|ecouter-champ|bouton-reglages|reglages-zone|mot-entier|contigus|barre-recherche/);
   assert.ok(html.indexOf('data-themes-criteres') < html.indexOf('class="champ"'), 'les étiquettes sont dans la carte, au-dessus du champ');
-  assert.ok(html.indexOf('themes-exemples') > html.indexOf('</form></div>'), '« Par exemple » reste sous la carte');
-  assert.match(html, /data-loupe-carte/); assert.match(html, /data-aide="carte-recherche"/); assert.match(champ, /AIDES\['carte-recherche'\]/);
+  assert.doesNotMatch(html, /Par exemple|themes-exemples/, 'interface allégée : les exemples sont dans l’ampoule du titre de la page');
+  assert.doesNotMatch(html, /data-loupe-carte|autres-zone|bouton-autres/, 'plus de loupe dans les champs (barre du bas)'); assert.match(html, /data-aide="carte-recherche"/); assert.match(champ, /AIDES\['carte-recherche'\]/);
   // Les styles du champ principal valent pour lui : plus aucun sélecteur propre à #requete seul ; clavier et ampoule le posent comme sur #requete.
   const app = lu('src/css/app.css'); assert.doesNotMatch(app, /input#requete/); assert.match(app, /input:is\(#requete, \.requete-jumeau\)/);
   assert.match(app, /data-vue='autre'\] \.recherche:not\(\.recherche-jumelle\)/, 'la carte reste visible sur la page de la carte');

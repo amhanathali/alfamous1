@@ -58,7 +58,7 @@ test('Chercher et Parcourir sont une seule vue ; le filtre de Parcourir est reti
   const t = src('src/js/themes.js'); const table = src('src/js/themes-table.js');
   assert.doesNotMatch(t, /parcourir: 'Parcourir'/); assert.match(t, /if \(!codes\.length && !grands\.length && !q\) return vueParcourir\(ctx\)/);
   assert.match(t, /themeAdr = p\.get\('theme'\)/, '?theme= ouvre la liste simple (étiquette de thème)');
-  assert.doesNotMatch(table, /tm-filtre|themesFiltres|etat\.filtre/); assert.match(table, /data-tm-replier/, '« Tout replier » reste');
+  assert.doesNotMatch(table, /tm-filtre|themesFiltres|etat\.filtre/); assert.doesNotMatch(table, /data-tm-replier|Tout replier|affichés \/ \$\{ctx\.codes\.length\}/, 'interface allégée : ni « Tout replier » ni compteur de thèmes');
   assert.match(t, /blocContenant/, 'la partie de nom montre les thèmes qui la contiennent');
 });
 

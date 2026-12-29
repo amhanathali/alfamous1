@@ -30,11 +30,13 @@ et on corrige cette page dans la même PR.
 | Choix de la langue | `selecteurLangue(options)` | `langues-choix.js` |
 | Liste de versets avec l'arabe, la barre commune et « Afficher la suite » | `listeVersets(zone, refs, options)` | `themes-liste.js` |
 | Table des matières à déplier (flèche = déplie, texte = ouvre, 44 px chacun, niveaux chargés à l'ouverture, état gardé) | `vueParcourir(ctx, code)`, calculs `themes-table-outils.js` | `themes-table.js` |
+| Choisir un thème de la carte (filtre, × et Échap, volet en thème inverse, puces groupées sous l'intertitre de leur grand thème, liste qui défile) | `htmlSelecteur()`, `brancherSelecteur(racine, c, { surChoix })` ; calculs `groupesThemes`, `filtrerGroupes` (et `themesAlphabetiques`, `filtrerThemes`) | `themes-selecteur.js`, `themes-selecteur-outils.js` |
 | Ampoule d'un thème, d'un grand thème, d'une sourate, d'un passage ou d'une ligne (description + rappel « le découpage ne prouve pas le sens d'un mot ») | `ampouleTheme`, `ampouleGrand`, `ampouleSourate`, `ampoulePassage`, `ampouleThemes` | `themes-ampoules.js` |
 | Formulaire dont l'envoi ne remplace ni le formulaire ni ses champs : adresse sans routeur, champ avec « Effacer », résultat amené sous les yeux | `pousserAdresse`, `champEffacable`, `brancherEffacer`, `amener` | `themes-nav.js` |
 | Lire la carte des thèmes hors de sa page (ligne sous un verset, onglet d'une racine, bloc d'un dossier, passage d'un verset) ; suivre la session sans redessiner | `carteLisible()`, `surRetourDeSession(f)`, `themesDuDossier(...)`, `refsDuPassage(ref)` | `themes-lecture.js` |
 | Liste longue | classes de « Listes longues » (`--liste-max`, `--liste-max-2`) ; position retrouvée par `initListes` | `src/css/app.css`, `listes.js` |
 | Terme trouvé surligné | `surlignerDans(racine, terme)` | `surligner.js` |
+| Barre du bas (projet en cours, « Aperçu · n », loupe), volet en thème inverse ; pages de la loupe : `pagesLoupe(hash, niveau)` (cinq au plus, jamais la page ouverte) | `initBarreProjet()`, calculs `barre-projet-outils.js` ; listes `LOUPE_RECHERCHE`, `LOUPE_ECRITURE` | `barre-projet.js`, `services.js` |
 | Page, menu, tuile, fil d'Ariane | une ligne dans `SERVICES` | `services.js` |
 | Chargement à la demande d'une page | `pageDifferee` | `app.js` |
 | Texte saisi affiché, erreur lisible | `echapper(t)`, `messageErreur(e)` | `commentaires-format.js` |

@@ -106,8 +106,8 @@ export function brancherSources(contenu, etat) {
     else if (p) { const e = normaliserEtat(p.etat, p.racine); etat.source.depot = { racine: p.racine, etat: e, ...commun }; texte = texteCroisement({ racine: p.racine, etat: e }); }
     else { // pas de croisement : la tâche suit les racines du projet (une seule : étudier un mot ou une racine ; sinon le membre choisit)
       const connues = racinesDejaLues() || await racinesConnues().catch(() => null);
-      const { tache, racine, genre } = tacheDeProjet(projet, connues);
-      etat.source.depot = null; etat.source.tacheProjet = tache; etat.source.racineProjet = racine; etat.source.phraseTache = tache === 'choisir' ? phraseChoisir(genre) : '';
+      const { tache, racine, genre, nbRacines } = tacheDeProjet(projet, connues);
+      etat.source.depot = null; etat.source.tacheProjet = tache; etat.source.racineProjet = racine; etat.source.phraseTache = tache === 'choisir' ? phraseChoisir(genre, nbRacines) : '';
       texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}\n${gardes.map(refPoint).join(' ; ')}`;
     }
     if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; etat.source.phraseTache = ''; }

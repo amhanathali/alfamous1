@@ -253,3 +253,22 @@ export function piedHtml() {
   return COLONNES.map((c) => `<div><h3>${c}</h3>${SERVICES.filter((s) => s.pied === c)
     .map((s) => `<a href="${s.adr}"><span aria-hidden="true">${s.ico}</span> ${s.titre}</a>`).join('')}${c === 'Parler' ? partager : ''}</div>`).join('');
 }
+
+// ---------- La loupe de la barre du bas (30 déc. 2026) ----------
+// Une seule loupe, dans la barre du bas (barre-projet.js) : elle propose cinq pages au plus, jamais la page ouverte. Les deux listes sont définies ICI,
+// à un seul endroit ; les titres et les icônes viennent de SERVICES (sauf « Recherche », qui n'est pas une page du menu). Les pages d'écriture
+// (Mes notes, un livre, un article) proposent la recherche, le lexique, les versets, Mes notes et la bibliothèque ; les autres, les sourates,
+// le lexique, les versets, la carte des thèmes et la bibliothèque.
+export const LOUPE_MAX = 5;
+export const LOUPE_RECHERCHE = ['#/sourates', '#/lexique', '#/tafsir/versets', '#/themes', '#/biblio'];
+export const LOUPE_ECRITURE = ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/biblio'];
+const SERVICE_RECHERCHE = { ico: '🔎', titre: 'Recherche', adr: '#/' };
+export const pageEcriture = (hash) => /^#\/(notes?(\/|\?|$)|biblio\/livre\/|articles?(\/|\?|$))/.test(hash || '');
+export const pageRecherche = (hash) => /^#\/(q\/.*)?(\?.*)?$/.test(hash || '') || hash === '';
+export function pagesLoupe(hash = '', niveau = 0) {
+  const liste = pageEcriture(hash) ? LOUPE_ECRITURE : LOUPE_RECHERCHE;
+  return liste
+    .map((adr) => (adr === '#/' ? SERVICE_RECHERCHE : SERVICES.find((s) => s.adr === adr && permis(s, niveau))))
+    .filter((s) => s && !(s.adr === '#/' ? pageRecherche(hash) : estActif(s, hash)))
+    .slice(0, LOUPE_MAX);
+}

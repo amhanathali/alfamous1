@@ -1,0 +1,29 @@
+// Barre du bas (barre-projet.js) : calculs purs, testés par tests/barre-projet.test.mjs (sans navigateur).
+import { LIMITES } from './projets-outils.js';
+import { plierNom } from './themes-index.js';
+
+export const SEUIL_FILTRE = 8; // au-delà, le sélecteur de projets offre un filtre
+export const SEUIL_CLAVIER = 150; // px de hauteur perdus par la vue : le clavier est ouvert
+
+export const titreProjet = (projet) => String(projet?.titre || '').trim() || 'Sans titre';
+export const libelleProjet = (projet) => (projet ? titreProjet(projet) : 'Aucun projet');
+export const libelleApercu = (n) => `Aperçu · ${n}`;
+export const titreApercu = (n) => `${n} verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}`;
+export const phraseVersets = (n) => `${n.toLocaleString('fr-CA')} verset${n > 1 ? 's' : ''}`;
+
+// Le titre d'un nouveau projet : seul champ obligatoire (jamais une recherche). Rend { titre } ou { erreur }.
+export function verifierTitre(saisie) {
+  const t = String(saisie ?? '').replace(/\s+/g, ' ').trim();
+  return t ? { titre: t.slice(0, LIMITES.titre) } : { erreur: 'Écris un titre pour ton projet.' };
+}
+
+// Le filtre du sélecteur : une partie du titre, accents et voyelles longues ignorés ; liste = [{ id, projet }].
+export function filtrerProjets(liste, filtre) {
+  const q = plierNom(filtre);
+  return q ? liste.filter((x) => plierNom(titreProjet(x.projet)).includes(q)) : liste;
+}
+// Plus récent d'abord (copies de cet appareil, avant la lecture du serveur).
+export const trierProjets = (liste) => [...liste].sort((a, b) => (b.projet.metaT || b.projet.cree || 0) - (a.projet.metaT || a.projet.cree || 0));
+
+// Le clavier de l'appareil est ouvert quand la vue visible a perdu une bonne part de la fenêtre (iPhone : visualViewport rétrécit).
+export const clavierOuvert = (hauteurFenetre, hauteurVue) => Number(hauteurFenetre) - Number(hauteurVue) > SEUIL_CLAVIER;

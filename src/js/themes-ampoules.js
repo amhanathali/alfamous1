@@ -11,8 +11,12 @@ const fin = `<p class="discret">${RAPPEL}</p>`;
 const nbr = (n, un, pl = `${un}s`) => `${n.toLocaleString('fr-CA')} ${n > 1 ? pl : un}`;
 const ampoule = (titre, html) => ampouleTitre(echapper(titre), html + fin);
 
-export const ampouleGrand = (c, g) => (descGrand(c, g) ? ampoule(nomGrand(c, g), `<p>${echapper(descGrand(c, g))}</p>`) : '');
-export const ampouleTheme = (c, code) => (descTheme(c, code) ? ampoule(c.themes[code]?.nom || code, `<p>${echapper(descTheme(c, code))}</p>`) : '');
+// Les nombres vont ici et non sur la ligne (interface allégée, 29 déc. 2026) : thèmes d'un grand thème ; passages et versets d'un thème.
+const nbThemes = (c, g) => Object.values(c.themes || {}).filter((t) => t.grand === g).length;
+const nbPassages = (c, code) => (c.parTheme?.get(code) || []).length;
+const nbVersetsTheme = (c, code) => c.refsTheme?.get(code)?.size || 0;
+export const ampouleGrand = (c, g) => (descGrand(c, g) ? ampoule(nomGrand(c, g), `<p>${echapper(descGrand(c, g))}</p><p>${nbr(nbThemes(c, g), 'thème')}.</p>`) : '');
+export const ampouleTheme = (c, code) => (descTheme(c, code) ? ampoule(c.themes[code]?.nom || code, `<p>${echapper(descTheme(c, code))}</p><p>${nbr(nbPassages(c, code), 'passage')} · ${nbr(nbVersetsTheme(c, code), 'verset')}.</p>`) : '');
 // Plusieurs thèmes sur une seule ligne (passage, ligne sous un verset) : chacun avec sa description ; '' si aucun n'en a.
 export function ampouleThemes(c, codes, titre = 'Les thèmes') {
   if (!codes.some((k) => descTheme(c, k))) return '';
