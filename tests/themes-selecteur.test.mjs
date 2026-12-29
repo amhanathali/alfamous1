@@ -1,0 +1,57 @@
+// « Rechercher par thèmes » et l'interface allégée de la carte des thèmes (29 déc. 2026).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { themesAlphabetiques, filtrerThemes, MESSAGE_AUCUN_THEME } from '../src/js/themes-selecteur-outils.js';
+import { ampouleGrand, ampouleTheme } from '../src/js/themes-ampoules.js';
+
+const lu = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const carte = { themes: { n: { nom: 'Nūḥ', grand: 'r' }, a: { nom: 'Ādam et Iblīs', grand: 'r' }, s: { nom: 'Ṣalāt', grand: 'c' }, j: { nom: 'Janna', grand: 's' }, v: { nom: 'Le jour, le rassemblement', grand: 's' }, x: {} }, grands: {} };
+
+test('sélecteur : tous les thèmes, par ordre alphabétique (voyelles longues rangées avec leur lettre), sans thème sans nom', () => {
+  const l = themesAlphabetiques(carte);
+  assert.deepEqual(l.map((x) => x.nom), ['Ādam et Iblīs', 'Janna', 'Le jour, le rassemblement', 'Nūḥ', 'Ṣalāt']);
+  assert.deepEqual(themesAlphabetiques(null), []);
+});
+test('sélecteur : le filtre ignore accents et voyelles longues ; vide = tous ; sans résultat = liste vide', () => {
+  const l = themesAlphabetiques(carte);
+  assert.deepEqual(filtrerThemes(l, 'nuh').map((x) => x.code), ['n']);
+  assert.deepEqual(filtrerThemes(l, 'SALAT').map((x) => x.code), ['s']);
+  assert.deepEqual(filtrerThemes(l, 'jour').map((x) => x.code), ['v']);
+  assert.equal(filtrerThemes(l, '  ').length, 5);
+  assert.deepEqual(filtrerThemes(l, 'zzz'), []);
+  assert.match(MESSAGE_AUCUN_THEME, /Aucun thème\. Essaie un autre mot\./);
+});
+test('sélecteur : volet en thème inverse, filtre, ×, Échap, liste qui défile, message, 44 px ; un thème touché est ajouté au champ', () => {
+  const j = lu('src/js/themes-selecteur.js'); const css = lu('src/css/themes.css'); const p = lu('src/css/puces-themes.css');
+  assert.match(j, /class="historique themes-volet"/, 'surface temporaire : la classe commune .historique donne le thème inverse');
+  assert.match(j, /Filtrer les thèmes/); assert.match(j, /data-selecteur-fermer/); assert.match(j, /e\.key === 'Escape'/);
+  assert.match(j, /MESSAGE_AUCUN_THEME/); assert.match(j, /aria-expanded/); assert.match(j, /aria-controls="themes-volet"/);
+  assert.match(j, /class="puce-theme"/, 'les thèmes sont des puces');
+  assert.match(css, /\.themes-volet-liste \{[^}]*overflow-y: auto/); assert.match(css, /\.themes-volet-liste \{[^}]*max-height/);
+  assert.match(css, /\.themes-selecteur-ouvrir \{[^}]*min-height: 44px/); assert.match(css, /\.themes-volet-filtre \{[^}]*min-height: 44px[^}]*font-size: 16px/);
+  assert.match(css, /\.themes-volet \.historique-fermer \{ width: 44px; height: 44px/);
+  assert.match(p, /\.themes-volet \.puce-theme \{ min-height: 44px/);
+  assert.match(lu('src/js/themes.js'), /brancherSelecteur\(.*surChoix: \(code\) => champ\.ajouter\(code\)/);
+  const champ = lu('src/js/themes-champ.js');
+  assert.match(champ, /ajouter\(code\) \{[\s\S]*y\.code === code && y\.genre === 'theme'[\s\S]*lancer\(\{[^}]*envoi: true/, 'une étiquette de plus (jamais deux fois la même), puis la recherche');
+  assert.match(lu('src/js/themes-selecteur.js'), /ampouleTitre\('Rechercher par thèmes'/, 'une ampoule explique le sélecteur');
+});
+test('interface allégée : ni phrase d’aide, ni « Tout replier », ni compteur sur la table ; titre court avec ampoule ; exemples et mention dans l’ampoule de la page', () => {
+  const t = lu('src/js/themes-table.js'); const h = lu('src/js/themes.js'); const champ = lu('src/js/themes-champ.js');
+  assert.match(t, /TITRE_TABLE = 'Rechercher par catégories de thèmes'/); assert.match(t, /ampouleTitre\(TITRE_TABLE, aideTable\(/);
+  assert.doesNotMatch(t, /<p class="aide">Touche la flèche/); assert.doesNotMatch(t, /Tout replier|data-tm-compte|affichés \/ \$\{ctx\.codes\.length\}/);
+  assert.doesNotMatch(t, /<span class="discret">\$\{pluriel\([^)]*'(thème|passage)'\)\}[^`]*<\/span>`,\s*\n?\s*libelle: `le (grand )?thème/, 'plus de compte sur les lignes de thème');
+  assert.doesNotMatch(t, /pluriel\(ctx\.codes\.filter/, 'plus de compte sur la ligne d’un grand thème');
+  assert.match(t, /\$\{pluriel\(O\.nbVersets\(p\), 'verset'\)\}/, 'les passages gardent « n versets »');
+  assert.doesNotMatch(champ, /Par exemple|themes-exemples/); assert.doesNotMatch(h, /themes-mention|\$\{MENTION\}/);
+});
+test('les comptes retirés des lignes sont dans les ampoules : thèmes d’un grand thème, passages et versets d’un thème', () => {
+  const c = { grands: { r: { nom: 'Les récits', desc: 'Des récits.' } }, themes: { n: { nom: 'Nūḥ', grand: 'r', desc: 'Nūḥ.' }, a: { nom: 'Ādam', grand: 'r' } },
+    parTheme: new Map([['n', [{}, {}, {}]]]), refsTheme: new Map([['n', new Set(['1:1', '1:2'])]]) };
+  assert.match(ampouleGrand(c, 'r'), /2 thèmes/);
+  const a = ampouleTheme(c, 'n'); assert.match(a, /3 passages/); assert.match(a, /2 versets/);
+});
+test('onglet Thèmes d’une racine : la liste est des puces, sans « • »', () => {
+  assert.match(lu('src/css/themes.css'), /\.themes-racine \{ list-style: none;/);
+});

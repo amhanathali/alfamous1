@@ -12,6 +12,7 @@ import { vueParcourir, oublierTable } from './themes-table.js';
 import { blocContenant } from './themes-resultat.js';
 import { vueCriteres, vueComparer } from './themes-croiser.js';
 import { htmlChamp, brancherChamp } from './themes-champ.js';
+import { htmlSelecteur, brancherSelecteur } from './themes-selecteur.js';
 import { lireCriteres, adresseCriteres, adresseVue, effectifs } from './themes-index.js';
 import { enregistrerCarte, departCarte } from './autres-recherche.js';
 import { rappelPrincipale } from './themes-rappel.js';
@@ -20,7 +21,7 @@ import * as T from './themes-outils.js';
 import { lireCarte } from './themes-donnees.js';
 import { listeVersets } from './themes-liste.js';
 import { puceTheme, puces } from './themes-puces.js';
-import { MENTION, AIDE_PAGE, AIDE_RECHERCHE, AIDE_FOIS, RENVOI_BOUTONS, phraseFois, texteRelu, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
+import { AIDE_PAGE, AIDE_RECHERCHE, AIDE_FOIS, RENVOI_BOUTONS, phraseFois, texteRelu, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
 
 const VUES = { chercher: 'Chercher', carte: 'Carte', comparer: 'Comparer' }; // plus d'onglets (29 déc. 2026) : la flèche du champ cherche, deux boutons ouvrent la carte et la comparaison
 const ar = (t) => `<bdi class="ar" lang="ar">${echapper(t)}</bdi>`;
@@ -57,8 +58,9 @@ async function dessiner(contenu) {
   const ancienne = p.get('comparer'); if (ancienne) depart = { criteres: [], texte: ancienne.split(',').map((x) => x.trim()).filter(Boolean).join(' ') };
   contenu.innerHTML = `<section class="themes">
     <div class="titre"><h1>Carte des thèmes</h1>${ampouleTitre('Carte des thèmes', AIDE_PAGE)}</div>
-    <p class="themes-mention">${MENTION}${horsLigne ? ' <span class="discret">(copie gardée sur cet appareil)</span>' : ''}</p>
+    ${horsLigne ? '<p class="discret">Copie gardée sur cet appareil.</p>' : ''}
     ${htmlChamp(depart.texte)}
+    ${htmlSelecteur()}
     <div data-themes-zone aria-live="polite"></div>
     <div data-themes-admin></div></section>`;
   const zone = contenu.querySelector('[data-themes-zone]'); const form = contenu.querySelector('[data-themes-form]');
@@ -89,6 +91,8 @@ async function dessiner(contenu) {
   // « Enlever … » d'un message sans résultat : même geste que le × de l'étiquette (ou vider le champ).
   ctx.enlever = (qui) => { const { criteres } = champ.lire(); if (qui === 'texte') champ.poser(criteres, ''); else champ.poser(criteres.filter((_, i) => i !== Number(qui)), champ.lire().texte); const r = champ.lire(); pousserAdresse(adresseCriteres(r.criteres, r.texte)); return montrer('chercher'); };
   zone.addEventListener('click', (e) => { const b = e.target.closest('[data-themes-enlever]'); if (b) ctx.enlever(b.dataset.themesEnlever); });
+  // « Rechercher par thèmes » : toucher un thème l'ajoute au champ comme étiquette et lance la recherche.
+  brancherSelecteur(contenu.querySelector('[data-themes-selecteur]'), c, { surChoix: (code) => champ.ajouter(code) });
   // Menu « loupe … » du champ : lit la saisie, passe à la recherche principale (les thèmes ne passent pas : elle ne les connaît pas).
   enregistrerCarte({ bouton: form.querySelector('[data-loupe-carte]'), lire: () => champ.lire() });
   // Les deux boutons sous le champ : la carte (toute repliée, les critères sont gardés) et la balance (les deux mots du champ).

@@ -52,6 +52,7 @@ Quand l'auteur dit « les popups », « les listes », « partout », ou corrige
 - **Boutons** : `btn`, `btn principal` (un seul par écran ou fenêtre), `danger-plein`, `lien-bouton`. Même action, même mot,
   même icône, même place. L'action destructive est à l'écart et confirmée.
 - **Listes longues** : hauteur limitée et défilement dans le cadre, compteur « affichés / total », filtre, position retrouvée au retour.
+- **Interface allégée** (décision de l'auteur, 29 déc. 2026) : **pas de phrase d'explication à l'écran** (elle va dans l'ampoule qui suit le titre), **titres courts**, **pas de compteur ni de bouton qui n'apporte rien** ; les nombres d'une ligne vont dans son ampoule. Vaut pour tout écran. ⚠ Elle contredit la ligne « Listes longues » ci-dessus (compteur « affichés / total ») : à trancher par l'auteur ; en attendant, un compteur n'est gardé que s'il aide vraiment (une liste qu'on filtre), jamais sur une table que l'on déplie.
 - **Quatre états** pour tout ce qui charge : chargement, vide (avec quoi faire), erreur (avec « Réessayer »), succès. Jamais
   d'échec silencieux. Bouton désactivé pendant l'envoi. Une saisie n'est jamais perdue, même hors connexion.
 - **Jamais** `alert`, `confirm` ni `prompt` du navigateur : `ouvrirFenetre`, `avis`, `direDans`.
