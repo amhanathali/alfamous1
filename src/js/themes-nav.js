@@ -1,5 +1,5 @@
 // Carte des thèmes : petits gestes de navigation sans redessiner la page (DOM). Un envoi (Chercher, Croiser) ne remplace
-// ni le champ : seule la zone du résultat change, l'adresse est mise à jour sans relancer le routeur.
+// pas le champ : seule la zone du résultat change, et l'adresse est mise à jour sans relancer le routeur.
 import { analyserRequete } from './recherche.js';
 
 // Met l'adresse à jour (retour arrière possible) sans déclencher « hashchange » : la page ne se redessine pas.

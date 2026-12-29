@@ -11,9 +11,8 @@ import { refPoint } from './croiser-outils.js';
 import { adresseRecherche } from './themes-table-outils.js';
 import { ampoulePassage, ampouleSourate, nomSourate } from './themes-ampoules.js';
 import { AIDE_RESULTAT, pluriel } from './themes-textes.js';
+import { puces } from './themes-puces.js';
 import { PAS_LIGNES, phraseTotal, envoiResultat, themesContenant } from './themes-resultat-outils.js';
-
-const noms = (c, codes) => codes.map((k) => echapper(c.themes[k]?.nom || k)).join(' · ');
 
 // Les versets d'une ligne, en arabe, sous elle. Un passage d'un seul verset montre son verset d'emblée.
 async function montrerVersets(zone, refs) {
@@ -27,12 +26,15 @@ async function montrerVersets(zone, refs) {
 
 function htmlLigne(c, l, i, grandsCherches) {
   const un = l.refs.length === 1; const p = l.passage;
-  const theme = grandsCherches && l.nommes.length ? `<b>${noms(c, l.nommes)}</b>${l.autres.length ? ' · ' : ''}` : '';
-  const avec = l.autres.length ? `<span class="discret">${grandsCherches && l.nommes.length ? '' : 'avec '}${noms(c, l.autres)}</span> · ` : '';
-  const total = `<span class="discret">${pluriel(l.refs.length, 'verset')}</span>`;
+  // « 11.84-95 · 12 versets », puis les thèmes du passage en puces dessous (hors du bouton ou du lien de la ligne). Un grand thème cherché : chaque
+  // ligne nomme le thème de son passage ; sinon, les autres thèmes seulement (jamais celui qu'on cherche). Le principal du passage : contour épais.
+  const voulus = [...(grandsCherches ? l.nommes : []), ...l.autres]; // l.autres compte aussi les thèmes propres à un verset du passage
+  const codes = [...p.themes.filter((k) => voulus.includes(k)), ...voulus.filter((k) => !p.themes.includes(k))];
+  const total = `<span class="discret">· ${pluriel(l.refs.length, 'verset')}</span>`;
   const tete = un ? `<a class="ref" href="${adresseRecherche(l.refs[0])}"><b>${refPoint(l.refs[0])}</b></a>`
     : `<button type="button" class="tr-bascule" data-tr-bascule="${i}" aria-expanded="false"><span class="tr-fleche" aria-hidden="true">▸</span> <b>${l.nom}</b></button>`;
-  return `<li class="tr-ligne" data-tr-ligne="${i}"><div class="tr-tete">${tete}<span class="tr-detail">${theme}${avec}${total}</span>${ampoulePassage(c, p)}${session.niveau >= 3 ? ` <button type="button" class="lien-bouton" data-themes-corriger="${p.s}:${p.de}">Corriger</button>` : ''}</div>
+  return `<li class="tr-ligne" data-tr-ligne="${i}"><div class="tr-tete">${tete}<span class="tr-detail">${total}</span>${ampoulePassage(c, p)}${session.niveau >= 3 ? ` <button type="button" class="lien-bouton" data-themes-corriger="${p.s}:${p.de}">Corriger</button>` : ''}</div>
+    ${codes.length ? `<div class="tr-puces">${puces(c, codes, { principal: p.themes[0] })}</div>` : ''}
     <div class="tr-versets" data-tr-versets="${i}" ${un ? '' : 'hidden'}></div></li>`;
 }
 
@@ -42,7 +44,7 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
   const brut = [...m.nomsThemes, ...m.nomsGrands, ...(titre ? [titre] : [])].join(' + '); const nom = echapper(brut);
   const rech = recherche || (e ? { type: 'texte', q: e.q, titre: brut } : null);
   zone.innerHTML = `<div class="carte themes-carte themes-resultat" data-themes-resultat>
-    ${m.nomsThemes.length && m.grandsEntete.length ? `<p class="discret tr-grand">${m.grandsEntete.map(echapper).join(' · ')}</p>` : ''}
+    ${m.nomsThemes.length && m.codesGrands.length ? `<div class="tr-grand">${puces(c, [], { grands: m.codesGrands })}</div>` : ''}
     <h2>${nom}</h2>
     <p role="status"><b>${phraseTotal(m)}</b> ${ampouleTitre('Liste des passages', AIDE_RESULTAT)}</p>
     ${e ? `<p><a class="btn tr-envoi" href="${adresseRecherche(e.q)}">Ouvrir les ${e.n.toLocaleString('fr-CA')} versets dans la recherche</a></p>`
@@ -74,5 +76,5 @@ export function blocContenant(c, texte) {
   const codes = themesContenant(c, texte); if (!codes.length) return '';
   const max = 12;
   return `<div class="carte themes-carte tr-contenant" data-themes-contenant><p><b>${pluriel(codes.length, 'thème contient', 'thèmes contiennent')} « ${echapper(texte)} »</b> ${ampouleTitre('Thèmes qui contiennent ton texte', '<p>Tu as écrit une partie de nom, pas un nom de thème choisi. Voici les thèmes dont le nom ou la description la contient : touche-en un pour voir ses passages. Dessous, le résultat de ton texte pris comme mot ou racine.</p>')}</p>
-    <ul class="tr-contenant-liste">${codes.slice(0, max).map((k) => `<li><a class="tr-contenant-lien" href="#/themes?theme=${encodeURIComponent(k)}">${echapper(c.themes[k].nom)}</a></li>`).join('')}</ul>${codes.length > max ? `<p class="discret">Et ${pluriel(codes.length - max, 'autre')}. Écris un peu plus du nom pour les resserrer.</p>` : ''}</div>`;
+    ${puces(c, codes.slice(0, max))}${codes.length > max ? `<p class="discret">Et ${pluriel(codes.length - max, 'autre')}. Écris un peu plus du nom pour les resserrer.</p>` : ''}</div>`;
 }

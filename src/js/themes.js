@@ -19,13 +19,12 @@ import { ampouleTheme, ampoulePassage, ampouleSourate } from './themes-ampoules.
 import * as T from './themes-outils.js';
 import { lireCarte } from './themes-donnees.js';
 import { listeVersets } from './themes-liste.js';
+import { puceTheme, puces } from './themes-puces.js';
 import { MENTION, AIDE_PAGE, AIDE_RECHERCHE, AIDE_FOIS, RENVOI_BOUTONS, phraseFois, texteRelu, pluriel, nomPassage, adresseVerset } from './themes-textes.js';
 
 const VUES = { chercher: 'Chercher', carte: 'Carte', comparer: 'Comparer' }; // plus d'onglets (29 déc. 2026) : la flèche du champ cherche, deux boutons ouvrent la carte et la comparaison
 const ar = (t) => `<bdi class="ar" lang="ar">${echapper(t)}</bdi>`;
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const lien = (code, c) => `<a href="#/themes?theme=${code}">${echapper(c.themes[code]?.nom || code)}</a>`;
-const grandDe = (code, c) => T.nomGrand(c, c.themes[code]?.grand);
 
 export async function routeThemes(contenu) {
   if (!/^#\/themes(\?|$)/.test(location.hash)) return false;
@@ -122,18 +121,18 @@ async function vueChercher(ctx, ok) {
   if (contenant) zone.insertAdjacentHTML('afterbegin', contenant);
 }
 
-const blocThemes = (c, codes) => codes.length ? codes.map((t) => `${lien(t, c)}`).join(' · ') : '<span class="discret">aucun</span>';
+const blocThemes = (c, codes, principal = null) => codes.length ? puces(c, codes, { principal }) : '<p class="discret">aucun</p>';
 
 function vueVerset(ctx, ref) {
   const { c, zone } = ctx; const v = T.themeDuVerset(c, ref);
   if (!v) { zone.innerHTML = '<p class="message">Ce verset n’a pas de passage dans la carte.</p>'; return; }
-  const p = v.passage; const voisin = (x, mot) => x ? `<a href="${adresseVerset(x.s, x.de)}">${mot} : ${nomPassage(x)}</a> <span class="discret">${echapper(c.themes[x.themes[0]]?.nom || '')}</span>` : `<span class="discret">${mot} : aucun</span>`;
+  const p = v.passage; const voisin = (x, mot) => x ? `<a href="${adresseVerset(x.s, x.de)}">${mot} : ${nomPassage(x)}</a> ${x.themes[0] ? puceTheme(c, x.themes[0], { principal: true }) : ''}` : `<span class="discret">${mot} : aucun</span>`;
   zone.innerHTML = `<div class="carte themes-carte" data-themes-verset="${v.ref}">
     <h2>Verset ${v.ref.replace(':', '.')}</h2>
     <p class="discret">Sourate ${p.s} : ${texteRelu(c.relu?.[p.s])}.</p>
-    <p><b>Thème principal</b> : ${lien(v.principal, c)} <span class="discret">(${echapper(grandDe(v.principal, c))})</span></p>
-    <p><b>Autres thèmes du passage</b> : ${blocThemes(c, v.autres)}</p>
-    <p><b>Thèmes propres à ce verset</b> : ${blocThemes(c, v.propres)}</p>
+    <p><b>Thème principal</b> <span class="discret">et son grand thème</span></p>${puces(c, [v.principal], { principal: v.principal, grands: [c.themes[v.principal]?.grand].filter(Boolean) })}
+    <p><b>Autres thèmes du passage</b></p>${blocThemes(c, v.autres)}
+    <p><b>Thèmes propres à ce verset</b></p>${blocThemes(c, v.propres)}
     <h3 class="croiser-sous">Passage ${nomPassage(p)} ${ampoulePassage(c, p)}</h3>
     <div data-themes-passage></div>
     <p>${voisin(v.avant, 'Passage d’avant')}<br>${voisin(v.apres, 'Passage d’après')}</p>
@@ -153,9 +152,9 @@ function vueSourate(ctx, s) {
   zone.innerHTML = `<div class="carte themes-carte" data-themes-sourate="${s}"><h2>Sourate ${s} ${ampouleSourate(c, s)}</h2>
     <p class="discret">${pluriel(liste.length, 'passage')}, ${pluriel(total, 'verset')} : ${texteRelu(c.relu?.[s])}.</p>
     <h3 class="croiser-sous">Les thèmes de la sourate</h3>
-    <p>${themes.map((x) => `${lien(x.code, c)} <span class="discret">(${pluriel(x.versets, 'verset')})</span>`).join(' · ')}</p>
+    ${puces(c, themes.map((x) => x.code), { notes: Object.fromEntries(themes.map((x) => [x.code, `(${pluriel(x.versets, 'verset')})`])) })}
     <h3 class="croiser-sous">Les passages</h3>
-    <ol class="themes-bande croiser-cadre" tabindex="0" aria-label="Passages de la sourate ${s}">${liste.map((p) => `<li><a href="${adresseVerset(s, p.de)}">${nomPassage(p)}</a> ${p.themes.map((t) => echapper(c.themes[t]?.nom || t)).join(' · ')}${session.niveau >= 3 ? ` <button type="button" class="lien-bouton" data-themes-corriger="${s}:${p.de}">Corriger</button>` : ''}</li>`).join('')}</ol>
+    <ol class="themes-bande croiser-cadre" tabindex="0" aria-label="Passages de la sourate ${s}">${liste.map((p) => `<li><a href="${adresseVerset(s, p.de)}">${nomPassage(p)}</a> <span class="discret">· ${pluriel(p.a - p.de + 1, 'verset')}</span>${session.niveau >= 3 ? ` <button type="button" class="lien-bouton" data-themes-corriger="${s}:${p.de}">Corriger</button>` : ''}${puces(c, p.themes, { principal: p.themes[0] })}</li>`).join('')}</ol>
     <p data-themes-corriger-zone></p></div>`;
   const refs = Array.from({ length: total }, (_, i) => `${s}:${i + 1}`);
   zone.insertAdjacentHTML('beforeend', '<div data-themes-liste></div>');
@@ -168,7 +167,7 @@ function vueRecherche(ctx, r) {
   const { c, zone } = ctx; const themes = T.themesDesRefs(c, r.refs); const n = r.refs.length;
   zone.innerHTML = `<div class="carte themes-carte"><h2>${echapper(r.titre)}</h2>
     <p>${pluriel(n, 'verset')}${themes.length ? `, rangés dans ${pluriel(themes.length, 'thème')}` : ''}. ${ampouleTitre('Comparaison au hasard', AIDE_FOIS)}</p>
-    <div class="croiser-cadre" tabindex="0" aria-label="Thèmes de la recherche">${themes.map((x) => `<div class="croiser-v themes-ligne"><div class="croiser-v-tete"><b>${lien(x.code, c)}</b>${ampouleTheme(c, x.code)}
+    <div class="croiser-cadre" tabindex="0" aria-label="Thèmes de la recherche">${themes.map((x) => `<div class="croiser-v themes-ligne"><div class="croiser-v-tete">${puceTheme(c, x.code)}${ampouleTheme(c, x.code)}
       <span>${pluriel(x.refs.length, 'verset')} sur ${n}</span> <span class="discret">${phraseFois(x.fois)}</span>
       <button type="button" class="btn" data-themes-voir="${x.code}">Voir ces versets</button></div></div>`).join('')}</div>
     <div data-themes-un></div></div><h3 class="croiser-sous">Tous les versets trouvés</h3><div data-themes-liste></div>`;

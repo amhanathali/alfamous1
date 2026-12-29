@@ -1,7 +1,7 @@
 // Carte des thèmes, structure de « Chercher » (champ vide ; ex-vue Parcourir) : une table des matières à déplier. Grand thème → thème → passages → versets (un niveau « sourate »
 // de plus pour un thème de plus de 20 passages). Deux gestes par ligne : la flèche déplie, le texte ouvre (un passage ou un verset ouvre
 // la recherche principale ; un grand thème, un thème ou une sourate se déplient aussi par leur texte). Chaque niveau n'est dessiné qu'à
-// son ouverture ; l'arabe d'un verset n'est lu qu'à son ouverture. Ce qui est déplié et la position sont gardés (retour, rechargement).
+// son ouverture ; sous chaque passage, ses thèmes en puces (themes-puces.js) ; l'arabe d'un verset n'est lu qu'à son ouverture. Ce qui est déplié et la position sont gardés (retour, rechargement).
 // Accordéon (29 déc. 2026) : déplier un grand thème ou un thème replie ses frères, et la ligne touchée reste à la même place à l'écran.
 // Calculs : themes-table-outils.js ; ampoules : themes-ampoules.js (purs, testés).
 import * as D from './donnees.js';
@@ -15,6 +15,7 @@ import * as O from './themes-table-outils.js';
 import * as A from './themes-ampoules.js';
 import { listeVersets } from './themes-liste.js';
 import { pluriel, nomPassage } from './themes-textes.js';
+import { puces } from './themes-puces.js';
 
 const CLE = 'themes-table';
 const lire = () => { try { const j = JSON.parse(sessionStorage.getItem(CLE) || 'null'); return { ouverts: new Set(j?.ouverts || []), y: j?.y || 0 }; } catch { return { ouverts: new Set(), y: 0 }; } };
@@ -27,11 +28,11 @@ const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <
   <p>Le découpage est proposé et corrigé par l’auteur ; il range les versets, il ne prouve pas le sens d’un mot. Ce qui est déplié et ta position sont gardés quand tu reviens.</p>`;
 const lots = new Map(); let compteur = 0; // « Afficher la suite » : ce qui reste à montrer, par bouton
 
-function noeud({ cle, texte, lien = null, libelle, ampoule = '', classe = '' }) {
+function noeud({ cle, texte, lien = null, libelle, ampoule = '', classe = '', puces: pu = '' }) {
   const id = `tm-${++compteur}`;
   const corps = lien ? `<a class="tm-texte" href="${lien}">${texte}</a>` : `<button type="button" class="tm-texte" data-tm-basculer>${texte}</button>`;
   return `<li class="tm-noeud ${classe}" data-cle="${echapper(cle)}" data-libelle="${echapper(libelle)}"><div class="tm-ligne">
-    <button type="button" class="tm-fleche" data-tm-basculer aria-expanded="false" aria-controls="${id}" aria-label="Déplier ${echapper(libelle)}"><span aria-hidden="true">▸</span></button>${corps}${ampoule}</div><div class="tm-contenu" id="${id}" hidden></div></li>`;
+    <button type="button" class="tm-fleche" data-tm-basculer aria-expanded="false" aria-controls="${id}" aria-label="Déplier ${echapper(libelle)}"><span aria-hidden="true">▸</span></button>${corps}${ampoule}</div>${pu ? `<div class="tm-puces">${pu}</div>` : ''}<div class="tm-contenu" id="${id}" hidden></div></li>`;
 }
 // Des lignes par lots de 50, avec « n affichés / total » et « Afficher la suite ».
 function lot(items, rendre) {
@@ -41,12 +42,13 @@ function lot(items, rendre) {
   return `<ul class="tm-liste" data-lot="${id}">${html}</ul>${plus ? `<p class="tm-suite discret" data-lot-pied="${id}"><span role="status">${s.n} affichés / ${items.length}</span> <button type="button" class="btn" data-tm-suite="${id}">Afficher la suite</button></p>` : ''}`;
 }
 
-const nomsTheme = (c, codes) => codes.map((k) => echapper(c.themes[k]?.nom || k)).join(' · ');
 const rangVerset = (code, ref) => noeud({ cle: `v:${code}/${ref}`, texte: `<b>${refPoint(ref)}</b>`, lien: `#/q/${encodeURIComponent(ref)}`, libelle: `le verset ${refPoint(ref)}` });
 function rangPassage(c, code, p, principal) {
-  const autres = principal ? p.themes.filter((t) => t !== code) : p.themes;
-  return noeud({ cle: `p:${code}/${p.s}:${p.de}`, texte: `<b>${nomPassage(p)}</b> <span class="discret">${autres.length ? `${principal ? '' : 'avec '}${nomsTheme(c, autres)} · ` : ''}${pluriel(O.nbVersets(p), 'verset')}</span>`,
-    lien: O.adresseRecherche(O.requetePassage(p)), libelle: `le passage ${nomPassage(p)}`, ampoule: A.ampoulePassage(c, p) });
+  // « 11.84-95 · 12 versets », puis les puces dessous (hors du lien : jamais de lien dans un lien). Dans la section « principal », le thème
+  // du passage est celui de la section : on ne montre que les autres ; ailleurs, tous, le principal du passage en contour épais.
+  const codes = principal ? p.themes.filter((t) => t !== code) : p.themes;
+  return noeud({ cle: `p:${code}/${p.s}:${p.de}`, texte: `<b>${nomPassage(p)}</b> <span class="discret">· ${pluriel(O.nbVersets(p), 'verset')}</span>`,
+    lien: O.adresseRecherche(O.requetePassage(p)), libelle: `le passage ${nomPassage(p)}`, ampoule: A.ampoulePassage(c, p), puces: puces(c, codes, { principal: principal ? null : p.themes[0] }) });
 }
 function envoi(refs, mot = 'Tout envoyer à la recherche') {
   const e = O.requeteEnvoi(refs);

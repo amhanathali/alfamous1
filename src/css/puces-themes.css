@@ -1,0 +1,28 @@
+/* Puces de thèmes (29 déc. 2026) : un thème = contour ; un grand thème = pleine et en gras ; le thème principal d'un passage = contour épais.
+   Partout où des thèmes se suivent (themes-puces.js). Couleurs par variables : elles suivent aussi le thème inverse des listes et des fenêtres. */
+.puces-themes { list-style: none; margin: 2px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+span.puces-themes { display: inline-flex; vertical-align: middle; }
+.puces-themes > li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.puce-theme { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; max-width: 100%; padding: 0 14px; border: 1.5px solid var(--lien); border-radius: 999px;
+  background: transparent; color: var(--texte); font: inherit; font-size: 14px; font-weight: 400; line-height: 1.2; text-decoration: none; text-align: start; overflow-wrap: anywhere; }
+a.puce-theme:hover, a.puce-theme:focus-visible { background: var(--accent-doux); }
+a.puce-theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.puce-theme.puce-principal { border-width: 3px; font-weight: 600; }
+.puce-theme.puce-grand { background: var(--accent); border-color: var(--lien); color: #fff; font-weight: 700; } /* le bord (lien) reste net sur le fond brun des listes en thème inverse */
+a.puce-theme.puce-grand:hover, a.puce-theme.puce-grand:focus-visible { background: var(--accent); filter: brightness(1.12); }
+/* Même règle que .btn.principal : texte sombre sur l'accent clair de la page sombre, blanc sur le brun des fenêtres et des listes (thème inverse). */
+:root[data-theme='sombre'] .puce-theme.puce-grand { color: #1d2024; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .puce-theme.puce-grand { color: #1d2024; } }
+:root :is(.barre-copie, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .puce-theme.puce-grand { color: #fff; }
+/* Dans les lignes déjà cliquables (suggestions du champ) : la puce n'est qu'une apparence, la ligne entière est le lien ; plus basse, la ligne mesure déjà 44 px. */
+.historique .puce-theme { min-height: 32px; padding: 0 12px; }
+/* Étiquettes du champ : le thème garde son fond (la carte du champ reste claire dans les deux thèmes), le grand thème est plein. */
+.themes-critere.puce-theme { padding: 0; min-height: 0; background: var(--surface); }
+.themes-critere.puce-theme.puce-grand { background: var(--accent); }
+.themes-critere.puce-grand :is(.themes-critere-nom, .themes-critere-x, .themes-critere-genre) { color: inherit; }
+.themes-critere.puce-grand .themes-critere-x { border-inline-start-color: currentColor; }
+.themes-critere.puce-grand :is(button:hover, button:focus-visible) { background: rgba(255, 255, 255, .22); }
+:root[data-theme='sombre'] .themes-critere.puce-grand :is(button:hover, button:focus-visible) { background: rgba(0, 0, 0, .18); }
+/* Là où une règle plus ancienne donne aux liens leur taille propre. */
+.verset-theme a.puce-theme, .themes-racine a.puce-theme { padding: 0 14px; }
+.verset-theme .puces-themes { gap: 6px; }

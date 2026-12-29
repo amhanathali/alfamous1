@@ -9,6 +9,7 @@ import { creerListeChamp } from './liste-champ.js';
 import { suggererCles } from './suggestions-outils.js';
 import { nomsDeLaCarte, decouperSaisie, trouverNom } from './themes-index.js';
 import { AIDE_RECHERCHE, AIDE_VUES } from './themes-textes.js';
+import { CLASSE_PUCE } from './themes-puces.js';
 import * as D from './donnees.js';
 import { groupeRecentes, retirerRecherches, retirerToutes } from './historique.js';
 
@@ -56,7 +57,7 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     ul.innerHTML = criteres.map((x, i) => {
       const bascule = (x.genre === 'theme' && unMot(x.texte)) || (x.genre === 'texte' && x.code);
       const nom = `<span class="themes-critere-genre">${LIBELLE[x.genre]}</span> ${echapper(x.texte)}`;
-      return `<li class="themes-critere">${bascule
+      return `<li class="themes-critere${CLASSE_PUCE[x.genre] ? ` ${CLASSE_PUCE[x.genre]}` : ''}">${bascule
         ? `<button type="button" class="themes-critere-nom" data-critere-bascule="${i}" title="${x.genre === 'theme' ? 'Toucher pour chercher ce mot dans le texte plutôt que ce thème' : 'Toucher pour chercher ce thème plutôt que ce mot'}">${nom}</button>`
         : `<span class="themes-critere-nom">${nom}</span>`}<button type="button" class="themes-critere-x" data-critere-retirer="${i}" aria-label="Retirer le critère « ${echapper(x.texte)} »" title="Retirer">×</button></li>`;
     }).join('');
@@ -100,8 +101,8 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     const ligne = (texte, note, extra = {}) => ({ texte, note, debut: sug.debut, fin: sug.fin, ...extra });
     return { effacer: !!recentes.lignes.length, groupes: [
       recentes,
-      { titre: 'Thèmes de la carte', genre: 'theme', lignes: sug.themes.map((t) => ligne(t, 'thème', { arabe: false })) },
-      { titre: 'Grands thèmes', genre: 'grand', lignes: sug.grands.map((t) => ligne(t, 'grand thème', { arabe: false })) },
+      { titre: 'Thèmes de la carte', genre: 'theme', classe: CLASSE_PUCE.theme, lignes: sug.themes.map((t) => ligne(t, 'thème', { arabe: false })) },
+      { titre: 'Grands thèmes', genre: 'grand', classe: CLASSE_PUCE.grand, lignes: sug.grands.map((t) => ligne(t, 'grand thème', { arabe: false })) },
       { titre: 'Lexique', genre: 'lexique', lignes: sug.cles.map((t) => ligne(t, 'lexique')) },
       { titre: 'Racines du Coran', genre: 'racine', lignes: sug.racines.map((t) => ligne(t, 'racine du Coran')) },
     ] };

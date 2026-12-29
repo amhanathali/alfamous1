@@ -21,9 +21,9 @@ export function construireResultat(c, { codes = [], grands = [], refs = null }) 
     return { passage: p, s: p.s, refs: r, nom: entier ? nomPassage(p) : plages(r).split(' ').join(' · '), nommes, autres };
   });
   const toutes = lignes.flatMap((l) => l.refs);
-  const grandsEntete = [...new Set([...codes.map((k) => c.themes[k]?.grand), ...grands])].filter(Boolean).map((g) => nomGrand(c, g));
+  const codesGrands = [...new Set([...codes.map((k) => c.themes[k]?.grand), ...grands])].filter(Boolean); const grandsEntete = codesGrands.map((g) => nomGrand(c, g));
   return { lignes, sourates: grouperParSourate(lignes, (l) => l.s), refs: toutes, nbVersets: toutes.length, nbPassages: lignes.length,
-    grandsEntete, nomsThemes: codes.map((k) => c.themes[k]?.nom || k), nomsGrands: grands.map((g) => nomGrand(c, g)) };
+    grandsEntete, codesGrands, nomsThemes: codes.map((k) => c.themes[k]?.nom || k), nomsGrands: grands.map((g) => nomGrand(c, g)) };
 }
 export const phraseTotal = (m) => `${pluriel(m.nbVersets, 'verset')} dans ${pluriel(m.nbPassages, 'passage')}`;
 // Le bouton d'en-tête : la requête envoyée à la recherche principale, ou null si c'est trop (la liste de la page prend le relais).

@@ -6,6 +6,7 @@ import { session, surChangement } from './compte.js';
 import { echapper } from './commentaires-format.js';
 import { themesDesRefs, blocThemesDossier, refsPassage } from './themes-outils.js';
 import { phraseFois, pluriel, ligneThemeVerset } from './themes-textes.js';
+import { puceTheme } from './themes-puces.js';
 import { ampouleTheme, ampouleThemes } from './themes-ampoules.js';
 
 // On garde le module, jamais la carte : themes-donnees.js garde la sienne en mémoire et la remplace après une correction, un import
@@ -60,7 +61,7 @@ export function afficherThemesRacine(contenu, racine, refs) {
     }
     const n = new Set(refs).size;
     zone.innerHTML = `<p class="aide">Les thèmes des passages où se trouve ${echapper(racine)}. Un thème range les versets ; il ne prouve pas le sens d’un mot.</p>
-      <ul class="themes-racine">${l.map((x) => `<li><a href="#/themes?theme=${x.code}">${echapper(c.themes[x.code]?.nom || x.code)}</a>${ampouleTheme(c, x.code)} : ${pluriel(x.refs.length, 'verset')} sur ${n.toLocaleString('fr-CA')} <span class="discret">${phraseFois(x.fois)}</span></li>`).join('')}</ul>
+      <ul class="themes-racine">${l.map((x) => `<li>${puceTheme(c, x.code)}${ampouleTheme(c, x.code)} ${pluriel(x.refs.length, 'verset')} sur ${n.toLocaleString('fr-CA')} <span class="discret">${phraseFois(x.fois)}</span></li>`).join('')}</ul>
       <p><a href="#/themes?q=${encodeURIComponent(`r:${racine}`)}">Ouvrir cette racine dans la carte des thèmes</a></p>`;
     bouton.hidden = false;
   };

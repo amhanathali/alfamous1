@@ -3,7 +3,7 @@
 // du champ ; les données viennent de `fournir`. Toucher une ligne (ou ↓ puis Entrée) REMPLIT le champ : aucune recherche lancée,
 // aucune page ouverte, adresse inchangée, clavier ouvert (28 déc. 2026). Thème inverse et défilement : classe .historique (app.css).
 //
-// fournir({ brute, curseur }) → null ou { titre, effacer, groupes: [{ titre, genre, lignes: [{ texte, href, note, debut, fin, retirable, arabe }] }] }
+// fournir({ brute, curseur }) → null ou { titre, effacer, groupes: [{ titre, genre, classe (facultative : apparence du texte de la ligne, ex. une puce), lignes: [{ texte, href, note, debut, fin, retirable, arabe }] }] }
 //   (curseur = null : rien n'a été tapé depuis l'arrivée dans le champ). debut/fin absents : la ligne s'ajoute à la fin.
 // surChoix(ligne) → true si l'appelant a pris la ligne en charge (étiquette de thème) ; sinon le texte remplit le champ.
 // surRetirer(texte), surEffacer() : le × d'une ligne et « Effacer » du titre.
@@ -30,10 +30,10 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
     const rep = await fournir({ brute, curseur });
     if (ferme || (tape && champ.value !== brute) || document.activeElement !== champ) return; // saisie changée entre-temps
     const attr = (l) => (l.debut == null ? '' : ` data-debut="${l.debut}" data-fin="${l.fin}"`);
-    const ligne = (l, genre) => `<div class="historique-ligne"><a href="${l.href || '#'}" data-historique="${echapper(l.texte)}" data-genre="${genre}"${attr(l)} role="option"><span dir="ltr" class="${l.arabe ?? estArabe(l.texte) ? 'police-ar' : ''}">${echapper(l.libelle ?? l.texte)}</span><small>${echapper(l.note || '')}</small></a>${l.retirable
+    const ligne = (l, genre, classe = '') => `<div class="historique-ligne"><a href="${l.href || '#'}" data-historique="${echapper(l.texte)}" data-genre="${genre}"${attr(l)} role="option"><span dir="ltr" class="${classe || (l.arabe ?? estArabe(l.texte) ? 'police-ar' : '')}">${echapper(l.libelle ?? l.texte)}</span><small>${echapper(l.note || '')}</small></a>${l.retirable
       ? `<button type="button" class="historique-retirer" data-historique-retirer="${echapper(l.texte)}" aria-label="Retirer « ${echapper(l.texte)} » des recherches récentes" title="Retirer de la liste">×</button>` : ''}</div>`;
     const groupes = (rep?.groupes || []).filter((g) => g.lignes.length);
-    const corps = groupes.map((g, i) => `${i ? `<h4>${g.titre}</h4>` : ''}${g.lignes.map((l) => ligne(l, g.genre)).join('')}`).join('');
+    const corps = groupes.map((g, i) => `${i ? `<h4>${g.titre}</h4>` : ''}${g.lignes.map((l) => ligne(l, g.genre, g.classe)).join('')}`).join('');
     zone.innerHTML = corps ? `<div class="historique-tete"><h4>${rep.titre || groupes[0].titre}${rep.effacer ? ' <button type="button" data-historique-effacer>Effacer</button>' : ''}</h4><button type="button" class="historique-fermer" data-historique-fermer aria-label="Fermer la liste" title="Fermer">×</button></div>
       <div class="historique-defile">${corps}</div>` : '';
     zone.hidden = !zone.innerHTML;

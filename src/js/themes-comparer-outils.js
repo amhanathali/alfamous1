@@ -1,4 +1,4 @@
-// Carte des thèmes : les termes à comparer (29 déc. 2026), purs, testés par tests/themes-comparer.test.mjs.
+// Carte des thèmes : les termes à comparer (29 déc. 2026), purs, testés par tests/themes-boutons.test.mjs.
 // La comparaison prend les deux mots ou racines écrits dans le champ (« سلم صلاة »), séparés par une espace ou « + ».
 import { MESSAGE_COMPARER } from './themes-textes.js';
 
