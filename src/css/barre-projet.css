@@ -22,6 +22,8 @@ body.clavier-ouvert .barre-projet, body.clavier-natif .barre-projet { display: n
 /* Rien ne passe sous la barre : fin de page, avis, bannières, fiche d'un mot, lecteur. */
 body.avec-barre .pied { padding-bottom: calc(40px + var(--barre-bas)); }
 .avis { bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--barre-bas))); }
+/* Clavier ouvert (le nôtre ou celui de l'appareil) : un avis en bas serait caché derrière lui ; il passe en haut de l'écran visible. */
+body:is(.clavier-ouvert, .clavier-natif) .avis { top: calc(var(--vv-haut) + 8px); bottom: auto; }
 .fiche-mot { bottom: calc(16px + var(--barre-bas)); }
 .lecteur { bottom: calc(16px + var(--barre-bas)); }
 .bandeau-app { bottom: calc(10px + var(--barre-bas)); }

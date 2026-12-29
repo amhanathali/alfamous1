@@ -7,11 +7,17 @@
 //   (curseur = null : rien n'a été tapé depuis l'arrivée dans le champ). debut/fin absents : la ligne s'ajoute à la fin.
 // surChoix(ligne) → true si l'appelant a pris la ligne en charge (étiquette de thème) ; sinon le texte remplit le champ.
 // surRetirer(texte), surEffacer() : le × d'une ligne et « Effacer » du titre.
+// Jamais deux fois le même terme (ligne touchée ou texte collé ; la frappe à la main n'est pas touchée). composes() : les clés et noms de
+// plusieurs mots (un seul terme chacun) ; garderTout() : vrai quand les mots répétés comptent (« mots qui se suivent »).
 import { echapper } from './commentaires-format.js';
 import { estArabe } from './arabe.js';
-import { insererTexte } from './suggestions-outils.js';
+import { ajouterTexte, sansDoublons, messageDejaLa } from './suggestions-outils.js';
+import { avis } from './avis.js';
 
-export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, surEffacer, avantAffichage }) {
+export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, surEffacer, avantAffichage, composes, garderTout }) {
+  let connus = []; // derniers composes() lus
+  const lireComposes = async () => { try { connus = (await composes?.()) || []; } catch { /* lexique ou carte indisponible : mot à mot */ } return connus; };
+  const dire = (retires) => avis(messageDejaLa(retires), { duree: 4000 });
   let actif = -1;
   let tape = false; // à l'arrivée dans un champ déjà rempli : toutes les propositions ; ensuite, celles du terme en cours
   let ferme = false; // fermée à la demande (× ou Échap) : pas rouverte avant une nouvelle saisie ou un nouveau toucher du champ
@@ -29,6 +35,7 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
     const curseur = tape ? (champ.selectionStart ?? brute.length) : null;
     const rep = await fournir({ brute, curseur });
     if (ferme || (tape && champ.value !== brute) || document.activeElement !== champ) return; // saisie changée entre-temps
+    if (composes) lireComposes(); // prêts pour le toucher d'une ligne
     const attr = (l) => (l.debut == null ? '' : ` data-debut="${l.debut}" data-fin="${l.fin}"`);
     const ligne = (l, genre, classe = '') => `<div class="historique-ligne"><a href="${l.href || '#'}" data-historique="${echapper(l.texte)}" data-genre="${genre}"${attr(l)} role="option"><span dir="ltr" class="${classe || (l.arabe ?? estArabe(l.texte) ? 'police-ar' : '')}">${echapper(l.libelle ?? l.texte)}</span><small>${echapper(l.note || '')}</small></a>${l.retirable
       ? `<button type="button" class="historique-retirer" data-historique-retirer="${echapper(l.texte)}" aria-label="Retirer « ${echapper(l.texte)} » des recherches récentes" title="Retirer de la liste">×</button>` : ''}</div>`;
@@ -47,7 +54,8 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
     const ligne = { genre: lien.dataset.genre, texte: lien.dataset.historique, debut, fin };
     inseree = true;
     if (!surChoix?.(ligne)) {
-      const { valeur, curseur } = insererTexte(champ.value, debut, fin, ligne.texte);
+      const { valeur, curseur, retires } = ajouterTexte(champ.value, debut, fin, ligne.texte, { recente: ligne.genre === 'recente', composes: connus, tout: !!garderTout?.() });
+      if (retires.length) dire(retires);
       champ.value = valeur;
       champ.focus();
       champ.setSelectionRange(curseur, curseur);
@@ -64,6 +72,37 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
     items.forEach((a, i) => a.classList.toggle('actif', i === actif));
     items[actif].scrollIntoView({ block: 'nearest' });
   }
+
+  // Collage : le navigateur colle d'abord tel quel, puis les termes en double sont retirés par une seconde modification :
+  // Ctrl+Z rend le texte collé tel quel. Un collage accolé à un mot (on le complète) n'est pas touché.
+  let avantCollage = null;
+  const noter = () => { avantCollage = { v: champ.value, a: champ.selectionStart ?? champ.value.length, b: champ.selectionEnd ?? champ.value.length }; };
+  champ.addEventListener('paste', noter);
+  champ.addEventListener('drop', noter);
+  async function epurer({ v, a, b }) {
+    const colleeA = champ.value;
+    const fin = colleeA.length - (v.length - b);
+    const colle = colleeA.slice(a, fin);
+    const tete = v.slice(0, a); const queue = v.slice(b);
+    if (!colle.trim() || (tete && !/[\s+]$/.test(tete) && !/^[\s+]/.test(colle)) || (queue && !/^[\s+]/.test(queue) && !/[\s+]$/.test(colle))) return;
+    const l = await lireComposes();
+    if (champ.value !== colleeA) return; // la saisie a continué : on n'y touche plus
+    const r = sansDoublons(colle, `${tete} ${queue}`, l);
+    if (!r.retires.length) return;
+    let valeur = tete + r.texte + queue;
+    if (!r.texte && a === b) valeur = v;
+    champ.focus();
+    champ.setSelectionRange(0, colleeA.length);
+    if (!document.execCommand?.('insertText', false, valeur) || champ.value !== valeur) { champ.value = valeur; champ.dispatchEvent(new Event('input', { bubbles: true })); }
+    const curseur = Math.max(0, valeur.length - queue.length);
+    champ.setSelectionRange(curseur, curseur);
+    dire(r.retires);
+  }
+  champ.addEventListener('input', (e) => {
+    const x = avantCollage; avantCollage = null;
+    if (!x || !/^insertFrom(Paste|Drop)/.test(e.inputType || '') || garderTout?.()) return;
+    setTimeout(() => epurer(x), 0);
+  });
 
   zone.setAttribute('role', 'listbox');
   champ.setAttribute('aria-controls', zone.id);

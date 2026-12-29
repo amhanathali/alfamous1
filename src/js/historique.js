@@ -106,6 +106,12 @@ async function themesDeLaCarte() {
   return nomsCarte;
 }
 
+// Clés du lexique et noms de thèmes : ceux de plusieurs mots comptent pour un seul terme (pas deux fois le même terme).
+async function composesDuChamp() {
+  const [k, t] = await Promise.all([clesLexique().catch(() => []), themesDeLaCarte()]);
+  return [...k, ...t.themes, ...t.grands];
+}
+
 // Ce que la liste affiche : recherches récentes, clés du lexique, racines du Coran, puis thèmes (28 déc. 2026).
 async function fournir({ brute, curseur }) {
   let sug = null;
@@ -149,7 +155,10 @@ export function initHistorique({ lexique, racines } = {}) {
   if (racines) racinesCles = racines;
   const champ = $('#requete');
   champ.insertAdjacentHTML('afterend', '<div id="historique" class="historique" role="listbox" hidden></div>');
-  const composant = creerListeChamp({ champ, zone: $('#historique'), fournir, surRetirer: (q) => retirer([q]), surEffacer: () => retirer(liste.map((x) => x.q)) });
+  const contigus = $('#contigus');
+  const composant = creerListeChamp({ champ, zone: $('#historique'), fournir, surRetirer: (q) => retirer([q]), surEffacer: () => retirer(liste.map((x) => x.q)),
+    composes: composesDuChamp,
+    garderTout: () => !!contigus?.checked && !contigus.disabled });
   // Une autre machine a pu ajouter des recherches : relecture au plus une fois par minute, à l'arrivée dans le champ.
   champ.addEventListener('focus', () => { if (session.utilisateur && Date.now() - derniereLecture > 60000) synchroniser().then(composant.dessiner); });
   changerProprietaire();
