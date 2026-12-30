@@ -15,6 +15,7 @@ import { rechercheDeDepart, tacheAffichee, phraseChoisir } from './projets-depar
 import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, supprimerProjet, archiverProjet, reactiverProjet, supprimerArchive, projetArchive, projetActif, changerType } from './projets.js';
 import { typeDe, LIBELLES_TYPE, AIDE_TYPES, choixTypeHtml } from './projets-types.js';
 import { PHRASE_LIMITE } from './projets-archives.js';
+import { ligneRecherche } from './projet-page-outils.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p>Tu as 10 projets actifs au plus : « Archiver » range un projet sans rien perdre ; « Projets archivés », dans la barre du bas, les retrouve.</p>
@@ -54,8 +55,7 @@ const departHtml = (p) => {
 };
 const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches de ce projet. Quand tu en retires une, Alfamous te demande si tu retires aussi les versets qu\'elle seule a apportés.</p>')}</h2>
   ${p.recherches.length
-    ? `<ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = bdiArabe(echapper(titreRecherche(r, racinesDejaLues())));
-      return `<li>${h ? `<a href="${h}">${t}</a>` : t} <span class="discret">${nombre(r.nb, 'verset', 'versets')}</span> <button type="button" class="lien-bouton" data-proj-retirer="${echapper(r.id)}" title="Retirer cette recherche du projet" aria-label="Retirer la recherche ${t}">Retirer</button></li>`; }).join('')}</ul>`
+    ? `<ul class="proj-recherches">${p.recherches.map((r) => ligneRecherche({ id: r.id, titre: titreRecherche(r, racinesDejaLues()), lien: lienRecherche(r), nb: r.nb })).join('')}</ul>`
     : '<p class="aide">Aucune recherche pour l\'instant. Fais une recherche (ou croise des mots), puis touche « Ajouter à un projet ».</p>'}</div>`;
 
 function listeVersets(refs, genre, textes) {
@@ -108,6 +108,7 @@ async function dessiner(contenu) {
   }
   const vue = vuePage({ id, courantId: cour?.id, actif: !!actif, archive: !!archive, avant: montre.id === id ? montre.vue : '' });
   if (vue === 'entrer') { montre = { id, vue: 'courant' }; await entrerProjet(id, { muet: true }); return; } // projet-change redessine
+  if (montre.id === id && montre.vue === 'courant' && (vue === 'autre' || vue === 'archive')) remonter = true;
   montre = { id, vue };
   if (vue === 'autre' || vue === 'archive') return dessinerLecture(contenu, id, actif || archive, vue === 'archive', perime);
   if (vue === 'introuvable') {
@@ -180,6 +181,8 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
     ${gardes.length ? `<div class="carte proj-lue"><h2>Versets gardés (${gardes.length})</h2>${versets(gardes)}</div>` : ''}
     ${ecartes.length ? `<div class="carte proj-lue"><h2>Versets écartés (${ecartes.length})</h2>${versets(ecartes)}</div>` : ''}
     ${archive ? '<p class="proj-danger"><button type="button" class="btn" data-arch-supprimer>Supprimer ce projet</button></p>' : ''}</section>`;
+  // Passage en lecture seule : le bouton « Travailler sur ce projet » est en haut, hors de l'écran si l'on ne remonte pas.
+  if (remonter) { remonter = false; window.scrollTo(0, 0); }
   const msg = contenu.querySelector('[data-arch-msg]');
   contenu.querySelector('[data-lect-travailler]')?.addEventListener('click', async (e) => { e.target.disabled = true; if (!await entrerProjet(id)) e.target.disabled = false; });
   contenu.querySelector('[data-arch-actif]')?.addEventListener('click', async (e) => {
@@ -234,7 +237,7 @@ function demanderSuppression() {
 }
 
 const idAdresse = () => location.hash.match(/^#\/projet\/([\w-]{3,64})$/)?.[1] || '';
-let montre = { id: '', vue: '' }; let jeton = 0;
+let montre = { id: '', vue: '' }; let jeton = 0; let remonter = false;
 
 function brancher(contenu) {
   if (monte === contenu) return;
@@ -278,6 +281,7 @@ export async function routeProjet(contenu) {
   brancher(contenu);
   filtre = { gardes: '', ecartes: '' };
   montre = { id: '', vue: '' };
+  remonter = false;
   if (projetCourant()?.id !== m[1] && await entrerProjet(m[1], { muet: true })) return true; // ouvrir sa page, c'est y entrer (projet-change dessine)
   await dessiner(contenu);
   return true;

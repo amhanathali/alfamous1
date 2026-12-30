@@ -17,7 +17,7 @@ import { choixTypeHtml, libelleType, AIDE_TYPES } from './projets-types.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
-import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert } from './barre-projet-outils.js';
+import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
 
 const $ = (s) => document.querySelector(s);
 const SVG_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
@@ -89,6 +89,13 @@ async function chargerProjets() {
   } catch { if (ouvert === 'projets') listeProjets(projets.length ? 'ok' : 'erreur'); }
 }
 
+// Depuis la page d'un projet, choisir un projet ouvre sa page (qui y entre) ; ailleurs, on y entre sans changer de page.
+async function choisirProjet(id) {
+  const adresse = adresseApresChoix(location.hash, id);
+  if (adresse) location.hash = adresse;
+  else if (projetCourant()?.id !== id) await entrerProjet(id);
+}
+
 // ---------- Nouveau projet : un titre, jamais une recherche obligatoire ----------
 function vueNouveau() {
   volet.innerHTML = `${tete('Nouveau projet')}
@@ -107,7 +114,7 @@ async function creerNouveau(form) {
   try {
     const id = await creerProjet({ titre: r.titre, type: form.querySelector('[name=type]:checked')?.value });
     if (!id) { bouton.disabled = false; return; } // creerProjet a déjà dit pourquoi (limite atteinte)
-    await entrerProjet(id); fermer(false); avis(`Projet « ${r.titre} » créé.`);
+    fermer(false); await choisirProjet(id); avis(`Projet « ${r.titre} » créé.`);
   } catch (e) { bouton.disabled = false; msg.textContent = `Je n’ai pas pu créer le projet : ${messageErreur(e)}`; }
 }
 
@@ -157,7 +164,7 @@ function brancher() {
     if ('bpNouveau' in d) ouvrir('nouveau', declencheur);
     else if ('bpArchives' in d) { fermer(false); voirArchives(); }
     else if ('bpRetour' in d) ouvrir('projets', declencheur);
-    else if (d.bpProjet) { const id = d.bpProjet; fermer(); if (projetCourant()?.id !== id) entrerProjet(id); }
+    else if (d.bpProjet) { const id = d.bpProjet; fermer(); choisirProjet(id); }
     else if ('bpAucun' in d) { fermer(); quitterProjet(); }
     else if ('bpPage' in d) fermer(false);
     else if ('bpReessayer' in d) { if (ouvert === 'apercu') vueApercu(); else { listeProjets('chargement'); chargerProjets(); } }

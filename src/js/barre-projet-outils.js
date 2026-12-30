@@ -28,3 +28,9 @@ export const trierProjets = (liste) => [...liste].sort((a, b) => (b.projet.metaT
 
 // Le clavier de l'appareil est ouvert quand la vue visible a perdu une bonne part de la fenêtre (iPhone : visualViewport rétrécit).
 export const clavierOuvert = (hauteurFenetre, hauteurVue) => Number(hauteurFenetre) - Number(hauteurVue) > SEUIL_CLAVIER;
+
+// Depuis la page d'un projet, choisir un autre projet dans la barre ouvre sa page. Ailleurs : '' (on reste où l'on est).
+export function adresseApresChoix(adresse, id) {
+  const vers = `#/projet/${id}`;
+  return /^#\/projet\/[\w-]{3,64}$/.test(adresse) && adresse !== vers ? vers : '';
+}

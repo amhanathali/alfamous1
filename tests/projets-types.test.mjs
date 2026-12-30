@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { LIMITES, TYPES_PROJET, normaliserProjet, fusionnerProjets, decisionSynchro, vuePage } from '../src/js/projets-outils.js';
 import { typeDe, typeDeduit, libelleType, choixTypeHtml, TYPES_OFFERTS } from '../src/js/projets-types.js';
 import { tacheAffichee, tacheDeProjet } from '../src/js/projets-depart-outils.js';
+import { ligneRecherche } from '../src/js/projet-page-outils.js';
+import { adresseApresChoix } from '../src/js/barre-projet-outils.js';
 
 const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const P = (extra) => normaliserProjet({ auteurUid: 'u', titre: 't', ...extra });
@@ -70,4 +72,22 @@ test('fenêtres des projets : le titre n’est pas en flex (l’espace avant un 
   assert.doesNotMatch(css.match(/\.proj-rang-nom \{[^}]*\}/)[0], /flex/);
   assert.match(css, /\.proj-liste\[data-limite\], \.proj-liste\[data-archives\] \{ max-height/);
   assert.match(choixTypeHtml('mot', { sansLegende: true }), /<legend class="cache-visuel">Type</);
+});
+test('« Retirer » une recherche au titre arabe : aucune balise dans aria-label, le mot reste isolé à l’écran', () => {
+  const li = ligneRecherche({ id: 'r1', titre: 'Racine جرم', lien: '#/q/x', nb: 2 });
+  assert.match(li, /aria-label="Retirer la recherche Racine جرم">Retirer</);
+  assert.match(li, /<a href="#\/q\/x">Racine <bdi class="police-ar">جرم<\/bdi><\/a>/);
+  assert.match(src('src/js/projet-page.js'), /ligneRecherche\(\{/);
+});
+test('barre : depuis la page d’un projet, choisir un autre projet ouvre sa page ; ailleurs on reste', () => {
+  assert.equal(adresseApresChoix('#/projet/abc123', 'def456'), '#/projet/def456');
+  assert.equal(adresseApresChoix('#/projet/abc123', 'abc123'), '', 'sa propre page : rien à ouvrir');
+  assert.equal(adresseApresChoix('#/q/2%3A5', 'def456'), '');
+  const barre = src('src/js/barre-projet.js');
+  assert.match(barre, /d\.bpProjet\) \{[^}]*choisirProjet\(id\)/);
+});
+test('passage en lecture seule : la page remonte en haut', () => {
+  const page = src('src/js/projet-page.js');
+  assert.match(page, /montre\.vue === 'courant' && \(vue === 'autre' \|\| vue === 'archive'\)\) remonter = true/);
+  assert.match(page, /if \(remonter\) \{ remonter = false; window\.scrollTo\(0, 0\); \}/);
 });
