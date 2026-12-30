@@ -2,7 +2,7 @@
 // L'assemblage du texte est dans atelier-dossier-outils.js (pur, testé) ; les lectures Firestore dans dossier-briques.js.
 // Ici : l'écran (pastilles, format, cases, résultat) et la lecture des données de l'application.
 import { ampouleTitre } from './aides-outils.js';
-import { TEXTE_CHOISIR_TACHE, commentairesDuProjet } from './projets-outils.js';
+import { TEXTE_CHOISIR_TACHE, commentairesDuProjet, versetsGardesTries } from './projets-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { reperer } from './references.js';
@@ -85,8 +85,12 @@ export function dossierHtml(etat) {
   </div>`;
 }
 
+// Projet Contenu sans verset gardé : ne rien trouver est normal.
+const contenuSansVersetGarde = (d) => { const c = projetCourant(); return !!c && c.id === d.projetId && c.projet.type === 'contenu' && !versetsGardesTries(c.projet).length; };
+
 function reperesHtml(d) {
   if (!d.reperes) return '<p class="aide">Clique « Repérer » pour voir ce qu\'Alfamous trouve dans ton texte.</p>';
+  if (!d.reperes.length && contenuSansVersetGarde(d)) return '<p class="aide">Aucun verset : le dossier porte le format, le script et les éléments cochés.</p>';
   if (!d.reperes.length) return '<p class="aide">Rien de repéré : écris un verset (<code>2.255</code>), une racine en arabe (<code>عبد</code>) ou un #mot-clé, puis repère à nouveau.</p>';
   const sens = (x) => (!x.ok ? 'introuvable' : x.type === 'mot' ? (x.inconnu ? 'racine introuvable' : x.liaison ? `mot de liaison (${x.racine})` : `→ racine ${x.racine}`) : x.liaison ? 'mot de liaison' : '');
   const titre = (x) => (!x.ok ? 'Introuvable dans le Coran' : x.liaison ? 'Mot de liaison, mis de côté : clique pour l’ajouter quand même' : x.inconnu ? 'Ce mot n’est pas dans le Coran : sa racine est inconnue' : x.retire ? 'Retiré du dossier : clique pour le remettre' : 'Dans le dossier : clique pour le retirer');
@@ -96,18 +100,24 @@ function reperesHtml(d) {
 // « N repérés, dont M dans le dossier » : la liste défile dans son cadre quand elle est longue.
 function compteReperes(l) {
   const dedans = l.filter((x) => x.ok && !x.inconnu && !x.retire).length;
-  return `<p class="aide" role="status">${l.length} repérés, dont ${dedans} dans le dossier.</p>`;
+  return `<p class="aide" role="status">${l.length} repéré${l.length > 1 ? 's' : ''}, dont ${dedans} dans le dossier.</p>`;
 }
 
 // Après « Copier » ou « Télécharger » : la suite, sans nommer d'abonnement obligatoire.
-function etMaintenantHtml() {
+function etMaintenantHtml(etat) {
+  let dernier = 'Reviens dans Alfamous et colle ici toute sa réponse, fiche comprise : Alfamous la compare au dossier avant que tu publies.';
+  if (tacheEffective(etat) === 'contenu') { // le script va dans le projet : la réponse ne se colle pas ici
+    const c = projetCourant();
+    dernier = c && c.projet.type === 'contenu' ? `Copie le script et colle-le dans le champ Script de ton projet. <a href="#/projet/${echapper(c.id)}">Ouvrir la page du projet</a>`
+      : 'Copie le script et colle-le dans le champ Script d’un projet Contenu.';
+  }
   return `<div class="atelier-suite" data-et-maintenant role="region" aria-label="Et maintenant ?">
     <h3>Et maintenant ?</h3>
     <ol>
       <li>Ouvre l’IA de ton choix (Claude, ChatGPT, Gemini ou une autre).</li>
       <li>Colle le texte dans une nouvelle conversation et envoie-le. Ton IA peut transformer un long collage en fichier joint : c’est normal, envoie-le.</li>
       <li>Elle répond d’abord par une fiche de contrôle. Lis-la, puis laisse-la continuer ; discute avec elle et écris « rédige » quand tu es prêt.</li>
-      <li>Reviens dans Alfamous et colle ici toute sa réponse, fiche comprise : Alfamous la compare au dossier avant que tu publies.</li>
+      <li>${dernier}</li>
     </ol>
     <button type="button" class="lien-bouton" data-masquer-suite>Masquer</button>
   </div>`;
@@ -131,7 +141,7 @@ function resultatHtml(etat) {
     </details>
     <p class="aide" data-taille-dossier aria-live="polite">${echapper(phraseTaille(tailleDossier(d.texte, limiteDossier(d))))}</p>
     <p><button type="button" class="btn" data-telecharger-dossier>Télécharger (.md)</button></p>
-    ${d.copie ? etMaintenantHtml() : ''}`;
+    ${d.copie ? etMaintenantHtml(etat) : ''}`;
 }
 
 // ---------- Lecture ----------
@@ -246,7 +256,7 @@ export function brancherDossier(contenu, etat) {
   const zoneD = () => contenu.querySelector('[data-zone-dossier]');
   const dessinerR = () => { const z = zoneR(); if (z) z.innerHTML = reperesHtml(etat.dossier); };
   const dessinerD = () => { const z = zoneD(); if (z) z.innerHTML = resultatHtml(etat); };
-  const dessinerSuite = () => { const z = zoneD(); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml()); };
+  const dessinerSuite = () => { const z = zoneD(); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml(etat)); };
   const msg = (t) => { const m = contenu.querySelector('[data-msg]'); if (m) m.textContent = t; };
   // Dossier d'avant (26 déc. 2026) : le champ garde l'ancien dossier quand on change de source ou de tâche ; on le dit au-dessus.
   const veiller = setInterval(() => {
@@ -343,7 +353,7 @@ export function brancherDossier(contenu, etat) {
       const b = e.target.closest?.('#fenetre [data-refaire-dossier], #fenetre [data-copier-corrige]'); if (!b) return;
       const d = etat.dossier;
       if ('refaireDossier' in b.dataset) { fermerFenetre(); d.modifie = false; document.querySelector('.atelier-dossier button.principal[data-rassembler]')?.click(); }
-      else { fermerFenetre(); navigator.clipboard.writeText(d.texte).then(() => { d.copie = true; avis('Ton dossier corrigé est copié : colle-le dans ton IA.', { duree: 4000 }); const z = document.querySelector('[data-zone-dossier]'); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml()); }, () => avis('La copie a été refusée : ouvre « Voir le dossier » et copie le texte à la main.')); }
+      else { fermerFenetre(); navigator.clipboard.writeText(d.texte).then(() => { d.copie = true; avis('Ton dossier corrigé est copié : colle-le dans ton IA.', { duree: 4000 }); const z = document.querySelector('[data-zone-dossier]'); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml(etat)); }, () => avis('La copie a été refusée : ouvre « Voir le dossier » et copie le texte à la main.')); }
     });
   }
   contenu.addEventListener('change', (e) => {

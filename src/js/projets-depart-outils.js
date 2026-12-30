@@ -95,11 +95,12 @@ export const ETIQUETTES_TACHE = { verset: 'Interpréter un verset', etudier: 'É
 // Phrase de l'Atelier quand la tâche n'est pas devinée, adaptée au cas.
 // « plusieurs racines » (TEXTE_CHOISIR_TACHE) ne se dit que s'il y en a vraiment plusieurs (nbRacines) ; un projet sans recherche (« + Nouveau projet ») a sa phrase.
 export const PHRASE_PROJET_VIDE = 'Ce projet n’a pas encore de recherche : ajoutes-en une, ou choisis ce que ton IA doit faire.';
-export function phraseChoisir(genre, nbRacines = null) {
+export function phraseChoisir(genre, nbRacines = null, nbRecherches = null) {
   if (genre === 'vide') return PHRASE_PROJET_VIDE;
   const cas = { versets: 'plusieurs versets', racines: 'plusieurs racines', sourate: 'une sourate', page: 'une page' }[genre];
   if (cas) return `Ce projet ${genre === 'sourate' || genre === 'page' ? 'part d\'' : 'réunit '}${cas} : choisis ce que ton IA doit faire.`;
-  return nbRacines > 1 ? TEXTE_CHOISIR_TACHE : 'Ce projet réunit plusieurs recherches : choisis ce que ton IA doit faire.';
+  if (nbRacines > 1) return TEXTE_CHOISIR_TACHE;
+  return nbRecherches !== null && nbRecherches < 2 ? 'Choisis ce que ton IA doit faire pour ce projet.' : 'Ce projet réunit plusieurs recherches : choisis ce que ton IA doit faire.';
 }
 // Ce que l'IA fera pour ce projet, dit au membre : « Ton IA fera : … ».
 export function tacheAffichee(projet, racinesConnues = null) {

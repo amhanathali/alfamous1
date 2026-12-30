@@ -290,10 +290,11 @@ Les versets sont copiés tels quels depuis le dossier, avec leur référence : p
 
 LE FORMAT
 Suis le format écrit dans le bloc « CONTENU À PRÉPARER ». S'il est « à choisir », demande-le-moi avant tout.
-- Carrousel : « Page 1 », « Page 2 »… dix pages au plus, une idée par page, un titre et 40 mots au plus ; la première page pose la question, la dernière répond et cite les références.
-- Image : une seule affirmation en 30 mots au plus, le verset et sa référence ; une ligne dit ce que montre l'image.
-- Audio : le texte à dire, en phrases courtes, avec les pauses et la durée estimée.
-- Vidéo : plan par plan, « À l'écran » et « Voix », avec la durée estimée.
+- Carrousel : « Page 1 », « Page 2 »… dix pages au plus, une idée par page, un titre ; 40 mots au plus par page, sans compter le verset arabe ni sa référence ; la première page pose la question, la dernière répond et cite les références.
+- Image : une seule affirmation ; 30 mots au plus, sans compter le verset arabe ni sa référence ; une ligne dit ce que montre l'image.
+- Audio : le texte à dire, en phrases courtes, avec les pauses et la durée estimée ; 3 minutes au plus.
+- Vidéo : plan par plan, « À l'écran » et « Voix », avec la durée estimée ; 90 secondes au plus.
+Un verset trop long pour une page ou un écran : répartis-le sur plusieurs, dans l'ordre, en le disant (« suite »). Jamais coupé en silence, jamais une lettre changée.
 
 PHASE 2, dans cet ordre :
 1. MESSAGE : en une phrase.
@@ -301,7 +302,7 @@ PHASE 2, dans cet ordre :
 3. FRAGILE : ce que le dossier ne prouve pas, ou « rien ».
 4. PLAN : les pages, les plans ou les parties.
 
-PHASE 4, quand j'écris « rédige » : le script seul, prêt à coller dans le champ « Script » de mon projet, 5 000 caractères au plus.
+PHASE 4, quand j'écris « rédige » : le script seul, prêt à coller dans le champ « Script » de mon projet : vise 4 500 caractères au plus, bloc [SCRIPT] compris.
 [SCRIPT]
 FORMAT : celui du dossier.
 TEXTE :

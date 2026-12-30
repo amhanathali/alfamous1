@@ -7,6 +7,13 @@ export const ELEMENTS_MAX = 50;
 export const FORMATS_CONTENU = { carrousel: 'Carrousel', image: 'Image', audio: 'Audio', video: 'Vidéo' };
 export const typeBiblioDuFormat = (f) => (f === 'carrousel' ? 'image' : f);
 export const SCRIPT_MAX = 5000;
+const nb = (n) => n.toLocaleString('fr-CA');
+export const compteScript = (n) => `${nb(n)} / ${nb(SCRIPT_MAX)} caractères`;
+// '' si tout est gardé ; sinon la phrase qui dit que la fin est perdue. n : la longueur que le script aurait eue.
+export function phraseDepassement(n) {
+  const trop = n - SCRIPT_MAX;
+  return trop > 0 ? `Trop long : le script s’arrête à ${nb(SCRIPT_MAX)} caractères. La fin de ton texte n’a pas été gardée (${nb(trop)} caractère${trop > 1 ? 's' : ''} en trop).` : '';
+}
 const texte = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const nombre = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 export const cleElement = (g, r) => `${g}:${r}`;

@@ -11,7 +11,7 @@ import { racinesDejaLues } from './recherche-refs.js';
 import { LIMITES, versetsGardesTries } from './projets-outils.js';
 import { typeDe } from './projets-types.js';
 import { devientResultat, phraseAvancement } from './projets-resultat-outils.js';
-import { FORMATS_CONTENU, SCRIPT_MAX, normaliserContenu, elementsJoints, typeBiblioDuFormat } from './projets-elements-outils.js';
+import { FORMATS_CONTENU, SCRIPT_MAX, normaliserContenu, elementsJoints, typeBiblioDuFormat, compteScript, phraseDepassement } from './projets-elements-outils.js';
 import { projetCourant, lierResultat, modifierProjet, renommerParId, lireProjet, placeLibre, assurerPlace, preparerProjet, entrerProjet, archiverProjet } from './projets.js';
 
 const redacteur = () => !!session.utilisateur && session.niveau >= 1;
@@ -20,6 +20,7 @@ const LIVRE_A_LIER = 'projet:livre-a-lier'; // « Créer le livre » depuis la p
 const saisies = new Map(); // script tapé, pas encore enregistré
 let messageScript = { id: '', texte: '', le: 0 }; // gardé ici : la page se redessine après l'enregistrement
 const MESSAGE_MS = 6000;
+let depassement = { id: '', texte: '' }; // la fin d'un collage perdue : dit tant que le script n'est pas retouché
 const perdus = new Set(); // résultats supprimés : le lien reste, mais le projet en accepte un autre
 const COLLECTIONS = { interpretation: 'interpretations', lexique: 'commentaires', biblio: 'biblio', livre: 'livresTravail', article: 'articles' };
 const cleResultat = (r) => `${r.genre}:${r.id}`;
@@ -132,6 +133,8 @@ function corpsContenu(p, id) {
   if (p.resultat && !resultatPerdu(p)) return `<div data-resultat><p class="aide" role="status">Chargement…</p></div>${c.script ? `<details><summary>Script</summary><p class="proj-phrase">${echapper(c.script)}</p></details>` : ''}`;
   return `${resultatPerdu(p) ? phrasePerdu('contenu') : ''}<fieldset class="proj-types"><legend>Format</legend>${Object.entries(FORMATS_CONTENU).map(([k, n]) => `<label class="choix"><input type="radio" name="format" data-proj-format value="${k}"${c.format === k ? ' checked' : ''}> ${n}</label>`).join('')}</fieldset>
     <label>Script <small>(facultatif)</small><textarea data-proj-script rows="6" maxlength="${SCRIPT_MAX}" data-aide="non">${echapper(saisies.get(id) ?? c.script)}</textarea></label>
+    <p class="aide" data-proj-script-compte>${compteScript((saisies.get(id) ?? c.script).length)}</p>
+    <p class="form-msg" role="alert" data-proj-script-trop${depassement.id === id ? '' : ' hidden'}>${depassement.id === id ? echapper(depassement.texte) : ''}</p>
     <p class="aide" role="status" data-proj-script-msg>${messageScript.id === id && Date.now() - messageScript.le < MESSAGE_MS ? echapper(messageScript.texte) : ''}</p>
     <div class="proj-boutons"><button type="button" class="btn" data-proj-script-garder>Enregistrer le script</button>${redacteur() ? '<button type="button" class="btn" data-proj-deposer>Déposer le fichier dans la Biblio</button>' : ''}</div>`;
 }
@@ -227,9 +230,24 @@ export function clicResultat(b, contenu) {
   else return false;
   return true;
 }
+function direDepassement(champ, id, n) {
+  depassement = { id, texte: phraseDepassement(n) }; if (!depassement.texte) depassement.id = '';
+  const z = champ.closest('[data-proj-resultat]')?.querySelector('[data-proj-script-trop]');
+  if (z) { z.textContent = depassement.texte; z.hidden = !depassement.texte; }
+}
+let colle = 0; // longueur qu'aurait eue le texte collé ou déposé, avant la coupe du navigateur
+export function collageResultat(champ, ajout) {
+  const n = champ.value.length - (champ.selectionEnd - champ.selectionStart) + String(ajout || '').replace(/\r\n/g, '\n').length;
+  colle = n > SCRIPT_MAX ? n : 0;
+}
 export function saisieResultat(cible) {
   const cour = projetCourant(); if (!cour) return;
-  if ('projScript' in cible.dataset) { saisies.set(cour.id, cible.value); messageScript = { id: '', texte: '', le: 0 }; const m = cible.closest('[data-proj-resultat]')?.querySelector('[data-proj-script-msg]'); if (m) m.textContent = ''; }
+  if ('projScript' in cible.dataset) {
+    const n = Math.max(colle, cible.value.length); colle = 0;
+    if (cible.value.length > SCRIPT_MAX) cible.value = cible.value.slice(0, SCRIPT_MAX); // dicté ou posé par un outil : maxlength ne joue pas
+    direDepassement(cible, cour.id, n);
+    const compte = cible.closest('[data-proj-resultat]')?.querySelector('[data-proj-script-compte]'); if (compte) compte.textContent = compteScript(cible.value.length);
+    saisies.set(cour.id, cible.value); messageScript = { id: '', texte: '', le: 0 }; const m = cible.closest('[data-proj-resultat]')?.querySelector('[data-proj-script-msg]'); if (m) m.textContent = ''; }
   else if ('projFormat' in cible.dataset && cible.checked) changerContenu(cour.id, { format: cible.value });
 }
 

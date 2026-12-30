@@ -128,7 +128,7 @@ test('projet sans recherche : « Ce projet réunit plusieurs racines » ne s’a
   deux = { ...deux, question: { type: 'libre', texte: '' } };
   assert.equal(phraseChoisir('liste', 2), TEXTE_CHOISIR_TACHE, 'avec deux racines, le message d’origine reste');
   assert.doesNotMatch(phraseChoisir('liste', 0), /racines/); assert.doesNotMatch(phraseChoisir('liste', 1), /racines/);
-  assert.match(src('src/js/projet-page.js'), /phraseChoisir\(t\.genre, t\.nbRacines\)/); assert.match(src('src/js/atelier-sources.js'), /phraseChoisir\(genre, nbRacines\)/);
+  assert.match(src('src/js/projet-page.js'), /phraseChoisir\(t\.genre, t\.nbRacines, p\.recherches\.length\)/); assert.match(src('src/js/atelier-sources.js'), /phraseChoisir\(genre, nbRacines, projet\.recherches\.length\)/);
   assert.ok(deux.recherches.length === 2);
 });
 

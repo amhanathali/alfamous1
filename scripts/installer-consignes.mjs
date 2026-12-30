@@ -23,6 +23,7 @@ import { CONSIGNES_V53 } from './lib/consignes-depart-v53.mjs';
 import { CONSIGNES_V54 } from './lib/consignes-depart-v54.mjs';
 import { CONSIGNES_V55 } from './lib/consignes-depart-v55.mjs';
 import { CONSIGNES_V56 } from './lib/consignes-depart-v56.mjs';
+import { CONSIGNES_V57 } from './lib/consignes-depart-v57.mjs';
 import { planifier } from './lib/consignes-miseajour.mjs';
 import { noteEnConsigne, consigneEnHtml, comparer, nbChangements } from '../src/js/consignes-notes-outils.js';
 
@@ -65,7 +66,7 @@ for (const c of CONSIGNES_DEPART) {
     if (!n.exists) noteRef = null;
   }
   // Textes déjà posés par ce script : la version 1 (créée à 1), la version 2 (créée à 1 ou passée de 1 à 2).
-  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
+  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
   const { action, pourquoi } = planifier({ existante, noteTexte, precedents, nouveau: c.texte });
   compte[action]++;
   if (action === 'garder') {
@@ -90,7 +91,7 @@ for (const c of CONSIGNES_DEPART) {
   }
   // Mise à jour : l'ancien texte est gardé dans versions/{n}, dans le même lot ; la note (inchangée) reçoit le nouveau texte.
   const lot = db.batch();
-  lot.set(ref.collection('versions').doc(String(existante.version)), { texte: existante.texte, le: FieldValue.serverTimestamp(), raison: RAISON_V5, par: 'script' });
+  lot.set(ref.collection('versions').doc(String(existante.version)), { texte: existante.texte, le: FieldValue.serverTimestamp(), raison: c.id === 'contenu' ? 'Préparer un contenu : limites par format et 4 500 caractères (30 déc. 2026)' : RAISON_V5, par: 'script' });
   lot.update(ref, { texte: c.texte, ...(metaAJour ? champsMeta : {}), version: existante.version + 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
   if (noteRef) lot.update(noteRef, { texte: c.texte, html: consigneEnHtml(c.texte), modifieLe: FieldValue.serverTimestamp() });
   await lot.commit();

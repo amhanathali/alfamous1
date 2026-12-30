@@ -19,7 +19,7 @@ import { ligneRecherche } from './projet-page-outils.js';
 import { articleDe, titreARenommer } from './projets-article-outils.js';
 import { LIMITES as LIMITES_ARTICLE } from './articles-outils.js';
 import { LIMITES_LIVRES as LIMITES_LIVRE } from './livres-outils.js';
-import { carteResultat, boutonContenu, chargerResultat, clicResultat, saisieResultat, renommerLivre, titreDuLivre, resultatPerdu, garderScript, scriptTape } from './projets-resultat.js';
+import { carteResultat, boutonContenu, chargerResultat, clicResultat, saisieResultat, collageResultat, renommerLivre, titreDuLivre, resultatPerdu, garderScript, scriptTape } from './projets-resultat.js';
 import { carteElements, clicElement, saisieElement } from './projets-elements.js';
 import { elementsJoints, contenuSansVerset } from './projets-elements-outils.js';
 import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, titreDeLArticle, ARTICLE_GARDE } from './projets-article.js';
@@ -57,7 +57,7 @@ const departHtml = (p, id) => {
     ${p.resultat && !resultatPerdu(p) ? '' : `<p><button type="button" class="btn" data-proj-type>${type === 'exploration' ? 'Choisir le résultat' : 'Changer de type'}</button></p>`}</div>`;
   return `${bloc}${carteResultat(p, id)}${carteArticle(p)}${boutonContenu(p)}<div class="carte proj-carte"><h2>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h2>
     <p>${depart ? `<b class="proj-cible">${bdiArabe(echapper(titreRecherche(depart, racinesDejaLues())))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>
-    <p>Ton IA fera : <span class="proj-type">${echapper(t.libelle)}</span></p>${t.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(t.genre, t.nbRacines))}</p>` : ''}${ancienne}
+    <p>Ton IA fera : <span class="proj-type">${echapper(t.libelle)}</span></p>${t.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(t.genre, t.nbRacines, p.recherches.length))}</p>` : ''}${ancienne}
     <p><button type="button" class="btn" data-proj-modifier>Renommer</button></p></div>`;
 };
 const recherchesHtml = (p) => `<div class="carte proj-carte"><h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches de ce projet. Quand tu en retires une, Alfamous te demande si tu retires aussi les versets qu\'elle seule a apportés.</p>')}</h2>
@@ -197,7 +197,7 @@ function fenetreModifier() {
 
 function fenetreType() {
   const p = projetCourant()?.projet; if (!p) return;
-  ouvrirFenetre(`<h2>Type du projet ${ampouleTitre('Types de projet', AIDE_TYPES)}</h2><p class="aide">Tes recherches, versets et commentaires restent.</p>
+  ouvrirFenetre(`<h2>Type du projet ${ampouleTitre('Types de projet', AIDE_TYPES)}</h2><p class="aide">Tes recherches, versets, commentaires, script et éléments joints restent.</p>
     <form data-proj-type-form>${choixTypeHtml(typeDe(p, racinesDejaLues()), { sansLegende: true, article: session.niveau >= 1 })}
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Enregistrer</button></div></form>`);
   const f = document.getElementById('fenetre').querySelector('[data-proj-type-form]');
@@ -304,7 +304,13 @@ function brancher(contenu) {
     else if ('projQuitter' in d) quitterProjet();
     else if ('projSupprimer' in d) demanderSuppression();
   });
-  contenu.addEventListener('change', (e) => { if (e.target.closest('.proj-page')) { saisieResultat(e.target); saisieElement(e.target); } });
+  contenu.addEventListener('change', (e) => { if (!e.target.closest('.proj-page')) return;
+    if (!('projScript' in e.target.dataset)) saisieResultat(e.target); // le script est suivi à la frappe ; « change » effacerait « Trop long »
+    saisieElement(e.target); });
+  // Coller ou déposer au-delà de la limite : le navigateur coupe sans le dire, on le note avant.
+  for (const [type, lire] of [['paste', (e) => e.clipboardData], ['drop', (e) => e.dataTransfer]]) {
+    contenu.addEventListener(type, (e) => { if (e.target.dataset && 'projScript' in e.target.dataset) collageResultat(e.target, lire(e)?.getData('text/plain')); });
+  }
   contenu.addEventListener('input', (e) => {
     if (e.target.dataset && 'projScript' in e.target.dataset) {
       saisieResultat(e.target);

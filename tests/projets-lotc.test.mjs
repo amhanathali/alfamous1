@@ -2,8 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tacheAffichee, tacheDeProjet } from '../src/js/projets-depart-outils.js';
-import { blocContenu, contenuSansVerset, typeBiblioDuFormat } from '../src/js/projets-elements-outils.js';
+import { tacheAffichee, tacheDeProjet, phraseChoisir } from '../src/js/projets-depart-outils.js';
+import { blocContenu, contenuSansVerset, typeBiblioDuFormat, compteScript, phraseDepassement } from '../src/js/projets-elements-outils.js';
+import { CONSIGNES_V57 } from '../scripts/lib/consignes-depart-v57.mjs';
+import { planifier } from '../scripts/lib/consignes-miseajour.mjs';
 import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
 import { normaliserProjet, fusionnerProjets } from '../src/js/projets-outils.js';
 import { devientResultat, phraseAvancement } from '../src/js/projets-resultat-outils.js';
@@ -129,4 +131,31 @@ test('6. Projet Livre : le titre du livre passe au projet, « Renommer » part d
 });
 test('7. « Préparer un contenu » reprend les éléments joints', () => {
   assert.match(src('src/js/projets-resultat.js'), /recherches: p\.recherches, elements: joints,/);
+});
+
+// ---------- Deuxième essai d'usage (30 déc. 2026) : cinq retouches ----------
+test('R1. Script : compteur, et la fin coupée est dite', () => {
+  assert.equal(compteScript(120).replace(/\s/g, ' '), '120 / 5 000 caractères');
+  assert.equal(phraseDepassement(5000), '');
+  assert.match(phraseDepassement(5001), /n’a pas été gardée \(1 caractère en trop\)/);
+  assert.match(phraseDepassement(5200), /200 caractères en trop/);
+  assert.match(src('src/js/projet-page.js'), /\['paste', \(e\) => e\.clipboardData\], \['drop'/);
+});
+test('R2. Consigne : limites par format, verset arabe à part, 4 500 caractères ; l’ancienne est reconnue', () => {
+  const t = CONSIGNES_DEPART.find((c) => c.id === 'contenu').texte;
+  for (const x of ['40 mots au plus par page, sans compter le verset arabe ni sa référence', '30 mots au plus, sans compter le verset arabe ni sa référence', '3 minutes au plus', '90 secondes au plus', 'Jamais coupé en silence', 'vise 4 500 caractères au plus, bloc [SCRIPT] compris']) assert.ok(t.includes(x), x);
+  const avant = CONSIGNES_V57[0].texte;
+  assert.equal(planifier({ existante: { texte: avant, version: 1 }, precedents: [{ texte: avant, versionMax: 1 }], nouveau: t }).action, 'mettre');
+  assert.match(src('scripts/installer-consignes.mjs'), /\[CONSIGNES_V57, 1\]/);
+});
+test('R3 et R4. Tâche contenu : le script va dans le projet ; sans verset, rien n’est présenté comme une erreur', () => {
+  const d = src('src/js/atelier-dossier.js');
+  assert.match(d, /Copie le script et colle-le dans le champ Script de ton projet\. <a href="#\/projet\//);
+  assert.match(d, /Aucun verset : le dossier porte le format, le script et les éléments cochés\./);
+});
+test('R5. Accords : « 1 repéré » ; « plusieurs recherches » seulement à partir de deux', () => {
+  assert.match(src('src/js/atelier-dossier.js'), /repéré\$\{l\.length > 1 \? 's' : ''\}/);
+  assert.doesNotMatch(phraseChoisir('liste', 1, 1), /plusieurs/);
+  assert.match(phraseChoisir('liste', 1, 2), /plusieurs recherches/);
+  assert.match(src('src/js/projet-page.js'), /Tes recherches, versets, commentaires, script et éléments joints restent\./);
 });
