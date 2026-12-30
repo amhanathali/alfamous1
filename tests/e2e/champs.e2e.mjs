@@ -30,7 +30,7 @@ export default async function (n) {
   verifier('recherche : texte court', (await evaluer(`return document.querySelector('#requete').placeholder;`)) === 'Verset, page, mot ou racine…');
   await evaluer(`document.querySelector('.recherche .bouton-aide.ampoule').click(); return true;`);
   await pause(200);
-  verifier('recherche : infobulle « Comment chercher » avec exemples, dont 3.1-2', (await texte('.infobulle h4')) === 'Comment chercher' && await evaluer(`return document.querySelectorAll('.infobulle [data-exemple]').length === 12 && !!document.querySelector('.infobulle [data-exemple="3.1-2"]');`));
+  verifier('recherche : infobulle « Comment chercher » avec exemples, dont 3.1-2', (await texte('.infobulle h4')) === 'Comment chercher' && await evaluer(`return document.querySelectorAll('.infobulle [data-exemple]').length === 13 && !!document.querySelector('.infobulle [data-exemple="3.1-2"]');`));
   const boite = await evaluer(`const r = document.querySelector('.infobulle').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight];`);
   verifier('recherche : infobulle dans la fenêtre', boite[0] >= 0 && boite[2] <= boite[4] && boite[3] <= boite[5], JSON.stringify(boite));
   await capture('2-recherche-infobulle');

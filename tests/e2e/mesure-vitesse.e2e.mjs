@@ -15,7 +15,7 @@ export default async function (n) {
   const r = await evaluer("return document.querySelector('.mesure-resultat').textContent;");
   verifier('rapport : contexte (navigateur, service worker actif, Coran)', /Mode : navigateur · service worker : actif/.test(r) && /Coran : \d+ \/ 229/.test(r), r.split('\n').slice(1, 3).join(' | '));
   verifier('rapport : deux passages, huit pages chacun, aucune au-delà de 15 s', /^Passage 1 : total/m.test(r) && /^Passage 2 : total/m.test(r) && !/> 15 s/.test(r) && r.split('\n').filter((l) => l.startsWith('Passage')).join(' ').match(/ ms/g)?.length === 16, r.split('\n').filter((l) => l.startsWith('Passage')).join(' | '));
-  verifier('rapport : diagnostic de la connexion (réglage, IndexedDB, session, lecture SDK)', /^Réglage de connexion : copie onglets · canal continu · session indexeddb$/m.test(r) && /^Connexion : IndexedDB \d+ ms · démarrage \d+ ms · session \d+ ms · lecture SDK \d+ ms · sans copie \d+ ms · sans copie \+ interrogations \d+ ms$/m.test(r), r.split('\n').filter((l) => /^(Réglage|Connexion)/.test(l)).join(' | '));
+  verifier('rapport : diagnostic de la connexion (réglage, IndexedDB, session, lecture SDK)', /^Réglage de connexion : copie un · canal continu · session indexeddb$/m.test(r) && /^Connexion : IndexedDB \d+ ms · démarrage \d+ ms · session \d+ ms · lecture SDK \d+ ms · sans copie \d+ ms · sans copie \+ interrogations \d+ ms$/m.test(r), r.split('\n').filter((l) => /^(Réglage|Connexion)/.test(l)).join(' | '));
   verifier('rapport : bouton Copier', await evaluer("return !!document.querySelector('[data-mesure-copier]');"));
   await capture('m1-rapport');
 
