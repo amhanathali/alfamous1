@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normaliserCle, suitesDeLettres, racinesProches, grouperEntrees, filtrerEntrees, estRacine } from '../src/js/lexique-outils.js';
+import { normaliserCle, suitesDeLettres, racinesProches, grouperEntrees, filtrerEntrees, estRacine, racineReunie, RACINES_REUNIES } from '../src/js/lexique-outils.js';
 
 const racines = JSON.parse(readFileSync(new URL('../donnees/racines.json', import.meta.url), 'utf8'));
 
@@ -61,4 +61,13 @@ test('suggestions de clés : début d\'abord, puis contenu ; clé exacte exclue 
   assert.deepEqual(suggestionsCles(e, 'pati').map((x) => x.cle), ['Patience', 'impatience']);
   assert.deepEqual(suggestionsCles(e, 'أج', { max: 1 }).map((x) => x.cle), ['أجر']);
   assert.deepEqual(suggestionsCles(e, '  '), []);
+});
+
+test('racines réunies : مهن dans هون, deux mots de هو dans وهن ; l’ancienne adresse suit, sans cacher d’interprétation', () => {
+  for (const [de, vers] of Object.entries(RACINES_REUNIES)) { assert.ok(!estRacine(de, racines)); assert.ok(estRacine(vers, racines)); }
+  assert.equal(racines['هون'].length, 30);
+  assert.equal(racines['وهن'].length, 9);
+  assert.equal(racineReunie('مهن', []), 'هون');
+  assert.equal(racineReunie('مهن', [{ cle: 'مهن' }]), null);
+  assert.equal(racineReunie('هون', []), null);
 });

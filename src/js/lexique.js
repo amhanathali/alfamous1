@@ -20,7 +20,7 @@ import { blocArticlesLexique } from './articles-liens.js';
 import { boutonContexte } from './projets-article.js';
 import {
   normaliserCle, estRacine, racinesProches, grouperEntrees, filtrerEntrees, auteursLexique, suggestionsCles, CLE_MAX,
-  lireFichierLexique, planImportLexique, fichierLexique,
+  lireFichierLexique, planImportLexique, fichierLexique, racineReunie, RACINES_REUNIES,
 } from './lexique-outils.js';
 import { nomFichierAuteur, refusFichier, blocExporter, messageExport, signeesAilleurs, messageAilleurs } from './fichiers-auteur.js';
 import { estArabe } from './arabe.js';
@@ -433,6 +433,9 @@ async function vueEntree(contenu, cleBrute, q = '') {
   const saisir = session.niveau >= 1;
   if (!cle && !saisir) { location.hash = '#/lexique'; return; }
   if (cle !== cleBrute) { location.replace(cle ? avecTerme(lienEntree(cle), q) : '#/lexique/?saisir'); return; } // voyelles → forme enregistrée
+  let reunie = null;
+  try { reunie = racineReunie(cle, Object.hasOwn(RACINES_REUNIES, cle) ? await toutesLesDefinitions() : []); } catch { /* sans les interprétations, on reste sur la clé demandée */ }
+  if (reunie) { location.replace(avecTerme(lienEntree(reunie), q)); return; }
   document.title = cle ? `${cle} — Lexique — Alfamous` : 'Nouvelle entrée — Lexique — Alfamous';
   const racines = await D.racines();
   const titre = saisir
