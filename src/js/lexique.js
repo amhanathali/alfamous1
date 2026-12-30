@@ -17,6 +17,7 @@ import { enLots, MES_DONNEES, estMesDonnees, lienDonnees } from './interpretatio
 import { compteFiltre } from './aides.js';
 import { afficherCommentaires } from './commentaires.js';
 import { blocArticlesLexique } from './articles-liens.js';
+import { boutonContexte } from './projets-article.js';
 import {
   normaliserCle, estRacine, racinesProches, grouperEntrees, filtrerEntrees, auteursLexique, suggestionsCles, CLE_MAX,
   lireFichierLexique, planImportLexique, fichierLexique,
@@ -407,6 +408,7 @@ const remplirEntree = (zone, cle, racines) => Promise.all([
   afficherCommentaires(zone.querySelector('.commentaires')),
   avecProches(cle, racines) ? dessinerProches(zone.querySelector('.proches-entree'), cle, racines) : null,
   blocArticlesLexique(zone.querySelector('.articles-entree'), cle),
+  boutonContexte(zone.querySelector('.articles-entree'), cle),
 ]);
 
 // ---------- Fiche d'une entrée = page unique (9 déc. 2026, demandes de l'auteur) ----------

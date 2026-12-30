@@ -231,8 +231,8 @@ synchronisation), `src/js/projets-outils.js` (calculs purs, testés) ; tests : `
 | `articles` | table (≤ 200) | Articles écartés du dossier : `{ e, t }` |
 | `depot` | table (≤ 12 clés) ou null | Code et preuves du dernier dossier donné à l'IA (contrôle de la réponse) |
 | `mesCommentaires`, `commentairesT` | texte (≤ 5 000), nombre | « Mes commentaires » du dossier (27 déc. 2026) : la note du membre pour son IA, en tête du dossier ; `commentairesT` (ms) : le plus récemment écrit l'emporte entre appareils. Absents d'un ancien projet : sa phrase `question.texte` est reprise une fois |
-| `type` (facultatif) | texte | `exploration`, `mot`, `verset`, `article`, `livre` ou `contenu` (lot A : les trois premiers sont offerts). Absent : déduit à la lecture (`typeDeduit`, `src/js/projets-types.js`), sans migration |
-| `resultat`, `origine` (facultatifs) | `{ genre, id }`, texte | Le résultat du projet (un seul, un lien, jamais une copie) et le projet d'où il vient ; remplis à partir du lot B |
+| `type` (facultatif) | texte | `exploration`, `mot`, `verset`, `article`, `livre` ou `contenu` (offerts : les trois premiers, et `article` aux rédacteurs depuis le lot B). Absent : déduit à la lecture (`typeDeduit`, `src/js/projets-types.js`), sans migration |
+| `resultat`, `origine` (facultatifs) | `{ genre, id }`, texte | Le résultat du projet (un seul, un lien, jamais une copie) et le projet d'où il vient. Lot B : `resultat` `{ genre: 'article', id }` (le titre du projet suit celui de l'article), `origine` pour « Écrire un article à partir de ce projet » |
 | `cree`, `metaT`, `majLe` | nombres, horodatage serveur | Création, date du titre et de la question, dernière écriture |
 `depot` (lot 2) : le dépôt du dernier dossier rassemblé pour ce projet (`genre`, `code`, `preuves`, `nbVersets`, `refs`, `racine`, `communs`, `le`…), repris sur un autre appareil pour contrôler la réponse. Page : `#/projet/<id>`.
 Privé : personne d'autre ne le lit, modérateurs et admin compris. **10 projets actifs au plus par membre**, comptés sur tous ses appareils (vérifié par
@@ -383,7 +383,8 @@ Opérations (en un seul lot, sauf la création) :
 - **Retirer** : `statut: 'retire'`. **Supprimer** : admin.
 
 ### `articles/{id}/atelier/brouillon` — version de travail (privée)
-`{ titre, famille, libelles, resume, image, corps, contexte, majLe, majPar }` ; `contexte` = panneau Contexte (objet
+`{ titre, famille, libelles, resume, image, corps, contexte, majLe, majPar, projet? }` ; `projet` (lot B des types de projet) : l'identifiant
+du projet de l'auteur (64 caractères au plus). Il reste même si le projet est supprimé : on n'en recrée pas un. `contexte` = panneau Contexte (objet
 libre : versets `{ ref, note, cite }`, racines, lexique, fichiers, sources, fils, notes, vérification, définition
 proposée, recherches, articles liés). Lu par les rédacteurs, écrit par l'auteur ou l'admin.
 

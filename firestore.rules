@@ -1540,8 +1540,10 @@ service cloud.firestore {
         allow read: if proprioArticle(art());
         allow create, update: if doc == 'brouillon'
           && proprioArticle(artApres())
+          // projet : le projet de l'auteur (lot B des types de projet), gardé pour ne pas en recréer un supprimé.
           && request.resource.data.keys().hasOnly(
-               ['titre', 'famille', 'libelles', 'resume', 'image', 'corps', 'contexte', 'majLe', 'majPar'])
+               ['titre', 'famille', 'libelles', 'resume', 'image', 'corps', 'contexte', 'majLe', 'majPar', 'projet'])
+          && (!('projet' in request.resource.data) || (request.resource.data.projet is string && request.resource.data.projet.size() <= 64))
           && request.resource.data.keys().hasAll(
                ['titre', 'famille', 'libelles', 'resume', 'image', 'corps', 'contexte', 'majLe', 'majPar'])
           && request.resource.data.titre is string && request.resource.data.titre.size() <= 200

@@ -60,7 +60,9 @@ export const JE_VEUX = [
   ['ouvrir une discussion', `<a href="#/notes">Notes</a> › ta note › Publier dans les Discussions : elle devient une
     <a href="#/discussions">discussion</a>. Tu peux la dépublier tant que personne n'a répondu.`],
   ['écrire un article (modérateur)', `<a href="#/articles">La bibliothèque › Articles</a> › Nouvel article, ou, depuis une note mûre,
-    « Transformer en article » › complète le Contexte › Dossier pour IA (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.`],
+    « Transformer en article » › complète le Contexte › Dossier pour IA (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.
+    Chaque nouvel article est aussi un <b>projet</b> du même nom : depuis lui, « Ajouter au contexte de l'article » (rien n'est cité).
+    Depuis un autre projet : « Écrire un article à partir de ce projet ».`],
   ['proposer un article (membre)', `Écris-le dans une <a href="#/notes">note</a> avec son Contexte, puis publie-la au
     <a href="#/discussions">Discussions</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article
     déjà paru sur un autre site : <a href="#/biblio/proposer?type=article">+ Lien d'article</a>.`],

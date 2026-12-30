@@ -16,6 +16,9 @@ import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, e
 import { typeDe, LIBELLES_TYPE, AIDE_TYPES, choixTypeHtml } from './projets-types.js';
 import { PHRASE_LIMITE } from './projets-archives.js';
 import { ligneRecherche } from './projet-page-outils.js';
+import { articleDe, titreARenommer } from './projets-article-outils.js';
+import { LIMITES as LIMITES_ARTICLE } from './articles-outils.js';
+import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, titreDeLArticle, ARTICLE_GARDE } from './projets-article.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p>Tu as 10 projets actifs au plus : « Archiver » range un projet sans rien perdre ; « Projets archivés », dans la barre du bas, les retrouve.</p>
@@ -40,7 +43,7 @@ const lienRecherche = (r) => {
 };
 
 // ---------- Les morceaux de la page ----------
-const AIDE_DEPART = '<p>La première recherche du projet. Elle décide de ce que ton IA fera : interpréter un verset, étudier une racine, un mot ou une expression.</p><p>Pour plusieurs versets, plusieurs racines ou une sourate, rien n\'est deviné : tu choisis dans l\'Atelier. Si tu retires cette recherche, la suivante prend sa place.</p>';
+const AIDE_DEPART = '<p>La première recherche du projet. Elle décide de ce que ton IA fera : interpréter un verset, étudier une racine, un mot ou une expression. Un projet Article propose d\'écrire un article ; l\'Atelier te laisse choisir autre chose.</p><p>Pour plusieurs versets, plusieurs racines ou une sourate, rien n\'est deviné : tu choisis dans l\'Atelier. Si tu retires cette recherche, la suivante prend sa place.</p>';
 // « Recherche de départ » : la première recherche du projet et ce que l'IA fera (la question ne se tape plus : elle suit la recherche).
 const departHtml = (p) => {
   const depart = rechercheDeDepart(p); const t = tacheAffichee(p, racinesDejaLues());
@@ -48,7 +51,7 @@ const departHtml = (p) => {
   const type = typeDe(p, racinesDejaLues());
   const bloc = `<div class="carte proj-carte"><h2>Type ${ampouleTitre('Types de projet', AIDE_TYPES)}</h2><p><b>${LIBELLES_TYPE[type]}</b></p>
     ${p.resultat ? '' : `<p><button type="button" class="btn" data-proj-type>${type === 'exploration' ? 'Choisir le résultat' : 'Changer de type'}</button></p>`}</div>`;
-  return `${bloc}<div class="carte proj-carte"><h2>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h2>
+  return `${bloc}${carteArticle(p)}<div class="carte proj-carte"><h2>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h2>
     <p>${depart ? `<b class="proj-cible">${bdiArabe(echapper(titreRecherche(depart, racinesDejaLues())))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>
     <p>Ton IA fera : <span class="proj-type">${echapper(t.libelle)}</span></p>${t.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(t.genre, t.nbRacines))}</p>` : ''}${ancienne}
     <p><button type="button" class="btn" data-proj-modifier>Renommer</button></p></div>`;
@@ -131,6 +134,7 @@ async function dessiner(contenu) {
   </section>`;
   contenu.querySelectorAll('[data-proj-defile]').forEach((z) => { z.scrollTop = defile[z.dataset.projDefile] || 0; });
   chargerArticles(contenu, p);
+  verifierArticle(contenu, p);
 }
 
 async function chargerArticles(contenu, p, force = false) {
@@ -148,18 +152,41 @@ async function chargerArticles(contenu, p, force = false) {
 
 function fenetreModifier() {
   const p = projetCourant()?.projet; if (!p) return;
+  let article = articleDe(p); let depart = p.titre; // projet Article : on part du titre de l'article
   ouvrirFenetre(`<h2>Renommer le projet</h2><form data-proj-edition class="proj-nouveau">
     <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(p.titre)}"></label>
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Enregistrer</button></div></form>`);
   const f = document.getElementById('fenetre').querySelector('[data-proj-edition]');
-  f.addEventListener('submit', (e) => { e.preventDefault(); const titre = f.titre.value.trim(); if (!titre) { f.querySelector('.form-msg').textContent = 'Écris un titre.'; return; } renommerProjet({ titre }); fermerFenetre(); });
+  const envoyer = f.querySelector('[type=submit]');
+  const lireTitre = async () => {
+    const msg = f.querySelector('.form-msg'); f.titre.disabled = envoyer.disabled = true; msg.textContent = 'Je lis le titre de l’article…';
+    try {
+      const t = await titreDeLArticle(article); if (!f.isConnected) return;
+      if (t === null) article = ''; else { depart = t; f.titre.maxLength = LIMITES_ARTICLE.titre; f.titre.value = t; }
+      msg.textContent = ''; f.titre.disabled = envoyer.disabled = false;
+    } catch (err) {
+      if (!f.isConnected) return;
+      msg.innerHTML = `Je n’ai pas pu lire le titre de l’article : ${echapper(messageErreur(err))} <button type="button" class="lien-bouton" data-relire>Réessayer</button>`;
+      msg.querySelector('[data-relire]').addEventListener('click', lireTitre);
+    }
+  };
+  if (article) lireTitre();
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); const titre = f.titre.value.trim(); const msg = f.querySelector('.form-msg'); const envoi = f.querySelector('[type=submit]');
+    if (!titre) { msg.textContent = 'Écris un titre.'; return; }
+    if (!titreARenommer(titre, depart)) { fermerFenetre(); return; } // rien n'a changé : rien n'est écrit
+    envoi.disabled = true; // un seul titre : celui de l'article change d'abord, sinon rien ne change
+    const erreur = await renommerArticle(article, titre);
+    if (erreur) { msg.textContent = erreur; envoi.disabled = false; return; }
+    renommerProjet({ titre }); fermerFenetre();
+  });
 }
 
 function fenetreType() {
   const p = projetCourant()?.projet; if (!p) return;
   ouvrirFenetre(`<h2>Type du projet ${ampouleTitre('Types de projet', AIDE_TYPES)}</h2><p class="aide">Tes recherches, versets et commentaires restent.</p>
-    <form data-proj-type-form>${choixTypeHtml(typeDe(p, racinesDejaLues()), { sansLegende: true })}
+    <form data-proj-type-form>${choixTypeHtml(typeDe(p, racinesDejaLues()), { sansLegende: true, article: session.niveau >= 1 })}
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Enregistrer</button></div></form>`);
   const f = document.getElementById('fenetre').querySelector('[data-proj-type-form]');
   f.addEventListener('submit', (e) => { e.preventDefault(); const t = f.querySelector('[name=type]:checked')?.value; fermerFenetre(); if (t) changerType(t); });
@@ -177,6 +204,7 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
       <span class="resume">${archive ? 'Archivé · ' : ''}${LIBELLES_TYPE[typeDe(p, racinesDejaLues())]} · ${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}</span></div>
     <p>${archive ? '<button type="button" class="btn principal" data-arch-actif>Remettre en actif</button>' : '<button type="button" class="btn principal" data-lect-travailler>Travailler sur ce projet</button>'} <span class="form-msg" role="alert" data-arch-msg></span></p>
     ${p.recherches.length ? `<div class="carte proj-lue"><h2>Recherches</h2><ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = bdiArabe(echapper(titreRecherche(r, racinesDejaLues()))); return `<li>${h ? `<a href="${h}">${t}</a>` : t}</li>`; }).join('')}</ul></div>` : ''}
+    ${articleDe(p) ? `<p><a class="btn" href="#/article/${encodeURIComponent(articleDe(p))}/modifier">Ouvrir l’article</a></p>` : ''}
     ${p.mesCommentaires ? `<div class="carte proj-lue"><h2>Mes commentaires</h2><p class="proj-phrase">${echapper(p.mesCommentaires)}</p></div>` : ''}
     ${gardes.length ? `<div class="carte proj-lue"><h2>Versets gardés (${gardes.length})</h2>${versets(gardes)}</div>` : ''}
     ${ecartes.length ? `<div class="carte proj-lue"><h2>Versets écartés (${ecartes.length})</h2>${versets(ecartes)}</div>` : ''}
@@ -192,7 +220,7 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
   });
   contenu.querySelector('[data-arch-supprimer]')?.addEventListener('click', async (e) => {
     const b = e.target;
-    if (!b.dataset.sur) { b.dataset.sur = '1'; b.textContent = 'Confirmer la suppression (cela ne se défait pas)'; b.classList.add('danger-plein'); return; }
+    if (!b.dataset.sur) { b.dataset.sur = '1'; b.textContent = `Confirmer la suppression (cela ne se défait pas${articleDe(p) ? ' ; son article reste' : ''})`; b.classList.add('danger-plein'); return; }
     b.disabled = true;
     if (await supprimerArchive(id)) { avis('Projet supprimé.'); location.hash = '#/atelier'; } else { b.disabled = false; msg.textContent = 'Le projet n\'est pas supprimé.'; }
   });
@@ -226,6 +254,7 @@ function demanderSuppression() {
   const cour = projetCourant(); if (!cour) return; const p = cour.projet; const c = chiffres(p);
   ouvrirFenetre(`<h2>Supprimer ce projet ?</h2>
     <p>« ${bdiArabe(echapper(p.titre || 'Sans titre'))} » sera supprimé de tous tes appareils : ${nombre(c.recherches, 'recherche', 'recherches')}, ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` et ${nombre(c.ecartes, 'verset écarté', 'versets écartés')}` : ''}. Cela ne se défait pas.</p>
+    ${articleDe(p) ? `<p><b>${ARTICLE_GARDE}</b></p>` : ''}
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal danger-plein" data-suppression>Supprimer le projet</button></div>`);
   const f = document.getElementById('fenetre'); const b = f.querySelector('[data-suppression]');
@@ -249,6 +278,7 @@ function brancher(contenu) {
     if (!contenu.querySelector('.proj-page')) return;
     if ('projModifier' in d) fenetreModifier();
     else if ('projType' in d) fenetreType();
+    else if ('projEcrire' in d) { b.disabled = true; ecrireDepuisProjet(projetCourant()).finally(() => { b.disabled = false; }); }
     else if ('projArchiver' in d) { b.disabled = true; const id = projetCourant().id; archiverProjet(id).then((ok) => { if (!ok) b.disabled = false; }); }
     else if (d.projRetirer) demanderRetrait(d.projRetirer);
     else if (d.projEcarter) decider(d.projEcarter, false);

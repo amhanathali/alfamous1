@@ -6,6 +6,7 @@ import { bdiArabe } from './arabe-isole.js';
 import { ampouleTitre } from './aides-outils.js';
 import { avis } from './avis.js';
 import { LIMITES } from './projets-outils.js';
+import { articleDe } from './projets-article-outils.js';
 
 export const PHRASE_LIMITE = `Tu as déjà ${LIMITES.projets} projets actifs. Archive ou supprime un projet pour en commencer un autre.`;
 const AIDE = '<p>Un projet archivé garde tout : recherches, versets, commentaires. Tu peux le lire, et le remettre en actif s\'il reste une place.</p>';
@@ -13,12 +14,12 @@ const nom = (p) => bdiArabe(echapper(p.titre || 'Sans titre'));
 const fenetre = () => document.getElementById('fenetre');
 
 // Une ligne : le titre, puis ses deux boutons. « Supprimer » demande un second toucher : cela ne se défait pas.
-const ligne = (api, { id, projet }, geste, motGeste) => `<li class="proj-rang" data-rang="${echapper(id)}"><a class="proj-rang-nom" href="#/projet/${echapper(id)}">${nom(projet)}</a>
+const ligne = (api, { id, projet }, geste, motGeste) => `<li class="proj-rang" data-rang="${echapper(id)}"${articleDe(projet) ? ' data-article' : ''}><a class="proj-rang-nom" href="#/projet/${echapper(id)}">${nom(projet)}</a>
   <small class="discret">${echapper(api.phraseProjet(projet))}</small>
   <span class="proj-rang-actes"><button type="button" class="btn" data-geste="${geste}">${motGeste}</button><button type="button" class="btn" data-geste="supprimer">Supprimer</button></span></li>`;
 function confirmer(bouton) {
   if (bouton.dataset.sur) return true;
-  bouton.dataset.sur = '1'; bouton.textContent = 'Confirmer la suppression'; bouton.classList.add('danger-plein');
+  bouton.dataset.sur = '1'; bouton.textContent = bouton.closest('[data-article]') ? 'Confirmer (l’article reste)' : 'Confirmer la suppression'; bouton.classList.add('danger-plein');
   return false;
 }
 

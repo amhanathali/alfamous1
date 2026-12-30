@@ -179,7 +179,7 @@ export function fenetreAjouterVersets(api, nb, ajouter) {
   ouvrirFenetre(`<h2>Ajouter à un projet ${ampouleTitre('Ajouter à un projet', '<p>Les versets choisis entrent dans un nouveau projet, ou dans un projet que tu as déjà. Un projet les garde sur tous tes appareils.</p>')}</h2>
     <p class="aide">${nbVersets(nb)}</p>
     <form data-proj-versets><label>Titre du nouveau projet<input name="titre" maxlength="120" autocomplete="off" dir="auto"></label>
-      <div class="proj-types-bloc">${choixTypeHtml()}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
+      <div class="proj-types-bloc">${choixTypeHtml('exploration', { article: session.niveau >= 1 })}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
       <p class="form-msg" role="alert" data-proj-msg></p><p><button type="submit" class="btn principal">Créer le projet</button></p></form>
     <div data-proj-liste aria-live="polite"></div>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button></div>`);

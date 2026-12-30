@@ -82,7 +82,8 @@ test('barre : libellé « Projet » lié au sélecteur ; « n versets du projet 
   assert.equal(titreApercu(65, true), '65 versets du projet'); assert.equal(titreApercu(1, true), '1 verset du projet');
 });
 test('plus aucun accès à « contexte d’un article » ; l’écriture reste, pour le lot des types', () => {
-  for (const f of ['barre-projet.js', 'articles-liens.js', 'lexique.js', 'articles-contexte.js']) assert.doesNotMatch(src(`src/js/${f}`), /Ajouter au contexte|data-contexte-(selection|entree)/, f);
+  for (const f of ['articles-liens.js', 'lexique.js', 'articles-contexte.js']) assert.doesNotMatch(src(`src/js/${f}`), /Ajouter au contexte|data-contexte-(selection|entree)/, f);
+  assert.match(src('src/js/barre-projet.js'), /articleDe\(c\?\.projet\) \? '<button[^']*data-bp-contexte/, 'la barre : seulement dans un projet de type Article');
   assert.match(src('src/js/articles-liens.js'), /export async function ecrireContexte/);
 });
 test('versets choisis sans recherche : ils entrent dans un projet, nouveau ou existant, avec leur statut', () => {

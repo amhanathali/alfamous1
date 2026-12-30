@@ -98,7 +98,7 @@ export function brancherSources(contenu, etat) {
     if (!(await entrerProjet(x.projetId))) return;
     const { projet } = projetCourant(); const gardes = versetsGardesTries(projet);
     if (!gardes.length) { msg('Ce projet n’a aucun verset gardé : ouvre-le pour en choisir, ou ajoutes-y une recherche.'); return; }
-    const p = recherchePrincipale(projet);
+    const p = projet.type === 'article' ? null : recherchePrincipale(projet); // un article : « Écrire un article », pas le dossier d'un croisement
     // « Mes commentaires » suit le projet en cours (atelier-dossier.js) ; la phrase d'un ancien projet y est reprise une seule fois, elle ne part plus dans le texte à étudier.
     const commun = { gardes, ecartes: versetsEcartes(projet), articlesEcartes: articlesEcartes(projet), projet: x.projetId };
     let texte;
