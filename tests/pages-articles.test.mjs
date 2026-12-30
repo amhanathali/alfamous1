@@ -44,7 +44,8 @@ test('page d\'un article : titre, canonical, date Blogger, versets liés vers l\
 
 test('alfamous-essai : noindex et robots.txt fermé', () => {
   assert.match(pageArticle(art(), ESSAI, { assainir }), /<meta name="robots" content="noindex, nofollow">/);
-  assert.equal(robots(ESSAI), 'User-agent: *\nDisallow: /\n');
+  assert.equal(robots(ESSAI), 'User-agent: *\nAllow: /acces-ia.txt\nDisallow: /\n');
+  assert.equal(robots(PROD), `User-agent: *\nAllow: /\n\nSitemap: ${PROD.base}/sitemap.xml\n`);
   assert.match(robots(PROD), /Sitemap: https:\/\/blog\.alfamous\.ca\/sitemap\.xml/);
 });
 

@@ -38,10 +38,10 @@ test('A : dossier allégé d\'une racine croisée, mêmes règles ; sans l\'opti
   assert.ok(b.includes('TEXTE-LONG-UN'));
 });
 
-test('A : l\'option « Joindre le texte des articles » existe, décochée, pour un croisement seulement ; réviser et écrire gardent leurs articles', () => {
+test('A : l\'option « Joindre le texte des articles » existe, décochée, pour tous les dossiers (5.8) ; réviser et écrire gardent leurs articles', () => {
   const s = lire('atelier-dossier.js');
   assert.match(s, /textesArticles: false/); assert.match(s, /\['textesArticles', 'Joindre le texte des articles'\]/);
-  assert.match(s, /etat\.source\?\.depot \? \[CASE_TEXTES\] : \[\]/);
+  assert.match(s, /\[\.\.\.CASES, CASE_TEXTES\]/);
   assert.match(lire('depot-croise.js'), /const allege = !d\.options\.textesArticles/);
   assert.ok(!/d\.allege\b/.test(lire('atelier-dossier-outils.js')), 'le dossier classique garde ses articles : seul l\'allègement de taille les résume');
 });
@@ -70,7 +70,7 @@ test('consignes 5.6 : seules « commune » et « verset » changent ; la 5.5 ins
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V55, 'verset'), version: 13 }, noteTexte: null, precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: 'modifiée', version: 13 }, noteTexte: null, precedents, nouveau: n }).action, 'garder');
   const s = readFileSync(new URL('../scripts/installer-consignes.mjs', import.meta.url), 'utf8');
-  assert.match(s, /\[CONSIGNES_V55, 14\]/); assert.match(s, /CONSIGNES_V54, CONSIGNES_V55(, CONSIGNES_V56)?\]\.some/);
+  assert.match(s, /\[CONSIGNES_V55, 14\]/); assert.match(s, /CONSIGNES_V54, CONSIGNES_V55(, CONSIGNES_V56)?(, CONSIGNES_5_7)?\]\.some/);
   const t = (id) => par(CONSIGNES_DEPART, id).length; assert.ok(RESERVE_CONSIGNES >= t('commune') + t('verset'));
 });
 

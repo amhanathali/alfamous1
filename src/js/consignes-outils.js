@@ -5,11 +5,12 @@
 // Trois genres : « commune » (règles toujours ajoutées), « tache » (une seule à la fois : deux tâches donneraient des ordres
 // contraires à l'IA), « ajout » (case facultative, décochée au départ).
 import { titreDuTexte } from './atelier-outils.js';
+import { ADRESSE_TEMOIN } from './temoin-outils.js';
 
 import { elementsActifs } from './atelier-dossier-outils.js';
 export const AUCUNE = 'aucune'; // « aucune consigne » : le dossier part seul
-export const EMPLACEMENTS = ['choix', 'titre', 'pages'];
-export const LIMITE_CONSIGNE = 8000;
+export const EMPLACEMENTS = ['choix', 'titre', 'pages', 'temoin'];
+export const LIMITE_CONSIGNE = 10000; // firestore.rules, consigneValide
 export const SEPARATEUR_DOSSIER = '=== DOSSIER ===';
 
 // Consignes à montrer : actives, dans l'ordre. { communes, taches, ajouts }.
@@ -30,7 +31,7 @@ export function tacheConseillee({ sourceArticle = false, racines = 0, versets = 
 // Emplacements {choix} {titre} {pages} d'un texte, et ce qui reste d'accolades après remplissage.
 export const emplacementsDe = (texte) => [...String(texte).matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
 export function remplir(texte, valeurs = {}) {
-  return String(texte).replace(/\{(choix|titre|pages)\}/g, (_, k) => (valeurs[k] && String(valeurs[k]).trim()) || '(non précisé)');
+  return String(texte).replace(/\{(choix|titre|pages|temoin)\}/g, (_, k) => (valeurs[k] && String(valeurs[k]).trim()) || '(non précisé)');
 }
 
 // Pages exactes où publier, avec l'adresse du site en cours (essai ou production). Les exemples prennent la première
@@ -42,10 +43,10 @@ export function pagesPublication(origine, { verset = '', racine = '' } = {}) {
     `- En commentaire : la page de l'article concerné, ${o}/#/articles`, `- Nouvel article : ${o}/#/articles/nouveau`, `- Discussion : ${o}/#/discussions`].join('\n');
 }
 
-// Ce que remplissent {choix}, {titre} et {pages}.
+// Ce que remplissent {choix}, {titre}, {pages} et {temoin} (l'adresse de la page témoin du site en cours).
 export function valeursConsignes({ tache, texte, racines = [], versets = [], origine = '' }) {
   const choix = ['etudier', 'etudier-mot', 'eprouver'].includes(tache) ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
-  return { choix, titre: titreDuTexte(texte), pages: pagesPublication(origine, { verset: versets[0], racine: racines[0] }) };
+  return { choix, titre: titreDuTexte(texte), temoin: `${String(origine || '').replace(/\/$/, '')}${ADRESSE_TEMOIN}`, pages: pagesPublication(origine, { verset: versets[0], racine: racines[0] }) };
 }
 
 // Texte des consignes : règles communes, puis la tâche, puis les ajouts cochés. '' si « aucune consigne » ou rien de choisi.

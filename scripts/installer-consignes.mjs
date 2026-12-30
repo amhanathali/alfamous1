@@ -24,6 +24,8 @@ import { CONSIGNES_V54 } from './lib/consignes-depart-v54.mjs';
 import { CONSIGNES_V55 } from './lib/consignes-depart-v55.mjs';
 import { CONSIGNES_V56 } from './lib/consignes-depart-v56.mjs';
 import { CONSIGNES_V57 } from './lib/consignes-depart-v57.mjs';
+import { CONSIGNES_5_7 } from './lib/consignes-depart-5-7.mjs';
+import { CONSIGNES_V58 } from './lib/consignes-depart-v58.mjs';
 import { planifier } from './lib/consignes-miseajour.mjs';
 import { noteEnConsigne, consigneEnHtml, comparer, nbChangements } from '../src/js/consignes-notes-outils.js';
 
@@ -31,6 +33,10 @@ const args = process.argv.slice(2);
 const iProjet = args.indexOf('--projet');
 const alias = iProjet >= 0 ? args[iProjet + 1] : null;
 const ecrire = args.includes('--ecrire');
+// Retour en arrière : « --version 5.7 » remet les textes 5.7 là où la 5.8 est restée telle quelle.
+const version = args.includes('--version') ? args[args.indexOf('--version') + 1] : null;
+if (version && version !== '5.7') { console.error('Seule version à laquelle revenir : 5.7.'); process.exit(1); }
+const CIBLES = version ? CONSIGNES_5_7 : CONSIGNES_DEPART;
 const arreter = (m) => { console.error(m); process.exit(1); };
 
 let app;
@@ -54,7 +60,7 @@ if (!alias) {
 const db = getFirestore(app);
 
 const compte = { creer: 0, mettre: 0, 'a-jour': 0, garder: 0 };
-for (const c of CONSIGNES_DEPART) {
+for (const c of CIBLES) {
   const ref = db.collection('consignes').doc(c.id);
   const snap = await ref.get();
   const existante = snap.exists ? snap.data() : null;
@@ -66,7 +72,8 @@ for (const c of CONSIGNES_DEPART) {
     if (!n.exists) noteRef = null;
   }
   // Textes déjà posés par ce script : la version 1 (créée à 1), la version 2 (créée à 1 ou passée de 1 à 2).
-  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
+  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1], [CONSIGNES_5_7, 20], [CONSIGNES_V58, 24]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
+  if (version) precedents.splice(0, precedents.length, ...[...CONSIGNES_DEPART, ...CONSIGNES_V58].filter((x) => x.id === c.id).map((x) => ({ texte: x.texte, versionMax: Infinity })));
   const { action, pourquoi } = planifier({ existante, noteTexte, precedents, nouveau: c.texte });
   compte[action]++;
   if (action === 'garder') {
@@ -76,7 +83,7 @@ for (const c of CONSIGNES_DEPART) {
   }
   // Titre, description, ordre et genre : mis à jour seulement s'ils sont encore ceux d'une version de départ (jamais ceux que l'admin a changés).
   const meta = (x) => `${x.genre}|${x.ordre}|${x.titre}|${x.description}`;
-  const metaAJour = existante && meta(existante) !== meta(c) && [CONSIGNES_V1, CONSIGNES_V2, CONSIGNES_V5, CONSIGNES_V51, CONSIGNES_V52, CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55, CONSIGNES_V56].some((l) => { const x = l.find((y) => y.id === c.id); return x && meta(x) === meta(existante); });
+  const metaAJour = existante && meta(existante) !== meta(c) && [CONSIGNES_V1, CONSIGNES_V2, CONSIGNES_V5, CONSIGNES_V51, CONSIGNES_V52, CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55, CONSIGNES_V56, CONSIGNES_5_7].some((l) => { const x = l.find((y) => y.id === c.id); return x && meta(x) === meta(existante); });
   const champsMeta = { genre: c.genre, ordre: c.ordre, titre: c.titre, description: c.description };
   if (action === 'a-jour') {
     console.log(`${c.id} : ${pourquoi}${metaAJour ? ` ; titre, description et ordre mis à jour (« ${c.titre} », ordre ${c.ordre})` : ''}.`);
@@ -91,7 +98,7 @@ for (const c of CONSIGNES_DEPART) {
   }
   // Mise à jour : l'ancien texte est gardé dans versions/{n}, dans le même lot ; la note (inchangée) reçoit le nouveau texte.
   const lot = db.batch();
-  lot.set(ref.collection('versions').doc(String(existante.version)), { texte: existante.texte, le: FieldValue.serverTimestamp(), raison: c.id === 'contenu' ? 'Préparer un contenu : limites par format et 4 500 caractères (30 déc. 2026)' : RAISON_V5, par: 'script' });
+  lot.set(ref.collection('versions').doc(String(existante.version)), { texte: existante.texte, le: FieldValue.serverTimestamp(), raison: version ? `Retour à la version ${version}` : RAISON_V5, par: 'script' });
   lot.update(ref, { texte: c.texte, ...(metaAJour ? champsMeta : {}), version: existante.version + 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
   if (noteRef) lot.update(noteRef, { texte: c.texte, html: consigneEnHtml(c.texte), modifieLe: FieldValue.serverTimestamp() });
   await lot.commit();

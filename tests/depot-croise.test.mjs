@@ -46,7 +46,7 @@ test('dépôt : inventaire en tête, versets numérotés, preuves, voisins marqu
   assert.ok(t.trimEnd().endsWith('FIN DU DOSSIER. Code : QAF-7315'));
   assert.match(t, /Racine سلم : 127 versets dans le Coran ; \d+ versets annoncés/);
   assert.match(t, /Lexique سلم : 1 sens publié/);
-  assert.match(t, /Lexique أمن : vide : aucun sens publié/);
+  assert.match(t, /Lexique أمن : aucune entrée/);
   assert.match(t, /Lexique كفر : non lu \(hors ligne\)/, '« vide » et « non lu » sont deux choses différentes');
   assert.match(t, /جرم : opposé/);
   assert.match(t, /hypothèse de départ du membre, jamais un fait/);
@@ -159,7 +159,7 @@ test('câblage : source « Mes recherches », dépôt d\'un croisement, code de 
   assert.match(lire('atelier-dossier.js'), /FIN DU DOSSIER\. Code :/);
   assert.match(lire('consignes.js'), /etat\.source\?\.depot/);
   assert.match(lire('retour-ia.js'), /lireDepots\(window\.localStorage\)/);
-  assert.match(lire('retour-ia.js'), /controlesDepot\(b, ctrl\)/);
+  assert.match(lire('retour-ia.js'), /controlesDepot\(b, ctrl, \{ temoin \}\)/);
   assert.match(lire('depot-croise.js'), /MAX_RECHERCHES = 50/);
 });
 

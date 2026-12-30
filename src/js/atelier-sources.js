@@ -11,7 +11,7 @@ import { noterTexteDeProjet } from './atelier-texte-projet.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
 import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
-import { phraseChoisir } from './projets-depart-outils.js';
+import { phraseChoisir, tacheAffichee } from './projets-depart-outils.js';
 import { contenuSansVerset } from './projets-elements-outils.js';
 import { reinitialiserChoix } from './atelier-dossier.js';
 import { TEXTE_CHOISIR_TACHE, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
@@ -115,6 +115,7 @@ export function brancherSources(contenu, etat) {
       texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}\n${gardes.map(refPoint).join(' ; ')}`.trim();
     }
     if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; etat.source.phraseTache = ''; }
+    etat.source.conseil = tacheAffichee(projet, racinesDejaLues()); // « Que doit faire ton IA ? » le rappelle si le choix en diffère
     await reprendre(texte, projet.titre, x.id, { remplacerD: true });
     if (etat.source.tacheProjet === 'choisir') msg(etat.source.phraseTache || TEXTE_CHOISIR_TACHE);
     if (etatTaille(gardes.length).etat === 'trop') msg(`Attention : ${gardes.length} versets gardés, le dossier risque de dépasser 40 000 caractères (environ ${versetsMax()} versets au plus). Écarte des versets sur la page du projet, ou décoche « textes des articles ».`);

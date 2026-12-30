@@ -166,8 +166,10 @@ test('masquage par un modérateur ; texte original réservé aux modérateurs', 
   await assertFails(lotMasquer(db('membre'), ID, 'Interprétation d\'essai', 'membre'));
   await assertFails(lotMasquer(db('modo'), ID, 'Texte changé'));
   await assertSucceeds(lotMasquer(db('modo'), ID, 'Interprétation d\'essai'));
+  await assertFails(getDoc(doc(db(), `interpretations/${ID}/prive/texte`))); // visiteur
   await assertFails(getDoc(doc(db('membre'), `interpretations/${ID}/prive/texte`)));
   await assertSucceeds(getDoc(doc(db('modo'), `interpretations/${ID}/prive/texte`)));
+  if ((await getDoc(doc(db(), `interpretations/${ID}`))).data().texte !== '') throw new Error('une interprétation masquée devrait avoir un texte vide');
   await assertFails(getDoc(doc(db(), `interpretations/${ID}/versions/1`)));
   const masquee = (await getDoc(doc(db(), `interpretations/${ID}`))).data();
   await assertFails(lotModifier(db('membre'), ID, masquee, 'Contourner'));

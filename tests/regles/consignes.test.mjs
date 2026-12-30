@@ -37,7 +37,7 @@ test('une consigne mal formée est refusée', async () => {
   const d = db('admin', 3);
   const m = { majPar: 'admin' };
   await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ ...m, genre: 'autre' })));
-  await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ ...m, texte: 'x'.repeat(8001) })));
+  await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ ...m, texte: 'x'.repeat(10001) })));
   await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ ...m, texte: '' })));
   await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ ...m, version: 2 })));
   await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ ...m, majPar: 'quelquun' })));
@@ -89,4 +89,10 @@ test('lier la consigne à sa note : seul noteId change, par l\'admin seulement',
   await assertFails(setDoc(doc(db('m', 2), 'consignes/etudier'), { noteId: 'abc123' }, { merge: true }));
   await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'abc123', texte: 'changé sans version' }, { merge: true }));
   await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'x'.repeat(41) }, { merge: true }));
+});
+
+test('5.8 : un texte de 10 000 caractères passe (la partie commune dépasse 8 000), 10 001 non', async () => {
+  await assertSucceeds(setDoc(doc(db('admin', 3), 'consignes/etudier'), consigne({ texte: 'x'.repeat(10000) })));
+  await env.clearFirestore();
+  await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), consigne({ texte: 'x'.repeat(10001) })));
 });

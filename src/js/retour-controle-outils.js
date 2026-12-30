@@ -5,6 +5,7 @@
 //   - la couverture : les versets classés (FAMILLES, NON CLASSÉS) ou éprouvés (TIENT, RÉSISTE, NE SAIS PAS) sont comptés ici ;
 //   - « STATUT : établi » écrit par une IA devient « à valider ».
 import { normaliserRef, refPoint } from './croiser-outils.js';
+import { lireCodeTemoin, codePlausible } from './temoin-outils.js';
 
 const sansAccent = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 const nettoyer = (l) => String(l).replace(/^[\s>]*[-*•]?\s*/, '').replace(/^[*_`]+|[*_`]+$/g, '').trim();
@@ -14,7 +15,7 @@ export const RUBRIQUES = {
   LEXIQUE: ['SENS', 'BASE', 'CROISEMENTS', 'FAMILLES', 'RÉSISTE', 'NON CLASSÉS', 'ÉCARTS', 'DONNÉES MANQUANTES', 'STATUT'],
   ÉPREUVE: ['SENS ÉPROUVÉ', 'TIENT', 'RÉSISTE', 'NE SAIS PAS', 'LES PLUS FAIBLES', 'AVIS', 'SENS PRÉCISÉ'],
   VERSET: ['LECTURE', 'INTERPRÉTATION', 'MOTS DÉCISIFS', 'APPUIS', 'CONTEXTE', 'AUTRE LECTURE', 'DONNÉES MANQUANTES', 'STATUT'],
-  CONTRÔLE: ['CODE DE FIN', 'PREUVES DE LECTURE', 'À ÉTUDIER', 'HORS TÂCHE', 'VERSETS', 'LEXIQUE', 'INTERPRÉTATIONS', 'ARTICLES', 'PAGES OUVERTES SUR LE WEB', 'MANQUE', 'DÉCISION'],
+  CONTRÔLE: ['CODE DE FIN', 'PREUVES DE LECTURE', 'À ÉTUDIER', 'HORS TÂCHE', 'VERSETS', 'LEXIQUE', 'INTERPRÉTATIONS', 'ARTICLES', 'ACCÈS WEB', 'PAGES OUVERTES SUR LE WEB', 'MANQUE', 'DÉCISION'],
 };
 // Un bloc de la version 4 (APPUIS à la place de BASE et CROISEMENTS) reste lu. Un bloc VERSET d'avant la 5.5 (sans INTERPRÉTATION) ou
 // d'avant la 5.4 (sans CONTEXTE) reste lu aussi ; l'absence d'INTERPRÉTATION est signalée à part (interpretationManquante), sans bloquer.
@@ -58,11 +59,33 @@ export function referencesDe(texte) {
   return sortie;
 }
 
+// Ligne « ACCÈS WEB » (5.8) : comparée au code de la page témoin ; facultative (une ancienne fiche reste lue). Rien ne bloque.
+//   temoin : le code lu aujourd'hui sur /acces-ia.txt, '' s'il n'a pas pu être lu.
+export const PHRASE_PAGES_FERMEES = 'Ton IA n\'a pas pu ouvrir les pages. Le dossier suffit souvent ; sinon, colle-lui le texte qu\'elle demande.';
+export function verifierAcces(corps, temoin = '') {
+  const r = Object.fromEntries(lireRubriques(corps, 'CONTRÔLE').map((x) => [x.nom, x.texte]));
+  const brut = String(r['ACCÈS WEB'] ?? '').trim();
+  if (!brut) return [];
+  const debut = sansAccent(brut).replace(/[’‘]/g, "'").replace(/^[^A-Z]+/, '');
+  const etat = debut.startsWith('PROUVE') ? 'prouve' : debut.startsWith("PAS D'OUTIL") ? 'sans-outil' : debut.startsWith('ECHEC') ? 'echec' : debut.startsWith('ILLISIBLE') ? 'illisible' : '';
+  const notes = []; let prouve = false;
+  if (etat === 'prouve') {
+    const code = lireCodeTemoin(brut);
+    if (!code) notes.push({ niveau: 'avert', texte: 'Ton IA écrit « PROUVÉ » sans donner le code de la page témoin : rien ne montre qu\'elle a ouvert une page.' });
+    else if (code === temoin) { prouve = true; notes.push({ niveau: 'ok', texte: 'Accès au web prouvé : le code de la page témoin est juste.' }); }
+    else if (codePlausible(code)) { prouve = true; notes.push({ niveau: 'ok', texte: temoin ? 'Code d\'une publication précédente : ton IA a lu une ancienne copie de la page témoin.' : 'Code de page témoin reconnu (la page n\'a pas pu être relue pour le comparer).' }); }
+    else notes.push({ niveau: 'avert', texte: `Le code donné (${code}) n'est pas un code d'Alfamous : ton IA l'a inventé. Ne te fie pas à ce qu'elle dit avoir lu en ligne.` });
+  } else if (etat) notes.push({ niveau: 'avert', texte: PHRASE_PAGES_FERMEES });
+  const pages = String(r['PAGES OUVERTES SUR LE WEB'] ?? '').trim();
+  if (!prouve && pages && !/^[«"*\s]*(aucune?|rien|néant|—|-)/i.test(pages)) notes.push({ niveau: 'avert', texte: 'Ton IA dit avoir ouvert des pages, mais l\'accès au web n\'est pas prouvé : vérifie ce qu\'elle en tire.' });
+  return notes;
+}
+
 // Fiche [CONTRÔLE] comparée au dépôt : { code, preuves:[{n, ref, dernierMot}], nbVersets }. « Écart » = le texte n'est pas arrivé en entier.
 export function verifierControle(corps, depot) {
   const r = Object.fromEntries(lireRubriques(corps, 'CONTRÔLE').map((x) => [x.nom, x.texte]));
   const problemes = [];
-  const code = (/[A-Z]{3}-\d{4}/.exec(String(r['CODE DE FIN'] || '').toUpperCase()) || [])[0] || '';
+  const code = (/(?<![A-Z-])[A-Z]{3}-\d{4}/.exec(String(r['CODE DE FIN'] || '').toUpperCase()) || [])[0] || '';
   if (!code) problemes.push('Ton IA n\'a pas trouvé le code de fin : elle n\'a pas reçu tout le dossier. Colle-le de nouveau, ou donne-le en parties.');
   else if (code !== depot.code) problemes.push(`Le code de fin de ton IA (${code}) n'est pas celui du dossier (${depot.code}) : elle n'a pas reçu tout le dossier.`);
   const lues = String(r['PREUVES DE LECTURE'] || '');
@@ -190,9 +213,10 @@ export function statutLu(corps) {
 // Tout ce qu'Alfamous compare pour un bloc lu, quand le dépôt est connu : [{ niveau: 'ok' | 'avert', texte, renvoi? }].
 // Un avertissement ne bloque pas la publication (le membre décide) ; seul un verset faux ou un arabe faux bloque, comme avant (controler).
 // depot : { code, preuves:[{n, ref, dernierMot}], nbVersets, refs:[« 2:208 »], racine, contientRacine?(ref) }.
-export function controlesDepot(bloc, depot) {
+export function controlesDepot(bloc, depot, { temoin = '' } = {}) {
+  const acces = bloc.type === 'CONTRÔLE' ? verifierAcces(bloc.corps, temoin) : [];
   if (!depot) {
-    return ['CONTRÔLE', 'LEXIQUE', 'ÉPREUVE'].includes(bloc.type) ? [{ niveau: 'avert', texte: 'Dossier d\'origine introuvable : code et versets non comparés.' }] : [];
+    return ['CONTRÔLE', 'LEXIQUE', 'ÉPREUVE'].includes(bloc.type) ? [{ niveau: 'avert', texte: 'Dossier d\'origine introuvable : code et versets non comparés.' }, ...acces] : [];
   }
   const notes = [];
   if (bloc.type === 'CONTRÔLE') {
@@ -200,7 +224,7 @@ export function controlesDepot(bloc, depot) {
     if (c.ok) notes.push({ niveau: 'ok', texte: 'Le code de fin et les preuves de lecture sont justes : ton IA a reçu tout le dossier.' });
     for (const p of c.problemes) notes.push({ niveau: 'avert', texte: p });
     if (c.decision === 'INCOMPLET') notes.push({ niveau: 'avert', texte: 'Ton IA dit que le dossier est incomplet : lis ce qui lui manque dans sa fiche, avant de continuer.' });
-    return notes;
+    return [...notes, ...acces];
   }
   if (!RUBRIQUES[bloc.type]) return notes;
   const r = verifierRubriques(bloc.corps, bloc.type);

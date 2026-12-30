@@ -38,7 +38,7 @@ export const phrasePreuves = (nums) => {
 export const dernierMot = (ar) => String(ar ?? '').trim().split(/\s+/).filter(Boolean).pop() || '';
 
 // État d'un lexique pour l'inventaire : « 2 sens publiés », « vide », « non lu ».
-const etatLexique = (l) => (!l ? 'non demandé' : l.erreur ? `non lu (${une(l.erreur)})` : l.defs.length ? mot(l.defs.length, 'sens publié') : 'vide : aucun sens publié');
+const etatLexique = (l) => (!l ? 'non demandé' : l.erreur ? `non lu (${une(l.erreur)})` : l.defs.length ? mot(l.defs.length, 'sens publié') : 'aucune entrée');
 
 const ligneDef = (z) => `- ${z.auteurNom}, ${z.date} : ${une(z.texte)}`;
 
@@ -66,7 +66,7 @@ export function repartirArticles(articles, racine, limite = LIMITE_ARTICLES) { /
 // Priorité : les articles qui citent le verset étudié, puis ceux qui étudient un des mots décisifs ; trois textes entiers au plus
 // et dans le budget restant (limite − le reste du dossier) ; les autres : titre et adresse, « non exigés ».
 export const MAX_ARTICLES_VERSET = 3;
-export const RESERVE_CONSIGNES = 11000; // consignes ajoutées en haut du champ (règles communes + consigne du verset : 10 590 caractères en 5.7), comptées dans les 40 000
+export const RESERVE_CONSIGNES = 12500; // consignes ajoutées en haut du champ (règles communes + consigne du verset, 5.8), comptées dans les 40 000
 export function repartirArticlesVerset(articles, mots, ref, budget, max = MAX_ARTICLES_VERSET) {
   const liste = Array.isArray(articles) ? articles : [];
   const norm = (r) => String(r).replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');

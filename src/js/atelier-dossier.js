@@ -12,12 +12,14 @@ import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
 import { blocDuProjet } from './projets-elements.js';
 import { elementsDuDossier, insererBloc, blocContenu } from './projets-elements-outils.js';
-import { assemblerAllege, LIMITES_DOSSIER, MAX_VERSETS_DOSSIER, OBJECTIF_TAILLE, NE_JAMAIS_RETIRER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier } from './atelier-dossier-outils.js';
+import { assemblerAllege, LIMITES_DOSSIER, MAX_VERSETS_DOSSIER, OBJECTIF_TAILLE, NE_JAMAIS_RETIRER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier, assembler, VERSETS_AVEC_LEXIQUE } from './atelier-dossier-outils.js';
+import { croisementManquant } from './atelier-croisement-outils.js';
 import { noterCommentaires, projetCourant, avantChangerProjet } from './projets.js';
 import { avis } from './avis.js';
 import { consignesHtml, texteConsignes, attendreConsignes, tacheEffective, rafraichirConsignes, majTaille } from './consignes.js';
 import { joindre } from './consignes-outils.js';
 import { lireDepotCroise } from './depot-croise.js';
+import { avertirSansCroisement, avertirVersion, lexiquesDesVersets } from './atelier-croisement.js';
 import { themesDuDossier } from './themes-lecture.js';
 import { preparerEpreuve } from './epreuve.js';
 import { fenetreSensPropre } from './epreuve-propre.js';
@@ -65,7 +67,9 @@ const AIDE_DOSSIER = `<p>Le dossier est un texte que tu copies dans ton IA. Alfa
 
 const LIMITE_COMMENTAIRES = 5000;
 const CASES = [['lexique', 'Le lexique et les interprétations'], ['articles', 'Les articles liés'], ['commentaires', 'Les commentaires visibles'], ['themes', 'Les thèmes des passages']];
-const CASE_TEXTES = ['textesArticles', 'Joindre le texte des articles']; // seulement pour un croisement : le texte est long, les adresses suffisent
+const CASE_TEXTES = ['textesArticles', 'Joindre le texte des articles']; // décochée au départ : le texte est long, les adresses suffisent
+// Ce que la case ajoute, dit dès qu'un dossier a été rassemblé (avant, les articles ne sont pas encore lus).
+const tailleDesTextes = (d) => (d.tailleArticles ? ` (ajoute ${nombreFr(d.tailleArticles)} caractères)` : '');
 let indexFormes = null; // formes du Coran → racines, construit une fois (114 fichiers déjà en mémoire pour les amis)
 const NOM_TYPE = { verset: 'Verset', racine: 'Racine', mot: 'Mot', 'mot-cle': 'Mot-clé' };
 
@@ -79,7 +83,7 @@ export function dossierHtml(etat) {
     ${consignesHtml(etat)}
     <h3 class="atelier-sous-titre">Le dossier à copier${ampouleTitre('Le dossier', AIDE_DOSSIER)}</h3>
     <label>Mes commentaires <small>(ta note pour ton IA : en tête du dossier, jamais coupée)</small><textarea name="dossier-mes-commentaires" data-aide="atelier-commentaires" data-mes-commentaires rows="3" maxlength="${LIMITE_COMMENTAIRES}">${echapper(d.mesCommentaires)}</textarea></label>
-    <div class="atelier-cases">${[...CASES, ...(etat.source?.depot ? [CASE_TEXTES] : [])].map(([k, n]) => `<label class="case-ligne"><input type="checkbox" name="dossier-${k}" data-aide="non" data-option="${k}"${d.options[k] ? ' checked' : ''}> <span>${n}</span></label>`).join('')}</div>
+    <div class="atelier-cases">${[...CASES, CASE_TEXTES].map(([k, n]) => `<label class="case-ligne"><input type="checkbox" name="dossier-${k}" data-aide="non" data-option="${k}"${d.options[k] ? ' checked' : ''}> <span>${n}${k === 'textesArticles' ? `<small data-taille-articles>${tailleDesTextes(d)}</small>` : ''}</span></label>`).join('')}</div>
     <p><button type="button" class="btn principal" data-rassembler>Copier pour mon IA</button></p>
     <div data-zone-dossier>${resultatHtml(etat)}</div>
   </div>`;
@@ -117,6 +121,7 @@ function etMaintenantHtml(etat) {
       <li>Ouvre l’IA de ton choix (Claude, ChatGPT, Gemini ou une autre).</li>
       <li>Colle le texte dans une nouvelle conversation et envoie-le. Ton IA peut transformer un long collage en fichier joint : c’est normal, envoie-le.</li>
       <li>Elle répond d’abord par une fiche de contrôle. Lis-la, puis laisse-la continuer ; discute avec elle et écris « rédige » quand tu es prêt.</li>
+      <li>Si ton IA dit qu’elle ne peut pas ouvrir une page, colle-lui le texte de cette page.</li>
       <li>${dernier}</li>
     </ol>
     <button type="button" class="lien-bouton" data-masquer-suite>Masquer</button>
@@ -172,14 +177,14 @@ async function essayer(incomplets, quoi, f, defaut = null) {
 // Les éléments joints au projet et cochés (lot C) : leur place est réservée, puis le bloc est posé avant la fin du dossier.
 async function lire(etat) {
   const manques = [];
-  const bloc = etat.dossier.projetId ? await blocDuProjet(manques) : '';
+  const bloc = etat.dossier.projetId ? await blocDuProjet(manques, { contenu: tacheEffective(etat) === 'contenu' }) : '';
   etat.placeJointe = bloc.length;
   const texte = await lireDonnees(etat);
   return insererBloc(manques.length ? `Dossier incomplet : ${manques.join(' ; ')}.\n${texte}` : texte, bloc);
 }
 async function lireDonnees(etat) {
   const d = etat.dossier; const lim = LIMITES_DOSSIER; const incomplets = [];
-  d.allege = []; d.refuse = false;
+  d.allege = []; d.refuse = false; d.tailleArticles = 0;
   etat.cibleDossier = Math.max(5000, OBJECTIF_TAILLE - (texteConsignes(etat) || '').length - 250 - (etat.placeJointe || 0)); // les consignes et la fin du dossier comptent dans les 40 000
   if (etat.source?.erreur) incomplets.push(`La source choisie n'a pas pu être lue (${etat.source.erreur}) : seul le texte présent est utilisé.`);
   if (etat.epreuve && tacheEffective(etat) === 'eprouver') { const r = await preparerEpreuve(etat, etat.epreuve); if (!r.vide) { d.depot = r.depot; return r.texte; } }
@@ -214,6 +219,12 @@ async function lireDonnees(etat) {
       lexique: d.options.lexique ? await lexiqueDe(r).then((defs) => ({ defs }), (e) => ({ defs: [], erreur: messageErreur(e) })) : null,
     });
   }
+  // Les versets du dossier apportent le lexique de leurs racines (celles écrites sont déjà dans « blocs »).
+  let lexiquesVersets = [];
+  const lus = versets.filter((v) => !v.introuvable);
+  if (d.options.lexique && lus.length && lus.length <= VERSETS_AVEC_LEXIQUE) {
+    lexiquesVersets = await essayer(incomplets, 'Lexique des racines des versets indisponible', () => lexiquesDesVersets(lus.map((v) => v.ref), racines), []);
+  }
   let articles = null; let commentaires = null;
   if (d.options.articles || d.options.commentaires) {
     const liste = await essayer(incomplets, 'Articles liés indisponibles', () => articlesLies({ racines, refs: gardes }), []);
@@ -222,7 +233,9 @@ async function lireDonnees(etat) {
   }
   // Bloc facultatif de la carte des thèmes (décoché au départ) : les thèmes des versets du dossier, puis ceux de chaque racine.
   const themes = await themesDuDossier(d.options, [...(gardes.length ? [{ titre: 'Les versets du dossier', refs: gardes }] : []), ...blocs.map((b) => ({ titre: `Racine ${b.racine}`, refs: b.refs }))], incomplets);
-  const al = assemblerAllege({ texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, articles, commentaires, themes, mesCommentaires: d.mesCommentaires, incomplets }, etat.cibleDossier);
+  const donnees = { texteEntier: tacheEffective(etat) === 'reviser', titre: titreDuTexte(etat.texte), texte: etat.texte, date: new Date().toLocaleString('fr-CA'), reperes: rep, versets, racines: blocs, lexiquesVersets, articles, textesArticles: d.options.textesArticles, commentaires, themes, mesCommentaires: d.mesCommentaires, incomplets };
+  d.tailleArticles = articles?.length ? assembler({ ...donnees, textesArticles: true }).length - assembler({ ...donnees, textesArticles: false }).length : 0;
+  const al = assemblerAllege(donnees, etat.cibleDossier);
   const texte = al.texte; d.allege = al.retires;
   // Fin du dossier : le code que l'IA doit recopier (consignes version 4). Ce dossier ne numérote pas ses versets : pas de preuve.
   const code = genererCode();
@@ -255,7 +268,7 @@ export function brancherDossier(contenu, etat) {
   const zoneR = () => contenu.querySelector('[data-zone-reperes]');
   const zoneD = () => contenu.querySelector('[data-zone-dossier]');
   const dessinerR = () => { const z = zoneR(); if (z) z.innerHTML = reperesHtml(etat.dossier); };
-  const dessinerD = () => { const z = zoneD(); if (z) z.innerHTML = resultatHtml(etat); };
+  const dessinerD = () => { const z = zoneD(); if (z) z.innerHTML = resultatHtml(etat); const t = contenu.querySelector('[data-taille-articles]'); if (t) t.textContent = tailleDesTextes(etat.dossier); };
   const dessinerSuite = () => { const z = zoneD(); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml(etat)); };
   const msg = (t) => { const m = contenu.querySelector('[data-msg]'); if (m) m.textContent = t; };
   // Dossier d'avant (26 déc. 2026) : le champ garde l'ancien dossier quand on change de source ou de tâche ; on le dit au-dessus.
@@ -286,6 +299,9 @@ export function brancherDossier(contenu, etat) {
       dessinerR(); await rafraichirConsignes(contenu, etat);
       if (!tacheEffective(etat) || etat.source?.tacheProjet === 'choisir') { msg(etat.source?.tacheProjet === 'choisir' ? `${etat.source.phraseTache || TEXTE_CHOISIR_TACHE} Sans choix, le dossier partirait sans consigne : choisis une tâche, ou « Aucune consigne ».` : 'Choisis d’abord ce que doit faire ton IA (ou « Aucune consigne »), dans « Que doit faire ton IA ? ».'); contenu.querySelector('[data-consigne-tache]')?.focus(); return false; }
     }
+    try { await repererTexte(etat); dessinerR(); } catch { /* le dossier le redira */ } // « Croiser les mots » a besoin du verset, même sans avoir touché « Repérer »
+    const manque = croisementManquant(etat, tacheEffective(etat));
+    if (manque) { avertirSansCroisement(etat, manque, b); return false; }
     d.copie = false; d.etat = 'charge'; dessinerD();
     const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
     try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; d.modifie = false; marquer(etat); } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
@@ -365,16 +381,6 @@ export function brancherDossier(contenu, etat) {
     etat.dossier.texte = e.target.value; etat.dossier.modifie = true;
     majTaille(contenu, etat);
   });
-}
-
-// Correction 5 : une nouvelle version attend. La page tourne avec l'ancien code, mais les consignes lues sont les nouvelles.
-function avertirVersion(etat, bouton) {
-  ouvrirFenetre(`<h2>Une nouvelle version d’Alfamous attend</h2>
-    <p>Cette page tourne encore avec l’ancienne version. Les consignes sont les nouvelles : le dossier risque de ne pas leur correspondre. Recharge la page, puis rassemble de nouveau.</p>
-    <div class="fenetre-bas"><button type="button" class="btn" data-quand-meme>Rassembler quand même</button><button type="button" class="btn principal" data-recharger-version>Recharger la page</button></div>`);
-  const f = document.getElementById('fenetre');
-  f.querySelector('[data-recharger-version]').addEventListener('click', () => location.reload());
-  f.querySelector('[data-quand-meme]').addEventListener('click', () => { etat.versionIgnoree = true; fermerFenetre(); bouton.click(); });
 }
 
 // Correction 4 : éprouver son propre sens, sans étude. La racine proposée vient du texte repéré.

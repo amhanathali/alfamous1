@@ -18,6 +18,7 @@ import { versionDonnees, estampiller } from './lib/version-donnees.mjs';
 import { preparerServiceWorker } from './lib/hors-ligne.mjs';
 import { marquerManifeste, marquerIndex } from './lib/site-essai.mjs';
 import { minifier } from './lib/minifier.mjs';
+import { genererCodeTemoin, pageTemoin } from '../src/js/temoin-outils.js';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(RACINE, 'dist');
@@ -77,6 +78,8 @@ if (args.includes('--articles')) {
   pagesArticles = ` ${nb} pages d'articles (${site.base}${site.indexer ? '' : ', non indexées'}).`;
 }
 
+// Page témoin des consignes 5.8 : un code neuf à chaque publication (servie telle quelle, en texte, sans cache).
+writeFileSync(join(DIST, 'acces-ia.txt'), pageTemoin(genererCodeTemoin()));
 writeFileSync(join(DIST, 'version.json'), JSON.stringify({ construit: new Date().toISOString() }) + '\n');
 if (existsSync(join(DIST, 'import'))) throw new Error('import/ ne doit pas être publié');
 console.log(`dist/ prêt : application, données (version ${VERSION_DONNEES}), application ${VERSION_APP}, ${traductions.length} traduction(s) tanzil (${traductions.join(', ') || 'aucune'}).${pagesArticles}`);
