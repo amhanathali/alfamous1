@@ -10,6 +10,8 @@ import { titreDuTexte } from './atelier-outils.js';
 import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
+import { blocDuProjet } from './projets-elements.js';
+import { elementsDuDossier, insererBloc } from './projets-elements-outils.js';
 import { assemblerAllege, LIMITES_DOSSIER, MAX_VERSETS_DOSSIER, OBJECTIF_TAILLE, NE_JAMAIS_RETIRER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier } from './atelier-dossier-outils.js';
 import { noterCommentaires, projetCourant, avantChangerProjet } from './projets.js';
 import { avis } from './avis.js';
@@ -32,6 +34,7 @@ export const dossierInitial = () => ({ reperes: null, options: { lexique: true, 
 // Synchronise le champ avec le projet en cours (ou l'appareil) ; rend true si le texte a changé. Appelé à chaque dessin et à chaque changement de projet.
 export function suivreProjet(etat) {
   const d = etat.dossier; const c = projetCourant(); const id = c?.id || ''; const uid = uidCourant();
+  d.joints = elementsDuDossier(c?.projet).map((x) => `${x.g}:${x.r}`).join('|'); // un élément coché ou décoché périme le dossier
   if (d.projetId === id && d.projetUid === uid) return false;
   d.projetId = id; d.projetUid = uid; clearTimeout(minuterieC); minuterieC = null; // ce qui restait à garder l'a été avant le changement (avantChangerProjet)
   d.mesCommentaires = c ? commentairesDuProjet(c.projet) : lireCommentairesLocaux();
@@ -156,10 +159,18 @@ async function essayer(incomplets, quoi, f, defaut = null) {
   try { return await f(); } catch (e) { incomplets.push(`${quoi} : ${messageErreur(e)}`); return defaut; }
 }
 
+// Les éléments joints au projet et cochés (lot C) : leur place est réservée, puis le bloc est posé avant la fin du dossier.
 async function lire(etat) {
+  const manques = [];
+  const bloc = etat.dossier.projetId ? await blocDuProjet(manques) : '';
+  etat.placeJointe = bloc.length;
+  const texte = await lireDonnees(etat);
+  return insererBloc(manques.length ? `Dossier incomplet : ${manques.join(' ; ')}.\n${texte}` : texte, bloc);
+}
+async function lireDonnees(etat) {
   const d = etat.dossier; const lim = LIMITES_DOSSIER; const incomplets = [];
   d.allege = []; d.refuse = false;
-  etat.cibleDossier = Math.max(5000, OBJECTIF_TAILLE - (texteConsignes(etat) || '').length - 250); // les consignes et la fin du dossier comptent dans les 40 000
+  etat.cibleDossier = Math.max(5000, OBJECTIF_TAILLE - (texteConsignes(etat) || '').length - 250 - (etat.placeJointe || 0)); // les consignes et la fin du dossier comptent dans les 40 000
   if (etat.source?.erreur) incomplets.push(`La source choisie n'a pas pu être lue (${etat.source.erreur}) : seul le texte présent est utilisé.`);
   if (etat.epreuve && tacheEffective(etat) === 'eprouver') { const r = await preparerEpreuve(etat, etat.epreuve); if (!r.vide) { d.depot = r.depot; return r.texte; } }
   if (etat.source?.depot) { d.depot = null; return lireDepotCroise(etat, incomplets); } // dépôt version 4 d'un croisement

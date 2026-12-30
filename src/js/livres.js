@@ -6,6 +6,7 @@
 //                                   (livres-remarques.js, maquette docs/maquettes/livres-remarques.html)
 // Données : livresTravail/{<uid>_<1..3>} + chapitres/{cNNN} (+ versions/, remarques/) ; fichiers : Storage livres/{uid}/{id}/.
 // Fonctions pures : livres-outils.js (découpage), livres-docx.js (export) ; règles : firestore.rules, storage.rules.
+import { preparerLienLivre, suivreTitreLivre, choixProjetDuLivre } from './projets-resultat.js';
 import { avis, direDans } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
 import { firebase, avecDelai, stockage, lireDelai } from './firebase.js';
@@ -370,12 +371,15 @@ async function creer(contenu, bouton) {
       try { (await compterDouteux(document, chapitres)).forEach((n, i) => { if (n) chapitres[i].douteux = Math.min(n, 9999); }); } catch (e) { console.warn('mots douteux', e); }
     }
     dire('Création des chapitres…');
+    const lien = await preparerLienLivre(id, a.titre); // le projet du même nom (lot C des types de projet)
     await avecDelai(F.setDoc(F.doc(db, `livresTravail/${id}`), {
+      ...(lien ? { projet: lien.id } : {}),
       uid: uid(), titre: a.titre.slice(0, LIMITES_LIVRES.titre), lieCoran: a.lieCoran, regles: '', niveau: a.niveau, nbChapitres: chapitres.length,
       source: { chemin: `${dossier}/source.docx`, nom: a.fichier.name.slice(0, 300), taille: (a.source || a.fichier).size }, creeLe: F.serverTimestamp(), modifieLe: F.serverTimestamp(),
       ...(a.pdf?.garder ? { pdf: { chemin: `${dossier}/source.pdf`, taille: a.fichier.size, pages: a.pdf.pages } } : {}),
       ...(a.oeuvre ? { oeuvre: a.oeuvre } : {}),
     }), 20000);
+    await lien?.ecrire().catch((e) => console.warn('Projet du livre non écrit :', e?.code || e)); // le livre reste
     // Commentaires Word repris comme remarques : rangés dans le chapitre où leur passage se trouve.
     const parChapitre = a.reprendreCommentaires && a.commentaires.length ? remarquesDepuisWord(a.commentaires, chapitres.map((c) => textesDesBlocs(document, c.travail))) : new Map();
     let total = 0;
@@ -862,6 +866,7 @@ function fenetreInfos(livre, redessiner) {
       // Sous-titre effacé : le champ disparaît (deleteField), sinon il serait gardé par la fusion.
       await avecDelai(F.updateDoc(F.doc(db, `livresTravail/${livre.id}`), { ...champsLivre(l), ...(l.sousTitre ? {} : { sousTitre: F.deleteField() }), modifieLe: F.serverTimestamp() }));
       Object.assign(livre, { titre: l.titre, sousTitre: l.sousTitre, oeuvre: l.oeuvre });
+      suivreTitreLivre(livre); // le projet porte le même titre
       fermerFenetre(); avis('Titre et auteur enregistrés.'); redessiner();
     } catch (err) { msg.textContent = messageErreur(err); }
   });
@@ -1216,9 +1221,11 @@ async function exporter(livre, bouton, { relecture = false, ouvertesSeules = tru
 function fenetreSupprimer(livre, chapitres) {
   ouvrirFenetre(`<h2>Supprimer « ${echapper(livre.titre)} » ?</h2>
     <p>Les ${chapitres.length} chapitres, leur historique, leurs remarques, le fichier d'origine et les images seront effacés. <b>C'est définitif.</b> Exporte d'abord le livre en Word si tu veux en garder une copie.</p>
+    <div data-suppr-projet></div>
     <p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger" data-confirmer>Supprimer définitivement</button></div>`);
   const f = document.querySelector('#fenetre');
+  const projet = choixProjetDuLivre(f, livre);
   f.querySelector('[data-confirmer]').addEventListener('click', async (e) => {
     e.target.disabled = true;
     try {
@@ -1232,6 +1239,7 @@ function fenetreSupprimer(livre, chapitres) {
         await avecDelai(F.deleteDoc(ref));
       }
       await avecDelai(F.deleteDoc(F.doc(db, `livresTravail/${livre.id}`)));
+      await (await projet)();
       try {
         const { st, S } = await stockage();
         const dossier = `livres/${uid()}/${livre.id}`;

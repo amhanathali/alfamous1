@@ -18,6 +18,9 @@ import { PHRASE_LIMITE } from './projets-archives.js';
 import { ligneRecherche } from './projet-page-outils.js';
 import { articleDe, titreARenommer } from './projets-article-outils.js';
 import { LIMITES as LIMITES_ARTICLE } from './articles-outils.js';
+import { carteResultat, boutonContenu, chargerResultat, clicResultat, saisieResultat, renommerLivre } from './projets-resultat.js';
+import { carteElements, clicElement, saisieElement } from './projets-elements.js';
+import { elementsJoints } from './projets-elements-outils.js';
 import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, titreDeLArticle, ARTICLE_GARDE } from './projets-article.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
@@ -45,13 +48,13 @@ const lienRecherche = (r) => {
 // ---------- Les morceaux de la page ----------
 const AIDE_DEPART = '<p>La première recherche du projet. Elle décide de ce que ton IA fera : interpréter un verset, étudier une racine, un mot ou une expression. Un projet Article propose d\'écrire un article ; l\'Atelier te laisse choisir autre chose.</p><p>Pour plusieurs versets, plusieurs racines ou une sourate, rien n\'est deviné : tu choisis dans l\'Atelier. Si tu retires cette recherche, la suivante prend sa place.</p>';
 // « Recherche de départ » : la première recherche du projet et ce que l'IA fera (la question ne se tape plus : elle suit la recherche).
-const departHtml = (p) => {
+const departHtml = (p, id) => {
   const depart = rechercheDeDepart(p); const t = tacheAffichee(p, racinesDejaLues());
   const ancienne = p.question.texte ? `<p class="proj-phrase">${echapper(p.question.texte)}</p>` : ''; // la phrase d'un ancien projet part encore dans le dossier
   const type = typeDe(p, racinesDejaLues());
   const bloc = `<div class="carte proj-carte"><h2>Type ${ampouleTitre('Types de projet', AIDE_TYPES)}</h2><p><b>${LIBELLES_TYPE[type]}</b></p>
     ${p.resultat ? '' : `<p><button type="button" class="btn" data-proj-type>${type === 'exploration' ? 'Choisir le résultat' : 'Changer de type'}</button></p>`}</div>`;
-  return `${bloc}${carteArticle(p)}<div class="carte proj-carte"><h2>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h2>
+  return `${bloc}${carteResultat(p, id)}${carteArticle(p)}${boutonContenu(p)}<div class="carte proj-carte"><h2>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h2>
     <p>${depart ? `<b class="proj-cible">${bdiArabe(echapper(titreRecherche(depart, racinesDejaLues())))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>
     <p>Ton IA fera : <span class="proj-type">${echapper(t.libelle)}</span></p>${t.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(t.genre, t.nbRacines))}</p>` : ''}${ancienne}
     <p><button type="button" class="btn" data-proj-modifier>Renommer</button></p></div>`;
@@ -127,7 +130,7 @@ async function dessiner(contenu) {
   contenu.innerHTML = `<section class="proj-page">
     <div class="titre"><h1>${bdiArabe(echapper(p.titre || 'Sans titre'))}</h1>${ampouleTitre('Projet de recherche', AIDE)}
       <span class="resume">${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` · ${nombre(c.ecartes, 'écarté', 'écartés')}` : ''}</span></div>
-    ${departHtml(p)}${recherchesHtml(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${tailleHtml(p)}
+    ${departHtml(p, cour.id)}${recherchesHtml(p)}${carteElements(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${tailleHtml(p)}
     <p><button type="button" class="lien-bouton" data-proj-quitter title="Garder le projet, mais ne plus y ajouter tes choix">Travailler sans projet</button></p>
     <p><button type="button" class="btn" data-proj-archiver>Archiver ce projet</button></p>
     <p class="proj-danger"><button type="button" class="btn" data-proj-supprimer>Supprimer ce projet</button></p>
@@ -135,6 +138,7 @@ async function dessiner(contenu) {
   contenu.querySelectorAll('[data-proj-defile]').forEach((z) => { z.scrollTop = defile[z.dataset.projDefile] || 0; });
   chargerArticles(contenu, p);
   verifierArticle(contenu, p);
+  chargerResultat(contenu, p, cour.id);
 }
 
 async function chargerArticles(contenu, p, force = false) {
@@ -177,7 +181,7 @@ function fenetreModifier() {
     if (!titre) { msg.textContent = 'Écris un titre.'; return; }
     if (!titreARenommer(titre, depart)) { fermerFenetre(); return; } // rien n'a changé : rien n'est écrit
     envoi.disabled = true; // un seul titre : celui de l'article change d'abord, sinon rien ne change
-    const erreur = await renommerArticle(article, titre);
+    const erreur = await renommerArticle(article, titre) || await renommerLivre(projetCourant().id, p, titre.slice(0, LIMITES.titre));
     if (erreur) { msg.textContent = erreur; envoi.disabled = false; return; }
     renommerProjet({ titre }); fermerFenetre();
   });
@@ -205,6 +209,8 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
     <p>${archive ? '<button type="button" class="btn principal" data-arch-actif>Remettre en actif</button>' : '<button type="button" class="btn principal" data-lect-travailler>Travailler sur ce projet</button>'} <span class="form-msg" role="alert" data-arch-msg></span></p>
     ${p.recherches.length ? `<div class="carte proj-lue"><h2>Recherches</h2><ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = bdiArabe(echapper(titreRecherche(r, racinesDejaLues()))); return `<li>${h ? `<a href="${h}">${t}</a>` : t}</li>`; }).join('')}</ul></div>` : ''}
     ${articleDe(p) ? `<p><a class="btn" href="#/article/${encodeURIComponent(articleDe(p))}/modifier">Ouvrir l’article</a></p>` : ''}
+    ${elementsJoints(p).length ? `<div class="carte proj-lue"><h2>Éléments joints</h2><ul class="proj-recherches">${elementsJoints(p).map((x) => `<li>${bdiArabe(echapper(x.n || 'Sans titre'))}</li>`).join('')}</ul></div>` : ''}
+    ${p.contenu?.script ? `<div class="carte proj-lue"><h2>Script</h2><p class="proj-phrase">${echapper(p.contenu.script)}</p></div>` : ''}
     ${p.mesCommentaires ? `<div class="carte proj-lue"><h2>Mes commentaires</h2><p class="proj-phrase">${echapper(p.mesCommentaires)}</p></div>` : ''}
     ${gardes.length ? `<div class="carte proj-lue"><h2>Versets gardés (${gardes.length})</h2>${versets(gardes)}</div>` : ''}
     ${ecartes.length ? `<div class="carte proj-lue"><h2>Versets écartés (${ecartes.length})</h2>${versets(ecartes)}</div>` : ''}
@@ -254,7 +260,7 @@ function demanderSuppression() {
   const cour = projetCourant(); if (!cour) return; const p = cour.projet; const c = chiffres(p);
   ouvrirFenetre(`<h2>Supprimer ce projet ?</h2>
     <p>« ${bdiArabe(echapper(p.titre || 'Sans titre'))} » sera supprimé de tous tes appareils : ${nombre(c.recherches, 'recherche', 'recherches')}, ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` et ${nombre(c.ecartes, 'verset écarté', 'versets écartés')}` : ''}. Cela ne se défait pas.</p>
-    ${articleDe(p) ? `<p><b>${ARTICLE_GARDE}</b></p>` : ''}
+    ${articleDe(p) ? `<p><b>${ARTICLE_GARDE}</b></p>` : p.resultat ? '<p><b>Son résultat n’est pas supprimé.</b></p>' : ''}
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal danger-plein" data-suppression>Supprimer le projet</button></div>`);
   const f = document.getElementById('fenetre'); const b = f.querySelector('[data-suppression]');
@@ -276,6 +282,7 @@ function brancher(contenu) {
     const d = b.dataset;
     if ('projRecharger' in d) { routeProjet(contenu); return; }
     if (!contenu.querySelector('.proj-page')) return;
+    if (clicResultat(b, contenu) || clicElement(b)) return;
     if ('projModifier' in d) fenetreModifier();
     else if ('projType' in d) fenetreType();
     else if ('projEcrire' in d) { b.disabled = true; ecrireDepuisProjet(projetCourant()).finally(() => { b.disabled = false; }); }
@@ -288,7 +295,9 @@ function brancher(contenu) {
     else if ('projQuitter' in d) quitterProjet();
     else if ('projSupprimer' in d) demanderSuppression();
   });
+  contenu.addEventListener('change', (e) => { if (e.target.closest('.proj-page')) { saisieResultat(e.target); saisieElement(e.target); } });
   contenu.addEventListener('input', (e) => {
+    if (e.target.dataset && 'projScript' in e.target.dataset) { saisieResultat(e.target); return; }
     const g = e.target.dataset?.projFiltre; if (!g) return;
     filtre[g] = e.target.value;
     dessiner(contenu).then(() => { const z = contenu.querySelector(`[data-proj-filtre="${g}"]`); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } });

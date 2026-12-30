@@ -43,6 +43,10 @@ const chapitre = (uid = 'membre', extra = {}) => ({
 
 test('créer son livre : identifiant <uid>_1 à _3 seulement', async () => {
   await assertSucceeds(setDoc(doc(db('membre'), 'livresTravail/membre_1'), livre()));
+  // Lot C des types de projet : le livre porte l'identifiant de son projet (texte court), rien d'autre.
+  await assertSucceeds(setDoc(doc(db('membre'), 'livresTravail/membre_2'), { ...livre(), projet: 'abc123' }));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_2'), { ...livre(), projet: 'x'.repeat(65) }));
+  await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_2'), { ...livre(), projet: 3 }));
   await assertSucceeds(setDoc(doc(db('membre'), 'livresTravail/membre_3'), livre()));
   await assertFails(setDoc(doc(db('membre'), 'livresTravail/membre_4'), livre()));
   await assertFails(setDoc(doc(db('membre'), 'livresTravail/autre_1'), livre()));

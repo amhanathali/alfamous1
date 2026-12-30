@@ -231,8 +231,10 @@ synchronisation), `src/js/projets-outils.js` (calculs purs, testés) ; tests : `
 | `articles` | table (≤ 200) | Articles écartés du dossier : `{ e, t }` |
 | `depot` | table (≤ 12 clés) ou null | Code et preuves du dernier dossier donné à l'IA (contrôle de la réponse) |
 | `mesCommentaires`, `commentairesT` | texte (≤ 5 000), nombre | « Mes commentaires » du dossier (27 déc. 2026) : la note du membre pour son IA, en tête du dossier ; `commentairesT` (ms) : le plus récemment écrit l'emporte entre appareils. Absents d'un ancien projet : sa phrase `question.texte` est reprise une fois |
-| `type` (facultatif) | texte | `exploration`, `mot`, `verset`, `article`, `livre` ou `contenu` (offerts : les trois premiers, et `article` aux rédacteurs depuis le lot B). Absent : déduit à la lecture (`typeDeduit`, `src/js/projets-types.js`), sans migration |
-| `resultat`, `origine` (facultatifs) | `{ genre, id }`, texte | Le résultat du projet (un seul, un lien, jamais une copie) et le projet d'où il vient. Lot B : `resultat` `{ genre: 'article', id }` (le titre du projet suit celui de l'article), `origine` pour « Écrire un article à partir de ce projet » |
+| `type` (facultatif) | texte | `exploration`, `mot`, `verset`, `article`, `livre` ou `contenu` (les trois premiers pour tous ; `article`, `livre` et `contenu` aux membres qui peuvent publier, lots B et C). Absent : déduit à la lecture (`typeDeduit`, `src/js/projets-types.js`), sans migration |
+| `resultat`, `origine` (facultatifs) | `{ genre, id }`, texte | Le résultat du projet (un seul, un lien, jamais une copie) et le projet d'où il vient. Lot B : `resultat` `{ genre: 'article', id }` (le titre du projet suit celui de l'article), `origine` pour « Écrire un article à partir de ce projet ». Lot C : genres `interpretation` (`interpretations/{id}`), `lexique` (`commentaires/{id}`), `livre` (`livresTravail/{id}`, dont le champ `projet` doit désigner ce projet : un emplacement de livre se réutilise) et `biblio` |
+| `elements` (facultatif, lot C) | table (≤ 50 joints, 100 traces comprises) | Éléments joints, des liens : `{ "<genre>:<id>": { g: note\|ressource\|article\|lexique, r, n, d, e, t, j } }` ; `d` : part dans le dossier pour l'IA (une note privée : non, tant qu'on ne la coche pas) ; `e: false` : trace d'un retrait |
+| `contenu` (facultatif, lot C) | table | Projet Contenu : `{ format: ''\|image\|audio\|video, script (≤ 5 000), t }` ; le plus récent l'emporte |
 | `cree`, `metaT`, `majLe` | nombres, horodatage serveur | Création, date du titre et de la question, dernière écriture |
 `depot` (lot 2) : le dépôt du dernier dossier rassemblé pour ce projet (`genre`, `code`, `preuves`, `nbVersets`, `refs`, `racine`, `communs`, `le`…), repris sur un autre appareil pour contrôler la réponse. Page : `#/projet/<id>`.
 Privé : personne d'autre ne le lit, modérateurs et admin compris. **10 projets actifs au plus par membre**, comptés sur tous ses appareils (vérifié par
@@ -549,7 +551,7 @@ Privés : seul le propriétaire lit et écrit (admins compris dans le refus). Ni
 ### `livresTravail/{uid}_{1..3}` — le livre
 `uid` (propriétaire), `titre`, `lieCoran` (bool), `regles` (règles du livre pour le Dossier pour IA, 4000 car.), `niveau` (niveau
 de titre du découpage, 1 ou 2), `nbChapitres`, `source` (`chemin`, `nom`, `taille` du .docx d'origine), `creeLe`, `modifieLe`,
-`remarquesOuvertes` (total du livre, facultatif).
+`remarquesOuvertes` (total du livre, facultatif), `projet` (lot C des types de projet, facultatif : l'identifiant du projet du livre).
 L'identifiant borne le nombre de livres à 3 par membre.
 
 ### `livresTravail/{id}/chapitres/{c001…c300}`

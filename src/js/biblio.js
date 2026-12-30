@@ -65,7 +65,8 @@ export async function routeBiblio(contenu) {
     // mode=manuscrit (bouton « + Nouveau livre » de Mes manuscrits) : le choix « le travailler comme manuscrit » est déjà coché
     const demande = new URLSearchParams(qs || '').get('mode');
     const mode = ['manuscrit', 'lien'].includes(demande) ? demande : ''; // « + Lien de livre » : mode=lien
-    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', mode });
+    const projet = new URLSearchParams(qs || '').get('projet') || ''; // « Déposer le fichier » depuis un projet Contenu
+    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', mode, projet });
     return true;
   }
   // Livres de travail privés (livres.js, 12 déc. 2026) : #/biblio/livre/nouveau, #/biblio/livre/<id>[/<chapitre>].
@@ -502,7 +503,7 @@ async function apercuDuLien(url) {
   } catch { return null; }
 }
 
-async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
+async function vueEditeur(contenu, id, { type = '', mode = '', projet = '' } = {}) {
   if (!session.utilisateur) {
     contenu.innerHTML = `<p class="message">Connectez-vous pour partager une ressource.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
@@ -824,6 +825,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '' } = {}) {
       });
       await ajouterLimite(lot, db, F, session);
       await avecDelai(lot.commit());
+      if (projet) import('./projets-resultat.js').then((m) => m.ressourceDeProjet(projet, ref.id));
       location.hash = `#/biblio/${ref.id}/modifier`;
     } catch (err) {
       if (envoye) effacerFichier(envoye);

@@ -177,3 +177,14 @@ test('lot A : archive sans date ou avec un type inconnu refusée ; la date d’a
   await assertSucceeds(updateDoc(doc(d, 'projetsArchives/p1'), { titre: 'Ajout venu d’un autre appareil' }));
   await assertFails(updateDoc(doc(d, 'projetsArchives/p1'), { archiveLe: serverTimestamp() }));
 });
+
+test('lot C : éléments joints et contenu acceptés ; format inconnu, script trop long ou champ en trop refusés', async () => {
+  const d = db('membre');
+  const elements = { 'note:n1': { g: 'note', r: 'n1', n: 'Ma note', d: false, e: true, t: 1, j: 1 } };
+  const contenu = { format: 'audio', script: 'Bonjour', t: 1 };
+  await assertSucceeds(setDoc(doc(d, 'projets/pc'), { ...projet(), type: 'contenu', elements, contenu }));
+  await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), contenu: { ...contenu, format: 'carrousel' } }));
+  await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), contenu: { ...contenu, script: 'x'.repeat(5001) } }));
+  await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), contenu: { ...contenu, autre: 1 } }));
+  await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), elements: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`article:a${i}`, {}])) }));
+});

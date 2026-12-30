@@ -7,6 +7,7 @@
 // Les traces de plus de 30 jours sont oubliées.
 //
 // Codes des statuts dans le document : m = à la main, a = automatique (« Tout choisir »), e = écarté, '' = retiré.
+import { normaliserElements, normaliserContenu, contenuPlusRecent } from './projets-elements-outils.js';
 
 export const LIMITES = { titre: 120, question: 300, commentaires: 5000, recherches: 30, retirees: 50, refs: 2000, autoActif: 30, articles: 200, projets: 10, origine: 120, versetsAvantQuestion: 50 };
 // Projet libre sans racine unique : la tâche n'est pas devinée, le membre la choisit (écrit dans la page, rappelé au « Rassembler »).
@@ -87,6 +88,8 @@ export function normaliserProjet(brut) {
   if (TYPES_PROJET.includes(b.type)) facultatifs.type = b.type;
   if (b.resultat && typeof b.resultat === 'object' && texte(b.resultat.genre, 20) && texte(b.resultat.id, 128)) facultatifs.resultat = { genre: texte(b.resultat.genre, 20), id: texte(b.resultat.id, 128) };
   if (texte(b.origine, 64)) facultatifs.origine = texte(b.origine, 64);
+  if (b.elements && Object.keys(b.elements).length) facultatifs.elements = normaliserElements(b.elements);
+  if (b.contenu) facultatifs.contenu = normaliserContenu(b.contenu);
   return {
     ...facultatifs,
     auteurUid: texte(b.auteurUid, 128),
@@ -213,6 +216,8 @@ export function fusionnerProjets(local, distant, { maintenant = Date.now() } = {
     vues.add(r.cle); recherches.push(r);
   }
   const meta = nombre(local.metaT) >= nombre(distant.metaT) ? local : distant;
+  const elements = fusionnerCartes(local.elements || {}, distant.elements || {});
+  const contenu = contenuPlusRecent(local.contenu, distant.contenu);
   const fusion = {
     ...distant, ...(local.resultat ? { resultat: local.resultat } : {}), ...(local.origine ? { origine: local.origine } : {}),
     ...((meta.type || distant.type || local.type) ? { type: meta.type || distant.type || local.type } : {}), titre: meta.titre || distant.titre, question: meta.question, metaT: Math.max(nombre(local.metaT), nombre(distant.metaT)),
@@ -220,6 +225,7 @@ export function fusionnerProjets(local, distant, { maintenant = Date.now() } = {
     refs: fusionnerCartes(local.refs, distant.refs), autoActif: fusionnerCartes(local.autoActif, distant.autoActif), articles: fusionnerCartes(local.articles, distant.articles),
     depot: nombre(local.depot?.le) > nombre(distant.depot?.le) ? local.depot : distant.depot ?? local.depot,
     cree: distant.cree || local.cree,
+    ...(Object.keys(elements).length ? { elements } : {}), ...(contenu ? { contenu } : {}),
     // Les commentaires : le plus récemment écrit l'emporte (sur cet appareil à égalité).
     ...(nombre(local.commentairesT) >= nombre(distant.commentairesT) ? { mesCommentaires: local.mesCommentaires ?? '', commentairesT: nombre(local.commentairesT) } : { mesCommentaires: distant.mesCommentaires ?? '', commentairesT: nombre(distant.commentairesT) }),
   };

@@ -7,6 +7,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
+import { noterTexteDeProjet } from './atelier-texte-projet.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
 import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
@@ -88,6 +89,8 @@ export function brancherSources(contenu, etat) {
     if (!r.ok) { msg(phraseReprise(r, texte.length)); return; }
     etat.source.ref = ref;
     reinitialiserChoix(contenu, etat); // nouvelle source : la tâche proposée et le repérage repartent de zéro
+    // Le texte d'un projet seul (pas « à la suite ») part avec le projet s'il est supprimé sans avoir été modifié.
+    noterTexteDeProjet(r.mode !== 'ajout' && ref.startsWith('projet:') ? ref.slice(7) : '', contenu.querySelector('textarea[data-champ="texte"]')?.value || '');
     msg(phraseReprise(r, texte.length));
     dessinerZone();
   }

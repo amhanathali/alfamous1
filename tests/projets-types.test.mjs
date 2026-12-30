@@ -20,7 +20,7 @@ test('ancien projet : type déduit à la lecture (verset, racine, mot seul, expr
   assert.equal('type' in P({}), false, 'aucun champ ajouté');
 });
 test('type : liste fermée ; inconnu écarté ; gardé à la normalisation et à la fusion (le plus récent l’emporte)', () => {
-  assert.deepEqual(TYPES_OFFERTS, ['exploration', 'mot', 'verset', 'article']);
+  assert.deepEqual(TYPES_OFFERTS, ['exploration', 'mot', 'verset', 'article', 'livre', 'contenu']);
   for (const t of TYPES_OFFERTS) assert.ok(TYPES_PROJET.includes(t));
   assert.equal('type' in P({ type: 'poeme' }), false);
   assert.equal(P({ type: 'mot', origine: 'abc', resultat: { genre: 'verset', id: 'x' } }).type, 'mot');

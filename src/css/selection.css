@@ -68,3 +68,8 @@ a.btn.desactive { opacity: .5; pointer-events: none; }
 .ed-projet:empty { display: none; }
 .ed-projet a { display: inline-block; max-width: 100%; min-height: 44px; line-height: 24px; padding: 10px 0; overflow-wrap: anywhere; }
 .ed-projet > span { min-width: 0; max-width: 100%; }
+
+/* Lot C des types de projet : la fenêtre « Joindre » et les cases des éléments joints. */
+.proj-joindre { list-style: none; margin: 8px 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.proj-joindre li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; overflow-wrap: anywhere; }
+.proj-articles .choix { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
