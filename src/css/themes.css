@@ -50,7 +50,7 @@ a.tm-texte { color: var(--lien, inherit); }
 .themes-critere-nom { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--texte); font: inherit; text-align: start; }
 button.themes-critere-nom { cursor: pointer; }
 button.themes-critere-nom:hover, button.themes-critere-nom:focus-visible { background: var(--accent-doux); }
-.themes-critere-genre { font-size: 12px; color: var(--discret); }
+.themes-critere-genre { flex: none; font-size: 12px; color: var(--discret); }
 .themes-critere-x { min-width: 44px; min-height: 44px; background: none; border: 0; border-inline-start: 1px solid var(--bordure); color: var(--texte); font-size: 20px; line-height: 1; cursor: pointer; }
 .themes-critere-x:hover, .themes-critere-x:focus-visible { background: var(--accent-doux); }
 /* Résultat en liste simple (lot 2 ter, 28 déc. 2026) : passages sous leur sourate, versets en arabe à l'ouverture d'une ligne. */

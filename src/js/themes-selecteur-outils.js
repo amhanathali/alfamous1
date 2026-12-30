@@ -1,6 +1,7 @@
 // Carte des thèmes : le sélecteur « Rechercher par thèmes » (calculs purs, testés par tests/themes-selecteur.test.mjs).
 import { plierNom } from './themes-index.js';
 import { nomGrand } from './themes-outils.js';
+import { formesNom, sansArabe } from './themes-noms.js';
 
 export const MESSAGE_AUCUN_THEME = 'Aucun thème. Essaie un autre mot.';
 
@@ -8,12 +9,13 @@ export const MESSAGE_AUCUN_THEME = 'Aucun thème. Essaie un autre mot.';
 export const themesAlphabetiques = (c) => Object.entries(c?.themes || {})
   .filter(([, t]) => t?.nom)
   .map(([code, t]) => ({ code, nom: t.nom }))
-  .sort((a, b) => plierNom(a.nom).localeCompare(plierNom(b.nom), 'fr'));
+  .sort((a, b) => plierNom(sansArabe(a.nom)).localeCompare(plierNom(sansArabe(b.nom)), 'fr'));
 
-// Le filtre : une partie du nom, accents et voyelles longues ignorés ; filtre vide = tous les thèmes.
+const contient = (nom, q) => formesNom(nom).some((f) => plierNom(f).includes(q));
+// Le filtre : une partie du nom (avec ou sans son arabe), accents et voyelles longues ignorés ; filtre vide = tous les thèmes.
 export function filtrerThemes(liste, filtre) {
   const q = plierNom(filtre);
-  return q ? liste.filter((x) => plierNom(x.nom).includes(q)) : liste;
+  return q ? liste.filter((x) => contient(x.nom, q)) : liste;
 }
 
 // Versets distincts d'un ou de plusieurs thèmes (réunion : un verset commun à deux thèmes n'est compté qu'une fois).
@@ -39,5 +41,5 @@ export function groupesThemes(c) {
 export function filtrerGroupes(groupes, filtre) {
   const q = plierNom(filtre);
   if (!q) return groupes;
-  return groupes.map((g) => (plierNom(g.nom).includes(q) ? g : { ...g, themes: filtrerThemes(g.themes, filtre) })).filter((g) => g.themes.length);
+  return groupes.map((g) => (contient(g.nom, q) ? g : { ...g, themes: filtrerThemes(g.themes, filtre) })).filter((g) => g.themes.length);
 }

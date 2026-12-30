@@ -1,6 +1,9 @@
 # Journal des changements
 
 ## [Non publié]
+- **Carte des thèmes : noms doublés en arabe** (30 déc. 2026 ; tests dans `tests/themes-noms.test.mjs`). Prépare l’import de la mise à jour 4 (« Ṣalāt (صلاة) ») : l’arabe est isolé partout où un nom s’affiche ;
+  un thème se reconnaît avec ou sans son arabe (champs, étiquettes, filtre, suggestions) ; le champ reçoit et la bascule cherche le nom sans l’arabe. Enregistrement, adresses et export gardent le nom brut.
+  Le filtre passe aussi par-dessus « ʿ » (« Ad » trouve « ʿĀd »). **En production : le site d’abord, l’import ensuite.**
 - **Essais de bout en bout : trois attentes périmées** (30 déc. 2026, tests seulement). `aide` attend 16 lignes dans « Je veux… », `champs` 13 exemples de recherche,
   `mesure-vitesse` la copie « un » (réglage par défaut).
   `mot-a-mot` suit les trois lectures (Normal, Mots, Syllabes) ; `termes` centre le mot avant de cliquer ; `apprendre-suite` est retiré

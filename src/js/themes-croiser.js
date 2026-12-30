@@ -3,6 +3,7 @@
 // résultat change, puis elle est amenée sous les yeux et annoncée. Calculs : themes-outils.js (purs).
 import { ampouleTitre } from './aides-outils.js';
 import { echapper } from './commentaires-format.js';
+import { htmlLibelle } from './themes-noms.js';
 import { resoudreRequete } from './recherche-refs.js';
 import { resoudreTexte } from './themes-resoudre.js';
 import * as T from './themes-outils.js';
@@ -22,7 +23,7 @@ export async function vueCriteres(ctx, ok = () => true) {
   const { c, zone } = ctx; const { codes, grands, texte: q } = ctx.recherche;
   // Chaque critère peut être enlevé d'un toucher (comme son × dans le champ).
   const enlever = () => [...(ctx.criteres || []).map((x, i) => ({ nom: x.texte, id: i })), ...(ctx.texteSaisi ? [{ nom: ctx.texteSaisi, id: 'texte' }] : [])]
-    .map((x) => `<button type="button" class="btn" data-themes-enlever="${x.id}">Enlever « ${echapper(x.nom)} »</button>`).join(' ');
+    .map((x) => `<button type="button" class="btn" data-themes-enlever="${x.id}">${htmlLibelle(`Enlever « ${x.nom} »`)}</button>`).join(' ');
   zone.innerHTML = '<p class="aide" role="status">Je croise…</p>';
   let rr = null;
   if (q) {
