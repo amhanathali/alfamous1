@@ -103,4 +103,5 @@ a.btn.tr-envoi { display: inline-flex; align-items: center; justify-content: cen
 .themes-volet-entete .themes-volet-grand { min-width: 0; overflow-wrap: anywhere; }
 .themes-volet-groupe:first-child .themes-volet-entete .themes-volet-grand { margin-bottom: 6px; }
 .themes-volet-puces { display: flex; flex-wrap: wrap; gap: 8px; }
-.themes-volet-vide { margin: 8px 4px; color: var(--discret); }
+.themes-volet-vide { margin: 8px 4px; color: var(--discret); }/* Fenêtres de correction : une liste prend la largeur de son plus long nom (noms doublés en arabe) ; elle reste dans la fenêtre (390 px). */
+.fenetre form[data-th-form] select { max-width: 100%; }

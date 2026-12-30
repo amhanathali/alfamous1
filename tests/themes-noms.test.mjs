@@ -112,3 +112,14 @@ test('règle : aucun écran des thèmes n’écrit un nom de thème sans passer 
   }
   assert.deepEqual(fautes, []);
 });
+
+test('règle : les listes des fenêtres de correction ne débordent pas (le plus long nom ferait 467 px à 390 px)', () => {
+  const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(lire('src/css/themes.css'), /\.fenetre form\[data-th-form\] select \{ max-width: 100%; \}/);
+  const dossier = new URL('../src/js/', import.meta.url);
+  for (const f of readdirSync(dossier).filter((x) => /^themes.*\.js$/.test(x) && x !== 'themes-corriger.js')) {
+    assert.ok(!lire(`src/js/${f}`).includes('<select'), `${f} : une liste hors des fenêtres de correction, à couvrir par la règle`);
+  }
+  const corriger = lire('src/js/themes-corriger.js');
+  assert.match(corriger, /<form data-th-form>\$\{corps\}/); // toutes les fenêtres à listes passent par fenetreCorrection
+});
