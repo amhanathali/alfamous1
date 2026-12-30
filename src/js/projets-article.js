@@ -12,7 +12,7 @@ import { ecrireContexte, lireAtelier } from './articles-liens.js';
 import { articlesDuDossier } from './depot-croise.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { LIMITES, versetsGardesTries, articlesEcartes, titreRecherche } from './projets-outils.js';
-import { articleDe, titreProjetDArticle, fusionnerContexte, contexteDeChoix, entreesProposees } from './projets-article-outils.js';
+import { articleDe, titreProjetDArticle, fusionnerContexte, contexteDeChoix, entreesProposees, etatTout } from './projets-article-outils.js';
 import { projetCourant, lireProjet, placeLibre, assurerPlace, preparerProjet, renommerParId, lierResultat, entrerProjet, archiverProjet, supprimerProjet, supprimerArchive } from './projets.js';
 
 export const ARTICLE_GARDE = 'Son article n’est pas supprimé.';
@@ -134,6 +134,11 @@ export async function verifierArticle(contenu, p) {
     innerHTML: `L’article de ce projet n’existe plus.${redacteur() ? ' <button type="button" class="btn" data-proj-ecrire>Écrire l’article</button>' : ''}`,
   }));
 }
+// Le titre de travail de l'article (celui de l'éditeur, 200 caractères) ; null : l'article n'existe plus.
+export async function titreDeLArticle(id) {
+  const a = await lireArticle(id); if (!a) return null;
+  return (await lireAtelier(a)).atelier.titre || '';
+}
 // Un seul titre : renommer le projet renomme l'article. Rend '' (fait, ou rien à faire) ou le message d'erreur.
 export async function renommerArticle(id, titre) {
   if (!id) return '';
@@ -199,7 +204,14 @@ async function fenetreChoix(origine, projet) {
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Écrire</button></div></form>`);
   const f = document.getElementById('fenetre').querySelector('[data-proj-ecrire-form]');
-  f.addEventListener('change', (e) => { const cle = e.target.dataset?.tout; if (cle) f.querySelectorAll(`[name="${cle}"]`).forEach((c) => { c.checked = e.target.checked; }); });
+  f.addEventListener('change', (e) => {
+    const tout = e.target.dataset?.tout;
+    if (tout) { f.querySelectorAll(`[name="${tout}"]`).forEach((c) => { c.checked = e.target.checked; }); return; }
+    const maitre = e.target.name && f.querySelector(`[data-tout="${e.target.name}"]`); if (!maitre) return;
+    const lignes = [...f.querySelectorAll(`[name="${e.target.name}"]`)];
+    const etat = etatTout(lignes.filter((c) => c.checked).length, lignes.length);
+    maitre.checked = etat.coche; maitre.indeterminate = etat.partiel;
+  });
   let articles = [];
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); const titre = f.titre.value.trim(); const msg = f.querySelector('.form-msg');

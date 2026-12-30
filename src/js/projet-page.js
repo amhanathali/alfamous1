@@ -16,8 +16,9 @@ import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, e
 import { typeDe, LIBELLES_TYPE, AIDE_TYPES, choixTypeHtml } from './projets-types.js';
 import { PHRASE_LIMITE } from './projets-archives.js';
 import { ligneRecherche } from './projet-page-outils.js';
-import { articleDe } from './projets-article-outils.js';
-import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, ARTICLE_GARDE } from './projets-article.js';
+import { articleDe, titreARenommer } from './projets-article-outils.js';
+import { LIMITES as LIMITES_ARTICLE } from './articles-outils.js';
+import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, titreDeLArticle, ARTICLE_GARDE } from './projets-article.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p>Tu as 10 projets actifs au plus : « Archiver » range un projet sans rien perdre ; « Projets archivés », dans la barre du bas, les retrouve.</p>
@@ -42,7 +43,7 @@ const lienRecherche = (r) => {
 };
 
 // ---------- Les morceaux de la page ----------
-const AIDE_DEPART = '<p>La première recherche du projet. Elle décide de ce que ton IA fera : interpréter un verset, étudier une racine, un mot ou une expression.</p><p>Pour plusieurs versets, plusieurs racines ou une sourate, rien n\'est deviné : tu choisis dans l\'Atelier. Si tu retires cette recherche, la suivante prend sa place.</p>';
+const AIDE_DEPART = '<p>La première recherche du projet. Elle décide de ce que ton IA fera : interpréter un verset, étudier une racine, un mot ou une expression. Un projet Article propose d\'écrire un article ; l\'Atelier te laisse choisir autre chose.</p><p>Pour plusieurs versets, plusieurs racines ou une sourate, rien n\'est deviné : tu choisis dans l\'Atelier. Si tu retires cette recherche, la suivante prend sa place.</p>';
 // « Recherche de départ » : la première recherche du projet et ce que l'IA fera (la question ne se tape plus : elle suit la recherche).
 const departHtml = (p) => {
   const depart = rechercheDeDepart(p); const t = tacheAffichee(p, racinesDejaLues());
@@ -151,16 +152,32 @@ async function chargerArticles(contenu, p, force = false) {
 
 function fenetreModifier() {
   const p = projetCourant()?.projet; if (!p) return;
+  let article = articleDe(p); let depart = p.titre; // projet Article : on part du titre de l'article
   ouvrirFenetre(`<h2>Renommer le projet</h2><form data-proj-edition class="proj-nouveau">
     <label>Titre<input name="titre" maxlength="${LIMITES.titre}" required value="${echapper(p.titre)}"></label>
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Enregistrer</button></div></form>`);
   const f = document.getElementById('fenetre').querySelector('[data-proj-edition]');
+  const envoyer = f.querySelector('[type=submit]');
+  const lireTitre = async () => {
+    const msg = f.querySelector('.form-msg'); f.titre.disabled = envoyer.disabled = true; msg.textContent = 'Je lis le titre de l’article…';
+    try {
+      const t = await titreDeLArticle(article); if (!f.isConnected) return;
+      if (t === null) article = ''; else { depart = t; f.titre.maxLength = LIMITES_ARTICLE.titre; f.titre.value = t; }
+      msg.textContent = ''; f.titre.disabled = envoyer.disabled = false;
+    } catch (err) {
+      if (!f.isConnected) return;
+      msg.innerHTML = `Je n’ai pas pu lire le titre de l’article : ${echapper(messageErreur(err))} <button type="button" class="lien-bouton" data-relire>Réessayer</button>`;
+      msg.querySelector('[data-relire]').addEventListener('click', lireTitre);
+    }
+  };
+  if (article) lireTitre();
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); const titre = f.titre.value.trim(); const msg = f.querySelector('.form-msg'); const envoi = f.querySelector('[type=submit]');
     if (!titre) { msg.textContent = 'Écris un titre.'; return; }
+    if (!titreARenommer(titre, depart)) { fermerFenetre(); return; } // rien n'a changé : rien n'est écrit
     envoi.disabled = true; // un seul titre : celui de l'article change d'abord, sinon rien ne change
-    const erreur = await renommerArticle(articleDe(p), titre);
+    const erreur = await renommerArticle(article, titre);
     if (erreur) { msg.textContent = erreur; envoi.disabled = false; return; }
     renommerProjet({ titre }); fermerFenetre();
   });

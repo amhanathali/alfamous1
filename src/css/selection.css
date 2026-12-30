@@ -66,4 +66,5 @@ a.btn.desactive { opacity: .5; pointer-events: none; }
 .proj-choix .choix { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .proj-choix-liste { max-height: 200px; overflow-y: auto; overscroll-behavior: contain; }
 .ed-projet:empty { display: none; }
-.ed-projet a { display: inline-block; min-height: 44px; line-height: 44px; }
+.ed-projet a { display: inline-block; max-width: 100%; min-height: 44px; line-height: 24px; padding: 10px 0; overflow-wrap: anywhere; }
+.ed-projet > span { min-width: 0; max-width: 100%; }

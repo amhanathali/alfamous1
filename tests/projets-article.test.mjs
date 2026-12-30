@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { articleDe, titreProjetDArticle, doitCreerProjet, fusionnerContexte, requeteDeRecherche, entreesProposees, contexteDeChoix } from '../src/js/projets-article-outils.js';
+import { articleDe, titreProjetDArticle, doitCreerProjet, fusionnerContexte, requeteDeRecherche, entreesProposees, contexteDeChoix, titreARenommer, etatTout } from '../src/js/projets-article-outils.js';
+import { tacheAffichee, tacheDeProjet } from '../src/js/projets-depart-outils.js';
 import { choixTypeHtml } from '../src/js/projets-types.js';
 import { normaliserProjet } from '../src/js/projets-outils.js';
 
@@ -56,4 +57,37 @@ test('l’éditeur : entrer dans le projet est un geste, jamais automatique ; le
   assert.match(src('src/js/projet-page.js'), /ARTICLE_GARDE/);
   assert.match(module, /Supprimer aussi son projet/);
   assert.match(src('src/js/articles.js'), /contexte, majLe: ts, majPar: uid, \.\.\.\(projet \? \{ projet: projet\.id \} : \{\}\)/, 'depuis une note aussi');
+});
+test('« Renommer » un projet Article : rien d’écrit sans changement ; un titre long n’est pas raccourci', () => {
+  const long = 'T'.repeat(180);
+  assert.equal(titreARenommer(long, long), '', 'Enregistrer sans rien changer');
+  assert.equal(titreARenommer(`  ${long} `, long), '');
+  assert.equal(titreARenommer('', long), '');
+  assert.equal(titreARenommer(`${long} bis`, long), `${long} bis`);
+  const page = src('src/js/projet-page.js');
+  assert.match(page, /titreDeLArticle\(article\)/);
+  assert.match(page, /maxLength = LIMITES_ARTICLE\.titre/);
+  assert.match(page, /if \(!titreARenommer\(titre, depart\)\) \{ fermerFenetre\(\); return; \}/);
+});
+test('la case « Tout » suit ses lignes', () => {
+  assert.deepEqual(etatTout(2, 2), { coche: true, partiel: false });
+  assert.deepEqual(etatTout(1, 2), { coche: false, partiel: true });
+  assert.deepEqual(etatTout(0, 2), { coche: false, partiel: false });
+  assert.match(src('src/js/projets-article.js'), /maitre\.checked = etat\.coche; maitre\.indeterminate = etat\.partiel;/);
+});
+test('ce qui est collé en bas d’une page reste au-dessus de la barre du bas', () => {
+  for (const f of ['app.css', 'selection.css', 'barre-projet.css']) {
+    for (const [regle] of src(`src/css/${f}`).matchAll(/[^{}]*\{[^{}]*position:\s*sticky[^{}]*\}/g)) {
+      if (/\.fenetre /.test(regle)) continue; // dans une fenêtre, la barre est dessous
+      assert.doesNotMatch(regle, /[^-]bottom:\s*0(px)?\s*;/, `${f} : ${regle.trim().slice(0, 60)}`);
+    }
+  }
+  assert.match(src('src/css/app.css'), /\.actions-ed \{ position: sticky; bottom: var\(--barre-bas, 0px\);/);
+});
+test('projet Article : l’IA propose « Écrire un article » ; les autres types ne changent pas', () => {
+  const p = normaliserProjet({ auteurUid: 'u', titre: 't', type: 'article', recherches: [{ id: 'r', type: 'racine', racine: 'سلم', cle: 'c' }] });
+  assert.deepEqual(tacheAffichee(p), { id: 'ecrire', libelle: 'Écrire un article' });
+  assert.deepEqual(tacheDeProjet(p), { tache: 'ecrire', racine: '' });
+  assert.notEqual(tacheAffichee({ ...p, type: 'mot' }).id, 'ecrire');
+  assert.match(src('src/js/atelier-sources.js'), /projet\.type === 'article' \? null : recherchePrincipale\(projet\)/);
 });

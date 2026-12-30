@@ -5,6 +5,13 @@ import { LIMITES } from './projets-outils.js';
 export const articleDe = (projet) => (projet?.resultat?.genre === 'article' ? projet.resultat.id : '');
 // Un seul titre : celui de l'article, coupé à la longueur d'un titre de projet.
 export const titreProjetDArticle = (titre) => String(titre ?? '').trim().slice(0, LIMITES.titre) || 'Sans titre';
+// « Renommer » : le titre à écrire, ou '' s'il est vide ou n'a pas changé (un titre long n'est alors jamais raccourci).
+export function titreARenommer(saisie, depart) {
+  const t = String(saisie ?? '').trim();
+  return t && t !== String(depart ?? '').trim() ? t : '';
+}
+// La case « Tout » suit ses lignes : cochée si toutes le sont, à moitié si quelques-unes.
+export const etatTout = (cochees, total) => ({ coche: total > 0 && cochees === total, partiel: cochees > 0 && cochees < total });
 // Première modification enregistrée par l'auteur d'un article sans projet ; jamais pour l'article d'un autre, jamais deux fois.
 export const doitCreerProjet = ({ lien = '', estAuteur = false, modifie = false }) => !lien && estAuteur && modifie;
 
