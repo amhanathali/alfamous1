@@ -1,0 +1,41 @@
+# Mise à jour 4 (30 déc. 2026) : noms des thèmes doublés en arabe. À importer après la mise à jour 3.
+G|L|Al-āḫira (الآخرة) : la mort et l'après
+T|A|lou|Tasbīḥ (تسبيح) et ḥamd (حمد)
+T|B|kit|Le kitāb (كتاب), le qurʾān (قرآن)
+T|C|sav|Savoir, preuve et ẓann (ظن)
+T|C|max|Le maṯal (مثل), exemple comparé
+T|D|ada|Ādam (آدم) et Iblīs (إبليس)
+T|D|nuh|Nūḥ (نوح)
+T|D|hud|Hūd (هود) et ʿĀd (عاد)
+T|D|tha|Ṣāliḥ (صالح) et Ṯamūd (ثمود)
+T|D|ibr|Ibrāhīm (إبراهيم)
+T|D|lut|Lūṭ (لوط)
+T|D|shu|Šuʿayb (شعيب) et Madyan (مدين)
+T|D|yus|Yūsuf (يوسف)
+T|D|mus|Mūsā (موسى) et Firʿawn (فرعون)
+T|D|bim|Mūsā (موسى) et les Banī Isrāʾīl (بني إسرائيل)
+T|D|bis|Banī Isrāʾīl (بني إسرائيل) : rappel et reproches
+T|D|dau|Ṭālūt (طالوت), Dāwūd (داود), Sulaymān (سليمان)
+T|D|ayy|Ayyūb (أيوب), Yūnus (يونس), Ilyās (إلياس), Idrīs (إدريس) et autres
+T|D|mar|Zakariyyā (زكريا), Yaḥyā (يحيى), Maryam (مريم), ʿĪsā (عيسى)
+T|E|dis|Ceux qui disent « āmannā » (آمنا) sans l'être
+T|E|ahl|Ahl al-kitāb (أهل الكتاب), yahūd (يهود) et naṣārā (نصارى)
+T|E|cac|Le kitāb (كتاب) caché, vendu ou altéré
+T|E|sha|Le šayṭān (شيطان) et les ǧinn (جن)
+T|F|sal|Ṣalāt (صلاة)
+T|F|qib|Qibla (قبلة), bayt (بيت), masāǧid (مساجد)
+T|F|haj|Ḥaǧǧ (حج) et mois sacrés
+T|F|siy|Ṣiyām (صيام)
+T|F|dua|Duʿāʾ (دعاء)
+T|G|ins|L'insān (إنسان) devant le bien et le mal
+T|G|epr|Épreuve et ṣabr (صبر)
+T|G|tau|Tawba (توبة) et maġfira (مغفرة)
+T|H|nik|Nikāḥ (نكاح), ṭalāq (طلاق), enfants
+T|H|was|Héritage, waṣiyya (وصية), orphelins
+T|I|dep|Dépense et ṣadaqāt (صدقات)
+T|I|rib|Biens, ribā (ربا), dette
+T|J|ahd|ʿAhd (عهد), mīṯāq (ميثاق) et serments
+T|K|com|Combat et silm (سلم)
+T|K|hij|Hiǧra (هجرة)
+T|L|jan|Ǧanna (جنة)
+T|L|nar|Nār (نار)

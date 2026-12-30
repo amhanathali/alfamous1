@@ -5,6 +5,7 @@ import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis, direDans } from './avis.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
+import { htmlNom, texteNom } from './themes-noms.js';
 import { htmlDepot, brancherDepot } from './depot-fichier.js';
 import * as T from './themes-outils.js';
 import * as C from './themes-corriger-outils.js';
@@ -35,14 +36,14 @@ const mots = (txt, data) => C.passageEnMots(txt, data.themes);
 function apercu(d, data) {
   if (!C.nbChangements(d)) return '<p class="aide">Rien ne change.</p>';
   const t = []; const sour = Object.entries(d.apres.sourates || {});
-  for (const [s, apres] of sour.slice(0, 6)) { const x = C.diffLigne(d.avant.sourates[s], apres); t.push(`<p><b>Sourate ${s}</b></p><p>Avant : ${echapper(x.retires.map((l) => mots(l, data)).join(' ; ') || '—')}</p><p>Après : ${echapper(x.ajoutes.map((l) => mots(l, data)).join(' ; ') || '—')}</p>`); }
+  for (const [s, apres] of sour.slice(0, 6)) { const x = C.diffLigne(d.avant.sourates[s], apres); t.push(`<p><b>Sourate ${s}</b></p><p>Avant : ${htmlNom(x.retires.map((l) => mots(l, data)).join(' ; ') || '—')}</p><p>Après : ${htmlNom(x.ajoutes.map((l) => mots(l, data)).join(' ; ') || '—')}</p>`); }
   if (sour.length > 6) t.push(`<p class="discret">… et ${pluriel(sour.length - 6, 'autre sourate', 'autres sourates')}.</p>`);
-  for (const [k, n] of Object.entries(d.apres.themes || {})) t.push(`<p><b>Thème ${echapper(k)}</b> : ${echapper(d.avant.themes[k]?.nom || '(nouveau)')} → ${echapper(n?.nom || '(retiré)')}${(d.avant.themes[k]?.desc || '') !== (n?.desc || '') ? ` <span class="discret">· description : ${echapper(d.avant.themes[k]?.desc || '—')} → ${echapper(n?.desc || '—')}</span>` : ''}</p>`);
+  for (const [k, n] of Object.entries(d.apres.themes || {})) t.push(`<p><b>Thème ${echapper(k)}</b> : ${htmlNom(d.avant.themes[k]?.nom || '(nouveau)')} → ${htmlNom(n?.nom || '(retiré)')}${(d.avant.themes[k]?.desc || '') !== (n?.desc || '') ? ` <span class="discret">· description : ${echapper(d.avant.themes[k]?.desc || '—')} → ${echapper(n?.desc || '—')}</span>` : ''}</p>`);
   for (const [r, l] of Object.entries(d.apres.versets || {}).slice(0, 12)) t.push(`<p><b>Verset ${r.replace(':', '.')}</b> : ${(d.avant.versets[r] || []).join(' ') || '—'} → ${(l || []).join(' ') || '—'}</p>`);
   const lus = Object.entries(d.apres.relu || {});
   for (const [s, n] of lus.slice(0, 12)) t.push(`<p><b>Sourate ${s}</b> : ${texteRelu(d.avant.relu[s])} → ${texteRelu(n)}</p>`);
   if (lus.length > 12) t.push(`<p class="discret">… et ${pluriel(lus.length - 12, 'autre sourate', 'autres sourates')} (état de lecture).</p>`);
-  for (const [k, n] of Object.entries(d.apres.grands || {})) t.push(`<p><b>Grand thème ${echapper(k)}</b> : ${echapper(T.nomGrand({ grands: { [k]: d.avant.grands[k] } }, k) || '(nouveau)')} → ${echapper(T.nomGrand({ grands: { [k]: n } }, k))}${(T.descGrand({ grands: { [k]: d.avant.grands[k] } }, k)) !== T.descGrand({ grands: { [k]: n } }, k) ? ` <span class="discret">· description : ${echapper(T.descGrand({ grands: { [k]: d.avant.grands[k] } }, k) || '—')} → ${echapper(T.descGrand({ grands: { [k]: n } }, k) || '—')}</span>` : ''}</p>`);
+  for (const [k, n] of Object.entries(d.apres.grands || {})) t.push(`<p><b>Grand thème ${echapper(k)}</b> : ${htmlNom(T.nomGrand({ grands: { [k]: d.avant.grands[k] } }, k) || '(nouveau)')} → ${htmlNom(T.nomGrand({ grands: { [k]: n } }, k))}${(T.descGrand({ grands: { [k]: d.avant.grands[k] } }, k)) !== T.descGrand({ grands: { [k]: n } }, k) ? ` <span class="discret">· description : ${echapper(T.descGrand({ grands: { [k]: d.avant.grands[k] } }, k) || '—')} → ${echapper(T.descGrand({ grands: { [k]: n } }, k) || '—')}</span>` : ''}</p>`);
   return `<div class="croiser-cadre" tabindex="0" aria-label="Avant et après">${t.join('')}</div>`;
 }
 
@@ -94,7 +95,7 @@ export async function annuler(ctx, version, d) {
 // ---------- Un passage ou un verset ----------
 const NOMS_T = ['t1', 't2', 't3', 't4', 't5', 't6']; // 3 listes pour un passage, 6 pour un verset (MAX_THEMES, MAX_PROPRES)
 const LIBELLES_T = ['Thème principal', 'Deuxième thème (facultatif)', 'Troisième thème (facultatif)', 'Quatrième thème (facultatif)', 'Cinquième thème (facultatif)', 'Sixième thème (facultatif)'];
-const optionsThemes = (data, choisi = '') => `<option value="">—</option>${Object.entries(data.themes).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr')).map(([k, t]) => `<option value="${k}"${k === choisi ? ' selected' : ''}>${echapper(t.nom)}</option>`).join('')}`;
+const optionsThemes = (data, choisi = '') => `<option value="">—</option>${Object.entries(data.themes).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr')).map(([k, t]) => `<option value="${k}"${k === choisi ? ' selected' : ''}>${echapper(texteNom(t.nom))}</option>`).join('')}`;
 function corrigerPassage(ctx, ref) {
   const { data } = carteEnMemoire(); const [s, v] = ref.split(':').map(Number);
   const passages = T.lireLigne(data.sourates[s]); const i = passages.findIndex((p) => v >= p.de && v <= p.a); const p = passages[i]; if (!p) return;
@@ -102,7 +103,7 @@ function corrigerPassage(ctx, ref) {
   const gestes = [['couper', `Couper ici : le verset ${v} commence un nouveau passage`, C.couperIci(data, s, v)], ['borne', `Faire commencer le passage au verset ${v}`, v !== p.de && C.deplacerLaBorne(data, s, i, v)],
     ['reunir', `Réunir avec le passage suivant${suivant ? ` (${nomPassage({ s, ...suivant })})` : ''}`, C.reunirAvecSuivant(data, s, i)], ['themes', 'Changer les thèmes du passage', true], ['verset', `Donner un thème propre au verset ${v}`, true]];
   fenetreCorrection(ctx, { titre: `Corriger le passage ${nomPassage({ s, ...p })}`, aide: AIDE_PASSAGE,
-    corps: `<p class="aide">Verset ${s}.${v} · thèmes du passage : ${p.themes.map((t) => echapper(data.themes[t]?.nom || t)).join(' · ')}</p>
+    corps: `<p class="aide">Verset ${s}.${v} · thèmes du passage : ${p.themes.map((t) => htmlNom(data.themes[t]?.nom || t)).join(' · ')}</p>
       <fieldset><legend>Que veux-tu faire ?</legend>${gestes.map(([k, t, ok]) => `<label class="themes-choix"><input type="radio" name="geste" value="${k}"${dis(ok)}> ${echapper(t)}</label>`).join('')}</fieldset>
       <div data-th-sel hidden>${NOMS_T.slice(0, 3).map((n, j) => `<label>${LIBELLES_T[j]}<select name="${n}">${optionsThemes(data)}</select></label>`).join('')}<div data-th-plus hidden>${NOMS_T.slice(3).map((n, j) => `<label>${LIBELLES_T[j + 3]}<select name="${n}">${optionsThemes(data)}</select></label>`).join('')}</div></div>`,
     lier: (f) => f.addEventListener('change', (e) => {
@@ -133,9 +134,9 @@ function fenetreThemes(ctx) {
     corps: `<fieldset><legend>Que veux-tu faire ?</legend>${[['renommer', 'Renommer un thème'], ['creer', 'Créer un thème'], ['reunir', 'Réunir deux thèmes'], ['decrire', 'Décrire un thème ou un grand thème'], ['supprimer', 'Supprimer un thème inutilisé']].map(([k, t]) => `<label class="themes-choix"><input type="radio" name="geste" value="${k}"> ${t}</label>`).join('')}</fieldset>
       <div data-th-g="renommer" hidden><label>Thème<select name="r1">${optionsThemes(data)}</select></label><label>Nouveau nom<input name="nom" maxlength="120" autocomplete="off"></label></div>
       <div data-th-g="creer" hidden><label>Code (trois lettres minuscules)<input name="code" maxlength="3" autocomplete="off"></label><label>Nom<input name="nom2" maxlength="120" autocomplete="off"></label>
-        <label>Grand thème<select name="grand">${Object.keys(data.grands).sort().map((k) => `<option value="${k}">${echapper(T.nomGrand(data, k))}</option>`).join('')}</select></label></div>
+        <label>Grand thème<select name="grand">${Object.keys(data.grands).sort().map((k) => `<option value="${k}">${echapper(texteNom(T.nomGrand(data, k)))}</option>`).join('')}</select></label></div>
       <div data-th-g="reunir" hidden><label>Le thème qui disparaît<select name="b">${optionsThemes(data)}</select></label><label>Le thème qui reste<select name="a">${optionsThemes(data)}</select></label></div>
-      <div data-th-g="decrire" hidden><label>Thème ou grand thème<select name="d1"><option value="">—</option>${Object.keys(data.grands).sort().map((k) => `<option value="G:${k}">Grand thème : ${echapper(T.nomGrand(data, k))}</option>`).join('')}${Object.entries(data.themes).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr')).map(([k, t]) => `<option value="T:${k}">${echapper(t.nom)}</option>`).join('')}</select></label>
+      <div data-th-g="decrire" hidden><label>Thème ou grand thème<select name="d1"><option value="">—</option>${Object.keys(data.grands).sort().map((k) => `<option value="G:${k}">Grand thème : ${echapper(texteNom(T.nomGrand(data, k)))}</option>`).join('')}${Object.entries(data.themes).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr')).map(([k, t]) => `<option value="T:${k}">${echapper(texteNom(t.nom))}</option>`).join('')}</select></label>
         <label>Description (facultative, 300 caractères au plus, une phrase ou deux)<textarea name="desc" rows="3" maxlength="300"></textarea></label></div>
       <div data-th-g="supprimer" hidden><label>Thème<select name="s1">${optionsThemes(data)}</select></label></div>`,
     lier: (f) => f.addEventListener('change', (e) => {

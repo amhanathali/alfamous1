@@ -2,6 +2,7 @@
 // Niveaux : grand thème → thème → passages (→ versets) ; un thème de plus de 20 passages a un niveau de plus : la sourate.
 import { descTheme, themesDeSourate } from './themes-outils.js';
 import { normaliserLatin } from './arabe.js';
+import { formesNom } from './themes-noms.js';
 
 export const SEUIL_SOURATES = 20; // au-delà de 20 passages, un thème se range par sourate
 export const MAX_VERSETS_ENVOI = 400; // « Tout envoyer à la recherche » : au-delà, la liste de la page reste la seule voie
@@ -46,12 +47,12 @@ export const adresseRecherche = (q) => `#/q/${encodeURIComponent(q)}`;
 export const refsDePassages = (liste) => liste.flatMap((p) => Array.from({ length: nbVersets(p) }, (_, i) => cle(p.s, p.de + i)));
 
 // Le filtre par nom de thème : sans accent ni majuscule, sur le nom (et la description, qui aide à le retrouver).
-const norme = (t) => normaliserLatin(String(t || '')).toLowerCase();
+const norme = (t) => normaliserLatin(String(t || '').replace(/[ʿʾ]/g, '')).toLowerCase(); // « Ad » trouve « ʿĀd »
 export function themesFiltres(c, texte) {
   const f = norme(texte).trim(); const codes = Object.keys(c.themes);
-  return f ? codes.filter((k) => norme(c.themes[k].nom).includes(f) || norme(descTheme(c, k)).includes(f)) : codes;
+  return f ? codes.filter((k) => nomContient(c, k, f) || norme(descTheme(c, k)).includes(f)) : codes;
 }
 // Le texte est dans le nom du thème (et pas seulement dans sa description) : sert à mettre les noms d'abord.
-export const nomContient = (c, code, texte) => norme(c.themes[code]?.nom).includes(norme(texte).trim());
+export const nomContient = (c, code, texte) => formesNom(c.themes[code]?.nom).some((n) => norme(n).includes(norme(texte).trim()));
 // Trois thèmes les plus présents d'une sourate, pour l'ampoule.
 export const dominantsSourate = (c, s, n = 3) => themesDeSourate(c, s).slice(0, n);

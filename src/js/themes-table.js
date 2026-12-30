@@ -8,6 +8,7 @@ import * as D from './donnees.js';
 import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
+import { htmlNom, texteNom } from './themes-noms.js';
 import { refPoint } from './croiser-outils.js';
 import { trierReferences } from './selection-outils.js';
 import { nomGrand } from './themes-outils.js';
@@ -81,8 +82,8 @@ function contenuPassage(c, code, ref) {
   const refs = O.refsDePassages([p]);
   return `${session.niveau >= 3 ? `<p><button type="button" class="lien-bouton" data-themes-corriger="${s}:${p.de}">Corriger</button></p>` : ''}${lot(refs, (r) => rangVerset(code, r))}`;
 }
-const contenuGrand = (c, g, codes) => `<ul class="tm-liste">${codes.map((k) => noeud({ cle: `t:${k}`, texte: `<b>${echapper(c.themes[k].nom)}</b>`,
-  libelle: `le thème ${c.themes[k].nom}`, ampoule: A.ampouleTheme(c, k) })).join('')}</ul>`;
+const contenuGrand = (c, g, codes) => `<ul class="tm-liste">${codes.map((k) => noeud({ cle: `t:${k}`, texte: `<b>${htmlNom(c.themes[k].nom)}</b>`,
+  libelle: `le thème ${texteNom(c.themes[k].nom)}`, ampoule: A.ampouleTheme(c, k) })).join('')}</ul>`;
 
 // Ce qu'une ligne contient à son ouverture, d'après sa clé.
 function construire(ctx, cle) {
@@ -121,8 +122,8 @@ export function vueParcourir(ctx) {
   function dessiner() {
     const codes = ctx.codes; ctx.visibles = new Set(codes);
     const grands = Object.keys(c.grands).sort().filter((g) => codes.some((k) => c.themes[k].grand === g));
-    racine.innerHTML = grands.map((g) => noeud({ cle: `g:${g}`, texte: `<b>${echapper(nomGrand(c, g))}</b>`,
-      libelle: `le grand thème ${nomGrand(c, g)}`, classe: 'tm-grand', ampoule: A.ampouleGrand(c, g) })).join('') || '<li class="aide">La carte est vide.</li>';
+    racine.innerHTML = grands.map((g) => noeud({ cle: `g:${g}`, texte: `<b>${htmlNom(nomGrand(c, g))}</b>`,
+      libelle: `le grand thème ${texteNom(nomGrand(c, g))}`, classe: 'tm-grand', ampoule: A.ampouleGrand(c, g) })).join('') || '<li class="aide">La carte est vide.</li>';
     for (const li of racine.querySelectorAll(':scope > .tm-noeud')) if (etat.ouverts.has(li.dataset.cle)) regler(li, true, false);
   }
   dessiner();
@@ -147,7 +148,7 @@ export function vueParcourir(ctx) {
     const r = e.target.closest('[data-tm-reessayer]'); if (r) { chargerVerset(r.closest('.tm-noeud')); return; }
     const l = e.target.closest('[data-tm-liste]');
     if (l) { const li = l.closest('.tm-noeud'); const code = li.dataset.cle.slice(2); const z = li.querySelector('[data-tm-liste-zone]'); l.hidden = true;
-      listeVersets(z, trierReferences([...(c.refsTheme.get(code) || [])]), { origine: `themes:theme:${code}`, titre: c.themes[code].nom }); return; }
+      listeVersets(z, trierReferences([...(c.refsTheme.get(code) || [])]), { origine: `themes:theme:${code}`, titre: texteNom(c.themes[code].nom) }); return; }
     if (e.target.closest('a.tm-texte, a.tm-envoi')) { etat.y = window.scrollY; garder(); }
   });
 
