@@ -1,6 +1,8 @@
 # Journal des changements
 
 ## [Non publié]
+- **Lire un verset : la lecture part du mot touché** (30 déc. 2026 ; test dans `tests/apprendre.test.mjs`). Sur un verset fraîchement ouvert, toucher un mot puis « Normal », « Mots » ou
+  « Syllabes » repartait du premier mot. Après une pause, une autre lecture part toujours du premier mot.
 - **Consignes 5.8, après l’essai d’usage** (30 déc. 2026) : page témoin ouverte aux robots sur l’essai ; repérage fait avant la fenêtre « Aucun verset croisé » ; une preuve non demandée ne rend plus le dossier incomplet ; en phase 1, ce qui manque s’écrit dans la fiche ; « Et maintenant ? » dans l’ordre des gestes.
 - **Consignes 5.8 : ce qu’une IA peut vraiment lire** (30 déc. 2026 ; tests dans `tests/acces-ia.test.mjs`). Page témoin `/acces-ia.txt` ; la fiche [CONTRÔLE] dit si l’IA a vraiment ouvert une page, et Alfamous le vérifie. Avant la copie, l’Atelier dit qu’un verset n’a aucun croisement ; le dossier joint le lexique des racines des versets ; le bloc « CONTENU À PRÉPARER » ne part plus qu’avec sa tâche ; « Joindre le texte des articles » est proposé partout, avec sa taille. Limite d’une consigne portée à 10 000 caractères (règles Firestore). Retour à la 5.7 : `npm run installer:consignes -- --projet essai --version 5.7 --ecrire`.
 - **Sélection dans un champ : les « s » ne disparaissent plus** (30 déc. 2026). Dans le menu ouvert sur un texte sélectionné, chaque « s » devenait une espace ; et « Copier » garde maintenant la sélection telle quelle, retours à la ligne compris. Le test de règles sur la date d’archivage, instable, est corrigé (le test, pas la règle).
