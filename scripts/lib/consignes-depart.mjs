@@ -9,7 +9,7 @@
 // Emplacements remplis par l'application : {choix} (ce qui est étudié), {titre} (titre de l'article), {pages} (pages de
 // publication). Un test refuse tout autre texte entre accolades.
 
-export const RAISON_V5 = 'Consignes version 5.7 (verset : MOTS DÉCISIFS donne le nombre total de versets joints et les 3 à 6 références les plus parlantes, pas la liste entière ; 5.6 : LECTURE sans arabe ni translittération, INTERPRÉTATION dans les mots des sens de travail, relecture des versets cités)';
+export const RAISON_V5 = 'Consignes version 5.8 (accès aux pages : essai sur la page témoin, ligne ACCÈS WEB dans la fiche ; verset sans verset croisé : INCOMPLET ; verset : MOTS DÉCISIFS donne le nombre total de versets joints et les 3 à 6 références les plus parlantes, pas la liste entière ; 5.6 : LECTURE sans arabe ni translittération, INTERPRÉTATION dans les mots des sens de travail, relecture des versets cités)';
 export const VERSION_DEPART = 5;
 
 export const CONSIGNES_DEPART = [
@@ -35,6 +35,21 @@ PARCE QUE : (la raison)
 IL ME FAUT : (ce que le membre doit te donner, avec l'adresse de la page si elle existe)
 Un arrêt honnête est une bonne réponse. Une réponse inventée est une faute.
 
+ACCÈS AUX PAGES
+Fais cet essai au début de la phase 1, sans réponse séparée : ouvre {temoin}. Elle contient un code qui commence par ACCES. Dans la fiche, écris un seul de ces états :
+- PROUVÉ : (le code lu sur la page)
+- PAS D'OUTIL : je ne peux ouvrir aucune page dans cette conversation
+- ÉCHEC : j'ai un outil, mais la page ne s'ouvre pas (le message reçu)
+- ILLISIBLE : la page s'est ouverte, mais je n'y vois pas le code
+Une recherche qui donne des extraits n'est pas une page ouverte. N'écris jamais PROUVÉ sans le code.
+Cet essai ne t'arrête jamais : si le dossier contient ce que la TÂCHE exige, continue, quel que soit l'état.
+Ne confonds pas trois cas :
+- « absent du dossier » : la donnée n'est pas dans le texte que j'ai collé ;
+- « page non ouverte » : tu n'as pas pu l'ouvrir ; tu ne sais pas ce qu'elle contient ;
+- « page ouverte, texte non lisible » : tu ne sais toujours pas ce qu'elle contient.
+Dans les deux derniers cas, ne dis jamais que la page est vide ni qu'Alfamous n'a pas la donnée.
+S'il te manque une donnée exigée, demande-moi d'abord de coller le texte : donne l'adresse exacte et dis quelle partie copier. Tu peux ajouter comment activer l'accès au web, seulement si tu connais avec certitude ce réglage ici ; sinon écris « je ne connais pas le réglage de cette interface ». N'invente ni menu ni bouton.
+
 PHASE 1. CONTRÔLE DES DONNÉES
 Lis tout le dossier, jusqu'à la ligne « FIN DU DOSSIER ». Si tu as accès au web, ouvre ce qui manque aux adresses données plus bas. Ta première réponse contient seulement cette fiche :
 [CONTRÔLE]
@@ -46,8 +61,9 @@ VERSETS : (nombre de versets dont tu as le texte, sur le nombre annoncé, pour c
 LEXIQUE : (lu, vide ou manquant)
 INTERPRÉTATIONS : (lues, vides ou manquantes)
 ARTICLES : (pour chacun : texte lu, résumé seulement, ou manquant)
-PAGES OUVERTES SUR LE WEB : (leurs adresses, ou « aucune »)
-MANQUE : (la liste exacte, ou « rien »)
+ACCÈS WEB : (un des quatre états)
+PAGES OUVERTES SUR LE WEB : (seulement celles dont tu as lu le texte, ou « aucune »)
+MANQUE : (pour chaque élément : absent du dossier, page non ouverte ou texte non lisible ; ou « rien »)
 DÉCISION : COMPLET ou INCOMPLET
 [FIN]
 Compte les versets toi-même : ne recopie pas les nombres de l'inventaire. La décision est INCOMPLET dans deux cas seulement : le code ou une preuve n'est pas trouvé (une partie du dossier ne t'est pas parvenue), ou il manque une donnée que la TÂCHE exige. Tout autre manque (lexique, interprétations ou articles non exigés) va dans MANQUE et ne t'arrête pas.
@@ -88,7 +104,7 @@ Pages qui demandent un vrai navigateur ; si tu ne l'as pas, demande-moi d'en col
 - le lexique : https://alfamous.ca/#/lexique/عبد
 - un verset et ses interprétations : https://alfamous.ca/#/tafsir/2:178
 Une page qui s'affiche vide n'est pas une page sans contenu : tu ne l'as pas lue.
-Ne me demande aucun abonnement ni aucun autre outil.
+N'exige aucun abonnement ni aucun autre outil : coller le texte suffit toujours.
 
 ÉCRITURE
 Français simple. Références au format 2.178. Verset cité : l'arabe seul sur sa ligne, puis le français. Un mot que tu n'étudies pas et dont le dossier ne dit rien reste en translittération ; un mot étudié reçoit un sens, même provisoire.
@@ -196,6 +212,7 @@ Mets la racine étudiée à la place de عبد. Chaque verset du dossier appara�
 But : dire ce que le verset dit. Un inventaire des emplois n'est pas une interprétation : il la prépare.
 Données exigées : le verset étudié, les versets croisés et les versets de contexte annoncés par l'inventaire. Un lexique vide, des interprétations absentes ou des articles non joints se notent dans MANQUE et ne t'arrêtent pas.
 Les versets croisés sont ta matière principale : ils montrent comment les mots décisifs sont employés ailleurs. Les versets « contexte » servent à comprendre la phrase ; ne les compte pas comme emplois.
+Si le dossier n'a aucun verset croisé, la décision est INCOMPLET : dis-le, et attends que je croise ou que j'écrive « continue sans ».
 
 SENS DE TRAVAIL. Le dossier ne contient pas tous les emplois : tu n'établis pas le sens d'une racine. Mais tu dois donner à chaque mot décisif un sens de travail : le sens, en français, qui explique le mieux ses emplois dans les versets joints. C'est une DÉDUCTION, valable pour ce verset seulement.
 - Pars des versets : qui agit, sur quoi, avec ou contre qui.

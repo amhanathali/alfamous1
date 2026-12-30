@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { lireModuleSdk } from './lib/sdk-firebase.mjs';
 import { cheminVendor } from './lib/vendor.mjs';
 import { entetesCommuns } from './lib/csp.mjs';
+import { genererCodeTemoin, pageTemoin } from '../src/js/temoin-outils.js';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const modeDist = process.argv.includes('--dist');
@@ -60,12 +61,15 @@ function relayer(req, res) {
 // En-têtes de sécurité de firebase.json (source « ** ») : la page locale a la même CSP qu'en ligne (audit, lot E).
 // Les émulateurs passent par ce serveur (même adresse) : 'self' les couvre.
 const ENTETES = entetesCommuns(RACINE);
+// Page témoin en développement : un code par lancement du serveur (en ligne : écrit par « npm run construire »).
+const TEMOIN = pageTemoin(genererCodeTemoin());
 
 createServer(async (req, res) => {
   if (relayer(req, res)) return;
   for (const [cle, valeur] of Object.entries(ENTETES)) res.setHeader(cle, valeur);
   const chemin = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).split(sep).join('/');
   try {
+    if (!modeDist && chemin === '/acces-ia.txt') { res.writeHead(200, { 'Content-Type': TYPES['.txt'], 'Cache-Control': 'no-store' }); res.end(TEMOIN); return; }
     // En développement, la liste des commentaires traditionnels présents est calculée à la volée.
     if (!modeDist && chemin === '/donnees/traductions/disponibles.json') {
       const ids = (await readdir(join(RACINE, 'donnees/traductions'))).filter((f) => f.endsWith('.txt')).map((f) => f.slice(0, -4));

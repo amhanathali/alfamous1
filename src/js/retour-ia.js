@@ -14,6 +14,7 @@ import { FAMILLES } from './articles-outils.js';
 import { controlesDepot, epreuveProposee } from './retour-controle-outils.js';
 import { lancerEpreuve } from './atelier-dossier.js';
 import { lireDepots, trouverDepot } from './depot-croise-outils.js';
+import { ADRESSE_TEMOIN, lireCodeTemoin } from './temoin-outils.js';
 import { chiffresEpreuve } from './epreuve-statut-outils.js';
 import { peutNoterStatut, noterStatut } from './retour-ia-statut.js';
 import { lireReponse, controler, contenuVerifie, indexerArabe, cleRacine, cleVerset, texteSimple, avecMention } from './retour-ia-outils.js';
@@ -91,6 +92,9 @@ async function charger() {
   return contexteControle;
 }
 
+// Le code d'aujourd'hui de la page témoin, lu sur le réseau (le service worker ne la garde jamais) ; '' hors ligne.
+const lireTemoin = () => fetch(ADRESSE_TEMOIN, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then(lireCodeTemoin, () => '');
+
 async function lireLaReponse(etat) {
   const r = etat.retour; r.etat = 'lecture'; r.erreur = '';
   try {
@@ -100,14 +104,15 @@ async function lireLaReponse(etat) {
     // Le dépôt d'origine : celui de la page, sinon celui que le stockage local a gardé (le rechargement ne perd plus le contrôle).
     const depots = [etat.dossier?.depot, ...lireDepots(window.localStorage)].filter(Boolean);
     const fiche = lue.blocs.find((b) => b.type === 'CONTRÔLE');
-    const codeFiche = (/[A-Z]{3}-\d{4}/.exec(String(fiche?.corps || '').toUpperCase()) || [])[0] || '';
+    const temoin = fiche ? await lireTemoin() : '';
+    const codeFiche = (/(?<![A-Z-])[A-Z]{3}-\d{4}/.exec(String(fiche?.corps || '').toUpperCase()) || [])[0] || '';
     const genres = { ÉPREUVE: ['epreuve'], LEXIQUE: ['croisement', 'classique'], VERSET: ['verset', 'croisement', 'classique'], CONTRÔLE: [] };
     r.blocs = lue.blocs.map((b) => {
       const dep = genres[b.type] ? trouverDepot(depots, genres[b.type], codeFiche) : null;
       const ctrl = dep ? { ...dep, contientRacine: (ref) => (ctx.R[dep.racine] || []).some((z) => z.startsWith(`${ref}:`)), versetsDeRacine: (racine) => (ctx.R[racine] ? [...new Set(ctx.R[racine].map((z) => z.split(':').slice(0, 2).join(':')))] : null) } : null;
       // Statut de l'épreuve (lot G) : chiffres d'un bloc ÉPREUVE ; statut provisoire d'un bloc LEXIQUE (versets étudiés sur le total de la racine).
       const statut = b.type === 'ÉPREUVE' ? chiffresEpreuve(b, dep) : b.type === 'LEXIQUE' && dep?.refs?.length ? { total: (ctx.R[dep.racine] || []).length, etudies: dep.refs.length } : null;
-      return { ...b, erreurs: controler(b, ctx), verifie: contenuVerifie(b, ctx), notes: controlesDepot(b, ctrl), statut };
+      return { ...b, erreurs: controler(b, ctx), verifie: contenuVerifie(b, ctx), notes: controlesDepot(b, ctrl, { temoin }), statut };
     });
     r.etat = 'pret';
   } catch (e) { r.etat = 'erreur'; r.erreur = `Je n’ai pas pu vérifier la réponse : ${messageErreur(e)}`; }

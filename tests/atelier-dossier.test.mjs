@@ -164,9 +164,9 @@ test('allègement : seulement au-delà de la cible, dans l\'ordre, en le disant 
 
 test('allègement : l\'ordre est thèmes (facultatif), résumés, commentaires des articles, amis faibles, interprétations anciennes', () => {
   const ordre = ETAPES_ALLEGEMENT.map((e) => e.quoi).filter((q, i, l) => l.indexOf(q) === i);
-  assert.match(ordre[0], /Thèmes des passages/); assert.match(ordre[1], /résumés/); assert.match(ordre[2], /commentaires des articles/); assert.match(ordre[3], /amis/); assert.match(ordre[4], /interprétations/);
+  assert.match(ordre[0], /Thèmes des passages/); assert.match(ordre[1], /textes des articles/); assert.match(ordre[2], /résumés/); assert.match(ordre[3], /commentaires des articles/); assert.match(ordre[4], /amis/); assert.match(ordre[5], /interprétations/);
   const r = assemblerAllege(grosDossier(), 1000); // impossible : tout est retiré, rien d'autre
-  assert.deepEqual(r.retires, ordre.slice(1)); // ce dossier n'a pas de bloc de thèmes : rien à en retirer, et le dossier ne dit rien de faux
+  assert.deepEqual(r.retires, ordre.slice(2)); // ce dossier n'a pas de bloc de thèmes : rien à en retirer, et le dossier ne dit rien de faux
   assert.ok(r.long, 'il reste long : l\'appelant prévient');
   assert.ok(r.texte.includes('Texte 1') && !r.texte.includes('Texte 2'), 'la plus récente (la première) reste, les anciennes partent');
   assert.ok(r.texte.includes('- من —') || r.texte.includes('ربب'), 'les amis les plus forts restent');

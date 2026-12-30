@@ -104,10 +104,10 @@ async function lireElement(x) {
   return { ...x, adresse: x.g === 'ressource' && v.url ? v.url : lien, texte: x.g === 'article' ? [v.resume, htmlEnTexte(v.corps)].filter(Boolean).join('\n') : v.resume || '' };
 }
 // Le bloc à placer dans le dossier du projet en cours ; une lecture qui échoue est signalée, le reste continue.
-export async function blocDuProjet(incomplets = []) {
+export async function blocDuProjet(incomplets = [], { contenu = false } = {}) { // contenu : la tâche est « Préparer un contenu »
   const lus = [];
   for (const x of elementsDuDossier(projetCourant()?.projet)) {
     try { lus.push(await lireElement(x)); } catch (e) { incomplets.push(`Élément joint « ${x.n} » : ${messageErreur(e)}`); }
   }
-  return [blocContenu(projetCourant()?.projet), blocElements(lus)].filter(Boolean).join('\n\n');
+  return [contenu ? blocContenu(projetCourant()?.projet) : '', blocElements(lus)].filter(Boolean).join('\n\n');
 }

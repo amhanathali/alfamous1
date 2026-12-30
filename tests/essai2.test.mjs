@@ -98,7 +98,7 @@ test('nouvelle version : le bandeau la note, « Rassembler » la dit avant de pa
   assert.match(lire('hors-ligne.js'), /marquerNouvelleVersion\(\)/);
   const a = lire('atelier-dossier.js');
   assert.match(a, /nouvelleVersionAttend\(\) && !etat\.versionIgnoree/);
-  assert.match(a, /Recharger la page/); assert.match(a, /Rassembler quand même/);
+  const v = lire('atelier-croisement.js'); assert.match(v, /Recharger la page/); assert.match(v, /Rassembler quand même/);
 });
 
 // ---------- 2 : consignes version 5.2 ----------

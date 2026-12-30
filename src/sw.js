@@ -67,6 +67,7 @@ self.addEventListener('fetch', (e) => {
   }
   // Autres sites (Firebase, récitation, voix des membres) et pages réservées de Firebase (/__/) : réseau seul.
   if (url.origin !== self.location.origin || url.pathname.startsWith('/__/')) return;
+  if (url.pathname === '/acces-ia.txt') return; // page témoin : jamais de copie gardée (son code change à chaque publication)
   // L'application elle-même (adresse « # » : la page est toujours /) : version gardée, cohérente avec ses modules.
   if (e.request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
     e.respondWith(caches.match('./index.html', { cacheName: APP }).then((r) => r || fetch(e.request)));

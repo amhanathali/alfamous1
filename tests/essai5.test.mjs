@@ -57,7 +57,7 @@ test('consignes 5.5 : la 5.4 installée passe à la 5.5, une consigne modifiée 
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V54, 'verset'), version: 11 }, noteTexte: null, precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: `${par(CONSIGNES_V54, 'verset')} modifiée`, version: 11 }, noteTexte: null, precedents, nouveau: n }).action, 'garder');
   const s = readFileSync(new URL('../scripts/installer-consignes.mjs', import.meta.url), 'utf8');
-  assert.match(s, /\[CONSIGNES_V54, 12\]/); assert.match(s, /CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55(, CONSIGNES_V56)?\]\.some/);
+  assert.match(s, /\[CONSIGNES_V54, 12\]/); assert.match(s, /CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55(, CONSIGNES_V56)?(, CONSIGNES_5_7)?\]\.some/);
 });
 
 // ---------- contrôle du retour : bloc VERSET 5.5 ----------

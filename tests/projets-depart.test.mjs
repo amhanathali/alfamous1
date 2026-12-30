@@ -103,9 +103,9 @@ test('point 12 : effacer une recherche de l\'historique ne touche à aucun proje
 });
 
 // ---------- 7. Sourate trop longue ----------
-test('point 7 : une sourate de plus de ~144 versets prévient avant la création', () => {
-  assert.equal(versetsMax(), 144);
-  assert.equal(sourateTropLongue(144), false); assert.equal(sourateTropLongue(145), true);
+test('point 7 : une sourate de plus de ~137 versets prévient avant la création', () => {
+  assert.equal(versetsMax(), 137); // consignes 5.8 : réserve de 12 300 caractères
+  assert.equal(sourateTropLongue(137), false); assert.equal(sourateTropLongue(138), true);
   assert.equal(genreDeRequete('2', R).genre, 'sourate');
   const f = src('src/js/projets-fenetres.js'); assert.match(f, /function prevenirSourate/); assert.match(f, /sourateTropLongue\(info\.refs\.length\)/);
 });

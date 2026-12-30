@@ -49,7 +49,7 @@ test('mise à jour : raison requise, genre pour une consigne neuve, nom déjà p
   assert.equal(verifierMiseAJour(ok), '');
   assert.match(verifierMiseAJour({ ...ok, raison: ' ' }), /pourquoi/);
   assert.match(verifierMiseAJour({ ...ok, texte: ' ' }), /vide/);
-  assert.match(verifierMiseAJour({ ...ok, texte: 'x'.repeat(8001) }), /trop longue/);
+  assert.match(verifierMiseAJour({ ...ok, texte: 'x'.repeat(10001) }), /trop longue/);
   assert.match(verifierMiseAJour({ ...ok, titre: '' }), /titre/);
   assert.match(verifierMiseAJour({ ...ok, raison: 'r'.repeat(301) }), /trop longue/);
   const neuve = { ...ok, raison: '', neuve: true, id: 'titre', genre: 'tache' };

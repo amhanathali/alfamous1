@@ -11,6 +11,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import * as D from './donnees.js';
 import { classer, tacheConseillee, assemblerConsignes, valeursConsignes, remplacerConsignes, tacheProposee, tacheEffective, AUCUNE } from './consignes-outils.js';
 import { elementsActifs, tailleDossier, phraseTaille, limiteDossier } from './atelier-dossier-outils.js';
+import { phraseAutreTache } from './atelier-croisement-outils.js';
 
 export const consignesInitial = () => ({ etat: 'repos', erreur: '', liste: null, tache: '', choisi: false, ajouts: [], lecture: null });
 
@@ -101,7 +102,7 @@ export async function rafraichirConsignes(contenu, etat) {
   const t = taches.find((x) => x.id === actuelle);
   zone.querySelector('[data-consigne-desc]').textContent = actuelle === AUCUNE ? 'Le dossier part seul, sans consigne.' : t ? t.description || '' : etat.source?.tacheProjet === 'choisir' ? (etat.source.phraseTache || TEXTE_CHOISIR_TACHE) : '';
   const conseil = zone.querySelector('[data-consigne-conseil]');
-  conseil.innerHTML = '';
+  conseil.textContent = phraseAutreTache(etat.source, tacheEffective(etat));
   majTaille(contenu, etat);
 }
 

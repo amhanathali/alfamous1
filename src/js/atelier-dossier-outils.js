@@ -8,6 +8,7 @@ import { separerLiaison } from './mots-liaison.js';
 import { AVERTISSEMENT_TAILLE } from './croiser-outils.js';
 
 // Limites techniques : un seuil de sécurité évite un texte de plusieurs Mo, il ne coupe aucun projet courant.
+export const VERSETS_AVEC_LEXIQUE = 5; // au-delà, les racines de chaque verset seraient trop nombreuses : seules les racines écrites comptent
 export const LIMITES_DOSSIER = { texteSource: 60000, formes: 40, amis: 80, contigus: 60, liaison: 40, exemples: 400, interpretations: 50, versetsInterprets: 60, articles: 40, commentaires: 80 };
 export const MAX_VERSETS_DOSSIER = 400; // plus que toute sourate (286) : filet de sécurité seulement
 // Objectif de taille (consignes comprises) : au-delà, le dossier est allégé, puis signalé comme long.
@@ -82,6 +83,7 @@ const ligneInterp = (z) => `- ${z.auteurNom}, ${z.date} : ${une(z.texte)}`;
 // les amis sont classés du plus fort au plus faible, les interprétations du plus récent au plus ancien.
 export const ETAPES_ALLEGEMENT = [
   { quoi: 'le bloc « Thèmes des passages » (facultatif)', va: (d) => !!d.themes, a: { themes: true } }, // seulement s'il est dans le dossier
+  { quoi: 'les textes des articles (le titre et l\'adresse restent)', va: (d) => !!d.textesArticles && !!d.articles?.some((a) => a.texte), a: { textes: true } },
   { quoi: 'les résumés des articles liés (le titre et l\'adresse restent)', a: { resumes: true } },
   { quoi: 'les commentaires des articles liés', a: { commentaires: true } },
   { quoi: 'les amis les plus faibles des racines (les plus forts restent)', a: { amis: 30 } },
@@ -165,13 +167,15 @@ export function assembler(d) {
     L.push('', '## Racines');
     for (const x of d.racines) L.push(...blocRacine(x, lim));
   }
-  if (d.racines?.some((x) => x.lexique)) {
+  // Les racines écrites, puis celles des versets du dossier (5.8) : une racine sans entrée est écrite « aucune entrée ».
+  const entrees = [...(d.racines || []).filter((y) => y.lexique), ...(d.lexiquesVersets || []).map((x) => ({ racine: x.racine, lexique: x }))];
+  if (entrees.length) {
     L.push('', '## Lexique (interprétations publiées, avec auteur et date)');
-    for (const x of d.racines.filter((y) => y.lexique)) {
+    for (const x of entrees) {
       L.push('', `### ${x.racine}`, `Page de l'entrée du lexique : ${adresseLexique(x.racine)}`);
       if (x.lexique.erreur) { L.push(`(lexique indisponible : ${x.lexique.erreur})`); continue; }
       const g = borner(x.lexique.defs, lim.interpretations);
-      if (!g.gardes.length) L.push('(aucune interprétation publiée)');
+      if (!g.gardes.length) L.push('aucune entrée');
       L.push(...g.gardes.map(ligneInterp), ...reste(g.reste, 'interprétation'));
     }
   }
@@ -183,6 +187,7 @@ export function assembler(d) {
     const g = borner(articlesListe, lim.articles);
     if (!g.gardes.length) L.push('(aucun article publié ne les étudie)');
     L.push(...g.gardes.map((a) => `- ${a.titre}${a.resume ? ` — ${une(a.resume)}` : ''}${a.adresse ? ` — ${a.adresse}` : ' (pas de page publique)'}`), ...reste(g.reste, 'article'));
+    if (d.textesArticles && !al.textes) for (const a of g.gardes.filter((x) => x.texte)) L.push('', `### ${a.titre} (texte entier ; un avis signé, pas une preuve)`, a.texte);
   }
   if (d.commentaires && al.commentaires) L.push('', '## Commentaires visibles sur ces articles', '(retirés pour la taille : voir « Dossier allégé » en haut)');
   else if (d.commentaires) {
