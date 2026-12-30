@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ETAPES, ALPHABET, formes, voyellesDe, creerQuestion, lectureCle, morceauxMot, etoiles, MAX_ETOILES, versetVoisin, dureeRepeter, positionsMots, motAuCaractere, calendrierMots } from '../src/js/apprendre-outils.js';
+import { ETAPES, ALPHABET, formes, voyellesDe, creerQuestion, lectureCle, morceauxMot, etoiles, MAX_ETOILES, versetVoisin, dureeRepeter, positionsMots, motAuCaractere, calendrierMots, departLecture } from '../src/js/apprendre-outils.js';
 
 const index = JSON.parse(readFileSync(new URL('../donnees/syllabes.json', import.meta.url), 'utf8'));
 const graine = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -118,4 +118,13 @@ test('fusionnerAvancements : étapes réunies et triées, meilleur score gardé,
 test('memeAvancement : même contenu, quel que soit l\'ordre ; majLe ignoré', () => {
   assert.ok(memeAv({ vues: [2, 1], score: 3, majLe: 1 }, { vues: [1, 2], score: 3 }));
   assert.ok(!memeAv({ vues: [1], score: 3 }, { vues: [1], score: 4 }));
+});
+
+test('lecture d\'un verset : elle part du mot touché ; en pause, seule la même lecture reprend', () => {
+  assert.equal(departLecture(null, 'mots', 2), 2); // mot touché, aucune pause avant
+  assert.equal(departLecture('mots', 'mots', 1), 1); // reprise
+  assert.equal(departLecture('mots', 'normale', 1), 0); // autre lecture après une pause
+  const src = readFileSync(new URL('../src/js/apprendre.js', import.meta.url), 'utf8');
+  assert.match(src, /depart = k;\r?\n\s*dernier = null;/); // toucher un mot à l'arrêt
+  assert.match(src, /lancer\(k, departLecture\(dernier, k, depart\)\)/);
 });

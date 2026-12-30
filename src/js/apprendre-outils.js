@@ -172,3 +172,6 @@ export function calendrierMots(mots, msParLettre = 85) {
   for (const m of mots) { departs.push(Math.round(t)); t += (lettres(m) + 1) * msParLettre; }
   return { departs, total: Math.round(t) };
 }
+// Mot où part une lecture (normale, mots, syllabes) : « depart » si aucune lecture n'a été mise en pause depuis le dernier mot
+// touché (dernier = null) ou si on reprend celle qui l'a été ; une autre lecture repart du premier mot.
+export const departLecture = (dernier, type, depart) => (dernier === null || dernier === type ? depart : 0);
