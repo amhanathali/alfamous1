@@ -6,6 +6,7 @@ import * as D from './donnees.js';
 import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
+import { htmlNom } from './themes-noms.js';
 import { barreListe, caseChoisir } from './selection.js';
 import { refPoint } from './croiser-outils.js';
 import { adresseRecherche } from './themes-table-outils.js';
@@ -41,7 +42,7 @@ function htmlLigne(c, l, i, grandsCherches) {
 // ctx : { c, zone } ; m : le modèle de construireResultat ; options : origine, recherche (pour un projet), titre (de la recherche).
 export function afficherResultat(ctx, m, { origine, recherche = null, titre = '' }) {
   const { c, zone } = ctx; const grandsCherches = m.nomsGrands.length > 0; const e = envoiResultat(m);
-  const brut = [...m.nomsThemes, ...m.nomsGrands, ...(titre ? [titre] : [])].join(' + '); const nom = echapper(brut);
+  const brut = [...m.nomsThemes, ...m.nomsGrands, ...(titre ? [titre] : [])].join(' + '); const nom = htmlNom(brut);
   const rech = recherche || (e ? { type: 'texte', q: e.q, titre: brut } : null);
   zone.innerHTML = `<div class="carte themes-carte themes-resultat" data-themes-resultat>
     ${m.nomsThemes.length && m.codesGrands.length ? `<div class="tr-grand">${puces(c, [], { grands: m.codesGrands })}</div>` : ''}

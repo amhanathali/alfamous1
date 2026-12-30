@@ -2,8 +2,8 @@
 // un grand thème = une puce pleine et en gras ; le thème principal d'un passage = contour épais (et « thème principal » pour les lecteurs
 // d'écran). Chaque puce est un lien (44 px) vers son thème ou son grand thème : on la place TOUJOURS à côté d'un lien ou d'un bouton, jamais dedans.
 // Calculs purs, testés par tests/themes-puces.test.mjs ; styles : css/puces-themes.css.
-import { echapper } from './commentaires-format.js';
 import { nomGrand } from './themes-outils.js';
+import { htmlNom } from './themes-noms.js';
 
 export const adresseTheme = (code) => `#/themes?theme=${encodeURIComponent(code)}`;
 export const adresseGrand = (g) => `#/themes?g=${encodeURIComponent(g)}`;
@@ -11,10 +11,10 @@ export const adresseGrand = (g) => `#/themes?g=${encodeURIComponent(g)}`;
 export const CLASSE_PUCE = { theme: 'puce-theme', grand: 'puce-theme puce-grand' };
 
 export function puceTheme(c, code, { principal = false } = {}) {
-  const nom = echapper(c.themes[code]?.nom || code);
+  const nom = htmlNom(c.themes[code]?.nom || code);
   return `<a class="puce-theme${principal ? ' puce-principal' : ''}" href="${adresseTheme(code)}"${principal ? ' title="Thème principal du passage"' : ''}>${nom}${principal ? '<span class="sr-seul"> (thème principal)</span>' : ''}</a>`;
 }
-export const puceGrand = (c, g) => `<a class="puce-theme puce-grand" href="${adresseGrand(g)}">${echapper(nomGrand(c, g) || g)}</a>`;
+export const puceGrand = (c, g) => `<a class="puce-theme puce-grand" href="${adresseGrand(g)}">${htmlNom(nomGrand(c, g) || g)}</a>`;
 
 // Les puces d'une suite de thèmes (puis de grands thèmes), sans balise de liste : pour une ligne de texte ou un paragraphe.
 // principal : le code du thème principal du passage (contour épais) ; notes : { code: texte discret après la puce }.

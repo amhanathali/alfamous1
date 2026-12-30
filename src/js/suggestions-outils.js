@@ -8,6 +8,7 @@ import { suggestionsCles, normaliserCle } from './lexique-outils.js';
 import { analyserRequete } from './recherche.js';
 import { analyserCroisee } from './recherche-croisee-outils.js';
 import { plier } from './surligner.js';
+import { formesNom } from './themes-noms.js';
 
 export const MAX_LEXIQUE = 30;
 export const MAX_RACINES = 30;
@@ -48,11 +49,14 @@ export function suggererCles(cles, saisie, curseur = String(saisie ?? '').length
   const entrees = cles.map((cle) => ({ cle }));
   const connues = new Set(cles.map(normaliserCle));
   const autres = racines.filter((r) => !connues.has(normaliserCle(r))).map((cle) => ({ cle }));
-  const th = themes.map((cle) => ({ cle }));
-  const gr = grands.map((cle) => ({ cle }));
   const trouver = (liste, t, max) => suggestionsCles(liste, t.texte, { max, plier }).map((e) => e.cle);
+  // Un nom de thème se cherche avec et sans son arabe (« Hud et Ad ») ; la liste rend le nom entier, une seule fois.
+  const trouverNoms = (noms, t, max) => {
+    const entier = new Map(noms.flatMap((n) => formesNom(n).map((f) => [f, n])));
+    return [...new Set(trouver([...entier.keys()].map((cle) => ({ cle })), t, max * 2).map((f) => entier.get(f)))].slice(0, max);
+  };
   for (const t of termesEnCours(s, curseur)) {
-    const r = { cles: trouver(entrees, t, maxLexique), racines: trouver(autres, t, maxRacines), themes: trouver(th, t, maxRacines), grands: trouver(gr, t, maxRacines) };
+    const r = { cles: trouver(entrees, t, maxLexique), racines: trouver(autres, t, maxRacines), themes: trouverNoms(themes, t, maxRacines), grands: trouverNoms(grands, t, maxRacines) };
     if (r.cles.length || r.racines.length || r.themes.length || r.grands.length) return { debut: t.debut, fin: t.fin, ...r };
   }
   return null;

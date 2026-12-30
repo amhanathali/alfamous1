@@ -1,20 +1,22 @@
 // Carte des thèmes : le champ unique (Chercher + Croiser), jumeau du champ de recherche principal (28 déc. 2026).
 // Chaque thème (ou grand thème) choisi devient une étiquette retirable d'un toucher ; un mot, une racine, un verset ou une sourate
 // s'écrit. Un nom complet de thème tapé, accents ignorés, devient une étiquette à l'envoi ; un toucher sur une étiquette de thème
-// à un seul mot (Ibrāhīm, Nūḥ…) en fait un mot, et inversement. La liste sous le champ est le composant commun (liste-champ.js).
+// à un seul mot, l'arabe mis à part (Ibrāhīm, Nūḥ…), en fait un mot (sans l'arabe), et inversement. La liste sous le champ est le composant commun (liste-champ.js).
 // Le champ n'est jamais remplacé pendant que le clavier est ouvert (iPhone) : seules les étiquettes et la zone du résultat changent.
 import { echapper } from './commentaires-format.js';
+import { htmlNom, texteNom, sansArabe } from './themes-noms.js';
 import { AIDES, ampouleTitre } from './aides-outils.js';
 import { creerListeChamp } from './liste-champ.js';
 import { suggererCles } from './suggestions-outils.js';
-import { nomsDeLaCarte, decouperSaisie, trouverNom } from './themes-index.js';
+import { nomsDeLaCarte, composesDeLaCarte, decouperSaisie, trouverNom } from './themes-index.js';
+import { nomGrand } from './themes-outils.js';
 import { AIDE_RECHERCHE, AIDE_VUES } from './themes-textes.js';
 import { CLASSE_PUCE } from './themes-puces.js';
 import * as D from './donnees.js';
 import { groupeRecentes, retirerRecherches, retirerToutes } from './historique.js';
 
 const LIBELLE = { theme: 'thème', grand: 'grand thème', texte: 'mot' };
-const unMot = (t) => !/\s/.test(String(t || '').trim());
+const unMot = (t) => !/\s/.test(sansArabe(t));
 
 // Jumeau du champ principal (index.html) : même carte (.recherche-ciel > .recherche), mêmes styles (app.css), loupe à gauche, × et → dans le champ,
 // ampoule et clavier en ronds (aides.js et clavier.js les posent comme sur #requete), menu « loupe … » sous le trait du bas. Seules différences :
@@ -49,15 +51,16 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
   // × quand le champ a du texte ; → quand il y a quelque chose à chercher (texte ou étiquette), comme dans le champ principal.
   const majBoutons = () => { effacer.hidden = !champ.value; fleche.hidden = !champ.value.trim() && !criteres.length; };
   const noms = nomsDeLaCarte(c);
+  const nomDe = (x) => (x.genre === 'grand' ? nomGrand(c, x.code) : c.themes[x.code]?.nom) || x.texte;
 
   const dessiner = () => {
     ul.hidden = !criteres.length; majBoutons();
     ul.innerHTML = criteres.map((x, i) => {
       const bascule = (x.genre === 'theme' && unMot(x.texte)) || (x.genre === 'texte' && x.code);
-      const nom = `<span class="themes-critere-genre">${LIBELLE[x.genre]}</span> ${echapper(x.texte)}`;
+      const nom = `<span class="themes-critere-genre">${LIBELLE[x.genre]}</span> ${htmlNom(x.texte)}`;
       return `<li class="themes-critere${CLASSE_PUCE[x.genre] ? ` ${CLASSE_PUCE[x.genre]}` : ''}">${bascule
         ? `<button type="button" class="themes-critere-nom" data-critere-bascule="${i}" title="${x.genre === 'theme' ? 'Toucher pour chercher ce mot dans le texte plutôt que ce thème' : 'Toucher pour chercher ce thème plutôt que ce mot'}">${nom}</button>`
-        : `<span class="themes-critere-nom">${nom}</span>`}<button type="button" class="themes-critere-x" data-critere-retirer="${i}" aria-label="Retirer le critère « ${echapper(x.texte)} »" title="Retirer">×</button></li>`;
+        : `<span class="themes-critere-nom">${nom}</span>`}<button type="button" class="themes-critere-x" data-critere-retirer="${i}" aria-label="Retirer le critère « ${texteNom(echapper(x.texte))} »" title="Retirer">×</button></li>`;
     }).join('');
   };
   champ.addEventListener('input', majBoutons);
@@ -68,7 +71,9 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     if (r) { criteres.splice(Number(r.dataset.critereRetirer), 1); dessiner(); relancer(); return; }
     if (b) {
       const x = criteres[Number(b.dataset.critereBascule)];
-      x.genre = x.genre === 'theme' ? 'texte' : 'theme'; // l'étiquette garde son code : on peut revenir au thème
+      // L'étiquette garde son code : on peut revenir au thème. Le mot cherché est le nom sans l'arabe.
+      x.genre = x.genre === 'theme' ? 'texte' : 'theme';
+      x.texte = x.genre === 'texte' ? sansArabe(nomDe(x)) : nomDe(x);
       dessiner(); relancer();
     }
   });
@@ -99,8 +104,8 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     const ligne = (texte, note, extra = {}) => ({ texte, note, debut: sug.debut, fin: sug.fin, ...extra });
     return { effacer: !!recentes.lignes.length, groupes: [
       recentes,
-      { titre: 'Thèmes de la carte', genre: 'theme', classe: CLASSE_PUCE.theme, lignes: sug.themes.map((t) => ligne(t, 'thème', { arabe: false })) },
-      { titre: 'Grands thèmes', genre: 'grand', classe: CLASSE_PUCE.grand, lignes: sug.grands.map((t) => ligne(t, 'grand thème', { arabe: false })) },
+      { titre: 'Thèmes de la carte', genre: 'theme', classe: CLASSE_PUCE.theme, lignes: sug.themes.map((t) => ligne(sansArabe(t), 'thème', { html: htmlNom(t) })) },
+      { titre: 'Grands thèmes', genre: 'grand', classe: CLASSE_PUCE.grand, lignes: sug.grands.map((t) => ligne(sansArabe(t), 'grand thème', { html: htmlNom(t) })) },
       { titre: 'Lexique', genre: 'lexique', lignes: sug.cles.map((t) => ligne(t, 'lexique')) },
       { titre: 'Racines du Coran', genre: 'racine', lignes: sug.racines.map((t) => ligne(t, 'racine du Coran')) },
     ] };
@@ -117,7 +122,7 @@ export function brancherChamp(form, c, { criteres: depart = [], lancer }) {
     return true;
   };
   creerListeChamp({ champ, zone: form.querySelector('#themes-liste'), fournir, surChoix, surRetirer: (q) => retirerRecherches([q]), surEffacer: retirerToutes,
-    composes: async () => [...await lireCles(), ...noms.themes, ...noms.grands] });
+    composes: async () => [...await lireCles(), ...composesDeLaCarte(noms)] });
 
   dessiner();
   return {

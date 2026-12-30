@@ -11,7 +11,8 @@ import { session, surChangement } from './compte.js';
 import { fusionnerHistoriques, sansRetirees } from './historique-outils.js';
 import { suggererCles, recentesPour } from './suggestions-outils.js';
 import { creerListeChamp } from './liste-champ.js';
-import { nomsDeLaCarte } from './themes-index.js';
+import { nomsDeLaCarte, composesDeLaCarte } from './themes-index.js';
+import { htmlNom, sansArabe } from './themes-noms.js';
 
 const $ = (s) => document.querySelector(s);
 let liste = []; // [{ q, t }] — t = millisecondes
@@ -114,7 +115,7 @@ async function themesDeLaCarte() {
 // Clés du lexique et noms de thèmes : ceux de plusieurs mots comptent pour un seul terme (pas deux fois le même terme).
 async function composesDuChamp() {
   const [k, t] = await Promise.all([clesLexique().catch(() => []), themesDeLaCarte()]);
-  return [...k, ...t.themes, ...t.grands];
+  return [...k, ...composesDeLaCarte(t)];
 }
 
 // Ce que la liste affiche : recherches récentes, clés du lexique, racines du Coran, puis thèmes (28 déc. 2026).
@@ -125,13 +126,15 @@ async function fournir({ brute, curseur }) {
     try { const t = await themesDeLaCarte(); sug = suggererCles(await clesLexique(), brute, curseur, { racines, themes: t.themes, grands: t.grands, racinesConnues: racinesSet }); } catch { /* lexique indisponible */ }
   }
   const lignes = (cles, note2) => (cles || []).map((k) => ({ texte: k, note: note2, debut: sug.debut, fin: sug.fin, href: `#/lexique/${encodeURIComponent(k)}` }));
+  // Un thème : la ligne montre le nom entier, le champ reçoit le nom sans l'arabe.
+  const nomsChoisis = (noms, note2) => (noms || []).map((n) => ({ ...lignes([sansArabe(n)], note2)[0], html: htmlNom(n) }));
   const recentes = groupeRecentes(brute, curseur);
   const groupes = [
     recentes,
     { titre: 'Lexique', genre: 'lexique', lignes: lignes(sug?.cles, 'lexique') },
     { titre: 'Racines du Coran', genre: 'racine', lignes: lignes(sug?.racines, 'racine du Coran').map((l) => ({ ...l, href: `#/q/${encodeURIComponent(`r:${l.texte}`)}` })) },
-    { titre: 'Thèmes de la carte', genre: 'theme', lignes: lignes(sug?.themes, 'thème').map((l) => ({ ...l, arabe: false })) },
-    { titre: 'Grands thèmes', genre: 'grand', lignes: lignes(sug?.grands, 'grand thème').map((l) => ({ ...l, arabe: false })) },
+    { titre: 'Thèmes de la carte', genre: 'theme', lignes: nomsChoisis(sug?.themes, 'thème') },
+    { titre: 'Grands thèmes', genre: 'grand', lignes: nomsChoisis(sug?.grands, 'grand thème') },
   ];
   return { effacer: !!recentes.lignes.length, groupes };
 }
