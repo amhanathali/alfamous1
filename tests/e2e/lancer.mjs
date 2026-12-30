@@ -21,6 +21,15 @@ const scenarios = readdirSync(DOSSIER).filter((f) => f.endsWith('.e2e.mjs')).map
   .filter((nom) => (filtres.length ? filtres.some((x) => nom.includes(x)) : !nom.startsWith('audit-'))).sort();
 if (!scenarios.length) { console.error(`Aucun scénario ne correspond à : ${filtres.join(' ')}`); process.exit(1); }
 
+// Port déjà pris (l'aperçu local revient toutes les 10 minutes) : notre serveur ne démarrerait pas, sans le dire, et les
+// scénarios liraient le code d'un autre dossier (30 déc. 2026).
+for (const adresse of [BASE, BASE_DIST]) {
+  if (await fetch(adresse).then(() => true, () => false)) {
+    console.error(`${adresse} répond déjà : ferme ce serveur (npm run fermer:emulateurs) ou choisis d'autres ports (PORT, PORT_DIST).`);
+    process.exit(1);
+  }
+}
+
 console.log('Données d\'essai dans les émulateurs…');
 execFileSync(process.execPath, [join(RACINE, 'scripts', 'peupler-emulateurs.mjs')], { stdio: ['ignore', 'ignore', 'inherit'], env: process.env });
 
