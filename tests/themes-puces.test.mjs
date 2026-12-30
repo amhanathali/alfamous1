@@ -11,11 +11,11 @@ const c = { themes: { a: { nom: 'Le jour', grand: 'G' }, b: { nom: '<b>x</b> & C
 
 test('puce de thème : un lien vers le thème, nom échappé, principal à contour épais et dit aux lecteurs d\'écran', () => {
   assert.equal(adresseTheme('a'), '#/themes?theme=a'); assert.equal(adresseGrand('G'), '#/themes?g=G');
-  assert.equal(puceTheme(c, 'a'), '<a class="puce-theme" href="#/themes?theme=a">Le jour</a>');
+  assert.equal(puceTheme(c, 'a'), '<a class="puce-theme" href="#/themes?theme=a"><span class="nom-theme">Le jour</span></a>');
   const p = puceTheme(c, 'a', { principal: true });
   assert.match(p, /class="puce-theme puce-principal"/); assert.match(p, /title="Thème principal du passage"/); assert.match(p, /<span class="sr-seul"> \(thème principal\)<\/span>/);
   assert.ok(puceTheme(c, 'b').includes('&lt;b&gt;x&lt;/b&gt; &amp; Cie'), 'nom échappé');
-  assert.equal(puceTheme(c, 'zzz'), '<a class="puce-theme" href="#/themes?theme=zzz">zzz</a>', 'thème inconnu : son code');
+  assert.equal(puceTheme(c, 'zzz'), '<a class="puce-theme" href="#/themes?theme=zzz"><span class="nom-theme">zzz</span></a>', 'thème inconnu : son code');
 });
 
 test('puce de grand thème : pleine (classe puce-grand), lien vers le grand thème ; aucun « @ » ni « & » comme séparateur ou préfixe', () => {

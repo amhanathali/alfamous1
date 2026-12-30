@@ -2,12 +2,13 @@
 // si la description manque. La mise en garde sur le découpage n'est pas répétée ici : elle est dans l'ampoule du titre de la page (AIDE_PAGE).
 import { ampouleTitre } from './aides-outils.js';
 import { echapper } from './commentaires-format.js';
+import { htmlNom, texteNom } from './themes-noms.js';
 import { nomGrand, descGrand, descTheme, themesDeSourate } from './themes-outils.js';
 import { NOMS_SOURATES } from './sourates.js';
 import { ETATS_RELU } from './themes-corriger-outils.js';
 
 const nbr = (n, un, pl = `${un}s`) => `${n.toLocaleString('fr-CA')} ${n > 1 ? pl : un}`;
-const ampoule = (titre, html) => ampouleTitre(echapper(titre), html);
+const ampoule = (titre, html) => ampouleTitre(texteNom(echapper(titre)), html); // le titre va dans des attributs : jamais de balise
 
 // Les nombres vont ici et non sur la ligne (interface allégée, 29 déc. 2026) : thèmes d'un grand thème ; passages et versets d'un thème.
 const nbThemes = (c, g) => Object.values(c.themes || {}).filter((t) => t.grand === g).length;
@@ -19,13 +20,13 @@ export const ampouleTheme = (c, code) => (descTheme(c, code) ? ampoule(c.themes[
 // Plusieurs thèmes sur une seule ligne (passage, ligne sous un verset) : chacun avec sa description ; '' si aucun n'en a.
 export function ampouleThemes(c, codes, titre = 'Les thèmes') {
   if (!codes.some((k) => descTheme(c, k))) return '';
-  return ampoule(titre, codes.map((k, i) => `<p><b>${echapper(c.themes[k]?.nom || k)}</b>${i === 0 && codes.length > 1 ? ' <span class="discret">(thème principal)</span>' : ''}${descTheme(c, k) ? ` : ${echapper(descTheme(c, k))}` : ''}</p>`).join(''));
+  return ampoule(titre, codes.map((k, i) => `<p><b>${htmlNom(c.themes[k]?.nom || k)}</b>${i === 0 && codes.length > 1 ? ' <span class="discret">(thème principal)</span>' : ''}${descTheme(c, k) ? ` : ${echapper(descTheme(c, k))}` : ''}</p>`).join(''));
 }
 export const ampoulePassage = (c, p) => ampouleThemes(c, p.themes, `Passage ${p.s}.${p.de}${p.a > p.de ? `-${p.a}` : ''}`);
 // Une sourate : nombre de versets et de passages, trois thèmes dominants, état de lecture (tout est calculé).
 export function ampouleSourate(c, s) {
   const liste = c.parSourate.get(Number(s)); if (!liste) return '';
   const total = liste[liste.length - 1].a; const dom = themesDeSourate(c, s).slice(0, 3);
-  return ampoule(`Sourate ${s}`, `<p>${nbr(total, 'verset')} en ${nbr(liste.length, 'passage')}.</p>${dom.length ? `<p>Thèmes dominants : ${dom.map((x) => echapper(c.themes[x.code]?.nom || x.code)).join(' · ')}.</p>` : ''}<p>Lecture du découpage : ${echapper(ETATS_RELU[c.relu?.[s]] || 'état inconnu')}.</p>`);
+  return ampoule(`Sourate ${s}`, `<p>${nbr(total, 'verset')} en ${nbr(liste.length, 'passage')}.</p>${dom.length ? `<p>Thèmes dominants : ${dom.map((x) => htmlNom(c.themes[x.code]?.nom || x.code)).join(' · ')}.</p>` : ''}<p>Lecture du découpage : ${echapper(ETATS_RELU[c.relu?.[s]] || 'état inconnu')}.</p>`);
 }
 export const nomSourate = (s) => NOMS_SOURATES[s - 1]?.[1] || '';

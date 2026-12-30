@@ -3,6 +3,7 @@
 // renommer un thème dans la carte le renomme partout. Chaque ligne : { genre, cle, libelle, adresse, code }.
 import { plier } from './surligner.js';
 import { nomGrand } from './themes-outils.js';
+import { formesNom } from './themes-noms.js';
 
 export const plierNom = (t) => [...String(t ?? '').normalize('NFC')].map(plier).join('').replace(/\s+/g, ' ').trim();
 
@@ -13,16 +14,20 @@ export function indexCarte(c) {
   for (const code of Object.keys(c?.grands || {})) { const nom = nomGrand(c, code); if (nom) sortie.push({ genre: 'grand', cle: nom, libelle: 'grand thème', adresse: `#/themes?grand=${code}`, code }); }
   return sortie;
 }
-// Les noms seulement, par genre : ce que la liste sous le champ cherche dans la saisie.
+// Les noms seulement (entiers), par genre : ce que la liste sous le champ cherche dans la saisie.
 export function nomsDeLaCarte(c) {
   const i = indexCarte(c);
   return { themes: i.filter((x) => x.genre === 'theme').map((x) => x.cle), grands: i.filter((x) => x.genre === 'grand').map((x) => x.cle) };
 }
 
-// Un nom complet de thème (ou de grand thème), accents ignorés : la ligne de l'index, sinon null.
+// Tous les noms sous leurs deux formes (avec et sans l'arabe) : les noms composés du contrôle des doublons.
+export const composesDeLaCarte = ({ themes = [], grands = [] }) => [...themes, ...grands].flatMap(formesNom);
+
+// Un nom complet de thème (ou de grand thème), avec ou sans ses parenthèses arabes, accents ignorés : la ligne de l'index, sinon null.
+// L'arabe seul (« صلاة ») reste un mot à chercher.
 export function trouverNom(c, texte) {
   const q = plierNom(texte);
-  return q ? indexCarte(c).find((x) => plierNom(x.cle) === q) || null : null;
+  return q ? indexCarte(c).find((x) => formesNom(x.cle).some((f) => plierNom(f) === q)) || null : null;
 }
 
 // La saisie du champ principal arrive dans la carte (28 déc. 2026) : chaque nom complet de thème devient une étiquette ; le reste

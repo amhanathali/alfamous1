@@ -4,6 +4,7 @@
 import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
+import { htmlNom, texteNom } from './themes-noms.js';
 import { resoudreTexte } from './themes-resoudre.js';
 import { creerOrdre } from './themes-ordre.js';
 import { trierReferences } from './selection-outils.js';
@@ -143,7 +144,7 @@ function vueVerset(ctx, ref) {
     <p>${voisin(v.avant, 'Passage d’avant')}<br>${voisin(v.apres, 'Passage d’après')}</p>
     <h3 class="croiser-sous">Même thème ailleurs</h3>
     ${v.ailleurs.length ? `<ul class="themes-ailleurs">${v.ailleurs.slice(0, 12).map((x) => `<li><a href="${adresseVerset(x.s, x.de)}">${nomPassage(x)}</a></li>`).join('')}</ul>
-      <p class="discret">${pluriel(v.ailleurs.length, 'autre passage', 'autres passages')} avec « ${echapper(c.themes[v.principal]?.nom || '')} » en thème principal. <a href="#/themes?theme=${v.principal}">Voir tout le thème</a></p>` : '<p class="aide">Ce thème n’a pas d’autre passage.</p>'}
+      <p class="discret">${pluriel(v.ailleurs.length, 'autre passage', 'autres passages')} avec « ${htmlNom(c.themes[v.principal]?.nom || '')} » en thème principal. <a href="#/themes?theme=${v.principal}">Voir tout le thème</a></p>` : '<p class="aide">Ce thème n’a pas d’autre passage.</p>'}
     <p data-themes-corriger-zone></p></div>`;
   const refs = []; for (let i = p.de; i <= p.a; i++) refs.push(`${p.s}:${i}`);
   listeVersets(zone.querySelector('[data-themes-passage]'), refs, { origine: `themes:passage:${p.s}:${p.de}`, titre: `Passage ${nomPassage(p)}` });
@@ -178,8 +179,8 @@ function vueRecherche(ctx, r) {
     <div data-themes-un></div></div><h3 class="croiser-sous">Tous les versets trouvés</h3><div data-themes-liste></div>`;
   zone.querySelectorAll('[data-themes-voir]').forEach((b) => b.addEventListener('click', () => {
     const x = themes.find((t) => t.code === b.dataset.themesVoir); const z = zone.querySelector('[data-themes-un]');
-    z.innerHTML = `<h3 class="croiser-sous">${echapper(c.themes[x.code]?.nom || x.code)} : ${pluriel(x.refs.length, 'verset')}</h3><div data-themes-sous></div>`;
-    listeVersets(z.querySelector('[data-themes-sous]'), trierReferences(x.refs), { origine: `themes:${r.q}:${x.code}`, titre: c.themes[x.code]?.nom || x.code });
+    z.innerHTML = `<h3 class="croiser-sous">${htmlNom(c.themes[x.code]?.nom || x.code)} : ${pluriel(x.refs.length, 'verset')}</h3><div data-themes-sous></div>`;
+    listeVersets(z.querySelector('[data-themes-sous]'), trierReferences(x.refs), { origine: `themes:${r.q}:${x.code}`, titre: texteNom(c.themes[x.code]?.nom || x.code) });
     z.scrollIntoView({ block: 'nearest' });
   }));
   listeVersets(zone.querySelector('[data-themes-liste]'), r.refs, { origine: r.origine, recherche: r.recherche, titre: r.titre });

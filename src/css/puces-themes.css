@@ -39,3 +39,5 @@ button.puce-theme:focus-visible { outline: 2px solid var(--accent); outline-offs
 /* Là où une règle plus ancienne donne aux liens leur taille propre. */
 .verset-theme a.puce-theme, .themes-racine a.puce-theme { padding: 0 14px; }
 .verset-theme .puces-themes { gap: 6px; }
+/* Le nom d’un thème tient dans un seul span (themes-noms.js) : son arabe isolé ne devient jamais une colonne du flex, et le nom passe à la ligne. */
+.nom-theme { min-width: 0; overflow-wrap: anywhere; }

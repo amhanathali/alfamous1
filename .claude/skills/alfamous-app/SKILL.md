@@ -60,6 +60,9 @@ Quand l'auteur dit « les popups », « les listes », « partout », ou corrige
   le clavier ouvert. Vérifier à 390, 1024 et 1440 px.
 - **Accessibilité** : contraste de 4,5 au moins, tout au clavier, focus visible, libellé sur chaque champ, `prefers-reduced-motion`.
 - **Textes** : tutoiement, mots simples, pas de jargon ni de nom d'outil. Un message d'erreur dit quoi faire.
+- **Arabe dans une ligne française** : une translittération est suivie du mot arabe entre parenthèses (« Ṣalāt (صلاة) ») ; l'arabe est isolé
+  (`arabe-isole.js` ; pour un nom de thème, `themes-noms.js`). Dans un élément en flex, tout le libellé tient dans un seul `<span>` : un `<bdi>` enfant direct
+  casse la ligne en colonnes. Attribut, `<option>`, ampoule : `isolerArabe`, jamais de balise. Le texte enregistré reste brut.
 - **Versets** : arabe d'abord, français ensuite, dans un seul bloc. L'arabe est copié des données, jamais tapé.
 
 ## 5. Code modulaire

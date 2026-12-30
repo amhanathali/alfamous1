@@ -35,7 +35,7 @@ test('toute écriture passe par ecrireCorrection : vérifiée, en transaction, a
 });
 test('le texte collé est une donnée : échappé, jamais interprété', () => {
   const c = src('src/js/themes-corriger.js');
-  assert.doesNotMatch(c, /eval\(|new Function/); assert.match(c, /echapper\(e\)/); assert.match(c, /echapper\(x\.retires/);
+  assert.doesNotMatch(c, /eval\(|new Function/); assert.match(c, /echapper\(e\)/); assert.match(c, /htmlNom\(x\.retires/); // htmlNom échappe (themes-noms.js)
   const p = src('src/js/themes.js'); assert.match(src('src/js/themes-champ.js'), /value="\$\{echapper\(texte\)\}"/); assert.match(p, /echapper\(r\.erreur\)/);
 });
 test('le document ne contient aucun titre du Coran des historiens ; les classes employées ont une règle CSS', () => {
