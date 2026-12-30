@@ -15,6 +15,8 @@ import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, 
 import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, creerProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
 import { choixTypeHtml, libelleType, AIDE_TYPES } from './projets-types.js';
 import { racinesDejaLues } from './recherche-refs.js';
+import { articleDe } from './projets-article-outils.js';
+import { ajouterAuContexte } from './projets-article.js';
 import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
 import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
@@ -101,7 +103,7 @@ function vueNouveau() {
   volet.innerHTML = `${tete('Nouveau projet')}
     <form data-bp-form>
       <label>Titre<input name="titre" maxlength="120" autocomplete="off" dir="auto" class="bp-champ" aria-describedby="bp-msg"></label>
-      <div class="proj-types-bloc">${choixTypeHtml()}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
+      <div class="proj-types-bloc">${choixTypeHtml('exploration', { article: session.niveau >= 1 })}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
       <p class="form-msg" id="bp-msg" role="alert" data-bp-msg></p>
       <div class="bp-actions"><button type="submit" class="btn principal">Créer</button><button type="button" class="btn" data-bp-retour>Annuler</button></div>
     </form>`;
@@ -135,6 +137,7 @@ async function vueApercu() {
     <div class="bp-versets" data-bp-versets>${liste.map((x) => `<div class="bp-verset"><p><b>${refPoint(x.ref)}</b> <bdi class="ar" lang="ar">${echapper(x.ar)}</bdi>${x.trad ? `<br><span class="discret">${echapper(x.trad)}</span>` : ''}</p>
       <button type="button" class="bp-retirer" data-bp-retirer="${echapper(x.ref)}" aria-label="${retirer(x.ref)}" title="${c ? 'Écarter du projet' : 'Retirer'}">×</button></div>`).join('')}</div>
     <div class="bp-actions"><button type="button" class="btn principal" data-bp-copier>Copier</button>
+      ${articleDe(c?.projet) ? '<button type="button" class="btn" data-bp-contexte>Ajouter au contexte de l’article</button>' : ''}
       ${c ? `<a class="btn" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir le projet</a>` : membre() ? '<button type="button" class="btn" data-bp-ajouter>Ajouter à un projet…</button>' : ''}
       <button type="button" class="btn bp-vider" data-bp-vider>Vider</button></div>
     <p><button type="button" class="lien-bouton" data-bp-options>Options de copie</button></p>`;
@@ -170,6 +173,7 @@ function brancher() {
     else if ('bpReessayer' in d) { if (ouvert === 'apercu') vueApercu(); else { listeProjets('chargement'); chargerProjets(); } }
     else if (d.bpRetirer) { const c = projetCourant(); retirerVerset(d.bpRetirer); if (c) avis(`Verset ${refPoint(d.bpRetirer)} écarté du projet. Tu peux le remettre sur la page du projet.`); }
     else if ('bpAjouter' in d) { fermer(false); ajouterChoisisAProjet(); }
+    else if ('bpContexte' in d) { t.disabled = true; ajouterAuContexte(articleDe(projetCourant()?.projet), { versets: nbChoisis() ? versetsChoisis() : [] }).finally(() => { t.disabled = false; }); }
     else if ('bpCopier' in d) { t.disabled = true; copierVersets().then((r) => avis(messageCopie(r))).finally(() => { t.disabled = false; }); }
     else if ('bpOptions' in d) { fermer(false); ouvrirOptionsCopie(); }
     else if ('bpVider' in d) { fermer(false); demanderVider(); }

@@ -287,3 +287,22 @@ test('Storage : fichiers de travail réservés à l\'auteur de l\'article et à 
   await assertSucceeds(getBytes(ref(st('modo'), 'articles/a1/fichiers/notes.pdf')), 'auteur : lecture');
   await assertFails(envoyer('modo', 'ailleurs/x.png'), 'hors des articles');
 });
+
+// Projet de type Article (lot B des types de projet, 29 déc. 2026).
+test('Atelier : l’identifiant du projet de l’article est admis (texte court), rien d’autre', async () => {
+  await semer('articles/a1', brouillon());
+  const ecrire = (extra) => setDoc(doc(db('modo'), 'articles/a1/atelier/brouillon'), atelier('modo', extra));
+  await assertSucceeds(ecrire({ projet: 'abc123' }));
+  await assertFails(ecrire({ projet: 12 }), 'pas un texte');
+  await assertFails(ecrire({ projet: 'x'.repeat(65) }), 'trop long');
+  await assertFails(ecrire({ autre: 'x' }), 'champ inconnu');
+});
+
+test('Nouvel article et son projet : le même lot passe', async () => {
+  const d = db('modo'); const lot = writeBatch(d);
+  lot.set(doc(d, 'articles/a1'), nouveau());
+  lot.set(doc(d, 'projets/p1'), { auteurUid: PROFILS.modo.uid, titre: 'Sans titre', question: { type: 'libre', texte: '' }, recherches: [], retirees: [], refs: {},
+    autoActif: {}, articles: {}, depot: null, cree: 1, metaT: 1, mesCommentaires: '', commentairesT: 0, type: 'article', resultat: { genre: 'article', id: 'a1' }, majLe: serverTimestamp() });
+  await assertSucceeds(lot.commit());
+  await assertSucceeds(setDoc(doc(d, 'articles/a1/atelier/brouillon'), atelier('modo', { projet: 'p1' })));
+});

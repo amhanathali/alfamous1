@@ -25,6 +25,8 @@ import { versDocx, markdownVersHtml, texteVersHtml } from './articles-import.js'
 import { surlignerDans, allerAuPassage, avecTerme, plages, extrait } from './surligner.js';
 import { articlesProposes, ligne as ligneBiblio, trouve as trouveBiblio, barreTypes, vueMiens } from './biblio.js';
 import { creerPanneau, normaliserContexte, developperRefs, verset, fenetreDossier } from './articles-contexte.js';
+import { chargerLien, projetPourArticle, suivreTitre, bandeauProjet, proposerArchive, choixProjetASupprimer } from './projets-article.js';
+import { doitCreerProjet, fusionnerContexte } from './projets-article-outils.js';
 import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, boutonsDecision, lierDecisions } from './validation.js';
 import { titreService } from './services.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -376,6 +378,7 @@ async function vueEditeur(contenu, id) {
     <div class="atelier">
       <form class="editeur editeur-article" autocomplete="off">
         ${a?.statut === 'retire' ? encadreRefus(a.refus, 'Vous pouvez le corriger puis le rendre public de nouveau : il repassera par la validation.') : ''}
+        <div class="fil-meta ed-projet" data-ed-projet></div>
         <div class="fil-meta">${a ? `${puceEtat(a) || '<span class="etat publie">publié</span>'}<span>créé le ${dateCourte(a.creeLe)}</span>${a.nbVersions ? `<span>${a.nbVersions} version${a.nbVersions > 1 ? 's' : ''}</span>` : ''}` : '<span class="etat brouillon">nouveau</span>'}</div>
         <div class="ed-champs">
           <label class="plein">Titre<input type="text" name="titre" maxlength="${LIMITES.titre}" required placeholder="Titre de l'article"></label>
@@ -466,9 +469,23 @@ async function vueEditeur(contenu, id) {
     contexte: travail.contexte,
   });
 
+  // Le projet de l'article (lot B) : lu une fois, sans retarder l'éditeur.
+  let lien = null; let modifie = false;
+  const zoneProjet = form.querySelector('[data-ed-projet]');
+  const lienPret = travail.projet && a?.auteurUid === session.utilisateur.uid ? chargerLien(travail.projet).then((l) => { lien = l; bandeauProjet(zoneProjet, lien); }) : Promise.resolve();
+  const surProjet = () => { if (!form.isConnected) document.removeEventListener('projet-change', surProjet); else bandeauProjet(zoneProjet, lien); };
+  document.addEventListener('projet-change', surProjet);
+  // Un ajout venu du projet (barre du bas, lexique) : dans le panneau, sans toucher à la saisie.
+  const surAjout = (e) => {
+    if (!form.isConnected) { document.removeEventListener('article-contexte', surAjout); return; }
+    if (e.detail.id !== a?.id) return;
+    fusionnerContexte(travail.contexte, e.detail.ajout, false); dessinerContexte(); ecrireLocal(a.id, lire());
+  };
+  document.addEventListener('article-contexte', surAjout);
+
   // Copie locale (toutes les 30 s et à chaque frappe, avec un délai)
   let minuterie = null;
-  const sauverLocal = () => { clearTimeout(minuterie); minuterie = setTimeout(() => ecrireLocal(a?.id, lire()), 1500); };
+  const sauverLocal = () => { modifie = true; clearTimeout(minuterie); minuterie = setTimeout(() => ecrireLocal(a?.id, lire()), 1500); };
   form.addEventListener('input', sauverLocal);
   const intervalle = setInterval(() => { if (!document.body.contains(form)) { clearInterval(intervalle); return; } ecrireLocal(a?.id, lire()); }, 30000);
   form.titre.addEventListener('input', () => { if (!slugTouche) form.slug.value = slugifier(form.titre.value); });
@@ -609,21 +626,37 @@ async function vueEditeur(contenu, id) {
     }
     const { db, F } = await firebase();
     const ts = F.serverTimestamp();
-    const atelier = { titre: d.titre, famille: d.famille, libelles: d.libelles, resume: d.resume, image: d.image, corps: d.corps, contexte: d.contexte, majLe: ts, majPar: session.utilisateur.uid };
+    const atelier = { titre: d.titre, famille: d.famille, libelles: d.libelles, resume: d.resume, image: d.image, corps: d.corps, contexte: d.contexte, majLe: ts, majPar: session.utilisateur.uid, ...(travail.projet ? { projet: travail.projet } : {}) };
+    await lienPret;
+    let nouveau = null; // le projet créé avec cet enregistrement
     if (!a) {
       // Création en deux requêtes : l'article, puis son atelier (docs/MODELE-DONNEES.md).
       const ref = F.doc(F.collection(db, 'articles'));
       const pub = { ...champsPublics({ ...d, corps: '' }), versets: [], sourates: [], sources: [] };
-      await avecDelai(F.setDoc(ref, {
+      const fiche = {
         ...pub, slug: null, statut: 'brouillon', auteurUid: session.utilisateur.uid, auteurNom: session.nom,
         creeLe: ts, modifieLe: ts, publieLe: null, republieLe: null, nbVersions: 0,
-      }));
+      };
+      nouveau = await projetPourArticle({ articleId: ref.id, titre: d.titre });
+      if (nouveau) { // l'article et son projet, d'un seul coup ; le projet refusé n'empêche jamais l'article
+        const lot = F.writeBatch(db);
+        lot.set(ref, fiche); lot.set(F.doc(db, `projets/${nouveau.id}`), nouveau.doc(F));
+        try { await avecDelai(lot.commit()); }
+        catch (e) { if (e?.code !== 'permission-denied') throw e; nouveau = null; await avecDelai(F.setDoc(ref, fiche)); }
+      } else await avecDelai(F.setDoc(ref, fiche));
       a = { id: ref.id, statut: 'brouillon', slug: null, nbVersions: 0, auteurUid: session.utilisateur.uid, auteurNom: session.nom };
-      await avecDelai(F.setDoc(F.doc(db, `articles/${a.id}/atelier/brouillon`), atelier));
+      await avecDelai(F.setDoc(F.doc(db, `articles/${a.id}/atelier/brouillon`), { ...atelier, ...(nouveau ? { projet: nouveau.id } : {}) }));
       effacerLocal(null);
       history.replaceState(history.state, '', `#/article/${a.id}/modifier`);
     } else {
-      await avecDelai(F.setDoc(F.doc(db, `articles/${a.id}/atelier/brouillon`), atelier));
+      const reference = F.doc(db, `articles/${a.id}/atelier/brouillon`);
+      if (doitCreerProjet({ lien: travail.projet, estAuteur: a.auteurUid === session.utilisateur.uid, modifie })) nouveau = await projetPourArticle({ articleId: a.id, titre: d.titre });
+      if (nouveau) {
+        const lot = F.writeBatch(db);
+        lot.set(F.doc(db, `projets/${nouveau.id}`), nouveau.doc(F)); lot.set(reference, { ...atelier, projet: nouveau.id });
+        try { await avecDelai(lot.commit()); }
+        catch (e) { if (e?.code !== 'permission-denied') throw e; nouveau = null; await avecDelai(F.setDoc(reference, atelier)); }
+      } else await avecDelai(F.setDoc(reference, atelier));
       // Brouillon jamais publié : titre, famille… tenus à jour pour la liste des rédacteurs.
       if (a.statut === 'brouillon') {
         await avecDelai(F.updateDoc(F.doc(db, `articles/${a.id}`), { titre: d.titre, famille: d.famille, libelles: d.libelles, resume: d.resume, modifieLe: ts }));
@@ -631,6 +664,8 @@ async function vueEditeur(contenu, id) {
     }
     travail = { ...travail, ...d };
     effacerLocal(a.id);
+    if (nouveau) { nouveau.garder(); travail.projet = nouveau.id; lien = { id: nouveau.id, titre: nouveau.projet.titre, archive: false }; bandeauProjet(zoneProjet, lien); }
+    else { lien = await suivreTitre(lien, d.titre); bandeauProjet(zoneProjet, lien); }
     etat.textContent = `Brouillon privé · enregistré à ${new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}`;
     if (!silencieux) msg.textContent = '';
     return d;
@@ -723,7 +758,7 @@ async function vueEditeur(contenu, id) {
       const msgF = document.querySelector('#fenetre .form-msg');
       ok.addEventListener('click', async () => {
         ok.disabled = true;
-        try { const slug = await publier(); fermerFenetre(); location.hash = `#/article/${encodeURIComponent(slug)}`; }
+        try { const slug = await publier(); fermerFenetre(); proposerArchive(lien); location.hash = `#/article/${encodeURIComponent(slug)}`; }
         catch (err) { msgF.textContent = messageErreur(err); ok.disabled = false; }
       });
       return;
@@ -794,13 +829,14 @@ function confirmerSuppressionArticle(a, apres) {
   ouvrirFenetre(`<h2>Supprimer « ${echapper(a.titre || 'Sans titre')} » ?</h2>
     <p>L'article, son historique, ses signalements, ses images et fichiers, son adresse et ses commentaires sont effacés définitivement.
       Cette action ne peut pas être annulée.</p>
-    <p class="aide">Pour le retirer de façon réversible, utilisez plutôt « Rendre privé » dans l'éditeur.</p><p class="form-msg" role="alert"></p>
+    <p class="aide">Pour le retirer de façon réversible, utilisez plutôt « Rendre privé » dans l'éditeur.</p><div data-suppr-projet></div><p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
     <button type="button" class="btn danger-plein" data-suppr-art>Supprimer</button></div>`);
   const f = document.querySelector('#fenetre');
+  const projetChoisi = choixProjetASupprimer(f, a);
   f.querySelector('[data-suppr-art]').addEventListener('click', async (ev) => {
     ev.target.disabled = true;
-    try { await supprimerArticle(a.id); fermerFenetre(); await apres(); }
+    try { const supprimerAussi = await projetChoisi; await supprimerArticle(a.id); await supprimerAussi(); fermerFenetre(); await apres(); }
     catch (err) { ev.target.disabled = false; direDans(f, messageErreur(err)); }
   });
 }
@@ -827,7 +863,12 @@ export async function brouillonDepuisNote(note) {
     slug: null, statut: 'brouillon', auteurUid: uid, auteurNom: session.nom,
     creeLe: ts, modifieLe: ts, publieLe: null, republieLe: null, nbVersions: 0,
   }));
-  const ecrire = (corps) => avecDelai(F.setDoc(F.doc(db, `articles/${ref.id}/atelier/brouillon`), { ...base, corps, contexte, majLe: ts, majPar: uid }));
+  const projet = await projetPourArticle({ articleId: ref.id, titre }); // un nouvel article est un projet du même nom
+  if (projet) {
+    try { const lot = F.writeBatch(db); lot.set(F.doc(db, `projets/${projet.id}`), projet.doc(F)); await avecDelai(lot.commit()); projet.garder(); }
+    catch (e) { console.warn('Projet de l’article non créé :', e?.code || e); }
+  }
+  const ecrire = (corps) => avecDelai(F.setDoc(F.doc(db, `articles/${ref.id}/atelier/brouillon`), { ...base, corps, contexte, majLe: ts, majPar: uid, ...(projet ? { projet: projet.id } : {}) }));
   const t = document.createElement('template');
   t.innerHTML = assainir(note.html);
   await ecrire(t.innerHTML); // d'abord le texte : une copie d'image manquée ne le perd pas

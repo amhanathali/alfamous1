@@ -6,6 +6,7 @@ import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session } from './compte.js';
 import { echapper } from './commentaires-format.js';
 import { FAMILLES, signeListe } from './articles-outils.js';
+import { fusionnerContexte } from './projets-article-outils.js';
 
 const adresse = (a) => `#/article/${encodeURIComponent(a.slug || a.id)}`;
 const parSourate = new Map(); // sourate → Promise<[articles publiés qui citent un verset de cette sourate]>
@@ -71,9 +72,9 @@ export async function blocArticlesLexique(zone, cle) {
 }
 
 // ---------- Écrire dans le contexte d'un article ----------
-// ajout = { versets: ['19:26'], racines: ['صوم'], lexique: ['صوم'] }. Aucun écran ne l'appelle pour l'instant (29 déc. 2026,
-// décision de l'auteur) : l'ajout ne sera offert que dans un projet de type Article (lot B des types de projet).
-export async function ecrireContexte(a, ajout, cite) {
+// ajout = { versets: ['19:26'], racines: ['صوم'], lexique: ['صوم'] }. Offert seulement dans un projet de type Article
+// (projets-article.js). L'atelier relu sur le serveur est complété, puis réécrit entier.
+export async function lireAtelier(a) {
   const { db, F } = await firebase();
   const ref = F.doc(db, `articles/${a.id}/atelier/brouillon`);
   const snap = await lireDelai(F.getDocFromServer(ref));
@@ -82,17 +83,18 @@ export async function ecrireContexte(a, ajout, cite) {
     titre: a.titre, famille: a.famille, libelles: a.libelles || [], resume: a.resume || '', image: a.image ?? null, corps: a.corps || '',
     contexte: { versets: (a.versets || []).map((r) => ({ ref: r, cite: true, note: '' })), sources: (a.sources || []).map((s) => ({ ...s, publique: true })) },
   };
-  const c = { ...(t.contexte || {}) };
-  c.versets = [...(c.versets || [])];
-  for (const r of ajout.versets || []) {
-    const v = c.versets.find((x) => x.ref === r);
-    if (v) { if (cite) v.cite = true; } else c.versets.push({ ref: r, cite, note: '' });
-  }
-  for (const champ of ['racines', 'lexique']) c[champ] = [...new Set([...(c[champ] || []), ...(ajout[champ] || [])])];
-  await avecDelai(F.setDoc(ref, {
-    titre: t.titre ?? '', famille: t.famille, libelles: t.libelles || [], resume: t.resume || '', image: t.image ?? null, corps: t.corps || '',
-    contexte: c, majLe: F.serverTimestamp(), majPar: session.utilisateur.uid,
-  }));
+  const ecrire = (change) => {
+    const n = { ...t, ...change };
+    return avecDelai(F.setDoc(ref, {
+      titre: n.titre ?? '', famille: n.famille, libelles: n.libelles || [], resume: n.resume || '', image: n.image ?? null, corps: n.corps || '',
+      contexte: n.contexte || {}, majLe: F.serverTimestamp(), majPar: session.utilisateur.uid, ...(n.projet ? { projet: n.projet } : {}),
+    }));
+  };
+  return { atelier: t, ecrire };
+}
+export async function ecrireContexte(a, ajout, cite) {
+  const { atelier, ecrire } = await lireAtelier(a);
+  await ecrire({ contexte: fusionnerContexte({ ...(atelier.contexte || {}) }, ajout, cite) });
 }
 
 // ---------- Initialisation ----------

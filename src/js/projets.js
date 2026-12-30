@@ -199,7 +199,7 @@ export function retirerRechercheDuProjet(idRecherche, { avecVersets = false, dan
   let suivante = null;
   if (depart) { // la suivante devient la recherche de départ ; la question et le titre automatiques la suivent (ceux choisis à la main restent)
     suivante = rechercheDeDepart(apres); const connues = racinesDejaLues();
-    changer({ ...apres, question: questionApresRetrait(courant.projet, r, suivante, connues), titre: titreApresRetrait(courant.projet, r, suivante, connues), metaT: Date.now() });
+    changer({ ...apres, question: questionApresRetrait(courant.projet, r, suivante, connues), titre: courant.projet.type === 'article' ? courant.projet.titre : titreApresRetrait(courant.projet, r, suivante, connues), metaT: Date.now() });
   } else changer(apres);
   // Un seul avis, dit par la page (projet-page.js) : versets retirés et recherche de départ ensemble.
   return { n, depart, suivante: suivante ? titreRecherche(suivante, racinesDejaLues()) : '' };
@@ -286,17 +286,51 @@ export async function supprimerProjet(id) {
   return true;
 }
 
+const nouvelId = () => (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`).replace(/-/g, '').slice(0, 20);
 // Les projets actifs, sur tous les appareils (10 lectures au plus) ; hors ligne, ceux de cet appareil.
 const nbActifs = async () => { try { return (await listerProjets()).liste.length; } catch { return projetsLocaux().length; } };
 export async function creerProjet({ titre, question, type }) {
   if (!uid) return null;
   if ((await nbActifs()) >= LIMITES.projets && !(await fenetreLimite(API))) return null; // plus de place : archiver ou supprimer sur place
-  const id = (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`).replace(/-/g, '').slice(0, 20);
+  const id = nouvelId();
   const t = Date.now();
   const projet = { ...projetVide({ titre: titre || 'Nouveau projet', question, uid, t }), metaT: t, ...(type ? { type } : {}) };
   ecrireCache(id, projet); sales.add(id); programmer(300);
   return id;
 }
+
+// ---------- Projet et article (lot B) ----------
+// Un projet actif ou archivé, par son identifiant : null s'il a été supprimé.
+export async function lireProjet(id) {
+  if (!uid || !id) return null;
+  const actif = lireCache(id) || await lireDistant(id);
+  if (actif) return { projet: actif, archive: false };
+  const archive = await lireArchive(id);
+  return archive ? { projet: archive, archive: true } : null;
+}
+export const placeLibre = async () => (await nbActifs()) < LIMITES.projets;
+// Une place, au besoin en archivant ou supprimant sur place : false si le membre ferme la fenêtre.
+export const assurerPlace = async () => (await placeLibre()) || fenetreLimite(API);
+// Un projet écrit dans le même lot que son article : `doc` pour le lot, `garder` une fois le lot accepté.
+export function preparerProjet(champs) {
+  const id = nouvelId(); const t = Date.now();
+  const projet = { ...normaliserProjet({ auteurUid: uid, cree: t, ...champs }), metaT: t };
+  return {
+    id, projet,
+    doc: (F) => ({ ...donnees(projet), majLe: F.serverTimestamp() }),
+    garder: () => { ecrireCache(id, projet); marquerEnvoye(id); connus.set(id, projet); document.dispatchEvent(new Event('projet-change')); },
+  };
+}
+// Le titre d'un projet suit celui de son article, même si ce n'est pas le projet en cours, ou s'il est archivé.
+export async function renommerParId(id, titre) {
+  if (courant?.id === id) { renommerProjet({ titre }); return; }
+  const trouve = await lireProjet(id); if (!trouve || trouve.projet.titre === titre) return;
+  const { db, F } = await firebase(); const metaT = Date.now();
+  if (trouve.archive) { await avecDelai(F.updateDoc(F.doc(db, `projetsArchives/${id}`), { titre, metaT })); return; }
+  ecrireCache(id, { ...trouve.projet, titre, metaT }); sales.add(id); programmer(300);
+}
+// Le projet en cours reçoit son résultat : il devient un projet Article.
+export function lierResultat(resultat) { if (courant) changer({ ...courant.projet, type: 'article', resultat, metaT: Date.now() }); }
 
 // ---------- Archiver, remettre en actif (lot A) ----------
 async function lireArchive(id) {
