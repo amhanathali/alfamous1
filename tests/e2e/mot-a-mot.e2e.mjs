@@ -38,7 +38,12 @@ export default async function (n) {
   await clic('[data-app="mots"]');
   // ⏮ Du début ; à l'arrêt, toucher le 3e mot le choisit comme départ
   await clic('[data-app="debut"]');
-  verifier('⏮ Du début : « ▶ Lire », plus de départ', (await texte('[data-app="mots"]')).includes('▶ Lire') && (await evaluer("return document.querySelector('[data-app=\"debut\"]').hidden && !document.querySelector('.app-mot.depart');")));
+  verifier('⏮ Du début : « 🔊 Mots », plus de départ', (await texte('[data-app="mots"]')).includes('🔊 Mots') && (await evaluer("return document.querySelector('[data-app=\"debut\"]').hidden && !document.querySelector('.app-mot.depart');")));
+  await clic('[data-app="mots"]');
+  await attendre("document.querySelector('.app-mot.dit')", 8000);
+  verifier('⏮ Du début : la lecture repart du premier mot', (await motDit()) === 0, `mot ${(await motDit()) + 1}`);
+  await clic('[data-app="mots"]');
+  await clic('[data-app="debut"]');
   await clic('.app-mot:nth-child(3) .app-lecture');
   await pause(200);
   verifier('à l\'arrêt : mot touché = départ', (await evaluer("return [...document.querySelectorAll('.app-mot')].findIndex((m) => m.classList.contains('depart'));")) === 2);
@@ -49,41 +54,26 @@ export default async function (n) {
   await clic('[data-app="mots"]');
   await clic('[data-app="debut"]');
   // Récitateur : pause et reprise
-  await evaluer("const p = document.querySelector('#app-panneau'); if (p && p.hidden) document.querySelector('[data-app-options]').click(); return 1;"); // options ⚙ ouvertes
   await clic('[data-app="reciter"]');
   await pause(1500);
-  await evaluer("const p = document.querySelector('#app-panneau'); if (p && p.hidden) document.querySelector('[data-app-options]').click(); return 1;"); // options ⚙ ouvertes
   await clic('[data-app="reciter"]');
   verifier('récitateur : pause', (await texte('[data-app="reciter"]')).includes('Reprendre'), await texte('[data-app="reciter"]'));
-  await evaluer("const p = document.querySelector('#app-panneau'); if (p && p.hidden) document.querySelector('[data-app-options]').click(); return 1;"); // options ⚙ ouvertes
   await clic('[data-app="reciter"]');
   verifier('récitateur : reprise', (await texte('[data-app="reciter"]')).includes('Pause'), await texte('[data-app="reciter"]'));
-  await evaluer("const p = document.querySelector('#app-panneau'); if (p && p.hidden) document.querySelector('[data-app-options]').click(); return 1;"); // options ⚙ ouvertes
   await clic('[data-app="reciter"]');
-  verifier('lecture « Normale » par défaut, réglages mot à mot cachés', await evaluer("return document.querySelector('[data-app-lecture=\"normale\"]').classList.contains('actif') && document.querySelector('.app-reglages-mots').hidden;"));
-  // Mot à mot avec une pause réglée à 0
-  await clic('[data-app-lecture="mots"]');
-  verifier('« Mot à mot » : réglages visibles', await evaluer("return !document.querySelector('.app-reglages-mots').hidden;"));
-  await evaluer("const r = document.querySelector('[data-app-opt=\"pause\"]'); r.value = 0; r.dispatchEvent(new Event('input')); return 1;");
-  verifier('pause réglée à 0 s', (await texte('[data-app-pause]')) === '0,0 s', await texte('[data-app-pause]'));
+  // Syllabes (bouton « lire ») : les syllabes sont surlignées une à une
+  await clic('[data-app="lire"]');
+  await attendre("document.querySelector('.app-unite.dite')", 10000);
+  verifier('Syllabes : « ⏸ Pause », une syllabe surlignée', (await texte('[data-app="lire"]')).includes('Pause'));
+  await clic('[data-app="lire"]');
+  // Page fraîche, sans pause préalable : le mot touché est le départ de la lecture (ampoule du titre).
+  await aller('#/apprendre/4?v=1:2');
+  await attendre("location.hash === '#/apprendre/4?v=1:2' && document.querySelector('.app-ref').textContent === '1:2'", 10000);
+  await clic('.app-mot:nth-child(3) .app-lecture');
+  await pause(300);
   await clic('[data-app="mots"]');
   await attendre("document.querySelector('.app-mot.dit')", 8000);
-  const j0 = await motDit();
-  await attendre(`[...document.querySelectorAll('.app-mot')].findIndex((m) => m.classList.contains('dit')) > ${j0}`, 15000);
-  verifier('mot à mot : les mots se suivent', true);
-  await clic('[data-app="mots"]');
-  await aller('#/apprendre/4?v=1:1');
-  await attendre("document.querySelector('[data-app-opt=\"pause\"]')", 10000);
-  verifier('réglages gardés (mot à mot, 0 s)', await evaluer("return document.querySelector('[data-app-lecture=\"mots\"]').classList.contains('actif') && document.querySelector('[data-app-opt=\"pause\"]').value === '0';"));
-  await capture('m3-reglages');
-  await clic('[data-app-lecture="normale"]');
-  // Options : continuer au verset suivant (et gardée)
-  await evaluer("const c = document.querySelector('[data-app-opt=\"suite\"]'); c.checked = true; c.dispatchEvent(new Event('change')); return 1;");
-  await aller('#/apprendre/4?v=1:6&lire=mots');
-  await attendre("location.hash === '#/apprendre/4?v=1:7'", 40000);
-  await attendre("document.querySelector('.app-mot.dit')", 15000);
-  verifier('suite : 1:6 lu puis 1:7 lu seul', true);
-  verifier('option « continuer » gardée', await evaluer("return document.querySelector('[data-app-opt=\"suite\"]').checked;"));
+  verifier('page fraîche : toucher le 3e mot puis « Mots » part du 3e mot', (await motDit()) === 2, `mot ${(await motDit()) + 1}`);
   await clic('[data-app="mots"]');
   // Lecture d'un mot touchée : pas d'erreur
   await clic('.app-mot .app-lecture');
