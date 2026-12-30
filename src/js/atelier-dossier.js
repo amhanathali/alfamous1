@@ -121,8 +121,8 @@ function etMaintenantHtml(etat) {
       <li>Ouvre l’IA de ton choix (Claude, ChatGPT, Gemini ou une autre).</li>
       <li>Colle le texte dans une nouvelle conversation et envoie-le. Ton IA peut transformer un long collage en fichier joint : c’est normal, envoie-le.</li>
       <li>Elle répond d’abord par une fiche de contrôle. Lis-la, puis laisse-la continuer ; discute avec elle et écris « rédige » quand tu es prêt.</li>
-      <li>${dernier}</li>
       <li>Si ton IA dit qu’elle ne peut pas ouvrir une page, colle-lui le texte de cette page.</li>
+      <li>${dernier}</li>
     </ol>
     <button type="button" class="lien-bouton" data-masquer-suite>Masquer</button>
   </div>`;
@@ -299,6 +299,7 @@ export function brancherDossier(contenu, etat) {
       dessinerR(); await rafraichirConsignes(contenu, etat);
       if (!tacheEffective(etat) || etat.source?.tacheProjet === 'choisir') { msg(etat.source?.tacheProjet === 'choisir' ? `${etat.source.phraseTache || TEXTE_CHOISIR_TACHE} Sans choix, le dossier partirait sans consigne : choisis une tâche, ou « Aucune consigne ».` : 'Choisis d’abord ce que doit faire ton IA (ou « Aucune consigne »), dans « Que doit faire ton IA ? ».'); contenu.querySelector('[data-consigne-tache]')?.focus(); return false; }
     }
+    try { await repererTexte(etat); dessinerR(); } catch { /* le dossier le redira */ } // « Croiser les mots » a besoin du verset, même sans avoir touché « Repérer »
     const manque = croisementManquant(etat, tacheEffective(etat));
     if (manque) { avertirSansCroisement(etat, manque, b); return false; }
     d.copie = false; d.etat = 'charge'; dessinerD();

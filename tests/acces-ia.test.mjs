@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { genererCodeTemoin, lireCodeTemoin, codePlausible, pageTemoin, ADRESSE_TEMOIN } from '../src/js/temoin-outils.js';
 import { verifierAcces, controlesDepot, PHRASE_PAGES_FERMEES } from '../src/js/retour-controle-outils.js';
 import { assembler, assemblerAllege } from '../src/js/atelier-dossier-outils.js';
-import { croisementManquant, lienCroisement, signatureCroisement, phraseAutreTache } from '../src/js/atelier-croisement-outils.js';
+import { croisementManquant, lienCroisement, signatureCroisement, phraseAutreTache, PHRASE_RIEN_A_CROISER } from '../src/js/atelier-croisement-outils.js';
 import { valeursConsignes, assemblerConsignes, emplacementsDe } from '../src/js/consignes-outils.js';
 import { insererBloc } from '../src/js/projets-elements-outils.js';
 import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
@@ -138,4 +138,22 @@ test('le bloc « CONTENU À PRÉPARER » ne part qu\'avec la tâche « Préparer
   assert.match(src('src/js/atelier-dossier.js'), /blocDuProjet\(manques, \{ contenu: tacheEffective\(etat\) === 'contenu' \}\)/);
   assert.match(src('src/js/atelier-dossier.js'), /Si ton IA dit qu’elle ne peut pas ouvrir une page, colle-lui le texte de cette page\./);
   assert.equal(insererBloc('A\nFIN DU DOSSIER', ''), 'A\nFIN DU DOSSIER');
+});
+
+test('essai d\'usage de la 221 : preuve non demandée acceptée ; en phase 1 tout va dans la fiche', () => {
+  const c = par(CONSIGNES_DEPART, 'commune');
+  assert.match(c, /« aucune demandée » si le dossier n'en demande pas/);
+  assert.match(c, /Une preuve non demandée ne rend jamais le dossier INCOMPLET\./);
+  assert.match(c, /En phase 1, écris-le dans la fiche \(MANQUE et DÉCISION\), pas dans ces trois lignes\./);
+  const notes = controlesDepot({ type: 'CONTRÔLE', corps: 'CODE DE FIN : ABC-1234\nPREUVES DE LECTURE : aucune demandée\nDÉCISION : COMPLET' }, { code: 'ABC-1234', preuves: [], nbVersets: 1 });
+  assert.deepEqual(notes.map((n) => n.niveau), ['ok']);
+});
+
+test('essai d\'usage de la 221 : repérage avant la fenêtre ; sans verset ni racine, on ne propose pas de croiser ; ordre des gestes', () => {
+  const s = src('src/js/atelier-dossier.js');
+  assert.ok(s.indexOf('await repererTexte(etat); dessinerR(); } catch') < s.indexOf('const manque = croisementManquant('));
+  assert.ok(s.indexOf('ne peut pas ouvrir une page') < s.indexOf('<li>${dernier}</li>'));
+  assert.equal(lienCroisement('verset', etat(null, [])), ''); assert.equal(lienCroisement('etudier', etat(null, [])), '');
+  for (const p of Object.values(PHRASE_RIEN_A_CROISER)) assert.ok(!/crois[e]s? (les|des) mots/i.test(p), p);
+  assert.match(src('src/js/atelier-croisement.js'), /lien \? PHRASE_SANS_CROISEMENT : PHRASE_RIEN_A_CROISER/);
 });

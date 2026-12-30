@@ -25,6 +25,7 @@ import { CONSIGNES_V55 } from './lib/consignes-depart-v55.mjs';
 import { CONSIGNES_V56 } from './lib/consignes-depart-v56.mjs';
 import { CONSIGNES_V57 } from './lib/consignes-depart-v57.mjs';
 import { CONSIGNES_5_7 } from './lib/consignes-depart-5-7.mjs';
+import { CONSIGNES_V58 } from './lib/consignes-depart-v58.mjs';
 import { planifier } from './lib/consignes-miseajour.mjs';
 import { noteEnConsigne, consigneEnHtml, comparer, nbChangements } from '../src/js/consignes-notes-outils.js';
 
@@ -71,8 +72,8 @@ for (const c of CIBLES) {
     if (!n.exists) noteRef = null;
   }
   // Textes déjà posés par ce script : la version 1 (créée à 1), la version 2 (créée à 1 ou passée de 1 à 2).
-  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1], [CONSIGNES_5_7, 20]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
-  if (version) precedents.splice(0, precedents.length, ...CONSIGNES_DEPART.filter((x) => x.id === c.id).map((x) => ({ texte: x.texte, versionMax: Infinity })));
+  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1], [CONSIGNES_5_7, 20], [CONSIGNES_V58, 24]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
+  if (version) precedents.splice(0, precedents.length, ...[...CONSIGNES_DEPART, ...CONSIGNES_V58].filter((x) => x.id === c.id).map((x) => ({ texte: x.texte, versionMax: Infinity })));
   const { action, pourquoi } = planifier({ existante, noteTexte, precedents, nouveau: c.texte });
   compte[action]++;
   if (action === 'garder') {

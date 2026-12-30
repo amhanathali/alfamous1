@@ -33,6 +33,7 @@ Dès que tu ne sais pas faire une chose, ou qu'il manque une donnée exigée par
 JE NE PEUX PAS : (quoi)
 PARCE QUE : (la raison)
 IL ME FAUT : (ce que le membre doit te donner, avec l'adresse de la page si elle existe)
+En phase 1, écris-le dans la fiche (MANQUE et DÉCISION), pas dans ces trois lignes.
 Un arrêt honnête est une bonne réponse. Une réponse inventée est une faute.
 
 ACCÈS AUX PAGES
@@ -54,7 +55,7 @@ PHASE 1. CONTRÔLE DES DONNÉES
 Lis tout le dossier, jusqu'à la ligne « FIN DU DOSSIER ». Si tu as accès au web, ouvre ce qui manque aux adresses données plus bas. Ta première réponse contient seulement cette fiche :
 [CONTRÔLE]
 CODE DE FIN : (recopie les trois lettres et les quatre chiffres écrits après « Code : » sur la toute dernière ligne du dossier ; sinon « pas trouvé »)
-PREUVES DE LECTURE : (pour chaque numéro de la ligne « PREUVES DEMANDÉES » du dossier : la référence du verset et son dernier mot arabe ; sinon « pas trouvé »)
+PREUVES DE LECTURE : (pour chaque numéro de la ligne « PREUVES DEMANDÉES » du dossier : la référence du verset et son dernier mot arabe, sinon « pas trouvé » ; « aucune demandée » si le dossier n'en demande pas)
 À ÉTUDIER : (ce que demande la TÂCHE)
 HORS TÂCHE : (ce qui est dans le dossier mais que cette tâche ne traite pas, ou « rien »)
 VERSETS : (nombre de versets dont tu as le texte, sur le nombre annoncé, pour chaque racine)
@@ -66,7 +67,7 @@ PAGES OUVERTES SUR LE WEB : (seulement celles dont tu as lu le texte, ou « aucu
 MANQUE : (pour chaque élément : absent du dossier, page non ouverte ou texte non lisible ; ou « rien »)
 DÉCISION : COMPLET ou INCOMPLET
 [FIN]
-Compte les versets toi-même : ne recopie pas les nombres de l'inventaire. La décision est INCOMPLET dans deux cas seulement : le code ou une preuve n'est pas trouvé (une partie du dossier ne t'est pas parvenue), ou il manque une donnée que la TÂCHE exige. Tout autre manque (lexique, interprétations ou articles non exigés) va dans MANQUE et ne t'arrête pas.
+Compte les versets toi-même : ne recopie pas les nombres de l'inventaire. La décision est INCOMPLET dans deux cas seulement : le code ou une preuve n'est pas trouvé (une partie du dossier ne t'est pas parvenue), ou il manque une donnée que la TÂCHE exige. Tout autre manque (lexique, interprétations ou articles non exigés) va dans MANQUE et ne t'arrête pas. Une preuve non demandée ne rend jamais le dossier INCOMPLET.
 Si la décision est INCOMPLET, dis-moi quoi te donner, puis arrête-toi. N'analyse rien et ne propose aucun sens. Recommence cette fiche quand j'ai répondu.
 Tu passes à la phase 2 seulement si la décision est COMPLET, ou si j'écris « continue sans ». Dans ce dernier cas, ce qui manque reste écrit dans toutes tes réponses.
 

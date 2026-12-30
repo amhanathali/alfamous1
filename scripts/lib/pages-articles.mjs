@@ -243,7 +243,7 @@ ${[url(`${site.base}/articles/`, plusRecent), ...articles.map((a) => url(`${site
 export function robots(site) {
   return site.indexer
     ? `User-agent: *\nAllow: /\n\nSitemap: ${site.base}/sitemap.xml\n`
-    : 'User-agent: *\nDisallow: /\n';
+    : 'User-agent: *\nAllow: /acces-ia.txt\nDisallow: /\n'; // essai : fermé, sauf la page témoin (une IA doit pouvoir l'ouvrir)
 }
 
 // Toutes les pages, sous forme { chemin relatif à dist/ : contenu }.

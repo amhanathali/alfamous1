@@ -5,12 +5,12 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { lexiqueDe } from './dossier-briques.js';
 import { indexDuTexte } from './depot-croise.js';
 import { motsDecisifs } from './croiser-verset-outils.js';
-import { lienCroisement, signatureCroisement, PHRASE_SANS_CROISEMENT } from './atelier-croisement-outils.js';
+import { lienCroisement, signatureCroisement, PHRASE_SANS_CROISEMENT, PHRASE_RIEN_A_CROISER } from './atelier-croisement-outils.js';
 
 // La tâche demande un croisement et le dossier n'en a pas : le dire avant la copie, sans l'imposer.
 export function avertirSansCroisement(etat, manque, bouton) {
   const lien = lienCroisement(manque, etat);
-  ouvrirFenetre(`<h2>Aucun verset croisé</h2><p>${PHRASE_SANS_CROISEMENT[manque]}</p>
+  ouvrirFenetre(`<h2>Aucun verset croisé</h2><p>${(lien ? PHRASE_SANS_CROISEMENT : PHRASE_RIEN_A_CROISER)[manque]}</p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn${lien ? '' : ' principal'}" data-sans-croisement>Continuer sans</button>${lien ? `<a class="btn principal" href="${echapper(lien)}" data-croiser-mots>Croiser les mots</a>` : ''}</div>`);
   const f = document.getElementById('fenetre');
   f.querySelector('[data-croiser-mots]')?.addEventListener('click', () => fermerFenetre());

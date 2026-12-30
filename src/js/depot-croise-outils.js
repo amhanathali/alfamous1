@@ -66,7 +66,7 @@ export function repartirArticles(articles, racine, limite = LIMITE_ARTICLES) { /
 // Priorité : les articles qui citent le verset étudié, puis ceux qui étudient un des mots décisifs ; trois textes entiers au plus
 // et dans le budget restant (limite − le reste du dossier) ; les autres : titre et adresse, « non exigés ».
 export const MAX_ARTICLES_VERSET = 3;
-export const RESERVE_CONSIGNES = 12300; // consignes ajoutées en haut du champ (règles communes + consigne du verset, 5.8), comptées dans les 40 000
+export const RESERVE_CONSIGNES = 12500; // consignes ajoutées en haut du champ (règles communes + consigne du verset, 5.8), comptées dans les 40 000
 export function repartirArticlesVerset(articles, mots, ref, budget, max = MAX_ARTICLES_VERSET) {
   const liste = Array.isArray(articles) ? articles : [];
   const norm = (r) => String(r).replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
