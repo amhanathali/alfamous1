@@ -175,7 +175,12 @@ test('lot A : archive sans date ou avec un type inconnu refusée ; la date d’a
   await assertFails(setDoc(doc(d, 'projetsArchives/p1'), archive('membre', { type: 'poeme' })));
   await assertSucceeds(setDoc(doc(d, 'projetsArchives/p1'), archive()));
   await assertSucceeds(updateDoc(doc(d, 'projetsArchives/p1'), { titre: 'Ajout venu d’un autre appareil' }));
+  // Date ancienne posée hors règles : deux écritures qui se suivent reçoivent parfois la même heure serveur (émulateur
+  // sous Windows), et « remplacer par la même date » est accepté à bon droit (échec intermittent du 30 déc. 2026).
+  await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'projetsArchives/p1'), { archiveLe: Timestamp.fromMillis(1000) }));
   await assertFails(updateDoc(doc(d, 'projetsArchives/p1'), { archiveLe: serverTimestamp() }));
+  await assertFails(updateDoc(doc(d, 'projetsArchives/p1'), { archiveLe: Timestamp.fromMillis(2000) }));
+  await assertSucceeds(updateDoc(doc(d, 'projetsArchives/p1'), { titre: 'La date n’a pas bougé', archiveLe: Timestamp.fromMillis(1000) }));
 });
 
 test('lot C : éléments joints et contenu acceptés ; format inconnu, script trop long ou champ en trop refusés', async () => {
