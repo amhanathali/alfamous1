@@ -308,11 +308,14 @@ service cloud.firestore {
     // projets/{id} : privé, son seul titulaire (auteurUid) ; suivi d'un appareil à l'autre. Une recherche = de quoi la refaire (mots, options),
     // jamais la liste de ses versets. refs : { "2:178": { s: m | a | e | '', o, t } }, 2 000 entrées au plus (traces de retrait comprises).
     // Le partage entre membres viendra plus tard : aujourd'hui, personne d'autre ne lit un projet.
-    match /projets/{id} {
-      function projetValide() {
-        let d = request.resource.data;
-        return d.keys().hasOnly(['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'mesCommentaires', 'commentairesT', 'majLe'])
-          && d.keys().hasAll(['auteurUid', 'titre', 'question', 'recherches', 'refs', 'majLe'])
+    function champsProjet() {
+      return ['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'mesCommentaires', 'commentairesT', 'type', 'resultat', 'origine'];
+    }
+    function projetBorne(d) {
+      return d.keys().hasAll(['auteurUid', 'titre', 'question', 'recherches', 'refs'])
+          && (!('type' in d) || d.type in ['exploration', 'mot', 'verset', 'article', 'livre', 'contenu'])
+          && (!('resultat' in d) || (d.resultat is map && d.resultat.keys().hasOnly(['genre', 'id']) && d.resultat.genre is string && d.resultat.genre.size() <= 20 && d.resultat.id is string && d.resultat.id.size() <= 128))
+          && (!('origine' in d) || (d.origine is string && d.origine.size() <= 64))
           && d.titre is string && d.titre.size() <= 120
           && d.question is map && d.question.keys().hasOnly(['type', 'texte', 'ref', 'racine'])
           && (!('ref' in d.question) || (d.question.ref is string && d.question.ref.size() <= 10))
@@ -325,8 +328,13 @@ service cloud.firestore {
           && (!('articles' in d) || (d.articles is map && d.articles.keys().size() <= 200))
           && (!('depot' in d) || d.depot == null || (d.depot is map && d.depot.keys().size() <= 12))
           && (!('mesCommentaires' in d) || (d.mesCommentaires is string && d.mesCommentaires.size() <= 5000))
-          && (!('commentairesT' in d) || d.commentairesT is number)
-          && d.majLe == request.time;
+          && (!('commentairesT' in d) || d.commentairesT is number);
+    }
+
+    match /projets/{id} {
+      function projetValide() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(champsProjet().concat(['majLe'])) && d.keys().hasAll(['majLe']) && projetBorne(d) && d.majLe == request.time;
       }
       // get : un membre connecté peut demander un projet qui n'existe pas encore (la transaction de création commence par le lire) ;
       // un projet qui existe n'est lu que par son titulaire. list : seulement ses projets (where auteurUid == uid).
@@ -337,6 +345,20 @@ service cloud.firestore {
       allow create: if request.auth != null && request.resource.data.auteurUid == request.auth.uid && projetValide();
       allow update: if request.auth != null && resource.data.auteurUid == request.auth.uid
         && request.resource.data.auteurUid == request.auth.uid && projetValide();
+    }
+
+    // projetsArchives/{id} : les projets archivés (10 actifs au plus dans « projets »), mêmes bornes, titulaire seul. archiveLe : sert au tri.
+    match /projetsArchives/{id} {
+      function archiveValide() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(champsProjet().concat(['archiveLe'])) && d.keys().hasAll(['archiveLe']) && projetBorne(d) && d.archiveLe is timestamp;
+      }
+      allow get: if request.auth != null && (resource == null || resource.data.auteurUid == request.auth.uid);
+      allow list: if request.auth != null && resource.data.auteurUid == request.auth.uid;
+      allow delete: if request.auth != null && (resource == null || resource.data.auteurUid == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.auteurUid == request.auth.uid && archiveValide() && request.resource.data.archiveLe == request.time;
+      allow update: if request.auth != null && resource.data.auteurUid == request.auth.uid
+        && request.resource.data.auteurUid == request.auth.uid && archiveValide() && request.resource.data.archiveLe == resource.data.archiveLe;
     }
 
     // ---------- Commandes récentes du menu ☰ (19 déc. 2026) ----------

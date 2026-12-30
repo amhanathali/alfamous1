@@ -89,7 +89,7 @@ export function genreDeRecherche(r, racinesConnues = null) {
   return { genre: 'liste' };
 }
 // La recherche de départ : la première du projet. En ajouter d'autres ne la change pas ; si on la retire, la suivante prend sa place.
-export const rechercheDeDepart = (projet) => projet.recherches[0] || null;
+export const rechercheDeDepart = (projet) => projet?.recherches?.[0] || null;
 
 export const ETIQUETTES_TACHE = { verset: 'Interpréter un verset', etudier: 'Étudier une racine', 'etudier-mot': 'Étudier un mot ou une racine' };
 // Phrase de l'Atelier quand la tâche n'est pas devinée, adaptée au cas.
@@ -103,6 +103,9 @@ export function phraseChoisir(genre, nbRacines = null) {
 }
 // Ce que l'IA fera pour ce projet, dit au membre : « Ton IA fera : … ».
 export function tacheAffichee(projet, racinesConnues = null) {
+  // Un type Mot ou Verset choisi propose sa tâche (lot A) ; une racine visée reste « étudier une racine ».
+  if (projet.type === 'verset') return { id: 'verset', libelle: ETIQUETTES_TACHE.verset };
+  if (projet.type === 'mot' && !(projet.question?.type === 'racine' && projet.question.racine)) return { id: 'etudier-mot', libelle: ETIQUETTES_TACHE['etudier-mot'] };
   const q = projet.question;
   if (q?.type === 'verset' && q.ref) return { id: 'verset', libelle: ETIQUETTES_TACHE.verset };
   if (q?.type === 'racine' && q.racine) return { id: 'etudier', libelle: ETIQUETTES_TACHE.etudier };
@@ -151,6 +154,8 @@ export const motProjets = (n) => `Dans ${n} projet${n > 1 ? 's' : ''}`;
 // Un ancien projet dont la première recherche est une simple liste garde la règle d'avant : une seule racine parmi ses recherches -> étudier.
 export function tacheDeProjet(projet, racinesConnues = null) {
   const g = genreDeRecherche(rechercheDeDepart(projet), racinesConnues);
+  if (projet.type === 'verset') return { tache: 'verset', racine: '' };
+  if (projet.type === 'mot') return { tache: 'etudier-mot', racine: g.genre === 'racine' ? g.racine : racinesDuProjet(projet).length === 1 ? racinesDuProjet(projet)[0] : '' };
   if (g.genre === 'racine') return { tache: 'etudier-mot', racine: g.racine };
   if (g.genre === 'mot' || g.genre === 'expression') return { tache: 'etudier-mot', racine: '' };
   if (g.genre === 'liste' || g.genre === 'vide') {

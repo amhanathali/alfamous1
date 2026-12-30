@@ -8,12 +8,20 @@
 //
 // Codes des statuts dans le document : m = à la main, a = automatique (« Tout choisir »), e = écarté, '' = retiré.
 
-export const LIMITES = { titre: 120, question: 300, commentaires: 5000, recherches: 30, retirees: 50, refs: 2000, autoActif: 30, articles: 200, projets: 30, origine: 120, versetsAvantQuestion: 50 };
+export const LIMITES = { titre: 120, question: 300, commentaires: 5000, recherches: 30, retirees: 50, refs: 2000, autoActif: 30, articles: 200, projets: 10, origine: 120, versetsAvantQuestion: 50 };
 // Projet libre sans racine unique : la tâche n'est pas devinée, le membre la choisit (écrit dans la page, rappelé au « Rassembler »).
 export const TEXTE_CHOISIR_TACHE = 'Ce projet réunit plusieurs racines : choisis ce que ton IA doit faire.';
 export const TYPES_QUESTION = [['verset', 'Interpréter un verset'], ['racine', 'Étudier une racine'], ['libre', 'Question libre']];
 export const TYPES_RECHERCHE = ['racine', 'verset', 'texte', 'liste'];
 export const TRACE_JOURS = 30;
+// La page #/projet/<id> montre toujours le projet de son adresse, quel que soit le projet en cours. avant : ce qu'elle montrait.
+export function vuePage({ id, courantId = null, actif = false, archive = false, avant = '' }) {
+  if (courantId === id) return 'courant'; // le projet en cours : modifiable
+  if (actif) return avant === 'archive' ? 'entrer' : 'autre'; // remis en actif depuis cette page : on y entre ; sinon il se lit
+  return archive ? 'archive' : 'introuvable';
+}
+// Types de projet (liste fermée, aussi dans firestore.rules) et genres de résultat (lots B et C).
+export const TYPES_PROJET = ['exploration', 'mot', 'verset', 'article', 'livre', 'contenu'];
 
 const CODE = { manuel: 'm', auto: 'a', ecarte: 'e' };
 const STATUT = { m: 'manuel', a: 'auto', e: 'ecarte' };
@@ -75,7 +83,12 @@ export function normaliserProjet(brut) {
     if (/^[\w-]{3,64}$/.test(id) && e && typeof e === 'object') articles[id] = { e: e.e === true, t: nombre(e.t) };
   }
   const recherches = (Array.isArray(b.recherches) ? b.recherches : []).map(normaliserRecherche).filter(Boolean).slice(0, LIMITES.recherches);
+  const facultatifs = {};
+  if (TYPES_PROJET.includes(b.type)) facultatifs.type = b.type;
+  if (b.resultat && typeof b.resultat === 'object' && texte(b.resultat.genre, 20) && texte(b.resultat.id, 128)) facultatifs.resultat = { genre: texte(b.resultat.genre, 20), id: texte(b.resultat.id, 128) };
+  if (texte(b.origine, 64)) facultatifs.origine = texte(b.origine, 64);
   return {
+    ...facultatifs,
     auteurUid: texte(b.auteurUid, 128),
     titre: texte(b.titre, LIMITES.titre),
     question: normaliserQuestion(q),
@@ -201,7 +214,8 @@ export function fusionnerProjets(local, distant, { maintenant = Date.now() } = {
   }
   const meta = nombre(local.metaT) >= nombre(distant.metaT) ? local : distant;
   const fusion = {
-    ...distant, titre: meta.titre || distant.titre, question: meta.question, metaT: Math.max(nombre(local.metaT), nombre(distant.metaT)),
+    ...distant, ...(local.resultat ? { resultat: local.resultat } : {}), ...(local.origine ? { origine: local.origine } : {}),
+    ...((meta.type || distant.type || local.type) ? { type: meta.type || distant.type || local.type } : {}), titre: meta.titre || distant.titre, question: meta.question, metaT: Math.max(nombre(local.metaT), nombre(distant.metaT)),
     recherches: recherches.sort((a, b) => a.ajouteLe - b.ajouteLe).slice(0, LIMITES.recherches), retirees,
     refs: fusionnerCartes(local.refs, distant.refs), autoActif: fusionnerCartes(local.autoActif, distant.autoActif), articles: fusionnerCartes(local.articles, distant.articles),
     depot: nombre(local.depot?.le) > nombre(distant.depot?.le) ? local.depot : distant.depot ?? local.depot,
@@ -300,8 +314,10 @@ export function versetsApportesSeuls(projet, rechercheCle, dansAutres = new Set(
 
 // Supprimer un projet (essai du 26 déc.) : un autre appareil qui garde une copie ne doit pas le recréer. Chaque appareil note les projets
 // qu'il a déjà vus dans Firebase (« envoyé ») : un projet envoyé qui n'existe plus a été supprimé ailleurs ; un projet jamais envoyé est neuf.
-//   'creer' : neuf, on l'envoie ; 'fusionner' : il existe, on fusionne ; 'supprime-ailleurs' : on l'oublie ici aussi.
-export function decisionSynchro({ distant, envoye }) {
+//   'creer' : neuf, on l'envoie ; 'fusionner' : il existe, on fusionne ; 'supprime-ailleurs' : on l'oublie ici aussi ;
+//   'archive-ailleurs' (lot A) : absent des actifs mais rangé dans les archives : ce n'est pas une suppression.
+export function decisionSynchro({ distant, envoye, archive = null }) {
   if (distant) return 'fusionner';
+  if (archive) return 'archive-ailleurs';
   return envoye ? 'supprime-ailleurs' : 'creer';
 }

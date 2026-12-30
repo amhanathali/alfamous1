@@ -78,6 +78,8 @@ export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer =
   if (effacer) ajouter(ecrits.delete(db.doc(`interpretes/${uid}`)));
   for (const doc of (await db.collection('brouillonsMessages').where('auteurUid', '==', uid).get()).docs) ajouter(ecrits.delete(doc.ref));
   ajouter(ecrits.delete(db.doc(`compteurs/profil-${uid}`)));
+  // Projets de recherche, actifs et archivés : privés (oubliés jusqu'au lot A, 29 déc. 2026).
+  for (const c of ['projets', 'projetsArchives']) for (const doc of (await db.collection(c).where('auteurUid', '==', uid).get()).docs) ajouter(ecrits.delete(doc.ref));
 
   await ecrits.close();
   await Promise.all(taches); // un échec d'écriture arrête tout : le compte n'est pas effacé

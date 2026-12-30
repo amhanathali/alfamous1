@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, runTransaction, updateDoc, deleteDoc, getDocs, query, where, collection, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+import { doc, getDoc, setDoc, runTransaction, updateDoc, deleteDoc, getDocs, query, where, orderBy, limit, collection, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
 
 setLogLevel('silent');
 
@@ -140,4 +140,40 @@ test('projet sans recherche (barre du bas, 30 déc. 2026) : un titre seul est ac
   await assertSucceeds(setDoc(doc(d, 'projets/vide'), vide));
   await assertSucceeds(getDoc(doc(d, 'projets/vide')));
   await assertFails(setDoc(doc(d, 'projets/long'), { ...vide, titre: 'x'.repeat(121) }));
+});
+
+// ---------- Lot A (29 déc. 2026) : type, résultat, origine ; projets archivés ----------
+const archive = (uid = 'membre', extra = {}) => { const { majLe, ...p } = projet(uid); return { ...p, archiveLe: serverTimestamp(), ...extra }; };
+
+test('lot A : un projet sans type reste valide ; type, résultat et origine acceptés ; type inconnu refusé', async () => {
+  const d = db('membre');
+  await assertSucceeds(setDoc(doc(d, 'projets/p1'), projet()));
+  await assertSucceeds(setDoc(doc(d, 'projets/p2'), projet('membre', { type: 'mot', origine: 'p1', resultat: { genre: 'verset', id: 'v1' } })));
+  await assertFails(setDoc(doc(d, 'projets/p3'), projet('membre', { type: 'poeme' })));
+  await assertFails(setDoc(doc(d, 'projets/p4'), projet('membre', { resultat: { genre: 'verset', id: 'v1', copie: 'texte' } })));
+});
+
+test('lot A : archiver, lire, lister par date, remettre en actif : le titulaire seul', async () => {
+  await semer('membre', 'p1');
+  const d = db('membre');
+  await assertSucceeds(runTransaction(d, async (tr) => { await tr.get(doc(d, 'projets/p1')); tr.set(doc(d, 'projetsArchives/p1'), archive()); tr.delete(doc(d, 'projets/p1')); }));
+  await assertSucceeds(getDoc(doc(d, 'projetsArchives/p1')));
+  await assertSucceeds(getDocs(query(collection(d, 'projetsArchives'), where('auteurUid', '==', 'membre'), orderBy('archiveLe', 'desc'), limit(20))));
+  const autre = db('autre');
+  await assertFails(getDoc(doc(autre, 'projetsArchives/p1')));
+  await assertFails(deleteDoc(doc(autre, 'projetsArchives/p1')));
+  await assertFails(setDoc(doc(autre, 'projetsArchives/p9'), archive()));
+  await assertFails(getDocs(query(collection(autre, 'projetsArchives'), where('auteurUid', '==', 'membre'))));
+  await assertFails(getDoc(doc(db(null), 'projetsArchives/p1')));
+  await assertSucceeds(runTransaction(d, async (tr) => { await tr.get(doc(d, 'projetsArchives/p1')); tr.set(doc(d, 'projets/p1'), projet()); tr.delete(doc(d, 'projetsArchives/p1')); }));
+});
+
+test('lot A : archive sans date ou avec un type inconnu refusée ; la date d’archivage ne change pas', async () => {
+  const d = db('membre');
+  const { archiveLe, ...sansDate } = archive();
+  await assertFails(setDoc(doc(d, 'projetsArchives/p1'), sansDate));
+  await assertFails(setDoc(doc(d, 'projetsArchives/p1'), archive('membre', { type: 'poeme' })));
+  await assertSucceeds(setDoc(doc(d, 'projetsArchives/p1'), archive()));
+  await assertSucceeds(updateDoc(doc(d, 'projetsArchives/p1'), { titre: 'Ajout venu d’un autre appareil' }));
+  await assertFails(updateDoc(doc(d, 'projetsArchives/p1'), { archiveLe: serverTimestamp() }));
 });

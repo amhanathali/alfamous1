@@ -221,9 +221,9 @@ test('dernière 3 : supprimer un projet — confirmation, règle delete du titul
   assert.equal(decisionSynchro({ distant: { titre: 'x' }, envoye: true }), 'fusionner');
   assert.equal(decisionSynchro({ distant: { titre: 'x' }, envoye: false }), 'fusionner');
   const s = src('src/js/projets.js');
-  assert.match(s, /decisionSynchro\(\{ distant, envoye: estEnvoye\(id\) \}\) === 'supprime-ailleurs'/); assert.match(s, /if \(suppr\) return; \/\/ supprimé sur un autre appareil/);
+  assert.match(s, /decisionSynchro\(\{ distant, envoye: estEnvoye\(id\), archive \}\)/); assert.match(s, /sort = 'supprimé'; return; \} \/\/ on ne le recrée pas/);
   assert.match(s, /oublierLocal\(id\)/); assert.match(s, /F\.deleteDoc\(F\.doc\(db, `projets\/\$\{id\}`\)\)/);
-  assert.match(s, /!par\.has\(id\) && estEnvoye\(id\) && !sales\.has\(id\)\) oublierLocal\(id\)/, 'la liste oublie un projet supprimé ailleurs');
+  assert.match(s, /par\.has\(id\) \|\| !estEnvoye\(id\) \|\| sales\.has\(id\)\) continue;/, 'la liste oublie un projet supprimé ailleurs');
   // la page : bouton à l'écart, confirmation (jamais confirm()), ce qui se perd est dit
   const page = src('src/js/projet-page.js');
   assert.match(page, /data-proj-supprimer/); assert.match(page, /Supprimer ce projet \?/); assert.match(page, /Cela ne se défait pas/); assert.match(page, /danger-plein/); assert.match(page, /data-fermer>Annuler/);
