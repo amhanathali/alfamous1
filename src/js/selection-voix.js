@@ -70,7 +70,7 @@ function placer() {
   menu.style.top = `${dessus >= 8 ? dessus : Math.min(ancre.bottom + 10, window.innerHeight - menu.offsetHeight - 8)}px`;
 }
 
-const propre = (t) => String(t).normalize('NFC').trim().replace(/s+/g, ' ');
+const propre = (t) => String(t).normalize('NFC').trim().replace(/\s+/g, ' ');
 
 // Texte sélectionné dans le contenu principal (éditeur d'article compris) ; '' sinon.
 export function termeSelectionne(sel = window.getSelection?.()) {
@@ -92,27 +92,29 @@ function refSelection(sel, texte) {
   return null;
 }
 
-// Champ de saisie (une ligne ou zone de texte) qui a le focus et du texte sélectionné : { champ, texte } ; null sinon.
+// Champ de saisie (une ligne ou zone de texte) qui a le focus et du texte sélectionné : { champ, texte, brut } ; null sinon.
+// texte : mis au propre (recherche, écoute) ; brut : la sélection telle quelle, pour « Copier ».
 const TYPES_CHAMP = ['text', 'search', ''];
 export function selectionChamp(el = document.activeElement) {
   if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && TYPES_CHAMP.includes(el.getAttribute('type') ?? '')))) return null;
   if (el.closest('.clavier-ar, .lecteur') || el.selectionStart == null || el.selectionStart === el.selectionEnd) return null;
-  const texte = propre(el.value.slice(el.selectionStart, el.selectionEnd));
-  return texte ? { champ: el, texte } : null;
+  const brut = el.value.slice(el.selectionStart, el.selectionEnd);
+  const texte = propre(brut);
+  return texte ? { champ: el, texte, brut } : null;
 }
 
 function montrer() {
   const dansChamp = selectionChamp();
-  if (dansChamp) { montrerMenu(dansChamp.texte, { champ: dansChamp.champ }); return; }
+  if (dansChamp) { montrerMenu(dansChamp.texte, { champ: dansChamp.champ, brut: dansChamp.brut }); return; }
   const sel = window.getSelection();
   const texte = termeSelectionne(sel);
   // Sélection retirée par le menu lui-même (téléphone) : le menu reste ouvert.
   if (!texte) { if (!capture) cacher(); return; }
-  montrerMenu(texte, { sel });
+  montrerMenu(texte, { sel, brut: sel.toString().trim() }); // les bords : le double-clic ajoute une espace
 }
 
 // Menu sous la sélection (texte de la page) ou sous le champ (champ de saisie, où la sélection n'a pas de position).
-function montrerMenu(texte, { sel = null, champ = null }) {
+function montrerMenu(texte, { sel = null, champ = null, brut = texte }) {
   const ref = sel ? refSelection(sel, texte) : null;
   const membre = !!session.utilisateur && session.niveau >= 1;
   const commandes = commandesTerme(texte, { ref, membre });
@@ -121,7 +123,7 @@ function montrerMenu(texte, { sel = null, champ = null }) {
   const el = (n) => (n?.nodeType === 1 ? n : n?.parentElement);
   const va = sel ? el(sel.anchorNode)?.closest?.('.verset[data-cle]') : null;
   const verset = ref || (va && va === el(sel.focusNode)?.closest?.('.verset[data-cle]') ? va.dataset.cle : null);
-  courant = { texte, ref, verset, analyse: analyserTerme(texte) };
+  courant = { texte, brut, ref, verset, analyse: analyserTerme(texte) };
   if (!menu) {
     menu = document.createElement('div');
     menu.className = 'menu-terme';
@@ -157,13 +159,13 @@ function montrerMenu(texte, { sel = null, champ = null }) {
 }
 
 async function agir(act) {
-  const { texte, ref, verset, analyse } = courant ?? {};
+  const { texte, brut, ref, verset, analyse } = courant ?? {};
   if (!texte) return;
   cacher();
   if (act !== 'ecouter' && act !== 'copier') window.getSelection()?.removeAllRanges();
   if (act === 'ecouter') ecouterTerme(texte, null, ref);
   else if (act === 'enregistrer') enregistrerTerme(texte);
-  else if (act === 'copier') { try { await navigator.clipboard.writeText(texte); } catch { /* presse-papiers refusé */ } }
+  else if (act === 'copier') { try { await navigator.clipboard.writeText(brut); } catch { /* presse-papiers refusé */ } }
   else if (act === 'son') location.hash = `#/sons/${encodeURIComponent(analyse.son)}`;
   else if (act === 'chercher') {
     // Arabe : chaque mot sans ses voyelles (la recherche les ignore), précédé de « m: » (des mots, jamais des racines) ;
