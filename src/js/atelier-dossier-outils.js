@@ -203,6 +203,6 @@ export function tailleDossier(texte, limite = OBJECTIF_TAILLE) {
 }
 
 // Ce qui a servi à rassembler le dossier : s'il change ensuite (source, tâche, texte, options), le champ montre un dossier d'avant (26 déc. 2026).
-export const signatureDossier = (etat, tache) => JSON.stringify([etat.texte, etat.source?.type, etat.source?.ref, etat.source?.depot || null, tache || '', etat.epreuve || null, etat.dossier?.options, etat.dossier?.mesCommentaires || '']);
+export const signatureDossier = (etat, tache) => JSON.stringify([etat.texte, etat.source?.type, etat.source?.ref, etat.source?.depot || null, tache || '', etat.epreuve || null, etat.dossier?.options, etat.dossier?.mesCommentaires || '', etat.dossier?.joints || '']);
 
 export const phraseTaille = (t) => (t.long ? `Dossier long : ${nombre(t.n)} caractères. Certaines IA peuvent le refuser ; envoie-le alors en fichier.` : `${nombre(t.n)} caractères.`);

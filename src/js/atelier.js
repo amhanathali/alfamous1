@@ -19,6 +19,15 @@ const etat = { texte: '', dossier: dossierInitial(), consignes: consignesInitial
 const AIDE_PAGE = `<p>Tu choisis un texte ou des mots ; Alfamous rassemble les versets, le lexique et les articles liés, sans appeler d’IA ; tu copies le résultat dans ton IA ; puis tu publies ce que tu as trouvé.</p>
   <p>Rien n’est publié tout seul : tu relis et tu valides chaque texte.</p>`;
 
+// Le projet qui avait fourni le texte vient d'être supprimé : un texte resté tel quel s'en va avec lui.
+document.addEventListener('atelier-vider-texte', (e) => {
+  if (etat.texte !== e.detail.texte) return;
+  etat.texte = '';
+  Object.assign(etat.source, { ref: '', depot: null, tacheProjet: '', racineProjet: '', phraseTache: '' });
+  const champ = document.querySelector('.atelier-interp textarea[data-champ="texte"]');
+  if (champ) { champ.value = ''; champ.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+
 export async function routeAtelier(contenu) {
   if (!/^#\/atelier(\?|$)/.test(location.hash)) return false;
   document.title = 'Atelier d’interprétation — Alfamous';

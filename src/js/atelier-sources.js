@@ -7,10 +7,12 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
+import { noterTexteDeProjet } from './atelier-texte-projet.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
 import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
 import { phraseChoisir } from './projets-depart-outils.js';
+import { contenuSansVerset } from './projets-elements-outils.js';
 import { reinitialiserChoix } from './atelier-dossier.js';
 import { TEXTE_CHOISIR_TACHE, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
 import { normaliserEtat, refPoint } from './croiser-outils.js';
@@ -88,6 +90,8 @@ export function brancherSources(contenu, etat) {
     if (!r.ok) { msg(phraseReprise(r, texte.length)); return; }
     etat.source.ref = ref;
     reinitialiserChoix(contenu, etat); // nouvelle source : la tâche proposée et le repérage repartent de zéro
+    // Le texte d'un projet seul (pas « à la suite ») part avec le projet s'il est supprimé sans avoir été modifié.
+    noterTexteDeProjet(r.mode !== 'ajout' && ref.startsWith('projet:') ? ref.slice(7) : '', contenu.querySelector('textarea[data-champ="texte"]')?.value || '');
     msg(phraseReprise(r, texte.length));
     dessinerZone();
   }
@@ -97,8 +101,8 @@ export function brancherSources(contenu, etat) {
   async function choisirProjet(x) {
     if (!(await entrerProjet(x.projetId))) return;
     const { projet } = projetCourant(); const gardes = versetsGardesTries(projet);
-    if (!gardes.length) { msg('Ce projet n’a aucun verset gardé : ouvre-le pour en choisir, ou ajoutes-y une recherche.'); return; }
-    const p = projet.type === 'article' ? null : recherchePrincipale(projet); // un article : « Écrire un article », pas le dossier d'un croisement
+    if (!gardes.length && !contenuSansVerset(projet)) { msg(projet.type === 'contenu' ? 'Il n’y a rien à mettre dans le dossier : sur la page du projet, garde un verset, joins un élément coché ou écris un script.' : 'Ce projet n’a aucun verset gardé : ouvre-le pour en choisir, ou ajoutes-y une recherche.'); return; }
+    const p = ['article', 'contenu'].includes(projet.type) ? null : recherchePrincipale(projet); // un article ou un contenu : leur tâche, pas le dossier d'un croisement
     // « Mes commentaires » suit le projet en cours (atelier-dossier.js) ; la phrase d'un ancien projet y est reprise une seule fois, elle ne part plus dans le texte à étudier.
     const commun = { gardes, ecartes: versetsEcartes(projet), articlesEcartes: articlesEcartes(projet), projet: x.projetId };
     let texte;
@@ -107,8 +111,8 @@ export function brancherSources(contenu, etat) {
     else { // pas de croisement : la tâche suit les racines du projet (une seule : étudier un mot ou une racine ; sinon le membre choisit)
       const connues = racinesDejaLues() || await racinesConnues().catch(() => null);
       const { tache, racine, genre, nbRacines } = tacheDeProjet(projet, connues);
-      etat.source.depot = null; etat.source.tacheProjet = tache; etat.source.racineProjet = racine; etat.source.phraseTache = tache === 'choisir' ? phraseChoisir(genre, nbRacines) : '';
-      texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}\n${gardes.map(refPoint).join(' ; ')}`;
+      etat.source.depot = null; etat.source.tacheProjet = tache; etat.source.racineProjet = racine; etat.source.phraseTache = tache === 'choisir' ? phraseChoisir(genre, nbRacines, projet.recherches.length) : '';
+      texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}\n${gardes.map(refPoint).join(' ; ')}`.trim();
     }
     if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; etat.source.phraseTache = ''; }
     await reprendre(texte, projet.titre, x.id, { remplacerD: true });
@@ -145,6 +149,11 @@ export function brancherSources(contenu, etat) {
         await reprendre(r.texte, r.titre, r.adresse);
       } catch (err) { msg(messageErreur(err)); } finally { b.disabled = false; }
     }
+  });
+  // Un projet créé depuis la barre pendant que « Mes recherches » est à l'écran : la liste est relue tout de suite.
+  document.addEventListener('projet-change', () => {
+    const s = etat.source; const id = projetCourant()?.id;
+    if (contenu.querySelector('.atelier-interp') && s.type === 'recherches' && s.liste && id && !s.liste.some((x) => x.projetId === id)) contenu.dispatchEvent(new CustomEvent('atelier:recherches'));
   });
   // Page rouverte sur « Mes recherches » : la liste est relue (les croisements et les choix ont pu changer depuis).
   contenu.addEventListener('atelier:recherches', async () => {

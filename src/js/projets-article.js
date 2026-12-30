@@ -44,7 +44,7 @@ export async function projetPourArticle({ articleId, titre }) {
     avis(`Article enregistré sans projet : tu as déjà ${LIMITES.projets} projets actifs. Archive ou supprime un projet, et le sien sera créé à la prochaine modification.`, { cle: 'article-sans-projet', duree: 12000 });
     return null;
   }
-  return preparerProjet({ titre: titreProjetDArticle(titre), type: 'article', resultat: { genre: 'article', id: articleId } });
+  return preparerProjet({ titre: titreProjetDArticle(titre), type: 'article', resultat: { genre: 'article', id: articleId, t: Date.now() } });
 }
 // Un seul titre : le projet suit l'article.
 export async function suivreTitre(lien, titre) {
@@ -222,7 +222,7 @@ async function fenetreChoix(origine, projet) {
     const ok = await creerEtOuvrir(() => creerBrouillon({
       titre, contexte: contexteDeChoix(choix, location.origin),
       projet: (article) => preparerProjet({
-        titre: titreProjetDArticle(titre), type: 'article', resultat: { genre: 'article', id: article }, origine,
+        titre: titreProjetDArticle(titre), type: 'article', resultat: { genre: 'article', id: article, t: Date.now() }, origine,
         recherches: choix.recherches, refs: Object.fromEntries(choix.versets.map((r) => [r, { s: 'm', o: '', t: Date.now() }])),
       }),
     }));

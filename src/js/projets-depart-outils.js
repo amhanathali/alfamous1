@@ -91,19 +91,21 @@ export function genreDeRecherche(r, racinesConnues = null) {
 // La recherche de départ : la première du projet. En ajouter d'autres ne la change pas ; si on la retire, la suivante prend sa place.
 export const rechercheDeDepart = (projet) => projet?.recherches?.[0] || null;
 
-export const ETIQUETTES_TACHE = { verset: 'Interpréter un verset', etudier: 'Étudier une racine', 'etudier-mot': 'Étudier un mot ou une racine', ecrire: 'Écrire un article' };
+export const ETIQUETTES_TACHE = { verset: 'Interpréter un verset', etudier: 'Étudier une racine', 'etudier-mot': 'Étudier un mot ou une racine', ecrire: 'Écrire un article', contenu: 'Préparer un contenu' };
 // Phrase de l'Atelier quand la tâche n'est pas devinée, adaptée au cas.
 // « plusieurs racines » (TEXTE_CHOISIR_TACHE) ne se dit que s'il y en a vraiment plusieurs (nbRacines) ; un projet sans recherche (« + Nouveau projet ») a sa phrase.
 export const PHRASE_PROJET_VIDE = 'Ce projet n’a pas encore de recherche : ajoutes-en une, ou choisis ce que ton IA doit faire.';
-export function phraseChoisir(genre, nbRacines = null) {
+export function phraseChoisir(genre, nbRacines = null, nbRecherches = null) {
   if (genre === 'vide') return PHRASE_PROJET_VIDE;
   const cas = { versets: 'plusieurs versets', racines: 'plusieurs racines', sourate: 'une sourate', page: 'une page' }[genre];
   if (cas) return `Ce projet ${genre === 'sourate' || genre === 'page' ? 'part d\'' : 'réunit '}${cas} : choisis ce que ton IA doit faire.`;
-  return nbRacines > 1 ? TEXTE_CHOISIR_TACHE : 'Ce projet réunit plusieurs recherches : choisis ce que ton IA doit faire.';
+  if (nbRacines > 1) return TEXTE_CHOISIR_TACHE;
+  return nbRecherches !== null && nbRecherches < 2 ? 'Choisis ce que ton IA doit faire pour ce projet.' : 'Ce projet réunit plusieurs recherches : choisis ce que ton IA doit faire.';
 }
 // Ce que l'IA fera pour ce projet, dit au membre : « Ton IA fera : … ».
 export function tacheAffichee(projet, racinesConnues = null) {
   if (projet.type === 'article') return { id: 'ecrire', libelle: ETIQUETTES_TACHE.ecrire };
+  if (projet.type === 'contenu') return { id: 'contenu', libelle: ETIQUETTES_TACHE.contenu };
   // Un type Mot ou Verset choisi propose sa tâche (lot A) ; une racine visée reste « étudier une racine ».
   if (projet.type === 'verset') return { id: 'verset', libelle: ETIQUETTES_TACHE.verset };
   if (projet.type === 'mot' && !(projet.question?.type === 'racine' && projet.question.racine)) return { id: 'etudier-mot', libelle: ETIQUETTES_TACHE['etudier-mot'] };
@@ -156,6 +158,7 @@ export const motProjets = (n) => `Dans ${n} projet${n > 1 ? 's' : ''}`;
 export function tacheDeProjet(projet, racinesConnues = null) {
   const g = genreDeRecherche(rechercheDeDepart(projet), racinesConnues);
   if (projet.type === 'article') return { tache: 'ecrire', racine: '' };
+  if (projet.type === 'contenu') return { tache: 'contenu', racine: '' };
   if (projet.type === 'verset') return { tache: 'verset', racine: '' };
   if (projet.type === 'mot') return { tache: 'etudier-mot', racine: g.genre === 'racine' ? g.racine : racinesDuProjet(projet).length === 1 ? racinesDuProjet(projet)[0] : '' };
   if (g.genre === 'racine') return { tache: 'etudier-mot', racine: g.racine };

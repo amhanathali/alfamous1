@@ -144,6 +144,7 @@ export async function publierCommentaire(type, cle, texte, epreuve = null) {
   await ajouterLimite(lot, db, F, session);
   const r = await envoyer(lot, { genre: 'commentaire', libelle: `Commentaire sur ${type === 'verset' ? cle : `« ${cle} »`}`, lien: location.hash, chemin: `commentaires/${ref.id}`, texte });
   document.dispatchEvent(new CustomEvent('commentaire-publie', { detail: { type, cle } }));
+  if (type === 'lexique') document.dispatchEvent(new CustomEvent('publication-membre', { detail: { genre: 'lexique', id: ref.id, cle } })); // projet Mot : son résultat
   return r;
 }
 

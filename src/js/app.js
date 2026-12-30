@@ -27,6 +27,7 @@ import { initThemesVersets } from './themes-lecture.js';
 import { initHistorique, noterRecherche } from './historique.js';
 import { initSelection, caseChoisir, barreListe } from './selection.js';
 import { initProjets } from './projets.js';
+import { initResultats } from './projets-resultat.js';
 import { initBarreProjet } from './barre-projet.js';
 import { routeMoi, estRouteMoi } from './moi.js';
 import { initNotifications, routeNotifications } from './notifications.js';
@@ -1294,6 +1295,7 @@ majBascule();
 initHistorique({ lexique: clesLexique, racines: async () => Object.keys(await D.racines()) });
 initSelection({ traduction: () => traductionActive });
 initProjets(); // projets de recherche : la sélection suit le projet en cours (projets.js)
+initResultats(); // une publication devient le résultat du projet en cours
 initBarreProjet(); // la barre du bas : projet, aperçu des versets choisis, loupe (barre-projet.js)
 initArticlesLiens(contenu);
 initCompte();

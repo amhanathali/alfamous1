@@ -98,7 +98,8 @@ service cloud.firestore {
     //   remarques collées depuis le bloc « Remarques de Claude ») }. Compteurs : remarquesOuvertes (livre et chapitre), remarquesN (dernier numéro du chapitre).
     function monLivre(id) { return request.auth != null && niveau() >= 1 && id.matches('^' + moi() + '_[1-3]$'); }
     function livreValide(d) {
-      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes', 'fiche', 'motsGardes', 'pdf', 'sousTitre', 'oeuvre'])
+      return d.keys().hasOnly(['uid', 'titre', 'lieCoran', 'regles', 'niveau', 'nbChapitres', 'source', 'creeLe', 'modifieLe', 'remarquesOuvertes', 'fiche', 'motsGardes', 'pdf', 'sousTitre', 'oeuvre', 'projet'])
+        && (!('projet' in d) || (d.projet is string && d.projet.size() <= 64))
         && (!('sousTitre' in d) || (d.sousTitre is string && d.sousTitre.size() <= 300))
         && (!('oeuvre' in d) || d.oeuvre == null || (d.oeuvre is map && d.oeuvre.keys().hasOnly(['auteur', 'edition', 'domainePublic'])
             && d.oeuvre.auteur is string && d.oeuvre.auteur.size() <= 200 && d.oeuvre.edition is string && d.oeuvre.edition.size() <= 300
@@ -309,12 +310,14 @@ service cloud.firestore {
     // jamais la liste de ses versets. refs : { "2:178": { s: m | a | e | '', o, t } }, 2 000 entrées au plus (traces de retrait comprises).
     // Le partage entre membres viendra plus tard : aujourd'hui, personne d'autre ne lit un projet.
     function champsProjet() {
-      return ['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'mesCommentaires', 'commentairesT', 'type', 'resultat', 'origine'];
+      return ['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'mesCommentaires', 'commentairesT', 'type', 'resultat', 'origine', 'elements', 'contenu'];
     }
     function projetBorne(d) {
       return d.keys().hasAll(['auteurUid', 'titre', 'question', 'recherches', 'refs'])
           && (!('type' in d) || d.type in ['exploration', 'mot', 'verset', 'article', 'livre', 'contenu'])
-          && (!('resultat' in d) || (d.resultat is map && d.resultat.keys().hasOnly(['genre', 'id']) && d.resultat.genre is string && d.resultat.genre.size() <= 20 && d.resultat.id is string && d.resultat.id.size() <= 128))
+          && (!('elements' in d) || (d.elements is map && d.elements.size() <= 100))
+          && (!('contenu' in d) || (d.contenu is map && d.contenu.keys().hasOnly(['format', 'script', 't']) && d.contenu.format in ['', 'carrousel', 'image', 'audio', 'video'] && d.contenu.script is string && d.contenu.script.size() <= 5000))
+          && (!('resultat' in d) || (d.resultat is map && d.resultat.keys().hasOnly(['genre', 'id', 't']) && (!('t' in d.resultat) || d.resultat.t is number) && d.resultat.genre is string && d.resultat.genre.size() <= 20 && d.resultat.id is string && d.resultat.id.size() <= 128))
           && (!('origine' in d) || (d.origine is string && d.origine.size() <= 64))
           && d.titre is string && d.titre.size() <= 120
           && d.question is map && d.question.keys().hasOnly(['type', 'texte', 'ref', 'racine'])

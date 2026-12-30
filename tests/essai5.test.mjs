@@ -11,8 +11,9 @@ const par = (l, id) => l.find((c) => c.id === id).texte;
 const CHANGEES = ['commune', 'etudier', 'etudier-mot', 'verset', 'reviser', 'ecrire'];
 
 test('consignes 5.5 : six consignes changent, « éprouver » et « publier » restent celles de la 5.4', () => {
-  assert.equal(CONSIGNES_DEPART.length, CONSIGNES_V54.length);
-  for (const c of CONSIGNES_DEPART) {
+  const anciennes = CONSIGNES_DEPART.filter((c) => c.id !== 'contenu'); // « contenu » : ajoutée le 30 déc. 2026
+  assert.equal(anciennes.length, CONSIGNES_V54.length);
+  for (const c of anciennes) {
     if (CHANGEES.includes(c.id)) assert.notEqual(c.texte, par(CONSIGNES_V54, c.id), c.id);
     else assert.equal(c.texte, par(CONSIGNES_V54, c.id), c.id);
   }

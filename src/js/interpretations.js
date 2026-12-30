@@ -209,6 +209,7 @@ export async function publierInterpretation(cle, texte) {
   await avecDelai(lot.commit());
   nombres.delete(cle);
   avertir(cle);
+  document.dispatchEvent(new CustomEvent('publication-membre', { detail: { genre: 'interpretation', id, cle } })); // projet Verset : son résultat
 }
 
 async function publier(form) {

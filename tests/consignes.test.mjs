@@ -7,10 +7,10 @@ import { CONSIGNES_V2 } from '../scripts/lib/consignes-depart-v2.mjs';
 import { classer, tacheConseillee, emplacementsDe, remplir, valeursConsignes, assemblerConsignes, joindre, pagesPublication, AUCUNE, EMPLACEMENTS, LIMITE_CONSIGNE, SEPARATEUR_DOSSIER } from '../src/js/consignes-outils.js';
 import { elementsActifs, assembler, LIMITES_DOSSIER } from '../src/js/atelier-dossier-outils.js';
 
-test('textes de départ : huit consignes (version 5.1), genres valides, ordres et identifiants uniques, taille permise', () => {
-  assert.equal(CONSIGNES_DEPART.length, 8);
-  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.id)).size, 8);
-  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.ordre)).size, 8);
+test('textes de départ : neuf consignes (version 5.1 et « contenu »), genres valides, ordres et identifiants uniques, taille permise', () => {
+  assert.equal(CONSIGNES_DEPART.length, 9);
+  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.id)).size, 9);
+  assert.equal(new Set(CONSIGNES_DEPART.map((c) => c.ordre)).size, 9);
   for (const c of CONSIGNES_DEPART) {
     assert.match(c.id, /^[a-z0-9_-]{1,40}$/);
     assert.ok(['commune', 'tache', 'ajout'].includes(c.genre), c.id);

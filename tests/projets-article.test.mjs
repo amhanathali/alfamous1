@@ -66,7 +66,7 @@ test('« Renommer » un projet Article : rien d’écrit sans changement ; un ti
   assert.equal(titreARenommer(`${long} bis`, long), `${long} bis`);
   const page = src('src/js/projet-page.js');
   assert.match(page, /titreDeLArticle\(article\)/);
-  assert.match(page, /maxLength = LIMITES_ARTICLE\.titre/);
+  assert.match(page, /maxLength = article \? LIMITES_ARTICLE\.titre : LIMITES_LIVRE\.titre/);
   assert.match(page, /if \(!titreARenommer\(titre, depart\)\) \{ fermerFenetre\(\); return; \}/);
 });
 test('la case « Tout » suit ses lignes', () => {
@@ -89,5 +89,5 @@ test('projet Article : l’IA propose « Écrire un article » ; les autres type
   assert.deepEqual(tacheAffichee(p), { id: 'ecrire', libelle: 'Écrire un article' });
   assert.deepEqual(tacheDeProjet(p), { tache: 'ecrire', racine: '' });
   assert.notEqual(tacheAffichee({ ...p, type: 'mot' }).id, 'ecrire');
-  assert.match(src('src/js/atelier-sources.js'), /projet\.type === 'article' \? null : recherchePrincipale\(projet\)/);
+  assert.match(src('src/js/atelier-sources.js'), /\['article', 'contenu'\]\.includes\(projet\.type\) \? null : recherchePrincipale\(projet\)/);
 });
