@@ -10,6 +10,11 @@ export function normaliserCle(cle) {
   return String(cle ?? '').normalize('NFC').replace(SIGNES, '').replace(/\s+/g, ' ').trim();
 }
 
+// Racines réunies dans une autre (donnees/corrections-racines.json) : l'ancienne adresse #/lexique/<clé> mène à la nouvelle,
+// sauf si des interprétations sont restées sous l'ancienne clé (rien n'est déplacé ni caché).
+export const RACINES_REUNIES = { مهن: 'هون' };
+export const racineReunie = (cle, defs) => (Object.hasOwn(RACINES_REUNIES, cle) && !defs.some((d) => d.cle === cle) ? RACINES_REUNIES[cle] : null);
+
 // Une clé est une racine du Coran si elle figure telle quelle dans racines.json.
 export const estRacine = (cle, racines) => Object.prototype.hasOwnProperty.call(racines, cle);
 
