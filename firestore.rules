@@ -316,8 +316,8 @@ service cloud.firestore {
       return d.keys().hasAll(['auteurUid', 'titre', 'question', 'recherches', 'refs'])
           && (!('type' in d) || d.type in ['exploration', 'mot', 'verset', 'article', 'livre', 'contenu'])
           && (!('elements' in d) || (d.elements is map && d.elements.size() <= 100))
-          && (!('contenu' in d) || (d.contenu is map && d.contenu.keys().hasOnly(['format', 'script', 't']) && d.contenu.format in ['', 'image', 'audio', 'video'] && d.contenu.script is string && d.contenu.script.size() <= 5000))
-          && (!('resultat' in d) || (d.resultat is map && d.resultat.keys().hasOnly(['genre', 'id']) && d.resultat.genre is string && d.resultat.genre.size() <= 20 && d.resultat.id is string && d.resultat.id.size() <= 128))
+          && (!('contenu' in d) || (d.contenu is map && d.contenu.keys().hasOnly(['format', 'script', 't']) && d.contenu.format in ['', 'carrousel', 'image', 'audio', 'video'] && d.contenu.script is string && d.contenu.script.size() <= 5000))
+          && (!('resultat' in d) || (d.resultat is map && d.resultat.keys().hasOnly(['genre', 'id', 't']) && (!('t' in d.resultat) || d.resultat.t is number) && d.resultat.genre is string && d.resultat.genre.size() <= 20 && d.resultat.id is string && d.resultat.id.size() <= 128))
           && (!('origine' in d) || (d.origine is string && d.origine.size() <= 64))
           && d.titre is string && d.titre.size() <= 120
           && d.question is map && d.question.keys().hasOnly(['type', 'texte', 'ref', 'racine'])

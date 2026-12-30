@@ -183,7 +183,10 @@ test('lot C : éléments joints et contenu acceptés ; format inconnu, script tr
   const elements = { 'note:n1': { g: 'note', r: 'n1', n: 'Ma note', d: false, e: true, t: 1, j: 1 } };
   const contenu = { format: 'audio', script: 'Bonjour', t: 1 };
   await assertSucceeds(setDoc(doc(d, 'projets/pc'), { ...projet(), type: 'contenu', elements, contenu }));
-  await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), contenu: { ...contenu, format: 'carrousel' } }));
+  await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), contenu: { ...contenu, format: 'pdf' } }));
+  await assertSucceeds(setDoc(doc(d, 'projets/pc'), { ...projet(), type: 'contenu', contenu: { ...contenu, format: 'carrousel' } }));
+  await assertSucceeds(setDoc(doc(d, 'projets/pd'), projet('membre', { type: 'verset', resultat: { genre: 'interpretation', id: 'i1', t: 5 } })));
+  await assertFails(setDoc(doc(d, 'projets/pe'), projet('membre', { resultat: { genre: 'interpretation', id: 'i1', t: 'hier' } })));
   await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), contenu: { ...contenu, script: 'x'.repeat(5001) } }));
   await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), contenu: { ...contenu, autre: 1 } }));
   await assertFails(setDoc(doc(d, 'projets/pc'), { ...projet(), elements: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`article:a${i}`, {}])) }));

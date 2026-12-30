@@ -65,8 +65,8 @@ export const JE_VEUX = [
     Depuis un autre projet : « Écrire un article à partir de ce projet ».`],
   ['suivre un projet jusqu\'à son résultat (mot, verset, livre, contenu)', `Le <b>type</b> du projet dit ce que tu produis. <b>Mot</b> ou <b>Verset</b> : publie ton
     interprétation pendant que tu travailles sur le projet, elle devient son résultat. <b>Livre</b> : « + Nouveau livre » crée le projet du même nom ;
-    la page du projet montre les chapitres validés. <b>Contenu</b> (image, audio, vidéo) : choisis le format, écris le script, puis « Déposer le fichier
-    dans la Biblio ». Sur la page d'un projet, « Joindre un élément » relie une note, une ressource, un article ou une entrée du lexique ; coche
+    la page du projet montre les chapitres validés. <b>Contenu</b> (carrousel, image, audio, vidéo) : choisis le format, écris le script (la tâche « Préparer un contenu » de
+    ton IA part du dossier), puis « Déposer le fichier dans la Biblio ». Un carrousel est un PDF, une page par image. Sur la page d'un projet, « Joindre un élément » relie une note, une ressource, un article ou une entrée du lexique ; coche
     « Dans le dossier » pour l'envoyer à ton IA (une note privée n'y va que cochée).`],
   ['proposer un article (membre)', `Écris-le dans une <a href="#/notes">note</a> avec son Contexte, puis publie-la au
     <a href="#/discussions">Discussions</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article

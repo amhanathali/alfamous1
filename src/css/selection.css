@@ -48,6 +48,7 @@ a.btn.desactive { opacity: .5; pointer-events: none; }
 .proj-sous-titre { margin: 14px 0 4px; font-size: 1rem; }
 .proj-phrase { margin: 4px 0; color: var(--discret); }
 .proj-cible { font-weight: 700; }
+.proj-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 /* Types et archives (lot A, 29 déc. 2026). */
 .proj-types-bloc { display: flex; align-items: flex-start; gap: 4px; }
 .proj-types { border: 0; margin: 4px 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; }

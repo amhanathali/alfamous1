@@ -65,7 +65,7 @@ test('C : emploi unique : la place du mot, et un sens du lexique est nommé comm
 });
 
 test('consignes 5.6 : seules « commune » et « verset » changent ; la 5.5 installée passe à la 5.6, une modifiée est laissée', () => {
-  for (const c of CONSIGNES_DEPART) { if (['commune', 'verset'].includes(c.id)) assert.notEqual(c.texte, par(CONSIGNES_V55, c.id)); else assert.equal(c.texte, par(CONSIGNES_V55, c.id), c.id); }
+  for (const c of CONSIGNES_DEPART.filter((x) => x.id !== 'contenu')) { if (['commune', 'verset'].includes(c.id)) assert.notEqual(c.texte, par(CONSIGNES_V55, c.id)); else assert.equal(c.texte, par(CONSIGNES_V55, c.id), c.id); }
   const precedents = [{ texte: par(CONSIGNES_V55, 'verset'), versionMax: 14 }]; const n = par(CONSIGNES_DEPART, 'verset');
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V55, 'verset'), version: 13 }, noteTexte: null, precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: 'modifiée', version: 13 }, noteTexte: null, precedents, nouveau: n }).action, 'garder');

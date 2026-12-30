@@ -66,7 +66,8 @@ export async function routeBiblio(contenu) {
     const demande = new URLSearchParams(qs || '').get('mode');
     const mode = ['manuscrit', 'lien'].includes(demande) ? demande : ''; // « + Lien de livre » : mode=lien
     const projet = new URLSearchParams(qs || '').get('projet') || ''; // « Déposer le fichier » depuis un projet Contenu
-    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', mode, projet });
+    const carrousel = !!projet && new URLSearchParams(qs || '').get('format') === 'carrousel'; // un PDF, de type Image
+    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', mode, projet, carrousel });
     return true;
   }
   // Livres de travail privés (livres.js, 12 déc. 2026) : #/biblio/livre/nouveau, #/biblio/livre/<id>[/<chapitre>].
@@ -503,7 +504,7 @@ async function apercuDuLien(url) {
   } catch { return null; }
 }
 
-async function vueEditeur(contenu, id, { type = '', mode = '', projet = '' } = {}) {
+async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carrousel = false } = {}) {
   if (!session.utilisateur) {
     contenu.innerHTML = `<p class="message">Connectez-vous pour partager une ressource.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
@@ -528,7 +529,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '' } = {
   const deMoi = r.origine === 'creee';
   const brouillon = !id || r.statut === 'privee'; // fiche privée : brouillon à enregistrement automatique
   const usage0 = id ? usageDe(r) : 'autre'; // case « En relation avec l'analyse coranique » décochée par défaut
-  const formats = '.pdf,.epub,.docx,.doc,.odt,.txt,audio/*,video/*,image/*'; // types refusés aussi par fichierInterdit
+  const formats = carrousel ? '.pdf,application/pdf' : '.pdf,.epub,.docx,.doc,.odt,.txt,audio/*,video/*,image/*'; // types refusés aussi par fichierInterdit
   const options = (o, v, vide) => `${vide ? `<option value="">${vide}</option>` : ''}${Object.entries(o).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}`;
   const modifiable = !id || mienne(r) || session.niveau >= 2;
   const lienFichier = r.fichier ? urlFichierPublic((await stockage()).st.app.options.storageBucket, r.fichier.chemin) : '';
@@ -547,7 +548,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '' } = {
         ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
           ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['audio', '🎙 Audio'], ['video', '🎬 Vidéo'], ['image', '📷 Image']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
         <div data-panneau="fichier">
-        ${!id && !seulLien ? htmlDepot({ nom: 'fichier', accept: formats, titre: 'Déposez un fichier ici', aide: `PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus` }) : ''}
+        ${!id && !seulLien ? htmlDepot({ nom: 'fichier', accept: formats, titre: 'Déposez un fichier ici', aide: carrousel ? `Un PDF, une page par image · ${L.fichier / 1048576} Mo au plus` : `PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus` }) : ''}
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
         </div>
         ${!id && !seulLien ? `<div data-panneau="enreg" hidden>
@@ -556,7 +557,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '' } = {
         <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https"${r.fichier || (id && !mienne(r)) ? ' readonly' : ''}>
         <p class="aide" data-aide-lien>${r.fichier ? `Lien du fichier : <code>${echapper(tronquer(lienFichier))}</code>` : ''}</p>
         </div>
-        ${!id && !seulLien ? `<fieldset class="choix-livre" data-choix-livre hidden><legend>Que voulez-vous en faire ?</legend>
+        ${!id && !seulLien && !projet ? `<fieldset class="choix-livre" data-choix-livre hidden><legend>Que voulez-vous en faire ?</legend>
           <label class="case-ligne"><input type="radio" name="devenir" value="partager"${mode === 'manuscrit' ? '' : ' checked'}> <span>Le partager dans la Biblio</span></label>
           <label class="case-ligne"><input type="radio" name="devenir" value="manuscrit"${mode === 'manuscrit' ? ' checked' : ''}> <span>Le travailler comme manuscrit <small>(privé : découpé en chapitres, vous seul le voyez)</small></span></label>
           <label class="case-ligne" data-devenir-article><input type="radio" name="devenir" value="article"> <span>En faire un article <small>(brouillon privé, le texte du Word ouvert dans l'éditeur)</small></span></label>
@@ -696,7 +697,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '' } = {
     const majFichier = () => {
       const f = form.fichier.files[0] || null;
       // Un fichier choisi indique le type (image, audio, vidéo, livre) : le champ Type suit, même si une page l'avait préréglé
-      if (f && form.type) form.type.value = devinerType(f);
+      if (f && form.type) form.type.value = projet ? type : devinerType(f); // depuis un projet : le type est celui de son format
       if (f) form.url.value = '';
       form.url.readOnly = !!f;
       form.url.classList.toggle('verrou', !!f);
@@ -749,7 +750,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '' } = {
       if (pn === 'enreg') lancer(k);
     };
     onglets.addEventListener('click', (e) => { const b = e.target.closest('[data-source]'); if (b) montrer(b.dataset.source); });
-    montrer(['audio', 'video', 'image'].includes(type) ? type : type === 'article' || mode === 'lien' ? 'lien' : 'fichier'); // la sous-page audios / vidéos / images ouvre son enregistreur, les articles leur lien
+    montrer(projet ? 'fichier' : ['audio', 'video', 'image'].includes(type) ? type : type === 'article' || mode === 'lien' ? 'lien' : 'fichier'); // depuis un projet : « Un fichier » ; la sous-page audios / vidéos / images ouvre son enregistreur, les articles leur lien
   }
 
   // ----- Ce qu'il faut pour créer le brouillon (Envoyer) -----
@@ -776,7 +777,8 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '' } = {
     }
     if (f && (f.size > L.fichier || fichierInterdit(typeDuFichier(f.name, f.type)))) { msg.textContent = f.size > L.fichier ? `Fichier trop lourd : ${L.fichier / 1048576} Mo au plus.` : 'Ce type de fichier n\'est pas accepté.'; return; }
     // Le fichier commande le type ; un lien le donne s'il le dit, sinon le champ reste vide (choisi avant la publication)
-    const typeChoisi = f ? devinerType(f) : typeDuLien(form.url.value.trim()) || typeDemande;
+    if (carrousel && f && !/\.pdf$/i.test(f.name)) { msg.textContent = 'Un carrousel est un PDF, une page par image.'; return; }
+    const typeChoisi = projet ? type : f ? devinerType(f) : typeDuLien(form.url.value.trim()) || typeDemande;
     const creation = !!form.querySelector('#ma-creation')?.checked; // modérateurs : origine « creee »
     if (creation && (typeChoisi === 'site' || (!f && !lienValide(form.url.value)))) { msg.textContent = 'Un site n\'est pas une création : décochez « C\'est ma création ».'; return; }
     if (!(f && priseEnregistree && f.name === priseEnregistree.name && f.size === priseEnregistree.size) && !(await attester(!!f, creation))) return;

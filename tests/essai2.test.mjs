@@ -110,7 +110,7 @@ test('consignes 5.2 : décision INCOMPLET limitée, négation 6.125 / 3.64, arti
   assert.match(par('commune'), /INCOMPLET dans deux cas seulement[^\n]*Tout autre manque \(lexique, interprétations ou articles non exigés\) va dans MANQUE et ne t'arrête pas\./);
   for (const x of ['(6.125)', '(« nous n\'associons rien, nous sommes muslimūn », 3.64)', 'Les articles sans texte joint ne sont pas exigés', 'sans étiquette comme « F1 »']) assert.ok(par('etudier').includes(x), x);
   for (const x of ['Rien d\'autre : ni lexique, ni articles, ni interprétations', 'une ligne par verset', 'le total doit être celui de l\'inventaire', 'Toute référence absente du dossier est une faute', 'jamais une liste de sens', 'donne l\'avis « abandonner »']) assert.ok(par('eprouver').includes(x), x);
-  assert.equal(CONSIGNES_DEPART.length, 8);
+  assert.equal(CONSIGNES_DEPART.length, 9);
 });
 test('consignes 5.2 : la version 5.1 intacte passe à la 5.2 ; une consigne modifiée, ou à note Skill_ modifiée, est gardée', () => {
   const nouveau = CONSIGNES_DEPART.find((c) => c.id === 'etudier').texte; const v51 = CONSIGNES_V51.find((c) => c.id === 'etudier').texte;

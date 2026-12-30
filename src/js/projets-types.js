@@ -5,7 +5,7 @@ import { genreDeRecherche, rechercheDeDepart } from './projets-depart-outils.js'
 export const LIBELLES_TYPE = { exploration: 'Exploration', mot: 'Mot', verset: 'Verset', article: 'Article', livre: 'Livre', contenu: 'Contenu' };
 export const TYPES_OFFERTS = ['exploration', 'mot', 'verset', 'article', 'livre', 'contenu'];
 const DE_REDACTEUR = ['article', 'livre', 'contenu'];
-export const RESULTATS_TYPE = { exploration: 'choisir ce que tu vas produire, ou abandonner', mot: 'une interprétation au lexique (racine, mot, expression)', verset: 'une interprétation sous un verset', article: 'un article publié', livre: 'un livre et ses chapitres', contenu: 'une image, un audio ou une vidéo dans la Biblio' };
+export const RESULTATS_TYPE = { exploration: 'choisir ce que tu vas produire, ou abandonner', mot: 'une interprétation au lexique (racine, mot, expression)', verset: 'une interprétation sous un verset', article: 'un article publié', livre: 'un livre et ses chapitres', contenu: 'un carrousel, une image, un audio ou une vidéo dans la Biblio' };
 export const AIDE_TYPES = `<p>Le type d'un projet dit ce que tu veux produire. Il propose la tâche de ton IA ; ton choix reste prioritaire.</p><ul>${TYPES_OFFERTS.map((t) => `<li><b>${LIBELLES_TYPE[t]}</b> : ${RESULTATS_TYPE[t]}.</li>`).join('')}</ul>`;
 
 // Un projet sans type (d'avant le lot A, ou tiré d'une recherche) : déduit à la lecture, jamais réécrit en masse.

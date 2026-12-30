@@ -7,7 +7,7 @@ import { bdiArabe } from './arabe-isole.js';
 import { ampouleTitre } from './aides-outils.js';
 import { htmlEnTexte } from './atelier-outils.js';
 import { projetCourant, modifierProjet } from './projets.js';
-import { GENRES_ELEMENT, ELEMENTS_MAX, elementsJoints, elementsDuDossier, joindreElement, retirerElement, cocherElement, cleElement, blocElements } from './projets-elements-outils.js';
+import { GENRES_ELEMENT, ELEMENTS_MAX, elementsJoints, elementsDuDossier, joindreElement, retirerElement, cocherElement, cleElement, blocElements, blocContenu } from './projets-elements-outils.js';
 
 const nom = (t) => bdiArabe(echapper(t || 'Sans titre'));
 const AIDE = `<p>Des <b>liens</b> vers une note, une ressource de la Biblio, un article ou une entrée du lexique : rien n’est copié.</p>
@@ -109,5 +109,5 @@ export async function blocDuProjet(incomplets = []) {
   for (const x of elementsDuDossier(projetCourant()?.projet)) {
     try { lus.push(await lireElement(x)); } catch (e) { incomplets.push(`Élément joint « ${x.n} » : ${messageErreur(e)}`); }
   }
-  return blocElements(lus);
+  return [blocContenu(projetCourant()?.projet), blocElements(lus)].filter(Boolean).join('\n\n');
 }

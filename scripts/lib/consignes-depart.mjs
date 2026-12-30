@@ -279,6 +279,37 @@ TEXTE : HTML simple (h2, h3, p, ul, blockquote, table), sans style ni script.
 [FIN]`,
   },
   {
+    id: 'contenu', genre: 'tache', ordre: 8, titre: 'Préparer un contenu', description: 'Un script pour un carrousel, une image, un audio ou une vidéo, tiré du dossier.',
+    texte: `TÂCHE : préparer un contenu
+Sujet : {titre}
+Données exigées : seulement ce que le dossier contient, c'est-à-dire le bloc « CONTENU À PRÉPARER » (format et script actuel), les versets et les éléments joints. Rien d'autre n'est exigé. Arrête-toi seulement si le dossier n'a ni verset, ni élément joint, ni script.
+
+LA MATIÈRE
+Tout ce que dit le script vient du dossier. Tu n'ajoutes ni fait, ni exemple, ni chiffre, ni sens venu d'ailleurs. Une phrase que le dossier ne soutient pas : tu la retires, ou tu la marques « à vérifier ». Les éléments joints et le script actuel sont une matière à vérifier, pas une preuve : seuls les versets prouvent.
+Les versets sont copiés tels quels depuis le dossier, avec leur référence : pas une lettre changée, jamais tapés de mémoire, aucun verset absent du dossier. Aucune traduction de mémoire : ce que tu dis en français du sens d'un verset est présenté comme « sens proposé, à valider ».
+
+LE FORMAT
+Suis le format écrit dans le bloc « CONTENU À PRÉPARER ». S'il est « à choisir », demande-le-moi avant tout.
+- Carrousel : « Page 1 », « Page 2 »… dix pages au plus, une idée par page, un titre et 40 mots au plus ; la première page pose la question, la dernière répond et cite les références.
+- Image : une seule affirmation en 30 mots au plus, le verset et sa référence ; une ligne dit ce que montre l'image.
+- Audio : le texte à dire, en phrases courtes, avec les pauses et la durée estimée.
+- Vidéo : plan par plan, « À l'écran » et « Voix », avec la durée estimée.
+
+PHASE 2, dans cet ordre :
+1. MESSAGE : en une phrase.
+2. APPUIS : les références et les éléments du dossier qui le soutiennent.
+3. FRAGILE : ce que le dossier ne prouve pas, ou « rien ».
+4. PLAN : les pages, les plans ou les parties.
+
+PHASE 4, quand j'écris « rédige » : le script seul, prêt à coller dans le champ « Script » de mon projet, 5 000 caractères au plus.
+[SCRIPT]
+FORMAT : celui du dossier.
+TEXTE :
+SOURCES : les références citées.
+À VÉRIFIER : la liste, ou « rien ».
+[FIN]`,
+  },
+  {
     id: 'publier', genre: 'ajout', ordre: 7, titre: 'M’aider à publier', description: 'Elle te guide jusqu’à la bonne page, avec ton accord.',
     texte: `EN PLUS : m'aider à publier
 Seulement après la phase 4.

@@ -333,7 +333,7 @@ export async function renommerParId(id, titre) {
   ecrireCache(id, { ...trouve.projet, titre, metaT }); sales.add(id); programmer(300);
 }
 // Le projet en cours reçoit son résultat ; son type est alors fixé.
-export function lierResultat(resultat, type = 'article') { if (courant) changer({ ...courant.projet, type, resultat, metaT: Date.now() }); }
+export function lierResultat(resultat, type = 'article') { if (courant) changer({ ...courant.projet, type, resultat: { ...resultat, t: Date.now() }, metaT: Date.now() }); }
 // Un projet, en cours ou non, est changé par un calcul pur (résultat d'une ressource, éléments, contenu). Archivé : laissé tel quel.
 export async function modifierProjet(id, calcul) {
   if (courant?.id === id) { changer(calcul(courant.projet)); return true; }
@@ -399,7 +399,7 @@ export async function listerArchives(curseur = null) {
   const snap = await lireDocs(q, 8000, { videPermis: true });
   return { liste: snap.docs.map((d) => ({ id: d.id, projet: normaliserProjet(d.data()) })), curseur: snap.docs[snap.docs.length - 1] || curseur, encore: snap.docs.length === PAGE_ARCHIVES };
 }
-export const changerType = (type) => { if (courant && !courant.projet.resultat) changer({ ...courant.projet, type, metaT: Date.now() }); };
+export const changerType = (type, { perdu = false } = {}) => { if (courant && (perdu || !courant.projet.resultat)) changer({ ...courant.projet, type, metaT: Date.now() }); };
 export const voirArchives = () => fenetreArchives(API);
 
 // ---------- Ajouter une recherche ----------

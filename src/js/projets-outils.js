@@ -86,7 +86,7 @@ export function normaliserProjet(brut) {
   const recherches = (Array.isArray(b.recherches) ? b.recherches : []).map(normaliserRecherche).filter(Boolean).slice(0, LIMITES.recherches);
   const facultatifs = {};
   if (TYPES_PROJET.includes(b.type)) facultatifs.type = b.type;
-  if (b.resultat && typeof b.resultat === 'object' && texte(b.resultat.genre, 20) && texte(b.resultat.id, 128)) facultatifs.resultat = { genre: texte(b.resultat.genre, 20), id: texte(b.resultat.id, 128) };
+  if (b.resultat && typeof b.resultat === 'object' && texte(b.resultat.genre, 20) && texte(b.resultat.id, 128)) facultatifs.resultat = { genre: texte(b.resultat.genre, 20), id: texte(b.resultat.id, 128), ...(nombre(b.resultat.t) ? { t: nombre(b.resultat.t) } : {}) };
   if (texte(b.origine, 64)) facultatifs.origine = texte(b.origine, 64);
   if (b.elements && Object.keys(b.elements).length) facultatifs.elements = normaliserElements(b.elements);
   if (b.contenu) facultatifs.contenu = normaliserContenu(b.contenu);
@@ -218,8 +218,10 @@ export function fusionnerProjets(local, distant, { maintenant = Date.now() } = {
   const meta = nombre(local.metaT) >= nombre(distant.metaT) ? local : distant;
   const elements = fusionnerCartes(local.elements || {}, distant.elements || {});
   const contenu = contenuPlusRecent(local.contenu, distant.contenu);
+  // Le résultat le plus récent l'emporte : un lien vers un résultat supprimé peut être remplacé, sans revenir par l'autre appareil.
+  const resultat = nombre(distant.resultat?.t) > nombre(local.resultat?.t) ? distant.resultat : local.resultat;
   const fusion = {
-    ...distant, ...(local.resultat ? { resultat: local.resultat } : {}), ...(local.origine ? { origine: local.origine } : {}),
+    ...distant, ...(resultat ? { resultat } : {}), ...(local.origine ? { origine: local.origine } : {}),
     ...((meta.type || distant.type || local.type) ? { type: meta.type || distant.type || local.type } : {}), titre: meta.titre || distant.titre, question: meta.question, metaT: Math.max(nombre(local.metaT), nombre(distant.metaT)),
     recherches: recherches.sort((a, b) => a.ajouteLe - b.ajouteLe).slice(0, LIMITES.recherches), retirees,
     refs: fusionnerCartes(local.refs, distant.refs), autoActif: fusionnerCartes(local.autoActif, distant.autoActif), articles: fusionnerCartes(local.articles, distant.articles),

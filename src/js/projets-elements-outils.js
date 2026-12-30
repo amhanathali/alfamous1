@@ -3,7 +3,9 @@
 
 export const GENRES_ELEMENT = { note: 'Note', ressource: 'Ressource', article: 'Article', lexique: 'Entrée du lexique' };
 export const ELEMENTS_MAX = 50;
-export const FORMATS_CONTENU = { image: 'Image', audio: 'Audio', video: 'Vidéo' }; // le carrousel : à décider avec l'auteur
+// Le carrousel est un PDF (une page par image), déposé dans la Biblio avec le type « Image » (décision de l'auteur, 30 déc. 2026).
+export const FORMATS_CONTENU = { carrousel: 'Carrousel', image: 'Image', audio: 'Audio', video: 'Vidéo' };
+export const typeBiblioDuFormat = (f) => (f === 'carrousel' ? 'image' : f);
 export const SCRIPT_MAX = 5000;
 const texte = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const nombre = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -65,3 +67,14 @@ export function normaliserContenu(c) {
   return { format: FORMATS_CONTENU[c.format] ? c.format : '', script: typeof c.script === 'string' ? c.script.slice(0, SCRIPT_MAX) : '', t: nombre(c.t) };
 }
 export const contenuPlusRecent = (a, b) => (!a ? b : !b ? a : b.t > a.t ? b : a);
+
+// Le format et le script, tels qu'ils partent dans le dossier d'un projet Contenu. '' pour les autres types.
+export function blocContenu(projet) {
+  if (projet?.type !== 'contenu') return '';
+  const c = normaliserContenu(projet.contenu) || { format: '', script: '' };
+  return ['CONTENU À PRÉPARER', `Format : ${FORMATS_CONTENU[c.format] || 'à choisir'}`, c.script.trim() ? `Script actuel (une matière à vérifier, jamais une preuve) :\n${c.script.trim()}` : 'Script actuel : aucun.'].join('\n');
+}
+// Sans verset gardé, seul un projet Contenu avec un élément coché ou un script peut préparer un dossier.
+export function contenuSansVerset(projet, script = projet?.contenu?.script) {
+  return projet?.type === 'contenu' && (elementsDuDossier(projet).length > 0 || !!String(script || '').trim());
+}

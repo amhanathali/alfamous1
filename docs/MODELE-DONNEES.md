@@ -84,7 +84,7 @@ dossier pour l'IA (`genre` : `commune` toujours ajoutée, `tache` une seule à l
 caractères, avec les emplacements `{choix}`, `{titre}`, `{pages}` remplis par l'application. Lecture : membres connectés.
 Création et modification : admin seulement (`version` +1, `majLe` et `majPar` vérifiés) ; jamais supprimée (`actif: false` la retire de
 l'atelier). `noteId` (facultatif) : la note privée `Skill_<titre>` de l'admin d'où vient le texte ; le lier ne change que ce champ.
-Mise en place des six textes de départ : `npm run installer:consignes`.
+Mise en place des textes de départ (dont la tâche `contenu`, « Préparer un contenu ») : `npm run installer:consignes`.
 **`consignes/{id}/versions/{n}`** `{ texte, le, raison, par }` : l'ancien texte (version `n`), écrit dans le même lot que la
 modification, avec la raison. Lecture et création : admin ; jamais modifié ni supprimé.
 
@@ -232,9 +232,9 @@ synchronisation), `src/js/projets-outils.js` (calculs purs, testés) ; tests : `
 | `depot` | table (≤ 12 clés) ou null | Code et preuves du dernier dossier donné à l'IA (contrôle de la réponse) |
 | `mesCommentaires`, `commentairesT` | texte (≤ 5 000), nombre | « Mes commentaires » du dossier (27 déc. 2026) : la note du membre pour son IA, en tête du dossier ; `commentairesT` (ms) : le plus récemment écrit l'emporte entre appareils. Absents d'un ancien projet : sa phrase `question.texte` est reprise une fois |
 | `type` (facultatif) | texte | `exploration`, `mot`, `verset`, `article`, `livre` ou `contenu` (les trois premiers pour tous ; `article`, `livre` et `contenu` aux membres qui peuvent publier, lots B et C). Absent : déduit à la lecture (`typeDeduit`, `src/js/projets-types.js`), sans migration |
-| `resultat`, `origine` (facultatifs) | `{ genre, id }`, texte | Le résultat du projet (un seul, un lien, jamais une copie) et le projet d'où il vient. Lot B : `resultat` `{ genre: 'article', id }` (le titre du projet suit celui de l'article), `origine` pour « Écrire un article à partir de ce projet ». Lot C : genres `interpretation` (`interpretations/{id}`), `lexique` (`commentaires/{id}`), `livre` (`livresTravail/{id}`, dont le champ `projet` doit désigner ce projet : un emplacement de livre se réutilise) et `biblio` |
+| `resultat`, `origine` (facultatifs) | `{ genre, id, t? }` (`t` : date du lien ; à la fusion le plus récent l'emporte, pour remplacer un résultat supprimé), texte | Le résultat du projet (un seul, un lien, jamais une copie) et le projet d'où il vient. Lot B : `resultat` `{ genre: 'article', id }` (le titre du projet suit celui de l'article), `origine` pour « Écrire un article à partir de ce projet ». Lot C : genres `interpretation` (`interpretations/{id}`), `lexique` (`commentaires/{id}`), `livre` (`livresTravail/{id}`, dont le champ `projet` doit désigner ce projet : un emplacement de livre se réutilise) et `biblio` |
 | `elements` (facultatif, lot C) | table (≤ 50 joints, 100 traces comprises) | Éléments joints, des liens : `{ "<genre>:<id>": { g: note\|ressource\|article\|lexique, r, n, d, e, t, j } }` ; `d` : part dans le dossier pour l'IA (une note privée : non, tant qu'on ne la coche pas) ; `e: false` : trace d'un retrait |
-| `contenu` (facultatif, lot C) | table | Projet Contenu : `{ format: ''\|image\|audio\|video, script (≤ 5 000), t }` ; le plus récent l'emporte |
+| `contenu` (facultatif, lot C) | table | Projet Contenu : `{ format: ''\|carrousel\|image\|audio\|video, script (≤ 5 000), t }` ; le plus récent l'emporte. Un carrousel est un PDF déposé avec le type `image` |
 | `cree`, `metaT`, `majLe` | nombres, horodatage serveur | Création, date du titre et de la question, dernière écriture |
 `depot` (lot 2) : le dépôt du dernier dossier rassemblé pour ce projet (`genre`, `code`, `preuves`, `nbVersets`, `refs`, `racine`, `communs`, `le`…), repris sur un autre appareil pour contrôler la réponse. Page : `#/projet/<id>`.
 Privé : personne d'autre ne le lit, modérateurs et admin compris. **10 projets actifs au plus par membre**, comptés sur tous ses appareils (vérifié par

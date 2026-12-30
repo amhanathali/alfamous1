@@ -11,7 +11,7 @@ import { indexerFormes, enrichirReperes } from './mots-racines.js';
 import { amisRacine, declinaisons } from './recherche.js';
 import { lexiqueDe, interpretationsDe, articlesLies, commentairesDe } from './dossier-briques.js';
 import { blocDuProjet } from './projets-elements.js';
-import { elementsDuDossier, insererBloc } from './projets-elements-outils.js';
+import { elementsDuDossier, insererBloc, blocContenu } from './projets-elements-outils.js';
 import { assemblerAllege, LIMITES_DOSSIER, MAX_VERSETS_DOSSIER, OBJECTIF_TAILLE, NE_JAMAIS_RETIRER, tailleDossier, phraseTaille, elementsActifs, signatureDossier, limiteDossier } from './atelier-dossier-outils.js';
 import { noterCommentaires, projetCourant, avantChangerProjet } from './projets.js';
 import { avis } from './avis.js';
@@ -34,7 +34,7 @@ export const dossierInitial = () => ({ reperes: null, options: { lexique: true, 
 // Synchronise le champ avec le projet en cours (ou l'appareil) ; rend true si le texte a changé. Appelé à chaque dessin et à chaque changement de projet.
 export function suivreProjet(etat) {
   const d = etat.dossier; const c = projetCourant(); const id = c?.id || ''; const uid = uidCourant();
-  d.joints = elementsDuDossier(c?.projet).map((x) => `${x.g}:${x.r}`).join('|'); // un élément coché ou décoché périme le dossier
+  d.joints = elementsDuDossier(c?.projet).map((x) => `${x.g}:${x.r}`).join('|') + blocContenu(c?.projet); // un élément coché, le format ou le script changé : le dossier est périmé
   if (d.projetId === id && d.projetUid === uid) return false;
   d.projetId = id; d.projetUid = uid; clearTimeout(minuterieC); minuterieC = null; // ce qui restait à garder l'a été avant le changement (avantChangerProjet)
   d.mesCommentaires = c ? commentairesDuProjet(c.projet) : lireCommentairesLocaux();

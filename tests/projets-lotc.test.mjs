@@ -1,6 +1,10 @@
 // Lot C des types de projet : résultat d'un projet Mot ou Verset, avancement d'un livre, éléments joints et projet Contenu.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { tacheAffichee, tacheDeProjet } from '../src/js/projets-depart-outils.js';
+import { blocContenu, contenuSansVerset, typeBiblioDuFormat } from '../src/js/projets-elements-outils.js';
+import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
 import { normaliserProjet, fusionnerProjets } from '../src/js/projets-outils.js';
 import { devientResultat, phraseAvancement } from '../src/js/projets-resultat-outils.js';
 import { elementsJoints, elementsDuDossier, joindreElement, retirerElement, cocherElement, blocElements, insererBloc, ELEMENTS_MAX, BLOC_MAX, normaliserContenu } from '../src/js/projets-elements-outils.js';
@@ -45,12 +49,13 @@ test('Éléments joints : un retrait suit d’un appareil à l’autre ; la limi
   let plein = p({}); for (let i = 0; i < ELEMENTS_MAX; i++) plein = joindreElement(plein, { g: 'article', r: `a${i}`, n: 'x' }, i).projet;
   assert.equal(joindreElement(plein, { g: 'article', r: 'de-trop', n: 'x' }).plein, true);
 });
-test('Contenu : format et script gardés, le plus récent l’emporte ; le carrousel n’est pas encore un format', () => {
+test('Contenu : format et script gardés, le plus récent l’emporte ; le carrousel est un format', () => {
   const a = p({ type: 'contenu', contenu: { format: 'audio', script: 'ancien', t: 1 } });
   const b = p({ type: 'contenu', contenu: { format: 'video', script: 'neuf', t: 2 } });
   assert.equal(fusionnerProjets(a, b).contenu.script, 'neuf');
   assert.equal(fusionnerProjets(b, a).contenu.script, 'neuf');
-  assert.equal(normaliserContenu({ format: 'carrousel' }).format, '');
+  assert.equal(normaliserContenu({ format: 'carrousel' }).format, 'carrousel');
+  assert.equal(normaliserContenu({ format: 'pdf' }).format, '');
   assert.equal('contenu' in p({}), false);
 });
 test('Dossier : le bloc des éléments est borné et posé avant la fin', () => {
@@ -65,4 +70,63 @@ test('Dossier : le bloc des éléments est borné et posé avant la fin', () => 
 test('Livre et Contenu : offerts seulement à qui peut publier', () => {
   assert.equal(/value="(livre|contenu)"/.test(choixTypeHtml()), false);
   assert.equal(choixTypeHtml('livre', { article: true }).match(/type="radio"/g).length, 6);
+});
+
+// ---------- Essai d'usage du lot C (30 déc. 2026) : les huit points ----------
+const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const contenu = p({ type: 'contenu', titre: 'Essai', contenu: { format: 'carrousel', script: 'Page 1', t: 1 }, recherches: [] });
+
+test('1. Depuis un projet, la Biblio ouvre « Un fichier » et garde le type du format', () => {
+  const b = src('src/js/biblio.js');
+  assert.match(b, /montrer\(projet \? 'fichier' :/);
+  assert.match(b, /const typeChoisi = projet \? type :/);
+  assert.equal(typeBiblioDuFormat('carrousel'), 'image');
+  assert.equal(typeBiblioDuFormat('audio'), 'audio');
+  assert.match(b, /carrousel \? '\.pdf,application\/pdf'/);
+  assert.match(src('firestore.rules'), /format in \['', 'carrousel', 'image', 'audio', 'video'\]/);
+});
+test('2. Projet Contenu : tâche « Préparer un contenu », format et script dans le dossier', () => {
+  assert.deepEqual(tacheAffichee(contenu), { id: 'contenu', libelle: 'Préparer un contenu' });
+  assert.equal(tacheDeProjet(contenu).tache, 'contenu');
+  assert.match(blocContenu(contenu), /^CONTENU À PRÉPARER\nFormat : Carrousel\n[\s\S]*Page 1$/);
+  assert.match(blocContenu(p({ type: 'contenu' })), /Format : à choisir\nScript actuel : aucun\./);
+  assert.equal(blocContenu(mot), '');
+  const c = CONSIGNES_DEPART.find((x) => x.id === 'contenu');
+  assert.equal(c.genre, 'tache');
+  for (const x of ['vient du dossier', 'copiés tels quels', 'Carrousel', '[SCRIPT]']) assert.ok(c.texte.includes(x), x);
+});
+test('2. Sans verset, le dossier d’un contenu demande un élément coché ou un script', () => {
+  const vide = p({ type: 'contenu' });
+  assert.equal(contenuSansVerset(vide), false);
+  assert.equal(contenuSansVerset(vide, 'un script'), true);
+  assert.equal(contenuSansVerset(contenu), true);
+  const joint = joindreElement(vide, { g: 'article', r: 'a1', n: 'A' }, 5).projet;
+  assert.equal(contenuSansVerset(joint), true);
+  assert.equal(contenuSansVerset(cocherElement(joint, 'article:a1', false, 6)), false);
+  assert.equal(contenuSansVerset(p({ type: 'mot', contenu: { script: 'x' } })), false);
+});
+test('3 et 8. Le message et le curseur du script survivent au nouveau dessin de la page', () => {
+  assert.match(src('src/js/projets-resultat.js'), /messageScript\.id === id && Date\.now\(\) - messageScript\.le < MESSAGE_MS/);
+  assert.match(src('src/js/projet-page.js'), /champ\.setSelectionRange\(saisie\.de, saisie\.a\)/);
+});
+test('4. Boutons du script alignés ; « Mes recherches » relue pour un projet créé depuis la barre', () => {
+  assert.match(src('src/js/projets-resultat.js'), /<div class="proj-boutons">/);
+  assert.match(src('src/css/selection.css'), /\.proj-boutons \{ display: flex;/);
+  assert.match(src('src/js/atelier-sources.js'), /!s\.liste\.some\(\(x\) => x\.projetId === id\)\) contenu\.dispatchEvent\(new CustomEvent\('atelier:recherches'\)\)/);
+});
+test('5. Résultat supprimé : le plus récent l’emporte à la fusion, l’ancien ne revient pas', () => {
+  const ancien = p({ type: 'verset', resultat: { genre: 'interpretation', id: 'a' } });
+  const neuf = p({ type: 'verset', resultat: { genre: 'interpretation', id: 'b', t: 10 } });
+  assert.equal(fusionnerProjets(ancien, neuf).resultat.id, 'b');
+  assert.equal(fusionnerProjets(neuf, ancien).resultat.id, 'b');
+  assert.match(src('firestore.rules'), /resultat\.keys\(\)\.hasOnly\(\['genre', 'id', 't'\]\)/);
+  assert.match(src('src/js/projets-resultat.js'), /if \(html === null\) \{ perdus\.add/);
+});
+test('6. Projet Livre : le titre du livre passe au projet, « Renommer » part du livre', () => {
+  assert.match(src('src/js/projets-resultat.js'), /type: 'livre', resultat, titre: titre\.slice\(0, LIMITES\.titre\)/);
+  assert.match(src('src/js/projet-page.js'), /titreDuLivre\(projetCourant\(\)\.id, livre\)/);
+  assert.match(src('src/js/projet-page.js'), /renommerLivre\(projetCourant\(\)\.id, p, titre\);/);
+});
+test('7. « Préparer un contenu » reprend les éléments joints', () => {
+  assert.match(src('src/js/projets-resultat.js'), /recherches: p\.recherches, elements: joints,/);
 });
