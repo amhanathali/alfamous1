@@ -23,7 +23,7 @@ import { session, surChangement } from './compte.js';
 import { arreterMots, direMot, enchainer, mentionMots } from './mots-audio.js';
 import { firebase, avecDelai } from './firebase.js';
 import { fenetreSerie } from './serie-voix.js';
-import { ETAPES, ALPHABET, formes, voyellesDe, creerQuestion, lectureCle, morceauxMot, etoiles, MAX_ETOILES, fusionnerAvancements, memeAvancement, versetVoisin, positionsMots, motAuCaractere, calendrierMots } from './apprendre-outils.js';
+import { ETAPES, ALPHABET, formes, voyellesDe, creerQuestion, lectureCle, morceauxMot, etoiles, MAX_ETOILES, fusionnerAvancements, memeAvancement, versetVoisin, positionsMots, motAuCaractere, calendrierMots, departLecture } from './apprendre-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 
 const pref = {
@@ -386,16 +386,17 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
     depart = 0;
     majBoutons();
   }
-  for (const [k, b] of Object.entries(boutons)) b.addEventListener('click', () => { if (lecture && type === k) suspendre(); else lancer(k, dernier === k ? depart : 0); });
+  for (const [k, b] of Object.entries(boutons)) b.addEventListener('click', () => { if (lecture && type === k) suspendre(); else lancer(k, departLecture(dernier, k, depart)); });
   boutonDebut.addEventListener('click', () => { depart = 0; if (lecture && type) lancer(type, 0); else majBoutons(); });
   // Toucher un mot : pendant une lecture, elle repart de ce mot (sans dire la syllabe touchée) ; à l'arrêt, il est dit
-  // (initApprendre) et devient le point de départ de ▶ Lire.
+  // (initApprendre) et devient le point de départ de la lecture choisie ensuite.
   verset.addEventListener('click', (e) => {
     const m = e.target.closest('.app-mot');
     if (!m) return;
     const k = motsDuVerset.indexOf(m);
     if (lecture && type) { e.stopPropagation(); lancer(type, k); return; }
     depart = k;
+    dernier = null; // le mot touché compte plus que la lecture mise en pause avant
     majBoutons();
   });
   contenu.querySelector('[data-app-serie]')?.addEventListener('click', (e) => fenetreSerie({ mode: 'mots', verset: e.currentTarget.dataset.appSerie }));
