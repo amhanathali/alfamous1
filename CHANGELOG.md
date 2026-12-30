@@ -1,6 +1,10 @@
 # Journal des changements
 
 ## [Non publié]
+- **Essais de bout en bout : trois attentes périmées** (30 déc. 2026, tests seulement). `aide` attend 16 lignes dans « Je veux… », `champs` 13 exemples de recherche,
+  `mesure-vitesse` la copie « un » (réglage par défaut).
+  `mot-a-mot` suit les trois lectures (Normal, Mots, Syllabes) ; `termes` centre le mot avant de cliquer ; `apprendre-suite` est retiré
+  (l’option « à la suite » n’existe plus depuis le 21 déc.). Le lanceur s’arrête si le port est déjà pris. Défaut trouvé, non corrigé : sur une page fraîche, le mot touché n’est pas le départ de « Mots ».
 - **Lire un verset : la lecture part du mot touché** (30 déc. 2026 ; test dans `tests/apprendre.test.mjs`). Sur un verset fraîchement ouvert, toucher un mot puis « Normal », « Mots » ou
   « Syllabes » repartait du premier mot. Après une pause, une autre lecture part toujours du premier mot.
 - **Consignes 5.8, après l’essai d’usage** (30 déc. 2026) : page témoin ouverte aux robots sur l’essai ; repérage fait avant la fenêtre « Aucun verset croisé » ; une preuve non demandée ne rend plus le dossier incomplet ; en phase 1, ce qui manque s’écrit dans la fiche ; « Et maintenant ? » dans l’ordre des gestes.

@@ -8,7 +8,8 @@ export default async function (n) {
   const ouverte = () => attendre("document.querySelector('#fenetre[open] [data-serie]')", 10000);
   const fiche = (id) => evaluer(`const m = await import('./js/firebase.js'); const { db, F } = await m.firebase(); return (await F.getDoc(F.doc(db, 'audios/${id}'))).data();`);
 
-  const coords = (sel) => evaluer(`const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`);
+  // Au centre de l'écran d'abord : en bas, la barre du bas couvre le mot et reçoit le clic.
+  const coords = (sel) => evaluer(`const e = document.querySelector(${JSON.stringify(sel)}); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`);
   async function souris(sel, n) {
     const { x, y } = await coords(sel);
     for (let c = 1; c <= n; c++) {
