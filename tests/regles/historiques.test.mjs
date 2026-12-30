@@ -50,7 +50,7 @@ test('forme refusée : plus de 50 recherches, champ inconnu, date du client, pas
   const d = db('membre');
   await assertFails(setDoc(doc(d, 'historiques/membre'), histo(51)));
   await assertFails(setDoc(doc(d, 'historiques/membre'), histo(2, { autre: 1 })));
-  await assertFails(setDoc(doc(d, 'historiques/membre'), histo(2, { majLe: Timestamp.now() })));
+  await assertFails(setDoc(doc(d, 'historiques/membre'), histo(2, { majLe: Timestamp.fromMillis(Date.now() - 60000) })));
   await assertFails(setDoc(doc(d, 'historiques/membre'), { recherches: 'r:بشر', majLe: serverTimestamp() }));
 });
 

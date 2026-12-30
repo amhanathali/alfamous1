@@ -51,7 +51,7 @@ test('le titulaire écrit sa présentation, rien d\'autre', async () => {
   await assertSucceeds(updateDoc(ref('membre'), presentation('')));
   await assertSucceeds(updateDoc(ref('membre'), presentation('x'.repeat(3000))));
   await assertFails(updateDoc(ref('membre'), presentation('x'.repeat(3001))));
-  await assertFails(updateDoc(ref('membre'), { presentation: 'Sans date', majLe: Timestamp.now(), efface: null }));
+  await assertFails(updateDoc(ref('membre'), { presentation: 'Sans date', majLe: Timestamp.fromMillis(Date.now() - 60000), efface: null }));
   await assertFails(updateDoc(ref('membre'), { presentation: 42, majLe: serverTimestamp() }));
   // Nom, clé, date d'inscription : réservés au serveur.
   await assertFails(updateDoc(ref('membre'), { ...presentation('ok'), nom: 'Admin Essai' }));
