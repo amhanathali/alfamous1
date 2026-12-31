@@ -62,7 +62,7 @@ const zoneHtml = (s) => {
   if (s.erreur) return `<p class="message erreur" role="alert">${echapper(s.erreur)} <button type="button" class="lien-bouton" data-source="${s.type}">Réessayer</button></p>`;
   if (!s.liste) return '<p class="aide" role="status">Chargement…</p>';
   const nouveau = s.type === 'recherches' ? `<p class="atelier-nouveau"><button type="button" class="btn" data-nouveau-projet>Nouveau projet</button>${ampouleTitre('Mes recherches', AIDE_PROJETS)}</p>` : '';
-  if (!s.liste.length) return `${nouveau}<p class="aide">${s.type === 'note' ? 'Tu n’as pas encore de note : écris-en une dans « Mes notes », ou colle ton texte.' : s.type === 'recherches' ? 'Tu n’as pas encore de projet de recherche. Crée-en un ci-dessous, ou fais une recherche et touche « Ajouter à un projet ».' : 'Aucun article pour l’instant : colle ton texte.'}</p>`;
+  if (!s.liste.length) return `${nouveau}<p class="aide">${s.type === 'note' ? 'Tu n’as pas encore de note : écris-en une dans « Mes notes », ou colle ton texte.' : s.type === 'recherches' ? 'Tu n’as pas encore de projet de recherche. Crée-en un ci-dessous, ou fais une recherche et touche « Ajouter à un projet ». <a href="#/idees">Voir des idées de projets</a>.' : 'Aucun article pour l’instant : colle ton texte.'}</p>`;
   const q = (s.filtre || '').trim().toLowerCase();
   const vus = s.liste.filter((x) => !q || x.titre.toLowerCase().includes(q));
   return `${nouveau}<label>Chercher dans la liste<input type="search" data-filtre-source data-aide="non" value="${echapper(s.filtre || '')}"></label>

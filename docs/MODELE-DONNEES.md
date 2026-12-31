@@ -232,6 +232,7 @@ synchronisation), `src/js/projets-outils.js` (calculs purs, testés) ; tests : `
 | `depot` | table (≤ 12 clés) ou null | Code et preuves du dernier dossier donné à l'IA (contrôle de la réponse) |
 | `mesCommentaires`, `commentairesT` | texte (≤ 5 000), nombre | « Mes commentaires » du dossier (27 déc. 2026) : la note du membre pour son IA, en tête du dossier ; `commentairesT` (ms) : le plus récemment écrit l'emporte entre appareils. Absents d'un ancien projet : sa phrase `question.texte` est reprise une fois |
 | `type` (facultatif) | texte | `exploration`, `mot`, `verset`, `article`, `livre` ou `contenu` (les trois premiers pour tous ; `article`, `livre` et `contenu` aux membres qui peuvent publier, lots B et C). Absent : déduit à la lecture (`typeDeduit`, `src/js/projets-types.js`), sans migration |
+| `idee` (facultatif) | texte | identifiant de l’idée d’où vient le projet (« A1-2 », page Idées de projets) |
 | `resultat`, `origine` (facultatifs) | `{ genre, id, t? }` (`t` : date du lien ; à la fusion le plus récent l'emporte, pour remplacer un résultat supprimé), texte | Le résultat du projet (un seul, un lien, jamais une copie) et le projet d'où il vient. Lot B : `resultat` `{ genre: 'article', id }` (le titre du projet suit celui de l'article), `origine` pour « Écrire un article à partir de ce projet ». Lot C : genres `interpretation` (`interpretations/{id}`), `lexique` (`commentaires/{id}`), `livre` (`livresTravail/{id}`, dont le champ `projet` doit désigner ce projet : un emplacement de livre se réutilise) et `biblio` |
 | `elements` (facultatif, lot C) | table (≤ 50 joints, 100 traces comprises) | Éléments joints, des liens : `{ "<genre>:<id>": { g: note\|ressource\|article\|lexique, r, n, d, e, t, j } }` ; `d` : part dans le dossier pour l'IA (une note privée : non, tant qu'on ne la coche pas) ; `e: false` : trace d'un retrait |
 | `contenu` (facultatif, lot C) | table | Projet Contenu : `{ format: ''\|carrousel\|image\|audio\|video, script (≤ 5 000), t }` ; le plus récent l'emporte. Un carrousel est un PDF déposé avec le type `image` |
@@ -574,3 +575,14 @@ la remarque est « orpheline ».
 `livres/{uid}/{livre}/source.docx` (10 Mo au plus, sert à l'export) et `livres/{uid}/{livre}/images/{fichier}` (5 Mo, png, jpeg,
 gif, webp). Propriétaire seul.
 
+
+## Idées de projets (31 déc. 2026)
+
+### `ideesProjets/page` — toute la page en une fiche (≈ 130 Ko)
+`intro`, `chapeau`, `ouverture` [ { `titre`?, `ref`?, `fr`?, `suite`? } ], `comment` [texte], `rubriques` [ { `n`, `titre`, `avant`?, `apres`? } ] (12 au plus), `idees` { id : { `r`, `titre`, `racines` [], `refs` [], `question` (≤ 300), `douteux`? } } (1500 au plus), `version`, `majLe`, `majPar`. Le texte arabe des versets n’est pas enregistré : il vient de `donnees/texte`.
+
+### `ideesProjets/page/journal/{version}`
+`genre` (`installation`, `ajout`, `modification`, `suppression`, `annulation`), `cible`, `avant`, `apres`, `par`, `le`.
+
+### `ideesProjets/compte`
+`n` { id : nombre de membres qui ont un projet actif sur cette idée }, tenu par la fonction `compteIdees` à chaque écriture de `projets/{id}`.
