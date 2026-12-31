@@ -40,6 +40,8 @@ body:is(.clavier-ouvert, .clavier-natif) .avis { top: calc(var(--vv-haut) + 8px)
   max-height: min(70vh, 70dvh); overflow-y: auto; overscroll-behavior: contain; font-size: var(--x2); }
 .barre-volet[hidden] { display: none; }
 body.clavier-natif .barre-volet { bottom: auto; top: calc(var(--vv-haut) + 8px); max-height: 45dvh; }
+/* Notre clavier : le volet passe au-dessus de lui. Placée après la règle précédente : sur téléphone, les deux classes sont présentes. */
+body.clavier-ouvert .barre-volet { top: auto; bottom: calc(var(--hauteur-clavier, 220px) + 8px); max-height: calc(100dvh - var(--hauteur-clavier, 220px) - 16px); }
 .bp-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .bp-titre-volet { margin: 0; font-size: var(--t3); }
 .barre-volet .historique-fermer { width: 44px; height: 44px; }
