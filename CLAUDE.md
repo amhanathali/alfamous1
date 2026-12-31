@@ -31,6 +31,7 @@ Standards d'interface, de code et de méthode, chargés à chaque conversation (
 8. **Un seul chantier à la fois** sur l'essai.
 9. **Émulateurs ou serveur qui occupent les ports** : `npm run fermer:emulateurs`, jamais un `taskkill` général.
 10. **Protéger les données publiques** : les pages des articles ne sont jamais publiées sans leur clé (`publier` le refuse en production).
+11. **Tout fichier remis à l'auteur** va dans `G:\Mon disque\Gestion des projets Amha\GD_Alfamous1`, jamais dans Documents ; son chemin complet est indiqué à chaque remise.
 
 ## Vérifications automatiques
 - `npm test` et `npm run test:regles` : lancés par `npm run publier` avant chaque mise en ligne (une seule fois par version).
