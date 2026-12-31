@@ -346,6 +346,13 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           visible aussi des modérateurs, jusqu'à sa <b>publication par l'un d'eux</b> ; en cas de refus, le motif s'affiche et tu peux
           la corriger. « Signaler un lien mort » prévient les modérateurs.</li>
       </ul>`],
+      ['Apprendre › Idées de projets', `<ul>
+        <li><a href="#/idees">Idées de projets</a> : des pistes pour commencer une recherche, ouvertes à tous.</li>
+        <li>Touche une rubrique, puis une idée : sa question, ses versets et « Commencer ce projet ».</li>
+        <li>La recherche en haut de la page accepte un mot, une racine ou un verset.</li>
+        <li><b>Commencer ce projet</b> (membres) crée ton projet avec la question de l'idée ; tu peux la reformuler sans changer l'idée.</li>
+        <li>« En cours chez N membres » compte les membres qui ont un projet actif sur l'idée, sans les nommer.</li>
+      </ul>`],
       ['Apprendre › Apprendre à lire', `<ul>
         <li><a href="#/apprendre">Apprendre à lire</a> (Iqraʾ, « lis », en arabe) s'adresse à tous, enfants compris : quatre étapes pour lire l'arabe du
           Coran, dans l'ordre ou non. <b>1. L'alphabet</b> (chaque lettre, son nom dit à voix haute, ses formes dans le mot) ;

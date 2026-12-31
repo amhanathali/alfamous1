@@ -310,7 +310,7 @@ service cloud.firestore {
     // jamais la liste de ses versets. refs : { "2:178": { s: m | a | e | '', o, t } }, 2 000 entrées au plus (traces de retrait comprises).
     // Le partage entre membres viendra plus tard : aujourd'hui, personne d'autre ne lit un projet.
     function champsProjet() {
-      return ['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'mesCommentaires', 'commentairesT', 'type', 'resultat', 'origine', 'elements', 'contenu'];
+      return ['auteurUid', 'titre', 'question', 'recherches', 'retirees', 'refs', 'autoActif', 'articles', 'depot', 'cree', 'metaT', 'mesCommentaires', 'commentairesT', 'type', 'resultat', 'origine', 'elements', 'contenu', 'idee'];
     }
     function projetBorne(d) {
       return d.keys().hasAll(['auteurUid', 'titre', 'question', 'recherches', 'refs'])
@@ -319,6 +319,7 @@ service cloud.firestore {
           && (!('contenu' in d) || (d.contenu is map && d.contenu.keys().hasOnly(['format', 'script', 't']) && d.contenu.format in ['', 'carrousel', 'image', 'audio', 'video'] && d.contenu.script is string && d.contenu.script.size() <= 5000))
           && (!('resultat' in d) || (d.resultat is map && d.resultat.keys().hasOnly(['genre', 'id', 't']) && (!('t' in d.resultat) || d.resultat.t is number) && d.resultat.genre is string && d.resultat.genre.size() <= 20 && d.resultat.id is string && d.resultat.id.size() <= 128))
           && (!('origine' in d) || (d.origine is string && d.origine.size() <= 64))
+          && (!('idee' in d) || (d.idee is string && d.idee.matches('^[A-Z][0-9]{1,14}(-[0-9]{1,4})?$')))
           && d.titre is string && d.titre.size() <= 120
           && d.question is map && d.question.keys().hasOnly(['type', 'texte', 'ref', 'racine'])
           && (!('ref' in d.question) || (d.question.ref is string && d.question.ref.size() <= 10))
@@ -735,6 +736,38 @@ service cloud.firestore {
         && d.version is int && d.version >= 1
         && d.majLe == request.time && d.majPar == moi();
     }
+    // ---------- Page « Idées de projets » (31 déc. 2026) ----------
+    // ideesProjets/page : toute la page en une fiche (≈ 300 Ko), lue par tous, écrite par l'admin ; version + 1 et journal
+    // dans le même lot. ideesProjets/compte : { n: { idée: nombre de membres } }, écrit par la fonction compteIdees seulement.
+    match /ideesProjets/{id} {
+      function pageValide(d) {
+        return d.keys().hasOnly(['intro', 'chapeau', 'ouverture', 'comment', 'rubriques', 'idees', 'version', 'majLe', 'majPar'])
+          && d.keys().hasAll(['intro', 'chapeau', 'ouverture', 'comment', 'rubriques', 'idees', 'version', 'majLe', 'majPar'])
+          && d.intro is string && d.intro.size() <= 2000 && d.chapeau is string && d.chapeau.size() <= 2000
+          && d.ouverture is list && d.ouverture.size() <= 20 && d.comment is list && d.comment.size() <= 20
+          && d.rubriques is list && d.rubriques.size() >= 1 && d.rubriques.size() <= 12
+          && d.idees is map && d.idees.size() <= 1500
+          && d.version is int && d.version >= 1 && d.majLe == request.time && d.majPar == moi();
+      }
+      allow get: if true;
+      allow create: if niveau() >= 3 && id == 'page' && pageValide(request.resource.data) && request.resource.data.version == 1
+        && existsAfter(/databases/$(database)/documents/ideesProjets/page/journal/1);
+      allow update: if niveau() >= 3 && id == 'page' && pageValide(request.resource.data)
+        && request.resource.data.version == resource.data.version + 1
+        && existsAfter(/databases/$(database)/documents/ideesProjets/page/journal/$(string(request.resource.data.version)));
+      match /journal/{n} {
+        allow read: if niveau() >= 3;
+        allow create: if niveau() >= 3 && id == 'page'
+          && n == string(getAfter(/databases/$(database)/documents/ideesProjets/page).data.version)
+          && request.resource.data.keys().hasOnly(['genre', 'cible', 'avant', 'apres', 'par', 'le'])
+          && request.resource.data.genre in ['installation', 'ajout', 'modification', 'suppression', 'annulation']
+          && request.resource.data.cible is string && request.resource.data.cible.size() <= 40
+          && request.resource.data.avant is map && request.resource.data.apres is map
+          && request.resource.data.par == moi() && request.resource.data.le == request.time;
+        allow update, delete: if false;
+      }
+    }
+
     match /carteThemes/{id} {
       allow get: if true;
       allow create: if niveau() >= 3 && id == 'carte'

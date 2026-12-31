@@ -68,6 +68,9 @@ version gardée dans `versions/{n}` (lisible de l'admin seulement) ; jamais supp
 ## Carte des thèmes (27 déc. 2026)
 Collection `carteThemes` : une fiche `carte`, lue par tous, visiteurs compris (28 déc. 2026), par `get` seulement (pas de liste de la collection) ; son journal reste lu par l'admin ; créée et modifiée par l'admin seulement, chaque écriture avec la version suivante et sa ligne dans `journal/{version}` (lisible de l'admin seulement), dans le même lot ; jamais supprimée ; journal jamais modifié ni supprimé. Les outils de correction n'existent pas dans la page d'un membre. Testé dans `tests/regles/themes.test.mjs` (visiteur, courriel non vérifié, membre, modérateur, admin).
 
+## Idées de projets (31 déc. 2026)
+`ideesProjets/page` : lue par tous, visiteurs compris (`get` seulement) ; créée et modifiée par l’admin seulement, version suivante et ligne dans `journal/{version}` dans le même lot ; jamais supprimée ; journal lu par l’admin, jamais modifié. `ideesProjets/compte` : lue par tous, écrite par la fonction `compteIdees` seulement. Testé dans `tests/regles/idees.test.mjs`.
+
 ## Modèle simple (19 déc. 2026, décision de l'auteur)
 Tout membre connecté (niveau 1) écrit et **publie tout de suite** : note, fil, article, fiche Biblio (article, livre, image, audio,
 vidéo, site). Plus de validation préalable. Il peut **signaler** (articles, fils, commentaires, fiches Biblio ; une fois, pas le sien).
