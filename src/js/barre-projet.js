@@ -19,6 +19,7 @@ import { articleDe } from './projets-article-outils.js';
 import { ajouterAuContexte } from './projets-article.js';
 import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
+import { fermerSiOrphelin } from './clavier.js';
 import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
 
 const $ = (s) => document.querySelector(s);
@@ -50,10 +51,12 @@ function ouvrir(nom, bouton) {
   volet.hidden = false; premierPlan(volet, barre);
   barre.querySelectorAll('[data-bp]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.bp === nom || (nom === 'nouveau' && b.dataset.bp === 'projets'))));
   ({ projets: vueProjets, nouveau: vueNouveau, apercu: vueApercu, loupe: vueLoupe })[nom]();
+  fermerSiOrphelin();
 }
 function fermer(rendreLeFocus = true) {
   if (!ouvert) return;
   const d = declencheur; ouvert = null; volet.hidden = true; volet.innerHTML = '';
+  fermerSiOrphelin();
   barre.querySelectorAll('[data-bp]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   if (rendreLeFocus && d?.isConnected && !d.hidden) d.focus();
 }

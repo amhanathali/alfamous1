@@ -361,3 +361,18 @@ test('clavier latin : ⇧ pour une lettre, deux appuis pour verrouiller', () => 
   assert.equal(c.value, 'AbÇDe');
   c.value = ''; fermer(false);
 });
+
+test('champ retiré avec sa fenêtre : le clavier se ferme ; champ toujours là : il reste ouvert', () => {
+  const zone = document.createElement('div');
+  zone.innerHTML = '<input type="text">';
+  document.body.append(zone);
+  const champ = zone.querySelector('input');
+  equiperClavier(champ); ouvrir(champ);
+  mod.fermerSiOrphelin();
+  assert.equal($('.clavier-ar').hidden, false);
+  zone.innerHTML = '';
+  mod.fermerSiOrphelin();
+  assert.equal($('.clavier-ar').hidden, true);
+  assert.equal(document.body.classList.contains('clavier-ouvert'), false, 'la barre du bas revient');
+  zone.remove();
+});

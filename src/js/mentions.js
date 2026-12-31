@@ -146,6 +146,12 @@ function rectCurseur() {
   return { left: c.left + (f.left - o.left), top: y, bottom: y + ligne };
 }
 
+// L'« input » envoyé après un choix (compteurs, brouillons) ne rouvre pas la liste sur le nom qu'on vient de choisir.
+let enInsertion = false;
+function signalerSaisie(champ) {
+  enInsertion = true;
+  try { champ.dispatchEvent(new Event('input', { bubbles: true })); } finally { enInsertion = false; }
+}
 function inserer(k) {
   const { champ, debut, curseur, choix } = liste;
   if (liste.noeud) {
@@ -156,13 +162,13 @@ function inserer(k) {
     if (!noeud.isConnected) return;
     noeud.data = m.texte;
     getSelection().collapse(noeud, m.curseur);
-    champ.dispatchEvent(new Event('input', { bubbles: true }));
+    signalerSaisie(champ);
     return;
   }
   const r = insererMention(champ.value, debut, curseur, choix[k]);
   champ.value = r.texte;
   champ.setSelectionRange(r.curseur, r.curseur);
-  champ.dispatchEvent(new Event('input', { bubbles: true })); // compteurs, brouillons…
+  signalerSaisie(champ); // compteurs, brouillons…
   fermer();
   champ.focus();
 }
@@ -232,8 +238,9 @@ function colorer(racine) {
 }
 
 export function initMentions() {
-  document.addEventListener('input', (e) => { if (estChamp(e.target)) surFrappe(e.target); });
-  document.addEventListener('click', (e) => { if (liste && e.target !== liste.champ) fermer(); });
+  document.addEventListener('input', (e) => { if (estChamp(e.target) && !enInsertion) surFrappe(e.target); });
+  // Une touche du clavier à l'écran n'est pas un clic « ailleurs » : la liste reste ouverte.
+  document.addEventListener('click', (e) => { if (liste && e.target !== liste.champ && !e.target.closest?.('.clavier-ar')) fermer(); });
   document.addEventListener('focusout', (e) => { if (liste && e.target === liste.champ) setTimeout(() => { if (document.activeElement !== liste?.champ) fermer(); }, 0); });
   window.addEventListener('scroll', () => { if (liste) dessiner(); }, { passive: true, capture: true });
   // Clavier : seulement quand la liste est ouverte (sinon Entrée, Tab et Échap gardent leur rôle habituel).

@@ -67,16 +67,6 @@
 .volet-outils > .bouton-aide::after { content: 'Comment chercher'; }
 :root.page-resultats .volet-recherche .rangee-bas { border: 0; margin: 0; padding: 4px 0; flex-wrap: wrap; }
 :root.page-resultats .volet-recherche .texte-volet { display: inline; }
-
-/* ---------- Téléphone : → et ⟳ passent dans le menu ☰ ---------- */
-.menu-nav { display: none; }
-@media (max-width: 899px) {
-  .entete-haut :is([data-nav='suivant'], [data-nav='actualiser']) { display: none; }
-  .menu-nav { display: flex; gap: 8px; padding: 8px 0 0; }
-  .menu-nav button { flex: 1; min-height: 44px; border: 1px solid var(--bordure); border-radius: 10px; background: none; color: var(--texte); cursor: pointer; }
-  .menu-nav button:disabled { opacity: .5; }
-}
-
 /* ---------- Téléphone : la page de résultats, resserrée pour que le premier verset monte ---------- */
 @media (max-width: 899px) {
   :root.page-resultats .entete { padding-top: 6px; padding-bottom: 4px; }

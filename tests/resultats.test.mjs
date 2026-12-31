@@ -45,10 +45,11 @@ test('résultats : onglets Versets, Répartition, Choisir… ; la page d’une r
   for (const id of ['amis', 'contigus', 'formes', 'repartition', 'themes', 'choisir']) assert.ok(app.includes(`id="o-${id}"`), id);
 });
 
-test('volet des options : toujours une sortie, thème inverse, → et ⟳ gardés dans le menu', () => {
+test('volet des options : toujours une sortie, thème inverse ; ←, → et ⟳ restent dans l’en-tête à toutes les largeurs', () => {
   const html = lire('src/index.html');
   assert.match(html, /id="volet-recherche"[\s\S]*class="volet-fermer"[\s\S]*id="mot-entier"[\s\S]*id="contigus"[\s\S]*id="ecouter-champ"[\s\S]*id="bouton-reglages"/);
   assert.match(module_, /Escape/);
   assert.match(lire('src/css/app.css'), /\.clavier-ar, \.volet-inverse \{/);
-  assert.match(lire('src/js/accueil.js'), /data-nav="suivant"[\s\S]*data-nav="actualiser"/);
+  assert.match(html, /class="nav-hist"[^>]*>\s*<button[^>]*data-nav="precedent"[\s\S]{0,200}data-nav="suivant"[\s\S]{0,200}data-nav="actualiser"[^<]*<\/button>\s*<\/span>/, 'un seul bloc');
+  for (const f of ['src/css/app.css', 'src/css/resultats.css']) assert.doesNotMatch(lire(f), /\[data-nav[^{}]*\{[^}]*display: none/, `${f} ne cache aucun bouton de navigation`);
 });
