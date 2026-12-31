@@ -1,6 +1,6 @@
-// Atelier d'interprétation, lot E : la source « Mes recherches » et le dépôt version 4 d'une racine croisée.
+// Atelier d'interprétation, lot E : la source « Mes projets » et le dépôt version 4 d'une racine croisée.
 // Lecture seulement : les calculs sont dans croiser-outils.js et depot-croise-outils.js (purs, testés). Ici : ce que garde la
-// session (croisements, sélection), la liste « Mes recherches » (50 au plus) et l'assemblage du dépôt avec ce qu'on lit dans Firestore.
+// session (croisements, sélection), la liste « Mes projets » (50 au plus) et l'assemblage du dépôt avec ce qu'on lit dans Firestore.
 import * as D from './donnees.js';
 import { messageErreur } from './commentaires-format.js';
 import { indexerTexte, versetsDe, chiffresMot, croiserRacine, normaliserEtat } from './croiser-outils.js';
@@ -72,7 +72,7 @@ export async function croisementEtChoix(c, gardes = null) {
   return { calcul: r, liste: r.versets, choisis: dedans, hors: [...choisis].filter((x) => !refs.has(x)).length };
 }
 
-// Liste « Mes recherches » : les croisements de la session, puis les recherches récentes (50 au plus en tout).
+// Liste « Mes projets » : les croisements de la session, puis les recherches récentes (50 au plus en tout).
 export async function entreesRecherches() {
   const sortie = [];
   for (const c of croisementsEnSession()) {

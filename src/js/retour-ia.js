@@ -36,7 +36,7 @@ const SOUS_TITRE = {
 export function retourHtml(etat) {
   const r = etat.retour;
   return `<div class="carte atelier-retour" data-reponse-ia>
-    <h2>Ta IA a répondu ? ${ampouleTitre('Retour de ton IA', AIDE)}</h2>
+    <h2>3. Ta IA a répondu ? ${ampouleTitre('Retour de ton IA', AIDE)}</h2>
     <label>La réponse de ton IA<textarea name="retour-texte" data-aide="non" data-champ-retour rows="8" spellcheck="false" placeholder="Colle ici la réponse de ton IA, repères compris : [LEXIQUE عبد] … [FIN]">${echapper(r.texte)}</textarea></label>
     <p><button type="button" class="btn" data-reponse-ia-lire>Lire la réponse</button></p>
     <div data-reponse-ia-liste aria-live="polite">${listeHtml(etat)}</div>

@@ -111,10 +111,10 @@ test('3 et 8. Le message et le curseur du script survivent au nouveau dessin de 
   assert.match(src('src/js/projets-resultat.js'), /messageScript\.id === id && Date\.now\(\) - messageScript\.le < MESSAGE_MS/);
   assert.match(src('src/js/projet-page.js'), /champ\.setSelectionRange\(saisie\.de, saisie\.a\)/);
 });
-test('4. Boutons du script alignés ; « Mes recherches » relue pour un projet créé depuis la barre', () => {
+test('4. Boutons du script alignés ; « Mes projets » relue pour un projet créé depuis la barre', () => {
   assert.match(src('src/js/projets-resultat.js'), /<div class="proj-boutons">/);
   assert.match(src('src/css/selection.css'), /\.proj-boutons \{ display: flex;/);
-  assert.match(src('src/js/atelier-sources.js'), /!s\.liste\.some\(\(x\) => x\.projetId === id\)\) contenu\.dispatchEvent\(new CustomEvent\('atelier:recherches'\)\)/);
+  assert.match(src('src/js/atelier-projets.js'), /addEventListener\('projet-change'/);
 });
 test('5. Résultat supprimé : le plus récent l’emporte à la fusion, l’ancien ne revient pas', () => {
   const ancien = p({ type: 'verset', resultat: { genre: 'interpretation', id: 'a' } });

@@ -212,7 +212,7 @@ test('câblage (lot 2) : route, page, source « Mes recherches » = projets, dos
   const a = lire('app.js'); const s = lire('atelier-sources.js'); const d = lire('depot-croise.js'); const page = lire('projet-page.js'); const pr = lire('projets.js');
   assert.match(a, /\^#\\\/projet\\\//); assert.match(a, /routeProjet/);
   assert.match(readFileSync(new URL('../src/js/services.js', import.meta.url), 'utf8'), /\^#\\\/projet\\\//);
-  assert.match(s, /listerProjets/); assert.match(s, /data-nouveau-projet/); assert.match(s, /atelier:projet/); assert.match(s, /gardes/);
+  assert.match(s, /listerProjets/); assert.match(lire('atelier-projets.js'), /data-atp-nouveau/); assert.match(s, /atelier:projet/); assert.match(s, /gardes/);
   assert.ok(!/entreesRecherches/.test(s), 'plus de liste de croisements de session : les projets la remplacent');
   assert.match(d, /gardes \?\? versetsChoisis\(\)/); assert.match(d, /dossierRacineProjet/); assert.match(d, /dossierVersetProjet/); assert.match(d, /memoriserDansProjet\(etat\.source\.depot\.projet/);
   assert.match(pr, /export function memoriserDepot/); assert.match(pr, /partagerDepot/); assert.match(readFileSync(new URL('../src/js/barre-projet.js', import.meta.url), 'utf8'), /#\/projet\/\$\{echapper\(c\.id\)\}/, 'la barre du bas ouvre la page du projet');

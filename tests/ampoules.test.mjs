@@ -49,11 +49,9 @@ test('formulaire du projet : ampoule « Ta question » à côté du champ, la m�
   assert.match(src('src/js/projet-page.js'), /ampouleTitre\('Recherche de départ', AIDE_DEPART\)/);
 });
 
-test('Atelier, « Mes recherches » : ampoule à côté de « Nouveau projet »', () => {
-  const s = src('src/js/atelier-sources.js');
-  assert.match(s, /data-nouveau-projet>Nouveau projet<\/button>\$\{ampouleTitre\('Mes recherches', AIDE_PROJETS\)\}/);
-  assert.match(s, /Touche le titre d\\'un projet pour préparer son dossier\. « Ouvrir la page du projet » sert à revoir ses recherches et à écarter des versets/);
-  assert.match(src('src/css/app.css'), /\.atelier-nouveau \.ampoule-titre/);
+test('« Mes projets » : ampoule à côté du titre', () => {
+  assert.match(src('src/js/atelier.js'), /ampouleTitre\('Mes projets', AIDE_PROJETS\)/);
+  assert.match(src('src/js/atelier-projets.js'), /La flèche ↗ ouvre toujours la page du projet, pour revoir ses recherches et écarter des versets/);
 });
 
 test('projet libre à plusieurs racines : écrit dans la page, rappelé au « Rassembler »', () => {
