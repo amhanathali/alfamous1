@@ -153,7 +153,7 @@ test('point 8 : les deux ampoules, une par titre, avec le texte de l\'auteur', (
 // ---------- 4. Ce qui disparaît, ce qui reste ----------
 test('point 4 : plus de « Ta question », de cible ni de phrase ; le champ question du document reste rempli automatiquement', () => {
   for (const f of ['src/js/projets.js', 'src/js/projet-page.js', 'src/js/projets-fenetres.js']) assert.doesNotMatch(src(f), /Ta question|En une phrase|name="cible"|champQuestionHtml/, f);
-  assert.match(src('src/js/projet-page.js'), /Recherche de départ/); assert.match(src('src/js/projet-page.js'), /Ton IA fera/); assert.match(src('src/js/projet-page.js'), />Renommer</);
+  assert.match(src('src/js/projet-page.js'), /Recherche de départ/); assert.match(src('src/js/projet-page.js'), /Ton IA fera/); assert.match(src('src/js/projet-page.js'), /aria-label="Renommer"/);
   assert.deepEqual(questionDeRecherche({ type: 'texte', q: '68.35' }, R), { type: 'verset', texte: '', ref: '68:35' });
   assert.deepEqual(questionDeRecherche({ type: 'racine', racine: 'سلم' }, R), { type: 'racine', texte: '', racine: 'سلم' });
   assert.deepEqual(questionDeRecherche({ type: 'liste', titre: 'x' }, R, '2:5'), { type: 'verset', texte: '', ref: '2:5' });

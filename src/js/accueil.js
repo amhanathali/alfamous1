@@ -180,11 +180,13 @@ export function majMenu(nb = nbContact) {
       .replace(/<summary>/g, '<span class="menu-famille-titre" tabindex="0">').replace(/<\/summary>/g, '</span>');
   }
   const ariane = $('#ariane');
-  if (ariane) { const html = arianeHtml(location.hash, session.niveau, origine); ariane.hidden = !html; ariane.innerHTML = html; }
+  if (ariane) { const html = arianeHtml(location.hash, session.niveau, origine, titreAriane.hash === location.hash ? titreAriane.titre : ''); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');
   const total = nbContact + (session.niveau >= 2 && comptesDe.cle === cleCompte() ? comptes.valider || 0 : 0);
   if (pastille) { pastille.hidden = !total; pastille.textContent = total ? String(total) : ''; }
 }
+
+let titreAriane = { hash: '', titre: '' };
 
 // Pied de page : les cadenas suivent le compte ; rien n'est réécrit si rien n'a changé (le focus reste).
 let piedDessine = '';
@@ -236,6 +238,11 @@ export function initAccueil() {
   // Une page ouverte d'une rubrique (menu, Aide) : on s'en souvient ; d'ailleurs (tuile, pied, récents) : on oublie.
   document.addEventListener('click', (e) => { const a = e.target.closest('a[data-service]'); if (a) noterOrigine(a); }, true);
   // Fil d'Ariane : la rubrique ouvre le menu ☰ (toutes les pages de la rubrique y sont).
+  // La page d'un projet donne son titre, lu après le premier dessin du fil.
+  document.addEventListener('ariane-titre', (e) => {
+    titreAriane = { hash: location.hash, titre: e.detail };
+    const a = $('#ariane'); if (a) a.innerHTML = arianeHtml(location.hash, session.niveau, origine, e.detail);
+  });
   $('#ariane')?.addEventListener('click', (e) => { if (e.target.closest('[data-menu-ouvrir]')) { e.stopPropagation(); ouvrirMenu(true); } });
   document.addEventListener('click', (e) => {
     const t = $('#menu');

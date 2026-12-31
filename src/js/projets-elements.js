@@ -16,11 +16,11 @@ const adresse = (x) => (x.g === 'note' ? `#/note/${encodeURIComponent(x.r)}` : x
 
 export function carteElements(p) {
   const l = elementsJoints(p);
-  return `<div class="carte proj-carte"><h2>Éléments joints ${ampouleTitre('Éléments joints', AIDE)}</h2>
+  return `<details class="carte proj-carte proj-bloc" data-proj-bloc="elements"><summary><h2>Éléments joints (${l.length}) ${ampouleTitre('Éléments joints', AIDE)}</h2></summary>
     ${l.length ? `<ul class="proj-articles">${l.map((x) => { const cle = echapper(cleElement(x.g, x.r)); return `<li><a href="${adresse(x)}">${nom(x.n)}</a> <span class="discret">${GENRES_ELEMENT[x.g]}</span>
       <label class="choix"><input type="checkbox" data-element-dossier="${cle}"${x.d ? ' checked' : ''}> Dans le dossier</label>
       <button type="button" class="lien-bouton" data-element-retirer="${cle}" aria-label="Retirer ${echapper(x.n || 'cet élément')}">Retirer</button></li>`; }).join('')}</ul>` : '<p class="aide">Rien de joint pour l’instant.</p>'}
-    <p><button type="button" class="btn" data-element-joindre>Joindre un élément</button></p></div>`;
+    <p><button type="button" class="btn" data-element-joindre>Joindre un élément</button></p></details>`;
 }
 
 const changer = (f) => { const c = projetCourant(); if (c) modifierProjet(c.id, f); };

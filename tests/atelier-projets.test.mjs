@@ -44,3 +44,14 @@ test('câblage : deux sous-onglets, liste compacte, bouton ↗ libellé, titre i
   assert.match(l, /Réessayer/); assert.match(l, /Chargement…/); assert.match(l, /\+ Nouveau/); assert.match(l, /nouveauProjetFenetre/);
   for (const f of [a, l, s, src('croiser-verset.js')]) assert.ok(!/['>]Mes recherches|› Mes recherches/.test(f));
 });
+
+test('fiche d’un projet : titre avec crayon, choix du résultat, lignes repliables gardées ouvertes, fil jusqu’au titre', async () => {
+  const f = src('projet-page.js');
+  for (const c of ['recherches', 'versets', 'articles', 'dossier', 'plus']) assert.ok(new RegExp(`bloc\\('${c}'|data-proj-bloc="${c}"`).test(f), c);
+  assert.match(src('projets-elements.js'), /data-proj-bloc="elements"/);
+  assert.match(f, /Que veux-tu produire \?/); assert.match(f, /Résultat attendu/); assert.match(f, /aria-label="Renommer"/);
+  for (const g of ['data-proj-ecrire', 'data-proj-quitter', 'data-proj-archiver', 'data-proj-supprimer', 'boutonContenu(p)', 'carteResultat(p', 'carteArticle(p)']) assert.ok(f.includes(g), g);
+  assert.match(f, /rouvrir\(contenu, ouverts\)/);
+  const { arianeHtml } = await import('../src/js/services.js');
+  assert.match(arianeHtml('#/projet/abc', 1, null, 'Mon titre'), /Étudier<\/button> › <a href="#\/atelier\?projets">Mes projets<\/a> › <span aria-current="page">Mon titre/);
+});

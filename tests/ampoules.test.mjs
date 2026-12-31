@@ -31,8 +31,8 @@ test('page du projet : chaque ampoule suit son titre (règle CSS en flux, pas en
   const css = src('src/css/selection.css');
   assert.match(css, /\.proj-carte h2 \.ampoule-titre[^{]*\{[^}]*position: static/);
   const page = src('src/js/projet-page.js');
-  const cartes = page.match(/<div class="carte proj-carte[^"]*"><h2>[^]*?<\/h2>/g) || [];
-  assert.ok(cartes.length >= 5, 'cinq cartes avec ampoule');
+  const cartes = page.match(/(<div|<details) class="carte proj-carte[^"]*"[^>]*>(<summary>)?<h2>[^]*?<\/h2>/g) || [];
+  assert.ok(cartes.length >= 4, 'les blocs avec ampoule');
   for (const c of cartes) assert.equal((c.match(/ampouleTitre\(/g) || []).length, 1, c.slice(0, 80));
 });
 
