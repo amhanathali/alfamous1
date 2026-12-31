@@ -1,0 +1,54 @@
+// Page de résultats allégée (30 déc. 2026) : une seule ligne de boutons par verset, rien de perdu, onglets, volet.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const module_ = lire('src/js/resultats.js');
+const app = lire('src/js/app.js');
+const css = lire('src/css/resultats.css');
+
+test('carte d’un verset : une seule ligne, Écouter, Translit., Alfamous, Tanzil, Mots, Articles, Thèmes, « ••• »', () => {
+  assert.match(module_, /\$\{ecouter\}\$\{ouvre\('tr'\)\}\$\{ouvre\('int'\)\}\$\{ouvre\('trad'\)\}\$\{mots \? ouvre\('mam'\) : ''\}\$\{ouvre\('art', ' hidden'\)\}\$\{ouvre\('themes', ' hidden'\)\}<button type="button" data-ouvre="plus"/);
+  assert.match(module_, /Apprendre à le lire<\/a>\$\{ecrire\}\$\{voisins\}\$\{choisir\}\$\{partager\}/);
+  assert.ok(!module_.includes('>Mot à mot<'), 'le lien du menu ne porte plus le même nom que le bouton « Mots »');
+  for (const bout of ['boutonEcouter(s, x.v)', 'boutonInterpretations(cle)', 'boutonsVoisins(s, x.v)', 'caseChoisir(cle)', "boutonPartager({ titre: `Coran ${cle}`"]) assert.ok(app.includes(bout), bout);
+  assert.match(css, /\.verset-pied > button \{[^}]*min-width: 44px; min-height: 44px;/);
+});
+
+test('la place manque : signes seuls (Mots, Articles, Thèmes d’abord), nom lisible et expliqués dans l’ampoule', () => {
+  assert.match(module_, /'icones-1'\], \[pieds, 'icones-2'\], \[cartes, 'serre'/);
+  assert.match(module_, /title="\$\{NOMS\[quoi\]\[1\]\}"/);
+  assert.match(module_, /\$\{ICONES\[q\]\} <b>\$\{court\}<\/b>/);
+  assert.match(css, /\.verset-pied\.icones-2 \.lib \{ position: absolute; width: 1px;/);
+});
+
+test('toutes les cartes d’une page ont la même ligne : la plus chargée décide', async () => {
+  const { ajusterPieds } = await import('../src/js/resultats.js');
+  const classes = () => { const c = new Set(); return { c, add: (x) => c.add(x), remove: (...x) => x.forEach((y) => c.delete(y)) }; };
+  const carte = (besoin, visible = true) => {
+    const carteEl = { classList: classes() };
+    return { besoin, clientWidth: visible ? 300 : 0, classList: classes(), closest: () => carteEl, carteEl };
+  };
+  const pieds = [carte(0), carte(2), carte(1), carte(0, false)]; // besoin : nombre de crans nécessaires
+  ajusterPieds(pieds, (p) => p.classList.c.size < p.besoin);
+  for (const p of pieds) assert.deepEqual([...p.classList.c], ['icones-1', 'icones-2']);
+  assert.ok(pieds.every((p) => !p.carteEl.classList.c.has('serre')));
+});
+
+test('translittération à droite partout : une seule règle', () => {
+  assert.match(lire('src/css/app.css'), /\n\.tr \{[^}]*text-align: right; direction: ltr; \}/);
+});
+
+test('résultats : onglets Versets, Répartition, Choisir… ; la page d’une racine garde les siens', () => {
+  assert.match(app, /id: 'versets', nom: 'Versets' \}, \{ id: 'repartition'/);
+  for (const id of ['amis', 'contigus', 'formes', 'repartition', 'themes', 'choisir']) assert.ok(app.includes(`id="o-${id}"`), id);
+});
+
+test('volet des options : toujours une sortie, thème inverse, → et ⟳ gardés dans le menu', () => {
+  const html = lire('src/index.html');
+  assert.match(html, /id="volet-recherche"[\s\S]*class="volet-fermer"[\s\S]*id="mot-entier"[\s\S]*id="contigus"[\s\S]*id="ecouter-champ"[\s\S]*id="bouton-reglages"/);
+  assert.match(module_, /Escape/);
+  assert.match(lire('src/css/app.css'), /\.clavier-ar, \.volet-inverse \{/);
+  assert.match(lire('src/js/accueil.js'), /data-nav="suivant"[\s\S]*data-nav="actualiser"/);
+});

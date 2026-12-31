@@ -3,6 +3,7 @@
 // - bloc « Articles » dans la fiche d'une entrée du lexique ;
 // - écriture dans le contexte d'un article (réservée au lot B des types de projet).
 import { firebase, avecDelai, lireDelai } from './firebase.js';
+import { annoncerAuPied } from './resultats.js';
 import { session } from './compte.js';
 import { echapper } from './commentaires-format.js';
 import { FAMILLES, signeListe } from './articles-outils.js';
@@ -45,11 +46,12 @@ function planifier(contenu) {
     for (const c of cartes) {
       const cites = articles.filter((a) => (a.versets || []).includes(c.dataset.cle));
       if (!cites.length || c.querySelector('.ligne-articles')) continue;
-      // Section pliable comme les interprétations (16 déc. 2026) : fermée d'office, nombre d'articles dans le titre.
+      // Section pliable comme les interprétations (16 déc. 2026) : fermée d'office, ouverte par le bouton « Articles » de la carte.
       const vus = new Set();
       const uniques = cites.filter((a) => !vus.has(a.id) && vus.add(a.id));
       const liens = uniques.map((a) => `<a class="puce-r" href="${adresse(a)}">${echapper(a.titre)}</a>`).join('');
       c.querySelector('.verset-pied')?.insertAdjacentHTML('beforebegin', `<details class="rangee ligne-articles" data-sec="art"><summary class="rangee-titre">📰 <b>Articles</b><span class="rangee-nb"> · ${uniques.length}</span></summary><div class="rangee-corps">${liens}</div></details>`);
+      annoncerAuPied(c, 'art', uniques.length);
     }
   }, 120);
 }

@@ -48,7 +48,7 @@ test('page Versets : défaut « Alfamous » pour un visiteur, « Mes versets » 
 
 test('barre des versets choisis : thème inverse de la page (clair et sombre), liens lisibles', () => {
   const css = lu('src/css/app.css');
-  assert.match(css, /\.barre-projet, \.fiche-mot, \.fenetre, \.infobulle, \.historique, \.mention-liste, \.modes-menu, \.clavier-ar \{\n\s+--fond: #15171a;/);
+  assert.match(css, /\.barre-projet, \.fiche-mot, \.fenetre, \.infobulle, \.historique, \.mention-liste, \.modes-menu, \.clavier-ar, \.volet-inverse \{\n\s+--fond: #15171a;/);
   assert.match(css, /:root\[data-theme='sombre'\] :is\(\.barre-projet, \.fiche-mot[^)]*\) \{\n\s+--fond: #f7f4ee;/);
   assert.match(css, /:root:not\(\[data-theme='clair'\]\) :is\(\.barre-projet, \.fiche-mot[^)]*\) \{\n\s+--fond: #f7f4ee;/);
   assert.match(css, /\.barre-projet a \{ color: var\(--lien\); \}/); assert.match(css, /:root :is\(\.barre-projet, \.fiche-mot[^)]*\) \.btn\.principal \{ color: #fff; \}/);

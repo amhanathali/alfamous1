@@ -1,18 +1,18 @@
 /* Propositions de modification d'un article (lot 5b) : section sous l'article, fenêtres, page « Mes propositions ».
    Couleurs par variables seulement ; les fenêtres suivent le thème inverse de app.css. */
 .propositions-art { margin: 16px 0; display: grid; gap: 10px; }
-.prop-credit { margin: 0; color: var(--discret); font-size: 14px; }
+.prop-credit { margin: 0; color: var(--discret); font-size: var(--x2); }
 .prop-carte { border: 1px solid var(--bordure); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; }
-.prop-carte h3 { margin: 0; font-size: 16px; }
+.prop-carte h3 { margin: 0; font-size: var(--t3); }
 .prop-carte .aide, .prop-carte p { margin: 0; }
 .prop-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.prop-etat { font-size: 12px; border-radius: 999px; padding: 1px 9px; font-weight: 600; border: 1px solid var(--bordure); }
+.prop-etat { font-size: var(--x3); border-radius: 999px; padding: 1px 9px; font-weight: 600; border: 1px solid var(--bordure); }
 .prop-etat.attente { border-color: var(--accent); }
 .prop-etat.acceptee { color: var(--msg-ok); border-color: var(--msg-ok); }
 .prop-etat.refusee { color: var(--msg-erreur); border-color: var(--msg-erreur); }
-.prop-motif { color: var(--discret); font-size: 14px; }
+.prop-motif { color: var(--discret); font-size: var(--x2); }
 .prop-avert { border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
-.prop-diff { border: 1px solid var(--bordure); border-radius: 8px; max-height: 40vh; overflow: auto; font-size: 14px; margin: 8px 0; }
+.prop-diff { border: 1px solid var(--bordure); border-radius: 8px; max-height: 40vh; overflow: auto; font-size: var(--x2); margin: 8px 0; }
 .prop-ligne { display: flex; gap: 8px; padding: 3px 8px; overflow-wrap: anywhere; }
 .prop-signe { flex: 0 0 1.2em; text-align: center; font-weight: 700; }
 .prop-egal { color: var(--discret); }

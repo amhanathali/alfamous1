@@ -86,7 +86,7 @@ function dessiner(zone, liste) {
     else if (lexique && !c.texte) corps = `<p class="com-texte"><span class="etiquette a-etudier" title="Interprétation vide : racine à étudier">À étudier</span></p>`;
     else corps = `<p class="com-texte">${enrichir(c.texte, lienRequete)}</p>${lexique && c.epreuve ? `<p class="com-statut ${c.epreuve.statut === 'eprouve' && /^éprouvé/.test(phraseStatut(c.epreuve)) ? 'eprouve' : ''}">${echapper(phraseStatut(c.epreuve))}</p>${c.epreuve.sens ? `<p class="com-sens">Sens mis à l’épreuve : « ${echapper(c.epreuve.sens)} »</p>` : ''}` : ''}${sourceArticleHtml(c.article)}`;
 
-    return `<div class="com${c.masque ? ' masque' : ''}" data-id="${c.id}">
+    return `<div class="com${lexique ? ' interp' : ''}${c.masque ? ' masque' : ''}" data-id="${c.id}">
       <div class="avatar" aria-hidden="true">${echapper(initiale(c.auteurNom))}</div>
       <div class="com-corps">
         <div class="com-meta">${signatureHtml(c.auteurNom, c.auteurUid, 'auteur')}${moi ? '<span class="toi">vous</span>' : ''}

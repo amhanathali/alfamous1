@@ -7,6 +7,7 @@ import { echapper } from './commentaires-format.js';
 import { themesDesRefs, blocThemesDossier, refsPassage } from './themes-outils.js';
 import { phraseFois, pluriel, ligneThemeVerset } from './themes-textes.js';
 import { puceTheme } from './themes-puces.js';
+import { annoncerAuPied } from './resultats.js';
 import { ampouleTheme, ampouleThemes } from './themes-ampoules.js';
 
 // On garde le module, jamais la carte : themes-donnees.js garde la sienne en mémoire et la remplace après une correction, un import
@@ -28,18 +29,18 @@ const apresSession = new Set();
 surChangement(() => { for (const f of [...apresSession]) if (f() === false) apresSession.delete(f); });
 export const surRetourDeSession = (f) => { apresSession.add(f); };
 
-// ---------- H : « Thème : … » sous un verset (Lecture, fiche Tafsir) ----------
-export const MAX_CARTES_AVEC_THEME = 3; // une page de verset seul, jamais une sourate entière (286 lignes)
+// ---------- H : les thèmes d'un verset (Lecture, fiche Tafsir), ouverts par le bouton « Thèmes » de la carte ----------
+// Sur tous les versets qui en ont (31 déc. 2026) ; la carte est une seule fiche, lue une fois par visite.
 // Remplit les emplacements [data-verset-theme] de la page, après coup : le verset s'affiche d'abord, la ligne arrive ensuite.
 export function initThemesVersets(contenu) {
   let minuterie = null;
   const remplir = async () => {
     const zones = [...contenu.querySelectorAll('[data-verset-theme]:not([data-fait])')];
-    if (!zones.length || zones.length > MAX_CARTES_AVEC_THEME) return;
+    if (!zones.length) return;
     const c = await carteLisible(); if (!c) return;
     for (const z of zones) {
       if (z.dataset.fait) continue; z.dataset.fait = '1';
-      const html = ligneThemeVerset(c, z.dataset.versetTheme); if (html) { const [s, v] = z.dataset.versetTheme.split(':').map(Number); z.innerHTML = html + ampouleThemes(c, c.themesDe(s, v), 'Les thèmes de ce verset'); z.hidden = false; } // une seule ampoule pour toute la ligne
+      const html = ligneThemeVerset(c, z.dataset.versetTheme); if (html) { const [s, v] = z.dataset.versetTheme.split(':').map(Number); z.innerHTML = html + ampouleThemes(c, c.themesDe(s, v), 'Les thèmes de ce verset'); annoncerAuPied(z.closest('.verset'), 'themes', c.themesDe(s, v).length); } // une seule ampoule pour toute la ligne
     }
   };
   new MutationObserver(() => { clearTimeout(minuterie); minuterie = setTimeout(remplir, 250); }).observe(contenu, { childList: true, subtree: true });

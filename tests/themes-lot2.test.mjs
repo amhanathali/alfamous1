@@ -29,13 +29,13 @@ test('H : « Thème : … » donne les thèmes du verset (passage et propres), �
 test('H : l\'emplacement est dans la carte du verset, caché, rempli après coup, et jamais sur une longue liste', () => {
   const app = lire('../src/js/app.js'); const l = lire('../src/js/themes-lecture.js');
   assert.match(app, /data-verset-theme="\$\{cle\}" hidden/); assert.match(app, /initThemesVersets\(contenu\)/);
-  assert.match(l, /MAX_CARTES_AVEC_THEME = 3/); assert.match(l, /MutationObserver/); assert.match(l, /if \(!c\) return/);
+  assert.match(l, /annoncerAuPied\(z\.closest\('\.verset'\), 'themes'/); assert.match(l, /MutationObserver/); assert.match(l, /if \(!c\) return/);
   assert.doesNotMatch(l, /session\.niveau < 1/, 'ouverte à tous (28 déc. 2026) : plus de garde sur la lecture, visiteur compris');
 });
 
 test('I : l\'onglet « Thèmes » est caché au départ ; la carte le montre après coup', () => {
   const app = lire('../src/js/app.js'); const l = lire('../src/js/themes-lecture.js');
-  assert.match(app, /data-onglet="themes" hidden>Thèmes</); assert.match(app, /id="o-themes" hidden/); assert.match(app, /afficherThemesRacine\(contenu, R,/);
+  assert.match(app, /id: 'themes', nom: 'Thèmes', cache: true/); assert.match(app, /id="o-themes" hidden/); assert.match(app, /afficherThemesRacine\(contenu, R,/);
   assert.match(l, /bouton\.hidden = false/); assert.match(l, /ne prouve pas le sens d’un mot/);
   const l8 = T.themesDesRefs(c, ['11:84', '11:85', '11:86', '11:89']); assert.ok(l8.length >= 1 && l8[0].refs.length >= 1);
 });
