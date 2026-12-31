@@ -1,7 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
-- **Maquette « Idées de projets »** (30 déc. 2026, `docs/maquettes/idees-projets.html`, en attente de l’accord de l’auteur ; aucun code). Retouches de l’auteur : interface allégée, « Pourquoi c’est possible » replié, une idée par ligne, projet en cours (le sien et le nombre de membres, fausses données), 262 questions.
+- **Maquette « Idées de projets »** (30 déc. 2026, `docs/maquettes/idees-projets.html`, en attente de l’accord de l’auteur ; aucun code). Retouches de l’auteur : interface allégée, « Pourquoi c’est possible » replié, une idée par ligne, projet en cours (le sien et le nombre de membres, fausses données), 262 questions. Relecture (31 déc.) : bouton toujours visible, versets cités dans la question, références cliquables, « 2:61 », questions des rubriques 3 à 6.
 - **Racines : مهن réunie dans هون, deux mots de هو vers وهن** (30 déc. 2026, décision de l’auteur : le m initial est un préfixe). Les 20 mots de مهن passent sous هون (30 mots), 19.4 et 31.14 sous وهن (9 mots) ; le texte arabe, la translittération et les sens ne changent pas. `#/lexique/مهن` mène à هون tant qu’aucune interprétation n’est enregistrée sous مهن.
 - **Carte des thèmes : noms doublés en arabe** (30 déc. 2026 ; tests dans `tests/themes-noms.test.mjs`). Prépare l’import de la mise à jour 4 (« Ṣalāt (صلاة) ») : l’arabe est isolé partout où un nom s’affiche ;
   un thème se reconnaît avec ou sans son arabe (champs, étiquettes, filtre, suggestions) ; le champ reçoit et la bascule cherche le nom sans l’arabe. Enregistrement, adresses et export gardent le nom brut.
