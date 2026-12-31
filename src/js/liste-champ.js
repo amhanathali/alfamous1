@@ -112,7 +112,10 @@ export function creerListeChamp({ champ, zone, fournir, surChoix, surRetirer, su
   champ.addEventListener('input', () => { if (inseree) return; tape = true; forcee = false; rouvrir(); });
   champ.addEventListener('click', () => { if (zone.hidden) rouvrir(); });
   champ.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ) fermer(); }, 150)); // revenu entre-temps : la liste reste
+  // La recherche est lancée : la liste se ferme et ne revient pas, même si elle se préparait encore.
+  champ.form?.addEventListener('submit', congedier);
   champ.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && actif < 0) { congedier(); return; }
     if (zone.hidden) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); deplacer(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); deplacer(-1); }

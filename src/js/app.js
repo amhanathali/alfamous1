@@ -189,16 +189,17 @@ function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = f
   const ar = surlignerMots(x.ar, pos, (i) => (cliquable ? ` tabindex="0" data-ref="${s}:${x.v}:${i}"` : ''));
   const trTrouve = !!(resultat?.latin && pos);
   const cle = `${s}:${x.v}`;
+  const mam = motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : '';
   return `<article class="verset${contexte ? ' contexte' : ''}" data-cle="${cle}">
     <div class="verset-entete"><a class="ref" href="${lienRequete(cle)}">${cle}</a><span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${compteurHtml(`verset:${cle}`)}</div>
     <p class="ar" lang="ar">${ar}</p>
     <p class="verset-theme" data-verset-theme="${cle}" hidden></p>
     <details class="sec sec-tr" data-sec="tr"><summary class="sec-titre">Translittération</summary>
       <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p></details>
-    ${motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : ''}
+    ${mam}
     ${rangeesHtml(cle)}
     ${piedVerset({
-      cle, ecouter: boutonEcouter(s, x.v), lienMam: `#/apprendre/4?v=${cle}&lire=mots`, ecrire: boutonInterpretations(cle),
+      cle, mots: !!mam, ecouter: boutonEcouter(s, x.v), lienMam: `#/apprendre/4?v=${cle}&lire=mots`, ecrire: boutonInterpretations(cle),
       voisins: nbVersets.length ? boutonsVoisins(s, x.v) : '', choisir: caseChoisir(cle),
       partager: boutonPartager({ titre: `Coran ${cle}`, cible: lienRequete(cle), classe: 'partager-verset' }),
     })}

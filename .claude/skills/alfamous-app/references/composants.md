@@ -84,4 +84,4 @@ Retirer la ligne quand c'est réglé.
 
 ## Carte d’un verset et onglets (31 déc. 2026)
 
-`src/js/resultats.js` : `piedVerset` (la ligne de boutons ; une nouvelle action va dans « ••• »), `ongletsHtml`, `brancherOnglets`, `teteOnglet`. Ne pas refaire une carte ni des onglets à côté.
+`src/js/resultats.js` : `piedVerset` (la ligne de boutons ; une seule ligne : ce qui ouvre un bloc sous le verset y a son bouton, avec un signe et un nom dans `ICONES` / `NOMS` ; une action va dans « ••• » ; `annoncerAuPied` montre le bouton d’un bloc arrivé après la carte), `ongletsHtml`, `brancherOnglets`, `teteOnglet`. Ne pas refaire une carte ni des onglets à côté.

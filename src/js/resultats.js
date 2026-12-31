@@ -4,21 +4,75 @@
 //  - options de recherche dans un volet (thème inverse), à gauche du champ, qui reste collé en haut.
 import { ampouleTitre } from './aides-outils.js';
 
-const AIDE_PIED = '<p><b>▶</b> écoute le verset. <b>Translit.</b>, <b>Alfamous</b> et <b>Tanzil</b> ouvrent leur texte sous le verset ; touche encore pour le refermer. Le nombre dit combien il y en a.</p><p><b>•••</b> : mot à mot, écrire ton interprétation, verset précédent et suivant, choisir ce verset (un ✓ marque sa référence), partager. Touche un mot arabe pour sa fiche.</p>';
+const trait = (d) => `<svg class="ico-pied" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
+const ICONES = {
+  tr: trait('<path d="M3 18 8 6l5 12M5 14h6"/><circle cx="17.5" cy="15" r="3"/><path d="M20.500 12v6"/>'),
+  int: trait('<path d="M4 5h16v11H10l-5 4v-4H4z"/>'),
+  trad: trait('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c3 3 3 14 0 17M12 3.500c-3 3-3 14 0 17"/>'),
+  mam: trait('<path d="M4 5h7v5H4zM13 5h7v5h-7zM4 14h7v5H4zM13 14h7v5h-7z"/>'),
+  art: trait('<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'),
+  themes: trait('<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.200"/>'),
+};
+const NOMS = { tr: ['Translit.', 'Translittération'], int: ['Alfamous', 'Interprétations Alfamous'], trad: ['Tanzil', 'Interprétations Tanzil'], mam: ['Mots', 'Interprétation mot à mot'], art: ['Articles', 'Articles qui citent ce verset'], themes: ['Thèmes', 'Thèmes du verset'] };
+const AIDE_PIED = `<p><b>▶</b> écoute le verset. Les autres boutons ouvrent leur texte sous le verset ; touche encore pour le refermer. Le nombre dit combien il y en a. Quand la place manque, le bouton montre son signe :</p><p>${Object.entries(NOMS).map(([q, [court, long]]) => `${ICONES[q]} <b>${court}</b> : ${long.toLowerCase()}`).join('<br>')}</p><p><b>•••</b> : apprendre à lire le verset, écrire ton interprétation, verset précédent et suivant, le choisir (un ✓ marque sa référence), le partager. Touche un mot arabe pour sa fiche.</p>`;
 export const AIDE_RESULTAT = '<p>Les versets où se trouve ce que tu cherches. Les mots trouvés sont surlignés.</p><p>Les onglets changent la vue ; « Choisir… » garde des versets pour les copier ou les ajouter à un projet.</p>';
 
 // ---------- Carte d'un verset ----------
-export function piedVerset({ cle, ecouter, lienMam, ecrire, voisins, choisir, partager }) {
-  const ouvre = (quoi, texte, extra = '') => `<button type="button" data-ouvre="${quoi}" aria-expanded="false"${extra}>${texte}</button>`;
-  return `<div class="verset-pied">${ecouter}${ouvre('tr', 'Translit.')}${ouvre('int', 'Alfamous <small></small>')}${ouvre('trad', 'Tanzil <small></small>')}${ouvre('plus', '•••', ` aria-label="Plus d’actions pour ${cle}" title="Plus d’actions"`)}</div>
-    <div class="verset-plus" hidden><a class="bouton-mam" href="${lienMam}">Mot à mot</a>${ecrire}${voisins}${choisir}${partager}${ampouleTitre('Les boutons d’un verset', AIDE_PIED)}</div>`;
+export function piedVerset({ cle, ecouter, lienMam, ecrire, voisins, choisir, partager, mots = false }) {
+  // Thèmes et Articles sont cachés tant qu'on ne sait pas s'il y en a (themes-lecture.js, articles-liens.js).
+  const ouvre = (quoi, attrs = '') => `<button type="button" data-ouvre="${quoi}" aria-expanded="false" title="${NOMS[quoi][1]}"${attrs}>${ICONES[quoi]}<span class="lib">${NOMS[quoi][0]}</span><small></small></button>`;
+  return `<div class="verset-pied">${ecouter}${ouvre('tr')}${ouvre('int')}${ouvre('trad')}${mots ? ouvre('mam') : ''}${ouvre('art', ' hidden')}${ouvre('themes', ' hidden')}<button type="button" data-ouvre="plus" aria-expanded="false" aria-label="Plus d’actions pour ${cle}" title="Plus d’actions">•••</button></div>
+    <div class="verset-plus" hidden><a class="bouton-mam" href="${lienMam}"><span aria-hidden="true">🎓</span> Apprendre à le lire</a>${ecrire}${voisins}${choisir}${partager}${ampouleTitre('Les boutons d’un verset', AIDE_PIED)}</div>`;
 }
 
-const BLOCS = { tr: '.sec-tr', int: '.rangee-int', trad: '.rangee-trad' };
+// Le bouton d'une carte dont le bloc vient d'arriver (articles, thèmes) : son nombre, et il se montre.
+export function annoncerAuPied(carte, quoi, n) {
+  const b = carte?.querySelector(`.verset-pied [data-ouvre="${quoi}"]`);
+  if (!b) return;
+  b.querySelector('small').textContent = n;
+  b.hidden = false;
+}
+
+// ---------- Une seule ligne ----------
+// Les libellés tant qu'ils tiennent ; sinon le signe seul pour Mots, Articles et Thèmes, puis pour les autres ;
+// en dernier recours (huit boutons sur un petit téléphone), la carte prend toute la largeur.
+const debordeDe = (pied) => pied.scrollWidth > pied.clientWidth + 1;
+export function ajusterPied(pied) {
+  const carte = pied.closest('.verset');
+  pied.classList.remove('icones-1', 'icones-2');
+  carte?.classList.remove('serre');
+  if (!pied.clientWidth) return; // carte dans un onglet caché : mesurée quand elle paraîtra
+  for (const [cible, classe] of [[pied, 'icones-1'], [pied, 'icones-2'], [carte, 'serre']]) {
+    if (!debordeDe(pied)) return;
+    cible?.classList.add(classe);
+  }
+}
+function surveillerPieds(contenu) {
+  if (typeof ResizeObserver !== 'function') return;
+  const largeurs = new WeakMap();
+  const taille = new ResizeObserver((entrees) => {
+    for (const { target } of entrees) {
+      const l = target.closest('.verset')?.parentElement?.clientWidth || 0; // la carte « serre » change sa propre largeur : on suit la liste
+      if (largeurs.get(target) !== l) { largeurs.set(target, l); ajusterPied(target); }
+    }
+  });
+  const contenuPied = new MutationObserver((m) => { for (const p of new Set(m.map((x) => (x.target.nodeType === 1 ? x.target : x.target.parentElement)?.closest('.verset-pied')))) if (p) ajusterPied(p); });
+  const nouveaux = () => contenu.querySelectorAll('.verset-pied:not([data-suivi])').forEach((p) => {
+    p.dataset.suivi = '1';
+    taille.observe(p);
+    contenuPied.observe(p, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  });
+  new MutationObserver(nouveaux).observe(contenu, { childList: true, subtree: true });
+  document.fonts?.ready.then(() => contenu.querySelectorAll('.verset-pied').forEach(ajusterPied));
+  nouveaux();
+}
+
+const BLOCS = { tr: '.sec-tr', int: '.rangee-int', trad: '.rangee-trad', mam: '.sec-mam', art: '.ligne-articles', themes: '.verset-theme' };
+const estOuvert = (b) => !!b && (b.tagName === 'DETAILS' ? b.open : !b.hidden);
 // Le bouton dit l'état de son bloc, quelle que soit la façon de l'ouvrir (titre touché, recherche qui le déplie).
 function majPied(carte) {
   for (const [quoi, sel] of Object.entries(BLOCS)) {
-    carte.querySelector(`.verset-pied [data-ouvre="${quoi}"]`)?.setAttribute('aria-expanded', String(!!carte.querySelector(sel)?.open));
+    carte.querySelector(`.verset-pied [data-ouvre="${quoi}"]`)?.setAttribute('aria-expanded', String(estOuvert(carte.querySelector(sel))));
   }
 }
 
@@ -49,7 +103,7 @@ export function initPageResultats(contenu) {
     }
     const bloc = carte.querySelector(BLOCS[b.dataset.ouvre]);
     if (!bloc) return; // rangée pas encore prête (verset hors de l'écran)
-    bloc.open = !bloc.open;
+    if (bloc.tagName === 'DETAILS') bloc.open = !bloc.open; else bloc.hidden = !bloc.hidden;
     majPied(carte);
   });
   contenu.addEventListener('toggle', (e) => { const c = e.target.closest?.('.verset'); if (c) majPied(c); }, true);
@@ -59,6 +113,7 @@ export function initPageResultats(contenu) {
     const b = menu.parentElement.querySelector('[data-ouvre="plus"]');
     menu.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus();
   });
+  surveillerPieds(contenu);
   initVolet();
 }
 

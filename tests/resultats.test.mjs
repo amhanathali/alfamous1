@@ -8,11 +8,19 @@ const module_ = lire('src/js/resultats.js');
 const app = lire('src/js/app.js');
 const css = lire('src/css/resultats.css');
 
-test('carte d’un verset : Écouter, Translit., Alfamous, Tanzil, « ••• » ; le reste est dans « ••• »', () => {
-  assert.match(module_, /\$\{ecouter\}\$\{ouvre\('tr', 'Translit\.'\)\}\$\{ouvre\('int', 'Alfamous <small><\/small>'\)\}\$\{ouvre\('trad', 'Tanzil <small><\/small>'\)\}\$\{ouvre\('plus', '•••'/);
-  assert.match(module_, /Mot à mot<\/a>\$\{ecrire\}\$\{voisins\}\$\{choisir\}\$\{partager\}/);
+test('carte d’un verset : une seule ligne, Écouter, Translit., Alfamous, Tanzil, Mots, Articles, Thèmes, « ••• »', () => {
+  assert.match(module_, /\$\{ecouter\}\$\{ouvre\('tr'\)\}\$\{ouvre\('int'\)\}\$\{ouvre\('trad'\)\}\$\{mots \? ouvre\('mam'\) : ''\}\$\{ouvre\('art', ' hidden'\)\}\$\{ouvre\('themes', ' hidden'\)\}<button type="button" data-ouvre="plus"/);
+  assert.match(module_, /Apprendre à le lire<\/a>\$\{ecrire\}\$\{voisins\}\$\{choisir\}\$\{partager\}/);
+  assert.ok(!module_.includes('>Mot à mot<'), 'le lien du menu ne porte plus le même nom que le bouton « Mots »');
   for (const bout of ['boutonEcouter(s, x.v)', 'boutonInterpretations(cle)', 'boutonsVoisins(s, x.v)', 'caseChoisir(cle)', "boutonPartager({ titre: `Coran ${cle}`"]) assert.ok(app.includes(bout), bout);
-  assert.match(css, /\.verset-pied > button \{ min-width: 44px; min-height: 44px;/);
+  assert.match(css, /\.verset-pied > button \{[^}]*min-width: 44px; min-height: 44px;/);
+});
+
+test('la place manque : signes seuls (Mots, Articles, Thèmes d’abord), nom lisible et expliqués dans l’ampoule', () => {
+  assert.match(module_, /'icones-1'\], \[pied, 'icones-2'\], \[carte, 'serre'/);
+  assert.match(module_, /title="\$\{NOMS\[quoi\]\[1\]\}"/);
+  assert.match(module_, /\$\{ICONES\[q\]\} <b>\$\{court\}<\/b>/);
+  assert.match(css, /\.verset-pied\.icones-2 \.lib \{ position: absolute; width: 1px;/);
 });
 
 test('résultats : onglets Versets, Répartition, Choisir… ; la page d’une racine garde les siens', () => {
