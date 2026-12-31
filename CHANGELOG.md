@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Menu ☰, page Aide et pied de page par rubriques** (31 déc. 2026 ; maquette validée sur claude.ai ; tests `tests/services.test.mjs`, `tests/aide-textes.test.mjs`). Huit rubriques repliables, une seule ouverte (celle d’où la page a été ouverte) ; « Recherche », « Les articles », « Mes projets » et « Nouvelle ressource » au menu ; visiteur : commandes de membre avec cadenas. Aide : une section par rubrique, chaque commande expliquée une fois, les textes repliés sous « En détail », la carte du menu repliée. Pied : Comprendre, Apprendre l’arabe, Mes travaux, Mon compte, puis « Partager cette page ». L’accueil ne change pas.
 - **Carte d’un verset, retouches** (31 déc. 2026, essai de l’auteur) : la translittération est alignée à droite partout ; toutes les cartes d’une page ont la même ligne de boutons, réglée sur la plus chargée.
 - **Carte d’un verset : toutes les commandes sur une ligne** (31 déc. 2026, essai de claude.ai à 390 px ; tests `tests/resultats.test.mjs`, `tests/liste-champ.test.mjs`). « Mots » (interprétation mot à mot), « Articles » et « Thèmes » rejoignent la ligne ; les thèmes sont offerts sur tous les versets qui en ont. Quand la place manque, les boutons montrent leur signe (expliqué dans l’ampoule de « ••• ») ; à huit boutons sur téléphone, la carte prend toute la largeur. Le lien « Mot à mot » de « ••• » devient « Apprendre à le lire ».
 - **Suggestions : la liste ne reste plus ouverte sur les résultats** (défaut vu aussi en production : saisie puis Entrée).

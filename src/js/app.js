@@ -64,7 +64,7 @@ import { initConnexionBloquee } from './connexion-bloquee.js';
 import { initPartage, boutonPartagerApp } from './partage.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
-import { titreService, adresseDiscussions } from './services.js';
+import { titreService, adresseDiscussions, permis } from './services.js';
 import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
 import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES, boutonsAutresModes } from './recherche-textes.js';
 import { motAMotHtml } from './mot-a-mot.js';
@@ -669,14 +669,23 @@ async function vueAide(actuelle = () => true) {
   const [{ rubriquesAide, carteMenuHtml }, { COURRIEL_CONTACT }] = await Promise.all([import('./aide-textes.js'), import('./contact.js')]);
   if (!actuelle()) return;
   const rubriques = rubriquesAide({ courriel: COURRIEL_CONTACT });
-  const profil = session.utilisateur ? `#/profil/${encodeURIComponent(session.utilisateur.uid)}` : '#/moi';
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide')}</h1><span class="resume">une rubrique par entrée du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
-    <nav class="aide-sommaire" aria-label="Sommaire de l'aide">${rubriques.map((r) => `<div><a href="#/aide" data-aide-vers="${r.id}"><span aria-hidden="true">${r.icone}</span> ${r.titre}</a>
-      <span class="aide-sous">${r.sous.map(([t], k) => `<a href="#/aide" data-aide-vers="${r.id}-${k}">${t}</a>`).join(' · ')}</span></div>`).join('')}</nav>
-    <section class="carte-cadre" aria-labelledby="carte-titre"><h2 id="carte-titre" class="carte-titre">Carte du menu</h2>${carteMenuHtml(profil)}</section>
-    <div class="aide-page">${rubriques.map((r) => `<details class="aide-rubrique" id="aide-${r.id}">
+  // Une commande : son nom, ce qu'elle fait, le détail replié, puis la page (ou le cadenas et « Se connecter »).
+  const [action, libelle] = session.utilisateur ? ['verifier', 'Vérifier mon courriel'] : ['connexion', 'Se connecter'];
+  const commande = (r, c) => {
+    const ouvert = permis(c, session.niveau);
+    const lien = ouvert ? (c.adr === '#/aide' ? '' : `<a href="${c.adr}" data-service="${c.adr}">Ouvrir la page</a>`)
+      : c.role === 'membre' ? `<button type="button" class="lien-bouton" data-compte="${action}">${libelle}</button>` : '';
+    return `<article class="aide-entree" id="aide-${c.ancre}"><h3><span aria-hidden="true">${c.ico}</span> ${c.titre}${ouvert ? '' : ' <span role="img" aria-label="réservé">🔒</span>'}</h3>
+      <p>${c.desc}.</p>${c.details.length ? `<details class="aide-detail"><summary>En détail</summary>${c.details.map(([t, html]) => `${c.details.length > 1 ? `<h4>${t}</h4>` : ''}${html}`).join('')}</details>` : ''}
+      ${lien ? `<p class="aide-ouvrir" data-rubrique="${r.id}">${lien}</p>` : ''}</article>`;
+  };
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide')}</h1><span class="resume">les rubriques du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
+    <nav class="filtres aide-sommaire" aria-label="Sommaire de l'aide">${rubriques.map((r) => `<a class="filtre" href="#/aide" data-aide-vers="${r.id}"><span aria-hidden="true">${r.icone}</span> ${r.titre}</a>`).join('')}</nav>
+    <details class="carte-cadre"><summary><h2 class="carte-titre">Carte du menu</h2></summary>${carteMenuHtml()}</details>
+    <div class="aide-page">${rubriques.map((r, i) => `<details class="aide-rubrique" id="aide-${r.id}"${i ? '' : ' open'}>
       <summary><h2><span aria-hidden="true">${r.icone}</span> ${r.titre}</h2></summary>
-      ${r.sous.map(([t, html], k) => `<h3 id="aide-${r.id}-${k}">${t}</h3>${html}`).join('')}
+      ${r.commandes.map((c) => commande(r, c)).join('')}
+      ${r.renvois.length ? `<p class="aide-renvois">Expliqué plus haut : ${r.renvois.map((c) => `<a href="#/aide" data-aide-vers="${c.ancre}">${c.titre}</a>`).join(' · ')}</p>` : ''}
       <p class="aide-haut"><a href="#/aide" data-aide-vers="haut">↑ Sommaire</a></p></details>`).join('')}</div>`;
   lierSommaire();
 }

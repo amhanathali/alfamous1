@@ -5,7 +5,7 @@
 import { session, surChangement } from './compte.js';
 import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { echapper } from './commentaires-format.js';
-import { tuilesHtml, menuHtml, piedHtml, arianeHtml, recentsServices, recentsHtml } from './services.js';
+import { tuilesHtml, menuHtml, piedHtml, arianeHtml, rubriqueCourante, recentsServices, recentsHtml } from './services.js';
 import { noterPage, surMajRecents } from './recents.js';
 import { ampouleTitre } from './aides-outils.js';
 import { parcoursTermine } from './apprendre.js';
@@ -145,17 +145,27 @@ function equiperReglages() {
 
 // ---------- Menu ☰ ----------
 let nbContact = 0;
-// Menu ☰ : sections fermées sauf celle de la page ouverte ; ce que la personne ouvre ou replie vaut tant qu'elle reste sur
-// la page (le menu est redessiné à chaque page et quand les compteurs arrivent).
-const ouvertes = new Set();
-const repliees = new Set();
+// Menu ☰ : une seule rubrique ouverte. « choisie » : ce que la personne a ouvert (null = rien) tant que le menu reste
+// ouvert ; à l'ouverture, la rubrique d'où la page a été ouverte. Le menu est redessiné à chaque page et quand les
+// compteurs arrivent : le choix et la description dépliée d'une commande verrouillée sont gardés ici.
+let choisie;
+let indice = null;
+const CLE_ORIGINE = 'menuOrigine'; // { adr, id } : la page ouverte, et la rubrique d'où on l'a ouverte (cet onglet)
+let origine = null;
+try { origine = JSON.parse(sessionStorage.getItem(CLE_ORIGINE)); } catch { /* navigation privée */ }
+function noterOrigine(a) {
+  const id = a.closest('[data-rubrique]')?.dataset.rubrique;
+  origine = id ? { adr: a.dataset.service, id } : null;
+  try { sessionStorage.setItem(CLE_ORIGINE, JSON.stringify(origine)); } catch { /* navigation privée */ }
+}
 surMajRecents(() => majMenu()); // la copie du compte vient de changer la liste
 export function majMenu(nb = nbContact) {
   nbContact = nb;
   const zone = $('#menu');
   if (!zone) return;
   const html = menuHtml({ niveau: session.niveau, connecte: !!session.utilisateur, hash: location.hash, nbContact,
-    comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouvertes: [...ouvertes], repliees: [...repliees] });
+    comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouverte: choisie, indice, origine });
+  dessinerPied();
   // Récents : les dernières commandes ouvertes (gardées sur l'appareil) ; au tiroir ☰ seulement, pas au menu central.
   zone.innerHTML = recentsHtml(recentsServices(noterPage(location.hash), session.niveau), location.hash) + html;
   // Téléphone : « page suivante » et « actualiser » sont ici (resultats.css).
@@ -169,15 +179,22 @@ export function majMenu(nb = nbContact) {
   if (centre) {
     // Le bouton « Thème » du tiroir ☰ n'a pas sa place dans le menu central (le bouton ◐ est dans l'en-tête).
     centre.innerHTML = html.replace(/<button type="button" class="tiroir-theme"[^>]*>[^<]*<\/button>/, '')
-      .replace(/ name="menu-familles"( open)?/g, '')
-      .replace(/<details /g, '<div class="menu-famille-bloc" ').replace(/<\/details>/g, '</div>')
+      .replace(/<details /g, '<div class="menu-famille-bloc" ').replace(/<\/details>/g, '</div>').replace(/ open>/g, '>')
       .replace(/<summary>/g, '<span class="menu-famille-titre" tabindex="0">').replace(/<\/summary>/g, '</span>');
   }
   const ariane = $('#ariane');
-  if (ariane) { const html = arianeHtml(location.hash, session.niveau); ariane.hidden = !html; ariane.innerHTML = html; }
+  if (ariane) { const html = arianeHtml(location.hash, session.niveau, origine); ariane.hidden = !html; ariane.innerHTML = html; }
   const pastille = $('#bouton-menu .onglet-nb');
   const total = nbContact + (session.niveau >= 2 && comptesDe.cle === cleCompte() ? comptes.valider || 0 : 0);
   if (pastille) { pastille.hidden = !total; pastille.textContent = total ? String(total) : ''; }
+}
+
+// Pied de page : les cadenas suivent le compte ; rien n'est réécrit si rien n'a changé (le focus reste).
+let piedDessine = '';
+function dessinerPied() {
+  const pied = $('#pied-services');
+  const html = piedHtml({ niveau: session.niveau, connecte: !!session.utilisateur });
+  if (pied && html !== piedDessine) { pied.innerHTML = html; piedDessine = html; }
 }
 
 function ouvrirMenu(ouvrir) {
@@ -188,29 +205,40 @@ function ouvrirMenu(ouvrir) {
   b.setAttribute('aria-expanded', String(ouvrir));
   b.classList.toggle('actif', ouvrir);
   if (ouvrir) {
+    choisie = undefined;
+    indice = null;
     majMenu();
     // Juste sous le bouton ☰, quelle que soit la hauteur de l'en-tête (sur l'accueil, salutation et recherche le font
     // très haut : le tiroir s'ouvrait sous tout ce bloc, loin du bouton, parfois hors de l'écran ; 14 déc. 2026).
     const repere = t.offsetParent?.getBoundingClientRect().top ?? 0;
     t.style.top = `${Math.round(b.getBoundingClientRect().bottom - repere + 6)}px`;
-    (t.querySelector('a.actif') || t.querySelector('summary, a, button'))?.focus({ preventScroll: true });
+    (t.querySelector('details[open] a.actif') || t.querySelector('details[open] > summary') || t.querySelector('summary, a, button'))?.focus({ preventScroll: true });
   }
 }
 
 export function initAccueil() {
   equiperReglages();
-  const pied = $('#pied-services');
-  if (pied) pied.innerHTML = piedHtml();
   $('#bouton-menu')?.addEventListener('click', (e) => { e.stopPropagation(); ouvrirMenu($('#menu').hidden); });
-  // Section pliée ou dépliée par la personne (clic ou Entrée sur son titre) : le choix est retenu.
+  // Une seule rubrique ouverte ; la toucher de nouveau la referme (clic, Entrée ou Espace sur son titre).
   $('#menu')?.addEventListener('click', (e) => {
-    const d = e.target.closest('summary')?.closest('details[data-famille]');
-    if (!d) return;
-    const f = d.dataset.famille; // « open » dit encore l'état d'avant le clic
-    (d.open ? repliees : ouvertes).add(f);
-    (d.open ? ouvertes : repliees).delete(f);
+    const d = e.target.closest('summary')?.closest('details[data-rubrique]');
+    if (d) {
+      e.preventDefault();
+      choisie = d.open ? null : d.dataset.rubrique;
+      for (const x of $('#menu').querySelectorAll('details[data-rubrique]')) x.open = x.dataset.rubrique === choisie;
+      if (choisie) d.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    const v = e.target.closest('[data-verrou]');
+    if (!v) return;
+    const bloc = v.nextElementSibling;
+    bloc.hidden = !bloc.hidden;
+    v.setAttribute('aria-expanded', String(!bloc.hidden));
+    indice = bloc.hidden ? null : v.dataset.verrou;
   });
-  // Fil d'Ariane : la famille ouvre le menu ☰ (toutes les pages de la famille y sont).
+  // Une page ouverte d'une rubrique (menu, Aide) : on s'en souvient ; d'ailleurs (tuile, pied, récents) : on oublie.
+  document.addEventListener('click', (e) => { const a = e.target.closest('a[data-service]'); if (a) noterOrigine(a); }, true);
+  // Fil d'Ariane : la rubrique ouvre le menu ☰ (toutes les pages de la rubrique y sont).
   $('#ariane')?.addEventListener('click', (e) => { if (e.target.closest('[data-menu-ouvrir]')) { e.stopPropagation(); ouvrirMenu(true); } });
   document.addEventListener('click', (e) => {
     const t = $('#menu');
@@ -222,8 +250,8 @@ export function initAccueil() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('#menu')?.hidden) { ouvrirMenu(false); $('#bouton-menu')?.focus(); }
   });
-  // Nouvelle page : le menu se refermera, et se rouvrira sur la famille de cette page.
-  window.addEventListener('hashchange', () => { ouvertes.clear(); repliees.clear(); ouvrirMenu(false); });
+  // Nouvelle page : le menu se referme.
+  window.addEventListener('hashchange', () => { choisie = undefined; indice = null; ouvrirMenu(false); });
   document.addEventListener('historique-change', dessinerReprendre);
   surChangement(() => { comptesDe = { cle: '', quand: 0 }; majMenu(); });
   majMenu();

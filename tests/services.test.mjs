@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SERVICES, FAMILLES, permis, estActif, tuilesHtml, menuHtml, piedHtml, texteCompte } from '../src/js/services.js';
+import { SERVICES, FAMILLES, permis, estActif, tuilesHtml, menuHtml, piedHtml, texteCompte,
+  RUBRIQUES, PIED, rubriqueCourante, serviceOuvert, arianeHtml } from '../src/js/services.js';
 
 const liens = (html) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
 const visiteur = { niveau: 0, connecte: false };
@@ -20,33 +21,45 @@ test('chaque service a une famille connue, une icône, un titre et une adresse u
   }
 });
 
-test('chaque service visible est dans le menu ☰ ; les tuiles en sont un sous-ensemble', () => {
+test('chaque service est dans une rubrique ; le menu et le pied ne citent que des services', () => {
+  const connues = new Set(SERVICES.map((s) => s.adr));
+  for (const a of [...RUBRIQUES.flatMap((r) => r.cmds), ...PIED.flatMap(([, l]) => l)]) assert.ok(connues.has(a), a);
+  for (const s of SERVICES) assert.ok(RUBRIQUES.some((r) => r.cmds.includes(s.adr)), `${s.titre} sans rubrique`);
   for (const etat of [visiteur, membre, modo, admin]) {
     const menu = new Set(liens(menuHtml(etat)));
-    for (const s of SERVICES.filter((x) => permis(x, etat.niveau) && x.menu !== false)) assert.ok(menu.has(s.adr), `${s.titre} absent du menu (niveau ${etat.niveau})`);
+    for (const s of SERVICES.filter((x) => permis(x, etat.niveau))) assert.ok(menu.has(s.adr), `${s.titre} absent du menu (niveau ${etat.niveau})`);
     for (const h of liens(tuilesHtml({ ...etat, comptes: { biblio: 1 } }))) assert.ok(menu.has(h), `tuile hors menu : ${h}`);
   }
 });
 
-test('droits : rien de membre pour un visiteur, À valider pour les modérateurs, Membres pour les admins seulement', () => {
-  const m = (etat) => liens(menuHtml(etat));
-  assert.ok(!m(visiteur).includes('#/notes') && !m(visiteur).includes('#/moi'));
-  assert.ok(m(membre).includes('#/notes') && !m(membre).includes('#/contact?onglet=valider'));
-  assert.ok(m(modo).includes('#/contact?onglet=valider') && !m(modo).includes('#/membres'));
-  assert.ok(m(admin).includes('#/membres'));
-  // Compte non vérifié (niveau 0) : comme un visiteur.
-  assert.ok(!liens(menuHtml({ niveau: 0, connecte: true })).includes('#/notes'));
+test('huit rubriques, dans l\'ordre de la maquette', () => {
+  assert.deepEqual(RUBRIQUES.map((r) => r.nom), ['Chercher', 'Étudier', 'Lire', 'Écrire et échanger', 'Apprendre l’arabe',
+    'Mon compte et réglages', 'Comprendre', 'Modération']);
 });
 
-test('réglages et aide : dans le menu, jamais en tuiles (décision 6)', () => {
+test('visiteur : commandes de membre grisées avec cadenas ; modération masquée sous son niveau', () => {
+  const v = menuHtml(visiteur);
+  for (const a of ['#/notes', '#/moi', '#/atelier?projets', '#/propositions', '#/biblio/proposer']) {
+    assert.ok(!liens(v).includes(a), a);
+    assert.ok(v.includes(`data-verrou="${a}"`), a);
+  }
+  assert.match(v, /tiroir-indice" hidden><p>[^<]+<\/p><button[^>]*data-compte="connexion"/);
+  assert.match(menuHtml({ ...visiteur, indice: '#/notes' }), /data-verrou="#\/notes" aria-expanded="true"/);
+  assert.doesNotMatch(v + menuHtml(membre), /data-rubrique="moderation"/);
+  assert.ok(liens(menuHtml(modo)).includes('#/contact?onglet=valider') && !menuHtml(modo).includes('#/membres'));
+  assert.ok(liens(menuHtml(admin)).includes('#/membres'));
+  // Compte non vérifié (niveau 0) : cadenas aussi, mais on propose de vérifier le courriel.
+  assert.match(menuHtml({ niveau: 0, connecte: true }), /data-compte="verifier"/);
+});
+
+test('tuiles : ni réglages ni aide (décision 6)', () => {
   const tuiles = liens(tuilesHtml({ ...admin, comptes: {} }));
   for (const s of SERVICES.filter((x) => x.f === 'reglages' || x.f === 'aide')) assert.ok(!tuiles.includes(s.adr), s.titre);
-  assert.ok(liens(menuHtml(visiteur)).includes('#/tafsir/donnees/traductions'), 'Choisir mes traductions');
 });
 
 test('une seule entrée « Discussions », et plus aucun « Forum » (C2, décision 7)', () => {
   const menu = menuHtml(admin);
-  assert.equal((menu.match(/>Discussions</g) || []).length, 1);
+  assert.equal((menu.match(/href="#\/discussions"/g) || []).length, 1);
   assert.doesNotMatch(menu + tuilesHtml(admin) + piedHtml(), /Forum/);
 });
 
@@ -87,15 +100,19 @@ test('menu : l\'entrée ouverte est marquée ; pastille Contact', () => {
   assert.match(menuHtml({ ...membre, hash: '#/lexique/رحم' }), /href="#\/lexique"[^>]*class="actif"/);
   assert.match(menuHtml({ ...membre, hash: '#/tafsir/2:255' }), /href="#\/tafsir\/versets"[^>]*class="actif"/);
   assert.doesNotMatch(menuHtml({ ...membre, hash: '#/tafsir/donnees' }), /href="#\/tafsir\/versets"[^>]*class="actif"/);
-  assert.match(menuHtml({ ...membre, nbContact: 2 }), /href="#\/contact"[\s\S]*?<span class="onglet-nb">2<\/span>/);
+  assert.match(menuHtml({ ...membre, nbContact: 2 }), /href="#\/contact"[^>]*>(?:(?!<\/a>).)*<span class="onglet-nb">2<\/span>/);
   assert.ok(estActif(SERVICES.find((s) => s.adr === '#/discussions'), '#/discussion/abc'));
 });
 
-test('pied de page : Comprendre, Apprendre, Parler', () => {
-  const p = piedHtml();
-  assert.deepEqual([...p.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ['Comprendre', 'Apprendre', 'Parler']);
-  for (const h of ['#/apropos', '#/aide', '#/aide/faq', '#/apprendre', '#/discussions', '#/contact']) assert.ok(liens(p).includes(h), h);
-  assert.match(p, /Parler<\/h3>[\s\S]*data-partager="@page"[\s\S]*Partager cette page/, 'Partager cette page, colonne Parler');
+test('pied de page : quatre colonnes de commandes sans tuile à l\'accueil, puis « Partager »', () => {
+  const p = piedHtml(membre);
+  assert.deepEqual([...p.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ['Comprendre', 'Apprendre l’arabe', 'Mes travaux', 'Mon compte']);
+  assert.deepEqual(liens(p), PIED.flatMap(([, l]) => l));
+  const tuiles = liens(tuilesHtml({ ...admin, comptes: { biblio: 1 } }));
+  for (const a of liens(p)) assert.ok(!tuiles.includes(a), `${a} a déjà sa tuile`);
+  assert.match(p, /<p class="pied-partage"><button[^>]*data-partager="@page"/);
+  const v = piedHtml(visiteur);
+  assert.ok(!liens(v).includes('#/moi') && /class="pied-verrou" data-compte="connexion"/.test(v));
 });
 
 // Lot J, étape 3 : le fil d'Ariane remplace les bandeaux de sous-pages.
@@ -113,7 +130,7 @@ test('fil d\'Ariane : page ouverte, sous-pages, droits', async () => {
   assert.equal(t('#/contact?onglet=valider'), 'À valider');
   assert.equal(t('#/contact?onglet=valider', 1), 'Contact', 'membre : À valider réservé aux modérateurs');
   const h = arianeHtml('#/notes', 1);
-  assert.match(h, /<a href="#\/">Accueil<\/a> › <button[^>]*data-menu-ouvrir>Écrire et échanger<\/button> › <span aria-current="page">Mes notes<\/span>/);
+  assert.match(h, /<a href="#\/">Accueil<\/a> › <button[^>]*data-menu-ouvrir>Étudier<\/button> › <span aria-current="page">Mes notes<\/span>/);
   assert.match(arianeHtml('#/note/abc', 1), /<a href="#\/notes">Mes notes<\/a>/);
   assert.equal(arianeHtml('#/', 1), '');
 });
@@ -129,37 +146,34 @@ test('anciennes adresses #/forum et #/fil/<id> renvoyées', async () => {
   assert.equal(adresseDiscussions('#/forums'), null);
 });
 
-// Menu ☰ en sections dépliables (21 déc. 2026) : tout est ouvert, sauf « Réglages et aide » (ouverte avec sa page).
-test('menu ☰ : trois verbes ; sections fermées sauf celle de la page ouverte', () => {
-  const ouvertes = (m) => [...m.matchAll(/<details class="tiroir-famille" data-famille="(\w+)" open>/g)].map((x) => x[1]);
-  const notes = { niveau: 1, connecte: true, hash: '#/notes' };
-  assert.deepEqual(ouvertes(menuHtml(notes)), ['autres']);
-  assert.equal((menuHtml(notes).match(/<details class="tiroir-famille"/g) || []).length, 5, 'membre : cinq familles (sans Modération)');
-  assert.deepEqual(ouvertes(menuHtml({ ...notes, hash: '#/' })), [], 'accueil : tout fermé');
-  assert.deepEqual(Object.values(FAMILLES).slice(0, 2), ['📖 Lire', '✍️ Écrire et échanger']);
-  // Réglages et Info+ sont séparés ; Info+ réunit À propos, Aide, FAQ et Contact.
-  assert.equal(FAMILLES.reglages, '⚙️ Réglages');
-  assert.equal(FAMILLES.aide, 'ℹ️ Info+');
-  assert.deepEqual(SERVICES.filter((s) => s.f === 'aide').map((s) => s.titre), ['À propos', 'Aide', 'FAQ', 'Contact']);
-  // Ce que la personne ouvre ou replie est gardé ; une section peut être repliée même sur sa page.
-  assert.deepEqual(ouvertes(menuHtml({ ...notes, ouvertes: ['coran'] })), ['coran', 'autres']);
-  assert.deepEqual(ouvertes(menuHtml({ ...notes, repliees: ['autres'] })), []);
-  // Section repliée : le total de ses pastilles sur son titre.
-  assert.match(menuHtml({ niveau: 1, connecte: true, hash: '#/', nbContact: 2 }), /data-famille="aide"><summary>.*?<span class="onglet-nb tiroir-nb-famille">2<\/span><\/summary>/);
+// Menu ☰ en rubriques : une seule ouverte (31 déc. 2026).
+const ouvertesDe = (m) => [...m.matchAll(/<details class="tiroir-famille" data-rubrique="(\w+)" open>/g)].map((x) => x[1]);
+
+test('menu ☰ : la rubrique d\'où la page a été ouverte, sinon la première qui la contient, sinon Chercher', () => {
+  const lex = { ...membre, hash: '#/lexique' };
+  assert.deepEqual(ouvertesDe(menuHtml(lex)), ['chercher']);
+  assert.deepEqual(ouvertesDe(menuHtml({ ...lex, origine: { adr: '#/lexique', id: 'lire' } })), ['lire']);
+  // Origine d'une autre page : oubliée.
+  assert.deepEqual(ouvertesDe(menuHtml({ ...lex, origine: { adr: '#/notes', id: 'ecrire' } })), ['chercher']);
+  assert.deepEqual(ouvertesDe(menuHtml({ ...membre, hash: '#/moi' })), ['compte']);
+  assert.deepEqual(ouvertesDe(menuHtml({ ...membre, hash: '#/' })), ['chercher']);
+  assert.equal(rubriqueCourante('#/projet/abc', 1), 'etudier');
+  // Ce que la personne ouvre ou referme.
+  assert.deepEqual(ouvertesDe(menuHtml({ ...lex, ouverte: 'arabe' })), ['arabe']);
+  assert.deepEqual(ouvertesDe(menuHtml({ ...lex, ouverte: null })), []);
+  // Rubrique refermée : le total de ses pastilles sur son titre.
+  assert.match(menuHtml({ ...membre, hash: '#/', nbContact: 2 }), /data-rubrique="comprendre"><summary>(?:(?!<\/summary>).)*tiroir-nb-famille">2</);
 });
 
-test('structure des pages : mêmes noms partout, une seule bibliothèque, plus de « Partager une ressource » au menu', () => {
+test('mêmes noms partout : « Les articles » et « Mes projets » ont leur entrée', () => {
   const menu = menuHtml(membre);
-  assert.match(menu, />Les versets</);
-  assert.doesNotMatch(menu + tuilesHtml(membre) + piedHtml(), /Les versets interprétés|Mon atelier|Mes livres|Mes audios|Mes vidéos|Mes sites|Mes ressources|Partager une ressource/);
-  assert.ok(!liens(menu).includes('#/biblio/proposer'));
-  // La page existe toujours : fil d'Ariane et récents la connaissent.
-  assert.equal(SERVICES.find((s) => s.adr === '#/biblio/proposer')?.menu, false);
-  // La bibliothèque est marquée ouverte pour ses types (audio, vidéo, site), pas pour Mes livres.
-  for (const h of ['#/biblio', '#/biblio?type=audio', '#/biblio?type=video', '#/biblio?type=site']) {
-    assert.match(menuHtml({ ...membre, hash: h }), /href="#\/biblio"[^>]*class="actif"/, h);
-  }
-  assert.match(menuHtml({ ...membre, hash: '#/biblio?type=livre' }), /href="#\/biblio"[^>]*class="actif"/);
+  assert.doesNotMatch(menu + tuilesHtml(membre) + piedHtml(membre), /Les versets interprétés|Mon atelier|Mes audios|Mes vidéos|Mes sites|Mes ressources|Partager une ressource/);
+  assert.equal(serviceOuvert('#/article/abc', 1)?.titre, 'Les articles');
+  assert.equal(serviceOuvert('#/biblio?type=livre', 1)?.titre, 'La bibliothèque');
+  assert.equal(serviceOuvert('#/projet/abc', 1)?.titre, 'Mes projets');
+  assert.equal(serviceOuvert('#/atelier?projets', 1)?.titre, 'Mes projets');
+  assert.equal(serviceOuvert('#/atelier?article=x', 1)?.titre, 'Atelier d’interprétation');
+  assert.match(arianeHtml('#/biblio/proposer', 1), /Écrire et échanger[\s\S]*Nouvelle ressource/);
   const t = tuilesHtml(membre);
   for (const nom of ['📖 Lire', '✍️ Écrire et échanger']) assert.ok(t.includes(`<h2>${nom}</h2>`), nom);
 });
@@ -218,12 +232,6 @@ test('récents : html — section avec liens, page ouverte marquée ; rien si vi
   assert.deepEqual(liens(h), RECENTS_DEFAUT);
   assert.match(h, /class="actif"/);
   assert.equal(recentsHtml([], ''), '');
-});
-
-test('Articles : sous-page de La bibliothèque, sans entrée au menu', async () => {
-  const { serviceOuvert } = await import('../src/js/services.js');
-  assert.ok(!SERVICES.some((s) => s.titre === 'Articles'));
-  for (const h of ['#/articles', '#/article/abc', '#/articles?famille=x']) assert.equal(serviceOuvert(h, 1)?.titre, 'La bibliothèque', h);
 });
 
 test('Atelier d’interprétation : famille Apprendre, après « Apprendre à lire », visible du visiteur', () => {
