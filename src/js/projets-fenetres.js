@@ -82,6 +82,7 @@ export async function fenetreNouveauProjet(api, apres) {
       <label>Recherche de départ<input type="search" name="q" data-aide="non" maxlength="200" autocomplete="off" dir="auto" placeholder="${recentes.length ? 'Choisis ou tape pour filtrer' : 'Aucune recherche récente'}"></label>
       <ul class="proj-liste proj-suggestions" data-proj-suggestions aria-live="polite"></ul>
       <p class="form-msg" role="status" data-proj-msg></p>
+      <p><a href="#/idees" data-fermer>Pas d’idée ? Voir des idées de projets</a></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn" data-proj-ouvrir-recherche hidden>Ouvrir la recherche</button></div>
     </form>`);
   const f = document.getElementById('fenetre'); const form = f.querySelector('[data-proj-depart]');

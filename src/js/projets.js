@@ -59,7 +59,7 @@ function oublierLocal(id) {
 // Ce qui part à Firebase : le projet, sans rien d'inventé.
 // Comparaison sans tenir compte de l'ordre des clés (Firestore range les clés d'une carte à sa façon).
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((c) => [c, x[c]])) : x));
-const donnees = (p) => ({ auteurUid: p.auteurUid, titre: p.titre, question: p.question, recherches: p.recherches, retirees: p.retirees, refs: p.refs, autoActif: p.autoActif, articles: p.articles, depot: p.depot ?? null, cree: p.cree, metaT: p.metaT || 0, mesCommentaires: p.mesCommentaires || '', commentairesT: p.commentairesT || 0, ...(p.type ? { type: p.type } : {}), ...(p.resultat ? { resultat: p.resultat } : {}), ...(p.origine ? { origine: p.origine } : {}), ...(p.elements ? { elements: p.elements } : {}), ...(p.contenu ? { contenu: p.contenu } : {}) });
+const donnees = (p) => ({ auteurUid: p.auteurUid, titre: p.titre, question: p.question, recherches: p.recherches, retirees: p.retirees, refs: p.refs, autoActif: p.autoActif, articles: p.articles, depot: p.depot ?? null, cree: p.cree, metaT: p.metaT || 0, mesCommentaires: p.mesCommentaires || '', commentairesT: p.commentairesT || 0, ...(p.type ? { type: p.type } : {}), ...(p.resultat ? { resultat: p.resultat } : {}), ...(p.origine ? { origine: p.origine } : {}), ...(p.idee ? { idee: p.idee } : {}), ...(p.elements ? { elements: p.elements } : {}), ...(p.contenu ? { contenu: p.contenu } : {}) });
 
 // ---------- Envoi à Firebase ----------
 async function synchroniser(id) {
@@ -292,12 +292,12 @@ export async function supprimerProjet(id) {
 const nouvelId = () => (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`).replace(/-/g, '').slice(0, 20);
 // Les projets actifs, sur tous les appareils (10 lectures au plus) ; hors ligne, ceux de cet appareil.
 const nbActifs = async () => { try { return (await listerProjets()).liste.length; } catch { return projetsLocaux().length; } };
-export async function creerProjet({ titre, question, type }) {
+export async function creerProjet({ titre, question, type, idee }) {
   if (!uid) return null;
   if ((await nbActifs()) >= LIMITES.projets && !(await fenetreLimite(API))) return null; // plus de place : archiver ou supprimer sur place
   const id = nouvelId();
   const t = Date.now();
-  const projet = { ...projetVide({ titre: titre || 'Nouveau projet', question, uid, t }), metaT: t, ...(type ? { type } : {}) };
+  const projet = { ...projetVide({ titre: titre || 'Nouveau projet', question, uid, t }), metaT: t, ...(type ? { type } : {}), ...(idee ? { idee } : {}) };
   ecrireCache(id, projet); sales.add(id); programmer(300);
   return id;
 }
@@ -479,6 +479,13 @@ const API = {
   tousLesProjets: async () => { try { return (await listerProjets()).liste; } catch { return projetsLocaux(); } },
   projetsContenant: contenant, courantId: () => courant?.id || null, connues: () => racinesDejaLues(),
 };
+// « Commencer ce projet » (page Idées de projets) : un projet Exploration avec la question de l'idée et ses versets.
+// info : { refs, origine, recherche() } (resoudreRequete). Rend l'identifiant, ou null (limite refusée).
+export async function creerDepuisIdee({ idee, titre, question, info }) {
+  const id = await creerProjet({ titre, question: { type: 'libre', texte: question }, type: 'exploration', idee });
+  if (id) await ajouterOuDemander(id, info);
+  return id;
+}
 // Fenêtre « Nouveau projet » (Atelier) : un seul champ, la recherche de départ. apres(id) : projet créé ou ouvert.
 export const nouveauProjetFenetre = (apres) => fenetreNouveauProjet(API, apres);
 function ouvrirSelecteur(info) { const d = descripteur(info); if (d) fenetreAjouter(API, info, d); }
