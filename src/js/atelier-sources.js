@@ -9,7 +9,8 @@ import { htmlEnTexte, LIMITES_ATELIER } from './atelier-outils.js';
 import { reprendreDocument, phraseReprise } from './atelier-source.js';
 import { noterTexteDeProjet } from './atelier-texte-projet.js';
 import { texteVerset, texteCroisement } from './depot-croise.js';
-import { listerProjets, entrerProjet, projetCourant, nouveauProjetFenetre, phraseProjet } from './projets.js';
+import { listerProjets, entrerProjet, projetCourant, phraseProjet } from './projets.js';
+import { genreDeProjet } from './atelier-projets-outils.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
 import { phraseChoisir, tacheAffichee } from './projets-depart-outils.js';
 import { contenuSansVerset } from './projets-elements-outils.js';
@@ -19,10 +20,10 @@ import { normaliserEtat, refPoint } from './croiser-outils.js';
 import { normaliserEtatVerset } from './croiser-verset-outils.js';
 
 // « Une page web » : lue par la fonction lirePage, réservée aux admins pour l'instant (dépôt privé) ; les membres ont les autres sources.
-export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['recherches', 'Mes recherches'], ['lien', 'Une page web']];
+export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['lien', 'Une page web']];
 const sourcesVisibles = () => SOURCES.filter(([k]) => k !== 'lien' || session.niveau >= 3);
 const AIDE = `<p>D'où vient le texte à étudier ? <b>Coller un texte</b> ou <b>déposer un fichier</b> (ci-dessous) ; <b>un article</b> du site (publié ou privé) ;
-  <b>une de tes notes</b> ; <b>un de tes projets de recherche</b> (tes recherches, les versets que tu gardes et les articles liés, réunis dans un seul dossier ; tu les ajoutes depuis les résultats de recherche ; la recherche de départ du projet propose aussi la tâche de ton IA) ; <b>une page web</b> (adresse https://, lue sur le serveur).</p>
+  <b>une de tes notes</b> ; <b>une page web</b> (adresse https://, lue sur le serveur).</p>
   <p>Dans tous les cas le texte arrive dans le champ « texte source » : tu peux le corriger avant de passer au format. Une page web qui se charge par script
   n'a presque pas de texte à lire : colle alors son texte.</p>`;
 
@@ -38,7 +39,7 @@ const lireListe = {
     return [...pub.docs.map((d) => [d, 'publié']), ...priv.docs.map((d) => [d, 'privé'])]
       .map(([d, info]) => ({ id: d.id, titre: d.data().titre || 'Sans titre', info, texte: htmlEnTexte(d.data().corps) }));
   },
-  // « Mes recherches » : les projets de recherche du membre (le plus récent d'abord).
+  // Les projets du membre (choisis depuis « Mes projets » ou la page d'un projet).
   async recherches() {
     const { liste } = await listerProjets();
     return liste.map(({ id, projet }) => ({ id: `projet:${id}`, titre: projet.titre || 'Sans titre', info: phraseProjet(projet), projetId: id }));
@@ -51,23 +52,20 @@ const lireListe = {
   },
 };
 
-const AIDE_PROJETS = '<p>Touche le titre d\'un projet pour préparer son dossier. « Ouvrir la page du projet » sert à revoir ses recherches et à écarter des versets.</p>';
-
 const zoneHtml = (s) => {
   if (s.type === 'lien') {
     return `<label>Adresse de la page<input type="url" inputmode="url" name="adresse" data-aide="atelier-adresse" maxlength="300" placeholder="https://…" value="${echapper(s.adresse || '')}"></label>
       <p><button type="button" class="btn" data-lire-lien>Lire cette page</button></p>`;
   }
-  if (!['article', 'note', 'recherches'].includes(s.type)) return '';
+  if (!['article', 'note'].includes(s.type)) return '';
   if (s.erreur) return `<p class="message erreur" role="alert">${echapper(s.erreur)} <button type="button" class="lien-bouton" data-source="${s.type}">Réessayer</button></p>`;
   if (!s.liste) return '<p class="aide" role="status">Chargement…</p>';
-  const nouveau = s.type === 'recherches' ? `<p class="atelier-nouveau"><button type="button" class="btn" data-nouveau-projet>Nouveau projet</button>${ampouleTitre('Mes recherches', AIDE_PROJETS)}</p>` : '';
-  if (!s.liste.length) return `${nouveau}<p class="aide">${s.type === 'note' ? 'Tu n’as pas encore de note : écris-en une dans « Mes notes », ou colle ton texte.' : s.type === 'recherches' ? 'Tu n’as pas encore de projet de recherche. Crée-en un ci-dessous, ou fais une recherche et touche « Ajouter à un projet ». <a href="#/idees">Voir des idées de projets</a>.' : 'Aucun article pour l’instant : colle ton texte.'}</p>`;
+  if (!s.liste.length) return `<p class="aide">${s.type === 'note' ? 'Tu n’as pas encore de note : écris-en une dans « Mes notes », ou colle ton texte.' : 'Aucun article pour l’instant : colle ton texte.'}</p>`;
   const q = (s.filtre || '').trim().toLowerCase();
   const vus = s.liste.filter((x) => !q || x.titre.toLowerCase().includes(q));
-  return `${nouveau}<label>Chercher dans la liste<input type="search" data-filtre-source data-aide="non" value="${echapper(s.filtre || '')}"></label>
+  return `<label>Chercher dans la liste<input type="search" data-filtre-source data-aide="non" value="${echapper(s.filtre || '')}"></label>
     <p class="aide">${vus.length} / ${s.liste.length}</p>
-    <ul class="atelier-sources">${vus.map((x) => `<li><button type="button" class="lien-bouton${s.ref === x.id ? ' actif' : ''}" data-choisir-source="${echapper(x.id)}">${echapper(x.titre)}</button> <span class="aide">${echapper(x.info)}</span>${x.projetId ? ` <a class="lien-bouton" href="#/projet/${echapper(x.projetId)}">Ouvrir la page du projet</a>` : ''}</li>`).join('') || '<li class="aide">Rien ne correspond.</li>'}</ul>`;
+    <ul class="atelier-sources">${vus.map((x) => `<li><button type="button" class="lien-bouton${s.ref === x.id ? ' actif' : ''}" data-choisir-source="${echapper(x.id)}">${echapper(x.titre)}</button> <span class="aide">${echapper(x.info)}</span></li>`).join('') || '<li class="aide">Rien ne correspond.</li>'}</ul>`;
 };
 
 export const sourcesHtml = (etat) => `<h3 class="atelier-sous-titre">D'où vient le texte ?${ampouleTitre('Source du texte', AIDE)}</h3>
@@ -115,6 +113,8 @@ export function brancherSources(contenu, etat) {
       texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}\n${gardes.map(refPoint).join(' ; ')}`.trim();
     }
     if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; etat.source.phraseTache = ''; }
+    etat.source.projet = { titre: projet.titre || 'Sans titre', genre: genreDeProjet(projet.type, etat.source.depot, etat.source.racineProjet) };
+    contenu.dispatchEvent(new CustomEvent('atelier:projet-repris'));
     etat.source.conseil = tacheAffichee(projet, racinesDejaLues()); // « Que doit faire ton IA ? » le rappelle si le choix en diffère
     await reprendre(texte, projet.titre, x.id, { remplacerD: true });
     if (etat.source.tacheProjet === 'choisir') msg(etat.source.phraseTache || TEXTE_CHOISIR_TACHE);
@@ -127,19 +127,17 @@ export function brancherSources(contenu, etat) {
     const s = etat.source;
     if (b.dataset.source) {
       const type = b.dataset.source;
-      Object.assign(s, { type, ref: type === s.type ? s.ref : '', filtre: '', erreur: '', liste: type === s.type ? s.liste : null, depot: type === s.type ? s.depot : null });
-      if (type !== 'recherches') { s.depot = null; s.tacheProjet = ''; s.racineProjet = ''; s.phraseTache = ''; } // le dépôt d'un croisement ne suit pas une autre source
+      Object.assign(s, { type, ref: type === s.type ? s.ref : '', filtre: '', erreur: '', liste: type === s.type ? s.liste : null });
+      s.depot = null; s.tacheProjet = ''; s.racineProjet = ''; s.phraseTache = ''; // le dépôt d'un projet ne suit pas une autre source
       contenu.querySelectorAll('[data-source]').forEach((x) => { const on = x.dataset.source === type; x.classList.toggle('actif', on); x.setAttribute('aria-checked', String(on)); });
       dessinerZone();
-      if (lireListe[type] && (!s.liste || type === 'recherches')) { // « Mes recherches » : relue à chaque fois (un croisement a pu changer)
+      if (lireListe[type] && !s.liste) {
         try { s.liste = await lireListe[type](); } catch (err) { s.erreur = messageErreur(err); }
         if (s.type === type) dessinerZone();
       }
     } else if (b.dataset.choisirSource) {
       const x = s.liste?.find((y) => y.id === b.dataset.choisirSource);
-      if (x?.projetId) await choisirProjet(x); else if (x) { s.depot = null; await reprendre(x.texte, x.titre, x.id, { remplacerD: s.type === 'recherches' }); }
-    } else if ('nouveauProjet' in b.dataset) {
-      nouveauProjetFenetre(async (id) => { s.liste = await lireListe.recherches(); await choisirProjet(s.liste.find((y) => y.projetId === id)); dessinerZone(); });
+      if (x) { s.depot = null; await reprendre(x.texte, x.titre, x.id); }
     } else if ('lireLien' in b.dataset) {
       s.adresse = contenu.querySelector('input[name="adresse"]')?.value.trim() || '';
       if (!s.adresse) { msg('Colle d’abord l’adresse de la page.'); return; }
@@ -151,17 +149,6 @@ export function brancherSources(contenu, etat) {
       } catch (err) { msg(messageErreur(err)); } finally { b.disabled = false; }
     }
   });
-  // Un projet créé depuis la barre pendant que « Mes recherches » est à l'écran : la liste est relue tout de suite.
-  document.addEventListener('projet-change', () => {
-    const s = etat.source; const id = projetCourant()?.id;
-    if (contenu.querySelector('.atelier-interp') && s.type === 'recherches' && s.liste && id && !s.liste.some((x) => x.projetId === id)) contenu.dispatchEvent(new CustomEvent('atelier:recherches'));
-  });
-  // Page rouverte sur « Mes recherches » : la liste est relue (les croisements et les choix ont pu changer depuis).
-  contenu.addEventListener('atelier:recherches', async () => {
-    const s = etat.source;
-    try { s.liste = await lireListe.recherches(); s.erreur = ''; } catch (err) { s.erreur = messageErreur(err); }
-    if (s.type === 'recherches') dessinerZone();
-  });
   // Venu de la page d'un projet (#/atelier?projet=<id>) : la liste se charge, puis le projet est repris comme si on l'avait choisi.
   contenu.addEventListener('atelier:projet', async (e) => {
     const s = etat.source;
@@ -169,7 +156,7 @@ export function brancherSources(contenu, etat) {
     try { s.liste = await lireListe.recherches(); s.erreur = ''; } catch (err) { s.erreur = messageErreur(err); }
     dessinerZone();
     const x = s.liste?.find((y) => y.projetId === e.detail);
-    if (x) await choisirProjet(x); else if (!s.erreur) msg('Je ne retrouve pas ce projet : choisis-le dans la liste.');
+    if (x) await choisirProjet(x); else msg(s.erreur || 'Je ne retrouve pas ce projet : ouvre « Mes projets ».');
   });
   // Venu d'un article (#/atelier?article=<id>) : la liste se charge, puis l'article est repris comme si on l'avait choisi.
   contenu.addEventListener('atelier:article', async (e) => {

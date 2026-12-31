@@ -105,7 +105,7 @@ test('« Il y a déjà du texte » : depuis Mes recherches, Remplacer est le bou
   assert.match(s, /class="btn danger" data-choix="remplacer">Remplacer<\/button><button type="button" class="btn principal" data-choix="ajouter">/);
   assert.equal((s.match(/btn principal/g) || []).length >= 2, true);
   const a = lire('atelier-sources.js');
-  assert.match(a, /\{ remplacerD: true \}/); assert.match(a, /remplacerD: s\.type === 'recherches'/);
+  assert.match(a, /\{ remplacerD: true \}/);
 });
 
 // ---------- 7 : contrôle du bloc [VERSET] ----------

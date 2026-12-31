@@ -274,12 +274,13 @@ export function serviceOuvert(hash = '', niveau = 0) {
   const p = PARENTS.find(([re]) => re.test(h));
   return p?.[1] ? vus.find((x) => x.adr === p[1]) || null : null;
 }
-export function arianeHtml(hash = '', niveau = 0, origine = null) {
+// titre : le nom de la chose ouverte (un projet), ajouté au bout du fil ; déjà échappé par la page.
+export function arianeHtml(hash = '', niveau = 0, origine = null, titre = '') {
   const s = serviceOuvert(hash, niveau);
   if (!s) return '';
   const r = RUBRIQUES.find((x) => x.id === rubriqueCourante(hash, niveau, origine));
   const page = s.adr === hash ? `<span aria-current="page">${s.titre}</span>` : `<a href="${s.adr}">${s.titre}</a>`;
-  return `<a href="#/">Accueil</a> › <button type="button" class="lien-bouton" data-menu-ouvrir>${r.nom}</button> › ${page}`;
+  return `<a href="#/">Accueil</a> › <button type="button" class="lien-bouton" data-menu-ouvrir>${r.nom}</button> › ${page}${titre ? ` › <span aria-current="page">${titre}</span>` : ''}`;
 }
 
 // Tête commune des pages (maquette v3, vue 7) : icône + titre + 💡 (l'ampoule est ajoutée par la page, aides-outils.js).

@@ -95,10 +95,8 @@ test('D2 : 6.123-125 et 6.124-125 : le plus large seulement, six endroits pour 6
   assert.equal(c.endroits.length, 6, l.join(' '));
 });
 
-test('D5 : « Mes recherches » est relue à chaque ouverture de l\'Atelier et à chaque clic', () => {
-  assert.match(lire('atelier.js'), /atelier:recherches/);
-  const s = lire('atelier-sources.js');
-  assert.match(s, /addEventListener\('atelier:recherches'/); assert.match(s, /type === 'recherches'\)/);
+test('D5 : « Mes projets » est relue à chaque ouverture de l\'Atelier', () => {
+  assert.match(lire('atelier.js'), /chargerProjets\(\); \/\/ relue à chaque ouverture/);
 });
 
 test('E : une LECTURE qui garde de l\'arabe ou une translittération est signalée, sans bloquer', () => {

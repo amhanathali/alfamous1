@@ -63,6 +63,8 @@ export const JE_VEUX = [
     « Transformer en article » › complète le Contexte › Dossier pour IA (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.
     Chaque nouvel article est aussi un <b>projet</b> du même nom : depuis lui, « Ajouter au contexte de l'article » (rien n'est cité).
     Depuis un autre projet : « Écrire un article à partir de ce projet ».`],
+  ['retrouver mes projets', `<a href="#/atelier?projets">Mes projets</a> : filtre par type ou cherche un titre. Touche le titre (Mot, Verset : il s'ouvre
+    dans « Interpréter » ; les autres ouvrent leur page) ; la flèche ↗ ouvre toujours la page du projet. « + Nouveau » crée un projet.`],
   ['suivre un projet jusqu\'à son résultat (mot, verset, livre, contenu)', `Le <b>type</b> du projet dit ce que tu produis. <b>Mot</b> ou <b>Verset</b> : publie ton
     interprétation pendant que tu travailles sur le projet, elle devient son résultat. <b>Livre</b> : « + Nouveau livre » crée le projet du même nom ;
     la page du projet montre les chapitres validés. <b>Contenu</b> (carrousel, image, audio, vidéo) : choisis le format, écris le script (la tâche « Préparer un contenu » de

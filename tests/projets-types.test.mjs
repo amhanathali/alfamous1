@@ -52,10 +52,10 @@ test('10 projets actifs ; un projet absent des actifs mais archivé ailleurs n�
 // ---------- Essai d'usage de la PR 216 (claude.ai, 29 déc. 2026) ----------
 test('page d’un projet : chaque bloc à ampoule est un « proj-carte » (sinon l’ampoule flotte loin de son titre)', () => {
   const page = src('src/js/projet-page.js');
-  const titres = page.match(/<div class="carte [^"]*"><h2>[^\n]*?ampouleTitre\(/g) || [];
-  assert.ok(titres.length >= 6, 'les blocs sont trouvés');
+  const titres = page.match(/(<div|<details) class="carte [^"]*"[^>]*>(<summary>)?<h2>[^\n]*?ampouleTitre\(/g) || [];
+  assert.ok(titres.length >= 4, 'les blocs sont trouvés');
   for (const t of titres) assert.match(t, /class="carte proj-carte/, t.slice(0, 70));
-  assert.match(page, /class="carte proj-carte"><h2>Versets gardés \(\$\{g\.length\}\)/);
+  assert.match(page, /class="carte proj-carte proj-bloc" data-proj-bloc="versets"><summary><h2>Versets gardés \(\$\{g\.length\}\)/);
 });
 test('page d’un projet : elle montre le projet de son adresse, pas le projet en cours', () => {
   assert.equal(vuePage({ id: 'a', courantId: 'a' }), 'courant');

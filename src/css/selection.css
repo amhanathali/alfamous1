@@ -35,6 +35,18 @@
 .proj-taille-trop { border-inline-start: 8px solid var(--accent); }
 a.btn.desactive { opacity: .5; pointer-events: none; }
 .proj-danger { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--bordure); }
+/* Fiche compacte : une ligne repliable par sujet, crayon à côté du titre. */
+.proj-page .proj-bloc { margin: 0; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
+.proj-page .proj-taille-proche { border-inline-start-width: 4px; }
+.proj-page .proj-taille-trop { border-inline-start-width: 8px; }
+.proj-bloc > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.proj-bloc > summary::-webkit-details-marker { display: none; }
+.proj-bloc > summary::after { content: '›'; color: var(--discret); font-size: var(--ico); }
+.proj-bloc[open] > summary::after { content: '⌄'; }
+.proj-bloc > summary h2 { margin: 0; font-size: var(--t3); }
+.proj-crayon { min-width: 44px; min-height: 44px; font-size: var(--ico); }
+.proj-produire { gap: 8px; }
+.proj-produire button { min-height: 44px; }
 
 /* Ampoules des projets : une par ligne, à côté de ce qu'elle explique (jamais en absolu, qui les superposait). */
 .proj-carte h2 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; margin-left: 4px; }

@@ -153,7 +153,7 @@ test('point 8 : les deux ampoules, une par titre, avec le texte de l\'auteur', (
 // ---------- 4. Ce qui disparaît, ce qui reste ----------
 test('point 4 : plus de « Ta question », de cible ni de phrase ; le champ question du document reste rempli automatiquement', () => {
   for (const f of ['src/js/projets.js', 'src/js/projet-page.js', 'src/js/projets-fenetres.js']) assert.doesNotMatch(src(f), /Ta question|En une phrase|name="cible"|champQuestionHtml/, f);
-  assert.match(src('src/js/projet-page.js'), /Recherche de départ/); assert.match(src('src/js/projet-page.js'), /Ton IA fera/); assert.match(src('src/js/projet-page.js'), />Renommer</);
+  assert.match(src('src/js/projet-page.js'), /Recherche de départ/); assert.match(src('src/js/projet-page.js'), /Ton IA fera/); assert.match(src('src/js/projet-page.js'), /aria-label="Renommer"/);
   assert.deepEqual(questionDeRecherche({ type: 'texte', q: '68.35' }, R), { type: 'verset', texte: '', ref: '68:35' });
   assert.deepEqual(questionDeRecherche({ type: 'racine', racine: 'سلم' }, R), { type: 'racine', texte: '', racine: 'سلم' });
   assert.deepEqual(questionDeRecherche({ type: 'liste', titre: 'x' }, R, '2:5'), { type: 'verset', texte: '', ref: '2:5' });
@@ -164,11 +164,11 @@ test('point 4 : plus de « Ta question », de cible ni de phrase ; le champ ques
 });
 
 // ---------- 10. Deux textes d'ampoules en attente ----------
-test('point 10 : Livres (statut et type, une ampoule) et Atelier (Source du texte)', () => {
+test('point 10 : Livres (statut et type, une ampoule) et Atelier (Mes projets)', () => {
   const l = src('src/js/livres.js');
   assert.match(l, /ampouleTitre\('Statut et type'/); assert.match(l, /Le <b>statut<\/b> \(Brut, En révision, Validé\) sert à suivre ton avancement ; il ne change pas le livre exporté\./);
   assert.match(l, /seuls les chapitres sont numérotés ; une section « Hors texte » reste visible ici, mais n\\'est pas dans le livre exporté\./);
-  assert.match(src('src/js/atelier-sources.js'), /la recherche de départ du projet propose aussi la tâche de ton IA/);
+  assert.match(src('src/js/atelier-projets.js'), /La recherche de départ du projet propose aussi la tâche de ton IA/);
 });
 
 // ---------- 27 déc. 2026 : corrections de l'essai (points 7 à 12) ----------
