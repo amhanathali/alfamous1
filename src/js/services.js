@@ -1,6 +1,8 @@
 // Liste unique des services (lot J, accueil qui guide ; maquette v3 validée le 14 déc. 2026, docs/maquettes/accueil-guide.html).
-// Une seule liste produit les tuiles de l'accueil, le menu ☰ et le pied de page : une page ajoutée ici apparaît partout,
-// avec les mêmes droits ; on ne peut plus en oublier une. Fonctions pures (sans DOM ni Firebase) : tests/services.test.mjs.
+// Une seule liste produit les tuiles de l'accueil, le menu ☰, le pied de page et l'Aide : mêmes noms et mêmes droits
+// partout. Les tuiles suivent les familles (champ f) ; le menu et l'Aide suivent les rubriques (RUBRIQUES, 31 déc. 2026),
+// où une même page peut figurer plusieurs fois ; le pied suit PIED. Une page ajoutée ici doit entrer dans une rubrique
+// (le test l'exige). Fonctions pures (sans DOM ni Firebase) : tests/services.test.mjs.
 //
 // Champs d'un service :
 //   f       famille (FAMILLES) ;  ico, titre, desc  ce que montrent la tuile et le menu ;  adr  l'adresse ouverte ;
@@ -8,7 +10,6 @@
 //   tuile   false : dans le menu seulement (réglages, aide) ;
 //   compte  clé du compteur calculé par l'accueil (accueil.js) : jamais de nombre écrit ici (correction C3) ;
 //   vide    tuile cachée tant que son compteur est à 0 (ou pas encore connu) ; le menu la garde ;
-//   pied    colonne du pied de page (Comprendre, Apprendre, Parler) ;
 //   actif   expression qui marque l'entrée du menu ouverte (sinon : l'adresse exacte).
 import { echapper } from './commentaires-format.js';
 
@@ -24,6 +25,8 @@ export const FAMILLES = {
 };
 
 export const SERVICES = [
+  // La recherche principale est l'accueil : une commande du menu, sans tuile (le champ est déjà là).
+  { f: 'coran', tuile: false, ico: '🔎', titre: 'Rechercher un mot ou un verset', desc: 'La recherche principale', adr: '#/', actif: /^(#\/?)?$|^#\/q\// },
   { f: 'coran', ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
   { f: 'coran', ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', adr: '#/lexique', compte: 'lexique', actif: /^#\/lexique(\/|$)/ },
   { f: 'coran', ico: '💬', titre: 'Les versets', desc: 'Interprétations des membres et Tanzil', adr: '#/tafsir/versets', compte: 'versets',
@@ -34,25 +37,25 @@ export const SERVICES = [
   { f: 'autres', role: 'membre', tuile: false, ico: '✎', titre: 'Mes propositions', desc: 'Corrections proposées aux articles', adr: '#/propositions', actif: /^#\/propositions$/ },
   // « Forum » devient « Discussions » (décision 7) ; adresses #/discussions et #/discussion/<id> (étape 4), les anciennes
   // #/forum et #/fil/<id> y renvoient (adresseDiscussions, plus bas).
-  { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/discussions', pied: 'Parler', actif: /^#\/discussions?(\/|$|\?)/ },
+  { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/discussions', actif: /^#\/discussions?(\/|$|\?)/ },
   { f: 'autres', ico: '🗣️', titre: 'Témoignages', desc: 'Ce que la lecture a changé', adr: '#/temoignages', actif: /^#\/temoignages?(\/|$|\?)/ },
   // Un seul formulaire pour partager un article, un livre, un audio, une vidéo, une image ou un site (18 déc. 2026).
-  // menu: false : la page existe (fil d'Ariane, récents) mais n'a plus d'entrée au menu ; le bouton est dans La bibliothèque.
-  { f: 'autres', tuile: false, menu: false, ico: '➕', titre: 'Nouvelle ressource', desc: 'Un fichier ou un lien', adr: '#/biblio/proposer', actif: /^#\/biblio\/(proposer|nouveau)(\?|$)/ },
+  { f: 'autres', tuile: false, role: 'membre', ico: '➕', titre: 'Nouvelle ressource', desc: 'Un fichier ou un lien', adr: '#/biblio/proposer', actif: /^#\/biblio\/(proposer|nouveau)(\?|$)/ },
   // Une seule entrée pour toutes les ressources : « Les miens » est un filtre de la page (21 déc. 2026).
-  { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', compte: 'biblio', actif: /^#\/(biblio($|\?|\/livre\/)|articles?($|\/|\?))/ },
-  { f: 'apprendre', ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre', pied: 'Apprendre', apprendre: true,
+  { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', compte: 'biblio', actif: /^#\/biblio($|\?|\/livre\/)/ },
+  { f: 'autres', tuile: false, ico: '📰', titre: 'Les articles', desc: 'Les articles publiés', adr: '#/articles', actif: /^#\/articles?($|\/|\?)/ },
+  { f: 'apprendre', ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre', apprendre: true,
     actif: /^#\/apprendre(\/|$|\?)/ },
   // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; ouvert à tous (le visiteur y trouve « Connecte-toi »).
-  { f: 'apprendre', ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?|$)/ },
+  { f: 'apprendre', ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?(?!projets)|$)/ },
   // Carte des thèmes du Coran (27 déc. 2026) : près de l'Atelier ; ouverte à tous en lecture, visiteurs compris (28 déc. 2026).
   { f: 'apprendre', ico: '🗺️', titre: 'Carte des thèmes', desc: 'Les versets rangés par thème', adr: '#/themes', actif: /^#\/themes(\?|$)/ },
   // Idées de projets (31 déc. 2026) : près de l'Atelier ; ouverte à tous, visiteurs compris.
   { f: 'apprendre', ico: '💡', titre: 'Idées de projets', desc: 'Des pistes pour commencer', adr: '#/idees', actif: /^#\/idees(\?|$)/ },
-  // Page d'un projet de recherche (26 déc. 2026) : on y arrive depuis l'Atelier ou la barre du bas ; pas d'entrée au menu.
-  { f: 'apprendre', tuile: false, menu: false, ico: '🗂', titre: 'Projet de recherche', desc: 'Tes recherches, tes versets, ton dossier', adr: '#/atelier?projets', actif: /^#\/projet\// },
-  { f: 'apprendre', tuile: false, ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', pied: 'Apprendre', actif: /^#\/sons(\/|$)/ },
-  { f: 'apprendre', tuile: false, ico: '⌨️', titre: 'Clavier parlant', desc: 'Chaque touche dite à voix haute', adr: '#/clavier', pied: 'Apprendre' },
+  // Projets de recherche (26 déc. 2026) : la liste, et la page de chacun.
+  { f: 'apprendre', tuile: false, role: 'membre', ico: '🗂', titre: 'Mes projets', desc: 'Tes recherches, tes versets, ton dossier', adr: '#/atelier?projets', actif: /^#\/projet\/|^#\/atelier\?projets/ },
+  { f: 'apprendre', tuile: false, ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', actif: /^#\/sons(\/|$)/ },
+  { f: 'apprendre', tuile: false, ico: '⌨️', titre: 'Clavier parlant', desc: 'Chaque touche dite à voix haute', adr: '#/clavier' },
   { f: 'apprendre', tuile: false, ico: '🎙', titre: 'Ma voix', desc: 'S\'enregistrer', adr: '#/voix' },
   { f: 'modo', role: 'modo', ico: '✅', titre: 'À valider', desc: 'Contributions en attente', adr: '#/contact?onglet=valider', compte: 'valider',
     actif: /^#\/contact\?onglet=valider$/ },
@@ -62,12 +65,34 @@ export const SERVICES = [
   { f: 'reglages', tuile: false, role: 'membre', ico: '💾', titre: 'Mes données', desc: 'Exporter, importer', adr: '#/tafsir/donnees' },
   { f: 'reglages', tuile: false, role: 'membre', ico: '👤', titre: 'Mon compte', desc: 'Nom, profil, se déconnecter', adr: '#/moi' },
   { f: 'reglages', tuile: false, role: 'membre', ico: '🔔', titre: 'Notifications', desc: 'Aussi : la cloche en haut', adr: '#/notifications' },
-  { f: 'aide', tuile: false, ico: 'ℹ️', titre: 'À propos', desc: '', adr: '#/apropos', pied: 'Comprendre' },
-  { f: 'aide', tuile: false, ico: '❔', titre: 'Aide', desc: '', adr: '#/aide', pied: 'Comprendre' },
-  { f: 'aide', tuile: false, ico: '📖', titre: 'FAQ', desc: 'Méthode, « Je veux… », questions', adr: '#/aide/faq', pied: 'Comprendre' },
-  { f: 'aide', tuile: false, ico: '✉️', titre: 'Contact', desc: 'Écrire à l\'équipe', adr: '#/contact', pied: 'Parler', contact: true,
+  { f: 'aide', tuile: false, ico: 'ℹ️', titre: 'À propos', desc: 'Le projet Alfamous', adr: '#/apropos' },
+  { f: 'aide', tuile: false, ico: '❔', titre: 'Aide', desc: 'Comment utiliser Alfamous', adr: '#/aide' },
+  { f: 'aide', tuile: false, ico: '📖', titre: 'FAQ', desc: 'Méthode, « Je veux… », questions', adr: '#/aide/faq' },
+  { f: 'aide', tuile: false, ico: '✉️', titre: 'Contact', desc: 'Écrire à l\'équipe', adr: '#/contact', contact: true,
     actif: /^#\/contact(\/|$|\?(?!onglet=valider))/ },
 ];
+
+// Rubriques du menu ☰ et de la page Aide (maquette validée le 31 déc. 2026) : mêmes noms, même ordre. cmds : adresses
+// de SERVICES. La modération ne s'affiche qu'à qui y a droit.
+export const RUBRIQUES = [
+  { id: 'chercher', ico: '🔍', nom: 'Chercher', aide: 'Un mot, un verset, un thème',
+    cmds: ['#/', '#/lexique', '#/tafsir/versets', '#/sourates', '#/themes', '#/idees', '#/stats', '#/biblio'] },
+  { id: 'etudier', ico: '🔬', nom: 'Étudier', aide: 'Mener sa propre recherche',
+    cmds: ['#/atelier', '#/atelier?projets', '#/idees', '#/themes', '#/lexique', '#/tafsir/versets', '#/notes'] },
+  { id: 'lire', ico: '📖', nom: 'Lire', aide: 'Le Coran, les articles, les livres',
+    cmds: ['#/sourates', '#/lexique', '#/tafsir/versets', '#/biblio', '#/articles'] },
+  { id: 'ecrire', ico: '✍️', nom: 'Écrire et échanger', aide: 'Notes, propositions, discussions',
+    cmds: ['#/notes', '#/atelier', '#/biblio/proposer', '#/propositions', '#/discussions', '#/temoignages', '#/contact'] },
+  { id: 'arabe', ico: '🎓', nom: 'Apprendre l’arabe', aide: 'Lire, écouter, prononcer',
+    cmds: ['#/apprendre', '#/sons', '#/clavier', '#/voix'] },
+  { id: 'compte', ico: '⚙️', nom: 'Mon compte et réglages', aide: 'Profil, récitation, données',
+    cmds: ['#/moi', '#/notifications', '#/tafsir/donnees/recitation', '#/tafsir/donnees/traductions', '#/tafsir/donnees'] },
+  { id: 'comprendre', ico: 'ℹ️', nom: 'Comprendre', aide: 'La méthode, l’aide, nous écrire',
+    cmds: ['#/aide', '#/aide/faq', '#/apropos', '#/contact'] },
+  { id: 'moderation', ico: '🛡️', nom: 'Modération', aide: 'Contributions et comptes',
+    cmds: ['#/contact?onglet=valider', '#/membres'] },
+];
+export const serviceDe = (adr) => SERVICES.find((s) => s.adr === adr);
 
 // Niveaux du compte (docs/DROITS.md) : 0 visiteur (ou courriel non vérifié), 1 membre, 2 modérateur, 3 admin.
 export const NIVEAU_ROLE = { visiteur: 0, membre: 1, modo: 2, admin: 3 };
@@ -75,6 +100,18 @@ export const permis = (s, niveau) => (NIVEAU_ROLE[s.role || 'visiteur'] ?? 99) <
 
 // Entrée ouverte : son expression, sinon l'adresse exacte.
 export const estActif = (s, hash) => (s.actif ? s.actif.test(hash) : s.adr === hash);
+
+// Une commande de membre reste visible au visiteur (cadenas) ; celles de modération sont masquées sous leur niveau.
+export const commandesDe = (r, niveau = 0) => r.cmds.map(serviceDe).filter((s) => permis(s, Math.max(niveau || 0, 1)));
+export const rubriquesVisibles = (niveau = 0) => RUBRIQUES.filter((r) => commandesDe(r, niveau).length);
+
+// Rubrique de la page ouverte : celle d'où elle a été ouverte (origine : { adr, id }), sinon la première qui la contient.
+export function rubriqueCourante(hash = '', niveau = 0, origine = null) {
+  const s = serviceOuvert(hash, niveau) || (estActif(SERVICES[0], hash) ? SERVICES[0] : null);
+  if (!s) return null;
+  const vues = rubriquesVisibles(niveau).filter((r) => r.cmds.includes(s.adr));
+  return ((origine?.adr === s.adr && vues.find((r) => r.id === origine.id)) || vues[0])?.id ?? null;
+}
 
 const nombre = (n) => Number(n).toLocaleString('fr-CA');
 const pluriel = (n, mot) => `${nombre(n)} ${mot}${n > 1 ? 's' : ''}`;
@@ -121,33 +158,38 @@ function tuileHtml(s, { comptes, apprendreFini, apprendreOuvert }) {
 }
 
 // ---------- Menu ☰ ----------
-// Même liste que les tuiles ; en plus, les réglages et l'aide. Visiteur : « Se connecter » en tête.
-// Une section dépliable par famille. Les sections sont fermées, sauf celle de la page ouverte (21 déc. 2026) ; ouvertes et
-// repliees : ce que la personne a ouvert ou replié depuis qu'elle est sur cette page.
-// Une section repliée montre le total de ses pastilles (messages non lus, ajouts à valider).
-export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {}, ouvertes = [], repliees = [] } = {}) {
+// Rubriques repliables, une seule ouverte : « ouverte » (identifiant, null = toutes fermées) ; sans choix, celle de la
+// page, sinon Chercher. Visiteur : « Se connecter » en tête, commandes de membre grisées avec un cadenas ; la toucher
+// montre ce qu'elle fait (« indice » : l'adresse dépliée). Une rubrique repliée montre le total de ses pastilles.
+export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 0, comptes = {}, ouverte, indice = null, origine = null } = {}) {
+  const ouvre = ouverte === undefined ? rubriqueCourante(hash, niveau, origine) || 'chercher' : ouverte;
   let html = connecte ? '' : '<button type="button" class="tiroir-connexion" data-compte="connexion">🔑 Se connecter / créer un compte</button>';
-  const sections = [];
-  for (const [f, nom] of Object.entries(FAMILLES)) {
-    const liste = SERVICES.filter((s) => s.f === f && s.menu !== false && permis(s, niveau));
-    if (!liste.length) continue;
+  html += rubriquesVisibles(niveau).map((r) => {
     let total = 0;
-    let ici = false;
-    const liens = liste.map((s) => {
+    const liens = commandesDe(r, niveau).map((s) => {
+      const ico = `<span class="tiroir-ico${s.ico === '🎓' ? ' emoji-sombre' : ''}" aria-hidden="true">${s.ico}</span>`;
+      if (!permis(s, niveau)) return verrouHtml(s, ico, { connecte, deplie: indice === s.adr });
       const actif = estActif(s, hash);
-      if (actif) ici = true;
       const nb = s.contact && nbContact ? nbContact : s.compte === 'valider' && comptes.valider ? comptes.valider : 0;
       total += nb;
-      return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}><span class="tiroir-ico${s.ico === '🎓' ? ' emoji-sombre' : ''}" aria-hidden="true">${s.ico}</span>`
+      return `<a href="${s.adr}" data-service="${s.adr}"${actif ? ' class="actif" aria-current="page"' : ''}>${ico}`
         + `<span class="tiroir-txt">${s.titre}</span>${nb ? `<span class="onglet-nb">${nombre(nb)}</span>` : ''}</a>`;
     }).join('');
-    sections.push({ f, ici, debut: `<details class="tiroir-famille" data-famille="${f}"`,
-      fin: `><summary><span class="tiroir-txt">${nom}</span>${total ? `<span class="onglet-nb tiroir-nb-famille">${nombre(total)}</span>` : ''}</summary>`
-        + `<div class="tiroir-commandes">${liens}</div></details>` });
-  }
-  const ouvre = (x) => !repliees.includes(x.f) && (x.ici || ouvertes.includes(x.f));
-  html += sections.map((x) => `${x.debut}${ouvre(x) ? ' open' : ''}${x.fin}`).join('');
+    return `<details class="tiroir-famille" data-rubrique="${r.id}"${r.id === ouvre ? ' open' : ''}>`
+      + `<summary><span class="tiroir-ico" aria-hidden="true">${r.ico}</span><span class="tiroir-txt"><b>${r.nom}</b><small>${r.aide}</small></span>`
+      + `${total ? `<span class="onglet-nb tiroir-nb-famille">${nombre(total)}</span>` : ''}</summary>`
+      + `<div class="tiroir-commandes">${liens}</div></details>`;
+  }).join('');
   return html + '<button type="button" class="tiroir-theme" data-theme-basculer>◐ Thème clair ou sombre</button>';
+}
+
+// Connecté sans courriel vérifié : niveau 0, on lui propose la vérification plutôt que la connexion.
+const actionCompte = (connecte) => (connecte ? ['verifier', 'Vérifier mon courriel'] : ['connexion', 'Se connecter']);
+function verrouHtml(s, ico, { connecte, deplie }) {
+  const [action, libelle] = actionCompte(connecte);
+  return `<button type="button" class="tiroir-verrou" data-verrou="${s.adr}" aria-expanded="${deplie}">${ico}<span class="tiroir-txt">${s.titre}</span>`
+    + `<span aria-hidden="true">🔒</span><span class="sr-seul"> (réservé aux membres)</span></button>`
+    + `<div class="tiroir-indice"${deplie ? '' : ' hidden'}><p>${s.desc}.</p><button type="button" class="lien-bouton" data-compte="${action}">${libelle}</button></div>`;
 }
 
 // ---------- Récents (section du menu ☰, 19 déc. 2026) ----------
@@ -219,7 +261,6 @@ export function adresseDiscussions(h) {
 // Remplace les bandeaux de sous-pages (#sous-menu, #sous-menu-2) : « Accueil › Famille › Page ». La page ouverte vient de
 // la même liste ; une sous-page (une note, une fiche de la bibliothèque, une étape d'Apprendre…) remonte à son service.
 const PARENTS = [
-  [/^#\/articles?(\/|\?|$)/, '#/biblio'], // les articles sont une sous-page de La bibliothèque
   [/^#\/biblio(\/|\?|$)/, '#/biblio'],
   [/^#\/tafsir\/donnees(\/|$)/, '#/tafsir/donnees'],
   [/^#\/contact(\/|\?|$)/, '#/contact'], // ex. « À valider » ouvert par un membre : Contact
@@ -233,12 +274,12 @@ export function serviceOuvert(hash = '', niveau = 0) {
   const p = PARENTS.find(([re]) => re.test(h));
   return p?.[1] ? vus.find((x) => x.adr === p[1]) || null : null;
 }
-const sansEmoji = (t) => t.replace(/^\S+\s+/, '');
-export function arianeHtml(hash = '', niveau = 0) {
+export function arianeHtml(hash = '', niveau = 0, origine = null) {
   const s = serviceOuvert(hash, niveau);
   if (!s) return '';
+  const r = RUBRIQUES.find((x) => x.id === rubriqueCourante(hash, niveau, origine));
   const page = s.adr === hash ? `<span aria-current="page">${s.titre}</span>` : `<a href="${s.adr}">${s.titre}</a>`;
-  return `<a href="#/">Accueil</a> › <button type="button" class="lien-bouton" data-menu-ouvrir>${sansEmoji(FAMILLES[s.f])}</button> › ${page}`;
+  return `<a href="#/">Accueil</a> › <button type="button" class="lien-bouton" data-menu-ouvrir>${r.nom}</button> › ${page}`;
 }
 
 // Tête commune des pages (maquette v3, vue 7) : icône + titre + 💡 (l'ampoule est ajoutée par la page, aides-outils.js).
@@ -248,12 +289,21 @@ export const titreService = (adr, titre) => {
 };
 
 // ---------- Pied de page ----------
-const COLONNES = ['Comprendre', 'Apprendre', 'Parler'];
-export function piedHtml() {
-  // « Partager cette page » (la page ouverte ; l'accueil : l'application, partage.js) : dans la colonne Parler.
-  const partager = '<button type="button" class="lien-bouton btn-partager pied-partager" data-partager="@page" title="Partager cette page"><span aria-hidden="true">🔗</span> Partager cette page</button>';
-  return COLONNES.map((c) => `<div><h3>${c}</h3>${SERVICES.filter((s) => s.pied === c)
-    .map((s) => `<a href="${s.adr}"><span aria-hidden="true">${s.ico}</span> ${s.titre}</a>`).join('')}${c === 'Parler' ? partager : ''}</div>`).join('');
+// Seulement des commandes sans tuile à l'accueil (31 déc. 2026) ; mêmes cadenas que le menu.
+export const PIED = [
+  ['Comprendre', ['#/apropos', '#/aide', '#/aide/faq', '#/contact']],
+  ['Apprendre l’arabe', ['#/sons', '#/clavier', '#/voix']],
+  ['Mes travaux', ['#/atelier?projets', '#/propositions', '#/biblio/proposer']],
+  ['Mon compte', ['#/moi', '#/tafsir/donnees/recitation', '#/tafsir/donnees/traductions', '#/tafsir/donnees']],
+];
+export function piedHtml({ niveau = 0, connecte = false } = {}) {
+  const [action, libelle] = actionCompte(connecte);
+  const entree = (s) => (permis(s, niveau)
+    ? `<a href="${s.adr}" data-service="${s.adr}"><span aria-hidden="true">${s.ico}</span> ${s.titre}</a>`
+    : `<button type="button" class="pied-verrou" data-compte="${action}" title="Réservé aux membres : ${libelle.toLowerCase()}"><span aria-hidden="true">${s.ico}</span> ${s.titre} <span aria-hidden="true">🔒</span><span class="sr-seul"> (réservé aux membres)</span></button>`);
+  // « Partager cette page » (la page ouverte ; l'accueil : l'application, partage.js) : sa ligne, sous les colonnes.
+  return PIED.map(([nom, adrs]) => `<div><h3>${nom}</h3>${adrs.map((a) => entree(serviceDe(a))).join('')}</div>`).join('')
+    + '<p class="pied-partage"><button type="button" class="lien-bouton btn-partager pied-partager" data-partager="@page" title="Partager cette page"><span aria-hidden="true">🔗</span> Partager cette page</button></p>';
 }
 
 // ---------- La loupe de la barre du bas (30 déc. 2026) ----------

@@ -1,22 +1,22 @@
 // Textes de l'Aide, de la page Méthode de Tafsir (avec « Je veux… » et la FAQ) et carte du menu (11 déc. 2026).
 // Méthode, Je veux… et FAQ : rédigés sur claude.ai, validés par l'auteur le 11 déc. 2026 (boîte de dépôt Notion).
 // Décisions de l'auteur : tutoiement entre membres (« tu », jamais « vous ») ; « Dossier pour IA (Claude, GPT, Gemini, etc.) ».
-// Aide : une rubrique par entrée du menu, une sous-rubrique par page, dans l'ordre du menu (plan validé le même jour).
+// Aide : une section par rubrique du menu, une entrée par commande (31 déc. 2026).
 // Module sans dépendance (pas de DOM, pas de Firebase) : testé par tests/aide-textes.test.mjs.
 
-import { FAMILLES, SERVICES } from './services.js';
+import { RUBRIQUES, serviceDe } from './services.js';
 
 const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const ex = (q, ar = false) => `<a href="${lienRequete(q)}"${ar ? ' lang="ar"' : ''}>${echapper(q)}</a>`;
 
 // ---------- Carte du menu ----------
-// Arbre du menu : les familles et les services de services.js (même liste que le menu ☰, l'accueil et le pied de page).
+// Arbre du menu : les rubriques et leurs commandes (services.js, comme le menu ☰).
 const NOTE_ROLE = { membre: 'membres', modo: 'modérateurs', admin: 'admin' };
-export const CARTE_MENU = Object.entries(FAMILLES).map(([f, nom]) => ({
-  nom,
-  href: SERVICES.find((x) => x.f === f)?.adr ?? '#/',
-  enfants: SERVICES.filter((x) => x.f === f && x.menu !== false).map((x) => ({ nom: x.titre, href: x.adr, note: NOTE_ROLE[x.role] })),
+export const CARTE_MENU = RUBRIQUES.map((r) => ({
+  nom: r.nom,
+  href: r.cmds[0],
+  enfants: r.cmds.map(serviceDe).map((x) => ({ nom: x.titre, href: x.adr, note: NOTE_ROLE[x.role] })),
 }));
 
 // Toutes les adresses de la carte, à plat (tests).
@@ -125,10 +125,12 @@ export function methodeHtml() {
 }
 
 // ---------- Aide ----------
-// Une rubrique par entrée du menu (ordre du menu), une sous-rubrique par page ; tutoiement.
-export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
-  return [
-    { id: 'recherche', icone: '🔍', titre: 'Recherche', sous: [
+// Une section par rubrique du menu (RUBRIQUES, mêmes noms, même ordre). Chaque commande est expliquée une seule fois, dans
+// la première rubrique qui la contient ; les rubriques suivantes y renvoient. Un texte est rattaché à l'adresse de la
+// commande la plus proche ; une commande sans texte montre sa description (services.js). Tutoiement.
+export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
+  return {
+    '#/': [
       ['Recherche principale', `<p>Le champ de recherche est en tête de l'accueil ; les autres pages ont leur propre filtre (Sourates, Lexique…).
         Cherche un verset (${ex('2:255')}, aussi ${ex('2.255')} ou ${ex('2,255')}), une sourate (${ex('19')}), une page (${ex('p 50')}),
         un ou plusieurs mots en arabe ou en lettres latines, ou une ou plusieurs racines.</p>
@@ -186,20 +188,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           Le <b>mot en cours</b> est encadré, et la pause reprend à ce mot. Dès que ta récitation est réglée, elle la remplace.
           Sans voix arabe, ajoutes-en une dans les réglages de l'appareil (langue, synthèse vocale).</li>
       </ul>`],
-      ['Statistiques et compteurs', `<ul>
-        <li>La <a href="#/">recherche principale</a> montre « Les plus consultés » et les statistiques des racines (occurrences de chaque racine).</li>
-        <li><b>Œil et nombre</b> (ex. <i>1,2 k</i>) : combien de fois chaque objet a été consulté. Un verset compte quand on le demande par sa
-          référence (2:255, ou une plage de 10 versets au plus), qu'on clique sa référence dans une liste, qu'on ouvre ses interprétations ou
-          qu'on clique un de ses mots ; aussi les recherches, les entrées du lexique, les articles, les discussions, les témoignages,
-          les ressources de la Biblio, les profils et chaque commentaire ou interprétation affiché. Une personne compte une fois par visite
-          du site (visiteurs et auteurs compris) ; chaque modification enregistrée compte en plus. Le nombre exact s'affiche au survol.</li>
-      </ul>`],
-      ['Recherche par sourate', `<ul>
-        <li><a href="#/sourates">Recherche par sourate</a> : le champ au-dessus des sourates les filtre par numéro (« 18 »), par nom en
-          lettres latines (« kahf », « kawthar » ou « kawtar ») ou en arabe (« الكهف », « كهف ») ; Entrée ouvre la première sourate affichée.</li>
-      </ul>`],
-    ] },
-    { id: 'tafsir', icone: '📖', titre: 'Lire', sous: [
+    ],
+    '#/lexique': [
       ['Lexique', `<ul>
         <li>La page <a href="#/lexique">Lexique</a> réunit les <b>interprétations</b> des membres pour un mot, une racine ou une expression.
           Le sens d'un mot se déduit de ses occurrences dans le Coran : les interprétations restent celles de leurs auteurs.</li>
@@ -215,6 +205,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Publiée tout de suite, signée de ton nom ; modifiable (historique conservé). <b>Une interprétation par membre et par
           entrée</b> : si tu en as déjà une, « Modifier la tienne ». Les modérateurs peuvent masquer.</li>
       </ul>`],
+    ],
+    '#/tafsir/versets': [
       ['Versets', `<ul>
         <li>Le bouton <b>Interprétations</b> (crayon) sous chaque verset ouvre, de haut en bas : le <b>menu des interprétations</b>
           (le même que dans l'en-tête ; ● = ce membre a interprété ce verset), celle que tu choisis, <b>la tienne</b>, puis les
@@ -228,45 +220,47 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           pour une racine, ou modifie-la). Laissée vide, elle marque la racine <b>À étudier</b>.</li>
         <li>Les anciens <b>commentaires de versets</b> ont été réunis à l'interprétation de leur auteur (10 déc. 2026).</li>
       </ul>`],
-      ['Méthode', `<ul>
-        <li>La page <a href="#/aide/faq">FAQ › Méthode de Tafsir</a> : comment chercher le sens d'un mot dans ses occurrences, en six étapes ;
-          « Je veux… », la marche à suivre pour chaque besoin (interpréter, proposer, témoigner…) ; et les questions fréquentes.</li>
+    ],
+    '#/sourates': [
+      ['Recherche par sourate', `<ul>
+        <li><a href="#/sourates">Recherche par sourate</a> : le champ au-dessus des sourates les filtre par numéro (« 18 »), par nom en
+          lettres latines (« kahf », « kawthar » ou « kawtar ») ou en arabe (« الكهف », « كهف ») ; Entrée ouvre la première sourate affichée.</li>
       </ul>`],
-    ] },
-    { id: 'biblio', icone: '📚', titre: 'Écrire, échanger et apprendre', sous: [
-      ['Mes Notes', `<ul>
-        <li>La page <a href="#/notes">Notes</a> (connecté) garde tes notes <b>privées</b>, liées si tu veux à un verset, une racine,
-          une entrée du lexique ou un article.</li>
-        <li>« Publier dans les Discussions » fait d'une note une <b>discussion</b> (<a href="#/discussions">Discussions</a>, voir Aide).</li>
+    ],
+    '#/idees': [
+      ['Idées de projets', `<ul>
+        <li><a href="#/idees">Idées de projets</a> : des pistes pour commencer une recherche, ouvertes à tous.</li>
+        <li>Touche une rubrique, puis une idée : sa question, ses versets et « Commencer ce projet ».</li>
+        <li>La recherche en haut de la page accepte un mot, une racine ou un verset.</li>
+        <li><b>Commencer ce projet</b> (membres) crée ton projet avec la question de l'idée ; tu peux la reformuler sans changer l'idée.</li>
+        <li>« En cours chez N membres » compte les membres qui ont un projet actif sur l'idée, sans les nommer.</li>
       </ul>`],
-      ['Coller et joindre', `<ul>
-        <li><b>Colle tout</b> dans une note : texte mis en forme (gras, listes, titres, liens), tableaux, images (réduites à 1600 px,
-          rangées avec la note), et fichiers (PDF, Word, audio…) qui deviennent des <b>pièces jointes</b> (10 Mo, 10 par note).
-          Images et pièces restent privées comme la note, et deviennent lisibles par tous quand tu la publies au forum.</li>
-        <li>Ne passent pas : couleurs et polices (illisibles en thème sombre) ; les images d'un document copié depuis Word sur
-          ordinateur (Word ne les donne pas au navigateur : copie chaque image, ou joins le fichier) ; un fichier copié dans
-          l'app Fichiers de l'iPhone (utilise 📎 Joindre) ; images et fichiers hors connexion (le texte, oui).</li>
+    ],
+    '#/stats': [
+      ['Statistiques et compteurs', `<ul>
+        <li>La <a href="#/">recherche principale</a> montre « Les plus consultés » et les statistiques des racines (occurrences de chaque racine).</li>
+        <li><b>Œil et nombre</b> (ex. <i>1,2 k</i>) : combien de fois chaque objet a été consulté. Un verset compte quand on le demande par sa
+          référence (2:255, ou une plage de 10 versets au plus), qu'on clique sa référence dans une liste, qu'on ouvre ses interprétations ou
+          qu'on clique un de ses mots ; aussi les recherches, les entrées du lexique, les articles, les discussions, les témoignages,
+          les ressources de la Biblio, les profils et chaque commentaire ou interprétation affiché. Une personne compte une fois par visite
+          du site (visiteurs et auteurs compris) ; chaque modification enregistrée compte en plus. Le nombre exact s'affiche au survol.</li>
       </ul>`],
-      ['Contexte et Dossier pour IA', `<ul>
-        <li><b>Contexte</b> (privé, même si la note est publiée) : versets, racines, entrées du lexique, sources (Biblio comprise), points
-          à vérifier, recherches. « Enregistrer » le garde avec la note.</li>
-        <li><b>Dossier pour IA</b> (Claude, GPT, Gemini, etc.) réunit la note et son contexte en un texte à copier, versets copiés des
-          données ; <b>Transformer en article</b> (modérateurs) en fait un brouillon d'article, la note reste intacte.</li>
-      </ul>`],
-      ['Témoignages', `<ul>
-        <li>La page <a href="#/temoignages">Témoignages</a> réunit des parcours personnels, lisibles par tous, les plus récents d'abord.</li>
-        <li><b>Témoigner</b> : connecte-toi (courriel vérifié), puis « + Témoigner ». Le témoignage est publié tout de suite ;
-          une ligne vide sépare les paragraphes.</li>
-        <li><b>Masquer mon nom (publier en Anonyme)</b> : la page affiche « Anonyme » ; ni ton nom ni ton compte n'y figurent. Tu
-          restes l'auteur : tu peux le modifier, et cocher ou décocher la case plus tard (chaque modification est gardée dans l'historique).</li>
-        <li><b>Retirer mon témoignage</b> : il disparaît du site avec son historique ; c'est définitif. Un témoignage masqué par un
-          modérateur ne peut plus être retiré par son auteur. Les modérateurs peuvent masquer ; l'administrateur peut supprimer.</li>
-      </ul>`],
-      ['Articles', `<ul>
-        <li>La page <a href="#/articles">La bibliothèque › Articles</a> présente les articles publiés : filtre par texte (titre, résumé et texte complet),
-          famille et libellé ; « Articles plus anciens » complète la liste. Les membres connectés commentent un article.</li>
-        <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
-        <li>« + Lien d'article » (membres) : un article d'un autre site, ou un PDF, privé lui aussi jusqu'à sa publication par un modérateur.</li>
+    ],
+    '#/biblio': [
+      ['Livres, Audio, Vidéo, Sites', `<ul>
+        <li>Les pages <a href="#/biblio?type=livre">Livres</a>, <a href="#/biblio?type=audio">Audio</a>,
+          <a href="#/biblio?type=video">Vidéo</a> et <a href="#/biblio?type=site">Sites</a> réunissent des ressources <b>gratuites et
+          légales</b> utiles à la recherche coranique, chacune avec un résumé ; filtre par texte et langue.</li>
+        <li><b>Partager</b> (courriel vérifié, un seul formulaire pour toutes ces pages) : dépose un fichier ou colle un lien, puis
+          « Envoyer » ; tu attestes que l'accès est gratuit et légal. L'application lit alors le fichier ou la page (une vidéo YouTube donne
+          sa description) et propose titre, auteur, année, résumé et type : tu corriges. Sans résultat, ou pour un meilleur résumé, le lien
+          « ✨ Compléter avec une IA » donne un texte à copier dans l'assistant de ton choix. Pour la publication, le résumé
+          fait 200 caractères au moins (de quoi ça traite, ce que ça apporte, ses limites) et le type est choisi. Liens possibles vers des
+          versets (2:153), des racines (صبر) ou le lexique (« lexique: » puis l'entrée). Les modérateurs ont en plus la case
+          « C'est ma création » (résumé libre).</li>
+        <li>La fiche est d'abord un <b>brouillon privé</b>, visible de toi seul (enregistré automatiquement). « Proposer la publication » :
+          visible aussi des modérateurs, jusqu'à sa <b>publication par l'un d'eux</b> ; en cas de refus, le motif s'affiche et tu peux
+          la corriger. « Signaler un lien mort » prévient les modérateurs.</li>
       </ul>`],
       ['Mes livres (livre de travail)', `<ul>
         <li>Dans <a href="#/biblio?type=livre">La bibliothèque › Livres</a> (onglet Mes manuscrits) : tes livres en cours, privés (toi seul).
@@ -331,29 +325,69 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           signées Claude, sur leur passage ; type facultatif Changé, Question ou À vérifier, avec un filtre Type. Exporter : <b>Livre propre</b> ou <b>Version de relecture</b> (remarques en
           commentaires Word). À l'import, les commentaires Word du manuscrit deviennent des remarques.</li>
       </ul>`],
-      ['Livres, Audio, Vidéo, Sites', `<ul>
-        <li>Les pages <a href="#/biblio?type=livre">Livres</a>, <a href="#/biblio?type=audio">Audio</a>,
-          <a href="#/biblio?type=video">Vidéo</a> et <a href="#/biblio?type=site">Sites</a> réunissent des ressources <b>gratuites et
-          légales</b> utiles à la recherche coranique, chacune avec un résumé ; filtre par texte et langue.</li>
-        <li><b>Partager</b> (courriel vérifié, un seul formulaire pour toutes ces pages) : dépose un fichier ou colle un lien, puis
-          « Envoyer » ; tu attestes que l'accès est gratuit et légal. L'application lit alors le fichier ou la page (une vidéo YouTube donne
-          sa description) et propose titre, auteur, année, résumé et type : tu corriges. Sans résultat, ou pour un meilleur résumé, le lien
-          « ✨ Compléter avec une IA » donne un texte à copier dans l'assistant de ton choix. Pour la publication, le résumé
-          fait 200 caractères au moins (de quoi ça traite, ce que ça apporte, ses limites) et le type est choisi. Liens possibles vers des
-          versets (2:153), des racines (صبر) ou le lexique (« lexique: » puis l'entrée). Les modérateurs ont en plus la case
-          « C'est ma création » (résumé libre).</li>
-        <li>La fiche est d'abord un <b>brouillon privé</b>, visible de toi seul (enregistré automatiquement). « Proposer la publication » :
-          visible aussi des modérateurs, jusqu'à sa <b>publication par l'un d'eux</b> ; en cas de refus, le motif s'affiche et tu peux
-          la corriger. « Signaler un lien mort » prévient les modérateurs.</li>
+    ],
+    '#/notes': [
+      ['Mes Notes', `<ul>
+        <li>La page <a href="#/notes">Notes</a> (connecté) garde tes notes <b>privées</b>, liées si tu veux à un verset, une racine,
+          une entrée du lexique ou un article.</li>
+        <li>« Publier dans les Discussions » fait d'une note une <b>discussion</b> (<a href="#/discussions">Discussions</a>, voir Aide).</li>
       </ul>`],
-      ['Apprendre › Idées de projets', `<ul>
-        <li><a href="#/idees">Idées de projets</a> : des pistes pour commencer une recherche, ouvertes à tous.</li>
-        <li>Touche une rubrique, puis une idée : sa question, ses versets et « Commencer ce projet ».</li>
-        <li>La recherche en haut de la page accepte un mot, une racine ou un verset.</li>
-        <li><b>Commencer ce projet</b> (membres) crée ton projet avec la question de l'idée ; tu peux la reformuler sans changer l'idée.</li>
-        <li>« En cours chez N membres » compte les membres qui ont un projet actif sur l'idée, sans les nommer.</li>
+      ['Coller et joindre', `<ul>
+        <li><b>Colle tout</b> dans une note : texte mis en forme (gras, listes, titres, liens), tableaux, images (réduites à 1600 px,
+          rangées avec la note), et fichiers (PDF, Word, audio…) qui deviennent des <b>pièces jointes</b> (10 Mo, 10 par note).
+          Images et pièces restent privées comme la note, et deviennent lisibles par tous quand tu la publies au forum.</li>
+        <li>Ne passent pas : couleurs et polices (illisibles en thème sombre) ; les images d'un document copié depuis Word sur
+          ordinateur (Word ne les donne pas au navigateur : copie chaque image, ou joins le fichier) ; un fichier copié dans
+          l'app Fichiers de l'iPhone (utilise 📎 Joindre) ; images et fichiers hors connexion (le texte, oui).</li>
       </ul>`],
-      ['Apprendre › Apprendre à lire', `<ul>
+      ['Contexte et Dossier pour IA', `<ul>
+        <li><b>Contexte</b> (privé, même si la note est publiée) : versets, racines, entrées du lexique, sources (Biblio comprise), points
+          à vérifier, recherches. « Enregistrer » le garde avec la note.</li>
+        <li><b>Dossier pour IA</b> (Claude, GPT, Gemini, etc.) réunit la note et son contexte en un texte à copier, versets copiés des
+          données ; <b>Transformer en article</b> (modérateurs) en fait un brouillon d'article, la note reste intacte.</li>
+      </ul>`],
+    ],
+    '#/articles': [
+      ['Articles', `<ul>
+        <li>La page <a href="#/articles">La bibliothèque › Articles</a> présente les articles publiés : filtre par texte (titre, résumé et texte complet),
+          famille et libellé ; « Articles plus anciens » complète la liste. Les membres connectés commentent un article.</li>
+        <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
+        <li>« + Lien d'article » (membres) : un article d'un autre site, ou un PDF, privé lui aussi jusqu'à sa publication par un modérateur.</li>
+      </ul>`],
+    ],
+    '#/discussions': [
+      ['Discussions', `<ul>
+        <li>Les <a href="#/discussions">Discussions</a> réunissent les notes publiées : chacune est une <b>discussion</b> lisible par tous, auquel les membres
+          répondent. Tu peux dépublier ton fil tant qu'il n'a pas de réponse d'un autre membre.</li>
+      </ul>`],
+    ],
+    '#/temoignages': [
+      ['Témoignages', `<ul>
+        <li>La page <a href="#/temoignages">Témoignages</a> réunit des parcours personnels, lisibles par tous, les plus récents d'abord.</li>
+        <li><b>Témoigner</b> : connecte-toi (courriel vérifié), puis « + Témoigner ». Le témoignage est publié tout de suite ;
+          une ligne vide sépare les paragraphes.</li>
+        <li><b>Masquer mon nom (publier en Anonyme)</b> : la page affiche « Anonyme » ; ni ton nom ni ton compte n'y figurent. Tu
+          restes l'auteur : tu peux le modifier, et cocher ou décocher la case plus tard (chaque modification est gardée dans l'historique).</li>
+        <li><b>Retirer mon témoignage</b> : il disparaît du site avec son historique ; c'est définitif. Un témoignage masqué par un
+          modérateur ne peut plus être retiré par son auteur. Les modérateurs peuvent masquer ; l'administrateur peut supprimer.</li>
+      </ul>`],
+    ],
+    '#/contact': [
+      ['Contact', `<ul>
+        <li>La page <a href="#/contact">Contact</a> est une boîte de messages propre au projet : on y écrit, on y répond, et
+          les réponses t'attendent ici. <b>Aucun courriel n'est envoyé</b> (ni notification, ni infolettre).</li>
+        <li><b>« + Ajouter un message »</b> (courriel vérifié) : « De » (ton nom, ou Anonyme), « À » (tous les visiteurs, membres
+          connectés, modérateurs, administrateurs), objet et texte ; « Enregistrer le brouillon » ou « Envoyer ». Un message anonyme
+          s'adresse à tous les visiteurs ; seul l'administrateur voit son auteur.</li>
+        <li>Onglets : <b>Non lus</b> (un message redevient non lu à chaque nouvelle réponse, jusqu'à ce que tu l'ouvres),
+          Réception, Envois (tes messages et brouillons), Répondus, Tous. Le nombre de non lus s'affiche sur le bouton ☰ du menu, et sur Contact.</li>
+        <li>Modifier ou supprimer ton message tant que personne n'a répondu ; ta réponse, tant qu'elle est la dernière de la discussion.
+          « Signaler » prévient les modérateurs (onglet Signalés), qui peuvent masquer ; l'administrateur peut supprimer.</li>
+        <li>Pour écrire par courriel, hors de l'application : <a href="mailto:${courriel}">${courriel}</a>.</li>
+      </ul>`],
+    ],
+    '#/apprendre': [
+      ['Apprendre à lire', `<ul>
         <li><a href="#/apprendre">Apprendre à lire</a> (Iqraʾ, « lis », en arabe) s'adresse à tous, enfants compris : quatre étapes pour lire l'arabe du
           Coran, dans l'ordre ou non. <b>1. L'alphabet</b> (chaque lettre, son nom dit à voix haute, ses formes dans le mot) ;
           <b>2. Les voyelles</b> (longues, shadda et tanwin compris) ; <b>3. Écouter et choisir</b> (reconnaître une syllabe entendue
@@ -369,7 +403,9 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Étoiles</b> : une par étape ouverte, jusqu'à trois pour « Écouter et choisir » selon le meilleur score (7 sur 10 : deux,
           10 sur 10 : trois). L'avancement est gardé dans le navigateur, sans compte.</li>
       </ul>`],
-      ['Apprendre › Les sons', `<p>Réflexion de l'auteur. Avec la définition retenue (une lettre suivie de fatha, kasra, damma ou soukoun),
+    ],
+    '#/sons': [
+      ['Les sons', `<p>Réflexion de l'auteur. Avec la définition retenue (une lettre suivie de fatha, kasra, damma ou soukoun),
         <b>un son est une syllabe</b>, et la syllabe à soukoun est la lettre elle-même : l'<b>atome premier</b> d'une langue.</p>
         <ul>
           <li>Par analogie avec les éléments chimiques, la lettre seule (soukoun) est un <b>proton</b>, un noyau.</li>
@@ -390,14 +426,18 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           <li>Le filtre trouve un son par n'importe quelle écriture (ح, ḥ, ħ, ⵃ, kh), une syllabe (ba, bou, ḥi) ou un
             mot-exemple (clavier). Les membres peuvent commenter chaque son.</li>
         </ul>`],
-      ['Apprendre › Clavier parlant', `<ul>
+    ],
+    '#/clavier': [
+      ['Clavier parlant', `<ul>
         <li>Page <a href="#/clavier">⌨️ Clavier parlant</a> : un tableau au-dessus du clavier à l'écran. En mode <b>muet</b>, on écrit
           librement (conversion arabe ⇄ latin comprise). En mode <b>parlant</b>, une lettre arabe, française, kabyle ou tifinagh insère
           sa fiche sur une nouvelle ligne et dit son nom ; « Toutes les fiches » insère tout un alphabet.</li>
         <li><b>▶ Lire</b> part du curseur et surligne chaque syllabe dite (chaque mot pour le latin). La voix est celle de l'appareil
           (réglable dans « Voix et vitesse »), ou celle des membres quand il y en a ; le texte reste dans ton navigateur.</li>
       </ul>`],
-      ['Apprendre › Ma voix', `<ul>
+    ],
+    '#/voix': [
+      ['Ma voix', `<ul>
         <li>Sur la fiche d'un son, 🔊 fait entendre une syllabe (la voix d'un membre s'il y en a une, sinon celle de l'appareil).
           Chaque enregistrement dure 10 secondes au plus ; il est public, signé, et nommé par sa langue et un numéro (fr_1, ar_12…) ;
           tu peux supprimer les tiens.</li>
@@ -411,46 +451,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>N'importe quel terme</b> : sélectionne-le dans la page (double-clic sur un mot), puis « 🎙 Enregistrer » dans le menu
           qui s'ouvre ; la fiche d'un mot a aussi 🔊 🎙 sur le mot et sur chacune de ses syllabes.</li>
       </ul>`],
-    ] },
-    { id: 'aide', icone: '❓', titre: 'Info+ (À propos, Aide, Discussions, Contact)', sous: [
-      ['À propos', `<ul>
-        <li>La page <a href="#/apropos">À propos</a> : le mot maître (chokr et kofr), la mission d'Alfamous, comment y prendre part,
-          installer l'application et lire sans réseau, sources et remerciements.</li>
-      </ul>`],
-      ['Aide', `<ul>
-        <li>Cette page : la <b>carte du menu</b> en tête (chaque nom ouvre sa page), puis une rubrique par entrée du menu, dans son
-          ordre. Le sommaire fait défiler sans changer d'adresse. Pour la façon de travailler, vois la
-          <a href="#/aide/faq">FAQ</a> : méthode de Tafsir et questions fréquentes.</li>
-      </ul>`],
-      ['Discussions', `<ul>
-        <li>Les <a href="#/discussions">Discussions</a> réunissent les notes publiées : chacune est une <b>discussion</b> lisible par tous, auquel les membres
-          répondent. Tu peux dépublier ton fil tant qu'il n'a pas de réponse d'un autre membre.</li>
-      </ul>`],
-      ['Contact', `<ul>
-        <li>La page <a href="#/contact">Contact</a> est une boîte de messages propre au projet : on y écrit, on y répond, et
-          les réponses t'attendent ici. <b>Aucun courriel n'est envoyé</b> (ni notification, ni infolettre).</li>
-        <li><b>« + Ajouter un message »</b> (courriel vérifié) : « De » (ton nom, ou Anonyme), « À » (tous les visiteurs, membres
-          connectés, modérateurs, administrateurs), objet et texte ; « Enregistrer le brouillon » ou « Envoyer ». Un message anonyme
-          s'adresse à tous les visiteurs ; seul l'administrateur voit son auteur.</li>
-        <li>Onglets : <b>Non lus</b> (un message redevient non lu à chaque nouvelle réponse, jusqu'à ce que tu l'ouvres),
-          Réception, Envois (tes messages et brouillons), Répondus, Tous. Le nombre de non lus s'affiche sur l'onglet <b>Aide</b> du menu, et sur Contact.</li>
-        <li>Modifier ou supprimer ton message tant que personne n'a répondu ; ta réponse, tant qu'elle est la dernière de la discussion.
-          « Signaler » prévient les modérateurs (onglet Signalés), qui peuvent masquer ; l'administrateur peut supprimer.</li>
-        <li>Pour écrire par courriel, hors de l'application : <a href="mailto:${courriel}">${courriel}</a>.</li>
-      </ul>`],
-    ] },
-    { id: 'moi', icone: '⚙️', titre: 'Réglages et mon compte', sous: [
-      ['Mes données', `<ul>
-        <li>La page <a href="#/tafsir/donnees">Mes données</a> réunit tes traductions, ta récitation, l'export et l'import.</li>
-        <li><b>Interprétations Tanzil</b> : trois traductions de tanzil.net au plus, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>
-        <li><b>Ma récitation</b> : tes fichiers ou ton lien (voir « Écouter le Coran » dans Recherche).</li>
-        <li><b>Exporter</b> (connecté) : tes interprétations dans un fichier texte qui porte ton nom (« Amha Nathali - Versets.txt »,
-          « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
-          <code>clé|texte</code> par entrée du lexique (texte vide = « à étudier »). Aucune encore ? Le fichier est vide : un modèle à
-          remplir. Celles d'un autre membre se demandent à l'auteur.</li>
-        <li><b>Importer</b> (courriel vérifié) : tes interprétations depuis un tel fichier, après un aperçu ; une interprétation déjà
-          publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier doit porter <b>ton nom exact</b>.</li>
-      </ul>`],
+    ],
+    '#/moi': [
       ['Mon compte', `<ul>
         <li>Bouton <b>👤</b> en haut à droite (à la place de « Se connecter » une fois connecté) : ton nom et ton statut ; <b>Mon
           compte</b> pour changer ton nom affiché, ton courriel ou ton mot de passe (visibles de toi seul) ; <b>Se déconnecter</b>.
@@ -467,6 +469,8 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           contributions publiques. On l'ouvre en cliquant une mention <b>@Nom</b> ou la signature d'un contenu.
           Le courriel et le mot de passe n'y figurent jamais.</li>
       </ul>`],
+    ],
+    '#/notifications': [
       ['Notifications', `<ul>
         <li>La <b>cloche 🔔</b>, en haut à droite, montre le nombre de notifications non lues ; elle ouvre la page
           <a href="#/notifications">Notifications</a>. Tu y es prévenu d'une mention, d'une réponse à ta discussion ou à ton message, d'un
@@ -474,18 +478,36 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           marque la notification comme lue ; « Tout marquer comme lu » vide la cloche. Les notifications de plus de 30 jours s'effacent.</li>
         <li><b>Réglages</b> (Mes réglages › Notifications) : choisir les types voulus ou tout couper, et activer les notifications
           <b>sur cet appareil</b>, même application fermée. Sur iPhone et iPad (iOS 16.4 ou plus récent), il faut d'abord
-          installer l'application (voir Outils communs).</li>
+          installer l'application (voir « Installer l'application » sous Aide).</li>
         <li>Un message privé ne montre jamais son texte dans la notification de l'appareil.</li>
         <li><b>Mentions</b> : dans un commentaire, une note, une réponse, un message ou un témoignage, tape <b>@</b> puis le début d'un
           nom ; choisis dans la liste (↑ ↓, Entrée ou Tab ; Échap pour fermer). La mention devient un lien vers le profil, et la
           personne est prévenue. Dix mentions au plus par texte.</li>
       </ul>`],
-      ['Membres (admin)', `<ul>
-        <li>La page <a href="#/membres">Membres</a> (administrateurs seulement) : la liste des inscrits, leurs contributions, leurs
-          noms précédents et le changement de niveau (bloqué, membre, modérateur, admin) avec confirmation et journal.</li>
+    ],
+    '#/tafsir/donnees': [
+      ['Mes données', `<ul>
+        <li>La page <a href="#/tafsir/donnees">Mes données</a> réunit tes traductions, ta récitation, l'export et l'import.</li>
+        <li><b>Interprétations Tanzil</b> : trois traductions de tanzil.net au plus, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>
+        <li><b>Ma récitation</b> : tes fichiers ou ton lien (voir « Écouter le Coran » sous Rechercher un mot ou un verset).</li>
+        <li><b>Exporter</b> (connecté) : tes interprétations dans un fichier texte qui porte ton nom (« Amha Nathali - Versets.txt »,
+          « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
+          <code>clé|texte</code> par entrée du lexique (texte vide = « à étudier »). Aucune encore ? Le fichier est vide : un modèle à
+          remplir. Celles d'un autre membre se demandent à l'auteur.</li>
+        <li><b>Importer</b> (courriel vérifié) : tes interprétations depuis un tel fichier, après un aperçu ; une interprétation déjà
+          publiée est remplacée par une nouvelle version (l'ancienne reste dans l'historique). Le fichier doit porter <b>ton nom exact</b>.</li>
       </ul>`],
-    ] },
-    { id: 'outils', icone: '🧰', titre: 'Outils communs', sous: [
+    ],
+    '#/aide': [
+      ['Aide', `<ul>
+        <li>Cette page : la <b>carte du menu</b> en tête (chaque nom ouvre sa page), puis une section par rubrique du menu, avec les
+          mêmes noms et dans le même ordre. Le sommaire fait défiler sans changer d'adresse. Pour la façon de travailler, vois la
+          <a href="#/aide/faq">FAQ</a> : méthode de Tafsir et questions fréquentes.</li>
+      </ul>`],
+      ['Méthode', `<ul>
+        <li>La page <a href="#/aide/faq">FAQ › Méthode de Tafsir</a> : comment chercher le sens d'un mot dans ses occurrences, en six étapes ;
+          « Je veux… », la marche à suivre pour chaque besoin (interpréter, proposer, témoigner…) ; et les questions fréquentes.</li>
+      </ul>`],
       ['Éditeur', `<ul>
         <li>Partout où tu écris (commentaire, réponse, interprétation, témoignage, Biblio, message, présentation, note, article), la
           même barre se place au-dessus du texte : <b>↶</b> annuler et <b>↷</b> rétablir (Ctrl+Z et Ctrl+Y ; ⌘Z et ⇧⌘Z sur Mac et
@@ -538,6 +560,34 @@ export function rubriquesAide({ courriel = 'contact@alfamous.ca' } = {}) {
           permet les notifications sur l'appareil (iOS 16.4 ou plus récent).</li>
         <li><b>Android, ordinateur</b> (Chrome, Edge) : bouton Installer, ou menu du navigateur, « Installer l'application ».</li>
       </ul>`],
-    ] },
-  ];
+    ],
+    '#/apropos': [
+      ['À propos', `<ul>
+        <li>La page <a href="#/apropos">À propos</a> : le mot maître (chokr et kofr), la mission d'Alfamous, comment y prendre part,
+          installer l'application et lire sans réseau, sources et remerciements.</li>
+      </ul>`],
+    ],
+    '#/membres': [
+      ['Membres (admin)', `<ul>
+        <li>La page <a href="#/membres">Membres</a> (administrateurs seulement) : la liste des inscrits, leurs contributions, leurs
+          noms précédents et le changement de niveau (bloqué, membre, modérateur, admin) avec confirmation et journal.</li>
+      </ul>`],
+    ],
+  };
+}
+
+export function rubriquesAide(options) {
+  const textes = detailsAide(options);
+  const expliquees = new Set();
+  return RUBRIQUES.map((r) => {
+    const commandes = [];
+    const renvois = [];
+    for (const adr of r.cmds) {
+      const s = serviceDe(adr);
+      const c = { adr, titre: s.titre, ico: s.ico, desc: s.desc, role: s.role, ancre: `cmd${adr.replace(/[^a-z]+/gi, '-')}`.replace(/-$/, '') };
+      if (expliquees.has(adr)) renvois.push(c);
+      else { expliquees.add(adr); commandes.push({ ...c, details: textes[adr] || [] }); }
+    }
+    return { id: r.id, icone: r.ico, titre: r.nom, aide: r.aide, commandes, renvois };
+  });
 }
