@@ -52,4 +52,5 @@ test('volet des options : toujours une sortie, thème inverse ; ←, → et ⟳ 
   assert.match(lire('src/css/app.css'), /\.clavier-ar, \.volet-inverse \{/);
   assert.match(html, /class="nav-hist"[^>]*>\s*<button[^>]*data-nav="precedent"[\s\S]{0,200}data-nav="suivant"[\s\S]{0,200}data-nav="actualiser"[^<]*<\/button>\s*<\/span>/, 'un seul bloc');
   for (const f of ['src/css/app.css', 'src/css/resultats.css']) assert.doesNotMatch(lire(f), /\[data-nav[^{}]*\{[^}]*display: none/, `${f} ne cache aucun bouton de navigation`);
+  for (const f of ['src/js/accueil.js', 'src/js/services.js']) assert.doesNotMatch(lire(f), /data-nav=|menu-nav/, `${f} : ces boutons ne sont pas répétés dans le menu ☰`);
 });
