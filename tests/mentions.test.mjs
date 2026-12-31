@@ -44,3 +44,11 @@ test('affichage : seules les mentions de membres inscrits sont reconnues', () =>
   assert.deepEqual(decouperMentions('a@Amina', ['Amina']), [{ mention: false, t: 'a@Amina' }]);
   assert.deepEqual(decouperMentions('sans arobase', NOMS), [{ mention: false, t: 'sans arobase' }]);
 });
+
+test('liste « @ » : une touche du clavier à l’écran ne la ferme pas ; un choix ne la rouvre pas', async () => {
+  const { readFileSync } = await import('node:fs');
+  const m = readFileSync(new URL('../src/js/mentions.js', import.meta.url), 'utf8');
+  assert.match(m, /e\.target !== liste\.champ && !e\.target\.closest\?\.\('\.clavier-ar'\)\) fermer\(\)/);
+  assert.match(m, /estChamp\(e\.target\) && !enInsertion\) surFrappe/);
+  assert.equal((m.match(/signalerSaisie\(champ\);/g) || []).length, 2);
+});

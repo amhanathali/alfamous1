@@ -158,9 +158,6 @@ export function majMenu(nb = nbContact) {
     comptes: comptesDe.cle === cleCompte() ? comptes : {}, ouvertes: [...ouvertes], repliees: [...repliees] });
   // Récents : les dernières commandes ouvertes (gardées sur l'appareil) ; au tiroir ☰ seulement, pas au menu central.
   zone.innerHTML = recentsHtml(recentsServices(noterPage(location.hash), session.niveau), location.hash) + html;
-  // Téléphone : « page suivante » et « actualiser » sont ici (resultats.css).
-  const suivant = $('.entete-haut [data-nav="suivant"]')?.disabled;
-  zone.insertAdjacentHTML('beforeend', `<div class="menu-nav"><button type="button" data-nav="suivant"${suivant ? ' disabled' : ''}>Page suivante →</button><button type="button" data-nav="actualiser">⟳ Actualiser</button></div>`);
   // Ordinateur : même menu, toutes les familles dépliées au centre de l'en-tête (sans « name » : une seule
   // famille ouverte à la fois ne vaut plus là).
   const centre = $('#menu-centre');
