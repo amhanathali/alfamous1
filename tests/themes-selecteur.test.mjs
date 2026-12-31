@@ -30,7 +30,7 @@ test('sélecteur : volet en thème inverse, filtre, ×, Échap, liste qui défil
   assert.match(j, /MESSAGE_AUCUN_THEME/); assert.match(j, /aria-expanded/); assert.match(j, /aria-controls="themes-volet"/);
   assert.match(j, /class="puce-theme puce-double"/, 'les thèmes sont des puces');
   assert.match(css, /\.themes-volet-liste \{[^}]*overflow-y: auto/); assert.match(css, /\.themes-volet-liste \{[^}]*max-height/);
-  assert.match(css, /\.themes-selecteur-ouvrir \{[^}]*min-height: 44px/); assert.match(css, /\.themes-volet-filtre \{[^}]*min-height: 44px[^}]*font-size: 16px/);
+  assert.match(css, /\.themes-selecteur-ouvrir \{[^}]*min-height: 44px/); assert.match(css, /\.themes-volet-filtre \{[^}]*min-height: 44px[^}]*font-size: var\(--champ\)/);
   assert.match(css, /\.themes-volet \.historique-fermer \{ width: 44px; height: 44px/);
   assert.match(p, /\.themes-volet \.puce-theme \{ min-height: 44px/);
   assert.match(lu('src/js/themes.js'), /brancherSelecteur\(.*surChoix: \(code\) => champ\.ajouter\(code\)/);

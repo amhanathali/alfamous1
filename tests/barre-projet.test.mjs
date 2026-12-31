@@ -96,7 +96,7 @@ test('surfaces temporaires : thème inverse (.historique), ×, Échap, clic aill
   assert.match(b, /class="historique barre-volet"/); assert.match(b, /data-bp-fermer aria-label="Fermer"/); assert.match(b, /e\.key === 'Escape'/); assert.match(b, /premierPlan\(volet, barre\)/);
   assert.match(b, /!e\.target\.closest\('#volet-projet, #barre-projet, dialog, \.infobulle'\)\) \{ fermer\(false\)/, 'clic ailleurs ferme');
   assert.match(css, /\.bp-btn \{[^}]*min-width: 44px; min-height: 44px/); assert.match(css, /\.barre-volet \.historique-fermer \{ width: 44px; height: 44px; \}/);
-  assert.match(css, /\.bp-ligne \{[^}]*min-height: 44px/); assert.match(css, /\.bp-retirer \{[^}]*min-width: 44px; min-height: 44px/); assert.match(css, /\.bp-champ[^{]*\{[^}]*font-size: 16px/);
+  assert.match(css, /\.bp-ligne \{[^}]*min-height: 44px/); assert.match(css, /\.bp-retirer \{[^}]*min-width: 44px; min-height: 44px/); assert.match(css, /\.bp-champ[^{]*\{[^}]*font-size: var\(--champ\)/);
   assert.match(css, /body\.clavier-ouvert \.barre-projet, body\.clavier-natif \.barre-projet \{ display: none; \}/);
   assert.match(b, /clavier-natif/); assert.match(b, /visualViewport/);
   assert.match(css, /body\.avec-barre \.pied \{ padding-bottom: calc\(40px \+ var\(--barre-bas\)\); \}/);

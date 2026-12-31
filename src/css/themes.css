@@ -1,7 +1,7 @@
 /* Carte des thèmes (#/themes) : seulement ce que les composants communs (carte, croiser-cadre, croiser-v) ne donnent pas. Couleurs par variables. */
 .themes-carte { margin: 12px 0; }
 .themes-carte label { display: block; margin: 8px 0; }
-.themes-carte input, .themes-carte select { min-height: 44px; font-size: 16px; max-width: 100%; }
+.themes-carte input, .themes-carte select { min-height: 44px; font-size: var(--champ); max-width: 100%; }
 .themes-carte .themes-choix { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; }
 .themes-carte .themes-choix input { min-height: 0; width: 20px; height: 20px; }
 .themes-bande, .themes-ailleurs, .themes-liste-themes { margin: 6px 0; padding-left: 22px; }
@@ -14,7 +14,7 @@
 /* Les ampoules suivent leur titre ou leur étiquette (comme .proj-carte h2 .ampoule-titre) : jamais en position absolue, sinon elles s'empilent. */
 .themes h2 .ampoule-titre, .themes h3 .ampoule-titre, .themes label .ampoule-titre, .themes p .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; }
 /* Lot 2 : « Thème : … » sous un verset (Lecture, Tafsir), thèmes d'une racine, choix du contexte d'un verset croisé. */
-.verset-theme { margin: 2px 0 0; font-size: 14px; color: var(--discret); display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.verset-theme { margin: 2px 0 0; font-size: var(--x2); color: var(--discret); display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
 .verset-theme a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 .verset-theme .verset-theme-carte { margin-inline-start: auto; }
 .verset-theme[hidden] { display: none; }
@@ -29,14 +29,14 @@
 .tm-liste { list-style: none; margin: 0; padding: 0; }
 .tm-liste .tm-liste { margin-left: 14px; padding-left: 10px; border-left: 1px solid var(--bordure); }
 .tm-ligne { display: flex; align-items: center; gap: 4px; min-height: 44px; }
-.tm-fleche { flex: 0 0 44px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 1px solid var(--bordure); border-radius: 8px; color: inherit; font-size: 16px; cursor: pointer; }
+.tm-fleche { flex: 0 0 44px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 1px solid var(--bordure); border-radius: 8px; color: inherit; font-size: var(--ico); cursor: pointer; }
 .tm-texte { flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 4px 6px; background: none; border: 0; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 a.tm-texte { color: var(--lien, inherit); }
-.tm-grand > .tm-ligne b { font-size: 1.08em; }
+.tm-grand > .tm-ligne b { font-size: var(--x1); }
 .tm-contenu { padding: 2px 0 6px 6px; }
 .tm-contenu[hidden] { display: none; }
-.tm-titre { margin: 12px 0 2px; font-size: 14px; color: var(--discret); font-weight: 600; }
-.tm-titre-table { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 16px 0 6px; font-size: 18px; }
+.tm-titre { margin: 12px 0 2px; font-size: var(--x2); color: var(--discret); font-weight: 600; }
+.tm-titre-table { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 16px 0 6px; font-size: var(--t3); }
 .tm-suite { margin: 6px 0; }
 .tm-envoi { margin: 4px 0; }
 .themes .tm-ligne .ampoule-titre, .themes .croiser-v-tete .ampoule-titre, .verset-theme .ampoule-titre, .themes-racine li .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; flex: 0 0 auto; }
@@ -50,8 +50,8 @@ a.tm-texte { color: var(--lien, inherit); }
 .themes-critere-nom { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--texte); font: inherit; text-align: start; }
 button.themes-critere-nom { cursor: pointer; }
 button.themes-critere-nom:hover, button.themes-critere-nom:focus-visible { background: var(--accent-doux); }
-.themes-critere-genre { flex: none; font-size: 12px; color: var(--discret); }
-.themes-critere-x { min-width: 44px; min-height: 44px; background: none; border: 0; border-inline-start: 1px solid var(--bordure); color: var(--texte); font-size: 20px; line-height: 1; cursor: pointer; }
+.themes-critere-genre { flex: none; font-size: var(--x3); color: var(--discret); }
+.themes-critere-x { min-width: 44px; min-height: 44px; background: none; border: 0; border-inline-start: 1px solid var(--bordure); color: var(--texte); font-size: var(--ico); line-height: 1; cursor: pointer; }
 .themes-critere-x:hover, .themes-critere-x:focus-visible { background: var(--accent-doux); }
 /* Résultat en liste simple (lot 2 ter, 28 déc. 2026) : passages sous leur sourate, versets en arabe à l'ouverture d'une ligne. */
 .tr-grand { margin: 0 0 2px; }
@@ -94,10 +94,10 @@ a.btn.tr-envoi { display: inline-flex; align-items: center; justify-content: cen
 .themes-volet { position: static; margin-top: 6px; padding: 8px 10px 10px; }
 .themes-volet[hidden] { display: none; }
 .themes-volet-tete { display: flex; align-items: center; gap: 6px; }
-.themes-volet-filtre { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); color: var(--texte); font: inherit; font-size: 16px; }
+.themes-volet-filtre { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--fond); color: var(--texte); font: inherit; font-size: var(--champ); }
 .themes-volet .historique-fermer { width: 44px; height: 44px; }
 .themes-volet-liste { margin-top: 10px; max-height: min(18rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
-.themes-volet-grand { margin: 12px 0 6px; font-size: 16px; font-weight: 700; } /* intertitre court : ni flèche ni compteur, non cliquable */
+.themes-volet-grand { margin: 12px 0 6px; font-size: var(--t3); font-weight: 700; } /* intertitre court : ni flèche ni compteur, non cliquable */
 .themes-volet-groupe:first-child .themes-volet-grand { margin-top: 2px; }
 .themes-volet-entete { display: flex; align-items: center; gap: 4px; }
 .themes-volet-entete .themes-volet-grand { min-width: 0; overflow-wrap: anywhere; }

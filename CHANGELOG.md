@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Une seule échelle de tailles dans toute l’application** (31 déc. 2026, lot 1 ; test `tests/echelle.test.mjs`). Les tailles sont des variables de `src/css/echelle.css` ; titres en Amiri 700 ; arabe des versets à 22 px sur téléphone (28 sur ordinateur), interligne 1,85 ; texte latin 1,5 ; rien sous 13 px ; commentaires et boutons en 15, lecture et interprétations en 17 ; citations en italique avec filet.
 - **Consignes : où vont les fichiers remis à l’auteur** (31 déc. 2026, documentation seulement).
 - **Idées de projets : deux corrections après l’essai** (31 déc. 2026). La recherche d’un verset compare la référence entière (« 2.61 » ne trouve plus 22.61) et trouve les plages qui le contiennent. Les fenêtres où l’on dépose un fichier ne défilent plus de côté.
 - **Page « Idées de projets » (`#/idees`), ouverte à tous** (31 déc. 2026 ; maquette `docs/maquettes/idees-projets.html` validée ; tests dans `tests/idees.test.mjs` et `tests/regles/idees.test.mjs`). Des pistes par rubriques, recherche, versets à toucher ; « Commencer ce projet » crée un projet Exploration avec la recherche et la question, que le membre reformule. « Ton projet est en cours » et « En cours chez N membres », sans nom (fonction `compteIdees`). L’admin installe les idées depuis un fichier, puis ajoute, modifie, supprime (annulable). Nouveau champ `idee` des projets, règles Firestore `ideesProjets`.

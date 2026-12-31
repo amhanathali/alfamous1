@@ -63,6 +63,7 @@ Quand l'auteur dit « les popups », « les listes », « partout », ou corrige
 - **Arabe dans une ligne française** : une translittération est suivie du mot arabe entre parenthèses (« Ṣalāt (صلاة) ») ; l'arabe est isolé
   (`arabe-isole.js` ; pour un nom de thème, `themes-noms.js`). Dans un élément en flex, tout le libellé tient dans un seul `<span>` : un `<bdi>` enfant direct
   casse la ligne en colonnes. Attribut, `<option>`, ampoule : `isolerArabe`, jamais de balise. Le texte enregistré reste brut.
+- **Tailles** : uniquement les variables de `src/css/echelle.css`, jamais de px : titres `--t1 --t2 --t3` (Amiri), textes `--x1` (lecture) `--x2` (boutons, listes, commentaires, ampoules) `--x3` (références, dates), `--champ`, arabe `--ar` (versets) `--mot` (titre) `--ar-phrase` ; signes `--ico`. Test : `tests/echelle.test.mjs`.
 - **Versets** : arabe d'abord, français ensuite, dans un seul bloc. L'arabe est copié des données, jamais tapé.
 
 ## 5. Code modulaire

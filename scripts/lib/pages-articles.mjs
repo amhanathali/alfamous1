@@ -106,6 +106,7 @@ function gabarit(site, { titre, desc, canonique, type = 'website', image = '', j
   <link rel="icon" type="image/png" href="/img/logo.png">
   <link rel="apple-touch-icon" href="/img/logo.png">
   <link rel="stylesheet" href="/polices/polices.css">
+  <link rel="stylesheet" href="/css/echelle.css">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/articles-public.css">
   <script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>${jsonLd ? `\n  <script type="application/ld+json">${jsonDansScript(jsonLd)}</script>` : ''}

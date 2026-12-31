@@ -1,0 +1,35 @@
+/* Échelle typographique (30 déc. 2026) : les SEULES tailles de l'application.
+   Une feuille de style n'écrit jamais une taille en px : elle emploie ces variables
+   (tests/echelle.test.mjs). Chargée avant app.css. */
+:root {
+  /* Titres (Amiri 700 ; agrandis de 1,14, Amiri étant plus petite que Source Sans à taille égale). */
+  --titre: 'Amiri', 'Source Serif 4', serif;
+  --t1: 27px;  --il-t1: 1.2;
+  --t2: 23px;  --il-t2: 1.25;
+  --t3: 19px;  --il-t3: 1.3;
+  /* Textes. Rien sous 13 px. */
+  --x1: 17px;  --il: 1.5;      /* lecture */
+  --x2: 15px;  --il-x2: 1.45;  /* boutons, listes, commentaires, ampoules, translittération */
+  --x3: 13px;  --il-x3: 1.35;  /* références, dates, compteurs */
+  --champ: 16px;               /* saisie : en dessous, l'iPhone zoome */
+  /* Arabe. */
+  --ar: 22px;  --il-ar: 1.85;  /* versets */
+  --mot: 32px; --il-mot: 1.3;  /* racine ou mot en titre */
+  --ar-phrase: 1.2em;          /* arabe dans une phrase française */
+  /* Exceptions : des signes et des images, pas du texte à lire. */
+  --ico: 20px;      /* ×, flèches, ☰ */
+  --ico-2: 24px;
+  --ico-3: 32px;    /* vignettes des tuiles et de l'apprentissage */
+  --lettre: 48px;   /* lettre arabe dont on étudie la forme */
+  --lettre-2: 64px;
+}
+@media (min-width: 900px) {
+  :root { --t1: 32px; --t2: 25px; --t3: 21px; --ar: 28px; }
+}
+h1, h2, h3 { font-family: var(--titre); font-weight: 700; }
+h1 { font-size: var(--t1); line-height: var(--il-t1); }
+h2 { font-size: var(--t2); line-height: var(--il-t2); }
+h3 { font-size: var(--t3); line-height: var(--il-t3); }
+h4, h5, h6 { font-size: var(--x2); }
+small { font-size: var(--x3); }
+bdi.police-ar { font-size: var(--ar-phrase); line-height: 1; }

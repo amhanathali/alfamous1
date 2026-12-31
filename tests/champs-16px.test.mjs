@@ -6,7 +6,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(new URL('../src/css/app.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const lire = (n) => readFileSync(new URL(`../src/css/${n}.css`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+// Les tailles sont des variables (echelle.css) : on les remplace par leur valeur sur téléphone.
+const ECHELLE = Object.fromEntries([...lire('echelle').split('@media')[0].matchAll(/--([\w-]+)\s*:\s*([\d.]+px)/g)].map((m) => [m[1], m[2]]));
+const source = lire('app');
+const css = source.replace(/var\(--([\w-]+)\)/g, (m, n) => ECHELLE[n] ?? m);
 const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
 
 // Classes posées directement sur des champs de saisie (src/js/*.js).
@@ -51,6 +55,7 @@ test('aucune règle ne met un champ de saisie sous 16 px', () => {
 test('règle de base : un champ prend la taille de son parent, jamais moins de 16 px', () => {
   // Cas des listes de l'en-tête, placées dans des libellés à 14 px.
   assert.match(css, /\ninput, select, textarea \{ font-size: max\(16px, 1em\); \}/);
+  assert.equal(ECHELLE.champ, '16px');
 });
 
 // « font: inherit » sur un champ reprend la taille du parent et annule la règle de base : il faut alors une taille
