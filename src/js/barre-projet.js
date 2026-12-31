@@ -2,7 +2,7 @@
 //   [projet ▾]  le projet en cours, ou « Aucun projet » (membres seulement) ; ouvre le sélecteur : « + Nouveau projet », les projets, « Aucun projet ».
 //   [Aperçu · n]  seulement s'il y a des versets choisis, avec ou sans projet : les versets exacts, chacun retirable, puis Copier, « Ouvrir le projet » (dans un projet) ou « Ajouter à un projet… », Vider.
 //   [loupe …]  la seule loupe de l'application : cinq pages au plus, jamais la page ouverte (liste : services.js).
-// Surfaces temporaires : une seule, « volet », en thème inverse (classe commune .historique), avec ×, Échap, clic ailleurs et 44 px.
+// Surfaces temporaires : une seule, « volet », en thème inverse (classe commune .historique), avec ×, Échap, clic ailleurs et 44 px. « Nouveau projet » ne se ferme pas au clic ailleurs (on y écrit), et le clavier à l'écran ne ferme aucun volet.
 // Cachée quand le clavier est ouvert (le nôtre, ou celui de l'appareil). Calculs : barre-projet-outils.js (purs, testés).
 import { session, surChangement } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -160,7 +160,7 @@ function brancher() {
   document.addEventListener('click', (e) => {
     if (!ouvert) return;
     const x = e.target.closest('[data-bp-fermer]'); if (x) { fermer(); return; }
-    if (!e.target.closest('#volet-projet, #barre-projet, dialog, .infobulle')) { fermer(false); return; }
+    if (!e.target.closest('#volet-projet, #barre-projet, dialog, .infobulle, .clavier-ar')) { if (ouvert !== 'nouveau') fermer(false); return; }
     const v = e.target.closest('#volet-projet'); if (!v) return;
     const t = e.target.closest('button, a'); if (!t) return;
     const d = t.dataset;

@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Fenêtre « Nouveau projet » et clavier à l’écran** (31 déc. 2026 ; test `tests/barre-projet.test.mjs`). La fenêtre remonte au-dessus du clavier et une touche ne la ferme plus ; la première lettre n’est plus perdue (même défaut corrigé sur le filtre des projets). « Nouveau projet » ne se ferme plus au clic à l’extérieur : ×, Annuler, Échap, Créer ou changement de page.
 - **Carte d’un verset, retouches** (31 déc. 2026, essai de l’auteur) : la translittération est alignée à droite partout ; toutes les cartes d’une page ont la même ligne de boutons, réglée sur la plus chargée.
 - **Carte d’un verset : toutes les commandes sur une ligne** (31 déc. 2026, essai de claude.ai à 390 px ; tests `tests/resultats.test.mjs`, `tests/liste-champ.test.mjs`). « Mots » (interprétation mot à mot), « Articles » et « Thèmes » rejoignent la ligne ; les thèmes sont offerts sur tous les versets qui en ont. Quand la place manque, les boutons montrent leur signe (expliqué dans l’ampoule de « ••• ») ; à huit boutons sur téléphone, la carte prend toute la largeur. Le lien « Mot à mot » de « ••• » devient « Apprendre à le lire ».
 - **Suggestions : la liste ne reste plus ouverte sur les résultats** (défaut vu aussi en production : saisie puis Entrée).

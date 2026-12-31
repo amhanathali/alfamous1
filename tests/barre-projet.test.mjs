@@ -94,7 +94,9 @@ test('versets choisis sans recherche : ils entrent dans un projet, nouveau ou ex
 test('surfaces temporaires : thème inverse (.historique), ×, Échap, clic ailleurs, 44 px ; barre cachée au clavier ; rien ne passe sous la barre', () => {
   const b = src('src/js/barre-projet.js'); const css = src('src/css/barre-projet.css');
   assert.match(b, /class="historique barre-volet"/); assert.match(b, /data-bp-fermer aria-label="Fermer"/); assert.match(b, /e\.key === 'Escape'/); assert.match(b, /premierPlan\(volet, barre\)/);
-  assert.match(b, /!e\.target\.closest\('#volet-projet, #barre-projet, dialog, \.infobulle'\)\) \{ fermer\(false\)/, 'clic ailleurs ferme');
+  assert.match(b, /!e\.target\.closest\('#volet-projet, #barre-projet, dialog, \.infobulle, \.clavier-ar'\)\)/, 'clic ailleurs ferme ; une touche du clavier à l’écran n’est pas « ailleurs »');
+  assert.match(b, /if \(ouvert !== 'nouveau'\) fermer\(false\); return;/, '« Nouveau projet » reste ouvert au clic ailleurs');
+  assert.match(css, /body\.clavier-natif \.barre-volet \{[^}]*\}[^{]*body\.clavier-ouvert \.barre-volet \{[^}]*bottom: calc\(var\(--hauteur-clavier/, 'le volet passe au-dessus de notre clavier (règle placée après celle du clavier de l’appareil)');
   assert.match(css, /\.bp-btn \{[^}]*min-width: 44px; min-height: 44px/); assert.match(css, /\.barre-volet \.historique-fermer \{ width: 44px; height: 44px; \}/);
   assert.match(css, /\.bp-ligne \{[^}]*min-height: 44px/); assert.match(css, /\.bp-retirer \{[^}]*min-width: 44px; min-height: 44px/); assert.match(css, /\.bp-champ[^{]*\{[^}]*font-size: var\(--champ\)/);
   assert.match(css, /body\.clavier-ouvert \.barre-projet, body\.clavier-natif \.barre-projet \{ display: none; \}/);
