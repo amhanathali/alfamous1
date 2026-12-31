@@ -54,6 +54,19 @@ test('recherche dans la page : sans voyelles, « 2:108 » comme « 2.108 »', ()
   assert.ok(!correspond(idee, 'zzz'));
 });
 
+test('recherche d’un verset : la référence entière, plages comprises', () => {
+  const avec = (refs, question = '') => ({ titre: 'x', question, refs });
+  for (const t of ['2.61', '2:61']) {
+    assert.ok(correspond(avec(['2.61']), t));
+    assert.ok(correspond(avec(['2.60-62']), t), 'verset compris dans une plage');
+    assert.ok(correspond(avec([], 'Voir 2.61.'), t), 'référence citée dans la question');
+    assert.ok(!correspond(avec(['22.61']), t));
+    assert.ok(!correspond(avec(['2.610', '2.6', '12.61']), t));
+    assert.ok(!correspond(avec([], 'Voir 22.61'), t));
+  }
+  assert.ok(correspond(avec(['2.61']), '2.60-62'));
+});
+
 test('projet en cours : les deux indications, sans nom', () => {
   assert.deepEqual(indications(true, 3), ['Ton projet est en cours', 'En cours chez 3 membres']);
   assert.deepEqual(indications(false, 1), ['En cours chez 1 membre']);
@@ -73,4 +86,10 @@ test('le projet garde son idée, y compris après une fusion entre appareils', (
   assert.equal(p.idee, 'A1-1');
   assert.equal(fusionnerProjets(p, normaliserProjet({ auteurUid: 'a', titre: 't' })).idee, 'A1-1');
   assert.equal(normaliserProjet({ idee: 'x/y' }).idee, undefined);
+});
+
+// Sans cela, le champ de fichier caché prend toute la largeur et la fenêtre défile de côté.
+test('fenêtres : le champ de fichier caché (.sr-seul) n’est pas élargi', () => {
+  const css = readFileSync(new URL('../src/css/app.css', import.meta.url), 'utf8');
+  assert.match(css, /\.fenetre input:where\(:not\(\.sr-seul\)\), \.fenetre textarea \{/);
 });

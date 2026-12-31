@@ -77,10 +77,16 @@ export const ideesDe = (fiche, n) => Object.entries(fiche.idees).filter(([, i]) 
 
 // Recherche dans les idées : sans voyelles ni accents, « 2:61 » comme « 2.61 ».
 export const aplatir = (s) => String(s ?? '').replace(/\*\*/g, '').normalize('NFD').replace(/[̀-ًͯ-ٰٟۖ-ۭʾʿ]/g, '').replace(/ٱ/g, 'ا').toLowerCase();
+// « 2.60-62 » → { s: 2, a: 60, b: 62 } ; null si ce n'est pas une référence.
+const plage = (r) => { const m = REF_SEULE.exec(r); return m && { s: Number(m[1]), a: Number(m[2]), b: Number(m[3] || m[2]) }; };
+// Une référence saisie se compare entière (« 2.61 » ne trouve ni 22.61 ni 2.610) et trouve les plages qui la contiennent.
 export function correspond(idee, terme) {
   if (!terme) return true;
-  const t = aplatir(terme.replace(/(\d):(?=\d)/g, '$1.'));
-  return aplatir([idee.titre, idee.texte, idee.question, idee.note, (idee.racines || []).join(' '), (idee.refs || []).join(' ')].join(' ')).includes(t);
+  const saisi = terme.trim().replace(/(\d):(?=\d)/g, '$1.');
+  const texte = [idee.titre, idee.texte, idee.question, idee.note, (idee.racines || []).join(' '), (idee.refs || []).join(' ')].join(' ');
+  const v = plage(saisi);
+  if (!v) return aplatir(texte).includes(aplatir(saisi));
+  return (texte.match(REF_DANS_TEXTE) || []).some((r) => { const x = plage(r); return x && x.s === v.s && x.a <= v.b && v.a <= x.b; });
 }
 
 // Les deux indications de projet en cours (aucun nom de membre).
