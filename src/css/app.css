@@ -157,7 +157,8 @@ main { padding: 16px; min-height: 60vh; }
 .mot { cursor: pointer; border-radius: 4px; padding: 0 1px; }
 .mot:hover, .mot:focus { background: var(--accent-doux); outline: none; }
 .mot.surligne { background: var(--surligne); }
-.tr { font-style: italic; color: var(--discret); font-size: var(--x2); margin: 0; }
+/* Translittération : à droite, sous l’arabe, partout ; le sens de lecture reste latin (ponctuation et signes à leur place). */
+.tr { font-style: italic; color: var(--discret); font-size: var(--x2); margin: 0; text-align: right; direction: ltr; }
 .trad { margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed var(--bordure); font-size: var(--x1); }
 .basmala { text-align: center; font-size: var(--ar); line-height: var(--il-ar); margin: 4px 0 16px; }
 
@@ -1103,7 +1104,7 @@ body:has(> .clavier-ar:not([hidden])) .lecteur.reduit { z-index: 100000; bottom:
 
 /* ---------- Translittération par verset, résultats latins, commentaire traditionnel avec les commentaires ---------- */
 /* Translittération : section pliable sous chaque verset (16 déc. 2026 ; le bouton « Aa » est retiré). */
-.verset .tr { display: block; text-align: right; direction: ltr; }
+.verset .tr { display: block; }
 .bouton-tr {
   position: relative; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--bordure);
   background: var(--surface); color: var(--discret); cursor: pointer; display: inline-grid; place-items: center; flex: none;

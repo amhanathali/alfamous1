@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Carte d’un verset, retouches** (31 déc. 2026, essai de l’auteur) : la translittération est alignée à droite partout ; toutes les cartes d’une page ont la même ligne de boutons, réglée sur la plus chargée.
 - **Carte d’un verset : toutes les commandes sur une ligne** (31 déc. 2026, essai de claude.ai à 390 px ; tests `tests/resultats.test.mjs`, `tests/liste-champ.test.mjs`). « Mots » (interprétation mot à mot), « Articles » et « Thèmes » rejoignent la ligne ; les thèmes sont offerts sur tous les versets qui en ont. Quand la place manque, les boutons montrent leur signe (expliqué dans l’ampoule de « ••• ») ; à huit boutons sur téléphone, la carte prend toute la largeur. Le lien « Mot à mot » de « ••• » devient « Apprendre à le lire ».
 - **Suggestions : la liste ne reste plus ouverte sur les résultats** (défaut vu aussi en production : saisie puis Entrée).
 - **Page de résultats allégée** (31 déc. 2026, lot 2 ; `src/js/resultats.js`, test `tests/resultats.test.mjs`). Sous chaque verset, une ligne : Écouter, Translit., Alfamous, Tanzil, « ••• » (mot à mot, écrire, verset précédent et suivant, choisir, partager) ; un ✓ marque un verset choisi ; la même carte partout. Résultats : onglets sur une ligne (Répartition et « Choisir… » y passent), options de recherche dans un volet à gauche du champ, qui reste collé en haut. « Réciter » est dans ce volet. Sur téléphone, → et ⟳ sont dans le menu ☰. Les boutons sont en 15 px.

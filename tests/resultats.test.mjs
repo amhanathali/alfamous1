@@ -17,10 +17,27 @@ test('carte d’un verset : une seule ligne, Écouter, Translit., Alfamous, Tanz
 });
 
 test('la place manque : signes seuls (Mots, Articles, Thèmes d’abord), nom lisible et expliqués dans l’ampoule', () => {
-  assert.match(module_, /'icones-1'\], \[pied, 'icones-2'\], \[carte, 'serre'/);
+  assert.match(module_, /'icones-1'\], \[pieds, 'icones-2'\], \[cartes, 'serre'/);
   assert.match(module_, /title="\$\{NOMS\[quoi\]\[1\]\}"/);
   assert.match(module_, /\$\{ICONES\[q\]\} <b>\$\{court\}<\/b>/);
   assert.match(css, /\.verset-pied\.icones-2 \.lib \{ position: absolute; width: 1px;/);
+});
+
+test('toutes les cartes d’une page ont la même ligne : la plus chargée décide', async () => {
+  const { ajusterPieds } = await import('../src/js/resultats.js');
+  const classes = () => { const c = new Set(); return { c, add: (x) => c.add(x), remove: (...x) => x.forEach((y) => c.delete(y)) }; };
+  const carte = (besoin, visible = true) => {
+    const carteEl = { classList: classes() };
+    return { besoin, clientWidth: visible ? 300 : 0, classList: classes(), closest: () => carteEl, carteEl };
+  };
+  const pieds = [carte(0), carte(2), carte(1), carte(0, false)]; // besoin : nombre de crans nécessaires
+  ajusterPieds(pieds, (p) => p.classList.c.size < p.besoin);
+  for (const p of pieds) assert.deepEqual([...p.classList.c], ['icones-1', 'icones-2']);
+  assert.ok(pieds.every((p) => !p.carteEl.classList.c.has('serre')));
+});
+
+test('translittération à droite partout : une seule règle', () => {
+  assert.match(lire('src/css/app.css'), /\n\.tr \{[^}]*text-align: right; direction: ltr; \}/);
 });
 
 test('résultats : onglets Versets, Répartition, Choisir… ; la page d’une racine garde les siens', () => {

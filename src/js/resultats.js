@@ -37,34 +37,35 @@ export function annoncerAuPied(carte, quoi, n) {
 // Les libellés tant qu'ils tiennent ; sinon le signe seul pour Mots, Articles et Thèmes, puis pour les autres ;
 // en dernier recours (huit boutons sur un petit téléphone), la carte prend toute la largeur.
 const debordeDe = (pied) => pied.scrollWidth > pied.clientWidth + 1;
-export function ajusterPied(pied) {
-  const carte = pied.closest('.verset');
-  pied.classList.remove('icones-1', 'icones-2');
-  carte?.classList.remove('serre');
-  if (!pied.clientWidth) return; // carte dans un onglet caché : mesurée quand elle paraîtra
-  for (const [cible, classe] of [[pied, 'icones-1'], [pied, 'icones-2'], [carte, 'serre']]) {
-    if (!debordeDe(pied)) return;
-    cible?.classList.add(classe);
+// Toutes les cartes de la page prennent la même : celle que demande la plus chargée (31 déc. 2026).
+export function ajusterPieds(pieds, deborde = debordeDe) {
+  const cartes = pieds.map((p) => p.closest('.verset'));
+  pieds.forEach((p) => p.classList.remove('icones-1', 'icones-2'));
+  cartes.forEach((c) => c?.classList.remove('serre'));
+  const trop = () => pieds.some((p) => p.clientWidth && deborde(p)); // carte dans un onglet caché : non mesurée, présentée comme les autres
+  for (const [cibles, classe] of [[pieds, 'icones-1'], [pieds, 'icones-2'], [cartes, 'serre']]) {
+    if (!trop()) return;
+    cibles.forEach((e) => e?.classList.add(classe));
   }
 }
 function surveillerPieds(contenu) {
   if (typeof ResizeObserver !== 'function') return;
+  let prevu = 0;
+  const ajuster = () => { prevu ||= requestAnimationFrame(() => { prevu = 0; ajusterPieds([...contenu.querySelectorAll('.verset-pied')]); }); };
   const largeurs = new WeakMap();
   const taille = new ResizeObserver((entrees) => {
     for (const { target } of entrees) {
       const l = target.closest('.verset')?.parentElement?.clientWidth || 0; // la carte « serre » change sa propre largeur : on suit la liste
-      if (largeurs.get(target) !== l) { largeurs.set(target, l); ajusterPied(target); }
+      if (largeurs.get(target) !== l) { largeurs.set(target, l); ajuster(); }
     }
   });
-  const contenuPied = new MutationObserver((m) => { for (const p of new Set(m.map((x) => (x.target.nodeType === 1 ? x.target : x.target.parentElement)?.closest('.verset-pied')))) if (p) ajusterPied(p); });
-  const nouveaux = () => contenu.querySelectorAll('.verset-pied:not([data-suivi])').forEach((p) => {
-    p.dataset.suivi = '1';
-    taille.observe(p);
-    contenuPied.observe(p, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
-  });
-  new MutationObserver(nouveaux).observe(contenu, { childList: true, subtree: true });
-  document.fonts?.ready.then(() => contenu.querySelectorAll('.verset-pied').forEach(ajusterPied));
-  nouveaux();
+  // Cartes ajoutées ou retirées, nombres écrits, boutons qui se montrent.
+  const concerne = (n) => n.nodeType === 1 && (n.matches('.verset-pied') || !!n.querySelector('.verset-pied'));
+  new MutationObserver((changes) => {
+    contenu.querySelectorAll('.verset-pied:not([data-suivi])').forEach((p) => { p.dataset.suivi = '1'; taille.observe(p); });
+    if (changes.some((m) => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('.verset-pied') || [...m.addedNodes, ...m.removedNodes].some(concerne))) ajuster();
+  }).observe(contenu, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  document.fonts?.ready.then(ajuster);
 }
 
 const BLOCS = { tr: '.sec-tr', int: '.rangee-int', trad: '.rangee-trad', mam: '.sec-mam', art: '.ligne-articles', themes: '.verset-theme' };
