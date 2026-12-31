@@ -56,6 +56,12 @@ function interpretations(cle) {
 const nomDe = (c) => (c.auteurUid === session.utilisateur?.uid ? 'La mienne' : c.auteurNom || 'Membre');
 const pastille = (attr, id, nom, choisie) => `<button type="button" class="puce-r${choisie ? ' choisie' : ''}" ${attr}="${echapper(id)}" aria-pressed="${choisie}">${echapper(nom)}</button>`;
 
+// Le nombre est aussi sur le bouton de la carte (resultats.js), le bloc étant fermé.
+function compterAuPied(zone, quoi, n) {
+  const s = zone.closest('.verset')?.querySelector(`.verset-pied [data-ouvre="${quoi}"] small`);
+  if (s) s.textContent = n;
+}
+
 function surligner(el, termes) { for (const t of termes || []) surlignerDans(el, t); }
 
 async function remplir(zone) {
@@ -69,6 +75,7 @@ async function remplir(zone) {
     <details class="rangee rangee-trad" data-sec="trad"><summary class="rangee-titre">🌍 <b>Interprétations Tanzil</b><span class="rangee-nb"> · ${mesTraductions().length}</span>${ampouleTitre('Interprétations Tanzil', AIDE_TRADUCTIONS)}</summary>
       <div class="rangee-corps">${mesTraductions().map((t) => pastille('data-trad-lire', t.id, t.nom, false)).join('')}<a class="puce-r ajout" href="${MES_TRADUCTIONS}" data-choisir-traductions>Choisir</a></div></details>`;
   zone.querySelectorAll('details[data-sec]').forEach((d) => { d.open = depliees.has(d.dataset.sec); });
+  compterAuPied(zone, 'trad', mesTraductions().length);
   // Une trouvaille de la recherche déplie sa section, pour qu'on la voie.
   if (trouve?.trads[0]) zone.querySelector('.rangee-trad').open = true;
   if (trouve?.ids.length) zone.querySelector('.rangee-int').open = true;
@@ -85,6 +92,7 @@ function dessinerInterpretations(zone, liste, trouve) {
   const corps = zone.querySelector('.rangee-int .rangee-corps');
   // Nombre d'interprétations, visible même section fermée (0 compris).
   zone.querySelector('.rangee-int .rangee-nb').textContent = ` · ${liste.length}`;
+  compterAuPied(zone, 'int', liste.length);
   const membre = !!session.utilisateur && session.niveau >= 1;
   const mienne = liste.some((c) => c.auteurUid === session.utilisateur?.uid);
   const ecrire = membre && !mienne ? '<button type="button" class="puce-r ajout" data-rangee-section>＋ la mienne</button>' : '';

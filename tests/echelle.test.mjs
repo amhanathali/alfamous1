@@ -11,7 +11,7 @@ const feuilles = readdirSync(dossier).filter((f) => f.endsWith('.css') && f !== 
 
 const JETON = '(?:t1|t2|t3|x1|x2|x3|champ|ar|mot|ar-phrase|ico|ico-2|ico-3|lettre|lettre-2)';
 // Admis : une variable de l'échelle, « inherit », 0 (texte masqué) et la règle de base des champs.
-const TAILLE = new RegExp(`^(var\\(--${JETON}\\)|inherit|0|max\\(var\\(--champ\\), 1em\\))( !important)?$`);
+const TAILLE = new RegExp(`^(var\\(--${JETON}\\)|inherit|0|max\\(var\\(--champ\\), 1em\\)|min\\(var\\(--x2\\), 1em\\))( !important)?$`);
 const RACCOURCI = new RegExp(`^(inherit|(\\d{3} )?var\\(--${JETON}\\)(/(1|var\\(--[\\w-]+\\)))? .+|\\d{3}? ?(14|16)px/1\\.5 ui-monospace.*)$`);
 
 test('aucune taille de police en dur dans les feuilles de style', () => {

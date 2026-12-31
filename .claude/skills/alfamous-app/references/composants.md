@@ -81,3 +81,7 @@ Retirer la ligne quand c'est réglé.
 - **`confirm` / `alert` / `prompt`** : 7 appels (`contact.js` 3, `profil.js`, `recitation.js`, `notifications.js`, `editeur-riche.js`).
 - **Vouvoiement** encore présent dans beaucoup de textes (`contact.js`, `aides-outils.js`, `compte.js`, `biblio.js`…).
 - **`.atelier`** est la grille commune des éditeurs (Notes, Articles, Livres) : ne pas s'en servir pour un autre écran.
+
+## Carte d’un verset et onglets (31 déc. 2026)
+
+`src/js/resultats.js` : `piedVerset` (la ligne de boutons ; une nouvelle action va dans « ••• »), `ongletsHtml`, `brancherOnglets`, `teteOnglet`. Ne pas refaire une carte ni des onglets à côté.

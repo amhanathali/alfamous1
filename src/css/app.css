@@ -52,6 +52,8 @@ a { color: var(--lien); }
 .logo-sous { display: block; font-weight: 400; font-size: var(--x3); color: var(--discret); margin-top: 2px; }
 .entete-actions { display: flex; align-items: center; gap: 10px; }
 select, input, button { font: inherit; color: inherit; }
+button { font-size: var(--x2); } /* un bouton est en texte 2 ; dans un titre, il prend la taille du titre */
+:is(h1, h2, h3) button { font-size: inherit; }
 /* Champs de saisie : 16 px au moins partout, sinon l'iPhone zoome quand on les touche (le zoom reste permis).
    Un champ prend la taille de son parent, mais jamais moins de 16 px ; tests/champs-16px.test.mjs. */
 input, select, textarea { font-size: max(var(--champ), 1em); }
@@ -236,7 +238,7 @@ code { background: var(--accent-doux); padding: 0 4px; border-radius: 4px; }
 
 .pied { padding: 24px 16px 40px; font-size: var(--x3); color: var(--discret); text-align: center; }
 
-.lien-bouton { background: none; border: 0; padding: 0; color: var(--lien); text-decoration: underline; cursor: pointer; font: inherit; }
+.lien-bouton { background: none; border: 0; padding: 0; color: var(--lien); text-decoration: underline; cursor: pointer; font: inherit; font-size: min(var(--x2), 1em); }
 
 /* Versets voisins (bas de carte) */
 .voisins { display: flex; justify-content: center; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--bordure); }
@@ -1389,19 +1391,19 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 @media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) { --msg-erreur: #ff8a80; } }
 /* Popups (fiche d'un mot, fenêtres, infobulles, clavier arabe depuis le 22 déc. 2026) : thème inverse de la page, comme le menu des termes (16 déc. 2026).
    Page claire → popup sombre ; page sombre → popup clair. L'accent reste le brun, lisible sur les deux. */
-.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar {
+.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar, .volet-inverse {
   --fond: #15171a; --surface: #1d2024; --texte: #e8e6e1; --discret: #a3a8b0; --bordure: #30343a;
   --accent: #8a4b16; --accent-doux: #3a2b1d; --champ-fond: #282d33; --champ-bord: #8d939c; --ombre: none; color-scheme: dark;
   --lien: #e8b27d; --msg-erreur: #ff8a80; --msg-ok: #8fd19e;
   color: var(--texte);
 }
-:root[data-theme='sombre'] :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar) {
+:root[data-theme='sombre'] :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar, .volet-inverse) {
   --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
   --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
     --lien: #8a4b16; --msg-erreur: #b42318; --msg-ok: #1f6b35;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar) {
+  :root:not([data-theme='clair']) :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .clavier-ar, .volet-inverse) {
     --fond: #f7f4ee; --surface: #ffffff; --texte: #1f2328; --discret: #5f6670; --bordure: #e3ddd2;
     --accent: #8a4b16; --accent-doux: #f3e5d6; --champ-fond: #fffef8; --champ-bord: #8f7a60; --ombre: 0 4px 16px rgba(0, 0, 0, .12); color-scheme: light;
     --lien: #8a4b16; --msg-erreur: #b42318; --msg-ok: #1f6b35;
@@ -1409,11 +1411,11 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
 }
 /* Lisibilité dans les popups (21 déc. 2026) : liens, messages et bouton principal suivent le fond du popup, pas celui
    de la page (les règles du thème sombre les rendaient illisibles sur un popup clair). Même poids que ces règles : ici après. */
-:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .form-msg { color: var(--msg-erreur); }
-:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .form-msg.ok { color: var(--msg-ok); }
-:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .lecteur-erreur { color: var(--msg-erreur); }
-:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) .btn.principal { color: #fff; }
-:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) :is(.fermer:hover, .fermer:focus-visible, .fermer-bulle:hover, .exemples button:hover), :root :is(.modes-menu) button[aria-checked='true']::after { color: var(--lien); }
+:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .volet-inverse) .form-msg { color: var(--msg-erreur); }
+:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .volet-inverse) .form-msg.ok { color: var(--msg-ok); }
+:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .volet-inverse) .lecteur-erreur { color: var(--msg-erreur); }
+:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .volet-inverse) .btn.principal { color: #fff; }
+:root :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .volet-inverse) :is(.fermer:hover, .fermer:focus-visible, .fermer-bulle:hover, .exemples button:hover), :root :is(.modes-menu) button[aria-checked='true']::after { color: var(--lien); }
 /* Barre des versets choisis (tout en bas) : thème inverse comme les popups ; ses liens prennent la couleur de lien du fond inverse (contraste d'au moins 4,5). */
 .barre-projet a { color: var(--lien); }
 .verset.cible { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }
@@ -1980,7 +1982,7 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 .acc-heros { text-align: center; padding: 10px 0 4px; }
 .acc-heros h1 { margin: 0 0 4px; font-size: var(--t1); }
 .acc-sous { margin: 0 0 14px; color: var(--discret); }
-.acc-reprendre { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.acc-reprendre { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--x2); color: inherit; cursor: pointer; }
 .acc-reprendre-mot { flex: none; }
 .acc-reprendre-q { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; unicode-bidi: isolate; color: var(--lien); text-decoration: underline; }
 /* Recherches récentes de la liste sous le champ : une longue série tient sur une ligne (choisie, elle remplit le champ en entier). */
@@ -2761,7 +2763,7 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .rangee-bas .ecouter-champ { background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; height: 40px; padding: 0 16px; font: inherit; font-weight: 600; cursor: pointer; }
 .rangee-bas .ecouter-champ:hover { filter: brightness(1.06); }
 /* « Réciter » : même puce dans les deux thèmes (surclasse les règles du thème sombre, plus précises). */
-:root:root .rangee-bas .ecouter-champ:not([hidden]) { background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; height: 40px; padding: 0 16px; font-weight: 600; }
+:root:root .rangee-bas .ecouter-champ:not([hidden]) { background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; height: 40px; padding: 0 16px; font-size: var(--x2); font-weight: 600; }
 
 /* Note audio : enregistreur de la page Partager (Mes audios) */
 .note-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); }
@@ -2794,9 +2796,9 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
   :root:not([data-theme='clair']) { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
 }
 .barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu { --sel-fond: #fffef8; --sel-texte: #1f2328; --sel-bord: #8f7a60; --sel-schema: light; }
-:root[data-theme='sombre'] :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+:root[data-theme='sombre'] :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .volet-inverse) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
+  :root:not([data-theme='clair']) :is(.barre-projet, .fiche-mot, .fenetre, .infobulle, .historique, .mention-liste, .modes-menu, .volet-inverse) { --sel-fond: #1d2024; --sel-texte: #e8e6e1; --sel-bord: #8d939c; --sel-schema: dark; }
 }
 /* :not(#_):not(#_) : plus fort que la règle des champs de saisie (qui donne déjà la spécificité d'un identifiant) */
 select:not(#_):not(#_) { background-color: var(--sel-fond); color: var(--sel-texte); color-scheme: var(--sel-schema); }

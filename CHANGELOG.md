@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Page de résultats allégée** (31 déc. 2026, lot 2 ; `src/js/resultats.js`, test `tests/resultats.test.mjs`). Sous chaque verset, une ligne : Écouter, Translit., Alfamous, Tanzil, « ••• » (mot à mot, écrire, verset précédent et suivant, choisir, partager) ; un ✓ marque un verset choisi ; la même carte partout. Résultats : onglets sur une ligne (Répartition et « Choisir… » y passent), options de recherche dans un volet à gauche du champ, qui reste collé en haut. « Réciter » est dans ce volet. Sur téléphone, → et ⟳ sont dans le menu ☰. Les boutons sont en 15 px.
 - **Une seule échelle de tailles dans toute l’application** (31 déc. 2026, lot 1 ; test `tests/echelle.test.mjs`). Les tailles sont des variables de `src/css/echelle.css` ; titres en Amiri 700 ; arabe des versets à 22 px sur téléphone (28 sur ordinateur), interligne 1,85 ; texte latin 1,5 ; rien sous 13 px ; commentaires et boutons en 15, lecture et interprétations en 17 ; citations en italique avec filet.
 - **Consignes : où vont les fichiers remis à l’auteur** (31 déc. 2026, documentation seulement).
 - **Idées de projets : deux corrections après l’essai** (31 déc. 2026). La recherche d’un verset compare la référence entière (« 2.61 » ne trouve plus 22.61) et trouve les plages qui le contiennent. Les fenêtres où l’on dépose un fichier ne défilent plus de côté.

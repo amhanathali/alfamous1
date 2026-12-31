@@ -29,15 +29,15 @@ export const poserBrouillonInterpretation = (cle, texte) => { brouillons.set(cle
 
 // ---------- Bouton sous le verset ----------
 export function boutonInterpretations(cle) {
-  return `<button type="button" class="bouton-int" data-int-cle="${echapper(cle)}" aria-expanded="false" aria-label="Interprétations du verset ${echapper(cle)}" title="Interprétations du verset : une par membre, elle couvre tout le verset">${ICONE}<span class="long">Interprétations</span><span class="court"></span></button>`;
+  return `<button type="button" class="bouton-int" data-int-cle="${echapper(cle)}" aria-expanded="false" aria-label="Interprétations du verset ${echapper(cle)}" title="Interprétations du verset : une par membre, elle couvre tout le verset">${ICONE}<span class="libelle-int">Écrire</span></button>`;
 }
 
 function majBouton(b) {
   const n = nombres.get(b.dataset.intCle);
-  const { long, court } = libelleBouton(n, b.getAttribute('aria-expanded') === 'true');
+  const ouvert = b.getAttribute('aria-expanded') === 'true';
   b.classList.toggle('a-des', n > 0);
-  b.querySelector('.long').textContent = long;
-  b.querySelector('.court').textContent = court;
+  b.title = libelleBouton(n, ouvert).long;
+  b.querySelector('.libelle-int').textContent = ouvert ? 'Fermer' : 'Écrire';
 }
 const majBoutons = (cle) => document.querySelectorAll(`.bouton-int[data-int-cle="${CSS.escape(cle)}"]`).forEach(majBouton);
 

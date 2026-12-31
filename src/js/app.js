@@ -57,6 +57,8 @@ import { versetsDesReferences, versetsDePage } from './recherche-refs.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
+import { initPageResultats, piedVerset, ongletsHtml, teteOnglet, brancherOnglets, AIDE_RESULTAT } from './resultats.js';
+import { boutonPartager } from './partage.js';
 import { initCroiser } from './croiser.js';
 import { initConnexionBloquee } from './connexion-bloquee.js';
 import { initPartage, boutonPartagerApp } from './partage.js';
@@ -123,11 +125,21 @@ const rechercheDeLaPage = () => {
 
 // ---------- Liste de versets ----------
 // items : [{ s, v, positions?, positionsTrad?, nbInterpretations?, latin? }]
-async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.', motAMot = false }) {
+async function afficherVersets(items, { titre, resume, avant = '', surligner = true, cible = null, vide = 'Aucun verset ne correspond.', motAMot = false, repartition, choisirDans = null }) {
   const zone = cible || contenu;
-  if (!cible) zone.innerHTML = `<div class="titre">${titre}<span class="resume">${resume || ''}</span></div>${avant}`;
-  zone.insertAdjacentHTML('beforeend', `${barreListe(items.map((it) => `${it.s}:${it.v}`), undefined, rechercheDeLaPage)}<div class="liste"></div>`); // « Tout choisir » et « Ajouter à un projet » (selection.js, projets.js)
-  const liste = zone.querySelector('.liste:last-of-type');
+  const barre = barreListe(items.map((it) => `${it.s}:${it.v}`), undefined, rechercheDeLaPage); // « Tout choisir » et « Ajouter à un projet » (selection.js, projets.js)
+  // Résultats d'une recherche (repartition fournie) : ligne de ce qui est cherché, puis onglets.
+  const enOnglets = repartition !== undefined && items.length > 0;
+  if (!cible) zone.innerHTML = `<div class="titre${repartition === undefined ? '' : ' titre-res'}">${titre}<span class="resume">${resume || ''}${repartition === undefined ? '' : ` ${ampouleTitre('Résultats de la recherche', AIDE_RESULTAT)}`}</span></div>${avant}`;
+  if (enOnglets) {
+    zone.insertAdjacentHTML('beforeend', `${ongletsHtml([{ id: 'versets', nom: 'Versets' }, { id: 'repartition', nom: 'Répartition', cache: !repartition }, { id: 'choisir', nom: 'Choisir…' }])}
+      <div class="onglet" id="o-versets"><div class="liste"></div></div><div class="onglet" id="o-repartition" hidden>${repartition}</div><div class="onglet" id="o-choisir" hidden>${barre}</div>`);
+    brancherOnglets(zone);
+  } else {
+    if (choisirDans) choisirDans.innerHTML = barre;
+    zone.insertAdjacentHTML('beforeend', `${choisirDans ? '' : barre}<div class="liste"></div>`);
+  }
+  const liste = [...zone.querySelectorAll('.liste')].pop();
   if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; import('./themes-rappel.js').then((m) => m.rappelCarte(liste, decodeURIComponent((location.hash.match(/^#\/q\/(.*)$/) || [])[1] || ''))).catch(() => {}); return; }
   let affiches = 0;
   const suite = async () => {
@@ -178,14 +190,18 @@ function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = f
   const trTrouve = !!(resultat?.latin && pos);
   const cle = `${s}:${x.v}`;
   return `<article class="verset${contexte ? ' contexte' : ''}" data-cle="${cle}">
-    <div class="verset-entete"><span class="ref-groupe"><a class="ref" href="${lienRequete(cle)}">${cle}</a>${boutonEcouter(s, x.v)}<a class="bouton-tr bouton-mam" href="#/apprendre/4?v=${cle}&lire=mots" title="Lire mot à mot (Apprendre)" aria-label="Lire le verset ${cle} mot à mot"><span class="emoji-sombre" aria-hidden="true">🎓</span></a></span><span class="verset-infos">${compteurHtml(`verset:${cle}`)}<span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${caseChoisir(cle)}</span></div>
+    <div class="verset-entete"><a class="ref" href="${lienRequete(cle)}">${cle}</a><span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${compteurHtml(`verset:${cle}`)}</div>
     <p class="ar" lang="ar">${ar}</p>
+    <p class="verset-theme" data-verset-theme="${cle}" hidden></p>
     <details class="sec sec-tr" data-sec="tr"><summary class="sec-titre">Translittération</summary>
       <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p></details>
     ${motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : ''}
     ${rangeesHtml(cle)}
-    <p class="verset-theme" data-verset-theme="${cle}" hidden></p>
-    <div class="verset-pied">${nbVersets.length ? boutonsVoisins(s, x.v) : '<span></span>'}<span class="pied-boutons">${boutonInterpretations(cle)}</span></div>
+    ${piedVerset({
+      cle, ecouter: boutonEcouter(s, x.v), lienMam: `#/apprendre/4?v=${cle}&lire=mots`, ecrire: boutonInterpretations(cle),
+      voisins: nbVersets.length ? boutonsVoisins(s, x.v) : '', choisir: caseChoisir(cle),
+      partager: boutonPartager({ titre: `Coran ${cle}`, cible: lienRequete(cle), classe: 'partager-verset' }),
+    })}
   </article>`;
 }
 
@@ -386,6 +402,9 @@ function blocRepartition(resultats) {
     <div class="repartition-legende"><span>1</span><span>57</span><span>114</span></div></section>`;
 }
 
+const AIDE_REPARTITION = '<p>Une barre par sourate, de la 1re à la 114e : plus elle est haute, plus la sourate compte de versets trouvés. Touche une barre pour ouvrir la sourate.</p>';
+const repartitionOnglet = (resultats) => { const b = blocRepartition(resultats); return b ? `${teteOnglet('Répartition', AIDE_REPARTITION)}${b}` : ''; };
+
 // ---------- Recherche de mots ----------
 // Deux espaces (15 déc. 2026) : 📖 le texte arabe et sa translittération ; 💬 les interprétations des membres et mes
 // traductions choisies (3 au plus), réunies. Un seul espace à la fois.
@@ -414,7 +433,7 @@ async function vueMots(termes, langue, rs = null) {
   await afficherVersets(resultats, {
     titre: `<h1>${titreTermes(termes, langue)}${dansRefs(rs)}</h1>`,
     resume: `${pluriel(occ, 'mot')} surligné${occ > 1 ? 's' : ''} dans ${pluriel(resultats.length, 'verset')} · ${ou} · ${modeTexte()}${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
-    avant: blocRepartition(resultats),
+    repartition: repartitionOnglet(resultats),
     vide: rs ? videCroise(rs) : o.contigus ? aideContigus(sans, 'coran') : aideAutresModes('coran'),
   });
 }
@@ -447,6 +466,7 @@ async function vueMotsTextes(termes, repli = false, rs = null) {
     resume: `${pluriel(resultats.length, 'verset')} · ${MODES.interpretations.ico} ${ou} · ${modeTexte()}${sansTrad}`,
     avant: repli ? `<p class="bandeau-repli" role="status">Rien dans le Coran pour « <b>${echapper(termes.join(' '))}</b> ». Voici les interprétations (membres et Tanzil) qui contiennent ce texte. Chercher aussi dans ${boutonsAutresModes('interpretations', ['coran'])}.</p>` : '',
     surligner: false,
+    repartition: repartitionOnglet(resultats),
     vide: rs ? videCroise(rs) : o.contigus ? aideContigus(sans, 'interpretations') : `Aucun verset ne correspond non plus dans les interprétations.${sansTrad}${repli ? '' : ` Chercher dans ${boutonsAutresModes('interpretations')}.`}`,
   });
 }
@@ -479,7 +499,7 @@ async function vueRacines(termes, rs = null) {
     vide: rs ? videCroise(rs) : contigus ? aideContigus(sans, 'coran') : undefined,
     titre: `<h1 lang="ar" class="ar">${termes.map((r) => `<a class="lien-racine-titre" href="${lienRequete(`r:${r}`)}">${echapper(r)}</a>`).join(' <span class="plus-terme">+</span> ')}${dansRefs(rs)}</h1>`,
     resume: `racines · ${pluriel(resultats.length, 'verset')} contenant toutes ces racines${contigus ? ' (contiguës)' : ''} · <a href="${lienRequete(`m:${termes.join(' ')}`)}">chercher comme mots</a>${cleR ? ` ${compteurHtml(cleR)}` : ''}`,
-    avant: blocRepartition(resultats),
+    repartition: repartitionOnglet(resultats),
   });
 }
 
@@ -503,30 +523,22 @@ async function vueRacine(R) {
   const cleR = cleRecherche({ type: 'racines', termes: [R] });
   compter(cleR);
 
-  contenu.innerHTML = `<div class="titre"><h1 class="ar racine-titre" lang="ar">${echapper(R)}</h1>
-      <span class="resume">racine · ${pluriel(total, 'occurrence')} dans ${pluriel(resultats.length, 'verset')} et ${pluriel(nbS, 'sourate')} · ${pluriel(dec.formes.length, 'forme')}
-      · <a href="${lienRequete(`m:${R}`)}">chercher comme mot</a> ${compteurHtml(cleR)}</span></div>
+  contenu.innerHTML = `<div class="titre titre-res"><h1 class="ar racine-titre" lang="ar">${echapper(R)}</h1>
+      <span class="resume">racine · ${pluriel(total, 'occurrence')} · ${pluriel(resultats.length, 'verset')} · ${pluriel(nbS, 'sourate')}
+      · <a href="${lienRequete(`m:${R}`)}">chercher comme mot</a> ${compteurHtml(cleR)} ${ampouleTitre('Résultats de la recherche', AIDE_RESULTAT)}</span></div>
     <p class="encadre-lex" hidden></p>
-    ${blocRepartition(resultats)}
-    <div class="onglets" role="tablist">
-      <button role="tab" data-onglet="versets" class="actif">Versets</button>
-      <button role="tab" data-onglet="amis">Amis <small>${amis.length}</small></button>
-      <button role="tab" data-onglet="contigus">Amis contigus <small>${contigus.length}</small></button>
-      <button role="tab" data-onglet="themes" hidden>Thèmes</button>
-      <button role="tab" data-onglet="formes">Déclinaisons <small>${dec.formes.length}</small></button>
-    </div>
+    ${ongletsHtml([{ id: 'versets', nom: 'Versets' }, { id: 'amis', nom: 'Amis', nb: amis.length }, { id: 'contigus', nom: 'Contigus', nb: contigus.length },
+      { id: 'formes', nom: 'Déclinaisons', nb: dec.formes.length }, { id: 'repartition', nom: 'Répartition' }, { id: 'themes', nom: 'Thèmes', cache: true }, { id: 'choisir', nom: 'Choisir…' }])}
     <div class="onglet" id="o-versets"></div>
-    <div class="onglet" id="o-amis" hidden><p class="aide">Racines présentes dans les mêmes versets. N = nombre de paires (occurrence de ${echapper(R)}, mot ami) ; lien = N / distance moyenne. Cliquez un en-tête pour trier.</p><div class="t"></div><div class="croiser-zone"></div></div>
-    <div class="onglet" id="o-contigus" hidden><p class="aide">Racines des mots immédiatement voisins (distance 1).</p><div class="t"></div></div>
+    <div class="onglet" id="o-amis" hidden>${teteOnglet('Amis', `<p>Racines présentes dans les mêmes versets. N = nombre de paires (occurrence de ${echapper(R)}, mot ami) ; lien = N / distance moyenne. Touche un en-tête pour trier.</p>`)}<div class="t"></div><div class="croiser-zone"></div></div>
+    <div class="onglet" id="o-contigus" hidden>${teteOnglet('Contigus', '<p>Racines des mots immédiatement voisins (distance 1).</p>')}<div class="t"></div></div>
+    <div class="onglet" id="o-formes" hidden></div>
+    <div class="onglet" id="o-repartition" hidden>${repartitionOnglet(resultats)}</div>
     <div class="onglet" id="o-themes" hidden></div>
-    <div class="onglet" id="o-formes" hidden></div>`;
+    <div class="onglet" id="o-choisir" hidden></div>`;
 
   encadreLexique($('.encadre-lex', contenu), R);
-  // Onglets
-  contenu.querySelectorAll('[data-onglet]').forEach((b) => b.addEventListener('click', () => {
-    contenu.querySelectorAll('[data-onglet]').forEach((x) => x.classList.toggle('actif', x === b));
-    contenu.querySelectorAll('.onglet').forEach((o) => { o.hidden = o.id !== `o-${b.dataset.onglet}`; });
-  }));
+  brancherOnglets(contenu);
   // Tableaux d'amis triables
   const brancher = (id, liste) => {
     const zone = $(`#${id} .t`);
@@ -542,13 +554,13 @@ async function vueRacine(R) {
   initCroiser($('#o-amis .croiser-zone'), R); // panneau « Croiser les mots » sous les amis (croiser.js)
   brancher('o-contigus', contigus);
   // Déclinaisons
-  $('#o-formes').innerHTML = `<p class="aide">Formes du texte portant la racine, par fréquence.</p>
+  $('#o-formes').innerHTML = `${teteOnglet('Déclinaisons', '<p>Formes du texte portant la racine, par fréquence.</p>')}
     <div class="tableau-cadre"><table class="tableau"><thead><tr><th>Forme</th><th>Lecture</th><th>Occurrences</th><th>Premier verset</th></tr></thead>
     <tbody>${dec.formes.map((f) => `<tr><td><a class="ar" lang="ar" href="${lienRequete(`m:${f.forme}`)}">${echapper(f.forme)}</a></td><td><em>${echapper(f.tr)}</em></td><td>${f.n}</td><td><a href="${lienRequete(f.premier)}">${f.premier}</a></td></tr>`).join('')}</tbody></table></div>`;
   // Thèmes de la racine (carte des thèmes, lot 2) : chargés après la fiche ; l'onglet reste caché si la carte n'est pas lisible
   import('./themes-lecture.js').then((m) => m.afficherThemesRacine(contenu, R, resultats.map((x) => `${x.s}:${x.v}`))).catch(() => {});
   // Versets
-  await afficherVersets(resultats, { cible: $('#o-versets') });
+  await afficherVersets(resultats, { cible: $('#o-versets'), choisirDans: $('#o-choisir') });
 }
 
 // ---------- Statistiques de toutes les racines ----------
@@ -1297,6 +1309,7 @@ initMentions();
 initSite();
 initAccueil();
 initRangees(contenu);
+initPageResultats(contenu);
 majBascule();
 initHistorique({ lexique: clesLexique, racines: async () => Object.keys(await D.racines()) });
 initSelection({ traduction: () => traductionActive });

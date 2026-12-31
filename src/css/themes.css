@@ -30,7 +30,7 @@
 .tm-liste .tm-liste { margin-left: 14px; padding-left: 10px; border-left: 1px solid var(--bordure); }
 .tm-ligne { display: flex; align-items: center; gap: 4px; min-height: 44px; }
 .tm-fleche { flex: 0 0 44px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 1px solid var(--bordure); border-radius: 8px; color: inherit; font-size: var(--ico); cursor: pointer; }
-.tm-texte { flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 4px 6px; background: none; border: 0; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.tm-texte { flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 4px 6px; background: none; border: 0; color: inherit; font: inherit; font-size: var(--x2); text-align: left; text-decoration: none; cursor: pointer; }
 a.tm-texte { color: var(--lien, inherit); }
 .tm-grand > .tm-ligne b { font-size: var(--x1); }
 .tm-contenu { padding: 2px 0 6px 6px; }
@@ -89,7 +89,7 @@ a.btn.tr-envoi { display: inline-flex; align-items: center; justify-content: cen
 /* « Rechercher par thèmes » (29 déc. 2026) : un bouton large, puis un volet en thème inverse (.historique) posé dans la page, pas par-dessus. */
 .themes-selecteur { margin: 10px 0 0; }
 .themes-selecteur-tete { display: flex; align-items: center; gap: 4px; }
-.themes-selecteur-ouvrir { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; font-weight: 600; cursor: pointer; }
+.themes-selecteur-ouvrir { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; font-size: var(--x2); font-weight: 600; cursor: pointer; }
 .themes-selecteur-ouvrir:hover, .themes-selecteur-ouvrir:focus-visible { background: var(--accent-doux); }
 .themes-volet { position: static; margin-top: 6px; padding: 8px 10px 10px; }
 .themes-volet[hidden] { display: none; }
