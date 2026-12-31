@@ -2,7 +2,7 @@
 //   [projet ▾]  le projet en cours, ou « Aucun projet » (membres seulement) ; ouvre le sélecteur : « + Nouveau projet », les projets, « Aucun projet ».
 //   [Aperçu · n]  seulement s'il y a des versets choisis, avec ou sans projet : les versets exacts, chacun retirable, puis Copier, « Ouvrir le projet » (dans un projet) ou « Ajouter à un projet… », Vider.
 //   [loupe …]  la seule loupe de l'application : cinq pages au plus, jamais la page ouverte (liste : services.js).
-// Surfaces temporaires : une seule, « volet », en thème inverse (classe commune .historique), avec ×, Échap, clic ailleurs et 44 px.
+// Surfaces temporaires : une seule, « volet », en thème inverse (classe commune .historique), avec ×, Échap, clic ailleurs et 44 px. « Nouveau projet » ne se ferme pas au clic ailleurs (on y écrit), et le clavier à l'écran ne ferme aucun volet.
 // Cachée quand le clavier est ouvert (le nôtre, ou celui de l'appareil). Calculs : barre-projet-outils.js (purs, testés).
 import { session, surChangement } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -19,6 +19,7 @@ import { articleDe } from './projets-article-outils.js';
 import { ajouterAuContexte } from './projets-article.js';
 import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
+import { fermerSiOrphelin } from './clavier.js';
 import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
 
 const $ = (s) => document.querySelector(s);
@@ -50,10 +51,12 @@ function ouvrir(nom, bouton) {
   volet.hidden = false; premierPlan(volet, barre);
   barre.querySelectorAll('[data-bp]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.bp === nom || (nom === 'nouveau' && b.dataset.bp === 'projets'))));
   ({ projets: vueProjets, nouveau: vueNouveau, apercu: vueApercu, loupe: vueLoupe })[nom]();
+  fermerSiOrphelin();
 }
 function fermer(rendreLeFocus = true) {
   if (!ouvert) return;
   const d = declencheur; ouvert = null; volet.hidden = true; volet.innerHTML = '';
+  fermerSiOrphelin();
   barre.querySelectorAll('[data-bp]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   if (rendreLeFocus && d?.isConnected && !d.hidden) d.focus();
 }
@@ -160,7 +163,7 @@ function brancher() {
   document.addEventListener('click', (e) => {
     if (!ouvert) return;
     const x = e.target.closest('[data-bp-fermer]'); if (x) { fermer(); return; }
-    if (!e.target.closest('#volet-projet, #barre-projet, dialog, .infobulle')) { fermer(false); return; }
+    if (!e.target.closest('#volet-projet, #barre-projet, dialog, .infobulle, .clavier-ar')) { if (ouvert !== 'nouveau') fermer(false); return; }
     const v = e.target.closest('#volet-projet'); if (!v) return;
     const t = e.target.closest('button, a'); if (!t) return;
     const d = t.dataset;

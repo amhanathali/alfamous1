@@ -530,6 +530,9 @@ export function ouvrir(champ) {
   if (etaitFerme) document.dispatchEvent(new document.defaultView.Event('clavier-ouvert')); // la fenêtre de lecture se réduit
 }
 
+// Le champ relié a disparu avec sa fenêtre (le volet de la barre du bas) : le clavier se ferme avec lui, sinon il reste seul à
+// l'écran et la barre du bas reste cachée.
+export function fermerSiOrphelin() { if (cible && !cible.isConnected) fermer(false); }
 export function fermer(refocus = true) {
   if (!panneau || panneau.hidden) return;
   panneau.hidden = true;
