@@ -330,3 +330,6 @@ export function decisionSynchro({ distant, envoye, archive = null }) {
   if (archive) return 'archive-ailleurs';
   return envoye ? 'supprime-ailleurs' : 'creer';
 }
+
+// Les projets à vérifier comme supprimés ailleurs : envoyés avant la lecture, absents d'elle, sans changement en attente.
+export const disparus = (envoyesAvant, presents, enAttente) => envoyesAvant.filter((id) => !presents.has(id) && !enAttente.has(id));

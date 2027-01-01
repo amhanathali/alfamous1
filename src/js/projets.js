@@ -21,8 +21,7 @@ import { texteDuProjetEfface } from './atelier-texte-projet.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
 import {
   LIMITES, titreRecherche, normaliserProjet, projetVide, ajouterRecherche, contientRecherche, etatDepuisProjet, appliquerEtat,
-  fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, decisionSynchro, genreErreurEnvoi, versetsApportesSeuls,
-} from './projets-outils.js';
+  fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, decisionSynchro, genreErreurEnvoi, versetsApportesSeuls, disparus } from './projets-outils.js';
 
 let uid = null;
 let courant = null; // { id, projet }
@@ -245,14 +244,15 @@ export async function listerProjets() {
   const par = new Map();
   let horsLigne = false; let erreur = null;
   const horsActifs = new Set(); // rangés aux archives, en attente d'envoi : pas dans la liste
+  // Noté AVANT de lire : un projet dont l'envoi se termine pendant la lecture n'y est pas encore, il n'est pas supprimé pour autant.
+  const envoyesAvant = (lireJson(localStorage, cleIndex()) || []).filter(estEnvoye);
   try {
     const { db, F } = await firebase();
     const snap = await lireDocs(F.query(F.collection(db, 'projets'), F.where('auteurUid', '==', uid)), 8000, { videPermis: true });
     horsLigne = !!snap.horsLigne;
     for (const d of snap.docs) { par.set(d.id, normaliserProjet(d.data())); if (!snap.horsLigne) marquerEnvoye(d.id); }
     if (!snap.horsLigne) { // un projet déjà vu sur le serveur et qui n'y est plus : supprimé sur un autre appareil
-      for (const id of lireJson(localStorage, cleIndex()) || []) {
-        if (par.has(id) || !estEnvoye(id) || sales.has(id)) continue;
+      for (const id of disparus(envoyesAvant, par, sales)) {
         try {
           const archive = await lireArchive(id); const local = lireCache(id);
           if (archive && local && canon(donnees(fusionnerProjets(local, archive))) !== canon(donnees(archive))) { horsActifs.add(id); sales.add(id); programmer(); } // des changements non envoyés

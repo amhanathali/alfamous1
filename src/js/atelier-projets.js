@@ -5,15 +5,15 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { ampouleTitre } from './aides-outils.js';
 import { avis } from './avis.js';
-import { listerProjets, creerProjet, entrerProjet, phraseProjet, nouveauProjetFenetre } from './projets.js';
-import { choixTypeHtml, typeDe, AIDE_TYPES, LIBELLES_TYPE } from './projets-types.js';
-import { verifierTitre } from './barre-projet-outils.js';
+import { listerProjets, entrerProjet, phraseProjet, voirArchives } from './projets.js';
+import { monterNouveauProjet } from './projet-nouveau.js';
+import { typeDe, LIBELLES_TYPE } from './projets-types.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { filtresParType, projetsVus, adresseTitre, adressePage } from './atelier-projets-outils.js';
 
 export const AIDE_PROJETS = '<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul.</p>'
   + '<p>Touche un titre : un projet <b>Mot</b> ou <b>Verset</b> s’ouvre dans « Interpréter » ; les autres ouvrent leur page. La recherche de départ du projet propose aussi la tâche de ton IA. La flèche ↗ ouvre toujours la page du projet, pour revoir ses recherches et écarter des versets.</p>'
-  + '<p>Tu as 10 projets actifs au plus. Les projets archivés sont dans la barre du bas, sous le projet en cours. <a href="#/idees">Voir des idées de projets</a></p>';
+  + '<p>Tu as 10 projets actifs au plus. « Projets archivés », sous la liste, les montre. <a href="#/idees">Voir des idées de projets</a></p>';
 
 const memo = { liste: null, erreur: '', horsLigne: false, filtre: 'tous', recherche: '' };
 
@@ -32,31 +32,17 @@ export const listeHtml = () => {
   return `<div class="filtres atp-filtres" role="group" aria-label="Type de projet">${filtresParType(memo.liste, racinesDejaLues()).map(([k, n, c]) => `<button type="button" class="${memo.filtre === k ? 'actif' : ''}" aria-pressed="${memo.filtre === k}" data-atp-filtre="${k}">${n} ${c}</button>`).join('')}</div>
     <div class="atp-barre"><input type="search" data-atp-recherche data-aide="non" aria-label="Chercher un projet" placeholder="Chercher un projet" value="${echapper(memo.recherche)}"><button type="button" class="btn principal" data-atp-nouveau>+ Nouveau</button></div>
     ${memo.horsLigne ? '<p class="aide">Pas de connexion : voici les projets gardés sur cet appareil.</p>' : ''}
-    <ul class="atp-liste">${lignesHtml()}</ul>`;
+    <ul class="atp-liste">${lignesHtml()}</ul>
+    <button type="button" class="lien-bouton atp-archives" data-atp-archives>Projets archivés</button>`;
 };
 
-// « + Nouveau » : un titre et un type (celui du filtre est proposé). La recherche de départ reste offerte.
+// « + Nouveau » : le formulaire commun avec la barre du bas (le type du filtre est proposé).
 function fenetreNouveau(apres) {
-  ouvrirFenetre(`<h2>Nouveau projet</h2>
-    <form data-atp-form><label>Titre<input name="titre" maxlength="120" autocomplete="off" dir="auto" data-aide="non"></label>
-      <div class="proj-types-bloc">${choixTypeHtml(LIBELLES_TYPE[memo.filtre] ? memo.filtre : 'exploration', { article: session.niveau >= 1 })}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
-      <p class="form-msg" role="alert" data-atp-msg></p>
-      <p><button type="button" class="lien-bouton" data-atp-depart>Partir d’une recherche récente</button></p>
-      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Créer</button></div></form>`);
-  const form = document.getElementById('fenetre').querySelector('[data-atp-form]');
-  form.querySelector('[data-atp-depart]').addEventListener('click', () => { fermerFenetre(); nouveauProjetFenetre(async () => { await apres(); }); });
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const r = verifierTitre(form.titre.value); const msg = form.querySelector('[data-atp-msg]');
-    if (r.erreur) { msg.textContent = r.erreur; form.titre.focus(); return; }
-    const bouton = form.querySelector('[type="submit"]'); bouton.disabled = true; msg.textContent = '';
-    try {
-      const id = await creerProjet({ titre: r.titre, type: form.querySelector('[name=type]:checked')?.value });
-      if (!id) { bouton.disabled = false; return; } // la limite est déjà dite
-      fermerFenetre(); memo.filtre = 'tous'; memo.recherche = ''; await entrerProjet(id, { muet: true }); avis(`Projet « ${r.titre} » créé : tu travailles dedans.`); await apres();
-    } catch (err) { bouton.disabled = false; msg.textContent = `Je n’ai pas pu créer le projet : ${messageErreur(err)}`; }
+  ouvrirFenetre('<h2>Nouveau projet</h2>');
+  monterNouveauProjet(document.getElementById('fenetre'), {
+    type: LIBELLES_TYPE[memo.filtre] ? memo.filtre : 'exploration', sortie: 'data-fermer', classeBas: 'fenetre-bas', quitter: fermerFenetre, apresDepart: apres,
+    cree: async (id, titre) => { fermerFenetre(); memo.filtre = 'tous'; memo.recherche = ''; await entrerProjet(id, { muet: true }); avis(`Projet « ${titre} » créé : tu travailles dedans.`); await apres(); },
   });
-  form.titre.focus();
 }
 
 let compte = null;
@@ -83,9 +69,10 @@ export function brancherProjetsPage(contenu) {
   if (lie === contenu) return;
   lie = contenu;
   contenu.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-atp-filtre], [data-atp-nouveau], [data-atp-reessayer]'); if (!b) return;
+    const b = e.target.closest('[data-atp-filtre], [data-atp-nouveau], [data-atp-reessayer], [data-atp-archives]'); if (!b) return;
     if ('atpFiltre' in b.dataset) { memo.filtre = b.dataset.atpFiltre; dessiner(); zone()?.querySelector(`[data-atp-filtre="${memo.filtre}"]`)?.focus(); }
     else if ('atpNouveau' in b.dataset) fenetreNouveau(chargerProjets);
+    else if ('atpArchives' in b.dataset) voirArchives();
     else { memo.liste = null; memo.erreur = ''; dessiner(); chargerProjets(); }
   });
   contenu.addEventListener('input', (e) => {

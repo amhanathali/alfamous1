@@ -284,7 +284,7 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
     const b = e.target;
     if (!b.dataset.sur) { b.dataset.sur = '1'; b.textContent = `Confirmer la suppression (cela ne se défait pas${articleDe(p) ? ' ; son article reste' : ''})`; b.classList.add('danger-plein'); return; }
     b.disabled = true;
-    if (await supprimerArchive(id)) { avis('Projet supprimé.'); location.hash = '#/atelier'; } else { b.disabled = false; msg.textContent = 'Le projet n\'est pas supprimé.'; }
+    if (await supprimerArchive(id)) { avis('Projet supprimé.'); location.hash = '#/atelier?projets'; } else { b.disabled = false; msg.textContent = 'Le projet n\'est pas supprimé.'; }
   });
 }
 

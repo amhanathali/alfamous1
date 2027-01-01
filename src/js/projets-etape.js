@@ -35,7 +35,7 @@ export function demanderArchive(id, p) {
   });
 }
 
-// Supprimer le projet : confirmation, puis retour à l'Atelier. Ce qui se perd est dit ; les articles et les versets du Coran ne sont pas touchés.
+// Supprimer le projet : confirmation, puis « Mes projets ». Ce qui se perd est dit ; les articles et les versets du Coran ne sont pas touchés.
 export function demanderSuppression(id, p) {
   const c = chiffres(p);
   ouvrirFenetre(`<h2>Supprimer ce projet ?</h2>
@@ -46,7 +46,7 @@ export function demanderSuppression(id, p) {
   const f = document.getElementById('fenetre'); const b = f.querySelector('[data-suppression]');
   b.addEventListener('click', async () => {
     b.disabled = true; f.querySelector('.form-msg').textContent = 'Suppression…';
-    if (await supprimerProjet(id)) { fermerFenetre(); avis(`Projet « ${p.titre || 'Sans titre'} » supprimé.`); location.hash = '#/atelier'; }
+    if (await supprimerProjet(id)) { fermerFenetre(); avis(`Projet « ${p.titre || 'Sans titre'} » supprimé.`); location.hash = '#/atelier?projets'; }
     else { b.disabled = false; f.querySelector('.form-msg').textContent = 'Le projet n\'est pas supprimé.'; }
   });
 }

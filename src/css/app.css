@@ -2898,6 +2898,7 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atp-corps small { color: var(--discret); font-size: var(--x3); }
 .atp-page { flex: none; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; text-decoration: none; }
 .atp-vide { padding: 12px 0; }
+.atp-archives { display: block; min-height: 44px; }
 .atp-projet { overflow-wrap: anywhere; }
 /* Atelier d'interprétation : repérage et dossier (lot 2) */
 .atelier-interp h2 .ampoule-titre, .atelier-interp h3 .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; margin-left: 4px; }

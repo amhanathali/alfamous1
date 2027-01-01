@@ -12,15 +12,16 @@ import { premierPlan } from './superposition.js';
 import { refPoint } from './croiser-outils.js';
 import { pagesLoupe } from './services.js';
 import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, demanderVider, copierVersets, messageCopie } from './selection.js';
-import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, creerProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
-import { choixTypeHtml, AIDE_TYPES } from './projets-types.js';
+import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
+import { monterNouveauProjet } from './projet-nouveau.js';
+import { AIDE_TYPES } from './projets-types.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { articleDe } from './projets-article-outils.js';
 import { ajouterAuContexte } from './projets-article.js';
 import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
 import { fermerSiOrphelin } from './clavier.js';
-import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
+import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
 
 const $ = (s) => document.querySelector(s);
 const SVG_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
@@ -82,7 +83,8 @@ function vueProjets() {
     <input type="search" class="bp-filtre" data-bp-filtre placeholder="Filtrer les projets" aria-label="Filtrer les projets" autocomplete="off" spellcheck="false"${projets.length > SEUIL_FILTRE ? '' : ' hidden'}>
     <ul class="bp-liste" data-bp-projets></ul>
     <button type="button" class="bp-ligne bp-aucun" data-bp-aucun${c ? '' : ' aria-current="true"'}><span class="bp-ligne-nom">Aucun projet</span>${c ? '' : '<span aria-hidden="true">✓</span>'}</button>
-    ${c ? `<a class="bp-page" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir la page du projet</a>` : '<a class="bp-page" href="#/atelier?projets" data-bp-page>Tous mes projets</a>'}
+    ${c ? `<a class="bp-page" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir la page du projet</a>` : ''}
+    <a class="bp-page" href="#/atelier?projets" data-bp-page>Tous mes projets</a>
     <button type="button" class="lien-bouton bp-archives" data-bp-archives>Projets archivés</button>`;
   listeProjets(projets.length ? 'ok' : 'chargement');
   chargerProjets();
@@ -102,26 +104,13 @@ async function choisirProjet(id) {
   if (adresse) location.hash = adresse;
 }
 
-// ---------- Nouveau projet : un titre, jamais une recherche obligatoire ----------
+// ---------- Nouveau projet : le formulaire commun avec « Mes projets » (projet-nouveau.js) ----------
 function vueNouveau() {
-  volet.innerHTML = `${tete('Nouveau projet')}
-    <form data-bp-form>
-      <label>Titre<input name="titre" maxlength="120" autocomplete="off" dir="auto" class="bp-champ" aria-describedby="bp-msg"></label>
-      <div class="proj-types-bloc">${choixTypeHtml('exploration', { article: session.niveau >= 1 })}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
-      <p class="form-msg" id="bp-msg" role="alert" data-bp-msg></p>
-      <div class="bp-actions"><button type="submit" class="btn principal">Créer</button><button type="button" class="btn" data-bp-retour>Annuler</button></div>
-    </form>`;
-  volet.querySelector('input').focus();
-}
-async function creerNouveau(form) {
-  const r = verifierTitre(form.titre.value); const msg = form.querySelector('[data-bp-msg]');
-  if (r.erreur) { msg.textContent = r.erreur; form.titre.focus(); return; }
-  const bouton = form.querySelector('[type="submit"]'); bouton.disabled = true; msg.textContent = '';
-  try {
-    const id = await creerProjet({ titre: r.titre, type: form.querySelector('[name=type]:checked')?.value });
-    if (!id) { bouton.disabled = false; return; } // creerProjet a déjà dit pourquoi (limite atteinte)
-    fermer(false); await choisirProjet(id); avis(`Projet « ${r.titre} » créé : tu travailles dedans.`);
-  } catch (e) { bouton.disabled = false; msg.textContent = `Je n’ai pas pu créer le projet : ${messageErreur(e)}`; }
+  volet.innerHTML = tete('Nouveau projet');
+  monterNouveauProjet(volet, {
+    sortie: 'data-bp-retour', classeChamp: 'bp-champ', classeBas: 'bp-actions', quitter: () => fermer(false), apresDepart: () => {},
+    cree: async (id, titre) => { fermer(false); await choisirProjet(id); avis(`Projet « ${titre} » créé : tu travailles dedans.`); },
+  });
 }
 
 // ---------- Aperçu : les versets exacts ----------
@@ -185,7 +174,6 @@ function brancher() {
     else if (d.bpVers) { e.preventDefault(); fermer(false); allerVers(d.bpVers); }
   });
   volet.addEventListener('input', (e) => { if (e.target.matches('[data-bp-filtre]')) { filtre = e.target.value; listeProjets(); } });
-  volet.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target.closest('[data-bp-form]'); if (f) creerNouveau(f); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ouvert && !document.querySelector('.infobulle')) { e.stopPropagation(); fermer(); } }, true);
   window.addEventListener('hashchange', () => fermer(false));
   // Le clavier de l'appareil : la barre disparaît (iPhone : la vue visible rétrécit ; ailleurs : un champ a le focus sur un écran tactile).
