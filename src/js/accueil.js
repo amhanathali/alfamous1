@@ -92,7 +92,7 @@ function dessinerReprendre() {
   const [derniere] = membre() ? recherchesRecentes(1) : [];
   const html = derniere
     ? `<button type="button" class="acc-reprendre" data-reprendre aria-label="Reprendre une recherche récente"><span class="acc-reprendre-mot">Reprendre :</span><span class="acc-reprendre-q" dir="${sensDuTexte(derniere)}">${echapper(derniere)}</span></button>`
-    : 'Libérez le texte des interprétations contradictoires : explorez la logique interne du Coran expliqué par le Coran.';
+    : 'Libère le texte des interprétations contradictoires : explore la logique interne du Coran expliqué par le Coran.';
   if (zone.dataset.q === (derniere || '')) return; // rien de neuf : le bouton garde le clavier
   zone.dataset.q = derniere || '';
   zone.innerHTML = html;

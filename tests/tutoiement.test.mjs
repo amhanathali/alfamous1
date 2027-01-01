@@ -8,8 +8,8 @@ const fichiers = readdirSync(dossier).filter((f) => f.endsWith('.js'));
 const code = (f) => readFileSync(new URL(f, dossier), 'utf8').split('\n')
   .filter((l) => !l.trim().startsWith('//')).map((l) => l.replace(/\s\/\/\s.*$/, ''));
 
-// Seules exceptions : un verset traduit, la devise de l'accueil (à trancher par l'auteur), des listes de mots et la banque des sons.
-const EXCEPTIONS = [/Souvenez-vous de Moi/, /votre Seigneur annonça/, /Libérez le texte/, /'nous', 'vous'/, /\|nous\|vous\|/, /vos par sur qui/, /\bvos votre vous\b/, /avez ont été/, /vou\/ou\/vous/];
+// Seules exceptions : un verset traduit, des listes de mots et la banque des sons.
+const EXCEPTIONS = [/Souvenez-vous de Moi/, /votre Seigneur annonça/, /'nous', 'vous'/, /\|nous\|vous\|/, /vos par sur qui/, /\bvos votre vous\b/, /avez ont été/, /vou\/ou\/vous/];
 
 test('aucun texte de l’application ne vouvoie', () => {
   const trouves = [];
