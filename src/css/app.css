@@ -1189,6 +1189,9 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 5px; }
 /* Masque la croix native des champs « search » (elle chevaucherait le compteur ; Échap ou Effacer vident le champ). */
 input.a-compteur::-webkit-search-cancel-button { display: none; }
 /* L'infobulle : carte flottante (position fixe, placée par aides.js). */
+/* Bulle montée dans la couche supérieure (superposition.js) : les réglages du navigateur pour popover sont annulés, sans
+   poids (:where) pour que le style de chaque bulle reste le sien. */
+:where([popover='manual']) { position: fixed; inset: auto; margin: 0; width: auto; height: auto; padding: 0; border: 0; overflow: visible; color: inherit; }
 .infobulle {
   position: fixed; z-index: 1100; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, .14); padding: 10px 14px 12px; font-size: var(--x2); line-height: 1.5; color: var(--texte);

@@ -11,7 +11,7 @@
 const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>';
 import { sensDuTexte } from './arabe.js';
 import { arabeVersLatin, latinVersArabe, lettrePour } from './translitteration.js';
-import { premierPlan } from './superposition.js';
+import { premierPlan, redescendre } from './superposition.js';
 import { creerHistorique } from './historique-saisie.js';
 
 
@@ -536,6 +536,7 @@ export function fermerSiOrphelin() { if (cible && !cible.isConnected) fermer(fal
 export function fermer(refocus = true) {
   if (!panneau || panneau.hidden) return;
   panneau.hidden = true;
+  redescendre(panneau);
   reglerMaj(0);
   majMarge();
   delier(refocus);
