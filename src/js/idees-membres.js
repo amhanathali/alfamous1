@@ -69,13 +69,14 @@ export async function gesteMembre(ctx, id, bouton) {
   }
   if (quoi === 'publier' && !session.nom) { direDans(dialogue, 'Choisis d’abord ton nom dans Mon compte.'); return; }
   const [faire, dit] = FAITS[quoi];
-  bouton.disabled = true; direDans(dialogue, 'Enregistrement…');
+  const libelle = bouton.textContent;
+  bouton.disabled = true; bouton.textContent = 'Enregistrement…'; direDans(dialogue, '');
   try {
     await faire(id);
     await ctx.relireMembres();
     avis(dit);
     if (ctx.idee(id)) fenetreIdee(ctx, id); else fermerFenetre();
-  } catch (e) { bouton.disabled = false; direDans(dialogue, `Rien n’est changé : ${messageErreur(e)}. Réessaie.`); }
+  } catch (e) { bouton.disabled = false; bouton.textContent = libelle; direDans(dialogue, `Rien n’est changé : ${messageErreur(e)}. Réessaie.`); }
 }
 
 let brouillon = null; // { id, saisie } : un formulaire fermé sans enregistrer revient tel quel
@@ -91,7 +92,8 @@ export function formulaireMembre(ctx, id) {
       <label>Racines, séparées par une espace<input type="text" name="racines" data-aide="non" dir="auto" value="${echapper(v.racines)}"></label>
       <label>Versets<input type="text" name="refs" data-aide="non" value="${echapper(v.refs)}"></label>
       <label>Question<textarea name="question" data-aide="non" maxlength="${QUESTION_MAX}" rows="4" dir="auto">${echapper(v.question)}</textarea></label>
-      <p class="form-msg" role="status">${id ? '' : 'Elle sera privée : tu la publies quand tu veux.'}</p>
+      ${id ? '' : '<p class="aide">Elle sera privée : tu la publies quand tu veux.</p>'}
+      <p class="form-msg" role="status"></p>
       <div class="fenetre-bas">${id ? '<button type="button" class="btn danger-plein" data-supprimer>Supprimer</button>' : ''}<button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn principal">Enregistrer</button></div>
     </form>`);
   const f = document.getElementById('fenetre'); f.onclick = null; f.oninput = null;
@@ -106,13 +108,13 @@ export function formulaireMembre(ctx, id) {
     try {
       const faute = validerIdeeMembre(champs, { longueurs: ctx.etat.longueurs, racines: await racinesConnues() });
       if (faute) { direDans(f, faute); return; }
-      envoyer.disabled = true; direDans(f, 'Enregistrement…');
+      envoyer.disabled = true; envoyer.textContent = 'Enregistrement…'; direDans(f, '');
       const cible = id ? (await modifierIdee(id, champs), id) : await creerIdee(champs);
       brouillon = null;
       await ctx.relireMembres(true);
       avis(id ? 'Idée modifiée.' : 'Idée enregistrée : toi seul la lis.');
       if (ctx.idee(cible)) fenetreIdee(ctx, cible); else fermerFenetre();
-    } catch (err) { envoyer.disabled = false; direDans(f, `Rien n’est enregistré : ${messageErreur(err)}. Réessaie.`); }
+    } catch (err) { envoyer.disabled = false; envoyer.textContent = 'Enregistrer'; direDans(f, `Rien n’est enregistré : ${messageErreur(err)}. Réessaie.`); }
   });
 }
 

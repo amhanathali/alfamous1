@@ -107,6 +107,9 @@ test('idées des membres : identifiant, mêmes contrôles sans rubrique, fiche r
   const i = ideeMembre(id, { titre: 't', refs: 'pas une liste', publiee: 'oui' });
   assert.deepEqual([i.refs, i.publiee, etatIdee(i)], [[], false, 'privée']);
   assert.equal(etatIdee({ publiee: true, masquee: true }), 'masquée');
+  // Fiche forgée : ni exception ni objet dans la page ; seules les chaînes courtes restent.
+  const forgee = ideeMembre(id, { titre: { toString: 1 }, question: 5, auteurNom: 'n'.repeat(500), racines: ['سلم', { toString: 1 }, null, 'x'.repeat(5000)], refs: [['2.1'], 2.16, '2.16', '9'.repeat(99)] });
+  assert.deepEqual([forgee.titre, forgee.question, forgee.auteurNom.length, forgee.racines, forgee.refs], ['', '', 60, ['سلم'], ['2.16']]);
   assert.deepEqual([...rassemblerIdees([{ id: 'a', cree: 1 }, { id: 'b', cree: 2 }], [{ id: 'a', cree: 1 }]).keys()], ['b', 'a']);
 });
 

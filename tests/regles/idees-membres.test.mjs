@@ -21,7 +21,7 @@ function creer(uid, { id = ID, n = 1, plus = {}, compte = true, niveau = 1 } = {
 }
 const lire = (uid, niveau = 1) => getDoc(doc(db(uid, niveau), `ideesMembres/${ID}`));
 const changer = (uid, niveau, champs) => updateDoc(doc(db(uid, niveau), `ideesMembres/${ID}`), champs);
-const auteur = (champs) => changer('a', 1, { ...champs, auteurNom: 'Nom a', maj: serverTimestamp() });
+const auteur = (champs) => changer('a', 1, { auteurNom: 'Nom a', ...champs, maj: serverTimestamp() });
 
 test('création : un membre, en privé, avec le compte ; jamais publiée d’emblée ni au nom d’un autre', async () => {
   await assertFails(creer('a', { compte: false }));
@@ -87,6 +87,22 @@ test('suppression : par l’auteur, avec le compte ; le compte ne se baisse pas 
   lot.set(doc(d, 'ideesMembresQuota/a'), { n: 0, dernier: ID });
   lot.delete(doc(d, `ideesMembres/${ID}`));
   await assertSucceeds(lot.commit());
+});
+
+test('les listes ne contiennent que des textes courts', async () => {
+  for (const plus of [{ racines: [1] }, { racines: [{ a: 1 }] }, { racines: ['x'.repeat(21)] }, { refs: [2.16] },
+    { refs: ['x'] }, { refs: ['2.16', '1'.repeat(12)] }, { refs: [null] }]) await assertFails(creer('a', { plus }));
+  await assertSucceeds(creer('a', { plus: { racines: Array(10).fill('سلم'), refs: Array(40).fill('114.100-286') } })); // les plus longues listes passent
+});
+
+test('signature : prise à la publication, gardée ensuite comme pour un commentaire', async () => {
+  await creer('a');
+  const renomme = env.authenticatedContext('a', { email_verified: true, niveau: 1, nom: 'Nouveau' }).firestore();
+  const maj = (champs) => updateDoc(doc(renomme, `ideesMembres/${ID}`), { ...champs, maj: serverTimestamp() });
+  await assertFails(maj({ publiee: true })); // publier : sous le nom du moment
+  await assertSucceeds(maj({ publiee: true, auteurNom: 'Nouveau' }));
+  await assertSucceeds(changer('a', 1, { titre: 'Retouche', maj: serverTimestamp() })); // le nom publié reste
+  await assertFails(auteur({ titre: 'Autre' })); // le nom ne change pas après coup
 });
 
 test('50 idées au plus', async () => {

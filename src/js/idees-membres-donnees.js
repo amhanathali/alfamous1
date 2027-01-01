@@ -40,10 +40,11 @@ export async function creerIdee(champs) {
   return id;
 }
 
-// changement : { titre, question, racines, refs } ou { publiee }. Le nom vient du jeton.
+// changement : { titre, question, racines, refs } ou { publiee }. Comme un commentaire, une idée publiée garde la signature
+// qu'elle a prise à sa publication : le nom (celui du jeton) n'est envoyé qu'en publiant.
 export async function modifierIdee(id, changement) {
   const { F, ref } = await acces(id);
-  await lireDelai(F.updateDoc(ref, { ...changement, auteurNom: session.nom, maj: F.serverTimestamp() }), 20000);
+  await lireDelai(F.updateDoc(ref, { ...changement, ...(changement.publiee ? { auteurNom: session.nom } : {}), maj: F.serverTimestamp() }), 20000);
 }
 
 // L'admin masque ou réaffiche une idée publiée, sans la modifier.

@@ -96,16 +96,20 @@ export const indications = (mienne, n) => [mienne ? 'Ton projet est en cours' : 
 export const MAX_IDEES_MEMBRE = 50;
 export const MAX_RACINES = 10;
 export const MAX_REFS = 40;
+const RACINE_LONG = 20;
+const REF_LONG = 11; // « 114.100-286 »
 
 // Une lettre et des chiffres (la règle des projets) ; l'heure et quatre chiffres au hasard : pas de collision entre membres.
 export const idIdeeMembre = (maintenant = Date.now(), alea = Math.random()) => `M${maintenant}-${1000 + Math.floor(alea * 9000)}`;
 
 // Une fiche lue, remise au propre : rien de ce qu'elle contient n'est supposé bien formé.
 export function ideeMembre(id, d) {
-  const liste = (l) => (Array.isArray(l) ? l.map(String) : []);
+  // Seules des chaînes courtes passent : une fiche forgée à la main (nombre, objet, texte énorme) ne casse rien.
+  const chaine = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const liste = (l, n, max) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x.length <= max).slice(0, n) : []);
   return {
-    id, membre: true, auteurUid: String(d?.auteurUid || ''), auteurNom: String(d?.auteurNom || ''), titre: String(d?.titre || ''),
-    question: String(d?.question || ''), racines: liste(d?.racines), refs: liste(d?.refs),
+    id, membre: true, auteurUid: chaine(d?.auteurUid, 128), auteurNom: chaine(d?.auteurNom, 60), titre: chaine(d?.titre, TITRE_MAX),
+    question: chaine(d?.question, QUESTION_MAX), racines: liste(d?.racines, MAX_RACINES, RACINE_LONG), refs: liste(d?.refs, MAX_REFS, REF_LONG),
     publiee: d?.publiee === true, masquee: d?.masquee === true, cree: d?.cree?.toMillis?.() ?? 0,
   };
 }

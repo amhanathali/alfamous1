@@ -28,6 +28,7 @@ export default async function (n) {
   verifier('membre : « Ajouter une idée », pas « Ajouter au fichier »', await evaluer("return !!document.querySelector('[data-idees=\"ajouter-mienne\"]') && !document.querySelector('[data-idees=\"ajouter\"]');"));
   await clic('[data-idees="ajouter-mienne"]');
   await attendre("document.querySelector('#fenetre[open] form')");
+  verifier('« Elle sera privée » : une indication, pas une erreur', await evaluer("const f = document.querySelector('#fenetre form'); return /Elle sera privée/.test(f.querySelector('.aide')?.textContent || '') && !f.querySelector('.form-msg').textContent;"));
   await evaluer("const f = document.querySelector('#fenetre form'); f.titre.value = 'Idée d’essai salām (سلام)'; f.refs.value = '2.16'; f.question.value = 'Que dit 2.16 ?'; f.querySelector('[type=submit]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] [data-membre=\"publier\"]')", 15000);
   verifier('enregistrée : privée, dite dans la fenêtre', await evaluer("return /Privée/.test(document.querySelector('#fenetre').textContent);"));

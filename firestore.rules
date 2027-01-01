@@ -774,26 +774,49 @@ service cloud.firestore {
     // L'auteur écrit tout sauf « masquee » ; l'admin n'écrit que « masquee », sur une idée publiée. 50 par membre : le
     // compte ideesMembresQuota/{uid} { n, dernier } change d'une unité dans la même transaction que la création ou la suppression.
     match /ideesMembres/{id} {
+      // join et matches acceptent un nombre ou une liste imbriquée (convertis en texte) : le type se vérifie un à un.
+      function dixTextes(l) {
+        return (l.size() <= 0 || l[0] is string) && (l.size() <= 1 || l[1] is string) && (l.size() <= 2 || l[2] is string) && (l.size() <= 3 || l[3] is string) && (l.size() <= 4 || l[4] is string)
+          && (l.size() <= 5 || l[5] is string) && (l.size() <= 6 || l[6] is string) && (l.size() <= 7 || l[7] is string) && (l.size() <= 8 || l[8] is string) && (l.size() <= 9 || l[9] is string);
+      }
+      function quaranteTextes(l) {
+        return (l.size() <= 0 || l[0] is string) && (l.size() <= 1 || l[1] is string) && (l.size() <= 2 || l[2] is string) && (l.size() <= 3 || l[3] is string) && (l.size() <= 4 || l[4] is string)
+          && (l.size() <= 5 || l[5] is string) && (l.size() <= 6 || l[6] is string) && (l.size() <= 7 || l[7] is string) && (l.size() <= 8 || l[8] is string) && (l.size() <= 9 || l[9] is string)
+          && (l.size() <= 10 || l[10] is string) && (l.size() <= 11 || l[11] is string) && (l.size() <= 12 || l[12] is string) && (l.size() <= 13 || l[13] is string) && (l.size() <= 14 || l[14] is string)
+          && (l.size() <= 15 || l[15] is string) && (l.size() <= 16 || l[16] is string) && (l.size() <= 17 || l[17] is string) && (l.size() <= 18 || l[18] is string) && (l.size() <= 19 || l[19] is string)
+          && (l.size() <= 20 || l[20] is string) && (l.size() <= 21 || l[21] is string) && (l.size() <= 22 || l[22] is string) && (l.size() <= 23 || l[23] is string) && (l.size() <= 24 || l[24] is string)
+          && (l.size() <= 25 || l[25] is string) && (l.size() <= 26 || l[26] is string) && (l.size() <= 27 || l[27] is string) && (l.size() <= 28 || l[28] is string) && (l.size() <= 29 || l[29] is string)
+          && (l.size() <= 30 || l[30] is string) && (l.size() <= 31 || l[31] is string) && (l.size() <= 32 || l[32] is string) && (l.size() <= 33 || l[33] is string) && (l.size() <= 34 || l[34] is string)
+          && (l.size() <= 35 || l[35] is string) && (l.size() <= 36 || l[36] is string) && (l.size() <= 37 || l[37] is string) && (l.size() <= 38 || l[38] is string) && (l.size() <= 39 || l[39] is string);
+      }
       function ideeValide(d) {
         return d.keys().hasOnly(['auteurUid', 'auteurNom', 'titre', 'question', 'racines', 'refs', 'publiee', 'masquee', 'cree', 'maj'])
           && d.keys().hasAll(['auteurUid', 'auteurNom', 'titre', 'question', 'racines', 'refs', 'publiee', 'masquee', 'cree', 'maj'])
-          && d.auteurUid == moi() && d.auteurNom == monNom()
+          && d.auteurUid == moi() && d.auteurNom is string
           && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
           && d.question is string && d.question.size() >= 1 && d.question.size() <= 300
-          && d.racines is list && d.racines.size() <= 10
-          && d.refs is list && d.refs.size() <= 40
+          // Les listes, mises bout à bout : des éléments courts seulement (join refuse ce qui n'est pas du texte).
+          && d.racines is list && d.racines.size() <= 10 && dixTextes(d.racines) && d.racines.join(',').matches('([^,]{1,20}(,[^,]{1,20}){0,9})?')
+          && d.refs is list && d.refs.size() <= 40 && quaranteTextes(d.refs) && d.refs.join(',').matches('([0-9.-]{1,11}(,[0-9.-]{1,11}){0,39})?')
           && d.publiee is bool && (!d.publiee || d.auteurNom.size() >= 1)
           && d.masquee is bool && d.maj == request.time;
       }
       function compte() { return /databases/$(database)/documents/ideesMembresQuota/$(moi()); }
       allow get, list: if (resource.data.publiee == true && (resource.data.masquee == false || niveau() >= 3))
         || (request.auth != null && resource.data.auteurUid == moi());
+      // Signature, comme un commentaire : le nom du jeton au moment où l'idée est publiée, puis il ne change plus.
+      function signature() {
+        return request.resource.data.publiee == true && resource.data.publiee == false
+          ? request.resource.data.auteurNom == monNom()
+          : request.resource.data.auteurNom == resource.data.auteurNom;
+      }
       allow create: if niveau() >= 1 && id.matches('^M[0-9]{13}-[0-9]{4}$') && ideeValide(request.resource.data)
+        && request.resource.data.auteurNom == monNom()
         && request.resource.data.publiee == false && request.resource.data.masquee == false
         && request.resource.data.cree == request.time
         && getAfter(compte()).data.dernier == id
         && getAfter(compte()).data.n == (exists(compte()) ? get(compte()).data.n + 1 : 1);
-      allow update: if (niveau() >= 1 && resource.data.auteurUid == moi() && ideeValide(request.resource.data)
+      allow update: if (niveau() >= 1 && resource.data.auteurUid == moi() && ideeValide(request.resource.data) && signature()
           && request.resource.data.masquee == resource.data.masquee && request.resource.data.cree == resource.data.cree)
         || (niveau() >= 3 && resource.data.publiee == true && changes(['masquee']) && request.resource.data.masquee is bool);
       allow delete: if niveau() >= 1 && resource.data.auteurUid == moi()
