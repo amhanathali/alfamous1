@@ -35,7 +35,7 @@ export function barreRiche(reglage) {
     ${article ? bouton('data-action="tableau"', 'Tableau 2 × 2', '▦') + bouton('data-action="encadre"', 'Encadré', '▭')
       : bouton('data-action="joindre"', 'Joindre un fichier (PDF, Word, audio…)', '📎 <span class="long">Joindre</span>')}
     ${bouton('data-action="mention"', 'Mentionner un membre (@Nom)', '@')}
-    ${livre ? bouton('data-action="verset"', 'Insère un bloc verset : arabe copié des données, puis ta traduction', '+ Verset') + bouton('data-action="doubler"', 'Doubler les versets : ajoute l\'arabe aux citations « … (s.v) » qui ne l\'ont pas', '<span lang="ar">ع</span>+ <span class="long">Doubler</span>') : ''}
+    ${livre ? bouton('data-action="verset"', 'Insère un bloc verset : arabe copié des données, puis ton interprétation', '+ Verset') + bouton('data-action="doubler"', 'Doubler les versets : ajoute l\'arabe aux citations « … (s.v) » qui ne l\'ont pas', '<span lang="ar">ع</span>+ <span class="long">Doubler</span>') : ''}
     ${article && !livre ? bouton('data-action="verset"', 'Insère l\'arabe et la translittération copiés des données', '+ Verset') : ''}
     ${article ? bouton('data-action="importer"', 'Importer un fichier : Word (.docx), HTML, Markdown ou texte', '📄 <span class="long">Importer un fichier</span>') : ''}${SEP}
     ${bouton('data-cmd="removeFormat"', 'Effacer la mise en forme', '⌫')}${bouton('data-action="effacer"', 'Tout effacer (↶ pour annuler)', '🗑')}${bouton('data-action="copier"', 'Copier la note : texte, images et pièces jointes', ICONE_COPIER)}

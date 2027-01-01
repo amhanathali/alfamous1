@@ -20,13 +20,13 @@ export function reglerTraductions(liste, defaut, active) {
 }
 export const mesTraductions = () => choisies.map((id) => dispo.find((t) => t.id === id)).filter(Boolean);
 
-export const AIDE_TRADUCTIONS = `Choisis ${TRADUCTIONS_MAX} traductions au plus : elles apparaissent sous chaque verset, en gris, pour comparer avec
+export const AIDE_TRADUCTIONS = `Choisis ${TRADUCTIONS_MAX} interprétations Tanzil au plus : elles apparaissent sous chaque verset, en gris, pour comparer avec
   les interprétations des membres, et on peut y chercher : le champ de recherche les parcourt quand rien ne se trouve dans le Coran. On peut aussi les lire une à une dans la page Les interprétations (menu « Auteur »). Elles viennent de <a href="https://tanzil.net/trans/" target="_blank" rel="noopener">tanzil.net</a>,
-  pour un usage non commercial, et ne sont pas vérifiées. Ce choix vaut sur cet appareil. Pour une autre traduction de Tanzil,
+  pour un usage non commercial, et ne sont pas vérifiées. Ce choix vaut sur cet appareil. Pour une autre interprétation de Tanzil,
   demande-la à l'auteur (?&nbsp;›&nbsp;Contact).`;
 
 export function corpsTraductions() {
-  if (!dispo.length) return '<p class="aide">Aucune traduction disponible pour l\'instant.</p>';
+  if (!dispo.length) return '<p class="aide">Aucune interprétation Tanzil disponible pour l\'instant.</p>';
   const plein = choisies.length >= TRADUCTIONS_MAX;
   return `<p class="aide" role="status"><b>${choisies.length} sur ${TRADUCTIONS_MAX}</b>${plein ? ' : décoches-en une pour en choisir une autre.' : ''}</p>
     <div class="trad-choix">${dispo.map((t) => {

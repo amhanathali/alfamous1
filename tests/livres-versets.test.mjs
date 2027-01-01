@@ -18,7 +18,7 @@ const zoneDe = (html) => { const z = doc.createElement('div'); z.innerHTML = htm
 test('bloc verset : arabe des données, puis traduction suivie de « (s.v) », classe de citation du livre', () => {
   assert.equal(blocVersetLivre('112:1', AR, '  Dis : Il est Dieu, Un. ', 'ws-Quote'),
     `<div class="verset-bloc" data-ref="112:1"><p class="ar" dir="rtl" lang="ar">${AR}</p><p class="ws-Quote">Dis : Il est Dieu, Un. (112.1)</p></div><p></p>`);
-  assert.match(blocVersetLivre('2:255', 'x', ''), /<p class="ws-Citation">Traduction… \(2\.255\)<\/p>/);
+  assert.match(blocVersetLivre('2:255', 'x', ''), /<p class="ws-Citation">Interprétation… \(2\.255\)<\/p>/);
   assert.match(blocVersetLivre('2:255', '<b>', '"a" & b'), /<p class="ar"[^>]*>&lt;b&gt;<\/p><p class="ws-Citation">&quot;a&quot; &amp; b/);
   assert.equal(classeCitation(zoneDe('<p class="ws-Normal">x</p><p class="ws-Quote">y</p>')), 'ws-Quote');
   assert.equal(classeCitation(zoneDe('<p>x</p>')), 'ws-Citation');

@@ -36,7 +36,7 @@ test('page Versets : ordre des choix, traductions chargées à la demande, messa
   const pos = ordre.map((x) => t.indexOf(x)); assert.ok(pos.every((p) => p > 0) && pos.every((p, i) => i === 0 || p > pos[i - 1]), `ordre ${pos}`);
   assert.match(t, /if \(choix === 'alfamous'\) return docsAlfamous\(null\)/); assert.match(t, /return docsAlfamous\(choix === 'moi' \? uid : choix\)/);
   assert.match(t, /if \(choix === 'tanzil'\) return \(await Promise\.all\(mesTraductions\(\)\.map\(docsTanzil\)\)\)\.flat\(\)/);
-  assert.match(t, /Tu n’as choisi aucune traduction de Tanzil/); assert.match(t, /Choisir mes traductions Tanzil/);
+  assert.match(t, /Tu n’as choisi aucune interprétation Tanzil/); assert.match(t, /Choisir mes interprétations Tanzil/);
   assert.doesNotMatch(t, /Tous les auteurs/);
 });
 
