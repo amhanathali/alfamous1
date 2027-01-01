@@ -58,11 +58,11 @@ export default async function (n) {
   await evaluer("document.querySelector('.carte-menu a[href=\"#/aide/faq\"]').click(); return 1;");
   await attendre("location.hash === '#/aide/faq' && document.querySelector('.faq')", 8000);
   const m = await evaluer("return [document.querySelectorAll('.methode-etapes > li').length, document.querySelectorAll('details.je-veux').length, document.querySelectorAll('details.faq:not(.je-veux)').length];");
-  verifier('Méthode : 6 étapes, Je veux… (17 lignes), FAQ (12 questions)', m[0] === 6 && m[1] === 17 && m[2] === 12, m.join(' / '));
-  await evaluer("document.querySelector('#aide-faq > summary').click(); document.querySelectorAll('details.faq:not(.je-veux)')[8].scrollIntoView({ block: 'center' }); return 1;");
+  verifier('Méthode : 6 étapes, Je veux… (17 lignes), FAQ (13 questions)', m[0] === 6 && m[1] === 17 && m[2] === 13, m.join(' / '));
+  await evaluer("document.querySelector('#aide-faq > summary').click(); document.querySelectorAll('details.faq:not(.je-veux)')[9].scrollIntoView({ block: 'center' }); return 1;");
   await pause(300);
-  await cliquer('#aide-faq details.faq:nth-of-type(9) summary');
-  verifier('FAQ : une question s\'ouvre au clic', await evaluer("return document.querySelectorAll('#aide-faq details.faq')[8].open && /historique/.test(document.querySelector('#aide-faq').textContent);"));
+  await cliquer('#aide-faq details.faq:nth-of-type(10) summary');
+  verifier('FAQ : une question s\'ouvre au clic', await evaluer("return document.querySelectorAll('#aide-faq details.faq')[9].open && /historique/.test(document.querySelector('#aide-faq').textContent);"));
   verifier('pas de défilement horizontal (Méthode)', (await evaluer('return document.scrollingElement.scrollWidth;')) <= 420);
   await capture('14c-methode');
   await evaluer("location.hash = '#/aide'; return 1;");

@@ -40,8 +40,8 @@ test('un seul code de carte : la recherche et les trois listes de la Carte des t
 
 // Lot 2 des vues (1er janv. 2027) : croisement, page d'un projet, idées. Autour de la carte, chaque page garde son action.
 test('croisement, page d’un projet et idées : la carte commune', () => {
-  for (const f of ['croiser', 'croiser-verset', 'projet-page', 'idees']) assert.match(lire(`js/${f}.js`), /carteCompacte\(s, /, f);
+  for (const f of ['croiser', 'croiser-verset', 'projet-page']) assert.match(lire(`js/${f}.js`), /carteCompacte\(s, /, f);
   assert.doesNotMatch(lire('js/projet-page.js'), /class="ar proj-ar"/);
-  for (const f of ['projet-page', 'idees']) assert.match(lire(`js/${f}.js`), /choisir: false/, f);
+  for (const f of ['projet-page']) assert.match(lire(`js/${f}.js`), /choisir: false/, f);
   assert.match(lire('js/croiser-outils.js'), /page: x\.page/, 'la page du mushaf suit le verset');
 });

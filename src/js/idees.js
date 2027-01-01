@@ -1,6 +1,5 @@
 // Page « Idées de projets » (#/idees, ouverte à tous ; maquette docs/maquettes/idees-projets.html, validée le 31 déc. 2026).
 // Une idée = une ligne ; elle s'ouvre dans une fenêtre (idees-fenetres.js). Calculs : idees-outils.js.
-import { carteCompacte } from './carte-verset.js';
 import { session } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
@@ -25,7 +24,6 @@ export async function routeIdees(contenu) {
   try {
     const [lu, sourates] = await Promise.all([lireIdees(), D.sourates()]);
     etat = { ...lu, comptes: {}, miennes: new Map(), membres: null, longueurs: Object.fromEntries(sourates.map((s) => [s.n, s.versets])), textes: new Map() };
-    if (etat.fiche) await chargerVersets(refsOuverture(etat.fiche));
   } catch (e) {
     contenu.innerHTML = `${titre()}<p class="message erreur" role="alert">Je n’ai pas pu lire les idées : ${echapper(messageErreur(e))}</p><p><button type="button" class="btn principal" data-idees="reessayer">Réessayer</button></p>`;
     return true;
@@ -63,7 +61,6 @@ async function mesProjets() {
   } catch { return new Map(); }
 }
 
-const refsOuverture = (f) => f.ouverture.map((o) => o.ref).filter(Boolean);
 // Le texte arabe vient des données, sourate par sourate, à la demande.
 export async function chargerVersets(refs) {
   const versets = refs.flatMap((r) => versetsDe(r, etat.longueurs));
@@ -79,7 +76,14 @@ export function riche(t) {
   return bdiArabe(h);
 }
 
-const titre = () => `<div class="titre"><h1>Idées de projets</h1>${ampouleTitre('Idées de projets', `<p>${bdiArabe(echapper(etat?.fiche?.intro || 'Des pistes pour commencer une recherche.'))}</p>`)}</div>`;
+// L'ampoule du titre dit tout (1er janv. 2027) : l'introduction de la fiche, ses étapes, et la question de la FAQ.
+// Sans références touchables : la bulle est hors de la page.
+const gras = (t) => bdiArabe(echapper(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'));
+const titre = () => {
+  const f = etat?.fiche;
+  const etapes = f?.comment?.length ? `<p><b>Comment t’y prendre</b></p><ol>${f.comment.map((c) => `<li>${gras(c)}</li>`).join('')}</ol>` : '';
+  return `<div class="titre"><h1>Idées de projets</h1>${ampouleTitre('Idées de projets', `<p>${gras(f?.intro || 'Des pistes pour commencer une recherche.')}</p>${etapes}<p><a href="#/aide/faq?pourquoi">Pourquoi tout le monde peut-il interpréter ?</a></p>`)}</div>`;
+};
 
 const boutonMienne = () => (session.niveau >= 1 ? '<button type="button" class="btn principal" data-idees="ajouter-mienne">Ajouter une idée</button>' : '');
 
@@ -94,19 +98,10 @@ function dessiner() {
   page.innerHTML = `<section class="idees">${titre()}
     ${etat.horsLigne ? '<div class="idees-bandeau" role="status"><span>Hors connexion : tu lis la copie gardée sur cet appareil.</span><button type="button" class="btn" data-idees="reessayer">Réessayer</button></div>' : ''}
     ${session.niveau >= 1 ? `<p class="idees-auteur">${boutonMienne()}${auteur ? ' <button type="button" class="btn" data-idees="ajouter">Ajouter au fichier</button> <button type="button" class="lien-bouton" data-idees="installer">Remplacer tout par un fichier</button>' : ''}</p>` : ''}
-    <details class="idees-rubrique" data-rub="pourquoi"${vue.ouvertes.has('pourquoi') ? ' open' : ''}><summary><span>Pourquoi c’est possible</span></summary>
-      <p>${riche(f.chapeau)}</p><div class="idees-ouverture">${f.ouverture.map(blocOuverture).join('')}</div></details>
     <div class="idees-cherche"><input type="search" name="idees-q" data-aide="non" aria-label="Filtrer les idées" placeholder="Filtrer les idées : mot, racine, verset" dir="auto" value="${echapper(vue.cherche)}"></div>
     <div data-idees-rubriques></div>
-    <details class="idees-rubrique" data-rub="comment"${vue.ouvertes.has('comment') ? ' open' : ''}><summary><span>Comment t’y prendre</span></summary><ol>${f.comment.map((c) => `<li>${riche(c)}</li>`).join('')}</ol></details>
   </section>`;
   dessinerRubriques();
-}
-
-function blocOuverture(o) {
-  if (!o.ref) return `<p class="idees-suite">${riche(o.suite || '')}</p>`;
-  const [s, n] = o.ref.split('.').map(Number);
-  return `<div class="idees-verset"><h3>${riche(o.titre || '')}</h3>${carteCompacte(s, n, etat.textes.get(s)?.get(n), { choisir: false })}<p>${riche(o.fr || '')}</p></div>`;
 }
 
 const ligne = (i) => {
@@ -142,7 +137,7 @@ function dessinerRubriques() {
 }
 
 // Après un geste de l'auteur : la fiche en mémoire est à jour.
-async function relire() { Object.assign(etat || {}, await lireIdees()); if (etat.fiche) await chargerVersets(refsOuverture(etat.fiche)); dessiner(); }
+async function relire() { Object.assign(etat || {}, await lireIdees()); dessiner(); }
 
 // Ce que la fenêtre d'une idée reçoit : les idées du fichier et celles des membres s'y ouvrent de la même façon.
 const outils = () => ({

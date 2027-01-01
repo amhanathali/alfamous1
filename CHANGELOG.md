@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **« Idées de projets » plus simple** (1er janv. 2027). « Comment t'y prendre » et « Pourquoi c'est possible » quittent la page : l'introduction et les étapes sont dans l'ampoule du titre, qui mène à la nouvelle question de la FAQ « Pourquoi tout le monde peut-il interpréter ? » (39:28, 11:1, 41:3, 54:17 copiés des données). La fiche des idées ne change pas.
 - **Idées des membres** (1er janv. 2027 ; tests `tests/regles/idees-membres.test.mjs`, `tests/e2e/idees-membres.e2e.mjs`). Sur « Idées de projets », une rubrique « Idées des membres » : idée privée par défaut, publiée avec le nom de son auteur, masquable par l'admin, reprenable dans le fichier ; 50 par membre. Elles partent avec le compte et sont dans « Mes données ». Le bouton de l'admin pour le fichier devient « Ajouter au fichier ».
 - FAQ : les trois rubriques sont repliées à l'ouverture (le sommaire ou l'adresse ouvre la sienne) ; « Je veux… » se déplie besoin par besoin ; nouvelle question « Traduction, interprétation, ta’wil » (versets 12:100 et 3:7 copiés des données) ; « Et les textes de Tanzil ? » remplace l'ancienne question.
 - Dans l'interface et l'aide, le sens d'un verset s'appelle « interprétation » (dont « interprétations Tanzil »), plus « traduction ».

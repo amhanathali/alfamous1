@@ -98,6 +98,11 @@ export const FAQ = [
     (<a href="#/tafsir/versets">Versets</a>), écrite et signée par les membres, à partir du seul texte du Coran.`],
   ['Pourquoi ne pas partir des exégèses traditionnelles ?', `Parce qu'elles disent ce que d'autres ont compris. Ici, on veut voir
     ce que le texte dit quand on le lit dans son ensemble. Les interprétations, celles des membres puis celles de Tanzil, sont sous les versets, pour comparer.`],
+  ['Pourquoi tout le monde peut-il interpréter ?', `<div class="corps-art"><p>Le Coran se décrit comme bien structuré, détaillé et rendu facile : chacun peut donc l'étudier. Allah seul en connaît toute l'explication (3:7) ; nous ne pouvons qu'approcher les vérités qu'il dit.</p>
+    <p><b>Bien structuré (ʿarabiyy, <bdi lang="ar">عربي</bdi>)</b>, 39:28</p><div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">قُرْءَانًا عَرَبِيًّا غَيْرَ ذِى عِوَجٍ لَّعَلَّهُمْ يَتَّقُونَ</p><p class="tr">« Un qurʾān bien structuré (ʿarabiyyan), sans rien de tortueux ; peut-être auront-ils la taqwā (yattaqūn). »</p></div>
+    <p><b>Détaillé (fuṣṣilat, <bdi lang="ar">فصلت</bdi>)</b>, 11:1</p><div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">الٓر كِتَٰبٌ أُحْكِمَتْ ءَايَٰتُهُۥ ثُمَّ فُصِّلَتْ مِن لَّدُنْ حَكِيمٍ خَبِيرٍ</p><p class="tr">« Alif, lām, rāʾ. Un livre dont les āyāt ont été rendues solides (uḥkimat), puis détaillées (fuṣṣilat), venant d'un ḥakīm, d'un ḫabīr. »</p></div>
+    <p><b>Les deux ensemble</b>, 41:3</p><div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">كِتَٰبٌ فُصِّلَتْ ءَايَٰتُهُۥ قُرْءَانًا عَرَبِيًّا لِّقَوْمٍ يَعْلَمُونَ</p><p class="tr">« Un livre dont les āyāt sont détaillées (fuṣṣilat), un qurʾān bien structuré (ʿarabiyyan), pour des gens qui savent. »</p></div>
+    <p><b>Facile à étudier (yassarnā, <bdi lang="ar">يسرنا</bdi>)</b>, 54:17</p><div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">وَلَقَدْ يَسَّرْنَا ٱلْقُرْءَانَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ</p><p class="tr">« Nous avons rendu le Qurʾān facile (yassarnā) pour le ḏikr : y a-t-il quelqu'un qui porte ce ḏikr et le transmet (muddakir) ? »</p></div></div>`, 'pourquoi'],
   ['Traduction, interprétation, ta’wil : quelle différence ?', `<div class="corps-art"><p>Dans Alfamous, il n’y a pas de traduction du Coran, seulement des interprétations, ou tafsir (<bdi lang="ar">تفسير</bdi>). Rendre le texte dans une autre langue, c’est choisir un sens : cela reste la compréhension de son auteur.</p>
     <p>Une traduction au sens plein serait un ta’wil (<bdi lang="ar">تأويل</bdi>) : une explication claire et sans ambiguïté, le dénouement, comme pour le rêve de Joseph (12:100) :</p>
     <div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">هَٰذَا تَأْوِيلُ رُءْيَٰىَ مِن قَبْلُ قَدْ جَعَلَهَا رَبِّى حَقًّا</p><p class="tr">« Voici le ta’wil de ma vision d’autrefois : mon Seigneur l’a réalisée. »</p></div>
@@ -124,14 +129,15 @@ export const FAQ = [
 export const RUBRIQUES_FAQ = ['methode', 'jeveux', 'faq'];
 const rubrique = (id, titre, corps) => `<details class="aide-rubrique" id="aide-${id}"><summary><h2>${titre}</h2></summary>${corps}</details>`;
 // Une réponse qui commence par une balise de bloc (versets) est déjà mise en paragraphes.
-const depliable = (classe, question, reponse) => `<details class="${classe}"><summary>${question}</summary>${reponse.startsWith('<div') ? reponse : `<p>${reponse}</p>`}</details>`;
+// ancre : une question qu'une adresse peut viser (#/aide/faq?pourquoi).
+const depliable = (classe, question, reponse, ancre) => `<details class="${classe}"${ancre ? ` id="aide-${ancre}"` : ''}><summary>${question}</summary>${reponse.startsWith('<div') ? reponse : `<p>${reponse}</p>`}</details>`;
 
 export function methodeHtml() {
   return `<nav class="methode-sommaire" aria-label="Sommaire"><a href="#/aide/faq" data-aide-vers="methode">Méthode de Tafsir</a> ·
       <a href="#/aide/faq" data-aide-vers="jeveux">Je veux…</a> · <a href="#/aide/faq" data-aide-vers="faq">Questions fréquentes</a></nav>
     ${rubrique('methode', 'Méthode de Tafsir', `<div class="bloc corps-art">${METHODE}</div>`)}
     ${rubrique('jeveux', 'Je veux…', JE_VEUX.map(([q, r]) => depliable('faq je-veux', q, r)).join(''))}
-    ${rubrique('faq', 'Questions fréquentes', FAQ.map(([q, r]) => depliable('faq', q, r)).join(''))}`;
+    ${rubrique('faq', 'Questions fréquentes', FAQ.map(([q, r, ancre]) => depliable('faq', q, r, ancre)).join(''))}`;
 }
 
 // ---------- Aide ----------
@@ -239,7 +245,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
     ],
     '#/idees': [
       ['Idées de projets', `<ul>
-        <li><a href="#/idees">Idées de projets</a> : des pistes pour commencer une recherche, ouvertes à tous.</li>
+        <li><a href="#/idees">Idées de projets</a> : des pistes pour commencer une recherche, ouvertes à tous. Comment t'y prendre : l'ampoule du titre.</li>
         <li>Touche une rubrique, puis une idée : sa question, ses versets et « Commencer ce projet ».</li>
         <li>La recherche en haut de la page accepte un mot, une racine ou un verset.</li>
         <li><b>Commencer ce projet</b> (membres) crée ton projet avec la question de l'idée ; tu peux la reformuler sans changer l'idée.</li>

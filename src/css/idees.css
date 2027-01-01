@@ -20,8 +20,6 @@
 .idees-bandeau, .idees-encours { border: 1px solid var(--accent); background: var(--accent-doux); border-radius: 10px; padding: 6px 12px; margin: 8px 0; }
 .idees-bandeau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .idees-encours p { margin: 2px 0; }
-.idees-ouverture { display: grid; gap: 8px 16px; }
-@media (min-width: 900px) { .idees-ouverture { grid-template-columns: 1fr 1fr; } .idees-suite { grid-column: 1 / -1; } }
 .idees-verset { border: 1px solid var(--bordure); border-radius: 12px; padding: 8px 14px; margin: 8px 0; }
 .idees-verset .idees-arabe { font-size: var(--ar); line-height: var(--il-ar); text-align: right; }
 .idees-ref { display: inline; font: inherit; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 4px 2px; cursor: pointer; }
