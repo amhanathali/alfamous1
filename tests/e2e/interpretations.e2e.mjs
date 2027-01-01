@@ -38,7 +38,7 @@ export default async function (n) {
   await ecrire('[Essai] Mon interprétation : dis, il est unique.');
   await clic(`${carte} .interp form[data-int-form] .principal`);
   await attendre(`${zone('.toi')}`, 15000);
-  verifier('publiée : dans le champ, signée « vous », bouton Modifier (grisé tant que rien ne change)', await evaluer(
+  verifier('publiée : dans le champ, signée du membre, bouton Modifier (grisé tant que rien ne change)', await evaluer(
     `const z = ${zone('form[data-int-form]')}; const b = z.querySelector('.principal'); return /Mon interprétation/.test(z.texte.value) && b.textContent === 'Modifier' && b.disabled;`));
   await attendre(`/La mienne/.test(document.querySelector('${carte} .rangee-int .lecture-r')?.textContent || '')`, 15000);
   verifier('rangée : « La mienne » ouverte d\'office, puis Admin Essai', /Mon interprétation/.test(await rangee('.lecture-r'))

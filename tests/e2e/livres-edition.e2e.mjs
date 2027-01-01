@@ -1,7 +1,7 @@
 // Essai de bout en bout (13 déc. 2026) : Livres — texte d'un autre auteur (boîte de dépôt : Discours de la méthode,
 // titre, note sur l'édition, avertissement ; import des PDF scannés, point 6). Import d'un PDF « Texte d'un autre auteur »,
 // Titre et auteur, ✂ Couper (nouvelle section avant : Avertissement), + Section « Note sur cette édition », 📝 Notes
-// (N.d.É.), onglet Vis-à-vis, Dossier pour IA (consignes de modernisation, texte d'origine), export vis-à-vis et page de
+// (N.d.É.), onglet Vis-à-vis, Préparer pour mon IA (consignes de modernisation, texte d'origine), export vis-à-vis et page de
 // titre, 🗑 Retirer une section créée dans l'atelier. Correctifs après l'essai de claude.ai (13 déc. 2026, 15 h) : coupe
 // avec remarques en une seule écriture (début et suite), notes en bas de page (choix par note), titre de section dans
 // le tableau vis-à-vis, 🔗 Reprendre une Origine (texte resté à la fin d'une autre section).
@@ -159,7 +159,7 @@ export default async function (n) {
   await capture('vis-a-vis');
 
   marque('étape 7');
-  // 7. Dossier pour IA : consignes de modernisation, texte d'origine, notes N.d.É.
+  // 7. Préparer pour mon IA : consignes de modernisation, texte d'origine, notes N.d.É.
   await evaluer("document.querySelector('[data-onglet=travail]').click(); document.querySelector('[data-chap=dossier]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] textarea.dossier')", 15000);
   const dossier = await evaluer("return document.querySelector('#fenetre textarea.dossier').value;");

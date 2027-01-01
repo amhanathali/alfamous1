@@ -1,6 +1,6 @@
 // Essai de bout en bout (12 déc. 2026) : Livres — remarques ancrées (maquette docs/maquettes/livres-remarques.html).
 // Import d'un .docx de synthèse avec un commentaire Word en fil (tests/livre-synthese.mjs), remarque sur une sélection,
-// réponse signée Claude, résolution, Dossier pour IA, réponses de Claude collées, orpheline rattachée, validation avertie,
+// réponse signée Claude, résolution, Préparer pour mon IA, réponses de Claude collées, orpheline rattachée, validation avertie,
 // export de relecture (commentaires Word) et propre, iPhone (pastille, bulle sous le passage), suppression.
 // Vérifié tout du long : le texte du chapitre ne contient jamais une remarque.
 import { writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { livreSynthese } from '../livre-synthese.mjs';
 import { ouvrirNouveauLivre } from './livres-ouvrir.mjs';
 
-export const titre = 'Livres : remarques ancrées (bulles), commentaires Word, Dossier pour IA, remarques de Claude, iPhone';
+export const titre = 'Livres : remarques ancrées (bulles), commentaires Word, Préparer pour mon IA, remarques de Claude, iPhone';
 export const options = { largeur: 1280, hauteur: 900 };
 
 export default async function (n) {
@@ -94,7 +94,7 @@ export default async function (n) {
   verifier('« Toutes » : R1 résolue, Rouvrir proposé', await evaluer(`return !!${bulle(1)}.querySelector('[data-r-action="rouvrir"]');`));
   await clic('[data-filtre="ouvertes"]');
 
-  // 5. Dossier pour IA : remarques ouvertes seulement ; la case les retire.
+  // 5. Préparer pour mon IA : remarques ouvertes seulement ; la case les retire.
   await clic('[data-chap="dossier"]');
   await attendre("document.querySelector('#fenetre[open] textarea.dossier')?.value.includes('## Demande')", 15000);
   const dossier = await evaluer("return document.querySelector('#fenetre textarea.dossier').value;");
@@ -193,7 +193,7 @@ export default async function (n) {
   // 12 bis. Remarques créées par Claude (boîte de dépôt, 12 déc. 2026) : bloc « Remarques de Claude » collé, ancré, signé Claude.
   await aller(`#/biblio/livre/${L}/c004`);
   await attendre("document.querySelector('.pan-remarques [data-r-action=\"coller\"]')", 20000);
-  verifier('« Coller de Claude » actif sans remarque ouverte', !await evaluer("return document.querySelector('.pan-remarques [data-r-action=\"coller\"]').disabled;"));
+  verifier('« Coller la réponse de mon IA » actif sans remarque ouverte', !await evaluer("return document.querySelector('.pan-remarques [data-r-action=\"coller\"]').disabled;"));
   await clic('.pan-remarques [data-r-action="coller"]');
   await attendre("document.querySelector('#fenetre[open] .zone-coller')", 5000);
   await evaluer(`const t = document.querySelector('#fenetre .zone-coller'); t.value = ${JSON.stringify('Chapitre corrigé.\n\nRemarques de Claude :\n[N1] [Changé] « le ciel et la terre » : « Regarde » → « Vois ».\n[N2] « LA TERRE. » : [Question] Faut-il un point ?\n[N3] « absent du texte » : Passage disparu.')}; t.dispatchEvent(new Event('input', { bubbles: true })); return 1;`);

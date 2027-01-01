@@ -86,7 +86,7 @@ export default async function (n) {
   verifier('compte effacé', !compte);
   await pause(3000);
   await attendre("document.querySelector('#compte [data-compte=\"connexion\"]') && /supprimé/.test(document.querySelector('.avis')?.textContent)", 20000);
-  verifier('page rechargée : déconnecté, « Votre compte est supprimé »', true);
+  verifier('page rechargée : déconnecté, « Ton compte est supprimé »', true);
   await capture('sup2-fin');
 
   for (const c of [`profils/${uid}`, `nomsMembres/${uid}`, `historiques/${uid}`, `notes/sup-p-${k}`, `notes/sup-f-${k}/atelier/contexte`, `brouillonsMessages/sup-${k}`]) verifier(`effacé : ${c.split('/')[0]}`, !(await lire(c)));

@@ -64,7 +64,7 @@ export default async function (n) {
   verifier('plus de 20 passages : un niveau « sourate » ; trop de versets : pas d\'envoi, la liste reste', (await existe(noeud('s:jou/pr/11'))) && !(await existe('.tm-noeud[data-cle="t:jou"] .tm-envoi')) && await existe('.tm-noeud[data-cle="t:jou"] [data-tm-liste]'));
   verifier('sections : principal puis « Aussi dans »', await evaluer("const t = [...document.querySelectorAll('.tm-noeud[data-cle=\"t:jou\"] .tm-titre')].map((x) => x.textContent); return /principal/.test(t[0]) && /Aussi dans/.test(t[1]);"));
   await toucher(fleche('s:jou/pr/11'));
-  verifier('la sourate déplie ses passages, avec « Tout envoyer à la recherche » et son nombre de versets', await evaluer("const z = document.querySelector('.tm-noeud[data-cle=\"s:jou/pr/11\"] .tm-contenu'); return !!z.querySelector('.tm-envoi') && /\\d+ versets?/.test(z.querySelector('.tm-envoi').textContent);"));
+  verifier('la sourate déplie ses passages, avec « Ouvrir les versets dans la recherche » et son nombre de versets', await evaluer("const z = document.querySelector('.tm-noeud[data-cle=\"s:jou/pr/11\"] .tm-contenu'); return !!z.querySelector('.tm-envoi') && /\\d+ versets?/.test(z.querySelector('.tm-envoi').textContent);"));
   const passage = await evaluer("const a = document.querySelector('.tm-noeud[data-cle=\"s:jou/pr/11\"] .tm-noeud[data-cle^=\"p:jou/\"] a.tm-texte'); return { href: a.getAttribute('href'), cle: a.closest('.tm-noeud').dataset.cle };");
   verifier('le texte d\'un passage ouvre la recherche de sa plage (#/q/11.84-95)', /^#\/q\/11\.\d+(-\d+)?$/.test(passage.href), passage.href);
   await toucher(fleche(passage.cle));
@@ -77,13 +77,13 @@ export default async function (n) {
   verifier('pas de débordement horizontal à 390 px', !(await debordement()));
   await capture('table-jour-390');
 
-  // un deuxième thème, petit : « Tout envoyer à la recherche »
+  // un deuxième thème, petit : « Ouvrir les versets dans la recherche »
   const petit = await evaluer("const m = await import('/js/themes-donnees.js'); const c = (await m.lireCarte()).carte; const O = await import('/js/themes-table-outils.js'); return Object.keys(c.themes).find((k) => (c.parTheme.get(k) || []).length > 3 && (c.parTheme.get(k) || []).length <= 20 && O.requeteEnvoi([...c.refsTheme.get(k)]));");
   const gPetit = await evaluer(`const m = await import('/js/themes-donnees.js'); return (await m.lireCarte()).carte.themes[${JSON.stringify(petit)}].grand;`);
   if (!(await ouvert(`g:${gPetit}`))) await toucher(fleche(`g:${gPetit}`));
   await toucher(fleche(`t:${petit}`));
   const envoi = await evaluer(`const a = document.querySelector(${JSON.stringify(noeud(`t:${petit}`))} + ' .tm-envoi'); return a && { href: a.getAttribute('href'), texte: a.textContent };`);
-  verifier(`thème de 20 passages au plus (${petit}) : « Tout envoyer à la recherche » avec le nombre de versets`, !!envoi && /^#\/q\//.test(envoi.href) && /\d+ versets?/.test(envoi.texte), envoi?.texte);
+  verifier(`thème de 20 passages au plus (${petit}) : « Ouvrir les versets dans la recherche » avec le nombre de versets`, !!envoi && /^#\/q\//.test(envoi.href) && /\d+ versets?/.test(envoi.texte), envoi?.texte);
   verifier('pas de niveau « sourate » pour un petit thème', !(await existe(`${noeud(`t:${petit}`)} [data-cle^="s:${petit}/"]`)));
   await capture('table-deux-themes-390');
 

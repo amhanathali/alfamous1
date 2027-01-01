@@ -75,7 +75,7 @@ export default async function (n) {
   await evaluer("const r = document.querySelector('[name=\"crv-contexte\"][value=\"passage\"]'); r.click(); return 1;");
   await pause(600);
   const passage = await evaluer("return [...document.querySelectorAll('.croiser-vois a')].map((a) => a.textContent);");
-  verifier('K : avec « Le passage du verset », le contexte est le passage 34-41 (7 versets, sans 35)', passage.length === 7 && passage.includes('68.34') && passage.includes('68.41') && !passage.includes('68.35'), passage.join(' '));
+  verifier('K : avec « Le passage du verset », le contexte est le passage 34-41 (7 versets, sans 35)', passage.length === 7 && passage.includes('68:34') && passage.includes('68:41') && !passage.includes('68:35'), passage.join(' '));
   verifier('K : par défaut, les versets d\'avant et d\'après (4 versets)', voisins === 4, voisins);
   await capture('membre-passage-390');
   await taille(1440); await pause(500);

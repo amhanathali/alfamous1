@@ -82,7 +82,7 @@ export default async function (n) {
   await aller('#/lexique/' + encodeURIComponent('أرض'), 'form[data-com-form] textarea');
   await pause(500);
   verifier('fiche lexique : « Interprétations · 2 »', /^Interprétations · \d+/.test(await texte('.com-entete h3') || ''), await texte('.com-entete h3'));
-  verifier('fiche lexique : « Votre interprétation de … »', /^Votre interprétation de/.test(await evaluer(`return document.querySelector('form[data-com-form] textarea').placeholder;`)));
+  verifier('fiche lexique : « Ton interprétation de … »', /^Ton interprétation de/.test(await evaluer(`return document.querySelector('form[data-com-form] textarea').placeholder;`)));
   verifier('fiche lexique : ampoule à côté du clavier', await evaluer(`const e = document.querySelector('form[data-com-form] textarea').parentElement; return !!e.querySelector('.bouton-aide.ampoule') && !!e.querySelector('.bouton-clavier');`));
   verifier('fiche lexique : sous le champ, seulement la signature', /^Signée « Membre Essai »$/.test((await texte('form[data-com-form] .ecrire-bas span')) || ''), await texte('form[data-com-form] .ecrire-bas span'));
   await evaluer(`document.querySelector('form[data-com-form] textarea').parentElement.querySelector('.bouton-aide.ampoule').click(); return true;`);
@@ -110,7 +110,7 @@ export default async function (n) {
   // Note riche (8 déc. 2026) : zone mise en forme, avec ampoule et clavier arabe.
   await aller('#/note/nouvelle', '.zone-note');
   await pause(300);
-  verifier('note : ampoule et texte court', await evaluer(`const t = document.querySelector('.zone-note'); return t.dataset.placeholder === 'Votre note…' && !!t.parentElement.querySelector('.bouton-aide.ampoule') && !!t.parentElement.querySelector('.bouton-clavier');`));
+  verifier('note : ampoule et texte court', await evaluer(`const t = document.querySelector('.zone-note'); return t.dataset.placeholder === 'Ta note…' && !!t.parentElement.querySelector('.bouton-aide.ampoule') && !!t.parentElement.querySelector('.bouton-clavier');`));
 
   // Téléphone : largeur 390 px, infobulle dans l'écran.
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 2, mobile: true });
