@@ -120,7 +120,7 @@ export function creditTexte(credits) {
 }
 
 // Phrases des notifications (serveur : functions/notifs.js les reprend à l'identique).
-export const phraseArrivee = (titre) => `propose une modification de votre article « ${titre} »`;
+export const phraseArrivee = (titre) => `propose une modification de ton article « ${titre} »`;
 export const phraseDecision = (accepte, titre, motif) => (accepte
-  ? `a accepté votre proposition pour l’article « ${titre} »`
-  : `a refusé votre proposition pour l’article « ${titre} »${motif ? ` : ${motif}` : ''}`);
+  ? `a accepté ta proposition pour l’article « ${titre} »`
+  : `a refusé ta proposition pour l’article « ${titre} »${motif ? ` : ${motif}` : ''}`);

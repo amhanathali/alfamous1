@@ -186,7 +186,7 @@ async function majFenetre(etat) {
     b.title = etat.enLecture ? 'Pause' : 'Lecture';
   }
   if (etat.source === 'systeme') {
-    const [action, libelle] = session.utilisateur ? ['recitation', 'Régler ma récitation'] : ['inscription', 'Créer un compte pour votre récitation'];
+    const [action, libelle] = session.utilisateur ? ['recitation', 'Régler ma récitation'] : ['inscription', 'Créer un compte pour ta récitation'];
     if (!el('source').querySelector(`[data-compte="${action}"]`)) el('source').innerHTML = `Voix de l'appareil (pas une récitation) · <button type="button" class="lien-bouton" data-compte="${action}">${libelle}</button>`;
   } else if (etat.source && etat.source !== 'bloque') {
     // Nom du récitateur choisi, sa source, et l'accès au réglage (20 déc. 2026).

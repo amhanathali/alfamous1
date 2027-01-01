@@ -71,7 +71,7 @@ test('un seul composant pour tous les résultats de thème : la liste simple, av
 });
 
 test('Versets et Lexique : nouveaux noms, titres et renvoi direct ; les autres « Interprétations » ne bougent pas', () => {
-  const s = src('src/js/services.js'); assert.match(s, /titre: 'Les versets', desc: 'Interprétations des membres et Tanzil', adr: '#\/tafsir\/versets'/);
+  const s = src('src/js/services.js'); assert.match(s, /titre: 'Les versets', desc: 'Les interprétations ; pour lire : Les sourates', adr: '#\/tafsir\/versets'/);
   assert.match(s, /titre: 'Le lexique'/); assert.match(s, /titre: 'Interprétations Tanzil'/);
   const ta = src('src/js/tafsir.js'); const lx = src('src/js/lexique.js');
   assert.match(ta, /titreService\('#\/tafsir\/versets', 'Versets : Interprétations'\)/); assert.match(ta, /href="#\/lexique"[^>]*>Lexique →</);

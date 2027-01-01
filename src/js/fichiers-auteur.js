@@ -23,7 +23,7 @@ export function refusFichier({ fichier, texte = '', auteur, genre }) {
   const tete = String(texte ?? '').replace(/^﻿/, '').match(/^# (Interprétations|Lexique) de (.+) \(Alfamous\) — format/m);
   const bon = candidats.find((c) => c.nom === nom);
   const autreGenre = (bon?.genre && bon.genre !== GENRES[genre]) || (tete && (tete[1] === 'Lexique') !== (genre === 'lexique'));
-  if (!bon) return `Fichier refusé : « ${fichier} » ne porte pas votre nom. Il doit s'appeler exactement « ${nomFichierAuteur(auteur, genre)} » (ou « ${nom}.txt »).`;
+  if (!bon) return `Fichier refusé : « ${fichier} » ne porte pas ton nom. Il doit s'appeler exactement « ${nomFichierAuteur(auteur, genre)} » (ou « ${nom}.txt »).`;
   if (autreGenre) return `Fichier refusé : c'est un fichier ${genre === 'lexique' ? 'de versets (bloc Versets)' : 'du lexique (bloc Lexique)'}.`;
   if (tete && propre(tete[2]) !== nom) return `Fichier refusé : il contient les interprétations de « ${tete[2]} », pas les vôtres.`;
   return null;
@@ -33,7 +33,7 @@ export function refusFichier({ fichier, texte = '', auteur, genre }) {
 // membres : [{ uid, nom }] (admin seulement). champ : id du menu ; attribut : celui du bouton ; msg : id du message.
 export function blocExporter({ membres = null, uid, nom, champ, attribut, msg, echapper }) {
   const liste = membres && [...(membres.some((m) => m.uid === uid) ? [] : [{ uid, nom }]), ...membres];
-  return `<div class="tafsir-ligne">${liste ? `<label>Interprétations de <select id="${champ}">${liste.map((m) => `<option value="${echapper(m.uid)}" data-nom="${echapper(m.nom)}">${echapper(m.nom)}${m.uid === uid ? ' (vous)' : ''}</option>`).join('')}</select></label>` : ''}
+  return `<div class="tafsir-ligne">${liste ? `<label>Interprétations de <select id="${champ}">${liste.map((m) => `<option value="${echapper(m.uid)}" data-nom="${echapper(m.nom)}">${echapper(m.nom)}${m.uid === uid ? ' (toi)' : ''}</option>`).join('')}</select></label>` : ''}
       <button type="button" class="btn principal" ${attribut}="exporter">Télécharger ${liste ? 'le fichier' : 'mon fichier'}</button></div>
     <p class="form-msg" id="${msg}" role="status"></p>`;
 }
@@ -43,11 +43,11 @@ export const messageExport = (fichier, compte, n) => (n ? `Fichier ${fichier} : 
 
 // Export sans aucune interprétation (10 déc. 2026, demande de l'auteur) : un fichier vide, prêt à remplir et à importer.
 export const modeleVide = (bloc, exemples) => [
-  "# Modèle à remplir : écrivez sous ces lignes, une interprétation par ligne, sans « # » au début. Exemples :",
+  "# Modèle à remplir : écris sous ces lignes, une interprétation par ligne, sans « # » au début. Exemples :",
   ...exemples.map((x) => `#   ${x}`),
-  `# Puis Tafsir › Mes données › ${bloc} › Importer. Gardez le nom de ce fichier.`,
+  `# Puis Tafsir › Mes données › ${bloc} › Importer. Garde le nom de ce fichier.`,
 ];
 
 // Interprétations déjà publiées sous la même signature par un autre compte : importer créerait des doublons.
 export const signeesAilleurs = (docs, nom, uid) => docs.filter((d) => d.auteurNom === nom && d.auteurUid !== uid);
-export const messageAilleurs = (n, nom) => `Import refusé : ${n} interprétation${n > 1 ? 's' : ''} signée${n > 1 ? 's' : ''} « ${nom} » ${n > 1 ? 'appartiennent' : 'appartient'} à un autre compte. Importer créerait des doublons : demandez à un admin de les rattacher à votre compte.`;
+export const messageAilleurs = (n, nom) => `Import refusé : ${n} interprétation${n > 1 ? 's' : ''} signée${n > 1 ? 's' : ''} « ${nom} » ${n > 1 ? 'appartiennent' : 'appartient'} à un autre compte. Importer créerait des doublons : demande à un admin de les rattacher à ton compte.`;

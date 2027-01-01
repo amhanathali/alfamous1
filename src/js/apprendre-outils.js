@@ -10,7 +10,7 @@ import { unitesDeLecture } from './clavier-parlant-outils.js';
 export const ETAPES = [
   { n: 1, titre: 'L\'alphabet', resume: 'Les 28 lettres et la hamza, et leurs formes dans le mot.' },
   { n: 2, titre: 'Les voyelles', resume: 'Fatha, kasra, damma, soukoun ; voyelles longues ; shadda et tanwin.' },
-  { n: 3, titre: 'Écouter et choisir', resume: 'Une syllabe est dite : reconnaissez-la parmi quatre.' },
+  { n: 3, titre: 'Écouter et choisir', resume: 'Une syllabe est dite : reconnais-la parmi quatre.' },
   { n: 4, titre: 'Lire un verset', resume: 'Al-Fatiha (ou tout autre verset) syllabe par syllabe, puis avec le récitateur.' },
 ];
 

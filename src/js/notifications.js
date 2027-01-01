@@ -94,17 +94,17 @@ function dessinerListe() {
       <span><button type="button" class="lien-bouton" data-notif-tout-lu${nl ? '' : ' disabled'}>Tout marquer comme lu</button>
       · <button type="button" class="lien-bouton" data-compte="notifications">Réglages</button></span></div>
     ${montrees.length ? `<ul class="notif-liste">${montrees.map(ligne).join('')}</ul>`
-      : `<p class="message vide">${filtre === 'nonlues' && derniere.length ? 'Aucune notification non lue.' : 'Aucune notification pour l\'instant. Vous serez prévenu quand un membre vous mentionnera (@votre nom) ou répondra à vos fils et messages.'}</p>`}`;
+      : `<p class="message vide">${filtre === 'nonlues' && derniere.length ? 'Aucune notification non lue.' : 'Aucune notification pour l\'instant. Tu seras prévenu quand un membre te mentionnera (@ton nom) ou répondra à tes fils et messages.'}</p>`}`;
 }
 
 export async function routeNotifications(contenu) {
   document.title = 'Notifications — Alfamous';
   if (!session.utilisateur) {
     contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notifications')}</h1></div>
-      <p class="message">Connectez-vous pour voir vos notifications. <button type="button" class="btn principal" data-compte="connexion">Se connecter</button></p>`;
+      <p class="message">Connecte-toi pour voir tes notifications. <button type="button" class="btn principal" data-compte="connexion">Se connecter</button></p>`;
     return;
   }
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notifications')}</h1>${ampouleTitre('Notifications', 'Vous êtes prévenu quand un membre vous mentionne (@votre nom), répond à votre discussion ou à votre message de Contact, ou commente votre article ou une entrée du lexique que vous avez interprétée. Un toucher ouvre l\'endroit exact et marque la notification comme lue. Un contenu masqué ou supprimé retire sa notification. Gardées 30 jours. Réglages : Mon compte › Notifications.')}<span class="resume" id="notif-resume"></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notifications')}</h1>${ampouleTitre('Notifications', 'Tu es prévenu quand un membre te mentionne (@ton nom), répond à ta discussion ou à ton message de Contact, ou commente ton article ou une entrée du lexique que tu as interprétée. Un toucher ouvre l\'endroit exact et marque la notification comme lue. Un contenu masqué ou supprimé retire sa notification. Gardées 30 jours. Réglages : Mon compte › Notifications.')}<span class="resume" id="notif-resume"></span></div>
     <div id="notif-zone"><p class="aide">Chargement…</p></div>`;
   try { await lireListe(); } catch (e) {
     const z = contenu.querySelector('#notif-zone');
@@ -207,17 +207,17 @@ async function essayer() {
 function htmlAppareil(etat) {
   if (etat.cas === 'ios-navigateur') {
     return `<div class="reg-etat attention">Sur iPhone et iPad, les notifications ne marchent que dans <b>l'application installée</b>
-      (iOS 16.4 ou plus récent). Ici, dans le navigateur, seule la page Notifications (cloche) vous prévient.</div>
+      (iOS 16.4 ou plus récent). Ici, dans le navigateur, seule la page Notifications (cloche) te prévient.</div>
       <p><button type="button" class="btn" data-installer-app><span aria-hidden="true">📲</span> Installer Alfamous</button></p>
-      <p class="aide">Ensuite, ouvrez Alfamous depuis son icône, puis revenez ici et touchez « Activer les notifications ».</p>`;
+      <p class="aide">Ensuite, ouvre Alfamous depuis son icône, puis reviens ici et touche « Activer les notifications ».</p>`;
   }
-  if (etat.cas === 'impossible') return '<div class="reg-etat attention">Ce navigateur ne permet pas les notifications : la page Notifications (cloche) vous prévient.</div>';
-  if (etat.cas === 'refuse') return '<div class="reg-etat attention">Notifications refusées pour ce site : autorisez-les dans les réglages du navigateur (ou de l\'iPhone), puis revenez ici.</div>';
+  if (etat.cas === 'impossible') return '<div class="reg-etat attention">Ce navigateur ne permet pas les notifications : la page Notifications (cloche) te prévient.</div>';
+  if (etat.cas === 'refuse') return '<div class="reg-etat attention">Notifications refusées pour ce site : autorise-les dans les réglages du navigateur (ou de l\'iPhone), puis reviens ici.</div>';
   if (etat.cas === 'actif') {
     return `<div class="reg-etat"><span aria-hidden="true">✅</span> Notifications activées sur cet appareil (${echapper(nomAppareil())}).</div>
       <p><button type="button" class="btn" data-push="couper">Couper sur cet appareil</button> <button type="button" class="btn" data-push="essai">Envoyer une notification d'essai</button></p>`;
   }
-  return '<p><button type="button" class="btn principal" data-push="activer"><span aria-hidden="true">🔔</span> Activer les notifications</button> <span class="discret">l\'appareil demande votre accord</span></p>';
+  return '<p><button type="button" class="btn principal" data-push="activer"><span aria-hidden="true">🔔</span> Activer les notifications</button> <span class="discret">l\'appareil demande ton accord</span></p>';
 }
 
 export async function remplirReglages(fen) {

@@ -58,7 +58,7 @@ async function etatBlocage(bouton, uid) {
 }
 async function basculerBlocage(bouton, uid, p) {
   const bloque = !!bouton.dataset.bloque;
-  if (!bloque && !window.confirm(`Bloquer ${p.nom} ? Le compte passe en lecture seule (ses contenus restent) ; vous pourrez le débloquer.`)) return;
+  if (!bloque && !window.confirm(`Bloquer ${p.nom} ? Le compte passe en lecture seule (ses contenus restent) ; tu pourras le débloquer.`)) return;
   bouton.disabled = true;
   try {
     const r = await appelerModeration(uid, bloque ? 'debloquer' : 'bloquer');
@@ -82,7 +82,7 @@ function dessiner(contenu, uid, p, edition = false, msg = '') {
   let qui;
   if (edition) {
     qui = `<form class="ecrire" data-profil-form>
-        <textarea name="texte" maxlength="${PRESENTATION_MAX}" data-aide="presentation" placeholder="Qui êtes-vous ? Votre parcours, ce qui vous amène au Coran, vos sujets de recherche…">${echapper(presentation)}</textarea>
+        <textarea name="texte" maxlength="${PRESENTATION_MAX}" data-aide="presentation" placeholder="Qui es-tu ? Ton parcours, ce qui t’amène au Coran, tes sujets de recherche…">${echapper(presentation)}</textarea>
         <div class="ecrire-bas"><span>Visible par tous, visiteurs compris.</span>
           <span><span data-compteur>${presentation.length}</span> / ${PRESENTATION_MAX.toLocaleString('fr-CA')}
           <button type="button" class="btn" data-profil="annuler">Annuler</button>
@@ -92,7 +92,7 @@ function dessiner(contenu, uid, p, edition = false, msg = '') {
   } else if (presentation) {
     qui = `<p class="com-texte profil-presentation" dir="auto">${enrichir(presentation, lienRequete)}</p>`;
   } else {
-    qui = `<p class="com-texte placeholder">${moi ? 'Pas encore de présentation : « Écrire ma présentation » pour dire qui vous êtes.' : 'Pas encore de présentation.'}</p>`;
+    qui = `<p class="com-texte placeholder">${moi ? 'Pas encore de présentation : « Écrire ma présentation » pour dire qui tu es.' : 'Pas encore de présentation.'}</p>`;
   }
   const efface = p.efface && (moi || n >= 2)
     ? `<p class="aide">Présentation effacée par un modérateur (${echapper(p.efface.parNom || '')}) le ${dateCourte(p.efface.le)}.</p>` : '';
@@ -100,14 +100,14 @@ function dessiner(contenu, uid, p, edition = false, msg = '') {
   contenu.innerHTML = `<article class="art-page profil">
       <header class="profil-tete">
         <div class="avatar profil-avatar" aria-hidden="true">${echapper(initiale(p.nom))}</div>
-        <div><h1 dir="auto">${echapper(p.nom)}${moi ? ' <span class="toi">vous</span>' : ''}</h1>
+        <div><h1 dir="auto">${echapper(p.nom)}${moi ? ' <span class="toi">toi</span>' : ''}</h1>
           <p class="discret">${p.inscritLe ? `Membre depuis ${moisAnnee(p.inscritLe)}` : 'Membre'} ${compteurHtml(`profil:${uid}`)}</p></div>
       </header>
       ${actions.length ? `<p class="actions-art">${actions.join(' ')}</p>` : ''}
       <section class="profil-section"><h2>Qui suis-je</h2>${efface}${qui}
         ${p.majLe && !edition && presentation ? `<p class="discret petit">Mise à jour le ${dateCourte(p.majLe)}</p>` : ''}</section>
       <section class="profil-section" data-profil-contrib><h2>Contributions</h2><p class="aide">Chargement…</p></section>
-      ${moi ? '<p class="aide">Votre courriel et votre mot de passe n\'apparaissent jamais ici : ils restent dans « Mon compte », visible de vous seul.</p>' : ''}
+      ${moi ? '<p class="aide">Ton courriel et ton mot de passe n\'apparaissent jamais ici : ils restent dans « Mon compte », visible de toi seul.</p>' : ''}
     </article>`;
 
   contenu.querySelectorAll('[data-profil]').forEach((b) => b.addEventListener('click', () => {
@@ -185,7 +185,7 @@ async function chargerContributions(contenu, uid) {
   if (!zone.isConnected) return; // page quittée entre-temps
   // Lecture en échec (null) : le dire, plutôt qu'afficher « aucune contribution » (robustesse, 7 déc. 2026).
   if ([commentaires, lexique, versets, fils, articles].includes(null)) {
-    zone.innerHTML = '<p class="aide erreur">Contributions indisponibles pour l’instant : vérifiez la connexion, puis rechargez la page.</p>';
+    zone.innerHTML = '<p class="aide erreur">Contributions indisponibles pour l’instant : vérifie la connexion, puis recharge la page.</p>';
     return;
   }
   const resume = resumeContributions({ commentaires, interpretations: lexique + versets, fils, articles });

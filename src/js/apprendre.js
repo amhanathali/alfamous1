@@ -118,8 +118,8 @@ function vueAccueil(contenu) {
   const a = avancement();
   const total = ETAPES.reduce((t, e) => t + etoiles(e.n, a), 0);
   contenu.innerHTML = `<div class="app-accueil">
-    <div class="titre"><h1><span class="emoji-sombre" aria-hidden="true">🎓</span> Iqraʾ</h1>${ampouleTitre('Iqraʾ', `Quatre étapes, à faire dans l'ordre ou non. Touchez une lettre ou une syllabe : elle est dite à voix haute.`)}<span class="resume">lire l'arabe du Coran, de la lettre au verset</span></div>
-    <p class="app-total">${rangEtoiles(total, MAX_ETOILES)} <span class="discret">${total ? `${total} étoile${total > 1 ? 's' : ''} gagnée${total > 1 ? 's' : ''}` : 'Ouvrez une étape pour gagner une étoile.'}</span></p>
+    <div class="titre"><h1><span class="emoji-sombre" aria-hidden="true">🎓</span> Iqraʾ</h1>${ampouleTitre('Iqraʾ', `Quatre étapes, à faire dans l'ordre ou non. Touche une lettre ou une syllabe : elle est dite à voix haute.`)}<span class="resume">lire l'arabe du Coran, de la lettre au verset</span></div>
+    <p class="app-total">${rangEtoiles(total, MAX_ETOILES)} <span class="discret">${total ? `${total} étoile${total > 1 ? 's' : ''} gagnée${total > 1 ? 's' : ''}` : 'Ouvre une étape pour gagner une étoile.'}</span></p>
     <div class="app-cartes">${ETAPES.map((e) => {
       const max = e.n === 3 ? 3 : 1;
       return `<a class="app-carte" href="${lienEtape(e.n)}">
@@ -130,13 +130,13 @@ function vueAccueil(contenu) {
     }).join('')}</div>
     <p class="legende">Les voix des membres remplacent la voix de l'appareil quand l'option est choisie dans le
       <a href="#/clavier">clavier parlant</a> (« Voix et vitesse »). Pour aller plus loin : <a href="#/sons">🎵 les fiches des sons</a>.
-      ${session.utilisateur ? 'Vos étoiles suivent votre compte, sur tous vos appareils.' : 'Les étoiles sont gardées dans ce navigateur ; connectez-vous (en haut à droite) pour les retrouver sur tous vos appareils.'}</p></div>`;
+      ${session.utilisateur ? 'Tes étoiles suivent ton compte, sur tous tes appareils.' : 'Les étoiles sont gardées dans ce navigateur ; connecte-toi (en haut à droite) pour les retrouver sur tous tes appareils.'}</p></div>`;
   derniereVue = contenu;
 }
 
 // ---------- 1. Alphabet ----------
 function vueAlphabet(contenu) {
-  contenu.innerHTML = `${navEtapes(1)}<div class="titre"><h1>1. L'alphabet</h1>${ampouleTitre("1. L'alphabet", `Touchez une lettre pour entendre son nom. Dans le mot, la plupart des lettres se lient à la suivante et changent de forme ; six ne se lient jamais à la suivante (ا د ذ ر ز و).`)}<span class="resume">28 lettres et la hamza ; de droite à gauche</span></div>
+  contenu.innerHTML = `${navEtapes(1)}<div class="titre"><h1>1. L'alphabet</h1>${ampouleTitre("1. L'alphabet", `Touche une lettre pour entendre son nom. Dans le mot, la plupart des lettres se lient à la suivante et changent de forme ; six ne se lient jamais à la suivante (ا د ذ ر ز و).`)}<span class="resume">28 lettres et la hamza ; de droite à gauche</span></div>
     <div class="app-alphabet">${ALPHABET.map((x) => {
       const f = formes(x.lettre);
       return `<div class="app-lettre">
@@ -169,7 +169,7 @@ const QUESTIONS = 10;
 let jeu = null; // { mode, i, bons, question, repondu }
 function vueQuiz(contenu) {
   const mode = pref.lire('sonsApprendreMode', 'voyelle');
-  contenu.innerHTML = `${navEtapes(3)}<div class="titre"><h1>3. Écouter et choisir</h1>${ampouleTitre('3. Écouter et choisir', `Touchez <b>▶ Écouter</b>, puis la syllabe entendue. Commencez par les voyelles (même lettre), puis les lettres voisines (ح / ه / خ, س / ص…), là où l'oreille se trompe le plus.`)}<span class="resume">${QUESTIONS} syllabes</span></div>
+  contenu.innerHTML = `${navEtapes(3)}<div class="titre"><h1>3. Écouter et choisir</h1>${ampouleTitre('3. Écouter et choisir', `Touche <b>▶ Écouter</b>, puis la syllabe entendue. Commence par les voyelles (même lettre), puis les lettres voisines (ح / ه / خ, س / ص…), là où l'oreille se trompe le plus.`)}<span class="resume">${QUESTIONS} syllabes</span></div>
     <div class="filtres" role="group" aria-label="Difficulté">${[['voyelle', 'Les voyelles'], ['lettre', 'Les lettres'], ['tout', 'Tout']].map(([k, l]) => `<button type="button" data-app-mode="${k}" class="${k === mode ? 'actif' : ''}">${l}</button>`).join('')}</div>
     <div class="app-quiz bloc" id="app-quiz"></div>${basEtape(3)}`;
   const zone = contenu.querySelector('#app-quiz');
@@ -220,7 +220,7 @@ function vueQuiz(contenu) {
     pref.ecrire('sonsApprendreMode', b.dataset.appMode);
     nouvellePartie(b.dataset.appMode);
   }));
-  zone.innerHTML = `<p>Prêt ? Le son part dès que vous commencez.</p><button type="button" class="btn principal" data-app="commencer">Commencer</button>`;
+  zone.innerHTML = `<p>Prêt ? Le son part dès que tu commences.</p><button type="button" class="btn principal" data-app="commencer">Commencer</button>`;
   zone.querySelector('[data-app="commencer"]').addEventListener('click', () => nouvellePartie(pref.lire('sonsApprendreMode', 'voyelle')));
 }
 
@@ -243,7 +243,7 @@ async function vueVerset(contenu, ref, params = new URLSearchParams()) {
       : echapper(x.texte))).join('')}</span>
       <small class="app-lecture" data-app="dire" data-mot-ref="${s}:${v}:${k}" data-dire="${echapper(arabe)}" data-langue="ar" role="button" tabindex="0" title="Entendre le mot">${echapper(lireMot(arabe))}</small><small class="discret">${echapper(sens || '')}</small></span>`;
   };
-  contenu.innerHTML = `${navEtapes(4)}<div class="titre"><h1>4. Lire un verset</h1>${ampouleTitre('4. Lire un verset', `<b>Lire</b> dit le verset et encadre chaque mot, avec son sens : <b>Normal</b> enchaîne les mots sans pause, <b>Mots</b> laisse une courte pause entre les mots, <b>Syllabes</b> surligne chaque syllabe. <b>⏸</b> met en pause, <b>▶ Reprendre</b> repart du même mot. Touchez un mot pour l'entendre : la lecture partira de lui (pendant une lecture, elle y saute). Les sons des mots viennent de Quran Foundation (membres) ; la voix se règle dans Tafsir › Mes données › Ma récitation. <b>Ma récitation</b> fait entendre la récitation que vous avez choisie.`)}<span class="resume">${s}:${v}${s === 1 ? ' · Al-Fatiha' : ''}</span></div>
+  contenu.innerHTML = `${navEtapes(4)}<div class="titre"><h1>4. Lire un verset</h1>${ampouleTitre('4. Lire un verset', `<b>Lire</b> dit le verset et encadre chaque mot, avec son sens : <b>Normal</b> enchaîne les mots sans pause, <b>Mots</b> laisse une courte pause entre les mots, <b>Syllabes</b> surligne chaque syllabe. <b>⏸</b> met en pause, <b>▶ Reprendre</b> repart du même mot. Touche un mot pour l'entendre : la lecture partira de lui (pendant une lecture, elle y saute). Les sons des mots viennent de Quran Foundation (membres) ; la voix se règle dans Tafsir › Mes données › Ma récitation. <b>Ma récitation</b> fait entendre la récitation que tu as choisie.`)}<span class="resume">${s}:${v}${s === 1 ? ' · Al-Fatiha' : ''}</span></div>
     <div class="app-barre">
       ${precedent ? `<a class="btn" href="${lienEtape(4)}?v=${precedent}" aria-label="Verset précédent">← ${precedent}</a>` : ''}
       <form class="app-aller" data-app-aller><input name="ref" value="${s}:${v}" inputmode="decimal" autocomplete="off" aria-label="Verset (sourate:verset)" data-sans-clavier><button class="btn">Aller</button></form>

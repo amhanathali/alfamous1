@@ -43,7 +43,7 @@ test('Aide et Méthode : tutoiement, jamais « vous »', () => {
 test('Dossier pour IA : plus de « Dossier pour Claude »', () => {
   const tout = htmlAide().join('') + methodeHtml();
   assert.ok(!/Dossier pour Claude/.test(tout));
-  assert.ok(/Dossier pour IA/.test(tout) && /Claude, GPT, Gemini, etc\./.test(tout));
+  assert.ok(/Préparer pour mon IA/.test(tout) && /Claude, GPT, Gemini, etc\./.test(tout));
 });
 
 test('Méthode : six étapes, Je veux…, FAQ repliable', () => {

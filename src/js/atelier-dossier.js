@@ -77,7 +77,7 @@ export function dossierHtml(etat) {
   suivreProjet(etat);
   const d = etat.dossier;
   return `<div class="carte atelier-dossier">
-    <h2>2. Dossier pour ton IA</h2>
+    <h2>2. Préparer pour mon IA</h2>
     <h3 class="atelier-sous-titre">Ce que ton texte contient${ampouleTitre('Repérage du texte', AIDE_REPERAGE)}</h3>
     <p><button type="button" class="btn" data-reperer>Repérer</button></p>
     <div data-zone-reperes>${reperesHtml(d)}</div>

@@ -27,7 +27,7 @@ export function versetVoisin(nbVersets, s, v, sens) {
 //   p3, p 3, page 3 → premier verset de la page 3 ; 3 → 3:1 ; 3.14 ou 3:14 → 3:14 ; 2:1-5 → 2:1.
 // sourates : contenu de donnees/sourates.json ; texte(s) : promesse du fichier donnees/texte/SSS.json.
 // Renvoie { s, v } ou { erreur }.
-export const AIDE_SAISIE = 'Saisissez un verset (3.14), une sourate (3) ou une page (p 3).';
+export const AIDE_SAISIE = 'Saisis un verset (3.14), une sourate (3) ou une page (p 3).';
 export async function departDepuisSaisie(saisie, { sourates, texte }) {
   const r = analyserRequete(saisie);
   if (r.type === 'vide') return { erreur: AIDE_SAISIE };
@@ -66,11 +66,11 @@ export function departParDefaut(dernier, nbVersets = []) {
 // Chaque échec dit ce qui se passe et quoi essayer ; la fenêtre propose « Réessayer » (etat.echec).
 export const DELAI_SILENCE = 10000; // ms sans aucun son après le lancement : on prévient
 export const MESSAGES_LECTURE = {
-  horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Réessayez une fois connecté.',
-  refus: "L'appareil a refusé de lancer le son. Appuyez sur Réessayer.",
-  indisponible: (ref) => `Récitation indisponible pour ${ref} : vérifiez le réseau, puis réessayez.`,
-  voix: "La voix de l'appareil n'a pas pu lire. Vérifiez le volume et qu'une voix arabe est installée (réglages de l'appareil, synthèse vocale).",
-  silence: "Aucun son après 10 secondes. Vérifiez le réseau et le volume (sur iPhone, le bouton silencieux) ; si rien n'y fait, redémarrez l'appareil.",
+  horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Réessaie une fois connecté.',
+  refus: "L'appareil a refusé de lancer le son. Appuie sur Réessayer.",
+  indisponible: (ref) => `Récitation indisponible pour ${ref} : vérifie le réseau, puis réessaie.`,
+  voix: "La voix de l'appareil n'a pas pu lire. Vérifie le volume et qu'une voix arabe est installée (réglages de l'appareil, synthèse vocale).",
+  silence: "Aucun son après 10 secondes. Vérifie le réseau et le volume (sur iPhone, le bouton silencieux) ; si rien n'y fait, redémarre l'appareil.",
 };
 
 // ---------- Moteur de lecture ----------

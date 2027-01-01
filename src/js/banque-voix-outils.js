@@ -40,15 +40,15 @@ export const languesAudio = () => LANGUES_AUDIO.map((code) => ({ code, nom: LANG
 
 // Vérifie un enregistrement avant l'envoi ; renvoie le message d'erreur, ou null.
 export function verifierEnregistrement({ langue, syllabe, mot, duree, type, taille }) {
-  if (!LANGUES_AUDIO.includes(langue)) return 'Choisissez la langue de l\'enregistrement.';
+  if (!LANGUES_AUDIO.includes(langue)) return 'Choisis la langue de l\'enregistrement.';
   const s = String(syllabe || '').trim();
-  if (!s) return 'Indiquez ce que vous lisez : syllabe, lettre, mot ou terme.';
+  if (!s) return 'Indique ce que tu lis : syllabe, lettre, mot ou terme.';
   if (s.length > SYLLABE_MAX) return `Le terme dépasse ${SYLLABE_MAX} caractères.`;
   if (String(mot || '').trim().length > MOT_MAX) return `Le mot-exemple dépasse ${MOT_MAX} caractères.`;
   if (!typeDeBase(type)) return 'Format audio non pris en charge par ce navigateur.';
-  if (!(duree > 0)) return 'Enregistrez d\'abord votre voix.';
+  if (!(duree > 0)) return 'Enregistre d\'abord ta voix.';
   if (duree > DUREE_MAX + 1) return `L'enregistrement dépasse ${DUREE_MAX} secondes.`;
-  if (taille > TAILLE_MAX) return 'Le fichier dépasse 1 Mo : enregistrez plus court.';
+  if (taille > TAILLE_MAX) return 'Le fichier dépasse 1 Mo : enregistre plus court.';
   return null;
 }
 

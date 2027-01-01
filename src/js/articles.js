@@ -168,7 +168,7 @@ async function vueListe(contenu, params) {
       ${membre ? `<div class="barre-outils"><div class="filtres"><button type="button" data-visible="prives" aria-pressed="${miensSeuls}" class="${miensSeuls ? 'actif' : ''}">Les miens</button></div></div>` : ''}
       <div class="barre-outils"><input class="art-recherche" type="search" data-aide="filtre-articles" placeholder="Filtrer les articles…" value="${echapper(filtreArticles)}" aria-label="Filtrer"></div>
       <div class="libelles-filtre">Libellés : ${libs.map((l) => `<a class="${libelle === l ? 'actif' : ''}" href="${lienFiltre(famille, libelle === l ? '' : l)}">${echapper(l)}</a>`).join('')}</div>
-      ${miensSeuls || travail.length + proposes.miens.length ? `<details class="bloc travail" open><summary>Articles privés · ${prives.length} <small>(tant que vous ne les rendez pas publics)</small></summary>
+      ${miensSeuls || travail.length + proposes.miens.length ? `<details class="bloc travail" open><summary>Articles privés · ${prives.length} <small>(tant que tu ne les rends pas publics)</small></summary>
         <div class="liste-fils">${prives.join('') || '<p class="vide">Aucun.</p>'}</div></details>` : ''}
       <div class="liste-fils">${montres.map(ligne).join('') || '<p class="vide">Aucun article.</p>'}</div>
       ${liensMontres.length ? `<h2 class="art-ailleurs">Sur d'autres sites</h2><div class="liste-fils">${liensMontres.map((r) => ligneBiblio(r, f)).join('')}</div>` : ''}
@@ -232,7 +232,7 @@ async function vueLecture(contenu, cle, q = '') {
     ${a.statut === 'publie' ? '<div class="propositions-art" data-propositions></div>' : ''}
     ${(a.liens || []).length ? '<div class="bloc articles-lies"><h2>Articles liés</h2><div class="liste-fils" data-lies></div></div>' : ''}
     ${enLigne(a) ? aVoirHtml(a) : ''}
-    ${enLigne(a) ? `<p class="article-atelier"><a class="btn" href="#/atelier?article=${encodeURIComponent(a.id)}">🔎 Interpréter avec une IA</a>${ampouleTitre('Interpréter avec une IA', AIDE_INTERPRETER)}</p>` : ''}
+    ${enLigne(a) ? `<p class="article-atelier"><a class="btn" href="#/atelier?article=${encodeURIComponent(a.id)}">🔎 Préparer pour mon IA</a>${ampouleTitre('Interpréter avec une IA', AIDE_INTERPRETER)}</p>` : ''}
     ${enLigne(a) ? `<div class="bloc article-coms"><section class="commentaires" data-com-type="article" data-com-cle="${echapper(a.id)}"><p class="aide">Chargement…</p></section></div>` : ''}`;
   lierVersets(contenu.querySelector('.corps-art'));
   // Journal des clics : une lecture par session (l'auteur compte aussi).
@@ -278,7 +278,7 @@ async function signalerArticle(a, bouton) {
     bouton.replaceWith(Object.assign(document.createElement('span'), { className: 'aide', textContent: 'Signalement transmis aux modérateurs : merci.' }));
   } catch (e) {
     bouton.disabled = false;
-    avis(e?.code === 'permission-denied' ? 'Vous avez déjà signalé cet article.' : messageErreur(e));
+    avis(e?.code === 'permission-denied' ? 'Tu as déjà signalé cet article.' : messageErreur(e));
   }
 }
 
@@ -377,7 +377,7 @@ async function vueEditeur(contenu, id) {
     ${proposerLocal ? `<div class="bandeau-local">Une copie locale plus récente (${new Date(local.t).toLocaleString('fr-CA')}) existe sur ce navigateur. <button class="btn" type="button" data-local="reprendre">La reprendre</button> <button class="lien-bouton" type="button" data-local="ignorer">L'ignorer</button></div>` : ''}
     <div class="atelier">
       <form class="editeur editeur-article" autocomplete="off">
-        ${a?.statut === 'retire' ? encadreRefus(a.refus, 'Vous pouvez le corriger puis le rendre public de nouveau : il repassera par la validation.') : ''}
+        ${a?.statut === 'retire' ? encadreRefus(a.refus, 'Tu peux le corriger puis le rendre public de nouveau : il repassera par la validation.') : ''}
         <div class="fil-meta ed-projet" data-ed-projet></div>
         <div class="fil-meta">${a ? `${puceEtat(a) || '<span class="etat publie">publié</span>'}<span>créé le ${dateCourte(a.creeLe)}</span>${a.nbVersions ? `<span>${a.nbVersions} version${a.nbVersions > 1 ? 's' : ''}</span>` : ''}` : '<span class="etat brouillon">nouveau</span>'}</div>
         <div class="ed-champs">
@@ -401,7 +401,7 @@ async function vueEditeur(contenu, id) {
             <button type="button" class="btn" data-act="enregistrer">Enregistrer le brouillon</button>
             ${a ? '<button type="button" class="btn" data-act="version">Enregistrer une version</button><button type="button" class="btn" data-act="historique">Historique</button>' : ''}
             <button type="button" class="btn" data-act="apercu">Aperçu</button>
-            <button type="button" class="btn" data-act="dossier" title="Claude, GPT, Gemini, etc. : brouillon et contexte en texte structuré, versets copiés des données">Dossier pour IA</button>
+            <button type="button" class="btn" data-act="dossier" title="Claude, GPT, Gemini, etc. : brouillon et contexte en texte structuré, versets copiés des données">Préparer pour mon IA</button>
           </div>
           <div class="droite">
             ${publie ? '<button type="button" class="btn" data-act="retirer">Rendre privé</button>' : ''}
@@ -578,7 +578,7 @@ async function vueEditeur(contenu, id) {
       bilan = `${r.bilan} Brouillon privé enregistré.`;
     } catch (err) {
       msg.style.color = '';
-      msg.textContent = `Import impossible : ${messageErreur(err)} Réessayez avec « Importer un fichier ».`;
+      msg.textContent = `Import impossible : ${messageErreur(err)} Réessaie avec « Importer un fichier ».`;
       return;
     }
     try {
@@ -622,7 +622,7 @@ async function vueEditeur(contenu, id) {
     // Sans réseau : rien n'est envoyé (pas d'envoi en double au retour) ; la copie locale de l'éditeur garde tout.
     if (navigator.onLine === false) {
       ecrireLocal(a?.id, d);
-      throw Object.assign(new Error('Pas de connexion : rien n’est enregistré en ligne. Votre texte est gardé sur cet appareil (copie locale de l’éditeur) ; enregistrez une fois connecté.'), { code: 'hors-ligne-garde' });
+      throw Object.assign(new Error('Pas de connexion : rien n’est enregistré en ligne. Ton texte est gardé sur cet appareil (copie locale de l’éditeur) ; enregistre une fois connecté.'), { code: 'hors-ligne-garde' });
     }
     const { db, F } = await firebase();
     const ts = F.serverTimestamp();
@@ -691,7 +691,7 @@ async function vueEditeur(contenu, id) {
 
   async function publier() {
     const d = lire();
-    if (ed.contientEnvoi()) throw new Error('Envoi d\'une image ou d\'un fichier en cours : attendez la fin, puis publiez.');
+    if (ed.contientEnvoi()) throw new Error('Envoi d\'une image ou d\'un fichier en cours : attends la fin, puis publie.');
     if (!d.titre) throw new Error('Un titre est nécessaire pour publier.');
     if (!texteBrut(d.corps)) throw new Error('Le texte est vide.');
     await enregistrer({ silencieux: true });
@@ -702,7 +702,7 @@ async function vueEditeur(contenu, id) {
     if (premiere) {
       if (!slugValide(slug)) throw new Error('Adresse invalide : minuscules, chiffres et tirets (3 à 100 caractères).');
       const pris = await lireDelai(F.getDocFromServer(F.doc(db, `slugs/${slug}`)));
-      if (pris.exists()) throw new Error(`L'adresse « ${slug} » est déjà prise : choisissez-en une autre.`);
+      if (pris.exists()) throw new Error(`L'adresse « ${slug} » est déjà prise : choisis-en une autre.`);
     }
     const n = art.nbVersions + 1;
     const ts = F.serverTimestamp();
@@ -746,11 +746,11 @@ async function vueEditeur(contenu, id) {
       ouvrirFenetre(`<h2>${publie ? 'Publier les modifications' : 'Publier l\'article'}</h2>
         <p>${publie ? 'Le brouillon remplace la version en ligne ; une version « publiée » est enregistrée.'
           : ajoutEnAttente()
-            ? `Votre article sera lu <b>tout de suite par les membres connectés</b>, avec la mention « En attente de validation »${jamaisPublie ? `, à l'adresse <code>#/article/${echapper(form.slug.value.trim())}</code>, qui ne changera plus` : ''}. Les <b>visiteurs non connectés</b> le liront dès qu'un modérateur l'aura accepté. Vous serez prévenu dans vos notifications.`
+            ? `Ton article sera lu <b>tout de suite par les membres connectés</b>, avec la mention « En attente de validation »${jamaisPublie ? `, à l'adresse <code>#/article/${echapper(form.slug.value.trim())}</code>, qui ne changera plus` : ''}. Les <b>visiteurs non connectés</b> le liront dès qu'un modérateur l'aura accepté. Tu seras prévenu dans tes notifications.`
             : `L'article devient lisible par tous${jamaisPublie ? `, à l'adresse <code>#/article/${echapper(form.slug.value.trim())}</code>, qui ne changera plus` : ''}.`}</p>
         ${!publie ? '<p class="aide">Tous les membres recevront un message « Alfamous » dans Contact.</p>' : ''}
         ${nbCites ? `<p class="aide">${nbCites} verset${nbCites > 1 ? 's' : ''} marqué${nbCites > 1 ? 's' : ''} « cité » : l'article sera signalé sous ${nbCites > 1 ? 'ces versets' : 'ce verset'}.</p>` : ''}
-        ${nbAVerifier ? `<div class="bandeau-local"><b>Vérification :</b> ${nbAVerifier} point${nbAVerifier > 1 ? 's' : ''} non coché${nbAVerifier > 1 ? 's' : ''} « vérifié ». Vous pouvez publier quand même.</div>` : ''}
+        ${nbAVerifier ? `<div class="bandeau-local"><b>Vérification :</b> ${nbAVerifier} point${nbAVerifier > 1 ? 's' : ''} non coché${nbAVerifier > 1 ? 's' : ''} « vérifié ». Tu peux publier quand même.</div>` : ''}
         <p class="aide">La page publique indexable sera produite au déploiement (étape 6).</p>
         <p class="form-msg" role="alert"></p>
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-publier-ok>Publier</button></div>`);
@@ -764,7 +764,7 @@ async function vueEditeur(contenu, id) {
       return;
     }
     if (act === 'retirer') {
-      ouvrirFenetre(`<h2>Rendre l'article privé</h2><p>Il ne sera plus lu que de vous et de l'administrateur ; son adresse et ses commentaires sont gardés. Vous pourrez le republier.</p>
+      ouvrirFenetre(`<h2>Rendre l'article privé</h2><p>Il ne sera plus lu que de toi et de l'administrateur ; son adresse et ses commentaires sont gardés. Tu pourras le republier.</p>
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn danger-plein" data-retirer-ok>Rendre privé</button></div>`);
       document.querySelector('[data-retirer-ok]').addEventListener('click', async (ev) => {
         ev.target.disabled = true;
@@ -829,7 +829,7 @@ function confirmerSuppressionArticle(a, apres) {
   ouvrirFenetre(`<h2>Supprimer « ${echapper(a.titre || 'Sans titre')} » ?</h2>
     <p>L'article, son historique, ses signalements, ses images et fichiers, son adresse et ses commentaires sont effacés définitivement.
       Cette action ne peut pas être annulée.</p>
-    <p class="aide">Pour le retirer de façon réversible, utilisez plutôt « Rendre privé » dans l'éditeur.</p><div data-suppr-projet></div><p class="form-msg" role="alert"></p>
+    <p class="aide">Pour le retirer de façon réversible, utilise plutôt « Rendre privé » dans l'éditeur.</p><div data-suppr-projet></div><p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
     <button type="button" class="btn danger-plein" data-suppr-art>Supprimer</button></div>`);
   const f = document.querySelector('#fenetre');
@@ -847,7 +847,7 @@ function confirmerSuppressionArticle(a, apres) {
 // note : { id, titre, html, pieces, contexte, famille }. Retourne { id, manques } (fichiers non recopiés).
 export async function brouillonDepuisNote(note) {
   if (!redacteur()) throw new Error('Réservé aux rédacteurs.');
-  if (navigator.onLine === false) throw new Error('Pas de connexion : réessayez une fois connecté.');
+  if (navigator.onLine === false) throw new Error('Pas de connexion : réessaie une fois connecté.');
   const assainir = await assainisseur();
   const { db, F } = await firebase();
   const { st, S } = await stockage();

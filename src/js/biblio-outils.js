@@ -116,13 +116,13 @@ export function promptIa(url, titre = '', { fichier = false, type = '' } = {}) {
 export function verifierRessource(d, { prive = false } = {}) {
   const L = LIMITES_BIBLIO;
   const creee = d.origine === 'creee';
-  if (!d.url && !d.fichier && !prive) return 'Joignez un fichier ou indiquez un lien.';
+  if (!d.url && !d.fichier && !prive) return 'Joins un fichier ou indique un lien.';
   if (d.url && !/^https:\/\/\S+$/.test(d.url)) return 'Lien attendu : une adresse qui commence par https://';
   if ((d.url || '').length > L.url) return 'Lien trop long.';
   if (!d.titre) return 'Le titre est vide.';
   if (d.titre.length > L.titre) return `Titre trop long (${L.titre} caractères au plus).`;
-  if (!TYPES_BIBLIO[d.type]) return 'Choisissez le type de ressource.';
-  if (!LANGUES_BIBLIO[d.langue]) return 'Choisissez la langue.';
+  if (!TYPES_BIBLIO[d.type]) return 'Choisis le type de ressource.';
+  if (!LANGUES_BIBLIO[d.langue]) return 'Choisis la langue.';
   if ((d.auteurs || '').length > L.auteurs) return `Auteur(s) : ${L.auteurs} caractères au plus.`;
   if ((d.annee || '').length > L.annee) return `Année : ${L.annee} caractères au plus.`;
   if (!prive && !creee && (d.resume || '').length < L.resumeMin) return `Résumé trop court : ${(d.resume || '').length} / ${L.resumeMin} caractères au moins.`;

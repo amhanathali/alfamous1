@@ -17,10 +17,10 @@ export const DELAI_CONNEXION_MIN = 10;
 // Demande valable : compte connecté, mot de passe confirmé depuis peu (date lue dans le jeton), pas un admin (il doit
 // toujours rester un admin : un autre admin lui retire d'abord ce niveau).
 export function verifierSuppression(auth, maintenantMs = Date.now()) {
-  if (!auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
+  if (!auth) throw new ErreurMembres('unauthenticated', 'Connecte-toi.');
   if (auth.token?.niveau === 3) throw new ErreurMembres('failed-precondition', 'Un compte admin ne se supprime pas lui-même : un autre admin doit d\'abord changer son niveau.');
   const age = maintenantMs / 1000 - (auth.token?.auth_time || 0);
-  if (age > DELAI_CONNEXION_MIN * 60) throw new ErreurMembres('failed-precondition', 'Confirmez votre mot de passe, puis recommencez.');
+  if (age > DELAI_CONNEXION_MIN * 60) throw new ErreurMembres('failed-precondition', 'Confirme ton mot de passe, puis recommence.');
   return auth.uid;
 }
 

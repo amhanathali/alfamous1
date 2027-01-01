@@ -161,7 +161,7 @@ async function apercu() {
       <label><input type="checkbox" checked disabled> Référence</label>
       <label><input type="checkbox" checked disabled> Texte arabe</label>
       <label><input type="checkbox" data-option="tr"${options.tr ? ' checked' : ''}> Translittération</label>
-      <label title="${trad ? '' : 'Choisissez d\'abord une interprétation dans le menu de l\'en-tête'}"><input type="checkbox" data-option="trad"${options.trad ? ' checked' : ''}${trad ? '' : ' disabled'}>
+      <label title="${trad ? '' : 'Choisis d\'abord une interprétation dans le menu de l\'en-tête'}"><input type="checkbox" data-option="trad"${options.trad ? ' checked' : ''}${trad ? '' : ' disabled'}>
         Interprétation${trad ? ` (${echapper(trad.nom)})` : ' (aucune choisie)'}</label>
       <label><input type="checkbox" data-option="lien"${options.lien ? ' checked' : ''}> Lien vers le verset</label>
     </div>

@@ -46,8 +46,8 @@ export const initiale = (nom) => (String(nom || '?').trim()[0] || '?').toUpperCa
 // Réseau en panne : en local, les émulateurs sont sans doute éteints ; en ligne, la connexion (robustesse, 7 déc. 2026 :
 // le message parlait de TESTER_LOCAL.bat à tout le monde).
 const enLocal = () => ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname);
-const injoignable = () => (enLocal() ? 'Service injoignable. En local, lancez TESTER_LOCAL.bat.'
-  : (globalThis.navigator?.onLine === false ? 'Pas de connexion : réessayez une fois connecté.' : 'Service injoignable : vérifiez la connexion, puis réessayez.'));
+const injoignable = () => (enLocal() ? 'Service injoignable. En local, lance TESTER_LOCAL.bat.'
+  : (globalThis.navigator?.onLine === false ? 'Pas de connexion : réessaie une fois connecté.' : 'Service injoignable : vérifie la connexion, puis réessaie.'));
 export function messageErreur(e) {
   const code = e?.code || '';
   // Cloud Functions : le message du serveur est déjà en français (« Réservé aux admins. »…).
@@ -55,20 +55,20 @@ export function messageErreur(e) {
     return String(e.message || '').replace(/\s*\[\d+\]$/, '') || 'Erreur inconnue.';
   }
   const M = {
-    'permission-denied': 'Action refusée : vos droits ne le permettent pas.',
+    'permission-denied': 'Action refusée : tes droits ne le permettent pas.',
     unavailable: injoignable(),
     'auth/invalid-credential': 'Courriel ou mot de passe incorrect.',
     'auth/invalid-email': 'Adresse courriel invalide.',
     'auth/email-already-in-use': 'Un compte existe déjà avec ce courriel.',
     'auth/wrong-password': 'Mot de passe actuel incorrect.',
-    'auth/requires-recent-login': 'Par sécurité, reconnectez-vous puis recommencez.',
-    'auth/missing-password': 'Indiquez votre mot de passe actuel.',
+    'auth/requires-recent-login': 'Par sécurité, reconnecte-toi puis recommence.',
+    'auth/missing-password': 'Indique ton mot de passe actuel.',
     'auth/weak-password': 'Mot de passe trop court (6 caractères au moins).',
-    'auth/too-many-requests': 'Trop d\'essais : réessayez dans quelques minutes.',
+    'auth/too-many-requests': 'Trop d\'essais : réessaie dans quelques minutes.',
     'auth/network-request-failed': injoignable(),
     'auth/configuration-not-found': 'Connexion par courriel non activée sur ce projet (console Firebase › Authentication).',
     'auth/operation-not-allowed': 'Connexion par courriel non activée sur ce projet (console Firebase › Authentication).',
-    'functions/internal': 'Erreur du serveur (Cloud Functions). Réessayez plus tard.',
+    'functions/internal': 'Erreur du serveur (Cloud Functions). Réessaie plus tard.',
     'functions/unavailable': injoignable(),
   };
   return M[code] || e?.message || 'Erreur inconnue.';

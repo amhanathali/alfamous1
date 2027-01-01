@@ -21,11 +21,11 @@ const ICONE_PARTAGER = '<svg class="icone-ios" viewBox="0 0 24 24" aria-hidden="
 const ICONE_AJOUTER = '<svg class="icone-ios" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
 function fenetreIos(integre) {
   ouvrirFenetre(`<h2>Installer Alfamous</h2>
-    ${integre ? '<p>Cette page est ouverte dans une autre application. Ouvrez-la d\'abord dans <b>Safari</b>, puis :</p>' : ''}
+    ${integre ? '<p>Cette page est ouverte dans une autre application. Ouvre-la d\'abord dans <b>Safari</b>, puis :</p>' : ''}
     <ol class="etapes-installer">
-      <li>Touchez <b>Partager</b> ${ICONE_PARTAGER} <small>(en bas dans Safari, parfois sous <b>···</b> ; en haut, à droite de l'adresse, dans Chrome)</small></li>
-      <li>Faites défiler, puis touchez <b>Sur l'écran d'accueil</b> ${ICONE_AJOUTER}</li>
-      <li>Touchez <b>Ajouter</b>, puis ouvrez Alfamous depuis sa nouvelle icône.</li>
+      <li>Touche <b>Partager</b> ${ICONE_PARTAGER} <small>(en bas dans Safari, parfois sous <b>···</b> ; en haut, à droite de l'adresse, dans Chrome)</small></li>
+      <li>Fais défiler, puis touche <b>Sur l'écran d'accueil</b> ${ICONE_AJOUTER}</li>
+      <li>Touche <b>Ajouter</b>, puis ouvre Alfamous depuis sa nouvelle icône.</li>
     </ol>
     <p class="aide">L'application demande de se connecter une fois de plus. Elle seule reçoit les notifications (iOS 16.4 ou plus récent).</p>
     <div class="fenetre-bas"><button type="button" class="btn" data-installer-refus="tard">Plus tard</button><button type="button" class="btn principal" data-installer-refus="jamais">C'est fait</button></div>`);

@@ -97,8 +97,8 @@ function auteurEffectif(uid) {
 }
 
 const AMPOULE = `Pour interpréter un mot, une racine ou une expression : <b>+ Nouvelle entrée</b>, ou le bouton du lexique dans les
-  résultats d'une recherche. Une interprétation par membre et par entrée : si vous en avez déjà une, vous la modifiez (l'ancienne
-  version reste dans l'historique). Une interprétation vide marque l'entrée « à étudier ». Cliquez sur une entrée pour ouvrir sa
+  résultats d'une recherche. Une interprétation par membre et par entrée : si tu en as déjà une, tu la modifies (l'ancienne
+  version reste dans l'historique). Une interprétation vide marque l'entrée « à étudier ». Clique sur une entrée pour ouvrir sa
   fiche : ses interprétations, ses occurrences, les articles liés et les racines proches.`;
 
 // Recherche principale « dans Le lexique » (#/q/…) : la même liste, avec le terme cherché déjà dans le filtre et tous
@@ -165,8 +165,8 @@ async function vueListe(contenu, encoreLa = estListe) {
     const ailleurs = cleFiltre && toutes.some((e) => e.cle === cleFiltre) && !liste.some((e) => e.cle === cleFiltre);
     const proposer = session.niveau >= 1 && cleFiltre && cleFiltre.length <= CLE_MAX && (ailleurs || !toutes.some((e) => e.cle === cleFiltre))
       ? `<a class="lex-ligne lex-proposer" href="${lienNouvelle(cleFiltre)}"><span class="lex-cle">${ailleurs ? '' : '+ Nouvelle entrée '}« <span dir="auto">${echapper(cleFiltre)}</span> »</span>
-          <span class="lex-extrait">${ailleurs ? "Entrée interprétée par d'autres auteurs : ouvrez-la pour comparer et écrire la vôtre."
-            : 'Aucune entrée ne porte exactement ce nom : créez-la (fiche avec la clé à saisir).'}</span></a>` : '';
+          <span class="lex-extrait">${ailleurs ? "Entrée interprétée par d'autres auteurs : ouvre-la pour comparer et écrire la tienne."
+            : 'Aucune entrée ne porte exactement ce nom : crée-la (fiche avec la clé à saisir).'}</span></a>` : '';
     zone.innerHTML = proposer + liste.slice(0, affiches).map((e) => {
       const racine = estRacine(e.cle, racines);
       const texte = e.aEtudier ? '' : e.derniere ? extraitAutour(e.derniere.texte, 160, saisie) : 'Interprétation masquée par un modérateur.';
@@ -201,7 +201,7 @@ async function vueListe(contenu, encoreLa = estListe) {
 function vide(nbEntrees, choix) {
   if (nbEntrees) return depuisRecherche ? `<p class="vide">Aucune entrée ne correspond. Chercher dans ${boutonsAutresModes('lexique')}.</p>` : '<p class="vide">Aucune entrée ne correspond.</p>';
   if (choix === 'moi') {
-    return `<p class="vide">Vous n'avez encore interprété aucune entrée. <b>+ Nouvelle entrée</b>, ou importez un fichier
+    return `<p class="vide">Tu n'as encore interprété aucune entrée. <b>+ Nouvelle entrée</b>, ou importe un fichier
       (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-lex="tous">Voir tous les auteurs</button></p>`;
   }
   return '<p class="vide">Le lexique est vide pour l\'instant.</p>';
@@ -264,12 +264,12 @@ async function surFichier(e) {
     const refus = refusFichier({ fichier: fichier.name, texte: contenu, auteur: session.nom, genre: 'lexique' });
     if (refus) { msg.textContent = refus; return; }
     const lu = lireFichierLexique(contenu);
-    if (lu.entrees.length && lu.entrees.every((x) => /^\d+$/.test(x.cle))) { msg.textContent = 'Fichier refusé : ce sont des versets (sourate|verset|texte). Importez-le dans le bloc Versets.'; return; }
+    if (lu.entrees.length && lu.entrees.every((x) => /^\d+$/.test(x.cle))) { msg.textContent = 'Fichier refusé : ce sont des versets (sourate|verset|texte). Importe-le dans le bloc Versets.'; return; }
     if (!lu.entrees.length) {
       msg.textContent = `Aucune ligne utilisable dans ${fichier.name}${lu.erreurs.length ? ` (${lu.erreurs.length} en erreur, par exemple ligne ${lu.erreurs[0].ligne} : ${lu.erreurs[0].raison})` : ''}.`;
       return;
     }
-    msg.textContent = 'Comparaison avec vos interprétations…';
+    msg.textContent = 'Comparaison avec tes interprétations…';
     definitions = null;
     const toutes = await toutesLesDefinitions();
     const ailleurs = signeesAilleurs(toutes, session.nom, session.utilisateur.uid);
@@ -308,7 +308,7 @@ function dessinerApercu(contenu) {
         <div class="tafsir-apres"><span class="discret">Après :</span> ${texteOuEtudier(x.texte)}</div></li>`, p.remplacees.length <= 20)}
       ${liste('Nouvelles', p.nouvelles, (x) => `<li>${lienCle(x.cle)} ${texteOuEtudier(x.texte)}</li>`)}
       ${liste('Identiques (ignorées)', p.identiques, (x) => `<li>${lienCle(x.cle)}</li>`)}
-      ${liste('Masquées par un modérateur (ignorées : vous ne pouvez pas les modifier)', p.masquees, (x) => `<li>${lienCle(x.cle)}</li>`)}
+      ${liste('Masquées par un modérateur (ignorées : tu ne peux pas les modifier)', p.masquees, (x) => `<li>${lienCle(x.cle)}</li>`)}
       <p class="form-msg" id="lex-import-msg" role="alert"></p>
       <div class="fenetre-bas">
         <button type="button" class="btn" data-lex="annuler">Annuler</button>
@@ -327,7 +327,7 @@ async function importerLexique(bouton) {
   const { plan: p } = plan;
   const msg = document.querySelector('#lex-import-msg');
   const annuler = document.querySelector('[data-lex="annuler"]');
-  if (navigator.onLine === false) { msg.textContent = 'Hors connexion : l\'import demande le réseau. Réessayez une fois connecté.'; return; }
+  if (navigator.onLine === false) { msg.textContent = 'Hors connexion : l\'import demande le réseau. Réessaie une fois connecté.'; return; }
   bouton.disabled = true; if (annuler) annuler.disabled = true;
   const uid = session.utilisateur.uid;
   const total = p.nouvelles.length + p.remplacees.length;
@@ -364,7 +364,7 @@ async function importerLexique(bouton) {
     // Import partiel : ce qui est écrit le reste ; un nouvel import du même fichier ne refait que le reste.
     definitions = null; nombres.clear();
     const n = creees + remplacees;
-    msg.textContent = `Import interrompu après ${n} interprétation${n > 1 ? 's' : ''} (${creees} nouvelles, ${remplacees} remplacées) : ${messageErreur(e)} Réimportez le même fichier pour terminer : ce qui est déjà publié sera reconnu comme identique.`;
+    msg.textContent = `Import interrompu après ${n} interprétation${n > 1 ? 's' : ''} (${creees} nouvelles, ${remplacees} remplacées) : ${messageErreur(e)} Réimporte le même fichier pour terminer : ce qui est déjà publié sera reconnu comme identique.`;
     if (annuler) { annuler.disabled = false; annuler.textContent = 'Retour'; }
   }
 }
@@ -425,7 +425,7 @@ function etatCle(cle, racines, defs) {
   const sienne = deCle.some((d) => uid && d.auteurUid === uid);
   return `${estRacine(cle, racines) ? 'Racine du Coran' : 'Entrée du lexique'} · ${deCle.length
     ? `${pluriel(deCle.length, 'interprétation')}${sienne ? ', dont la vôtre (« Modifier la vôtre » ci-dessous)' : ''}`
-    : 'nouvelle entrée : écrivez la première interprétation'} ${compteurHtml(`lexique:${cle}`)}`;
+    : 'nouvelle entrée : écris la première interprétation'} ${compteurHtml(`lexique:${cle}`)}`;
 }
 
 async function vueEntree(contenu, cleBrute, q = '') {

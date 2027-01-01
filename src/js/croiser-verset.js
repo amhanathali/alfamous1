@@ -16,7 +16,7 @@ let indexe = null;
 
 const AIDE = `<p>Un verset a souvent plusieurs mots qui décident de son sens. Coche <b>deux ou trois</b> d'entre eux : seuls les versets où ils se trouvent ensemble sont gardés, pour comparer leurs emplois sans lire tout le Coran. Un mot rare (50 versets ou moins) apporte tous ses versets.</p>
   <p>Le verset que tu étudies est <b>toujours</b> dans le résultat, en premier. Les deux versets avant et les deux après sont joints au dossier, marqués « contexte », sans être comptés. Si la carte des thèmes est lisible, tu peux choisir à la place <b>le passage du verset</b>.</p>
-  <p>Ensuite : « Voir les versets croisés », choisis-les, puis « Ajouter à un projet ». Sur la page du projet, « Préparer le dossier dans l'Atelier » le rassemble.</p>`;
+  <p>Ensuite : « Voir les versets croisés », choisis-les, puis « Ajouter à un projet ». Sur la page du projet, « Préparer pour mon IA » le rassemble.</p>`;
 const AIDE_PASSAGE = `<p>Un passage est une suite de versets de la même sourate qui parlent du même sujet, selon la carte des thèmes d'Alfamous. C'est un découpage proposé, à corriger : il aide à lire le verset dans son ensemble, il ne prouve rien.</p>
   <p>Choisis-le pour joindre au dossier tout le passage du verset (${MAX_PASSAGE_CONTEXTE} versets au plus, les plus proches du verset étudié) à la place des versets d'avant et d'après. Les versets joints sont marqués « contexte » et jamais comptés.</p>`;
 const AIDE_RARE = '<p>Un mot qui n\'a que 50 versets ou moins : tous ses versets sont pris, même sans un autre mot décisif. Décoche si tu veux seulement les versets où deux mots se croisent.</p>';

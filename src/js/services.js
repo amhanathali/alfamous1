@@ -29,7 +29,7 @@ export const SERVICES = [
   { f: 'coran', tuile: false, ico: '🔎', titre: 'Rechercher un mot ou un verset', desc: 'La recherche principale', adr: '#/', actif: /^(#\/?)?$|^#\/q\// },
   { f: 'coran', ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
   { f: 'coran', ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', adr: '#/lexique', compte: 'lexique', actif: /^#\/lexique(\/|$)/ },
-  { f: 'coran', ico: '💬', titre: 'Les versets', desc: 'Interprétations des membres et Tanzil', adr: '#/tafsir/versets', compte: 'versets',
+  { f: 'coran', ico: '💬', titre: 'Les versets', desc: 'Les interprétations ; pour lire : Les sourates', adr: '#/tafsir/versets', compte: 'versets',
     actif: /^#\/tafsir(?!\/donnees)(\/|$)/ },
   { f: 'coran', ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
   { f: 'autres', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },

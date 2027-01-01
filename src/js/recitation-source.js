@@ -37,7 +37,7 @@ export async function chargerPerso() {
 }
 export async function enregistrerPerso(champs) {
   const uid = session.utilisateur?.uid;
-  if (!uid) throw new Error('Connectez-vous.');
+  if (!uid) throw new Error('Connecte-toi.');
   const { db, F } = await firebase();
   await F.setDoc(F.doc(db, `recitationsPerso/${uid}`), { ...champs, majLe: F.serverTimestamp() }, { merge: true });
   Object.assign(perso, champs);

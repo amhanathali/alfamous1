@@ -17,7 +17,7 @@ export async function ajouterLimite(lot, db, F, session) {
   if (avant && debut > Date.now() - 3600e3) {
     if (avant.n >= LIMITE_HEURE) {
       const reprise = new Date(debut + 3600e3).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
-      throw Object.assign(new Error(`Limite atteinte : ${LIMITE_HEURE} publications par heure. Vous pourrez publier de nouveau vers ${reprise}.`), { code: 'limite' });
+      throw Object.assign(new Error(`Limite atteinte : ${LIMITE_HEURE} publications par heure. Tu pourras publier de nouveau vers ${reprise}.`), { code: 'limite' });
     }
     // Même fenêtre : +1 sans réécrire le début (celui du serveur reste ; juste même quand la copie de l'appareil
     // ne connaît encore que l'heure provisoire d'une publication en attente).

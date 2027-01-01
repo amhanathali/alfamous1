@@ -84,10 +84,10 @@ export async function ouvrirMicro(flux, contraintes = { audio: true }) {
 export function messageMicro(err) {
   const n = err?.name || 'inconnue';
   const aide = {
-    NotAllowedError: 'le micro est refusé pour ce site. Safari : menu Safari > Réglages > Sites web > Micro, mettez ce site sur « Autoriser » (iPhone : Réglages > Apps > Safari > Micro) ; Chrome : cadenas de la barre d\'adresse. Si vous utilisez l\'application installée, réglez aussi le micro pour elle. Rechargez ensuite la page.',
+    NotAllowedError: 'le micro est refusé pour ce site. Safari : menu Safari > Réglages > Sites web > Micro, mets ce site sur « Autoriser » (iPhone : Réglages > Apps > Safari > Micro) ; Chrome : cadenas de la barre d\'adresse. Si tu utilises l\'application installée, règle aussi le micro pour elle. Recharge ensuite la page.',
     NotFoundError: 'aucun micro détecté sur cet appareil.',
-    NotReadableError: 'le micro est utilisé par une autre application ou bloqué par le système ; fermez-la, puis réessayez.',
-    InvalidStateError: 'la session audio de l\'appareil est occupée (lecture en cours, autre application, appel). Arrêtez tout son, fermez puis rouvrez cette fenêtre, et réessayez ; si cela persiste, rechargez la page ou redémarrez Safari.',
+    NotReadableError: 'le micro est utilisé par une autre application ou bloqué par le système ; ferme-la, puis réessaie.',
+    InvalidStateError: 'la session audio de l\'appareil est occupée (lecture en cours, autre application, appel). Arrête tout son, ferme puis rouvre cette fenêtre, et réessaie ; si cela persiste, recharge la page ou redémarre Safari.',
     SecurityError: 'le navigateur bloque le micro sur cette page (page non sécurisée ou incluse dans un cadre).',
   }[n] || 'le navigateur n\'a pas pu ouvrir le micro.';
   return `Micro impossible (${n}) : ${aide}`;
@@ -101,7 +101,7 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
   const format = pris ? formatEnregistrement((m) => MediaRecorder.isTypeSupported(m)) : null;
   const [index, mesVoix, sourates] = await Promise.all([
     D.syllabes(),
-    chargerVoix({ langue: 'ar' }).then((l) => l.filter((a) => a.auteurUid === session.utilisateur.uid)).catch(() => { avis('Vos voix déjà enregistrées n’ont pas pu être lues (réseau ?) : la série les propose de nouveau.'); return []; }),
+    chargerVoix({ langue: 'ar' }).then((l) => l.filter((a) => a.auteurUid === session.utilisateur.uid)).catch(() => { avis('Tes voix déjà enregistrées n’ont pas pu être lues (réseau ?) : la série les propose de nouveau.'); return []; }),
     D.sourates(),
   ]);
   const faites = new Set(mesVoix.map((a) => a.syllabe.normalize('NFC')));
@@ -157,7 +157,7 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
       </div>
       <div class="voix-enreg">
         ${format ? `<button type="button" class="btn principal" data-serie-act="enregistrer">● Enregistrer</button><span class="voix-temps" aria-live="polite"></span>`
-          : '<p class="form-msg">Ce navigateur ne sait pas enregistrer et découper le son (essayez Chrome, Edge, Firefox ou Safari récent).</p>'}
+          : '<p class="form-msg">Ce navigateur ne sait pas enregistrer et découper le son (essaie Chrome, Edge, Firefox ou Safari récent).</p>'}
       </div>
       <ol class="serie-morceaux"></ol>
       <p class="form-msg" role="alert"></p>
@@ -233,8 +233,8 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
     const seul = noms.length === 1;
     liste.innerHTML = (ok ? prise.morceaux : [prise.entiere]).map((m, k) => `<li><button type="button" class="voix-jouer" data-serie-jouer="${k}" aria-label="Écouter">▶</button>
       <b dir="auto">${echapper(ok ? noms[k] : 'Prise entière')}</b> <span class="discret">${String(m.duree).replace('.', ',')} s</span></li>`).join('');
-    msg.textContent = ok ? '' : seul ? 'Aucune voix détectée : recommencez plus près du micro, ou envoyez la prise entière.'
-      : `${n} morceau${n > 1 ? 'x' : ''} trouvé${n > 1 ? 's' : ''} au lieu de ${noms.length} : recommencez en marquant une pause d'une demi-seconde entre chaque élément, ou envoyez la prise entière comme syllabe.`;
+    msg.textContent = ok ? '' : seul ? 'Aucune voix détectée : recommence plus près du micro, ou envoie la prise entière.'
+      : `${n} morceau${n > 1 ? 'x' : ''} trouvé${n > 1 ? 's' : ''} au lieu de ${noms.length} : recommence en marquant une pause d'une demi-seconde entre chaque élément, ou envoie la prise entière comme syllabe.`;
     envoyer.textContent = ok ? (seul ? 'Envoyer' : `Envoyer (${n})`) : seul ? 'Envoyer la prise entière' : 'Envoyer la prise comme syllabe';
     envoyer.disabled = false;
   }
@@ -267,13 +267,13 @@ export async function fenetreSerie({ mode = null, terme = '', facultatif = null,
       lecteur?.pause();
       const m = prise.morceaux.length === etiquettes().length ? prise.morceaux[Number(j.dataset.serieJouer)] : prise.entiere;
       lecteur = new Audio(URL.createObjectURL(m.blob));
-      lecteur.play().catch((err) => { if (err?.name !== 'AbortError') avis('Réécoute impossible sur cet appareil : vérifiez le volume, puis réessayez.'); });
+      lecteur.play().catch((err) => { if (err?.name !== 'AbortError') avis('Réécoute impossible sur cet appareil : vérifie le volume, puis réessaie.'); });
       return;
     }
     if (e.target.closest('[data-serie-act="enregistrer"]')) {
       if (micro) { micro.enregistreur.stop(); return; }
       msg.textContent = '';
-      if (!analyse.terme) { msg.textContent = 'Indiquez d\'abord ce que vous lisez.'; return; }
+      if (!analyse.terme) { msg.textContent = 'Indique d\'abord ce que tu lis.'; return; }
       try { flux = await ouvrirMicro(flux); } catch (err) {
         msg.textContent = messageMicro(err); return;
       }

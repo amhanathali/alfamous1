@@ -26,7 +26,7 @@ const EDITEUR = `<ul><li><b>↶ ↷</b> annuler, rétablir (Ctrl+Z, Ctrl+Y) ; <b
   <li>Chaque ligne prend le sens de sa première lettre : arabe à droite, français à gauche.</li>
   <li>⌨ ouvre le clavier arabe ; <b>@</b> mentionne un membre.</li>
   <li>Le <b>Contexte</b> (privé) garde versets, racines, sources, points à vérifier. <a href="#/aide">Aide</a> : « Écrire ».</li></ul>`;
-const MENTIONS = '<p><b>Mentions</b> : <code>@</code> puis le début d\'un nom ; choisissez dans la liste (↑ ↓, Entrée). Le nom devient un lien vers son profil ; la personne n\'est pas prévenue.</p>';
+const MENTIONS = '<p><b>Mentions</b> : <code>@</code> puis le début d\'un nom ; choisis dans la liste (↑ ↓, Entrée). Le nom devient un lien vers son profil ; la personne n\'est pas prévenue.</p>';
 const REGLE_OR = '<p>Règle d\'or : le sens se déduit des occurrences du Coran.</p>';
 const plie = 'sans tenir compte des majuscules, des accents ni des voyelles arabes';
 const SURLIGNE = '<li>Le terme est <mark class="surligne-filtre">surligné</mark> ; l\'élément ouvert le surligne aussi, et le filtre est gardé au retour.</li>';
@@ -51,7 +51,7 @@ export const AIDES = {
         <li>Une référence avec un mot (<code>36 جرم</code>, <code>p 50 جرم</code>) : seulement les versets de la sourate, du verset ou de la page qui contiennent le mot ou la racine.</li>
         <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي non tapées sont ignorées.</li>
         <li>Le champ cherche dans 📖 <b>le Coran</b> ; si rien ne s'y trouve, il cherche dans 💬 <b>les interprétations</b> (membres et tes traductions Tanzil), et un bouton propose 🌳 <b>le lexique</b>.</li>
-        <li>Entrée, ou la flèche → dans le champ, lance la recherche. <b>Réciter</b> lit un passage ; la <b>loupe …</b> ouvre les autres recherches, la <b>roue …</b> tes réglages.</li>
+        <li>Entrée, ou la flèche → dans le champ, lance la recherche. <b>Réciter</b> lit un passage ; la <b>roue …</b> ouvre tes réglages. La <b>loupe …</b> de la barre du bas mène aux autres pages.</li>
         <li>Mots <b>entiers</b> et mots <b>qui se suivent</b> : cases sous le champ (grisées pour Le lexique).</li>
       </ul>`,
   },
@@ -68,19 +68,19 @@ export const AIDES = {
   serie: {
     titre: 'Enregistrer en série',
     html: `<ul><li><b>Syllabes</b> : ◀ ▶ parcourent les 196 syllabes : chaque lettre avec fatha, fatha longue, kasra, kasra longue, damma, damma longue, soukoun.</li>
-      <li><b>Mots du Coran</b> : ◀ ▶ parcourent les mots, verset après verset (« Verset » pour y aller) ; lisez le mot seul ; ses syllabes l'accompagnent.</li>
-      <li>Syllabe et mots sont préremplis (mots du Coran) ; modifiez-les au besoin.</li>
-      <li>● Enregistrer, puis lisez <b>la syllabe, puis chaque mot</b>, avec une pause d'une demi-seconde entre chacun ; ■ Arrêter.</li>
-      <li>La prise est découpée sur les pauses : écoutez chaque morceau (▶), puis Envoyer. La syllabe et chaque mot deviennent des enregistrements à part (ar_1, ar_2…).</li>
+      <li><b>Mots du Coran</b> : ◀ ▶ parcourent les mots, verset après verset (« Verset » pour y aller) ; lis le mot seul ; ses syllabes l'accompagnent.</li>
+      <li>Syllabe et mots sont préremplis (mots du Coran) ; modifie-les au besoin.</li>
+      <li>● Enregistrer, puis lis <b>la syllabe, puis chaque mot</b>, avec une pause d'une demi-seconde entre chacun ; ■ Arrêter.</li>
+      <li>La prise est découpée sur les pauses : écoute chaque morceau (▶), puis Envoyer. La syllabe et chaque mot deviennent des enregistrements à part (ar_1, ar_2…).</li>
       <li>Après l'envoi, la fenêtre passe à la syllabe suivante.</li></ul>`,
   },
   voix: {
     titre: 'Enregistrer ma voix',
-    html: `<ul><li>Tapez ce que vous lisez : une syllabe, une lettre, un mot ou une expression. La langue et la nature sont reconnues ; pour un mot arabe, ses syllabes se remplissent seules.</li>
+    html: `<ul><li>Tape ce que tu lis : une syllabe, une lettre, un mot ou une expression. La langue et la nature sont reconnues ; pour un mot arabe, ses syllabes se remplissent seules.</li>
       <li>Pour une syllabe : dites-la, puis un mot où on l'entend (« k comme dans clavier »).</li>
-      <li>10 secondes au plus ; réécoutez avant d'envoyer, ou recommencez.</li>
+      <li>10 secondes au plus ; réécoute avant d'envoyer, ou recommence.</li>
       <li>Le fichier est nommé par sa langue et un numéro (fr_1, ar_12).</li>
-      <li>L'enregistrement est <b>public</b> et signé de votre nom ; vous pouvez le supprimer.</li></ul>`,
+      <li>L'enregistrement est <b>public</b> et signé de ton nom ; tu peux le supprimer.</li></ul>`,
   },
   'filtre-sons': {
     titre: 'Chercher un son',
@@ -99,8 +99,8 @@ export const AIDES = {
   },
   'filtre-articles': filtre('Filtrer les articles', 'le titre, le résumé et le texte complet des articles affichés (un extrait montre le passage trouvé dans le texte)',
     { plus: '<li>Se combine avec la famille et le libellé choisis ; « Articles plus anciens » complète la liste.</li>' }),
-  'filtre-notes': filtre('Filtrer mes notes', 'le titre, le texte et la cible (verset, racine, entrée du lexique) de vos notes',
-    { plus: '<li>Vos notes privées ne sont visibles que par vous.</li>' }),
+  'filtre-notes': filtre('Filtrer mes notes', 'le titre, le texte et la cible (verset, racine, entrée du lexique) de tes notes',
+    { plus: '<li>Tes notes privées ne sont visibles que par toi.</li>' }),
   'filtre-forum': filtre('Filtrer les discussions', 'le titre, le texte, les réponses, l\'auteur et la cible des discussions'),
   'filtre-biblio': filtre('Filtrer la biblio', 'le titre, les auteurs, le résumé, l\'utilité et les liens (versets, racines, lexique)',
     { plus: '<li>Se combine avec le type et la langue.</li>' }),
@@ -114,22 +114,22 @@ export const AIDES = {
 
   commentaire: {
     titre: 'Écrire un commentaire',
-    html: `${RENVOIS}${MENTIONS}<p><b>Publication</b> : tout de suite, signée de votre nom. Vous pourrez le modifier
+    html: `${RENVOIS}${MENTIONS}<p><b>Publication</b> : tout de suite, signée de ton nom. Tu pourras le modifier
       (avec historique), pas le supprimer.</p>`,
   },
   interpretation: {
     titre: 'Écrire une interprétation',
-    html: `${REGLE_OR}${RENVOIS}${MENTIONS}<p><b>Publication</b> : tout de suite, signée de votre nom. Vous pourrez la modifier
+    html: `${REGLE_OR}${RENVOIS}${MENTIONS}<p><b>Publication</b> : tout de suite, signée de ton nom. Tu pourras la modifier
       (avec historique), pas la supprimer.</p>`,
   },
   'lexique-nouvelle': {
     titre: "Clé de l'entrée",
-    html: `<p>Tapez ou changez la clé (mot, racine ou expression ; les voyelles sont retirées) : elle est vérifiée à chaque
+    html: `<p>Tape ou change la clé (mot, racine ou expression ; les voyelles sont retirées) : elle est vérifiée à chaque
       changement et la fiche de cette entrée s'affiche dessous. Des <b>suggestions</b> (entrées de tous les auteurs) s'ouvrent
-      sous le champ : ↑ ↓ puis Entrée, ou un clic. Si l'entrée existe, vous voyez les interprétations de tous les auteurs ; si
-      vous en avez déjà une, « Modifier la vôtre » (l'ancienne version reste dans l'historique). Ce que vous écrivez pour une clé
-      reste en brouillon si vous en changez.</p>
-      ${REGLE_OR}${RENVOIS}<p><b>Publication</b> : tout de suite, signée de votre nom.</p>`,
+      sous le champ : ↑ ↓ puis Entrée, ou un clic. Si l'entrée existe, tu vois les interprétations de tous les auteurs ; si
+      tu en as déjà une, « Modifier la tienne » (l'ancienne version reste dans l'historique). Ce que tu écris pour une clé
+      reste en brouillon si tu en changes.</p>
+      ${REGLE_OR}${RENVOIS}<p><b>Publication</b> : tout de suite, signée de ton nom.</p>`,
   },
   article: {
     titre: 'Écrire un article',
@@ -139,19 +139,19 @@ export const AIDES = {
   },
   note: {
     titre: 'Écrire une note',
-    html: `<p>La note reste <b>privée</b> (visible par vous seul) tant que vous ne la publiez pas dans les Discussions.</p>
-      <p><b>Collez tout</b> : texte mis en forme, tableaux, images (réduites, rangées avec la note) ; un fichier (PDF, Word…)
+    html: `<p>La note reste <b>privée</b> (visible par toi seul) tant que tu ne la publies pas dans les Discussions.</p>
+      <p><b>Colle tout</b> : texte mis en forme, tableaux, images (réduites, rangées avec la note) ; un fichier (PDF, Word…)
       devient une pièce jointe. <b>📎 Joindre</b> sur iPhone pour un fichier de l'app Fichiers. Couleurs et polices ne sont pas
       reprises.</p>${EDITEUR}${RENVOIS}${MENTIONS}`,
   },
   reponse: {
     titre: 'Répondre',
-    html: `${RENVOIS}${MENTIONS}<p><b>Publication</b> : tout de suite, signée de votre nom ; modifiable avec historique.</p>`,
+    html: `${RENVOIS}${MENTIONS}<p><b>Publication</b> : tout de suite, signée de ton nom ; modifiable avec historique.</p>`,
   },
   message: {
     titre: 'Écrire un message',
     html: `<ul><li>Personne ne reçoit de courriel : le message attend ses lecteurs dans Contact.</li>
-      <li>Le brouillon n'est visible que par vous (onglet Envois).</li>
+      <li>Le brouillon n'est visible que par toi (onglet Envois).</li>
       <li>Après l'envoi : modifier ou supprimer tant que personne n'a répondu.</li></ul>${MENTIONS}`,
   },
   'message-reponse': {
@@ -162,14 +162,14 @@ export const AIDES = {
   temoignage: {
     titre: 'Écrire un témoignage',
     html: `<ul><li>De ${LIMITES_TEMOIGNAGE.texteMin} à ${LIMITES_TEMOIGNAGE.texteMax.toLocaleString('fr-CA')} caractères ; une ligne vide sépare les paragraphes.</li>
-      <li>« Masquer mon nom » : la page affiche « Anonyme » ; vous restez l'auteur et pouvez le modifier.</li>
+      <li>« Masquer mon nom » : la page affiche « Anonyme » ; tu restes l'auteur et peux le modifier.</li>
       <li>Publié tout de suite ; chaque modification est gardée dans l'historique.</li></ul>${MENTIONS}`,
   },
   'biblio-resume': {
     titre: 'Le résumé',
     html: `<ul><li>${LIMITES_BIBLIO.resumeMin} caractères au moins.</li>
       <li>De quoi ça traite, ce que ça apporte, ses limites.</li>
-      <li>Votre proposition reste visible de vous seul (et des modérateurs) jusqu'à sa publication ; vous pouvez la modifier d'ici là.</li></ul>`,
+      <li>Ta proposition reste visible de toi seul (et des modérateurs) jusqu'à sa publication ; tu peux la modifier d'ici là.</li></ul>`,
   },
   'biblio-liens': {
     titre: 'Liens',
@@ -178,9 +178,9 @@ export const AIDES = {
   },
   presentation: {
     titre: 'Qui suis-je',
-    html: `<ul><li>Votre présentation est <b>visible par tous</b>, visiteurs compris, sur votre profil.</li>
-      <li>N'y mettez ni courriel ni téléphone : ils restent privés dans « Mon compte ».</li>
-      <li>Modifiable quand vous voulez ; ${PRESENTATION_MAX.toLocaleString('fr-CA')} caractères au plus.</li></ul>${RENVOIS}${MENTIONS}`,
+    html: `<ul><li>Ta présentation est <b>visible par tous</b>, visiteurs compris, sur ton profil.</li>
+      <li>N'y mets ni courriel ni téléphone : ils restent privés dans « Mon compte ».</li>
+      <li>Modifiable quand tu veux ; ${PRESENTATION_MAX.toLocaleString('fr-CA')} caractères au plus.</li></ul>${RENVOIS}${MENTIONS}`,
   },
   ecrire: { titre: 'Écrire', html: `${RENVOIS}${MENTIONS}` },
   'atelier-commentaires': { titre: 'Mes commentaires', html: '<p>Ta propre note pour ton IA : ce que tu cherches, ce que tu as déjà compris, une consigne (par exemple « compare avec tel verset »). Elle est ajoutée au dossier telle que tu l’écris, après le texte à étudier. 5 000 caractères au plus.</p>' },

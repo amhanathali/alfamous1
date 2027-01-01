@@ -220,7 +220,7 @@ test('rien ne joue après 10 s : message avec pistes, échec signalé, Réessaye
   assert.equal(l.etat.enLecture, false);
   assert.equal(l.etat.echec, true);
   assert.match(l.etat.message, /bouton silencieux/);
-  assert.match(l.etat.message, /redémarrez/);
+  assert.match(l.etat.message, /redémarre/);
   l.reessayer();
   assert.equal(l.etat.echec, false);
   assert.equal(l.etat.enLecture, true);

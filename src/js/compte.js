@@ -79,7 +79,7 @@ const formulaireConnexion = (mode = 'connexion', msg = '') => {
   const inscription = mode === 'inscription';
   ouvrirFenetre(`<h2>${inscription ? 'Créer un compte' : 'Se connecter'}</h2>
     <form class="form-compte" data-mode="${mode}">
-      ${inscription ? '<label>Nom affiché (signature de vos commentaires)<input name="nom" required maxlength="60" autocomplete="name"></label>' : ''}
+      ${inscription ? '<label>Nom affiché (signature de tes commentaires)<input name="nom" required maxlength="60" autocomplete="name"></label>' : ''}
       <label>Courriel<input name="email" type="email" required autocomplete="email"></label>
       <label>Mot de passe<input name="mdp" type="password" required minlength="6" autocomplete="${inscription ? 'new-password' : 'current-password'}"></label>
       <p class="form-msg" role="alert">${msg}</p>
@@ -94,8 +94,8 @@ const formulaireConnexion = (mode = 'connexion', msg = '') => {
 };
 
 function fenetreVerification(msg = '') {
-  ouvrirFenetre(`<h2>Vérifiez votre courriel</h2>
-    <p>Un lien de vérification a été envoyé à <b>${echapper(session.utilisateur?.email)}</b>. Après avoir cliqué dessus, vous pourrez écrire.</p>
+  ouvrirFenetre(`<h2>Vérifie ton courriel</h2>
+    <p>Un lien de vérification a été envoyé à <b>${echapper(session.utilisateur?.email)}</b>. Après avoir cliqué dessus, tu pourras écrire.</p>
     ${LOCAL ? '<p class="aide">Essai local : le lien s\'affiche dans la fenêtre des émulateurs ; la console (http://localhost:4000, onglet Authentication) permet aussi de cocher « Email verified ».</p>' : ''}
     <p class="form-msg" role="alert">${msg}</p>
     <div class="fenetre-bas"><button type="button" class="btn" data-compte="renvoyer">Renvoyer le lien</button>
@@ -112,12 +112,12 @@ async function soumettre(form) {
     if (form.dataset.mode === 'inscription') {
       // Nom vérifié libre par le serveur AVANT de créer le compte ; puis posé par le serveur (changerNom).
       const { nom, libre, reserve } = await appeler('nomLibre', { nom: d.nom });
-      if (reserve) throw new Error('Ce nom est celui d\'un compte supprimé. S\'il était le vôtre : inscrivez-vous avec le même courriel sous un autre nom, vérifiez le courriel, puis reprenez votre nom dans Mon compte ; vos contenus vous reviendront.');
-      if (!libre) throw new Error('Ce nom est déjà utilisé par un autre membre : choisissez-en un autre.');
+      if (reserve) throw new Error('Ce nom est celui d\'un compte supprimé. S\'il était le tien : inscris-toi avec le même courriel sous un autre nom, vérifie le courriel, puis reprends ton nom dans Mon compte ; tes contenus te reviendront.');
+      if (!libre) throw new Error('Ce nom est déjà utilisé par un autre membre : choisis-en un autre.');
       const { user } = await A.createUserWithEmailAndPassword(auth, d.email.trim(), d.mdp);
       let avis = '';
       try { await appeler('changerNom', { nom }); } catch (e) {
-        avis = `Votre nom n'a pas pu être enregistré (${echapper(messageErreur(e))}) : choisissez-en un dans « Mon compte » (bouton 👤 en haut à droite).`;
+        avis = `Ton nom n'a pas pu être enregistré (${echapper(messageErreur(e))}) : choisis-en un dans « Mon compte » (bouton 👤 en haut à droite).`;
       }
       await A.sendEmailVerification(user);
       await lireJeton(user, true); dessinerEntete(); prevenir();
@@ -151,19 +151,19 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
   const sec = (id, titre, actuel, corps) => `<details class="mc-section" name="moncompte"${ouverte === id ? ' open' : ''}>
       <summary><b>${titre}</b><span class="actuel">${actuel}</span></summary>${corps}</details>`;
   ouvrirFenetre(`<h2>Mon compte</h2>
-    <p class="mc-profil">Courriel et mot de passe : visibles de vous seul. Ce que tout le monde voit :
+    <p class="mc-profil">Courriel et mot de passe : visibles de toi seul. Ce que tout le monde voit :
       <a href="#/profil/${encodeURIComponent(u.uid)}" data-fermer>mon profil public (Qui suis-je)</a>.</p>
     ${sec('nom', 'Nom affiché', echapper(session.nom || '(aucun)'), `<form class="form-moncompte" data-mc="nom">
-        <label>${session.nom ? 'Nouveau nom' : 'Nom'} (signature de vos prochains contenus)<input name="nom" required maxlength="60" autocomplete="name" value="${echapper(session.nom)}"${bloque ? ' disabled' : ''}></label>
+        <label>${session.nom ? 'Nouveau nom' : 'Nom'} (signature de tes prochains contenus)<input name="nom" required maxlength="60" autocomplete="name" value="${echapper(session.nom)}"${bloque ? ' disabled' : ''}></label>
         <p class="mc-limite">${bloque ? `<b>Prochain changement possible le ${dateCourte(prochain)}</b> (un changement tous les ${DELAI_NOM_JOURS} jours).`
-          : `${session.nom ? `Vos contenus déjà publiés gardent la signature « ${echapper(session.nom)} ». ` : ''}Un changement tous les ${DELAI_NOM_JOURS} jours ; nom unique parmi les membres.`}</p>
+          : `${session.nom ? `Tes contenus déjà publiés gardent la signature « ${echapper(session.nom)} ». ` : ''}Un changement tous les ${DELAI_NOM_JOURS} jours ; nom unique parmi les membres.`}</p>
         ${anciens.length ? `<p class="mc-anciens">Noms précédents : ${anciens.map((a) => `${echapper(a.nom)}${a.jusqua ? ` (jusqu'au ${dateCourte(a.jusqua.toMillis())})` : ''}`).join(' · ')}.</p>` : ''}
         ${m('nom')}
         <div class="fenetre-bas"><button class="btn principal"${bloque ? ' disabled' : ''}>${session.nom ? 'Changer le nom' : 'Enregistrer le nom'}</button></div></form>`)}
     ${sec('courriel', 'Courriel', echapper(u.email || ''), msg?.section === 'courriel' && msg.ok ? m('courriel') : `<form class="form-moncompte" data-mc="courriel">
         <label>Nouveau courriel<input name="email" type="email" required autocomplete="email"></label>
         <label>Mot de passe actuel (confirmation)<input name="mdp" type="password" required autocomplete="current-password"></label>
-        <p class="mc-limite">Un lien est envoyé à la <b>nouvelle</b> adresse ; le courriel ne change qu'après le clic sur ce lien. Vous serez ensuite déconnecté : reconnectez-vous avec la nouvelle adresse.</p>
+        <p class="mc-limite">Un lien est envoyé à la <b>nouvelle</b> adresse ; le courriel ne change qu'après le clic sur ce lien. Tu seras ensuite déconnecté : reconnecte-toi avec la nouvelle adresse.</p>
         ${LOCAL ? '<p class="aide">Essai local : le lien s\'affiche dans la fenêtre des émulateurs.</p>' : ''}
         ${m('courriel')}
         <div class="fenetre-bas"><button class="btn principal">Envoyer le lien</button></div></form>`)}
@@ -179,11 +179,11 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
       : `<form class="form-moncompte" data-mc="supprimer">
         <p><b>C'est définitif.</b></p>
         <p class="mc-limite">Effacés dans tous les cas : courriel, profil, notes privées, brouillons, historique, notifications, réglages.</p>
-        <fieldset class="mc-choix"><legend>Ce que vous avez publié</legend>
+        <fieldset class="mc-choix"><legend>Ce que tu as publié</legend>
           <label class="mc-confirme"><input type="radio" name="contenus" value="garder" checked> <span><b>Le laisser</b>, signé « ${echapper(session.nom)} ». Pour le modifier de nouveau, il faudra recréer un compte avec le même courriel.</span></label>
-          <label class="mc-confirme"><input type="radio" name="contenus" value="effacer"> <span><b>L'effacer aussi</b> : interprétations, commentaires, articles, témoignages, enregistrements. Vos échanges des Discussions et de Contact restent, signés de votre nom.</span></label>
+          <label class="mc-confirme"><input type="radio" name="contenus" value="effacer"> <span><b>L'effacer aussi</b> : interprétations, commentaires, articles, témoignages, enregistrements. Tes échanges des Discussions et de Contact restent, signés de ton nom.</span></label>
         </fieldset>
-        <fieldset class="mc-choix"><legend>Garder une copie chez vous</legend>
+        <fieldset class="mc-choix"><legend>Garder une copie chez toi</legend>
           <div class="tafsir-ligne">${[['versets', 'Versets'], ['lexique', 'Lexique'], ['autres', 'Notes et articles']].map(([g, l]) => `<button type="button" class="btn" data-mc-export="${g}">⤓ ${l}</button>`).join('')}</div>
           <p class="aide" data-mc-export-msg role="status"></p>
         </fieldset>
@@ -245,19 +245,19 @@ async function soumettreMonCompte(form) {
       const r = await appeler('changerNom', { nom: d.nom }, 300000);
       await u.getIdToken(true); // nouveau jeton : la nouvelle signature est lue par les règles
       await lireJeton(u); dessinerEntete(); prevenir();
-      return await fenetreMonCompte({ section, ok: true, texte: r.retrouves ? `Bon retour, ${echapper(r.nom)} : votre nom et vos contenus vous sont rendus.` : `Nom changé : vos prochains contenus seront signés « ${echapper(r.nom)} ».` }, section);
+      return await fenetreMonCompte({ section, ok: true, texte: r.retrouves ? `Bon retour, ${echapper(r.nom)} : ton nom et tes contenus te sont rendus.` : `Nom changé : tes prochains contenus seront signés « ${echapper(r.nom)} ».` }, section);
     }
     if (section === 'courriel') {
       const email = d.email.trim();
-      if (email.toLowerCase() === (u.email || '').toLowerCase()) throw new Error('C\'est déjà votre courriel.');
+      if (email.toLowerCase() === (u.email || '').toLowerCase()) throw new Error('C\'est déjà ton courriel.');
       await reconfirmer();
       await A.verifyBeforeUpdateEmail(u, email);
-      return await fenetreMonCompte({ section, ok: true, texte: `Lien envoyé à <b>${echapper(email)}</b>. Cliquez-le pour confirmer : l'adresse actuelle reste valable d'ici là. L'ancienne adresse reçoit aussi un avis, avec un lien pour annuler.` }, section);
+      return await fenetreMonCompte({ section, ok: true, texte: `Lien envoyé à <b>${echapper(email)}</b>. Clique-le pour confirmer : l'adresse actuelle reste valable d'ici là. L'ancienne adresse reçoit aussi un avis, avec un lien pour annuler.` }, section);
     }
     if (section === 'supprimer') {
       await reconfirmer();
       await u.getIdToken(true); // jeton neuf : le serveur y lit la date de la confirmation du mot de passe
-      msg.textContent = 'Suppression en cours : gardez cette fenêtre ouverte…';
+      msg.textContent = 'Suppression en cours : garde cette fenêtre ouverte…';
       await appeler('supprimerCompte', { contenus: d.contenus }, 300000);
       return await oublierAppareil(u.uid);
     }
@@ -303,7 +303,7 @@ async function action(nom) {
   }
   if (nom === 'oubli') {
     const email = document.querySelector('.form-compte [name=email]')?.value.trim();
-    if (!email) return formulaireConnexion('connexion', 'Indiquez votre courriel, puis cliquez « Mot de passe oublié ».');
+    if (!email) return formulaireConnexion('connexion', 'Indique ton courriel, puis clique « Mot de passe oublié ».');
     try { await A.sendPasswordResetEmail(auth, email); formulaireConnexion('connexion', 'Si ce compte existe, un lien de réinitialisation a été envoyé.'); } catch (e) { formulaireConnexion('connexion', messageErreur(e)); }
   }
 }
@@ -315,7 +315,7 @@ export async function initCompte() {
   try {
     if (sessionStorage.getItem('alfamous-compte-supprime')) {
       sessionStorage.removeItem('alfamous-compte-supprime');
-      avis('Votre compte est supprimé.', { duree: 15000 });
+      avis('Ton compte est supprimé.', { duree: 15000 });
     }
   } catch { /* stockage indisponible */ }
   document.addEventListener('click', (e) => {

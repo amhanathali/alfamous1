@@ -544,7 +544,7 @@ async function afficherPalmares(zone) {
   ];
   const dessiner = () => {
     const r = rubriques.find(([k]) => k === rubriquePalmares);
-    zone.innerHTML = `<div class="palmares-titre"><h2>Les plus consultés</h2>${ampouleTitre('Les plus consultés', 'Une personne compte une fois par visite du site ; visiteurs compris. Touchez une rubrique pour l\'ouvrir, encore une fois pour la replier.')}</div>
+    zone.innerHTML = `<div class="palmares-titre"><h2>Les plus consultés</h2>${ampouleTitre('Les plus consultés', 'Une personne compte une fois par visite du site ; visiteurs compris. Touche une rubrique pour l\'ouvrir, encore une fois pour la replier.')}</div>
       <div class="filtres">${rubriques.map(([k, nom]) => `<button type="button" data-palmares="${k}" class="${k === rubriquePalmares ? 'actif' : ''}" aria-expanded="${k === rubriquePalmares}">${nom}</button>`).join('')}</div>
       ${!r ? '' : r[2].length ? `<ol class="${r[3] ? 'courts' : ''}">${r[2].map((x) => x.html).join('')}</ol>` : '<p class="aide palmares-vide">Rien pour l\'instant.</p>'}`;
     zone.hidden = false;
@@ -587,12 +587,12 @@ async function vueMethode(actuelle = () => true) {
 function vueVoix() {
   document.title = 'Enregistrer ma voix — iqraʾ — Alfamous';
   const membre = session.utilisateur && session.niveau >= 1;
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/voix', 'Enregistrer ma voix')}</h1>${ampouleTitre('Enregistrer ma voix', `Votre voix rejoint la banque des <a href="#/sons">sons</a> : les 196 syllabes, les mots du Coran, ou ce que vous voulez (mode Libre). Chaque enregistrement dure 10 secondes au plus, il est public et signé de votre nom.`)}</div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/voix', 'Enregistrer ma voix')}</h1>${ampouleTitre('Enregistrer ma voix', `Ta voix rejoint la banque des <a href="#/sons">sons</a> : les 196 syllabes, les mots du Coran, ou ce que tu veux (mode Libre). Chaque enregistrement dure 10 secondes au plus, il est public et signé de ton nom.`)}</div>
     ${membre
     ? '<p><button type="button" class="btn principal" data-sons="serie">🎙 Ouvrir l\'enregistreur</button></p>'
     : session.utilisateur
-      ? '<p class="aide">Vérifiez votre courriel pour enregistrer votre voix. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>'
-      : `<p class="aide">Pour enregistrer votre voix, connectez-vous avec un compte au courriel vérifié.</p>
+      ? '<p class="aide">Vérifie ton courriel pour enregistrer ta voix. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>'
+      : `<p class="aide">Pour enregistrer ta voix, connecte-toi avec un compte au courriel vérifié.</p>
         <p><button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
         <button type="button" class="btn" data-compte="inscription">Créer un compte</button></p>`}`;
   if (membre) fenetreSerie({ apres: null }).catch((e) => console.error('Enregistreur :', e));
@@ -649,7 +649,7 @@ function vueAPropos() {
       <p>Alfamous est un <b>atelier de chokr</b>. Il met le texte du Coran à la portée de chacun, pour qu'on le lise par lui-même :
         recherche par verset, par mot et par racine, mot à mot, racines voisines, sons du Coran de la lettre au texte. Le sens d'un mot
         se cherche dans ses occurrences, pas dans ce qu'on en a dit. Ce qu'on y trouve ne reste pas caché : lexique et commentaires
-        signés, articles, forum, Biblio de ressources gratuites, témoignages. Le code lui-même est ouvert (licence GPL v3) : rien n'est
+        signés, articles, Discussions, Biblio de ressources gratuites, témoignages. Le code lui-même est ouvert (licence GPL v3) : rien n'est
         voilé, pas même l'outil.</p>
       <h2>Comment y prendre part</h2>
       <h3>Chercher</h3>
@@ -659,10 +659,10 @@ function vueAPropos() {
       <ul><li>lire le mot à mot, écouter le texte, apprendre les sons de la lettre au verset ;</li>
         <li>comparer, douter, vérifier avant de conclure.</li></ul>
       <h3>Partager</h3>
-      <ul><li>proposer au <a href="#/lexique">lexique</a> votre interprétation d'un mot, en la signant ;</li>
+      <ul><li>proposer au <a href="#/lexique">lexique</a> ton interprétation d'un mot, en la signant ;</li>
         <li>commenter un verset ou un <a href="#/articles">article</a> ;</li>
-        <li>enregistrer votre voix dans la banque des <a href="#/sons">sons</a> ;</li>
-        <li>témoigner de ce que cette lecture a changé pour vous (<a href="#/temoignages">Témoignages</a>).</li></ul>
+        <li>enregistrer ta voix dans la banque des <a href="#/sons">sons</a> ;</li>
+        <li>témoigner de ce que cette lecture a changé pour toi (<a href="#/temoignages">Témoignages</a>).</li></ul>
       <p><b>Chaque recherche partagée est un acte de chokr : la vérité reçue, rendue visible.</b></p>
       <p class="apropos-partager">${boutonPartagerApp({ classe: 'btn principal' })}</p>
       <h2>Installer et lire sans réseau</h2>
@@ -673,10 +673,10 @@ function vueAPropos() {
       <div id="mesure-vitesse" class="mesure-vitesse"></div>
       <ul><li><b>iPhone, iPad</b> (Safari, Chrome) : bouton Partager, puis « Sur l'écran d'accueil ».</li>
         <li><b>Android, ordinateur</b> (Chrome, Edge) : bouton « Installer » ci-dessus, ou menu du navigateur, « Installer l'application ».</li>
-        <li>Sans réseau, les articles, témoignages, notes, fils du forum et commentaires <b>déjà lus</b> (ou gardés ci-dessus) restent
-          lisibles. Vos <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en
+        <li>Sans réseau, les articles, témoignages, notes, discussions et commentaires <b>déjà lus</b> (ou gardés ci-dessus) restent
+          lisibles. Tes <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en
           haut) ; un témoignage ou un message reste gardé sur l'appareil, à envoyer une fois connecté. Les récitateurs d'EveryAyah, un lien
-          personnel et les voix des membres demandent le réseau ; votre récitation réglée sur l'appareil (Tafsir › Mes données › Ma récitation)
+          personnel et les voix des membres demandent le réseau ; ta récitation réglée sur l'appareil (Tafsir › Mes données › Ma récitation)
           marche sans réseau ; la voix de synthèse dépend de l'appareil.</li></ul>
       <h2>Sources et remerciements</h2>
       <p>Alfamous rend visible le travail d'autres que lui : le voici, avec gratitude.</p>
@@ -715,7 +715,7 @@ function formReglage() {
   const choix = (nom, options) => `<select name="${nom}">${options.map(([v, t]) => `<option value="${v}"${r[nom] === v ? ' selected' : ''}>${t}${REGLAGE_DEFAUT[nom] === v ? ' (par défaut)' : ''}</option>`).join('')}</select>`;
   const modifie = Object.keys(REGLAGE_DEFAUT).some((k) => r[k] !== REGLAGE_DEFAUT[k]);
   return `<form class="reglage-connexion" data-reglage>
-    <p><b>Réglage de connexion</b>${modifie ? ' <span class="etat brouillon">modifié</span>' : ''} ${ampouleTitre('Réglage de connexion', `Pour trouver pourquoi Firestore ne répond pas dans l'application installée sur iPhone. Changez un seul choix, touchez « Appliquer et recharger », puis relancez la mesure : la ligne « Connexion » du résultat dit si la lecture répond. Copie locale : ce qui a été lu reste lisible sans réseau (« aucune » : plus de lecture hors connexion tant que ce choix reste). Canal : connexion continue, ou interrogations successives (plus lent, mais passe partout). Session : où votre connexion au compte est gardée. Le réglage ne vaut que pour cet appareil ; « Par défaut » revient au fonctionnement habituel.`)}</p>
+    <p><b>Réglage de connexion</b>${modifie ? ' <span class="etat brouillon">modifié</span>' : ''} ${ampouleTitre('Réglage de connexion', `Pour trouver pourquoi Firestore ne répond pas dans l'application installée sur iPhone. Change un seul choix, touche « Appliquer et recharger », puis relance la mesure : la ligne « Connexion » du résultat dit si la lecture répond. Copie locale : ce qui a été lu reste lisible sans réseau (« aucune » : plus de lecture hors connexion tant que ce choix reste). Canal : connexion continue, ou interrogations successives (plus lent, mais passe partout). Session : où ta connexion au compte est gardée. Le réglage ne vaut que pour cet appareil ; « Par défaut » revient au fonctionnement habituel.`)}</p>
     <label>Copie locale ${choix('cache', [['onglets', 'partagée entre onglets'], ['un', 'un seul onglet'], ['aucune', 'aucune']])}</label>
     <label>Canal ${choix('canal', [['continu', 'continu'], ['interrogation', 'interrogations successives']])}</label>
     <label>Session ${choix('session', [['indexeddb', 'IndexedDB'], ['local', 'stockage local']])}</label>
@@ -728,7 +728,7 @@ function zoneMesure() {
   let dernier = '';
   try { dernier = sessionStorage.getItem(CLE_MESURE) || ''; } catch { /* rien */ }
   zone.innerHTML = `<p><button type="button" class="btn" data-mesurer><span aria-hidden="true">⏱</span> Mesurer la vitesse</button>
-    ${ampouleTitre('Mesurer la vitesse', `Ouvre huit pages deux fois (Coran, recherche, Lexique, Versets, Articles, iqraʾ) et chronomètre chacune (environ 30 s). Lancez la mesure dans l'application installée, puis dans le navigateur, et envoyez les deux résultats (bouton Copier).`)}</p>
+    ${ampouleTitre('Mesurer la vitesse', `Ouvre huit pages deux fois (Coran, recherche, Lexique, Versets, Articles, iqraʾ) et chronomètre chacune (environ 30 s). Lance la mesure dans l'application installée, puis dans le navigateur, et envoie les deux résultats (bouton Copier).`)}</p>
     ${dernier ? `<pre class="mesure-resultat">${echapper(dernier)}</pre><p><button type="button" class="btn" data-mesure-copier>Copier le résultat</button> <span class="discret" data-mesure-msg role="status"></span></p>` : ''}
     ${formReglage()}`;
   zone.querySelector('[data-mesurer]').addEventListener('click', async (e) => {
@@ -769,7 +769,7 @@ function zoneMesure() {
   form?.querySelector('[data-defaut]')?.addEventListener('click', () => appliquer(true));
   zone.querySelector('[data-mesure-copier]')?.addEventListener('click', async () => {
     const msg = zone.querySelector('[data-mesure-msg]');
-    try { await navigator.clipboard.writeText(dernier); msg.textContent = 'Copié.'; } catch { msg.textContent = 'Copie impossible : sélectionnez le texte ci-dessus.'; }
+    try { await navigator.clipboard.writeText(dernier); msg.textContent = 'Copié.'; } catch { msg.textContent = 'Copie impossible : sélectionne le texte ci-dessus.'; }
   });
 }
 
@@ -860,7 +860,7 @@ function zoneCommunaute(progres = '') {
   const e = etatGarde();
   if (!e) {
     return `<button type="button" class="btn" data-garder-communaute><span aria-hidden="true">📥</span> Garder les articles et témoignages</button>
-      <span class="discret">textes seulement (quelques Mo) ; les images vous seront proposées ensuite</span>`;
+      <span class="discret">textes seulement (quelques Mo) ; les images te seront proposées ensuite</span>`;
   }
   const images = e.avecImages
     ? ` ; images : ${e.imagesGardees} gardée${e.imagesGardees > 1 ? 's' : ''} (${mo(e.octets || 0)})${e.imagesRefusees ? `, ${e.imagesRefusees} visible${e.imagesRefusees > 1 ? 's' : ''} en ligne seulement (le site d'origine refuse la copie)` : ''}`

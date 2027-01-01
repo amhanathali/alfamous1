@@ -174,12 +174,12 @@ export const notifCommentaire = onDocumentWritten(options('commentaires/{id}'), 
   const liste = await mentions({ avantTexte: estVisible(avant) ? avant.texte : '', apresTexte: apres.texte, auteurUid, base });
   if (!avant) {
     const ex = extrait(apres.texte);
-    if (article?.auteurUid) liste.push({ dest: article.auteurUid, n: { ...base, type: 'commentaire', ou: `votre article « ${titreCourt(article.titre)} »`, extrait: ex } });
+    if (article?.auteurUid) liste.push({ dest: article.auteurUid, n: { ...base, type: 'commentaire', ou: `ton article « ${titreCourt(article.titre)} »`, extrait: ex } });
     if (apres.type === 'lexique') {
       const autres = await db().collection('commentaires').where('type', '==', 'lexique').where('cle', '==', cle).get();
       for (const d of autres.docs) {
         const u = d.data().auteurUid;
-        if (u && !d.data().masque) liste.push({ dest: u, n: { ...base, type: 'commentaire', ou: `l'entrée du lexique « ${titreCourt(cle)} » que vous avez interprétée`, extrait: ex } });
+        if (u && !d.data().masque) liste.push({ dest: u, n: { ...base, type: 'commentaire', ou: `l'entrée du lexique « ${titreCourt(cle)} » que tu as interprétée`, extrait: ex } });
       }
     }
   }
@@ -226,7 +226,7 @@ export const notifReponseFil = onDocumentWritten(options('notes/{id}/reponses/{r
   if (!filVisible(fil) || !apres.auteurUid) return;
   const base = { deUid: apres.auteurUid, deNom: apres.auteurNom, ou: `dans une réponse à la discussion « ${titreCourt(fil.titre)} »`, lien: `#/discussion/${e.params.id}`, source };
   const liste = await mentions({ avantTexte: estVisible(avant) ? avant.texte : '', apresTexte: apres.texte, auteurUid: apres.auteurUid, base });
-  if (!avant) liste.push({ dest: fil.auteurUid, n: { ...base, type: 'reponse', ou: `à votre discussion « ${titreCourt(fil.titre)} »`, extrait: extrait(apres.texte), groupe: `notes/${e.params.id}` } });
+  if (!avant) liste.push({ dest: fil.auteurUid, n: { ...base, type: 'reponse', ou: `à ta discussion « ${titreCourt(fil.titre)} »`, extrait: extrait(apres.texte), groupe: `notes/${e.params.id}` } });
   await envoyer(apres.auteurUid, liste);
 }));
 
@@ -311,7 +311,7 @@ export const notifProposition = onDocumentWritten(options('propositions/{id}'), 
   const lienArticle = `#/article/${encodeURIComponent(apres.articleSlug || apres.article)}`;
   if (apres.statut === 'attente' && (!avant || avant.statut !== 'attente')) {
     await notifier(apres.articleAuteurUid, {
-      type: 'proposition', deUid: apres.parUid, deNom: apres.parNom, ou: `propose une modification de votre article « ${titre} »`,
+      type: 'proposition', deUid: apres.parUid, deNom: apres.parNom, ou: `propose une modification de ton article « ${titre} »`,
       extrait: extrait(apres.pourquoi), lien: lienArticle, source,
     });
     return;
@@ -320,7 +320,7 @@ export const notifProposition = onDocumentWritten(options('propositions/{id}'), 
     const ok = apres.statut === 'acceptee';
     await notifier(apres.parUid, {
       type: 'proposition', deUid: apres.decidePar || null, deNom: apres.decideParNom || 'L’auteur',
-      ou: ok ? `a accepté votre proposition pour l’article « ${titre} »` : `a refusé votre proposition pour l’article « ${titre} »`,
+      ou: ok ? `a accepté ta proposition pour l’article « ${titre} »` : `a refusé ta proposition pour l’article « ${titre} »`,
       extrait: ok ? '' : extrait(apres.motif), lien: ok ? lienArticle : '#/propositions', source: `${source}~decision`,
     });
   }

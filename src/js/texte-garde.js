@@ -6,7 +6,7 @@ const PREFIXE = 'alfamous-texte-garde:';
 
 export const sansReseau = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
-export const MESSAGE_GARDE = 'Pas de connexion : rien n’est envoyé. Votre texte est gardé sur cet appareil (il reviendra en rouvrant cette page) ; envoyez-le une fois connecté.';
+export const MESSAGE_GARDE = 'Pas de connexion : rien n’est envoyé. Ton texte est gardé sur cet appareil (il reviendra en rouvrant cette page) ; envoie-le une fois connecté.';
 
 export function garderTexte(cle, valeurs) {
   try { localStorage.setItem(PREFIXE + cle, JSON.stringify({ valeurs, le: Date.now() })); } catch { /* stockage refusé */ }
@@ -30,5 +30,5 @@ export function retrouverTexte(form, cle) {
     if (champ.type === 'checkbox') champ.checked = !!v; else champ.value = v;
   }
   const quand = new Date(g.le).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' });
-  return `Texte retrouvé sur cet appareil (écrit sans connexion, ${quand}) : vérifiez-le puis envoyez-le.`;
+  return `Texte retrouvé sur cet appareil (écrit sans connexion, ${quand}) : vérifie-le puis envoie-le.`;
 }

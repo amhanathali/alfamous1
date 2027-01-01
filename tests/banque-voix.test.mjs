@@ -38,7 +38,7 @@ test('verifierEnregistrement : message clair pour chaque oubli', () => {
   assert.match(verifierEnregistrement({ ...ok, syllabe: 'x'.repeat(41) }), /40/);
   assert.match(verifierEnregistrement({ ...ok, mot: 'm'.repeat(61) }), /60/);
   assert.match(verifierEnregistrement({ ...ok, type: 'video/mp4' }), /Format/);
-  assert.match(verifierEnregistrement({ ...ok, duree: 0 }), /Enregistrez/);
+  assert.match(verifierEnregistrement({ ...ok, duree: 0 }), /Enregistre d/);
   assert.match(verifierEnregistrement({ ...ok, duree: DUREE_MAX + 2 }), /secondes/);
   assert.match(verifierEnregistrement({ ...ok, taille: 2e6 }), /1 Mo/);
 });

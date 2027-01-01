@@ -80,7 +80,7 @@ function saisieHtml() {
   const allume = projet?.genre || etat.genre;
   const court = !projet && CHAMPS_COURTS[etat.genre];
   return `<div class="filtres atelier-choix" role="radiogroup" aria-label="Que veux-tu étudier ?">${GENRES.map(([k, n]) => `<button type="button" role="radio" class="${allume === k ? 'actif' : ''}" aria-checked="${allume === k}" data-genre="${k}">${n}</button>`).join('')}</div>
-    ${s.type === 'recherches' ? `<p class="atp-projet" data-projet-repris>${projet ? `Projet : <b dir="auto">${bdiArabe(echapper(projet.titre))}</b> ` : ''}<button type="button" class="lien-bouton" data-sans-projet>Sans projet</button></p>` : ''}
+    ${s.type === 'recherches' ? `<p class="atp-projet" data-projet-repris>${projet ? `Projet : <b dir="auto">${bdiArabe(echapper(projet.titre))}</b> ` : ''}<button type="button" class="lien-bouton" data-sans-projet>Quitter le projet</button></p>` : ''}
     ${court ? `<label>${court[0]} <small>(${court[1]})</small><input type="text" name="atelier-court" data-champ="texte" data-aide="non" dir="auto" autocomplete="off" maxlength="200" value="${echapper(etat.texte)}"></label>`
     : `${s.type === 'recherches' ? `<div data-zone-source></div>` : sourcesHtml(etat)}
       ${s.type === 'recherches' ? '' : htmlDepot({ nom: 'fichier', accept: FORMATS_ATELIER, titre: 'Dépose un fichier ici', aide: `Word (.docx), PDF, texte (.txt) ou Markdown (.md) · ${POIDS_MAX_ATELIER / 1048576} Mo au plus · son texte arrive dans le champ ci-dessous` })}
@@ -152,7 +152,7 @@ function brancher(contenu) {
   // Le projet vient d'être repris : son nom et sa puce s'affichent, sans redessiner le champ du texte.
   contenu.addEventListener('atelier:projet-repris', () => {
     const p = etat.source.projet; const z = contenu.querySelector('[data-projet-repris]'); if (!p || !z) return;
-    z.innerHTML = `Projet : <b dir="auto">${bdiArabe(echapper(p.titre))}</b> <button type="button" class="lien-bouton" data-sans-projet>Sans projet</button>`;
+    z.innerHTML = `Projet : <b dir="auto">${bdiArabe(echapper(p.titre))}</b> <button type="button" class="lien-bouton" data-sans-projet>Quitter le projet</button>`;
     contenu.querySelectorAll('[data-genre]').forEach((b) => { const on = b.dataset.genre === p.genre; b.classList.toggle('actif', on); b.setAttribute('aria-checked', String(on)); });
   });
   contenu.addEventListener('click', (e) => {

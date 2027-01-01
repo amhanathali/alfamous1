@@ -38,14 +38,14 @@ export function brancherDictee(champ, boite, dire) {
         ecrire(r.texte, true);
         if (r.tronque) { dire('Texte trop long pour ce champ : dictée arrêtée.'); arreter(); }
       },
-      provisoire: (t) => { etat.textContent = t ? `… ${t}` : '● Je vous écoute…'; etat.classList.toggle('ecoute', !t); },
+      provisoire: (t) => { etat.textContent = t ? `… ${t}` : '● Je t’écoute…'; etat.classList.toggle('ecoute', !t); },
       fin,
       erreur: (txt) => { if (txt) message = txt; },
     });
     if (!dictee) { etat.textContent = 'La dictée n\'existe pas dans cette langue.'; return; }
     bouton.classList.add('ecoute'); bouton.setAttribute('aria-pressed', 'true'); libelle.textContent = 'Arrêter';
     choix.disabled = true;
-    etat.classList.add('ecoute'); etat.textContent = '● Je vous écoute…';
+    etat.classList.add('ecoute'); etat.textContent = '● Je t’écoute…';
     // Quitter la page ou envoyer le formulaire coupe la dictée.
     window.addEventListener('hashchange', arreter, { once: true });
     champ.form?.addEventListener('submit', arreter, { once: true });

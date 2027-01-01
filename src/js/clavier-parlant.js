@@ -76,14 +76,14 @@ export function dire(texte, langue, suivi = {}) {
     const v = voixDe(lg);
     if (v) { u.voice = v; u.lang = v.lang; }
     else if (p.getVoices().length) {
-      avis(`Aucune voix ${{ ar: 'arabe', en: 'anglaise' }[lg] || 'française'} sur cet appareil : la lecture risque d'être muette ou mal prononcée. Ajoutez-en une dans les réglages de l'appareil (langue, synthèse vocale).`, { cle: `sans-voix-${langue}`, duree: 12000 });
+      avis(`Aucune voix ${{ ar: 'arabe', en: 'anglaise' }[lg] || 'française'} sur cet appareil : la lecture risque d'être muette ou mal prononcée. Ajoutes-en une dans les réglages de l'appareil (langue, synthèse vocale).`, { cle: `sans-voix-${langue}`, duree: 12000 });
     }
     u.rate = vitesse;
     u.onend = terminer;
     u.onerror = (e) => {
       // interrupted / canceled : lecture arrêtée ou remplacée, pas un échec.
       if (!['interrupted', 'canceled'].includes(e?.error)) {
-        avis("La voix de l'appareil n'a pas pu parler. Vérifiez le volume ; si rien n'y fait, redémarrez l'appareil.", { cle: 'synthese-echec' });
+        avis("La voix de l'appareil n'a pas pu parler. Vérifie le volume ; si rien n'y fait, redémarre l'appareil.", { cle: 'synthese-echec' });
       }
       terminer();
     };
@@ -110,8 +110,8 @@ function majVoix() {
   }
   const sansArabe = !voix.some((v) => v.lang?.toLowerCase().startsWith('ar'));
   msg.textContent = sansArabe
-    ? 'Aucune voix arabe sur cet appareil : l\'arabe sera lu par la voix par défaut (souvent mal). Sous Windows : Paramètres › Heure et langue › Voix › ajouter l\'arabe ; ou essayez Edge, ou un téléphone Android.'
-    : 'La voix de l\'appareil prononce mal certaines syllabes isolées : choisissez « Voix des membres quand il y en a » pour entendre les enregistrements des membres.';
+    ? 'Aucune voix arabe sur cet appareil : l\'arabe sera lu par la voix par défaut (souvent mal). Sous Windows : Paramètres › Heure et langue › Voix › ajouter l\'arabe ; ou essaie Edge, ou un téléphone Android.'
+    : 'La voix de l\'appareil prononce mal certaines syllabes isolées : choisis « Voix des membres quand il y en a » pour entendre les enregistrements des membres.';
 }
 
 // ---------- Tableau et calque de surlignage ----------
@@ -209,7 +209,7 @@ function lire() {
   const { ta } = zone;
   const unites = unitesDeLecture(ta.value, ta.selectionStart ?? 0);
   const msg = zone.contenu.querySelector('#cp-msg');
-  if (!unites.length) { msg.textContent = ta.value.trim() ? 'Rien à lire après le curseur : placez-le plus haut.' : 'Le tableau est vide.'; return; }
+  if (!unites.length) { msg.textContent = ta.value.trim() ? 'Rien à lire après le curseur : place-le plus haut.' : 'Le tableau est vide.'; return; }
   msg.textContent = '';
   parole()?.cancel();
   lecture = { unites, i: 0, voix: null };
@@ -253,7 +253,7 @@ export async function vueClavierParlant(contenu) {
     <p class="form-msg" id="cp-msg" role="status"></p>
     <div class="tableau"><div class="tableau-fond" aria-hidden="true"></div>
       <textarea id="tableau" class="tableau-champ" rows="12" dir="auto" data-aide="tableau" aria-label="Tableau du clavier parlant"
-        placeholder="Écrivez ici, ou passez en mode parlant et touchez une lettre : b, ب, ḥ, ⵃ…"></textarea></div>
+        placeholder="Écris ici, ou passe en mode parlant et touche une lettre : b, ب, ḥ, ⵃ…"></textarea></div>
     <details class="bloc cp-voix"><summary>Voix et vitesse</summary>
       <div class="cp-voix-grille">
         <fieldset><legend>Voix</legend>

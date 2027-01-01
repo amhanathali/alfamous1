@@ -29,7 +29,7 @@ import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, tit
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p>Tu as 10 projets actifs au plus : « Archiver » range un projet sans rien perdre ; « Projets archivés », dans la barre du bas, les retrouve.</p>
   <p><b>Les versets</b> : ceux que tu gardes iront dans le dossier ; ceux que tu écartes y restent absents, même si une autre recherche les ramène. <b>Les articles</b> liés sont ceux qui parlent des racines ou des versets du projet : écarte ceux qui ne servent pas.</p>
-  <p>« Préparer le dossier » ouvre l'Atelier avec ce projet : tu copies le dossier dans ton IA, puis tu colles sa réponse pour la faire contrôler.</p>`;
+  <p>« Préparer pour mon IA » ouvre l'Atelier avec ce projet : tu copies le dossier dans ton IA, puis tu colles sa réponse pour la faire contrôler.</p>`;
 const AIDE_TAILLE = `<p>L'IA lit un dossier de 40 000 caractères au plus, consignes comprises (environ ${TAILLE.reserve.toLocaleString('fr-CA')} caractères). Chaque verset ajoute environ ${TAILLE.parVerset} caractères. Le chiffre ici est une estimation ; la vraie taille s'affiche dans l'Atelier.</p>
   <p>Trop long ? Écarte des versets, ou décoche « textes des articles » dans l'Atelier.</p>`;
 
@@ -72,7 +72,7 @@ function produireHtml(p, id) {
   return `<p class="proj-attendu">Résultat attendu : ${echapper(RESULTATS_TYPE[type])}${fixe ? '' : ' <button type="button" class="lien-bouton" data-proj-type>Changer</button>'}</p>
     ${agir && preparable(p, id) ? `<p><a class="btn" data-proj-interpreter href="#/atelier?projet=${echapper(id)}">Interpréter</a></p>` : ''}
     ${etapeDe(p, id) === 'recherche' ? ajouterRecherche : ''}
-    ${etapeDe(p, id) === 'dossier' ? `<p><a class="btn" data-proj-dossier href="#/atelier?projet=${echapper(id)}">Préparer le dossier dans l'Atelier</a></p>` : ''}
+    ${etapeDe(p, id) === 'dossier' ? `<p><a class="btn" data-proj-dossier href="#/atelier?projet=${echapper(id)}">Préparer pour mon IA</a></p>` : ''}
     ${agir ? '<p><button type="button" class="lien-bouton" data-proj-rattacher>Rattacher une interprétation déjà publiée</button></p>' : ''}`;
 }
 
@@ -124,17 +124,17 @@ function tailleHtml(p) {
   const phrase = !n && p.type === 'contenu' ? 'Aucun verset : le dossier porte le format, le script et les éléments cochés.' : t.etat === 'trop' ? `Trop long : ${n} versets dépassent la limite (environ ${versetsMax()} versets au plus). Écarte des versets avant de préparer le dossier.`
     : t.etat === 'proche' ? `Presque à la limite : ${n} versets, environ ${t.caracteres.toLocaleString('fr-CA')} caractères sur 40 000.`
     : `Tout entre largement : ${n} verset${n > 1 ? 's' : ''}, environ ${t.caracteres.toLocaleString('fr-CA')} caractères sur 40 000.`;
-  return `<details class="carte proj-carte proj-bloc proj-taille proj-taille-${t.etat}" data-proj-bloc="dossier"${t.etat === 'trop' ? ' open' : ''}><summary><h2>Dossier pour ton IA ${ampouleTitre('Taille du dossier', AIDE_TAILLE)}</h2></summary>
+  return `<details class="carte proj-carte proj-bloc proj-taille proj-taille-${t.etat}" data-proj-bloc="dossier"${t.etat === 'trop' ? ' open' : ''}><summary><h2>Taille du dossier ${ampouleTitre('Taille du dossier', AIDE_TAILLE)}</h2></summary>
     <p>Ton IA fera : <span class="proj-type">${echapper(tache.libelle)}</span></p>${tache.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(tache.genre, tache.nbRacines, p.recherches.length))}</p>` : ''}
     <p role="status">${phrase}</p>
-    ${etapeDe(p, id) === 'dossier' || ((type === 'mot' || type === 'verset') && !(p.resultat && !resultatPerdu(p))) ? '' : `<p><a class="btn${ok ? '' : ' desactive'}" data-proj-dossier href="#/atelier?projet=${echapper(id)}"${ok ? '' : ' aria-disabled="true"'}>Préparer le dossier dans l'Atelier</a>
+    ${etapeDe(p, id) === 'dossier' || ((type === 'mot' || type === 'verset') && !(p.resultat && !resultatPerdu(p))) ? '' : `<p><a class="btn${ok ? '' : ' desactive'}" data-proj-dossier href="#/atelier?projet=${echapper(id)}"${ok ? '' : ' aria-disabled="true"'}>Préparer pour mon IA</a>
     <span class="aide" data-proj-dossier-aide${ok ? ' hidden' : ''}> ${p.type === 'contenu' ? 'Garde un verset, joins un élément coché ou écris un script.' : 'Garde d\'abord au moins un verset.'}</span></p>`}</details>`;
 }
 
 // Ce qui ne sert pas tous les jours ; l'action destructive à l'écart.
 function plusHtml(p, articleVisible) {
   return bloc('plus', '<h2>Plus d’actions</h2>', `${!articleVisible && redacteur() ? '<p><button type="button" class="btn" data-proj-ecrire>Créer un article à partir de ce projet</button></p>' : ''}${boutonContenu(p)}
-    <p><button type="button" class="btn" data-proj-quitter title="Garder le projet, mais ne plus y ajouter tes choix">Travailler sans projet</button></p>
+    <p><button type="button" class="btn" data-proj-quitter title="Garder le projet, mais ne plus y ajouter tes choix">Quitter le projet</button></p>
     ${p.resultat && !resultatPerdu(p) ? '' : '<p><button type="button" class="btn" data-proj-archiver>Archiver ce projet</button></p>'}
     <p class="proj-danger"><button type="button" class="btn" data-proj-supprimer>Supprimer ce projet</button></p>`);
 }

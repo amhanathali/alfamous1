@@ -274,7 +274,7 @@ export function creerEditeurRiche(o) {
       return true;
     } catch (e) {
       premier.remove();
-      refuses.push(e.message === 'hors-ligne' ? 'Hors connexion : collez l\'image une fois connecté.'
+      refuses.push(e.message === 'hors-ligne' ? 'Hors connexion : colle l\'image une fois connecté.'
         : e.message === 'trop-lourde' ? `Image trop lourde, même réduite (${tailleLisible(o.tailleImage)} au plus).`
           : e.message === 'image-illisible' ? `Image « ${fichier.name || 'collée'} » illisible par le navigateur.`
             : `Image non envoyée : ${messageErreur(e)}`);
@@ -286,7 +286,7 @@ export function creerEditeurRiche(o) {
     enCours++;
     dire(`Envoi de « ${fichier.name} »…`);
     try { return await o.joindre(fichier, refuses); } catch (e) {
-      refuses.push(e.message === 'hors-ligne' ? `Hors connexion : joignez « ${fichier.name} » une fois connecté.` : `« ${fichier.name} » non joint : ${messageErreur(e)}`);
+      refuses.push(e.message === 'hors-ligne' ? `Hors connexion : joins « ${fichier.name} » une fois connecté.` : `« ${fichier.name} » non joint : ${messageErreur(e)}`);
       return false;
     } finally { enCours--; }
   }
@@ -422,7 +422,7 @@ export function creerEditeurRiche(o) {
         getSelection().setBaseAndExtent(t, i - 1, t, i);
         document.execCommand('insertText', false, ' @');
       }
-      dire('Tapez le début du nom, puis choisissez.');
+      dire('Tape le début du nom, puis choisis.');
     },
     ...o.actions,
   };

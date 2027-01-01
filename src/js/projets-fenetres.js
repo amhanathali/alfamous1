@@ -161,7 +161,7 @@ export async function fenetreAjouter(api, info, d) {
             ${projet.recherches.some((r) => empreinteDeRecherche(r, connues) === emp) ? '✓ ' : ''}${bdiArabe(echapper(projet.titre || 'Sans titre'))}</button> <small class="discret">${echapper(api.phraseProjet(projet))}${cour === id ? ' · en cours' : ''}</small></li>`).join('')}</ul>
           ${horsLigne ? '<p class="aide">Pas de connexion : voici les projets gardés sur cet appareil.</p>' : ''}`
         : '<p class="aide">Tu n\'as pas encore de projet.</p>';
-      if (cour) zone.insertAdjacentHTML('beforeend', '<p><button type="button" class="lien-bouton" data-proj-sans-projet>Travailler sans projet</button></p>');
+      if (cour) zone.insertAdjacentHTML('beforeend', '<p><button type="button" class="lien-bouton" data-proj-sans-projet>Quitter le projet</button></p>');
     } catch {
       zone.innerHTML = '<p class="message erreur" role="alert">Je n\'ai pas pu lire tes projets. <button type="button" class="lien-bouton" data-proj-reessayer>Réessayer</button></p>';
     }

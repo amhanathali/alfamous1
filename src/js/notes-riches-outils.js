@@ -124,7 +124,7 @@ export function bilanCollage({ images = 0, tableaux = 0, pieces = 0, illisibles 
   const phrases = [];
   if (faits.length) phrases.push(`Collé : ${faits.join(', ')}.`);
   if (illisibles) {
-    phrases.push(`${p(illisibles, 'image n\'a pas pu être lue', 'images n\'ont pas pu être lues')} (copiée${illisibles > 1 ? 's' : ''} depuis Word ou une autre application) : copiez chaque image à part, ou joignez le fichier.`);
+    phrases.push(`${p(illisibles, 'image n\'a pas pu être lue', 'images n\'ont pas pu être lues')} (copiée${illisibles > 1 ? 's' : ''} depuis Word ou une autre application) : copie chaque image à part, ou joins le fichier.`);
   }
   for (const r of refuses) phrases.push(r);
   return phrases.join(' ');

@@ -37,7 +37,7 @@ export function optionsMenu(tanzil, membres, uidMoi = null) {
   return [
     '<option value="">No Comment</option>',
     tanzil.length ? `<optgroup label="${CATEGORIES.tanzil}">${tanzil.map((t) => `<option value="${echapper(t.id)}">${echapper(t.nom)} (${echapper(t.langue)})</option>`).join('')}</optgroup>` : '',
-    tries.length ? `<optgroup label="${CATEGORIES.alfamous}">${tries.map((m) => `<option value="${echapper(valeurMembre(m.uid))}">${echapper(m.nom)}${m.uid === uidMoi ? ' (vous)' : ''}</option>`).join('')}</optgroup>` : '',
+    tries.length ? `<optgroup label="${CATEGORIES.alfamous}">${tries.map((m) => `<option value="${echapper(valeurMembre(m.uid))}">${echapper(m.nom)}${m.uid === uidMoi ? ' (toi)' : ''}</option>`).join('')}</optgroup>` : '',
   ].join('');
 }
 
@@ -117,7 +117,7 @@ export function fichierTanzil(docs, { nom, date }) {
   return [
     `# Interprétations de ${uneLigne(nom)} (Alfamous) — format tanzil : sourate|verset|texte, une ligne par verset.`,
     `# Exporté le ${date} : ${lignes.length} verset${lignes.length > 1 ? 's' : ''}. Réimportable dans la page Versets (onglet Tafsir) d'Alfamous.`,
-    ...(lignes.length ? lignes : modeleVide('Versets', ['112|1|Dis : « Il est Allah, unique. »', '2|255|Votre texte'])), '',
+    ...(lignes.length ? lignes : modeleVide('Versets', ['112|1|Dis : « Il est Allah, unique. »', '2|255|Ton texte'])), '',
   ].join('\n');
 }
 
