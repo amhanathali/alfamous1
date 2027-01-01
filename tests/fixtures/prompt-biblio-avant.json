@@ -1,0 +1,31 @@
+[
+ {
+  "args": [
+   "https://x.test/a",
+   "Mon titre",
+   {}
+  ],
+  "sortie": "Tu m’aides à présenter une ressource sur la Biblio d’Alfamous, qui sert à la recherche coranique.\n\nLis « Mon titre » à cette adresse : https://x.test/a\n\nRédige en français :\n1. Un résumé de 2 ou 3 phrases : de quoi ça traite, ce que ça apporte.\n2. Une phrase sur son intérêt pour la recherche coranique, s’il y en a un (versets, racines, lexique).\n3. 3 à 5 mots-clés.\n\n4. Puis propose des réponses pour le formulaire, sous cette forme :\n- Titre : le titre exact de la ressource\n- Type : Article, Livre, Audio, Vidéo, Image ou Site\n- Langue : français, anglais, arabe, tamazight ou autre langue\n- Auteur(s) et année : seulement si tu les trouves\n- Résumé : le résumé du point 1\n- En relation avec l’analyse coranique : oui ou non\n\nReste fidèle au texte : n’invente rien, et dis clairement ce que tu n’as pas pu lire."
+ },
+ {
+  "args": [
+   "",
+   "",
+   {
+    "fichier": true,
+    "type": "livre"
+   }
+  ],
+  "sortie": "Tu m’aides à présenter une ressource sur la Biblio d’Alfamous, qui sert à la recherche coranique.\n\nLis la ressource dans le document joint à ce message.\nType de la ressource, déjà choisi : Livre.\n\nRédige en français :\n1. Un résumé de 2 ou 3 phrases : de quoi ça traite, ce que ça apporte.\n2. Une phrase sur son intérêt pour la recherche coranique, s’il y en a un (versets, racines, lexique).\n3. 3 à 5 mots-clés.\n\n4. Puis propose des réponses pour le formulaire, sous cette forme :\n- Titre : le titre exact de la ressource\n- Langue : français, anglais, arabe, tamazight ou autre langue\n- Auteur(s) et année : seulement si tu les trouves\n- Résumé : le résumé du point 1\n- En relation avec l’analyse coranique : oui ou non\n\nReste fidèle au texte : n’invente rien, et dis clairement ce que tu n’as pas pu lire."
+ },
+ {
+  "args": [
+   "  https://x.test/b ",
+   "  ",
+   {
+    "type": "video"
+   }
+  ],
+  "sortie": "Tu m’aides à présenter une ressource sur la Biblio d’Alfamous, qui sert à la recherche coranique.\n\nLis la ressource à cette adresse : https://x.test/b\nType de la ressource, déjà choisi : Vidéo.\n\nRédige en français :\n1. Un résumé de 2 ou 3 phrases : de quoi ça traite, ce que ça apporte.\n2. Une phrase sur son intérêt pour la recherche coranique, s’il y en a un (versets, racines, lexique).\n3. 3 à 5 mots-clés.\n\n4. Puis propose des réponses pour le formulaire, sous cette forme :\n- Titre : le titre exact de la ressource\n- Langue : français, anglais, arabe, tamazight ou autre langue\n- Auteur(s) et année : seulement si tu les trouves\n- Résumé : le résumé du point 1\n- En relation avec l’analyse coranique : oui ou non\n\nReste fidèle au texte : n’invente rien, et dis clairement ce que tu n’as pas pu lire."
+ }
+]

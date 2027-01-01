@@ -209,5 +209,7 @@ await db.doc(`profils/${uids[1]}`).set({
   majLe: jour(24), efface: null,
 }, { merge: true });
 console.log(`Profil public d'essai : présentation de Membre Essai (#/profil/${uids[1]}).`);
+// Consignes des boutons « pour mon IA » (Atelier, Note, Article, Livre, Biblio) : le script officiel.
+execFileSync(process.execPath, [fileURLToPath(new URL('./installer-consignes.mjs', import.meta.url)), '--ecrire'], { stdio: 'inherit', env: process.env });
 // Carte des thèmes : la carte de départ (version 1), installée par le script officiel (essais de #/themes).
 execFileSync(process.execPath, [fileURLToPath(new URL('./installer-themes.mjs', import.meta.url)), '--ecrire'], { stdio: 'inherit', env: process.env });

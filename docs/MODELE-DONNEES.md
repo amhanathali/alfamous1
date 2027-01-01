@@ -79,7 +79,7 @@ l'admin seulement. Requêtes : `where cle ==` (section sous le verset), `where a
 dans l'en-tête) ; index simples, aucun index composé.
 
 ### `consignes/{id}` — consignes de l'Atelier d'interprétation (24 déc. 2026)
-`{ titre, description, genre, ordre, actif, texte, version, majLe, majPar, noteId? }` : les consignes collées en tête du
+`{ titre, description, genre, ordre, actif, texte, version, majLe, majPar, noteId?, endroit? }` (`endroit` : `ecrits`, `note`, `article`, `livre` ou `biblio`, avec le genre `texte` ; absent = Atelier ; `noteId` : ancien lien aux notes `Skill_`, plus lu) : les consignes collées en tête du
 dossier pour l'IA (`genre` : `commune` toujours ajoutée, `tache` une seule à la fois, `ajout` case facultative). `texte` : 1 à 8 000
 caractères, avec les emplacements `{choix}`, `{titre}`, `{pages}` remplis par l'application. Lecture : membres connectés.
 Création et modification : admin seulement (`version` +1, `majLe` et `majPar` vérifiés) ; jamais supprimée (`actif: false` la retire de

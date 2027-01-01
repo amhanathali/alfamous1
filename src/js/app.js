@@ -912,7 +912,7 @@ function message(html) { contenu.innerHTML = `<p class="message">${html}</p>`; }
 
 // ---------- Routage (#/q/…, #/stats) ----------
 // « lecture » : accueil, recherches (#/q/…) et statistiques ; « autre » : onglets qui ont leur propre filtre.
-function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|discussions|discussion\/|membres|atelier($|\?)|idees($|\?)|themes($|\?)|projet\/|moi$|notifications$|propositions$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
+function vueDuLien(h) { return /^#\/(sourates$|apprendre(\/|$|\?)|notes|note\/|forum|fil\/|discussions|discussion\/|membres|atelier($|\?)|idees($|\?)|themes($|\?)|consignes($|\?)|projet\/|moi$|notifications$|propositions$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|lexique(\/|$)|tafsir(\/|$)|sons(\/|$)|clavier$|voix$|profil\/|aide$|apropos$)/.test(h) ? 'autre' : 'lecture'; }
 // Garde de navigation (8 déc. 2026, retour de l'auteur, chantier D) : une page lente (ex. un article) qui finit de
 // charger après un changement d'onglet écrivait encore dans #contenu, par-dessus la page demandée, puis son erreur
 // (« Service injoignable ») et son retour en haut. Chaque onglet reçoit désormais sa propre zone (.vue-page) : quand on
@@ -1004,6 +1004,12 @@ async function router() {
   if (/^#\/projet\//.test(location.hash)) {
     $('#requete').value = ''; majChamp();
     try { await pageDifferee(() => import('./projet-page.js'), (m, page) => m.routeProjet(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
+    return;
+  }
+  // Consignes des boutons « pour mon IA » (#/consignes, membres ; modifiables par l'admin)
+  if (/^#\/consignes(\?|$)/.test(location.hash)) {
+    $('#requete').value = ''; majChamp(); document.title = 'Consignes — Alfamous';
+    try { await pageDifferee(() => import('./consignes-page.js'), (m, page) => m.routeConsignes(page), actuelle); } catch (e) { if (actuelle()) erreur(e); } finally { if (actuelle()) window.scrollTo(0, 0); }
     return;
   }
   // Mes propositions de modification d'articles (#/propositions, lot 5b)
@@ -1279,7 +1285,7 @@ initLecteur({ contenu, naviguer: (hash) => { if (location.hash === hash) return;
 surChangement(() => {
   menuNotes();
   // Accueil (#/) : salutation et tuiles du compte (lot J).
-  if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|discussions|discussion\/|lexique(\/|$)|sons\/|membres$|atelier($|\?)|idees($|\?)|themes($|\?)|projet\/|moi$|propositions$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
+  if (/^(#\/?)?$/.test(location.hash) || /^#\/(notes|note\/|forum|fil\/|discussions|discussion\/|lexique(\/|$)|sons\/|membres$|atelier($|\?)|idees($|\?)|themes($|\?)|consignes($|\?)|projet\/|moi$|propositions$|articles?(\/|$|\?)|temoignages?(\/|$)|biblio(\/|$|\?)|contact(\/|$|\?)|profil\/|voix$)/.test(location.hash)) router();
   // Messages non lus de Contact (pastille de l'onglet) ; la page Contact les compte elle-même.
   if (!/^#\/contact(\/|$|\?)/.test(location.hash)) import('./contact.js').then((m) => m.compterNonLus()).catch((e) => console.warn('Messages non lus :', e));
 });

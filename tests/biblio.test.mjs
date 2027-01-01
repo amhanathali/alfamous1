@@ -1,14 +1,17 @@
 // Biblio : fonctions pures (src/js/biblio-outils.js).
+import { CONSIGNES_IA } from '../scripts/lib/consignes-depart-ia.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { typeDuFichier } from '../src/js/biblio-outils.js';
 import {
   analyserLiens, liensEnTexte, cibleLien, verifierRessource, memeContenu, domaine, LIMITES_BIBLIO,
-  usageDe, lienValide, promptIa, urlFichierPublic, typeDuLien, libelleBoutonPartager, idYoutube,
+  usageDe, lienValide, promptIa as promptAvec, urlFichierPublic, typeDuLien, libelleBoutonPartager, idYoutube,
 } from '../src/js/biblio-outils.js';
 
 const RESUME = 'x'.repeat(LIMITES_BIBLIO.resumeMin);
 const valide = { url: 'https://archive.org/details/x', titre: 'Titre', type: 'livre', langue: 'fr', auteurs: '', annee: '', resume: RESUME, utilite: '' };
+
+const promptIa = (url, titre, opts) => promptAvec(url, titre, opts, CONSIGNES_IA);
 
 test('analyserLiens : versets, racines (mot arabe ou r:), lexique (l:, lexique: ou texte latin), doublons retirés', () => {
   assert.deepEqual(analyserLiens('2:153 · صبر · 103:3, r:رحم ; lexique:sabr\nl:نور · 2:153'),

@@ -60,6 +60,7 @@ export const SERVICES = [
   { f: 'modo', role: 'modo', ico: '✅', titre: 'À valider', desc: 'Contributions en attente', adr: '#/contact?onglet=valider', compte: 'valider',
     actif: /^#\/contact\?onglet=valider$/ },
   { f: 'modo', role: 'admin', ico: '👥', titre: 'Membres', desc: 'Niveaux et comptes', adr: '#/membres' },
+  { f: 'modo', role: 'admin', tuile: false, ico: '📜', titre: 'Consignes', desc: 'Ce que reçoivent les IA', adr: '#/consignes', actif: /^#\/consignes(\?|$)/ },
   { f: 'reglages', tuile: false, ico: '🌍', titre: 'Interprétations Tanzil', desc: 'Jusqu\'à 3, pour comparer', adr: '#/tafsir/donnees/traductions' },
   { f: 'reglages', tuile: false, role: 'membre', ico: '🔊', titre: 'Ma récitation', desc: 'Choisir mon récitateur', adr: '#/tafsir/donnees/recitation' },
   { f: 'reglages', tuile: false, role: 'membre', ico: '💾', titre: 'Mes données', desc: 'Exporter, importer', adr: '#/tafsir/donnees' },
@@ -90,7 +91,7 @@ export const RUBRIQUES = [
   { id: 'comprendre', ico: 'ℹ️', nom: 'Comprendre', aide: 'La méthode, l’aide, nous écrire',
     cmds: ['#/aide', '#/aide/faq', '#/apropos', '#/contact'] },
   { id: 'moderation', ico: '🛡️', nom: 'Modération', aide: 'Contributions et comptes',
-    cmds: ['#/contact?onglet=valider', '#/membres'] },
+    cmds: ['#/contact?onglet=valider', '#/membres', '#/consignes'] },
 ];
 export const serviceDe = (adr) => SERVICES.find((s) => s.adr === adr);
 

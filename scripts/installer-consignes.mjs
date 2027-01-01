@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Atelier d'interprétation, lot 3 : installe les six consignes de départ dans la collection « consignes », ou les passe à la
-// version 5 (protocole strict, croisement des mots) quand elles n'ont jamais été modifiées (une consigne ou une note Skill_ modifiée par l'admin n'est jamais écrasée).
+// version 5 (protocole strict, croisement des mots) quand elles n'ont jamais été modifiées (une consigne modifiée par l'admin n'est jamais écrasée).
 //
 //   npm run installer:consignes                            émulateurs : montre ce qui serait fait
 //   npm run installer:consignes -- --ecrire                émulateurs : le fait
@@ -27,7 +27,8 @@ import { CONSIGNES_V57 } from './lib/consignes-depart-v57.mjs';
 import { CONSIGNES_5_7 } from './lib/consignes-depart-5-7.mjs';
 import { CONSIGNES_V58 } from './lib/consignes-depart-v58.mjs';
 import { planifier } from './lib/consignes-miseajour.mjs';
-import { noteEnConsigne, consigneEnHtml, comparer, nbChangements } from '../src/js/consignes-notes-outils.js';
+import { CONSIGNES_IA } from './lib/consignes-depart-ia.mjs';
+import { comparer, nbChangements } from '../src/js/consignes-version-outils.js';
 
 const args = process.argv.slice(2);
 const iProjet = args.indexOf('--projet');
@@ -36,7 +37,8 @@ const ecrire = args.includes('--ecrire');
 // Retour en arrière : « --version 5.7 » remet les textes 5.7 là où la 5.8 est restée telle quelle.
 const version = args.includes('--version') ? args[args.indexOf('--version') + 1] : null;
 if (version && version !== '5.7') { console.error('Seule version à laquelle revenir : 5.7.'); process.exit(1); }
-const CIBLES = version ? CONSIGNES_5_7 : CONSIGNES_DEPART;
+// Les consignes des autres boutons « pour mon IA » (page Consignes) : créées si absentes, jamais écrasées.
+const CIBLES = version ? CONSIGNES_5_7 : [...CONSIGNES_DEPART, ...CONSIGNES_IA];
 const arreter = (m) => { console.error(m); process.exit(1); };
 
 let app;
@@ -52,7 +54,7 @@ if (!alias) {
   console.log(`Cible : ${projectId}.`);
   if (ecrire && alias === 'prod') {
     const rl = createInterface({ input: process.stdin, output: process.stdout });
-    const ok = (await rl.question(`Production : installer ${CONSIGNES_DEPART.length} consignes de départ ? (oui/non) `)).trim().toLowerCase() === 'oui';
+    const ok = (await rl.question(`Production : installer ${CIBLES.length} consignes de départ ? (oui/non) `)).trim().toLowerCase() === 'oui';
     rl.close();
     if (!ok) arreter('Annulé.');
   }
@@ -64,17 +66,10 @@ for (const c of CIBLES) {
   const ref = db.collection('consignes').doc(c.id);
   const snap = await ref.get();
   const existante = snap.exists ? snap.data() : null;
-  let noteTexte = null; let noteRef = null;
-  if (existante?.noteId) {
-    noteRef = db.collection('notes').doc(existante.noteId);
-    const n = await noteRef.get();
-    noteTexte = n.exists ? noteEnConsigne(n.data().html ?? consigneEnHtml(n.data().texte)) : null;
-    if (!n.exists) noteRef = null;
-  }
   // Textes déjà posés par ce script : la version 1 (créée à 1), la version 2 (créée à 1 ou passée de 1 à 2).
   const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1], [CONSIGNES_5_7, 20], [CONSIGNES_V58, 24]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
   if (version) precedents.splice(0, precedents.length, ...[...CONSIGNES_DEPART, ...CONSIGNES_V58].filter((x) => x.id === c.id).map((x) => ({ texte: x.texte, versionMax: Infinity })));
-  const { action, pourquoi } = planifier({ existante, noteTexte, precedents, nouveau: c.texte });
+  const { action, pourquoi } = planifier({ existante, precedents, nouveau: c.texte });
   compte[action]++;
   if (action === 'garder') {
     const { ajoutes, retires } = nbChangements(comparer(existante.texte, c.texte));
@@ -93,14 +88,13 @@ for (const c of CIBLES) {
   console.log(`${c.id} « ${c.titre} » (${c.genre}, ordre ${c.ordre}) : ${action === 'creer' ? 'à installer' : 'à passer à la dernière version'}, ${c.texte.length} caractères.`);
   if (!ecrire) continue;
   if (action === 'creer') {
-    await ref.set({ titre: c.titre, description: c.description, genre: c.genre, ordre: c.ordre, actif: true, texte: c.texte, version: 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
+    await ref.set({ titre: c.titre, description: c.description, genre: c.genre, ordre: c.ordre, actif: true, texte: c.texte, ...(c.endroit ? { endroit: c.endroit } : {}), version: 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
     continue;
   }
   // Mise à jour : l'ancien texte est gardé dans versions/{n}, dans le même lot ; la note (inchangée) reçoit le nouveau texte.
   const lot = db.batch();
   lot.set(ref.collection('versions').doc(String(existante.version)), { texte: existante.texte, le: FieldValue.serverTimestamp(), raison: version ? `Retour à la version ${version}` : RAISON_V5, par: 'script' });
   lot.update(ref, { texte: c.texte, ...(metaAJour ? champsMeta : {}), version: existante.version + 1, majLe: FieldValue.serverTimestamp(), majPar: 'script' });
-  if (noteRef) lot.update(noteRef, { texte: c.texte, html: consigneEnHtml(c.texte), modifieLe: FieldValue.serverTimestamp() });
   await lot.commit();
 }
 console.log(`${compte.creer} à installer, ${compte.mettre} à passer à la dernière version, ${compte['a-jour']} déjà à jour, ${compte.garder} laissée(s) telle(s) quelle(s)${ecrire ? ' : fait.' : ' (rien écrit : ajoutez --ecrire).'}`);

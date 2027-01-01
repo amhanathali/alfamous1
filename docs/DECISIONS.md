@@ -150,3 +150,4 @@
 ## Traduction / interprétation (1er janv. 2027)
 
 Décision de l'auteur : dans Alfamous, le sens d'un verset ou un texte de Tanzil s'appelle « interprétation » (« interprétations Tanzil »), jamais « traduction ». Restent : le nom de la source et sa licence, les noms des auteurs, et « traduction » pour autre chose (article, livre).
+| 2027-01-01 | **Une seule page « Consignes » pour tous les boutons destinés à l’IA** (`#/consignes`) : Atelier, Note, Article, Livre, Biblio ; les règles partagées d’une note, d’un article et d’un chapitre ont leur propre groupe. Modification dans la page (avant/après, raison, version), plus de notes `Skill_`. Aucun texte destiné à l’IA n’est préparé sans consignes sans le dire. **Remplace** la décision du 24 déc. sur les notes `Skill_`. |

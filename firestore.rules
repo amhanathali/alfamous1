@@ -682,11 +682,13 @@ service cloud.firestore {
     // modifiées par l'admin seulement. Chaque modification garde l'ancien texte dans versions/{n} (n = l'ancienne version),
     // dans le même lot, avec la raison du changement. Jamais supprimées : « actif » à faux les retire de l'atelier.
     function consigneValide(d) {
-      return d.keys().hasOnly(['titre', 'description', 'genre', 'ordre', 'actif', 'texte', 'version', 'majLe', 'majPar', 'noteId'])
+      return d.keys().hasOnly(['titre', 'description', 'genre', 'ordre', 'actif', 'texte', 'version', 'majLe', 'majPar', 'noteId', 'endroit'])
         && d.keys().hasAll(['titre', 'description', 'genre', 'ordre', 'actif', 'texte', 'version', 'majLe', 'majPar'])
         && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 120
         && d.description is string && d.description.size() <= 300
-        && d.genre in ['commune', 'tache', 'ajout']
+        // Sans « endroit » : une consigne de l'Atelier. Les autres boutons « pour mon IA » : genre « texte » et un endroit.
+        && (('endroit' in d.keys() && d.genre == 'texte' && d.endroit in ['ecrits', 'note', 'article', 'livre', 'biblio'])
+          || (!('endroit' in d.keys()) && d.genre in ['commune', 'tache', 'ajout']))
         && d.ordre is int && d.ordre >= 0 && d.ordre <= 100
         && d.actif is bool
         && d.texte is string && d.texte.size() >= 1 && d.texte.size() <= 10000
@@ -699,13 +701,9 @@ service cloud.firestore {
       allow read: if niveau() >= 1;
       allow create: if niveau() >= 3 && id.matches('^[a-z0-9_-]{1,40}$')
         && consigneValide(request.resource.data) && request.resource.data.version == 1;
-      allow update: if niveau() >= 3 && (
-        (consigneValide(request.resource.data)
-          && request.resource.data.version == resource.data.version + 1
-          && existsAfter(/databases/$(database)/documents/consignes/$(id)/versions/$(string(resource.data.version))))
-        // Lier la consigne à sa note Skill_ : seul noteId change (ni le texte ni la version).
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['noteId'])
-          && request.resource.data.noteId is string && request.resource.data.noteId.size() >= 1 && request.resource.data.noteId.size() <= 40));
+      allow update: if niveau() >= 3 && consigneValide(request.resource.data)
+        && request.resource.data.version == resource.data.version + 1
+        && existsAfter(/databases/$(database)/documents/consignes/$(id)/versions/$(string(resource.data.version)));
       allow delete: if false;
       match /versions/{n} {
         allow read: if niveau() >= 3;

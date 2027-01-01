@@ -83,12 +83,23 @@ test('un membre ne modifie rien ; personne ne supprime ; les versions ne sont li
   await assertSucceeds(getDoc(doc(db('admin', 3), 'consignes/etudier/versions/1')));
 });
 
-test('lier la consigne à sa note : seul noteId change, par l\'admin seulement', async () => {
+test('hors de l\'Atelier : genre « texte » et un endroit connu, sinon refusé ; modification avec versions', async () => {
+  const d = db('admin', 3);
+  const m = { majPar: 'admin', genre: 'texte', endroit: 'note' };
+  await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ majPar: 'admin', genre: 'texte' })));
+  await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ ...m, genre: 'tache' })));
+  await assertFails(setDoc(doc(d, 'consignes/a'), consigne({ ...m, endroit: 'atelier' })));
+  await assertSucceeds(setDoc(doc(d, 'consignes/a'), consigne(m)));
+  const b = writeBatch(d);
+  b.set(doc(d, 'consignes/a'), consigne({ ...m, version: 2, texte: 'nouveau' }));
+  b.set(doc(d, 'consignes/a/versions/1'), { texte: 'TÂCHE : étudier', le: serverTimestamp(), raison: 'Plus clair', par: 'admin' });
+  await assertSucceeds(b.commit());
+});
+
+test('aucun changement sans version, même par l\'admin', async () => {
   await semer({ majPar: 'admin' });
-  await assertSucceeds(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'abc123' }, { merge: true }));
-  await assertFails(setDoc(doc(db('m', 2), 'consignes/etudier'), { noteId: 'abc123' }, { merge: true }));
-  await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'abc123', texte: 'changé sans version' }, { merge: true }));
-  await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'x'.repeat(41) }, { merge: true }));
+  await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), { noteId: 'abc123' }, { merge: true }));
+  await assertFails(setDoc(doc(db('admin', 3), 'consignes/etudier'), { actif: false }, { merge: true }));
 });
 
 test('5.8 : un texte de 10 000 caractères passe (la partie commune dépasse 8 000), 10 001 non', async () => {
