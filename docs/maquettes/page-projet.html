@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette du lot C : la page du projet</title>
+<meta name="claude:search" content="Maquette cliquable en deux téléphones qui compare la page actuelle d’un projet d’étude et une proposition. On parcourt les états d’un projet, un projet vide, le rattachement d’un résultat et la lecture seule, en thème clair ou sombre.">
+<style>
+:root{--fond:#f7f4ee;--surface:#fff;--texte:#1f2328;--discret:#6a655c;--bordure:#d9d2c4;--accent:#8a4b16;--sur-accent:#fff;--doux:#f3e6d8}
+:root[data-theme=sombre]{--fond:#15171a;--surface:#1d2024;--texte:#e8e6e1;--discret:#a7a49d;--bordure:#3a3f46;--accent:#e0a46c;--sur-accent:#1d2024;--doux:#33291f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 system-ui,sans-serif}
+header,main{max-width:860px;margin:0 auto;padding:12px}
+h1{font-size:23px;margin:0 0 4px}h2{font-size:19px;margin:22px 0 6px}p{margin:6px 0}
+button{font:inherit;color:inherit;min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--bordure);border-radius:10px;background:var(--surface);cursor:pointer}
+button.principal{background:var(--accent);color:var(--sur-accent);border-color:var(--accent);font-weight:700}
+button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.duo{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.tel{width:366px;max-width:100%;border:1px solid var(--bordure);border-radius:22px;overflow:hidden;background:var(--fond);display:flex;flex-direction:column;height:560px;position:relative}
+.tel>b{display:block;text-align:center;padding:6px;background:var(--doux)}
+.ecran{flex:1;overflow:auto;padding:10px}
+.carte{border:1px solid var(--bordure);border-radius:10px;background:var(--surface);padding:8px 12px;margin:0 0 8px}
+.ar{font-family:'Amiri Quran','Amiri',serif;font-size:22px;line-height:1.85;direction:rtl;text-align:right;margin:4px 0}
+.discret{color:var(--discret);font-size:13px}
+.barre{display:flex;gap:8px;align-items:center;padding:8px;border-top:1px solid var(--bordure);background:var(--surface)}
+.barre.dans{background:var(--doux);border-top:3px solid var(--accent)}
+.barre small{display:block;font-size:11px;line-height:1.1}.barre .nom{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avis{position:absolute;left:10px;right:10px;bottom:70px;background:var(--texte);color:var(--fond);border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center}
+.avis button{background:transparent;color:inherit;border-color:currentColor}.avis span{flex:1}
+.voile{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;padding:10px}
+.feuille{width:100%;background:var(--texte);color:var(--fond);border-radius:14px;padding:12px}
+.feuille button{background:transparent;color:inherit;border-color:currentColor;margin:6px 6px 0 0}
+.feuille button.principal{background:var(--fond);color:var(--texte)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid var(--bordure);padding:6px;vertical-align:top;text-align:left}
+.lien{background:none;border:0;color:var(--accent);text-decoration:underline;padding:0}.danger{color:#b3261e;border-color:#b3261e}.bas{margin-top:14px;border-top:1px solid var(--bordure);padding-top:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>Lot C : la page du projet</h1>
+<p class="discret">Maquette cliquable, aucun code dans l’application. Exemple : un projet « Mot » sur la racine سلم.</p>
+<div class="rang">
+  <button type="button" data-theme-bascule>Clair / sombre</button>
+  <span class="rang" role="group" aria-label="Sujet">
+    <button type="button" data-scene="etats" aria-pressed="true">1. Un bouton</button>
+    <button type="button" data-scene="vide" aria-pressed="false">2. Cul-de-sac</button>
+    <button type="button" data-scene="rattacher" aria-pressed="false">3. Rattacher</button>
+    <button type="button" data-scene="lecture" aria-pressed="false">4. En lecture</button>
+  </span>
+  <span class="rang" role="group" aria-label="État du projet" data-etats>
+    <button type="button" data-etat="vide" aria-pressed="false">Vide</button>
+    <button type="button" data-etat="pret" aria-pressed="true">Avec versets</button>
+    <button type="button" data-etat="fini" aria-pressed="false">Résultat publié</button>
+  </span>
+</div>
+</header>
+<main>
+<p data-texte></p>
+<div class="duo"><section class="tel" data-cote="avant"></section><section class="tel" data-cote="apres"></section></div>
+
+<h2>Le bouton principal, selon le type et l’état</h2>
+<table>
+<tr><th>Type</th><th>Vide</th><th>Avec versets</th><th>Résultat présent</th></tr>
+<tr><td>Exploration</td><td>Ajouter une recherche</td><td>aucun : on choisit d’abord quoi produire</td><td>sans objet</td></tr>
+<tr><td>Mot, Verset</td><td>Ajouter une recherche</td><td>Interpréter</td><td>Voir mon interprétation</td></tr>
+<tr><td>Article</td><td>Ajouter une recherche</td><td>Préparer le dossier</td><td>Ouvrir l’article</td></tr>
+<tr><td>Livre</td><td>Créer le livre</td><td>Créer le livre</td><td>Ouvrir le livre</td></tr>
+<tr><td>Contenu</td><td>Ajouter une recherche</td><td>Déposer le fichier</td><td>Voir dans la Biblio</td></tr>
+</table>
+<p class="discret">Les autres actions restent, en boutons ordinaires. « Préparer le dossier dans l’Atelier » disparaît là où « Interpréter » mène déjà au même endroit. Les noms ne changent pas (ils relèvent du lot E).</p>
+
+<h2>Quatre choix à trancher</h2>
+<table>
+<tr><th></th><th>Recommandé</th><th>Autre choix</th></tr>
+<tr><td><b>1. Un bouton</b></td><td>Un seul bouton principal, selon le tableau ci-dessus. Résultat présent : « Archiver » est proposé juste dessous.</td><td>Garder les deux boutons et en griser un.</td></tr>
+<tr><td><b>2. Projet Mot ou Verset sans verset</b></td><td>Le titre ouvre toujours « Interpréter » (ta décision du 31 déc.) : en haut, une carte dit qu’il manque des versets et offre de les chercher.</td><td>Sans verset, le titre ouvre la page du projet. Cela modifie ta décision.</td></tr>
+<tr><td><b>3. Rattacher un résultat</b></td><td>Sur la page du projet : « Rattacher une interprétation déjà publiée », liste de tes interprétations du même mot ou verset.</td><td>Depuis l’interprétation : « Rattacher à un projet ».</td></tr>
+<tr><td><b>4. En lecture</b></td><td>« Archiver » et « Supprimer » sont offerts sans entrer dans le projet, avec la même confirmation.</td><td>Comme aujourd’hui : il faut d’abord « Travailler sur ce projet ».</td></tr>
+</table>
+<p class="discret">Ne change pas : le titre d’un projet Mot ou Verset ouvre « Interpréter », la flèche ↗ ouvre la page ; les recherches, versets, articles et le dossier.</p>
+</main>
+<script>
+const TEXTES = {
+  etats: 'Change l’état du projet. Aujourd’hui, deux boutons mènent au même endroit. Proposé : un seul, l’étape suivante.',
+  vide: 'Dans « Mes projets », touche le titre d’un projet Mot qui n’a encore aucun verset.',
+  rattacher: 'L’interprétation a été publiée alors qu’un autre projet était en cours : le projet ne la connaît pas.',
+  lecture: 'La page d’un projet qui n’est pas le projet en cours (lot A).',
+};
+let scene = 'etats', etat = 'pret';
+let E;
+const neuf = () => ({ avant: { vue: '', feuille: '', fait: false }, apres: { vue: '', feuille: '', fait: false } });
+const principal = (t, actif = true) => `<button type="button"${actif ? ' class="principal"' : ''}>${t}</button>`;
+const plis = (n) => `<p class="carte">Recherches (${n ? 1 : 0}) ›</p><p class="carte">Versets gardés (${n}) ›</p>`;
+const titre = (sous) => `<h2>Racine سلم</h2><p class="discret">Mot · ${sous}</p>`;
+function page(c, e) {
+  const apres = c === 'apres';
+  const vide = etat === 'vide', fini = etat === 'fini' || e.fait;
+  const n = vide ? 0 : 12;
+  if (scene === 'lecture') {
+    return `${titre('1 recherche · 12 versets gardés')}<button type="button" class="principal">Travailler sur ce projet</button><p class="discret">Tu lis ce projet. Rien n’y est ajouté.</p>${plis(12)}${apres ? '<div class="bas rang"><button type="button" data-feuille="archiver">Archiver</button><button type="button" class="danger" data-feuille="supprimer">Supprimer</button></div>' : ''}${e.fait ? `<p role="status">${e.fait}</p>` : ''}`;
+  }
+  if (scene === 'vide') {
+    if (e.vue === 'interpreter') {
+      return apres
+        ? `<h2>Interpréter</h2><div class="carte"><b>« Racine سلم » n’a pas encore de verset.</b><p class="rang"><button type="button" class="principal">Chercher les versets</button><button type="button" class="lien">Ouvrir la page du projet</button></p></div><p class="carte discret">1. Que veux-tu étudier ?</p>`
+        : `<h2>Interpréter</h2><p class="carte">1. Que veux-tu étudier ?<br><span class="discret">Racine · Mot · Verset · Un texte</span></p><p class="carte discret">2. Dossier pour ton IA</p><p class="carte discret">3. Ta IA a répondu ?</p><p class="discret">Ce projet n’a aucun verset gardé : ouvre-le pour en choisir, ou ajoutes-y une recherche.</p>`;
+    }
+    return '<h2>Mes projets</h2><div class="carte rang"><button type="button" class="lien" data-titre>Racine سلم</button><button type="button" aria-label="Ouvrir la page du projet">↗</button></div>';
+  }
+  const sous = `${vide ? '0 recherche' : '1 recherche'} · ${n} verset${n > 1 ? 's' : ''} gardé${n > 1 ? 's' : ''}`;
+  const resultat = '<div class="carte"><b>Résultat</b><p>Épreuve : provisoire</p>';
+  if (!apres) {
+    return `${titre(sous)}<p>Résultat attendu : une interprétation au lexique</p>${fini ? '' : `<p>${principal('Interpréter', !vide)}${vide ? ' <span class="discret">Garde d’abord au moins un verset.</span>' : ''}</p>`}${fini ? `${resultat}<button type="button">Voir au lexique</button></div>` : ''}${plis(n)}<div class="carte"><b>Dossier pour ton IA</b><p><button type="button">Préparer le dossier dans l’Atelier</button></p></div><p class="carte">Plus d’actions ›</p>`;
+  }
+  let action;
+  if (fini) action = `${resultat}<p class="rang">${principal('Voir mon interprétation')}<button type="button" data-feuille="archiver">Archiver</button></p></div>`;
+  else if (vide) action = `<p>${principal('Ajouter une recherche')}</p>`;
+  else action = `<p>${principal('Interpréter')}</p><p><button type="button" class="lien" data-feuille="rattacher">Rattacher une interprétation déjà publiée</button></p>`;
+  return `${titre(sous)}<p>Résultat attendu : une interprétation au lexique</p>${action}${plis(n)}<p class="carte">Plus d’actions ›</p>`;
+}
+function feuille(e) {
+  const f = e.feuille; if (!f) return '';
+  const corps = {
+    archiver: '<b>Archiver « Racine سلم » ?</b><p>Rien n’est perdu : tu le retrouves dans « Projets archivés ».</p><button type="button" data-fermer>Annuler</button><button type="button" class="principal" data-oui="Projet archivé.">Archiver</button>',
+    supprimer: '<b>Supprimer « Racine سلم » ?</b><p>Cela ne se défait pas.</p><button type="button" data-fermer>Annuler</button><button type="button" class="principal" data-oui="Projet supprimé.">Supprimer le projet</button>',
+    rattacher: '<b>Rattacher une interprétation</b><p>Tes interprétations de la racine سلم :</p><button type="button" data-oui="">سلم, publiée le 30 déc.</button><br><button type="button" data-fermer>Annuler</button>',
+  }[f];
+  return `<div class="voile"><div class="feuille">${corps}</div></div>`;
+}
+function dessiner() {
+  document.querySelector('[data-texte]').textContent = TEXTES[scene];
+  document.querySelector('[data-etats]').hidden = scene !== 'etats';
+  for (const c of ['avant', 'apres']) {
+    document.querySelector(`[data-cote="${c}"]`).innerHTML = `<b>${c === 'avant' ? 'Aujourd’hui' : 'Proposé'}</b><div class="ecran">${page(c, E[c])}</div>${feuille(E[c])}`;
+  }
+}
+const presser = (sel, b) => document.querySelectorAll(sel).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if ('themeBascule' in d) { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'sombre' ? 'clair' : 'sombre'; return; }
+  if (d.scene) { scene = d.scene; etat = scene === 'rattacher' ? 'pret' : etat; E = neuf(); presser('[data-scene]', t); dessiner(); return; }
+  if (d.etat) { etat = d.etat; E = neuf(); presser('[data-etat]', t); dessiner(); return; }
+  const z = t.closest('[data-cote]'); if (!z) return; const e = E[z.dataset.cote];
+  if ('titre' in d) e.vue = 'interpreter';
+  else if (d.feuille) e.feuille = d.feuille;
+  else if ('fermer' in d) e.feuille = '';
+  else if ('oui' in d) { e.feuille = ''; e.fait = d.oui || true; }
+  else return;
+  dessiner();
+});
+E = neuf(); dessiner();
+</script>
+</body>
+</html>
