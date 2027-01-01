@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette du lot A : le projet en cours</title>
+<style>
+:root{--fond:#f7f4ee;--surface:#fff;--texte:#1f2328;--discret:#6a655c;--bordure:#d9d2c4;--accent:#8a4b16;--sur-accent:#fff;--doux:#f3e6d8}
+:root[data-theme=sombre]{--fond:#15171a;--surface:#1d2024;--texte:#e8e6e1;--discret:#a7a49d;--bordure:#3a3f46;--accent:#e0a46c;--sur-accent:#1d2024;--doux:#33291f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 system-ui,sans-serif}
+header,main{max-width:860px;margin:0 auto;padding:12px}
+h1{font-size:23px;margin:0 0 4px}h2{font-size:19px;margin:22px 0 6px}p{margin:6px 0}
+button{font:inherit;color:inherit;min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--bordure);border-radius:10px;background:var(--surface);cursor:pointer}
+button.principal{background:var(--accent);color:var(--sur-accent);border-color:var(--accent);font-weight:700}
+button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.duo{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.tel{width:366px;max-width:100%;border:1px solid var(--bordure);border-radius:22px;overflow:hidden;background:var(--fond);display:flex;flex-direction:column;height:560px;position:relative}
+.tel>b{display:block;text-align:center;padding:6px;background:var(--doux)}
+.ecran{flex:1;overflow:auto;padding:10px}
+.carte{border:1px solid var(--bordure);border-radius:10px;background:var(--surface);padding:8px 12px;margin:0 0 8px}
+.ar{font-family:'Amiri Quran','Amiri',serif;font-size:22px;line-height:1.85;direction:rtl;text-align:right;margin:4px 0}
+.discret{color:var(--discret);font-size:13px}
+.barre{display:flex;gap:8px;align-items:center;padding:8px;border-top:1px solid var(--bordure);background:var(--surface)}
+.barre.dans{background:var(--doux);border-top:3px solid var(--accent)}
+.barre small{display:block;font-size:11px;line-height:1.1}.barre .nom{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avis{position:absolute;left:10px;right:10px;bottom:70px;background:var(--texte);color:var(--fond);border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center}
+.avis button{background:transparent;color:inherit;border-color:currentColor}.avis span{flex:1}
+.voile{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;padding:10px}
+.feuille{width:100%;background:var(--texte);color:var(--fond);border-radius:14px;padding:12px}
+.feuille button{background:transparent;color:inherit;border-color:currentColor;margin:6px 6px 0 0}
+.feuille button.principal{background:var(--fond);color:var(--texte)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid var(--bordure);padding:6px;vertical-align:top;text-align:left}
+</style>
+</head>
+<body>
+<header>
+<h1>Lot A : le projet en cours, visible et voulu</h1>
+<p class="discret">Maquette cliquable, aucun code dans l’application. Les deux téléphones se manipulent séparément. Les versets viennent des données de l’application.</p>
+<div class="rang">
+  <button type="button" data-theme-bascule>Clair / sombre</button>
+  <span role="group" aria-label="Moment" class="rang">
+    <button type="button" data-scene="entrer" aria-pressed="true">1. Entrer et sortir</button>
+    <button type="button" data-scene="choisir" aria-pressed="false">2. Choisir</button>
+    <button type="button" data-scene="vider" aria-pressed="false">3. Vider</button>
+  </span>
+</div>
+</header>
+<main>
+<p data-texte></p>
+<div class="duo">
+  <section class="tel" data-cote="avant"></section>
+  <section class="tel" data-cote="apres"></section>
+</div>
+
+<h2>Où le nom du projet est dit</h2>
+<table>
+<tr><th>Endroit</th><th>Aujourd’hui</th><th>Proposé</th></tr>
+<tr><td>Barre du bas</td><td>Nom du projet, même couleur que sans projet</td><td>Barre teintée, « Tu travailles dans » et le nom, bouton « Quitter »</td></tr>
+<tr><td>Au moment d’un ajout</td><td>Rien quand on coche « Choisir »</td><td>Avis « 2:153 gardé dans « nom » · Annuler »</td></tr>
+<tr><td>Après une recherche</td><td>« Ajouter à « nom » » (lot B)</td><td>Inchangé</td></tr>
+<tr><td>Aperçu des versets</td><td>Titre sans le nom</td><td>« Versets de « nom » »</td></tr>
+<tr><td>Fenêtre « Vider »</td><td>Nom dit dans la confirmation</td><td>Nom dans le titre et dans le bouton</td></tr>
+</table>
+
+<h2>Trois choix à trancher</h2>
+<table>
+<tr><th></th><th>Recommandé</th><th>Autre choix</th></tr>
+<tr><td><b>1. Entrer</b></td><td>Ouvrir la page d’un projet, c’est le <b>lire</b>. On y entre par « Travailler sur ce projet » (vue en lecture déjà existante). « Interpréter », « Ajouter à un projet » et « Nouveau projet » font entrer aussi, et le disent.</td><td>Ouvrir la page fait toujours entrer, avec un avis « Tu travailles dans « nom » · Quitter ». Un geste de moins, mais on entre encore sans le vouloir.</td></tr>
+<tr><td><b>2. « Choisir »</b></td><td>Même mot partout ; dans un projet, un avis nomme le projet à chaque ajout.</td><td>La case s’appelle « Garder » dans un projet. Plus clair, mais deux mots pour une case.</td></tr>
+<tr><td><b>3. « Vider »</b></td><td>Dans un projet : « Retirer du projet… », avec « Quitter sans rien retirer » à côté.</td><td>Garder « Vider » tel quel.</td></tr>
+</table>
+<p class="discret">Ne change pas : le projet en cours est repris à la visite suivante ; sans projet, « Choisir » garde les versets le temps de la visite ; en quittant un projet, on retrouve les versets choisis avant d’y entrer.</p>
+</main>
+<script>
+const AR = { 152: "فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ", 153: "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ" };
+const NOM = 'Racine سلم';
+const TEXTES = {
+  entrer: 'Aujourd’hui, ouvrir la page d’un projet suffit pour y entrer. Proposé : la page se lit ; on entre par un bouton et on sort d’un toucher.',
+  choisir: 'Coche un verset des deux côtés. Aujourd’hui, dans un projet, il y entre sans un mot. Proposé : le nom est dit au moment du geste, et on peut annuler.',
+  vider: 'Touche « Aperçu » (la maquette ouvre tout de suite la confirmation de « Vider ») : ce qui est retiré, et ce qui reste.',
+};
+const etat = { scene: 'entrer' };
+const neuf = (cote) => ({ cote, dans: false, page: 'projet', coche: {}, avis: '', feuille: false, n: 12 });
+let E = { avant: neuf('avant'), apres: neuf('apres') };
+function prepare(scene) {
+  E = { avant: neuf('avant'), apres: neuf('apres') };
+  for (const e of Object.values(E)) {
+    if (scene === 'entrer') { e.page = 'liste'; }
+    else { e.page = 'recherche'; e.dans = true; }
+  }
+}
+const carte = (e, n) => `<article class="carte"><div class="rang"><label class="rang"><input type="checkbox" data-coche="${n}"${e.coche[n] ? ' checked' : ''}> Choisir</label><b>2:${n}</b></div><p class="ar" lang="ar">${AR[n]}</p></article>`;
+function ecran(e) {
+  if (e.page === 'liste') return `<h2>Mes projets</h2><button type="button" data-ouvrir>${NOM} · Mot ↗</button>`;
+  if (e.page === 'projet') {
+    const lire = e.cote === 'apres' && !e.dans;
+    return `<h2>${NOM}</h2><p class="discret">Mot · 1 recherche · ${e.n} versets gardés</p>${lire
+      ? '<p class="discret">Tu lis ce projet. Rien n’y est ajouté.</p><button type="button" class="principal" data-entrer>Travailler sur ce projet</button>'
+      : '<button type="button" class="principal">Interpréter</button>'}<p><button type="button" data-chercher>Aller chercher un verset</button></p>`;
+  }
+  return `<p class="discret">Recherche · al-Baqara</p>${carte(e, 152)}${carte(e, 153)}`;
+}
+function barre(e) {
+  const apres = e.cote === 'apres';
+  const apercu = `<button type="button" data-apercu>Aperçu · ${e.dans ? e.n : Object.values(e.coche).filter(Boolean).length}</button>`;
+  if (!e.dans) return `<nav class="barre"><button type="button" class="nom">Aucun projet ▾</button>${Object.values(e.coche).some(Boolean) ? apercu : ''}<button type="button" aria-label="Aller vers">🔍…</button></nav>`;
+  return `<nav class="barre${apres ? ' dans' : ''}"><button type="button" class="nom">${apres ? `<small>Tu travailles dans</small>${NOM} ▾` : `🗂 ${NOM} ▾`}</button>${apres ? '<button type="button" data-quitter>Quitter</button>' : ''}${apercu}</nav>`;
+}
+function feuille(e) {
+  if (!e.feuille) return '';
+  const apres = e.cote === 'apres';
+  if (!e.dans) return `<div class="voile"><div class="feuille"><b>Vider la sélection ?</b><p>Les versets cochés sont retirés.</p><button type="button" data-fermer>Annuler</button><button type="button" class="principal" data-vider>Vider</button></div></div>`;
+  return apres
+    ? `<div class="voile"><div class="feuille"><b>Retirer les ${e.n} versets de « ${NOM} » ?</b><p>Les recherches et tes commentaires restent.</p><button type="button" class="principal" data-quitter>Quitter sans rien retirer</button><button type="button" data-vider>Retirer du projet</button><button type="button" data-fermer>Annuler</button></div></div>`
+    : `<div class="voile"><div class="feuille"><b>Vider les versets du projet ?</b><p>Les ${e.n} versets choisis sont retirés du projet « ${NOM} » ; ses recherches et tes commentaires restent.</p><button type="button" data-fermer>Annuler</button><button type="button" class="principal" data-vider>Vider</button></div></div>`;
+}
+function dessiner() {
+  document.querySelector('[data-texte]').textContent = TEXTES[etat.scene];
+  for (const e of Object.values(E)) {
+    const z = document.querySelector(`[data-cote="${e.cote}"]`);
+    z.innerHTML = `<b>${e.cote === 'avant' ? 'Aujourd’hui' : 'Proposé'}</b><div class="ecran">${ecran(e)}</div>${e.avis ? `<div class="avis" role="status"><span>${e.avis}</span><button type="button" data-annuler>Annuler</button></div>` : ''}${barre(e)}${feuille(e)}`;
+  }
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('button, input'); if (!t) return;
+  if (t.matches('[data-theme-bascule]')) { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'sombre' ? 'clair' : 'sombre'; return; }
+  if (t.dataset.scene) { etat.scene = t.dataset.scene; prepare(etat.scene); document.querySelectorAll('[data-scene]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); dessiner(); return; }
+  const z = t.closest('[data-cote]'); if (!z) return; const e = E[z.dataset.cote];
+  if (t.matches('[data-ouvrir]')) { e.page = 'projet'; if (e.cote === 'avant') e.dans = true; }
+  else if (t.matches('[data-entrer]')) { e.dans = true; e.avis = ''; }
+  else if (t.matches('[data-quitter]')) { e.dans = false; e.feuille = false; e.avis = ''; }
+  else if (t.matches('[data-chercher]')) e.page = 'recherche';
+  else if (t.matches('[data-coche]')) { const n = t.dataset.coche; e.coche[n] = t.checked; if (e.dans) e.n += t.checked ? 1 : -1; e.avis = e.dans && e.cote === 'apres' ? `2:${n} ${t.checked ? 'gardé dans' : 'écarté de'} « ${NOM} »` : ''; e.dernier = n; }
+  else if (t.matches('[data-annuler]')) { const n = e.dernier; e.coche[n] = !e.coche[n]; e.n += e.coche[n] ? 1 : -1; e.avis = ''; }
+  else if (t.matches('[data-apercu]')) { e.feuille = true; e.avis = ''; }
+  else if (t.matches('[data-fermer]')) e.feuille = false;
+  else if (t.matches('[data-vider]')) { e.feuille = false; if (e.dans) e.n = 0; e.coche = {}; }
+  else return;
+  dessiner();
+});
+prepare('entrer'); dessiner();
+</script>
+</body>
+</html>
