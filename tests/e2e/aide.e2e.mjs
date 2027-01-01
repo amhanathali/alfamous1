@@ -65,6 +65,13 @@ export default async function (n) {
   verifier('FAQ : une question s\'ouvre au clic', await evaluer("return document.querySelectorAll('#aide-faq details.faq')[9].open && /historique/.test(document.querySelector('#aide-faq').textContent);"));
   verifier('pas de défilement horizontal (Méthode)', (await evaluer('return document.scrollingElement.scrollWidth;')) <= 420);
   await capture('14c-methode');
+  // Une question visée par l'adresse : son titre reste entier sous la barre de recherche collée en haut (1er janv. 2027).
+  await evaluer("location.hash = '#/'; return 1;");
+  await pause(400);
+  await evaluer("location.hash = '#/aide/faq?pourquoi'; return 1;");
+  await attendre("document.querySelector('#aide-pourquoi')?.open", 8000);
+  await pause(1200);
+  verifier('?pourquoi : le titre de la question n’est pas caché sous la barre', await evaluer("const t = document.querySelector('#aide-pourquoi > summary'); const r = t.getBoundingClientRect(); const e = document.elementFromPoint(r.left + 20, r.top + 3); return r.top > 0 && (e === t || t.contains(e));"));
   await evaluer("location.hash = '#/aide'; return 1;");
   await attendre("document.querySelector('.aide-sommaire')", 8000);
   await capture('14-aide');
