@@ -15,7 +15,7 @@ const ICONES = {
 };
 const NOMS = { tr: ['Translit.', 'Translittération'], int: ['Alfamous', 'Interprétations Alfamous'], trad: ['Tanzil', 'Interprétations Tanzil'], mam: ['Mots', 'Interprétation mot à mot'], art: ['Articles', 'Articles qui citent ce verset'], themes: ['Thèmes', 'Thèmes du verset'] };
 const AIDE_PIED = `<p><b>▶</b> écoute le verset. Les autres boutons ouvrent leur texte sous le verset ; touche encore pour le refermer. Le nombre dit combien il y en a. Quand la place manque, le bouton montre son signe :</p><p>${Object.entries(NOMS).map(([q, [court, long]]) => `${ICONES[q]} <b>${court}</b> : ${long.toLowerCase()}`).join('<br>')}</p><p><b>•••</b> : apprendre à lire le verset, écrire ton interprétation, verset précédent et suivant, le choisir (un ✓ marque sa référence), le partager. Touche un mot arabe pour sa fiche.</p>`;
-export const AIDE_RESULTAT = '<p>Les versets où se trouve ce que tu cherches. Les mots trouvés sont surlignés.</p><p>Les onglets changent la vue ; « Choisir… » garde des versets pour les copier ou les ajouter à un projet.</p>';
+export const AIDE_RESULTAT = '<p>Les versets où se trouve ce que tu cherches. Les mots trouvés sont surlignés.</p><p>Les onglets changent la vue ; « Choisir… » sert à choisir des versets, pour les copier ou les garder dans un projet.</p><p><b>Ajouter à un projet</b>, sur la ligne de cette ampoule (membres), garde la recherche dans ton projet.</p>';
 
 // ---------- Carte d'un verset ----------
 export function piedVerset({ cle, ecouter, lienMam, ecrire, voisins, choisir, partager, mots = false }) {

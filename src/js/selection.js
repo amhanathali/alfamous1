@@ -69,7 +69,7 @@ export function barreListe(refs, origine = origineCourante(), recherche = null) 
     <button type="button" class="btn" data-sel-aucun>Tout désélectionner</button>
     <button type="button" class="btn" data-sel-oublier hidden>Oublier les écartés</button>` : ''}
     <span class="sel-projet" data-proj-zone></span>
-    ${ampouleTitre('Choisir et classer', '<p>Coche les versets utiles à ton étude. « Tout choisir » les prend tous ; un verset que tu décoches reste écarté. « Ajouter à un projet » garde cette recherche et ses versets pour ton étude, sur tous tes appareils.</p>')}
+    ${ampouleTitre('Choisir et classer', '<p>Coche les versets utiles à ton étude. « Tout choisir » les prend tous ; un verset que tu décoches reste écarté. « Ajouter à un projet » garde cette recherche et ses versets pour ton étude, sur tous tes appareils. Après une recherche, ce bouton est sur la ligne de résumé.</p>')}
   </div>`;
 }
 
@@ -80,9 +80,27 @@ export function toutChoisirDe(refs, origine) {
   toutChoisirListe(id);
 }
 
+// Recherche à onglets : le bouton de projet sort de la barre (onglet « Choisir… ») et va sur la ligne de résumé, visible d'emblée.
+// Il reste lié à sa liste (data-sel-liste). Un visiteur n'en a pas : l'emplacement reste vide.
+export function sortirProjet(barre, ligne) {
+  const liste = barre?.querySelector('.sel-liste'); const zone = liste?.querySelector('[data-proj-zone]');
+  if (!zone || !ligne) return;
+  const hote = document.createElement('span');
+  hote.className = 'sel-projet-resume'; hote.dataset.selListe = liste.dataset.selListe;
+  hote.append(zone); ligne.append(hote);
+  majListes();
+}
+
+function majProjet(z, info) {
+  const pz = z.querySelector('[data-proj-zone]');
+  if (pz) { const h = projets && info.recherche ? projets.zone(info) : ''; if (pz.dataset.dernier !== h) { pz.dataset.dernier = h; pz.innerHTML = h; } }
+}
+
 function majListes() {
-  document.querySelectorAll('.sel-liste').forEach((z) => {
+  document.querySelectorAll('[data-sel-liste]').forEach((z) => {
     const info = listes.get(Number(z.dataset.selListe)); if (!info) return;
+    majProjet(z, info);
+    if (!z.matches('.sel-liste')) return;
     const c = compter(etat, info.refs);
     const autres = c.horsListe ? ` · ${c.horsListe} d'ailleurs` : '';
     // Ne réécrire que si le texte change : l'observateur de #contenu (plus bas) réagit à toute modification et bouclerait.
@@ -91,8 +109,6 @@ function majListes() {
     if (zone.dataset.dernier !== html) { zone.dataset.dernier = html; zone.innerHTML = html; }
     const aucun = z.querySelector('[data-sel-aucun]'); if (aucun) aucun.disabled = !c.autoListe;
     const oublier = z.querySelector('[data-sel-oublier]'); if (oublier) oublier.hidden = !c.ecartesListe;
-    const pz = z.querySelector('[data-proj-zone]');
-    if (pz) { const h = projets && info.recherche ? projets.zone(info) : ''; if (pz.dataset.dernier !== h) { pz.dataset.dernier = h; pz.innerHTML = h; } }
   });
 }
 

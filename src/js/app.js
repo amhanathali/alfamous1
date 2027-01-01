@@ -26,7 +26,7 @@ import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
 import { initThemesVersets } from './themes-lecture.js';
 import { initHistorique, noterRecherche } from './historique.js';
-import { initSelection, barreListe } from './selection.js';
+import { initSelection, barreListe, sortirProjet } from './selection.js';
 import { initProjets } from './projets.js';
 import { initResultats } from './projets-resultat.js';
 import { initBarreProjet } from './barre-projet.js';
@@ -135,6 +135,7 @@ async function afficherVersets(items, { titre, resume, avant = '', surligner = t
     if (choisirDans) choisirDans.innerHTML = barre;
     zone.insertAdjacentHTML('beforeend', `${choisirDans ? '' : barre}<div class="liste"></div>`);
   }
+  if (enOnglets || choisirDans) sortirProjet(choisirDans || zone.querySelector('#o-choisir'), contenu.querySelector('.titre-res .resume'));
   const liste = [...zone.querySelectorAll('.liste')].pop();
   if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; import('./themes-rappel.js').then((m) => m.rappelCarte(liste, decodeURIComponent((location.hash.match(/^#\/q\/(.*)$/) || [])[1] || ''))).catch(() => {}); return; }
   let affiches = 0;
