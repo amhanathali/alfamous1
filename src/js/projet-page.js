@@ -12,17 +12,19 @@ import { articlesDuDossier, versetsDeLaRecherche } from './depot-croise.js';
 import { LIMITES, versetsApportesSeuls, chiffres, vuePage, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { rechercheDeDepart, tacheAffichee, phraseChoisir } from './projets-depart-outils.js';
-import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, supprimerProjet, archiverProjet, reactiverProjet, supprimerArchive, projetArchive, projetActif, changerType } from './projets.js';
+import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, reactiverProjet, supprimerArchive, projetArchive, projetActif, changerType } from './projets.js';
 import { typeDe, LIBELLES_TYPE, RESULTATS_TYPE, TYPES_OFFERTS, AIDE_TYPES, choixTypeHtml } from './projets-types.js';
 import { PHRASE_LIMITE } from './projets-archives.js';
 import { ligneRecherche } from './projet-page-outils.js';
+import { etapeProjet } from './projets-etape-outils.js';
+import { mettreEnAvant, demanderArchive, demanderSuppression, fenetreRattacher } from './projets-etape.js';
 import { articleDe, titreARenommer } from './projets-article-outils.js';
 import { LIMITES as LIMITES_ARTICLE } from './articles-outils.js';
 import { LIMITES_LIVRES as LIMITES_LIVRE } from './livres-outils.js';
 import { carteResultat, boutonContenu, chargerResultat, clicResultat, saisieResultat, collageResultat, renommerLivre, titreDuLivre, resultatPerdu, garderScript, scriptTape } from './projets-resultat.js';
 import { carteElements, clicElement, saisieElement } from './projets-elements.js';
 import { elementsJoints, contenuSansVerset } from './projets-elements-outils.js';
-import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, titreDeLArticle, ARTICLE_GARDE } from './projets-article.js';
+import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, titreDeLArticle } from './projets-article.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p>Tu as 10 projets actifs au plus : « Archiver » range un projet sans rien perdre ; « Projets archivés », dans la barre du bas, les retrouve.</p>
@@ -52,6 +54,10 @@ const AIDE_DEPART = '<p>La première recherche du projet. Elle décide de ce que
 const bloc = (cle, titre, corps, classe = '') => `<details class="carte proj-carte proj-bloc${classe}" data-proj-bloc="${cle}"><summary>${titre}</summary>${corps}</details>`;
 const redacteur = () => session.niveau >= 1;
 
+// L'étape suivante de ce projet : c'est son seul bouton principal (projets-etape-outils.js).
+const etapeDe = (p, id) => etapeProjet({ type: typeDe(p, racinesDejaLues()), vide: !preparable(p, id), article: !!articleDe(p), resultat: !!p.resultat && !resultatPerdu(p) });
+const ajouterRecherche = '<p><a class="btn" href="#/" data-etape-recherche>Ajouter une recherche</a></p>';
+
 // Sous le titre : ce que le projet produit. Exploration : on le choisit ici ; les autres : le résultat attendu et son geste.
 function produireHtml(p, id) {
   const type = typeDe(p, racinesDejaLues());
@@ -59,12 +65,14 @@ function produireHtml(p, id) {
     const choix = TYPES_OFFERTS.filter((t) => t !== 'exploration' && (redacteur() || t === 'mot' || t === 'verset'));
     return `<div class="carte proj-carte"><h2>Que veux-tu produire ? ${ampouleTitre('Types de projet', AIDE_TYPES)}</h2>
       <div class="filtres proj-produire">${choix.map((t) => `<button type="button" data-proj-produire="${t}">${LIBELLES_TYPE[t]}</button>`).join('')}</div>
-      <p class="aide">Le projet prend ce type ; rien n'est perdu.</p></div>`;
+      <p class="aide">Le projet prend ce type ; rien n'est perdu.</p></div>${preparable(p, id) ? '' : ajouterRecherche}`;
   }
   const fixe = p.resultat && !resultatPerdu(p);
   const agir = (type === 'mot' || type === 'verset') && !fixe;
   return `<p class="proj-attendu">Résultat attendu : ${echapper(RESULTATS_TYPE[type])}${fixe ? '' : ' <button type="button" class="lien-bouton" data-proj-type>Changer</button>'}</p>
-    ${agir ? `<p><a class="btn principal${preparable(p, id) ? '' : ' desactive'}" data-proj-interpreter href="#/atelier?projet=${echapper(id)}"${preparable(p, id) ? '' : ' aria-disabled="true"'}>Interpréter</a>${preparable(p, id) ? '' : ' <span class="aide">Garde d\'abord au moins un verset.</span>'}</p>` : ''}`;
+    ${agir && preparable(p, id) ? `<p><a class="btn" data-proj-interpreter href="#/atelier?projet=${echapper(id)}">Interpréter</a></p>` : ''}
+    ${etapeDe(p, id) === 'recherche' ? ajouterRecherche : ''}
+    ${agir ? '<p><button type="button" class="lien-bouton" data-proj-rattacher>Rattacher une interprétation déjà publiée</button></p>' : ''}`;
 }
 
 // La première recherche est celle de départ : elle décide de ce que l'IA fera.
@@ -118,15 +126,15 @@ function tailleHtml(p) {
   return `<details class="carte proj-carte proj-bloc proj-taille proj-taille-${t.etat}" data-proj-bloc="dossier"${t.etat === 'trop' ? ' open' : ''}><summary><h2>Dossier pour ton IA ${ampouleTitre('Taille du dossier', AIDE_TAILLE)}</h2></summary>
     <p>Ton IA fera : <span class="proj-type">${echapper(tache.libelle)}</span></p>${tache.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(tache.genre, tache.nbRacines, p.recherches.length))}</p>` : ''}
     <p role="status">${phrase}</p>
-    <p><a class="btn${type === 'mot' || type === 'verset' ? '' : ' principal'}${ok ? '' : ' desactive'}" data-proj-dossier href="#/atelier?projet=${echapper(id)}"${ok ? '' : ' aria-disabled="true"'}>Préparer le dossier dans l'Atelier</a>
-    <span class="aide" data-proj-dossier-aide${ok ? ' hidden' : ''}> ${p.type === 'contenu' ? 'Garde un verset, joins un élément coché ou écris un script.' : 'Garde d\'abord au moins un verset.'}</span></p></details>`;
+    ${(type === 'mot' || type === 'verset') && !(p.resultat && !resultatPerdu(p)) ? '' : `<p><a class="btn${ok ? '' : ' desactive'}" data-proj-dossier href="#/atelier?projet=${echapper(id)}"${ok ? '' : ' aria-disabled="true"'}>Préparer le dossier dans l'Atelier</a>
+    <span class="aide" data-proj-dossier-aide${ok ? ' hidden' : ''}> ${p.type === 'contenu' ? 'Garde un verset, joins un élément coché ou écris un script.' : 'Garde d\'abord au moins un verset.'}</span></p>`}</details>`;
 }
 
 // Ce qui ne sert pas tous les jours ; l'action destructive à l'écart.
 function plusHtml(p, articleVisible) {
   return bloc('plus', '<h2>Plus d’actions</h2>', `${!articleVisible && redacteur() ? '<p><button type="button" class="btn" data-proj-ecrire>Créer un article à partir de ce projet</button></p>' : ''}${boutonContenu(p)}
     <p><button type="button" class="btn" data-proj-quitter title="Garder le projet, mais ne plus y ajouter tes choix">Travailler sans projet</button></p>
-    <p><button type="button" class="btn" data-proj-archiver>Archiver ce projet</button></p>
+    ${p.resultat && !resultatPerdu(p) ? '' : '<p><button type="button" class="btn" data-proj-archiver>Archiver ce projet</button></p>'}
     <p class="proj-danger"><button type="button" class="btn" data-proj-supprimer>Supprimer ce projet</button></p>`);
 }
 // Ce que le membre a ouvert reste ouvert.
@@ -167,7 +175,7 @@ async function dessiner(contenu) {
   contenu.innerHTML = `<section class="proj-page">
     <div class="titre"><h1>${bdiArabe(echapper(p.titre || 'Sans titre'))}</h1><button type="button" class="lien-bouton proj-crayon" data-proj-modifier aria-label="Renommer" title="Renommer">✎</button>${ampouleTitre('Projet de recherche', AIDE)}
       <span class="resume">${LIBELLES_TYPE[type]} · ${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` · ${nombre(c.ecartes, 'écarté', 'écartés')}` : ''}</span></div>
-    ${produireHtml(p, cour.id)}${carteResultat(p, cour.id)}${articleVisible ? carteArticle(p) : ''}
+    ${produireHtml(p, cour.id)}${carteResultat(p, cour.id)}${articleVisible ? carteArticle(p) : ''}${p.resultat && !resultatPerdu(p) ? '<p><button type="button" class="btn" data-proj-archiver>Archiver ce projet</button></p>' : ''}
     ${recherchesHtml(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${carteElements(p)}${tailleHtml(p)}${plusHtml(p, articleVisible)}
   </section>`;
   rouvrir(contenu, ouverts);
@@ -176,8 +184,10 @@ async function dessiner(contenu) {
   const champ = saisie && contenu.querySelector(saisie.sel);
   if (champ) { champ.focus({ preventScroll: true }); if (saisie.de !== undefined) { champ.setSelectionRange(saisie.de, saisie.a); champ.scrollTop = saisie.haut; } }
   chargerArticles(contenu, p);
+  const etape = etapeDe(p, cour.id);
+  mettreEnAvant(contenu, etape);
   verifierArticle(contenu, p);
-  chargerResultat(contenu, p, cour.id);
+  chargerResultat(contenu, p, cour.id).then(() => { if (!perime()) mettreEnAvant(contenu, etape); });
 }
 
 async function chargerArticles(contenu, p, force = false) {
@@ -256,11 +266,14 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
     ${p.mesCommentaires ? `<div class="carte proj-lue"><h2>Mes commentaires</h2><p class="proj-phrase">${echapper(p.mesCommentaires)}</p></div>` : ''}
     ${gardes.length ? `<div class="carte proj-lue"><h2>Versets gardés (${gardes.length})</h2>${versets(gardes)}</div>` : ''}
     ${ecartes.length ? `<div class="carte proj-lue"><h2>Versets écartés (${ecartes.length})</h2>${versets(ecartes)}</div>` : ''}
-    ${archive ? '<p class="proj-danger"><button type="button" class="btn" data-arch-supprimer>Supprimer ce projet</button></p>' : ''}</section>`;
+    ${archive ? '<p class="proj-danger"><button type="button" class="btn" data-arch-supprimer>Supprimer ce projet</button></p>'
+      : '<p class="proj-danger"><button type="button" class="btn" data-lect-archiver>Archiver ce projet</button> <button type="button" class="btn" data-lect-supprimer>Supprimer ce projet</button></p>'}</section>`;
   // Passage en lecture seule : le bouton « Travailler sur ce projet » est en haut, hors de l'écran si l'on ne remonte pas.
   if (remonter) { remonter = false; window.scrollTo(0, 0); }
   const msg = contenu.querySelector('[data-arch-msg]');
   contenu.querySelector('[data-lect-travailler]')?.addEventListener('click', async (e) => { e.target.disabled = true; if (!await entrerProjet(id)) e.target.disabled = false; });
+  contenu.querySelector('[data-lect-archiver]')?.addEventListener('click', () => demanderArchive(id, p));
+  contenu.querySelector('[data-lect-supprimer]')?.addEventListener('click', () => demanderSuppression(id, p));
   contenu.querySelector('[data-arch-actif]')?.addEventListener('click', async (e) => {
     e.target.disabled = true; const r = await reactiverProjet(id);
     if (r === true) { avis('Projet remis en actif.'); return; } // projet-change : la page y entre
@@ -297,22 +310,6 @@ async function demanderRetrait(id) {
   }));
 }
 
-// Supprimer le projet : confirmation, puis retour à l'Atelier. Ce qui se perd est dit ; les articles et les versets du Coran ne sont pas touchés.
-function demanderSuppression() {
-  const cour = projetCourant(); if (!cour) return; const p = cour.projet; const c = chiffres(p);
-  ouvrirFenetre(`<h2>Supprimer ce projet ?</h2>
-    <p>« ${bdiArabe(echapper(p.titre || 'Sans titre'))} » sera supprimé de tous tes appareils : ${nombre(c.recherches, 'recherche', 'recherches')}, ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` et ${nombre(c.ecartes, 'verset écarté', 'versets écartés')}` : ''}. Cela ne se défait pas.</p>
-    ${articleDe(p) ? `<p><b>${ARTICLE_GARDE}</b></p>` : p.resultat ? '<p><b>Son résultat n’est pas supprimé.</b></p>' : ''}
-    <p class="form-msg" role="status"></p>
-    <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal danger-plein" data-suppression>Supprimer le projet</button></div>`);
-  const f = document.getElementById('fenetre'); const b = f.querySelector('[data-suppression]');
-  b.addEventListener('click', async () => {
-    b.disabled = true; f.querySelector('.form-msg').textContent = 'Suppression…';
-    if (await supprimerProjet(cour.id)) { fermerFenetre(); avis(`Projet « ${p.titre || 'Sans titre'} » supprimé.`); location.hash = '#/atelier'; }
-    else { b.disabled = false; f.querySelector('.form-msg').textContent = 'Le projet n\'est pas supprimé.'; }
-  });
-}
-
 const idAdresse = () => location.hash.match(/^#\/projet\/([\w-]{3,64})$/)?.[1] || '';
 let montre = { id: '', vue: '' }; let jeton = 0; let remonter = false;
 
@@ -330,14 +327,15 @@ function brancher(contenu) {
     else if ('projType' in d) fenetreType();
     else if (d.projProduire) { const p = projetCourant().projet; changerType(d.projProduire, { perdu: resultatPerdu(p) }); avis(`Type du projet : ${LIBELLES_TYPE[d.projProduire]}.`); }
     else if ('projEcrire' in d) { b.disabled = true; ecrireDepuisProjet(projetCourant()).finally(() => { b.disabled = false; }); }
-    else if ('projArchiver' in d) { b.disabled = true; const id = projetCourant().id; archiverProjet(id).then((ok) => { if (!ok) b.disabled = false; }); }
+    else if ('projArchiver' in d) { const c = projetCourant(); demanderArchive(c.id, c.projet); }
+    else if ('projRattacher' in d) fenetreRattacher(typeDe(projetCourant().projet, racinesDejaLues()));
     else if (d.projRetirer) demanderRetrait(d.projRetirer);
     else if (d.projEcarter) decider(d.projEcarter, false);
     else if (d.projGarder) decider(d.projGarder, true);
     else if (d.projArticle) ecarterArticleDuProjet(d.projArticle, d.ecarte === '1');
     else if ('projArticles' in d) chargerArticles(contenu, projetCourant().projet, true);
     else if ('projQuitter' in d) quitterProjet();
-    else if ('projSupprimer' in d) demanderSuppression();
+    else if ('projSupprimer' in d) { const c = projetCourant(); demanderSuppression(c.id, c.projet); }
   });
   contenu.addEventListener('change', (e) => { if (!e.target.closest('.proj-page')) return;
     if (!('projScript' in e.target.dataset)) saisieResultat(e.target); // le script est suivi à la frappe ; « change » effacerait « Trop long »

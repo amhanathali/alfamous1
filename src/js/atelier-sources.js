@@ -14,6 +14,8 @@ import { genreDeProjet } from './atelier-projets-outils.js';
 import { racinesDejaLues, racinesConnues } from './recherche-refs.js';
 import { phraseChoisir, tacheAffichee } from './projets-depart-outils.js';
 import { contenuSansVerset } from './projets-elements-outils.js';
+import { bdiArabe } from './arabe-isole.js';
+import { adresseChercher } from './projets-etape-outils.js';
 import { reinitialiserChoix } from './atelier-dossier.js';
 import { TEXTE_CHOISIR_TACHE, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
 import { normaliserEtat, refPoint } from './croiser-outils.js';
@@ -96,10 +98,19 @@ export function brancherSources(contenu, etat) {
 
   // Un projet : il devient le projet en cours, puis le dossier réunit ses versets gardés (jamais deux fois le même), sans les articles écartés.
   // La recherche qui porte le dossier est choisie par la question du projet ; sans recherche de ce genre, le texte reprend la question et les versets.
+  // Un projet Mot ou Verset sans verset : pas un message en bas de page, une carte en haut, avec quoi faire (lot C).
+  function direSansVerset(id, projet) {
+    const repere = contenu.querySelector('.atelier-devise'); if (!repere) return; // sous le titre et les onglets
+    repere.insertAdjacentHTML('beforebegin', `<div class="carte proj-carte" data-sans-verset role="status"><p><b>« ${bdiArabe(echapper(projet.titre || 'Sans titre'))} » n’a pas encore de verset.</b></p>
+      <p><a class="btn principal" href="${echapper(adresseChercher(projet))}">Chercher les versets</a> <a class="lien-bouton" href="#/projet/${echapper(id)}">Ouvrir la page du projet</a></p></div>`);
+    window.scrollTo(0, 0);
+  }
+
   async function choisirProjet(x) {
+    contenu.querySelector('[data-sans-verset]')?.remove();
     if (!(await entrerProjet(x.projetId))) return;
     const { projet } = projetCourant(); const gardes = versetsGardesTries(projet);
-    if (!gardes.length && !contenuSansVerset(projet)) { msg(projet.type === 'contenu' ? 'Il n’y a rien à mettre dans le dossier : sur la page du projet, garde un verset, joins un élément coché ou écris un script.' : 'Ce projet n’a aucun verset gardé : ouvre-le pour en choisir, ou ajoutes-y une recherche.'); return; }
+    if (!gardes.length && !contenuSansVerset(projet)) { if (projet.type === 'contenu') msg('Il n’y a rien à mettre dans le dossier : sur la page du projet, garde un verset, joins un élément coché ou écris un script.'); else direSansVerset(x.projetId, projet); return; }
     const p = ['article', 'contenu'].includes(projet.type) ? null : recherchePrincipale(projet); // un article ou un contenu : leur tâche, pas le dossier d'un croisement
     // « Mes commentaires » suit le projet en cours (atelier-dossier.js) ; la phrase d'un ancien projet y est reprise une seule fois, elle ne part plus dans le texte à étudier.
     const commun = { gardes, ecartes: versetsEcartes(projet), articlesEcartes: articlesEcartes(projet), projet: x.projetId };

@@ -54,7 +54,7 @@ test('l’éditeur : entrer dans le projet est un geste, jamais automatique ; le
   const module = src('src/js/projets-article.js');
   assert.match(module, /data-ed-entrer>Travailler sur ce projet/);
   assert.doesNotMatch(src('src/js/articles.js'), /entrerProjet/);
-  assert.match(src('src/js/projet-page.js'), /ARTICLE_GARDE/);
+  assert.match(src('src/js/projets-etape.js'), /ARTICLE_GARDE/);
   assert.match(module, /Supprimer aussi son projet/);
   assert.match(src('src/js/articles.js'), /contexte, majLe: ts, majPar: uid, \.\.\.\(projet \? \{ projet: projet\.id \} : \{\}\)/, 'depuis une note aussi');
 });

@@ -89,3 +89,5 @@ a.btn.desactive { opacity: .5; pointer-events: none; }
 .proj-joindre { list-style: none; margin: 8px 0; padding: 0; max-height: 280px; overflow-y: auto; }
 .proj-joindre li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; overflow-wrap: anywhere; }
 .proj-articles .choix { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+/* « Interpréter » un projet sans verset (lot C) : la carte qui dit quoi faire. */
+[data-sans-verset] { border: 2px solid var(--lien); border-radius: 10px; background: var(--surface); padding: 2px 14px; margin: 8px 0; }
