@@ -1,6 +1,7 @@
 // Atelier d'interprétation, lot D : « Croiser les mots » sous un VERSET (fiche Tafsir, #/tafsir/68:35). On coche les mots décisifs du verset ;
 // seuls les versets où ils se croisent sont gardés, le verset étudié toujours en tête, avec son contexte (deux versets avant et après).
 // Calculs : croiser-verset-outils.js (pur, testé) ; choix des versets : selection.js ; dépôt pour l'IA : depot-croise.js.
+import { carteCompacte } from './carte-verset.js';
 import * as D from './donnees.js';
 import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
@@ -80,6 +81,7 @@ export async function initCroiserVerset(zone, ref) {
         ${tropLong(total) ? '<br><span class="croiser-alerte">Dossier long : certaines IA coupent la fin. Retire un mot.</span>' : ''}`;
     $('[data-crv-voir]').disabled = !pret;
   }
+  const carte = (x) => { const [s, v] = x.ref.split(':').map(Number); return carteCompacte(s, v, { v, ar: x.ar, page: idx.liste[idx.pos.get(x.ref)]?.page }); };
   const puce = (x) => {
     const s = statutVerset(x.ref);
     const t = s === 'manuel' ? ['main', 'à la main'] : s === 'auto' ? ['auto', 'automatique'] : s === 'ecarte' ? ['ecarte', 'écarté à la main'] : null;
@@ -92,10 +94,10 @@ export async function initCroiserVerset(zone, ref) {
       <p class="aide">Verset ${refPoint(ref)} croisé avec ${etat.mots.map(mot).join(' + ')}.</p>
       ${barreListe(refsDe(c), origine, () => ({ type: 'verset', ref, titre: `Verset ${ref.replace(':', '.')}`, etat: normaliserEtatVerset(etat) }))}
       <p class="discret">${nb(c.versets.length)} affichés / ${nb(c.versets.length)} au total</p>
-      <div class="croiser-cadre" tabindex="0" aria-label="Versets croisés">${c.versets.map((x, i) => `<article class="croiser-v" data-ref="${x.ref}">
-        <div class="croiser-v-tete">${caseChoisir(x.ref)} <a class="ref" href="#/q/${encodeURIComponent(x.ref)}">${refPoint(x.ref)}</a> ${puce(x)}${x.via.length ? ` <span class="discret">avec ${x.via.map(mot).join(' ')}</span>` : ''}</div>
-        <p class="ar croiser-ar" lang="ar">${echapper(x.ar)}</p>
-        ${i === 0 ? c.contexte.map((v) => `<div class="croiser-vois"><span class="discret">contexte, non compté : <a href="#/q/${encodeURIComponent(v.ref)}">${refPoint(v.ref)}</a></span><p class="ar croiser-ar" lang="ar">${echapper(v.ar)}</p></div>`).join('') : ''}</article>`).join('')}</div>`;
+      <div class="croiser-cadre" tabindex="0" aria-label="Versets croisés">${c.versets.map((x, i) => `<div class="croiser-v" data-ref="${x.ref}">
+        <div class="croiser-v-tete">${puce(x)}${x.via.length ? ` <span class="discret">avec ${x.via.map(mot).join(' ')}</span>` : ''}</div>
+        ${carte(x)}
+        ${i === 0 ? c.contexte.map((v) => `<div class="croiser-vois"><span class="discret">contexte, non compté : <a href="#/q/${encodeURIComponent(v.ref)}">${refPoint(v.ref)}</a></span><p class="ar croiser-ar" lang="ar">${echapper(v.ar)}</p></div>`).join('') : ''}</div>`).join('')}</div>`;
     const nc = z.querySelector('.croiser-cadre'); if (nc) nc.scrollTop = haut;
   }
   function maj() {

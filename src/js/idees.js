@@ -1,5 +1,6 @@
 // Page « Idées de projets » (#/idees, ouverte à tous ; maquette docs/maquettes/idees-projets.html, validée le 31 déc. 2026).
 // Une idée = une ligne ; elle s'ouvre dans une fenêtre (idees-fenetres.js). Calculs : idees-outils.js.
+import { carteCompacte } from './carte-verset.js';
 import { session } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
@@ -53,8 +54,8 @@ const refsOuverture = (f) => f.ouverture.map((o) => o.ref).filter(Boolean);
 export async function chargerVersets(refs) {
   const versets = refs.flatMap((r) => versetsDe(r, etat.longueurs));
   const manquantes = [...new Set(versets.map((v) => Number(v.split(':')[0])))].filter((s) => !etat.textes.has(s));
-  await Promise.all(manquantes.map(async (s) => etat.textes.set(s, new Map((await D.texte(s)).versets.map((v) => [v.v, v.ar])))));
-  return versets.map((v) => { const [s, n] = v.split(':').map(Number); return { s, v: n, ar: etat.textes.get(s).get(n) }; });
+  await Promise.all(manquantes.map(async (s) => etat.textes.set(s, new Map((await D.texte(s)).versets.map((v) => [v.v, v])))));
+  return versets.map((v) => { const [s, n] = v.split(':').map(Number); return { s, v: n, ar: etat.textes.get(s).get(n)?.ar }; });
 }
 
 // Texte de la fiche : échappé, **gras**, arabe isolé, références touchables.
@@ -87,7 +88,7 @@ function dessiner() {
 function blocOuverture(o) {
   if (!o.ref) return `<p class="idees-suite">${riche(o.suite || '')}</p>`;
   const [s, n] = o.ref.split('.').map(Number);
-  return `<div class="idees-verset"><h3>${riche(o.titre || '')}</h3><p class="ar idees-arabe" lang="ar" dir="rtl">${echapper(etat.textes.get(s)?.get(n) || '')}</p><p>${riche(o.fr || '')}</p></div>`;
+  return `<div class="idees-verset"><h3>${riche(o.titre || '')}</h3>${carteCompacte(s, n, etat.textes.get(s)?.get(n), { choisir: false })}<p>${riche(o.fr || '')}</p></div>`;
 }
 
 const ligne = (i) => {

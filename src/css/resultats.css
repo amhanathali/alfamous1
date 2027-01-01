@@ -91,3 +91,5 @@
 :root:root.page-resultats .volet-recherche .reglages-zone { margin: 0; }
 .page-resultats .volet-recherche .bouton-autres > span[aria-hidden]:not(.texte-volet) { display: none; }
 .page-resultats .volet-recherche .tiroir-autres { position: absolute; top: calc(100% + 4px); bottom: auto; }
+/* Carte posée dans une liste qui a son propre cadre (croisement, page d'un projet, idées) : lot 2 des vues. */
+.croiser-v .verset.compacte, .proj-verset .verset.compacte, .proj-versets > .verset.compacte, .idees-verset .verset.compacte { margin: 4px 0; }

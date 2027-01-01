@@ -1,6 +1,7 @@
 // Atelier d'interprétation : projets de recherche, lot 2. La page d'un projet (#/projet/<id>) : sa question, ses recherches,
 // les versets gardés et écartés, les articles liés et la taille du dossier. Les calculs sont dans projets-outils.js ; l'état
 // (copie locale, envoi à Firebase) est dans projets.js. Un projet est privé : seul son titulaire l'ouvre.
+import { carteCompacte } from './carte-verset.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
@@ -89,15 +90,16 @@ const recherchesHtml = (p) => bloc('recherches', `<h2>Recherches (${p.recherches
     : '<p class="aide">Aucune recherche pour l\'instant. Fais une recherche (ou croise des mots), puis touche « Ajouter à un projet ».</p>'}
   <p><a class="btn" href="#/">+ Ajouter une recherche</a></p>`);
 
+// La carte commune, sans « Choisir » : sur la page d'un projet, l'action est « Écarter » ou « Remettre ».
+const carteDe = (r, textes) => { const [s, v] = r.split(':').map(Number); const x = textes.get(r); return carteCompacte(s, v, x && { v, ar: x.ar, page: x.page }, { choisir: false }); };
 function listeVersets(refs, genre, textes) {
   const f = filtre[genre].trim().toLowerCase();
   const vus = refs.filter((r) => !f || refPoint(r).includes(f) || r.includes(f));
   const bouton = genre === 'gardes' ? 'Écarter' : 'Remettre';
   return `<label>Chercher une référence<input type="search" data-proj-filtre="${genre}" data-aide="non" inputmode="numeric" placeholder="ex. 68.35" value="${echapper(filtre[genre])}"></label>
     <p class="aide" role="status">${vus.length} / ${refs.length}</p>
-    <div class="proj-versets" data-proj-defile="${genre}" tabindex="0" role="region" aria-label="${genre === 'gardes' ? 'Versets gardés' : 'Versets écartés'}">${vus.length ? vus.map((r) => `<article class="proj-verset">
-      <div class="proj-verset-tete"><a class="ref" href="#/q/${encodeURIComponent(r)}">${refPoint(r)}</a> <button type="button" class="lien-bouton" data-proj-${genre === 'gardes' ? 'ecarter' : 'garder'}="${r}" aria-label="${bouton} le verset ${refPoint(r)}">${bouton}</button></div>
-      ${textes.get(r) ? `<p class="ar proj-ar" lang="ar">${echapper(textes.get(r))}</p>` : ''}</article>`).join('') : '<p class="aide">Rien ne correspond.</p>'}</div>`;
+    <div class="proj-versets" data-proj-defile="${genre}" tabindex="0" role="region" aria-label="${genre === 'gardes' ? 'Versets gardés' : 'Versets écartés'}">${vus.length ? vus.map((r) => `<div class="proj-verset">${carteDe(r, textes)}
+      <div class="proj-verset-tete"><button type="button" class="lien-bouton" data-proj-${genre === 'gardes' ? 'ecarter' : 'garder'}="${r}" aria-label="${bouton} le verset ${refPoint(r)}">${bouton}</button></div></div>`).join('') : '<p class="aide">Rien ne correspond.</p>'}</div>`;
 }
 const versetsHtml = (p, textes) => {
   const g = versetsGardesTries(p); const e = versetsEcartes(p);
@@ -166,7 +168,7 @@ async function dessiner(contenu) {
   const defile = {}; let saisie = null; contenu.querySelectorAll('[data-proj-defile]').forEach((z) => { defile[z.dataset.projDefile] = z.scrollTop; });
   const ouverts = blocsOuverts(contenu);
   const textes = new Map();
-  try { const I = await index(); for (const r of [...versetsGardesTries(p), ...versetsEcartes(p)]) { const i = I.pos.get(r); if (i !== undefined) textes.set(r, I.liste[i].ar); } } catch { /* le texte manque : la référence reste */ }
+  try { const I = await index(); for (const r of [...versetsGardesTries(p), ...versetsEcartes(p)]) { const i = I.pos.get(r); if (i !== undefined) textes.set(r, I.liste[i]); } } catch { /* le texte manque : la référence reste */ }
   if (perime() || projetCourant()?.id !== cour.id) return;
   // Le champ « Script » ou le format en cours de saisie garde le curseur malgré le nouveau dessin.
   const actif2 = document.activeElement;
@@ -251,10 +253,10 @@ function fenetreType() {
 // Un projet archivé, ou qui n'est pas le projet en cours, se lit : rien ne s'y modifie tant qu'on n'y travaille pas.
 async function dessinerLecture(contenu, id, p, archive, perime) {
   const c = chiffres(p); const gardes = versetsGardesTries(p); const ecartes = versetsEcartes(p); const textes = new Map();
-  try { const I = await index(); for (const r of [...gardes, ...ecartes]) { const i = I.pos.get(r); if (i !== undefined) textes.set(r, I.liste[i].ar); } } catch { /* la référence reste */ }
+  try { const I = await index(); for (const r of [...gardes, ...ecartes]) { const i = I.pos.get(r); if (i !== undefined) textes.set(r, I.liste[i]); } } catch { /* la référence reste */ }
   if (perime()) return;
   const aideTitre = archive ? ['Projet archivé', '<p>Ce projet est archivé : tu peux le lire. Remets-le en actif pour le modifier.</p>'] : ['Projet de recherche', AIDE];
-  const versets = (refs) => `<div class="proj-versets" tabindex="0" role="region" aria-label="Versets">${refs.map((r) => `<article class="proj-verset"><div class="proj-verset-tete"><a class="ref" href="#/q/${encodeURIComponent(r)}">${refPoint(r)}</a></div>${textes.get(r) ? `<p class="ar proj-ar" lang="ar">${echapper(textes.get(r))}</p>` : ''}</article>`).join('')}</div>`;
+  const versets = (refs) => `<div class="proj-versets" tabindex="0" role="region" aria-label="Versets">${refs.map((r) => carteDe(r, textes)).join('')}</div>`;
   contenu.innerHTML = `<section class="proj-page proj-lecture">
     <div class="titre"><h1>${bdiArabe(echapper(p.titre || 'Sans titre'))}</h1>${ampouleTitre(...aideTitre)}
       <span class="resume">${archive ? 'Archivé · ' : ''}${LIBELLES_TYPE[typeDe(p, racinesDejaLues())]} · ${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}</span></div>

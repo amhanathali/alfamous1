@@ -44,7 +44,7 @@ function boutonsVoisins(s, v) {
 // resultat (recherche dans le Coran) : { positions } en arabe ou en lettres latines (les mots de la translittération sont alignés
 // sur ceux du texte arabe ; latin : { latin: true }). motAMot : page d'un verset, avec l'aide mot à mot (mot-a-mot.js).
 // reductible : carte ouverte depuis une forme compacte, elle porte « Réduire ».
-export function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = false, reductible = false } = {}) {
+export function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = false, reductible = false, choisir = true } = {}) {
   const nbMots = x.ar.split(/\s+/).length;
   const cliquable = motsVerset && motsVerset.length === nbMots;
   const pos = resultat?.positions?.length ? resultat.positions : null;
@@ -52,7 +52,7 @@ export function carteVerset(s, x, motsVerset, resultat, contexte = false, { motA
   const trTrouve = !!(resultat?.latin && pos);
   const cle = `${s}:${x.v}`;
   const mam = motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : '';
-  return `<article class="verset${contexte ? ' contexte' : ''}" data-cle="${cle}">
+  return `<article class="verset${contexte ? ' contexte' : ''}" data-cle="${cle}"${choisir ? '' : ' data-sans-choisir'}>
     <div class="verset-entete">${refEtSourate(s, x)}${compteurHtml(`verset:${cle}`)}${reductible ? '<button type="button" class="lien-bouton carte-bascule" data-reduire aria-expanded="true">Réduire</button>' : ''}</div>
     <p class="ar" lang="ar">${ar}</p>
     <p class="verset-theme" data-verset-theme="${cle}" hidden></p>
@@ -62,7 +62,7 @@ export function carteVerset(s, x, motsVerset, resultat, contexte = false, { motA
     ${rangeesHtml(cle)}
     ${piedVerset({
       cle, mots: !!mam, ecouter: boutonEcouter(s, x.v), lienMam: `#/apprendre/4?v=${cle}&lire=mots`, ecrire: boutonInterpretations(cle),
-      voisins: nbVersets.length ? boutonsVoisins(s, x.v) : '', choisir: caseChoisir(cle),
+      voisins: nbVersets.length ? boutonsVoisins(s, x.v) : '', choisir: choisir ? caseChoisir(cle) : '',
       partager: boutonPartager({ titre: `Coran ${cle}`, cible: lienRequete(cle), classe: 'partager-verset' }),
     })}
   </article>`;
@@ -70,10 +70,11 @@ export function carteVerset(s, x, motsVerset, resultat, contexte = false, { motA
 
 // ---------- Forme compacte ----------
 // x peut manquer (référence sans texte) : la référence reste, sans arabe.
-export function carteCompacte(s, v, x) {
+// choisir : false là où la page a sa propre action (page d'un projet, idées) ; les formes complète et voisines le gardent.
+export function carteCompacte(s, v, x, { choisir = true } = {}) {
   const cle = `${s}:${v}`;
-  return `<article class="verset compacte" data-cle="${cle}">
-    <div class="verset-entete">${caseChoisir(cle)}${refEtSourate(s, x || { v })}</div>
+  return `<article class="verset compacte" data-cle="${cle}"${choisir ? '' : ' data-sans-choisir'}>
+    <div class="verset-entete">${choisir ? caseChoisir(cle) : ''}${refEtSourate(s, x || { v })}</div>
     <p class="ar" lang="ar">${x ? surlignerMots(x.ar) : ''}</p>
     <div class="compacte-pied">${boutonEcouter(s, v)}<button type="button" class="lien-bouton carte-bascule" data-details aria-expanded="false" aria-label="Détails du verset ${cle}">Détails</button></div>
   </article>`;
@@ -131,16 +132,17 @@ export function initCartesVerset(contenu) {
     const carte = bouton.closest('.verset');
     const [s, v] = carte.dataset.cle.split(':').map(Number);
     const libelle = bouton.innerHTML;
+    const choisir = !carte.hasAttribute('data-sans-choisir');
     bouton.disabled = true;
     carte.querySelector('[data-carte-erreur]')?.remove();
     try {
       if (bouton.matches('[data-details]')) {
         bouton.textContent = 'Chargement…';
         const { x, mots } = await lireVerset(s, v);
-        if (carte.isConnected) remplacer(carte, carteVerset(s, x, mots, null, false, { reductible: true }), '[data-reduire]');
+        if (carte.isConnected) remplacer(carte, carteVerset(s, x, mots, null, false, { reductible: true, choisir }), '[data-reduire]');
       } else if (bouton.matches('[data-reduire]')) {
         const { x } = await lireVerset(s, v);
-        if (carte.isConnected) remplacer(carte, carteCompacte(s, v, x), '[data-details]');
+        if (carte.isConnected) remplacer(carte, carteCompacte(s, v, x, { choisir }), '[data-details]');
       } else {
         const sens = Number(bouton.dataset.voisin);
         const cible = versetVoisin(nbVersets, s, v, sens);
@@ -148,7 +150,7 @@ export function initCartesVerset(contenu) {
         const adjacente = sens < 0 ? carte.previousElementSibling : carte.nextElementSibling;
         if (adjacente?.dataset?.cle === cible.join(':')) { adjacente.classList.remove('eclair'); void adjacente.offsetWidth; adjacente.classList.add('eclair'); return; }
         const { x, mots } = await lireVerset(cible[0], cible[1]);
-        carte.insertAdjacentHTML(sens < 0 ? 'beforebegin' : 'afterend', carteVerset(cible[0], x, mots, null, true));
+        carte.insertAdjacentHTML(sens < 0 ? 'beforebegin' : 'afterend', carteVerset(cible[0], x, mots, null, true, { choisir }));
         const nouvelle = sens < 0 ? carte.previousElementSibling : carte.nextElementSibling;
         nouvelle.classList.add('eclair');
         if (sens < 0) nouvelle.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
