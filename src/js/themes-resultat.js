@@ -48,18 +48,29 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
     for (const l of m.lignes.slice(n, n + PAS_LIGNES)) {
       if (l.s !== derniere) { derniere = l.s; cadre.insertAdjacentHTML('beforeend', `<h3 class="croiser-sous tr-sourate">Sourate ${l.s} · ${echapper(nomSourate(l.s))} ${ampouleSourate(c, l.s)}</h3><ul class="tr-liste"></ul>`); ul = cadre.lastElementChild; }
       const i = n++; ul.insertAdjacentHTML('beforeend', htmlLigne(c, l, i, grandsCherches));
-      if (l.refs.length === 1) remplirCompactes(ul.lastElementChild.querySelector('[data-tr-versets]'), l.refs);
+      if (l.refs.length === 1) { const z = ul.lastElementChild.querySelector('[data-tr-versets]'); z.pret = remplirCompactes(z, l.refs); }
     }
     pied.hidden = n >= m.lignes.length; zone.querySelector('[data-tr-compte]').textContent = `${n} affichés / ${m.lignes.length} passages`;
   }
   suite();
   zone.querySelector('[data-tr-suite]').addEventListener('click', suite);
-  cadre.addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-tr-bascule]'); if (!b) return;
+  function basculer(b) {
     const i = Number(b.dataset.trBascule); const z = cadre.querySelector(`[data-tr-versets="${i}"]`); const ouvre = z.hidden;
     z.hidden = !ouvre; b.setAttribute('aria-expanded', String(ouvre)); b.firstElementChild.textContent = ouvre ? '▾' : '▸';
-    if (ouvre && !z.dataset.fait) { z.dataset.fait = '1'; remplirCompactes(z, m.lignes[i].refs); }
-  });
+    if (ouvre && !z.dataset.fait) { z.dataset.fait = '1'; z.pret = remplirCompactes(z, m.lignes[i].refs); }
+  }
+  cadre.addEventListener('click', (ev) => { const b = ev.target.closest('[data-tr-bascule]'); if (b) basculer(b); });
+  // « Écouter » suit la liste à l'écran : passage après passage, en l'ouvrant s'il est replié.
+  cadre.listeEcoute = {
+    refs: m.lignes.flatMap((l) => l.refs),
+    async montrer(ref) {
+      const i = m.lignes.findIndex((l) => l.refs.includes(ref)); if (i < 0) return;
+      while (n <= i) suite();
+      const z = cadre.querySelector(`[data-tr-versets="${i}"]`);
+      if (z.hidden) basculer(cadre.querySelector(`[data-tr-bascule="${i}"]`));
+      await z.pret; await z.listeEcoute?.montrer(ref);
+    },
+  };
 }
 
 // Au-dessus d'un résultat : les thèmes dont le nom ou la description contient ce que tu as écrit (« jour »). '' s'il n'y en a aucun.

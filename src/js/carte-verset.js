@@ -90,8 +90,11 @@ export async function remplirCompactes(zone, refs) {
   zone.innerHTML = `<div data-compactes></div><p class="aide" role="status" data-compactes-etat></p>
     <p class="discret" data-compactes-pied hidden><span data-compactes-compte></span> <button type="button" class="btn" data-compactes-suite>Afficher la suite</button></p>`;
   const [liste, etat, pied, compte, plus] = ['', '-etat', '-pied', '-compte', '-suite'].map((x) => zone.querySelector(`[data-compactes${x}]`));
-  let n = 0;
-  async function suite() {
+  let n = 0; let enCours = null;
+  const suite = () => { enCours ||= lireSuite().finally(() => { enCours = null; }); return enCours; };
+  // « Écouter » suit cette liste : charger la suite jusqu'au verset demandé.
+  zone.listeEcoute = { refs, montrer: async (ref) => { const i = refs.indexOf(ref); while (n <= i) { const avant = n; await suite(); if (n === avant) break; } } };
+  async function lireSuite() {
     plus.disabled = true; etat.className = 'aide'; etat.textContent = 'Je lis les versets…';
     const lot = refs.slice(n, n + PAS);
     try {

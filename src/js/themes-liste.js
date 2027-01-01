@@ -17,16 +17,18 @@ export function listeVersets(zone, refs, { origine, recherche = null, titre = 'V
     <p><button type="button" class="btn" data-liste-plus hidden>Afficher la suite</button></p>`;
   const cadre = zone.querySelector('[data-liste-cadre]'); const compte = zone.querySelector('[data-liste-compte]');
   const plus = zone.querySelector('[data-liste-plus]'); const erreur = zone.querySelector('[data-liste-erreur]');
-  let n = 0; let occupe = false;
-  async function suite() {
-    if (occupe || n >= refs.length) return;
-    occupe = true; plus.disabled = true; erreur.hidden = true;
+  let n = 0; let enCours = null;
+  const suite = () => { if (n >= refs.length) return Promise.resolve(); enCours ||= lireSuite().finally(() => { enCours = null; }); return enCours; };
+  // « Écouter » suit cette liste : charger la suite jusqu'au verset demandé.
+  cadre.listeEcoute = { refs, montrer: async (ref) => { const i = refs.indexOf(ref); while (n <= i) { const avant = n; await suite(); if (n === avant) break; } } };
+  async function lireSuite() {
+    plus.disabled = true; erreur.hidden = true;
     const lot = refs.slice(n, n + PAS);
     try {
       cadre.insertAdjacentHTML('beforeend', await cartesCompactes(lot));
       n += lot.length;
     } catch (e) { erreur.textContent = `Je n’ai pas pu lire ces versets : ${messageErreur(e)} Touche « Afficher la suite » pour réessayer.`; erreur.hidden = false; }
-    occupe = false; plus.disabled = false;
+    plus.disabled = false;
     compte.textContent = `${nb(n)} affichés / ${nb(refs.length)} au total`;
     plus.hidden = n >= refs.length;
   }
