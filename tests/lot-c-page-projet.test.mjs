@@ -31,3 +31,13 @@ test('sans verset : une carte en haut ; en lecture : archiver et supprimer, touj
   assert.match(src('projet-page.js'), /Rattacher une interprétation déjà publiée/);
   assert.match(src('projets-etape.js'), /F\.where\('auteurUid', '==', session\.utilisateur\.uid\)/);
 });
+
+test('le bouton de l’étape se voit sans ouvrir de section : sous le titre ou dans une carte, jamais dans un repli', () => {
+  const page = src('projet-page.js');
+  const haut = page.slice(page.indexOf('function produireHtml'), page.indexOf('const departHtml'));
+  for (const b of ['data-proj-interpreter', "etapeDe(p, id) === 'dossier' ? `<p><a class=\"btn\" data-proj-dossier", 'ajouterRecherche']) assert.ok(haut.includes(b), b);
+  assert.doesNotMatch(haut, /<details|bloc\(/);
+  assert.match(page, /etapeDe\(p, id\) === 'dossier' \|\| \(/, 'pas de doublon dans « Dossier pour ton IA »');
+  assert.match(src('projets-resultat.js'), /const carte = \(type, corps\) => `<div class="carte/);
+  assert.match(src('projets-article.js'), /return `<div class="carte proj-carte" data-proj-article-carte>/);
+});

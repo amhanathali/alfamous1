@@ -72,6 +72,7 @@ function produireHtml(p, id) {
   return `<p class="proj-attendu">Résultat attendu : ${echapper(RESULTATS_TYPE[type])}${fixe ? '' : ' <button type="button" class="lien-bouton" data-proj-type>Changer</button>'}</p>
     ${agir && preparable(p, id) ? `<p><a class="btn" data-proj-interpreter href="#/atelier?projet=${echapper(id)}">Interpréter</a></p>` : ''}
     ${etapeDe(p, id) === 'recherche' ? ajouterRecherche : ''}
+    ${etapeDe(p, id) === 'dossier' ? `<p><a class="btn" data-proj-dossier href="#/atelier?projet=${echapper(id)}">Préparer le dossier dans l'Atelier</a></p>` : ''}
     ${agir ? '<p><button type="button" class="lien-bouton" data-proj-rattacher>Rattacher une interprétation déjà publiée</button></p>' : ''}`;
 }
 
@@ -126,7 +127,7 @@ function tailleHtml(p) {
   return `<details class="carte proj-carte proj-bloc proj-taille proj-taille-${t.etat}" data-proj-bloc="dossier"${t.etat === 'trop' ? ' open' : ''}><summary><h2>Dossier pour ton IA ${ampouleTitre('Taille du dossier', AIDE_TAILLE)}</h2></summary>
     <p>Ton IA fera : <span class="proj-type">${echapper(tache.libelle)}</span></p>${tache.id === 'choisir' ? `<p class="aide">${echapper(phraseChoisir(tache.genre, tache.nbRacines, p.recherches.length))}</p>` : ''}
     <p role="status">${phrase}</p>
-    ${(type === 'mot' || type === 'verset') && !(p.resultat && !resultatPerdu(p)) ? '' : `<p><a class="btn${ok ? '' : ' desactive'}" data-proj-dossier href="#/atelier?projet=${echapper(id)}"${ok ? '' : ' aria-disabled="true"'}>Préparer le dossier dans l'Atelier</a>
+    ${etapeDe(p, id) === 'dossier' || ((type === 'mot' || type === 'verset') && !(p.resultat && !resultatPerdu(p))) ? '' : `<p><a class="btn${ok ? '' : ' desactive'}" data-proj-dossier href="#/atelier?projet=${echapper(id)}"${ok ? '' : ' aria-disabled="true"'}>Préparer le dossier dans l'Atelier</a>
     <span class="aide" data-proj-dossier-aide${ok ? ' hidden' : ''}> ${p.type === 'contenu' ? 'Garde un verset, joins un élément coché ou écris un script.' : 'Garde d\'abord au moins un verset.'}</span></p>`}</details>`;
 }
 
