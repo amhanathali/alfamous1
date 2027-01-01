@@ -248,6 +248,7 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
     <div class="titre"><h1>${bdiArabe(echapper(p.titre || 'Sans titre'))}</h1>${ampouleTitre(...aideTitre)}
       <span class="resume">${archive ? 'Archivé · ' : ''}${LIBELLES_TYPE[typeDe(p, racinesDejaLues())]} · ${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}</span></div>
     <p>${archive ? '<button type="button" class="btn principal" data-arch-actif>Remettre en actif</button>' : '<button type="button" class="btn principal" data-lect-travailler>Travailler sur ce projet</button>'} <span class="form-msg" role="alert" data-arch-msg></span></p>
+    ${archive ? '' : '<p class="aide">Tu lis ce projet. Rien n’y est ajouté.</p>'}
     ${p.recherches.length ? `<div class="carte proj-lue"><h2>Recherches</h2><ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = bdiArabe(echapper(titreRecherche(r, racinesDejaLues()))); return `<li>${h ? `<a href="${h}">${t}</a>` : t}</li>`; }).join('')}</ul></div>` : ''}
     ${articleDe(p) ? `<p><a class="btn" href="#/article/${encodeURIComponent(articleDe(p))}/modifier">Ouvrir l’article</a></p>` : ''}
     ${elementsJoints(p).length ? `<div class="carte proj-lue"><h2>Éléments joints</h2><ul class="proj-recherches">${elementsJoints(p).map((x) => `<li>${bdiArabe(echapper(x.n || 'Sans titre'))}</li>`).join('')}</ul></div>` : ''}
@@ -376,7 +377,6 @@ export async function routeProjet(contenu) {
   filtre = { gardes: '', ecartes: '' };
   montre = { id: '', vue: '' };
   remonter = false;
-  if (projetCourant()?.id !== m[1] && await entrerProjet(m[1], { muet: true })) return true; // ouvrir sa page, c'est y entrer (projet-change dessine)
-  await dessiner(contenu);
+  await dessiner(contenu); // ouvrir sa page, c'est la lire : on y entre par « Travailler sur ce projet »
   return true;
 }

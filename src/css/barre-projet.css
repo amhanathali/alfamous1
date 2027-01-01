@@ -14,12 +14,21 @@ body.clavier-ouvert .barre-projet, body.clavier-natif .barre-projet { display: n
 .bp-label { flex: none; font-size: var(--x2); font-weight: 600; color: var(--discret); }
 .bp-projet { flex: 1; min-width: 0; justify-content: flex-start; text-align: start; }
 .bp-noms { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.bp-type { font-size: var(--x3); color: var(--discret); }
-.bp-type[hidden] { display: none; }
+.bp-prefixe { font-size: var(--x3); color: var(--discret); }
 .bp-archives { display: block; min-height: 44px; padding: 0 10px; }
 .bp-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bp-apercu, .bp-loupe { border: 0; border-radius: 999px; background: var(--accent-doux); color: var(--lien); font-weight: 600; }
 .bp-apercu { flex: none; }
+/* Dans un projet : la barre est teintée et se quitte d'un geste. */
+.barre-projet.bp-dans { background: var(--accent-doux); border-top-width: 4px; }
+.barre-projet.bp-dans :is(.bp-apercu, .bp-loupe) { background: var(--surface); }
+.bp-quitter { flex: none; font-size: var(--x2); }
+/* Le nom du projet doit se lire sur téléphone : boutons resserrés, la loupe sans ses points. */
+@media (max-width: 480px) {
+  .barre-projet.bp-dans { gap: 4px; }
+  .barre-projet.bp-dans .bp-btn { padding: 0 8px; gap: 4px; }
+  .barre-projet.bp-dans .bp-loupe span { display: none; }
+}
 .bp-loupe { flex: none; margin-inline-start: auto; }
 .bp-loupe svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .bp-btn[aria-expanded='true'] { box-shadow: inset 0 0 0 2px var(--lien); }

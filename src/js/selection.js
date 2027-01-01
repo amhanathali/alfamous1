@@ -8,11 +8,12 @@ import * as D from './donnees.js';
 import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper } from './commentaires-format.js';
 import { composerCopie } from './selection-outils.js';
-import { avis } from './avis.js';
+import { avis, fermerAvis } from './avis.js';
+import { refPoint } from './croiser-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 import {
   etatVide, chargerEtat, exporterEtat, choisis as refsChoisies, estChoisi, choisir, decocher, toutChoisir, simulerToutChoisir,
-  toutDeselectionner, oublierEcartes, phraseVider, vider, compter, reajusterAuto, statutDe, cloner,
+  toutDeselectionner, oublierEcartes, phraseVider, vider, compter, reajusterAuto, statutDe, cloner, defaire,
 } from './selection-etat.js';
 
 const $ = (s) => document.querySelector(s);
@@ -34,7 +35,8 @@ const garder = () => {
 };
 const garderOptions = () => { try { localStorage.setItem('copie:options', JSON.stringify(options)); } catch { /* idem */ } };
 // Projets de recherche (projets.js) : la sélection devient celle du projet en cours. Crochets branchés par projets.js :
-//   zone(info) : HTML du sélecteur sous « Tout choisir » ; clic(genre, info) ; vider() : titre du projet en cours (ou '') pour la fenêtre « Vider ».
+//   zone(info) : HTML du sélecteur sous « Tout choisir » ; clic(genre, info) ; vider() : titre du projet en cours (ou '') pour la fenêtre « Vider » ;
+//   courant() : { id, titre } du projet en cours, ou null ; quitter() : sortir du projet sans rien retirer.
 let projets = null;
 export function brancherProjets(crochets) { projets = crochets; majTout(); }
 export const etatInterne = () => cloner(etat); // copie de la sélection (statuts), pour la garder dans le projet
@@ -195,6 +197,17 @@ async function copier(bouton) {
 }
 
 // ---------- « Tout choisir » ----------
+// Dans un projet, chaque ajout le nomme et se défait (lot A « vues et parcours »). Sans projet : le message seul, s'il y en a un.
+function direAjout(message, avant, sansProjet = '') {
+  const dans = projets?.courant();
+  if (!dans) { if (sansProjet) avis(sansProjet); return; }
+  const apres = cloner(etat);
+  avis(message(dans.titre || 'Sans titre'), { action: { texte: 'Annuler', fn: () => {
+    if (projets.courant()?.id !== dans.id) { avis('Tu as changé de projet : rien n\'a été annulé.'); return; }
+    defaire(etat, avant, apres); garder(); majTout();
+  } } });
+}
+const dansLeProjet = () => { const dans = projets?.courant(); return dans ? ` dans « ${dans.titre || 'Sans titre'} »` : ''; };
 let listeEnAttente = null; // { refs, origine } pendant la fenêtre Compléter / Remplacer
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const phraseEcartes = (c) => (c.ecartesListe ? ` ${pluriel(c.ecartesListe, 'verset')} que tu as décoché${c.ecartesListe > 1 ? 's' : ''} reste${c.ecartesListe > 1 ? 'nt' : ''} décoché${c.ecartesListe > 1 ? 's' : ''}.` : '');
@@ -203,9 +216,11 @@ function toutChoisirListe(id) {
   const info = listes.get(id); if (!info) return;
   const c = compter(etat, info.refs);
   if (!c.total) {
+    const avant = cloner(etat);
     const { ajoutes } = toutChoisir(etat, info.refs, info.origine);
     garder(); majTout();
-    avis(`${pluriel(ajoutes, 'verset')} choisi${ajoutes > 1 ? 's' : ''}.${phraseEcartes(c)}`);
+    const phrase = (ou) => `${pluriel(ajoutes, 'verset')} choisi${ajoutes > 1 ? 's' : ''}${ou}.${phraseEcartes(c)}`;
+    direAjout(() => phrase(dansLeProjet()), avant, phrase(''));
     return;
   }
   listeEnAttente = info;
@@ -224,19 +239,30 @@ function toutChoisirListe(id) {
 function appliquerChoix(remplacer) {
   const info = listeEnAttente; if (!info) return;
   listeEnAttente = null;
-  const c = compter(etat, info.refs);
+  const c = compter(etat, info.refs); const avant = cloner(etat);
   const { ajoutes, retires } = toutChoisir(etat, info.refs, info.origine, { remplacer });
   garder(); majTout(); fermerFenetre();
-  avis(remplacer
-    ? `${pluriel(ajoutes, 'verset')} ajouté${ajoutes > 1 ? 's' : ''}, ${pluriel(retires, 'choix automatique')} retiré${retires > 1 ? 's' : ''}. Ce que tu as coché à la main est gardé.${phraseEcartes(c)}`
-    : `${pluriel(ajoutes, 'verset')} ajouté${ajoutes > 1 ? 's' : ''} ; rien n'a été décoché.${phraseEcartes(c)}`);
+  const phrase = (ou) => (remplacer
+    ? `${pluriel(ajoutes, 'verset')} ajouté${ajoutes > 1 ? 's' : ''}${ou}, ${pluriel(retires, 'choix automatique')} retiré${retires > 1 ? 's' : ''}. Ce que tu as coché à la main est gardé.${phraseEcartes(c)}`
+    : `${pluriel(ajoutes, 'verset')} ajouté${ajoutes > 1 ? 's' : ''}${ou} ; rien n'a été décoché.${phraseEcartes(c)}`);
+  direAjout(() => phrase(dansLeProjet()), avant, phrase(''));
 }
 
 function confirmerVider() {
   const c = compter(etat, []);
   const projet = projets?.vider() || '';
-  ouvrirFenetre(`<h2>${projet ? 'Vider les versets du projet ?' : 'Vider la sélection ?'}</h2>
-    <p>${phraseVider(c)} Les versets que tu avais décochés sont oubliés aussi.${projet ? ` Ils sont retirés du projet « ${projet} » ; ses recherches et tes commentaires restent.` : ''}</p>
+  fermerAvis(); // un « Annuler » d'avant ne reste pas sous la fenêtre
+  // Dans un projet, « Vider » retire ses versets : le nom est dit, et l'on peut en sortir sans rien retirer.
+  if (projet) {
+    ouvrirFenetre(`<h2>Retirer ${c.total > 1 ? `les ${c.total} versets` : 'le verset'} de « ${projet} » ?</h2>
+      <p>Les versets décochés sont oubliés aussi. Les recherches et tes commentaires restent.</p>
+      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
+        <button type="button" class="btn danger-plein" data-copie="vider-confirme">Retirer du projet</button>
+        <button type="button" class="btn principal" data-copie="quitter-projet">Quitter sans rien retirer</button></div>`);
+    return;
+  }
+  ouvrirFenetre(`<h2>Vider la sélection ?</h2>
+    <p>${phraseVider(c)} Les versets que tu avais décochés sont oubliés aussi.</p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
       <button type="button" class="btn principal danger-plein" data-copie="vider-confirme">Vider</button></div>`);
 }
@@ -246,9 +272,11 @@ export function initSelection({ traduction } = {}) {
   document.addEventListener('change', (e) => {
     const c = e.target.closest('[data-choisir]');
     if (c) {
-      const ref = c.dataset.choisir;
-      if (c.checked) choisir(etat, ref, origineCourante()); else decocher(etat, ref, origineCourante());
-      garder(); majTout(); return;
+      const ref = c.dataset.choisir; const avant = cloner(etat); const coche = c.checked;
+      if (coche) choisir(etat, ref, origineCourante()); else decocher(etat, ref, origineCourante());
+      garder(); majTout();
+      direAjout((nom) => `${refPoint(ref)} ${coche ? 'gardé dans' : 'écarté de'} « ${nom} »`, avant);
+      return;
     }
     const o = e.target.closest('#fenetre [data-option]'); // seulement la fenêtre de copie : les cases de l'Atelier portent aussi data-option
     if (o) { options[o.dataset.option] = o.checked; garderOptions(); apercu(); }
@@ -277,6 +305,7 @@ export function initSelection({ traduction } = {}) {
     if (b.dataset.copie === 'apercu') apercu();
     else if (b.dataset.copie === 'copier') copier(b);
     else if (b.dataset.copie === 'vider-confirme') { vider(etat); garder(); majTout(); fermerFenetre(); }
+    else if (b.dataset.copie === 'quitter-projet') { projets?.quitter(); fermerFenetre(); }
   });
   // Nouvelles cartes affichées : cocher celles déjà choisies.
   new MutationObserver(() => { majCartes(); majListes(); }).observe($('#contenu'), { childList: true, subtree: true });

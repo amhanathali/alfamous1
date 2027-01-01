@@ -5,7 +5,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { ampouleTitre } from './aides-outils.js';
 import { avis } from './avis.js';
-import { listerProjets, creerProjet, phraseProjet, nouveauProjetFenetre } from './projets.js';
+import { listerProjets, creerProjet, entrerProjet, phraseProjet, nouveauProjetFenetre } from './projets.js';
 import { choixTypeHtml, typeDe, AIDE_TYPES, LIBELLES_TYPE } from './projets-types.js';
 import { verifierTitre } from './barre-projet-outils.js';
 import { racinesDejaLues } from './recherche-refs.js';
@@ -53,7 +53,7 @@ function fenetreNouveau(apres) {
     try {
       const id = await creerProjet({ titre: r.titre, type: form.querySelector('[name=type]:checked')?.value });
       if (!id) { bouton.disabled = false; return; } // la limite est déjà dite
-      fermerFenetre(); memo.filtre = 'tous'; memo.recherche = ''; avis(`Projet « ${r.titre} » créé.`); await apres();
+      fermerFenetre(); memo.filtre = 'tous'; memo.recherche = ''; await entrerProjet(id, { muet: true }); avis(`Projet « ${r.titre} » créé : tu travailles dedans.`); await apres();
     } catch (err) { bouton.disabled = false; msg.textContent = `Je n’ai pas pu créer le projet : ${messageErreur(err)}`; }
   });
   form.titre.focus();

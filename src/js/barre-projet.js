@@ -13,7 +13,7 @@ import { refPoint } from './croiser-outils.js';
 import { pagesLoupe } from './services.js';
 import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, demanderVider, copierVersets, messageCopie } from './selection.js';
 import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, creerProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
-import { choixTypeHtml, libelleType, AIDE_TYPES } from './projets-types.js';
+import { choixTypeHtml, AIDE_TYPES } from './projets-types.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { articleDe } from './projets-article-outils.js';
 import { ajouterAuContexte } from './projets-article.js';
@@ -35,10 +35,11 @@ function majBarre() {
   if (!barre) return;
   const c = projetCourant(); const m = membre();
   barre.querySelector('[data-bp="projets"]').hidden = !m;
-  barre.querySelector('.bp-label').hidden = !m;
+  barre.querySelector('.bp-label').hidden = !m || !!c;
+  barre.classList.toggle('bp-dans', !!c);
+  barre.querySelector('[data-bp-quitter]').hidden = !c;
+  barre.querySelector('[data-bp-prefixe]').hidden = !c;
   barre.querySelector('[data-bp-nom]').textContent = libelleProjet(c?.projet);
-  barre.querySelector('[data-bp-ico]').hidden = !c;
-  const t = barre.querySelector('[data-bp-type]'); t.hidden = !c; t.textContent = c ? libelleType(c.projet, racinesDejaLues()) : '';
   const a = barre.querySelector('[data-bp="apercu"]'); a.hidden = !nbChoisis(); a.textContent = libelleApercu(nbChoisis());
   if (ouvert === 'apercu' && !nbChoisis()) fermer(false);
   else if (ouvert === 'apercu') vueApercu();
@@ -94,11 +95,11 @@ async function chargerProjets() {
   } catch { if (ouvert === 'projets') listeProjets(projets.length ? 'ok' : 'erreur'); }
 }
 
-// Depuis la page d'un projet, choisir un projet ouvre sa page (qui y entre) ; ailleurs, on y entre sans changer de page.
+// Depuis la page d'un projet, choisir un autre projet y entre et ouvre sa page ; ailleurs, on y entre sans changer de page.
 async function choisirProjet(id) {
+  if (projetCourant()?.id !== id && !(await entrerProjet(id))) return; // choisir un projet dans la barre : on y entre
   const adresse = adresseApresChoix(location.hash, id);
   if (adresse) location.hash = adresse;
-  else if (projetCourant()?.id !== id) await entrerProjet(id);
 }
 
 // ---------- Nouveau projet : un titre, jamais une recherche obligatoire ----------
@@ -119,30 +120,30 @@ async function creerNouveau(form) {
   try {
     const id = await creerProjet({ titre: r.titre, type: form.querySelector('[name=type]:checked')?.value });
     if (!id) { bouton.disabled = false; return; } // creerProjet a déjà dit pourquoi (limite atteinte)
-    fermer(false); await choisirProjet(id); avis(`Projet « ${r.titre} » créé.`);
+    fermer(false); await choisirProjet(id); avis(`Projet « ${r.titre} » créé : tu travailles dedans.`);
   } catch (e) { bouton.disabled = false; msg.textContent = `Je n’ai pas pu créer le projet : ${messageErreur(e)}`; }
 }
 
 // ---------- Aperçu : les versets exacts ----------
 async function vueApercu() {
   const n = nbChoisis(); const jeton = ++vueApercu.jeton; const c = projetCourant();
-  volet.innerHTML = `${tete(titreApercu(n, !!c))}<p class="aide" role="status">Je lis les versets…</p>`;
+  volet.innerHTML = `${tete(titreApercu(n, c ? bdiArabe(echapper(c.projet.titre || 'Sans titre')) : ''))}<p class="aide" role="status">Je lis les versets…</p>`;
   let liste;
   try { liste = await lireVersetsChoisis(); } catch (e) {
     if (ouvert !== 'apercu' || jeton !== vueApercu.jeton) return;
-    volet.innerHTML = `${tete(titreApercu(n, !!c))}<p class="message erreur" role="alert">Je n’ai pas pu lire les versets : ${echapper(messageErreur(e))} <button type="button" class="lien-bouton" data-bp-reessayer>Réessayer</button></p>`; return;
+    volet.innerHTML = `${tete(titreApercu(n, c ? bdiArabe(echapper(c.projet.titre || 'Sans titre')) : ''))}<p class="message erreur" role="alert">Je n’ai pas pu lire les versets : ${echapper(messageErreur(e))} <button type="button" class="lien-bouton" data-bp-reessayer>Réessayer</button></p>`; return;
   }
   if (ouvert !== 'apercu' || jeton !== vueApercu.jeton) return;
   // Dans un projet, « × » écarte et « Vider » retire : on le dit avant d'agir (ampoule, libellé du bouton, fenêtre de « Vider »).
-  const aide = c ? ampouleTitre('Versets du projet', '<p>« × » écarte le verset du projet : il passe dans les « Versets écartés » de la page du projet, d’où tu peux le remettre. « Vider » retire tous les versets du projet, après confirmation ; les recherches et tes commentaires restent.</p>') : '';
+  const aide = c ? ampouleTitre('Versets du projet', '<p>« × » écarte le verset du projet : il passe dans les « Versets écartés » de la page du projet, d’où tu peux le remettre. « Retirer du projet… » retire tous ses versets, après confirmation, ou te laisse seulement le quitter ; les recherches et tes commentaires restent.</p>') : '';
   const retirer = (ref) => (c ? `Écarter le verset ${refPoint(ref)} du projet` : `Retirer le verset ${refPoint(ref)}`);
-  volet.innerHTML = `${tete(titreApercu(liste.length, !!c), aide)}
+  volet.innerHTML = `${tete(titreApercu(liste.length, c ? bdiArabe(echapper(c.projet.titre || 'Sans titre')) : ''), aide)}
     <div class="bp-versets" data-bp-versets>${liste.map((x) => `<div class="bp-verset"><p><b>${refPoint(x.ref)}</b> <bdi class="ar" lang="ar">${echapper(x.ar)}</bdi>${x.trad ? `<br><span class="discret">${echapper(x.trad)}</span>` : ''}</p>
       <button type="button" class="bp-retirer" data-bp-retirer="${echapper(x.ref)}" aria-label="${retirer(x.ref)}" title="${c ? 'Écarter du projet' : 'Retirer'}">×</button></div>`).join('')}</div>
     <div class="bp-actions"><button type="button" class="btn principal" data-bp-copier>Copier</button>
       ${articleDe(c?.projet) ? '<button type="button" class="btn" data-bp-contexte>Ajouter au contexte de l’article</button>' : ''}
       ${c ? `<a class="btn" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir le projet</a>` : membre() ? '<button type="button" class="btn" data-bp-ajouter>Ajouter à un projet…</button>' : ''}
-      <button type="button" class="btn bp-vider" data-bp-vider>Vider</button></div>
+      <button type="button" class="btn bp-vider" data-bp-vider>${c ? 'Retirer du projet…' : 'Vider'}</button></div>
     <p><button type="button" class="lien-bouton" data-bp-options>Options de copie</button></p>`;
 }
 vueApercu.jeton = 0;
@@ -157,6 +158,7 @@ function vueLoupe() {
 // ---------- Mise en route ----------
 function brancher() {
   barre.addEventListener('click', (e) => {
+    if (e.target.closest('[data-bp-quitter]')) { fermer(false); quitterProjet(); return; }
     const b = e.target.closest('[data-bp]'); if (!b) return;
     if (ouvert === b.dataset.bp) fermer(); else ouvrir(b.dataset.bp, b);
   });
@@ -205,7 +207,8 @@ function brancher() {
 export function initBarreProjet() {
   document.body.insertAdjacentHTML('beforeend', `<nav id="barre-projet" class="barre-projet" aria-label="Projet en cours">
     <span class="bp-label" id="bp-label" hidden>Projet</span>
-    <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bp-label bp-nom" title="Mes projets" hidden><span aria-hidden="true" data-bp-ico hidden>🗂</span><span class="bp-noms" id="bp-nom"><span class="bp-nom" data-bp-nom>Aucun projet</span><small class="bp-type" data-bp-type hidden></small></span><span aria-hidden="true">▾</span></button>
+    <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bp-label bp-nom" title="Mes projets" hidden><span class="bp-noms" id="bp-nom"><small class="bp-prefixe" data-bp-prefixe hidden>Tu travailles dans</small><span class="bp-nom" data-bp-nom>Aucun projet</span></span><span aria-hidden="true">▾</span></button>
+    <button type="button" class="bp-btn bp-quitter" data-bp-quitter title="Garder le projet, mais ne plus y ajouter tes choix" hidden>Quitter</button>
     <button type="button" class="bp-btn bp-apercu" data-bp="apercu" aria-haspopup="dialog" aria-expanded="false" hidden></button>
     <button type="button" class="bp-btn bp-loupe" data-bp="loupe" aria-haspopup="dialog" aria-expanded="false" title="Aller vers une autre page" aria-label="Aller vers une autre page">${SVG_LOUPE}<span aria-hidden="true">…</span></button>
   </nav>

@@ -28,7 +28,7 @@ export async function fenetreIdee(ctx, id) {
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas">${session.niveau >= 3 ? '<button type="button" class="btn" data-modifier>Modifier</button>' : ''}
       ${i.racines && q.startsWith('r:') ? `<a class="btn" href="#/q/${encodeURIComponent(q)}">Chercher les versets communs</a>` : ''}
-      ${projet ? `<a class="btn principal" href="#/projet/${echapper(projet)}">Reprendre mon projet</a>` : '<button type="button" class="btn principal" data-commencer>Commencer ce projet</button>'}</div>`);
+      ${projet ? `<a class="btn principal" href="#/projet/${echapper(projet)}" data-reprendre>Reprendre mon projet</a>` : '<button type="button" class="btn principal" data-commencer>Commencer ce projet</button>'}</div>`);
   const f = fenetre();
   f.addEventListener('close', () => { f.onclick = null; f.oninput = null; }, { once: true });
   // Un seul gestionnaire pour cette fenêtre : retiré quand elle se ferme ou change.
@@ -36,6 +36,8 @@ export async function fenetreIdee(ctx, id) {
     const ref = e.target.closest('[data-ref]'); if (ref) return fenetreVerset(ctx, ref.dataset.ref, id);
     if (e.target.closest('[data-modifier]')) return fenetreFormulaire(ctx, id);
     const c = e.target.closest('[data-commencer]'); if (c) return commencer(ctx, id, c);
+    // « Reprendre mon projet » : on y entre, puis sa page s'ouvre.
+    if (e.target.closest('[data-reprendre]')) import('./projets.js').then((P) => P.entrerProjet(projet));
     if (e.target.closest('a[href^="#/"]')) fermerFenetre();
     return undefined;
   };

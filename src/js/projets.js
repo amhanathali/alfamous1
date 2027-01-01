@@ -7,7 +7,7 @@
 // n'est perdu, l'envoi repart au prochain changement ou au retour de la connexion.
 import { firebase, avecDelai, lireDelai, lireDocs } from './firebase.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
-import { avis } from './avis.js';
+import { avis, fermerAvis } from './avis.js';
 import { echapper } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { fenetreNouveauProjet, fenetreAjouter, fenetreAjouterVersets, fenetreDans } from './projets-fenetres.js';
@@ -157,6 +157,7 @@ export async function entrerProjet(id, { muet = false } = {}) {
   let projet = lireCache(id);
   if (!projet) { try { projet = await lireDistant(id); } catch { projet = null; } }
   if (!projet) { if (!muet) avis('Je ne retrouve pas ce projet.'); return false; }
+  const change = courant?.id !== id;
   if (courant && courant.id !== id) prevenir();
   if (!courant) { try { if (!sessionStorage.getItem(CLE_HORS_PROJET)) ecrireJson(sessionStorage, CLE_HORS_PROJET, exporterSelection()); } catch { /* idem */ } }
   courant = { id, projet };
@@ -165,6 +166,7 @@ export async function entrerProjet(id, { muet = false } = {}) {
   remplacerSelection(etatDepuisProjet(projet));
   partagerDepot(projet);
   document.dispatchEvent(new Event('projet-change'));
+  if (change && !muet) avis(`Tu travailles dans « ${projet.titre || 'Sans titre'} ».`); // on n'entre jamais sans le dire
   sales.add(id); programmer(300); // relit Firebase et fusionne
   return true;
 }
@@ -226,7 +228,7 @@ export function renommerProjet({ titre }) {
   changer({ ...p, titre: String(titre ?? p.titre).trim().slice(0, LIMITES.titre) || p.titre, metaT: Date.now() });
 }
 
-export function quitterProjet() { if (courant) { prevenir(); sortir(); } }
+export function quitterProjet() { if (courant) { prevenir(); sortir(); fermerAvis(); } } // l'avis d'un ajout ne reste pas après la sortie
 function sortir() { // sans prevenir : un projet supprimé ne doit pas être réécrit
   if (!courant) return;
   courant = null;
@@ -519,7 +521,7 @@ function changerMembre() {
     try { const { liste } = await listerProjets(); const connues = racinesDejaLues() || await racinesConnues().catch(() => null); if (uid === nouveau) migrerTitres(liste, connues); } catch { /* hors ligne : les copies de l'appareil suffisent */ }
   }, 2500); // une lecture par visite : « Dans N projets » les compte tous
   const id = localStorage.getItem(cleCourant());
-  if (id) entrerProjet(id);
+  if (id) entrerProjet(id, { muet: true }); // reprise à la visite suivante : la barre le dit
   else document.dispatchEvent(new Event('projet-change'));
 }
 
@@ -538,6 +540,8 @@ export function initProjets() {
     zone: zoneListe,
     clic: (genre, info) => { if (!info) return; if (genre === 'dans') { const d = descripteur(info); if (d) fenetreDans(contenant(empreinteDeRecherche(d, racinesDejaLues())), phraseProjet); return; } if (genre === 'direct' && courant) ajouterOuDemander(courant.id, info); else ouvrirSelecteur(info); },
     vider: () => (courant ? bdiArabe(echapper(courant.projet.titre || 'Sans titre')) : ''), // titre du projet en cours, pour la fenêtre « Vider »
+    courant: () => (courant ? { id: courant.id, titre: courant.projet.titre } : null),
+    quitter: quitterProjet,
   });
   // Chaque changement de sélection est gardé dans le projet en cours (un changement égal ne fait rien).
   document.addEventListener('selection-changee', () => { if (courant) changer(appliquerEtat(courant.projet, etatInterne())); });

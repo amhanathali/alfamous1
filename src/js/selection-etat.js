@@ -41,6 +41,18 @@ export function exporterEtat(etat) {
 
 export const statutDe = (etat, ref) => etat.refs[ref]?.s || '';
 
+// « Annuler » après un geste : les seuls versets qu'il a changés reprennent leur état d'avant ; un choix fait depuis reste.
+export function defaire(etat, avant, apres) {
+  const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const champ of ['refs', 'autoActif']) {
+    for (const cle of new Set([...Object.keys(avant[champ]), ...Object.keys(apres[champ])])) {
+      if (pareil(avant[champ][cle], apres[champ][cle]) || !pareil(etat[champ][cle], apres[champ][cle])) continue;
+      if (avant[champ][cle] === undefined) delete etat[champ][cle]; else etat[champ][cle] = avant[champ][cle];
+    }
+  }
+  return etat;
+}
+
 // Le membre coche un verset.
 export function choisir(etat, ref, origine = '') {
   if (!refValide(ref)) return;
