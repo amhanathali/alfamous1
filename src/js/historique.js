@@ -13,6 +13,8 @@ import { suggererCles, recentesPour } from './suggestions-outils.js';
 import { creerListeChamp } from './liste-champ.js';
 import { nomsDeLaCarte, composesDeLaCarte } from './themes-index.js';
 import { htmlNom, sansArabe } from './themes-noms.js';
+import { echapper } from './commentaires-format.js';
+import { bdiArabe } from './arabe-isole.js';
 
 const $ = (s) => document.querySelector(s);
 let liste = []; // [{ q, t }] — t = millisecondes
@@ -144,8 +146,10 @@ async function fournir({ brute, curseur }) {
 export function groupeRecentes(brute, curseur, racinesConnues = racinesSet) {
   const note = session.utilisateur ? 'tous tes appareils' : 'ce navigateur';
   const recentes = recentesPour(liste.map((x) => x.q), brute, curseur, { racinesConnues });
-  return { titre: 'Recherches récentes', genre: 'recente', lignes: recentes.map((x) => ({ texte: x.q, note, debut: x.debut, fin: x.fin, retirable: true, href: `#/q/${encodeURIComponent(x.q)}` })) };
+  return { titre: 'Recherches récentes', genre: 'recente', lignes: recentes.map((x) => ({ texte: x.q, ...(libelleRecherche(x.q) !== x.q && { html: bdiArabe(echapper(libelleRecherche(x.q))) }), note, debut: x.debut, fin: x.fin, retirable: true, href: `#/q/${encodeURIComponent(x.q)}` })) };
 }
+// À l'écran, « r:سلم » se lit « Racine سلم » ; la requête lancée et le champ ne changent pas.
+export const libelleRecherche = (q) => (/^r:./.test(q) ? `Racine ${q.slice(2).trim()}` : q);
 export const retirerRecherches = (qs) => retirer(qs);
 export const ouvrirRecentes = () => composantListe?.ouvrirRecentes();
 export const retirerToutes = () => retirer(liste.map((x) => x.q));

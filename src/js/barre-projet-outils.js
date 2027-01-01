@@ -2,12 +2,13 @@
 import { LIMITES } from './projets-outils.js';
 import { plierNom } from './themes-index.js';
 import { libelleType } from './projets-types.js';
+import { titreEcran, refEcran } from './references.js';
 
 export const SEUIL_FILTRE = 8; // au-delà, le sélecteur de projets offre un filtre
 export const SEUIL_CLAVIER = 150; // px de hauteur perdus par la vue : le clavier est ouvert
 
-export const titreProjet = (projet) => String(projet?.titre || '').trim() || 'Sans titre';
-export const libelleProjet = (projet) => (projet ? titreProjet(projet) : 'Aucun projet');
+export const titreProjet = (projet) => titreEcran(String(projet?.titre || '').trim() || 'Sans titre');
+export const libelleProjet = (projet) => (projet ? titreProjet(projet) : 'aucun projet');
 export const libelleApercu = (n) => `Aperçu · ${n}`;
 // projet : son nom, déjà échappé (« » : hors projet).
 export const titreApercu = (n, projet = '') => (projet ? `${n} verset${n > 1 ? 's' : ''} de « ${projet} »` : `${n} verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}`);
@@ -21,7 +22,7 @@ export function verifierTitre(saisie) {
 
 // Le filtre du sélecteur : une partie du titre ou du type, accents et voyelles longues ignorés ; liste = [{ id, projet }].
 export function filtrerProjets(liste, filtre) {
-  const q = plierNom(filtre);
+  const q = plierNom(refEcran(filtre)); // « 2.87 » se tape encore
   return q ? liste.filter((x) => plierNom(`${titreProjet(x.projet)} ${libelleType(x.projet)}`).includes(q)) : liste;
 }
 // Plus récent d'abord (copies de cet appareil, avant la lecture du serveur).

@@ -9,7 +9,8 @@ import { tuilesHtml, menuHtml, piedHtml, arianeHtml, rubriqueCourante, recentsSe
 import { noterPage, surMajRecents } from './recents.js';
 import { ampouleTitre } from './aides-outils.js';
 import { parcoursTermine } from './apprendre.js';
-import { recherchesRecentes, ouvrirRecentes } from './historique.js';
+import { recherchesRecentes, ouvrirRecentes, libelleRecherche } from './historique.js';
+import { bdiArabe } from './arabe-isole.js';
 import { sensDuTexte } from './arabe.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -91,7 +92,7 @@ function dessinerReprendre() {
   if (!zone) return;
   const [derniere] = membre() ? recherchesRecentes(1) : [];
   const html = derniere
-    ? `<button type="button" class="acc-reprendre" data-reprendre aria-label="Reprendre une recherche récente"><span class="acc-reprendre-mot">Reprendre :</span><span class="acc-reprendre-q" dir="${sensDuTexte(derniere)}">${echapper(derniere)}</span></button>`
+    ? `<button type="button" class="acc-reprendre" data-reprendre aria-label="Reprendre une recherche récente"><span class="acc-reprendre-mot">Reprendre :</span><span class="acc-reprendre-q" dir="${sensDuTexte(libelleRecherche(derniere))}">${bdiArabe(echapper(libelleRecherche(derniere)))}</span></button>`
     : 'Libère le texte des interprétations contradictoires : explore la logique interne du Coran expliqué par le Coran.';
   if (zone.dataset.q === (derniere || '')) return; // rien de neuf : le bouton garde le clavier
   zone.dataset.q = derniere || '';

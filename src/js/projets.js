@@ -20,6 +20,7 @@ import { fenetreLimite, fenetreArchives } from './projets-archives.js';
 import { libelleType } from './projets-types.js';
 import { texteDuProjetEfface } from './atelier-texte-projet.js';
 import { brancherProjets, etatInterne, remplacerSelection, exporterSelection, completerSelection, rafraichirSelection } from './selection.js';
+import { titreProjet } from './barre-projet-outils.js';
 import {
   LIMITES, titreRecherche, normaliserProjet, projetVide, ajouterRecherche, contientRecherche, etatDepuisProjet, appliquerEtat,
   fusionnerProjets, retirerRecherche, ecarterArticle, chiffres, demanderAvant, placeRestante, decisionSynchro, genreErreurEnvoi, versetsApportesSeuls, disparus } from './projets-outils.js';
@@ -90,7 +91,7 @@ async function synchroniser(id) {
       if (!distant || canon(donnees(fusion)) !== canon(donnees(distant))) tr.set(ref, { ...donnees(fusion), majLe: F.serverTimestamp() });
     }), 15000);
     if (uid !== monUid) return;
-    if (sort) { const nom = lireCache(id)?.titre || 'Sans titre'; oublierLocal(id); if (sort === 'supprimé') texteDuProjetEfface(id); avis(`Le projet « ${nom} » a été ${sort} sur un autre appareil.`); return; }
+    if (sort) { const nom = titreProjet(lireCache(id)); oublierLocal(id); if (sort === 'supprimé') texteDuProjetEfface(id); avis(`Le projet « ${nom} » a été ${sort} sur un autre appareil.`); return; }
     marquerEnvoye(id);
     // Un changement a pu arriver pendant l'envoi : on le garde (fusion avec la copie d'aujourd'hui) et l'envoi repart.
     const maintenant = lireCache(id);
@@ -166,7 +167,7 @@ export async function entrerProjet(id, { muet = false } = {}) {
   remplacerSelection(etatDepuisProjet(projet));
   partagerDepot(projet);
   document.dispatchEvent(new Event('projet-change'));
-  if (change && !muet) avis(`Tu travailles dans « ${projet.titre || 'Sans titre'} ».`); // on n'entre jamais sans le dire
+  if (change && !muet) avis(`Tu travailles dans « ${titreProjet(projet)} ».`); // on n'entre jamais sans le dire
   sales.add(id); programmer(300); // relit Firebase et fusionne
   return true;
 }
@@ -375,7 +376,7 @@ export async function archiverProjet(id) {
     if (courant?.id === id) prevenir();
     const projet = await deplacer(id, 'projets', 'projetsArchives', (F) => ({ archiveLe: F.serverTimestamp() }));
     oublierLocal(id);
-    avis(`Projet « ${projet.titre || 'Sans titre'} » archivé.`);
+    avis(`Projet « ${titreProjet(projet)} » archivé.`);
     return true;
   } catch (e) { console.warn('Projet non archivé :', e?.code || e); avis('Le projet n\'est pas archivé. Vérifie ta connexion, puis réessaie.'); return false; }
 }
@@ -417,11 +418,11 @@ async function ajouter(id, info, { choisir = true } = {}) {
   if (choisir && info.refs.length > placeRestante(r.projet)) { avis('Ce projet ne peut plus recevoir autant de versets (2 000 au plus, versets retirés comprise). Ajoute la recherche sans ses versets, ou retire des versets.'); return false; }
   const connues = racinesDejaLues();
   if ((d.type === 'texte' || d.type === 'liste') && courant.projet.recherches.some((x) => empreinteDeRecherche(x, connues) === empreinteDeRecherche(d, connues))) { // la même recherche, écrite autrement ou non : jamais deux fois
-    avis(`« ${courant.projet.titre || 'Sans titre'} » contient déjà cette recherche.`); return true;
+    avis(`« ${titreProjet(courant.projet)} » contient déjà cette recherche.`); return true;
   }
   changer(r.projet);
   if (choisir) completerSelection(info.refs, info.origine);
-  const nom = courant.projet.titre;
+  const nom = titreProjet(courant.projet);
   avis(choisir
     ? `${r.nouvelle ? 'Recherche ajoutée' : 'Recherche mise à jour'} dans « ${nom} » : ${info.refs.length} verset${info.refs.length > 1 ? 's' : ''} choisi${info.refs.length > 1 ? 's' : ''}. Décoche ceux qui ne servent pas.`
     : `${r.nouvelle ? 'Recherche ajoutée' : 'Recherche mise à jour'} dans « ${nom} », sans ses versets.`);
@@ -453,7 +454,7 @@ async function ajouterChoisis(id, choisis) {
   if (nouveaux.length > placeRestante(courant.projet)) { avis('Ce projet ne peut plus recevoir autant de versets (2 000 au plus, versets retirés compris). Retire des versets, ou choisis un autre projet.'); return false; }
   const e = etatInterne(); Object.assign(e.refs, choisis); remplacerSelection(e);
   const n = Object.keys(choisis).length;
-  avis(`${n} verset${n > 1 ? 's' : ''} dans « ${courant.projet.titre || 'Sans titre'} ».`);
+  avis(`${n} verset${n > 1 ? 's' : ''} dans « ${titreProjet(courant.projet)} ».`);
   return true;
 }
 export function ajouterChoisisAProjet() {
@@ -500,7 +501,7 @@ function zoneListe(info) {
   const d = descripteur(info); const dans = d ? contenant(empreinteDeRecherche(d, racinesDejaLues())) : [];
   const mention = dans.length ? ` <button type="button" class="lien-bouton" data-proj-dans title="Voir les projets qui contiennent déjà cette recherche">${motProjets(dans.length)}</button>` : '';
   if (!courant) return `<button type="button" class="btn" data-proj-ajouter>Ajouter à un projet</button>${mention}`;
-  const nom = bdiArabe(echapper(courant.projet.titre || 'Sans titre'));
+  const nom = bdiArabe(echapper(titreProjet(courant.projet)));
   return contientRecherche(courant.projet, info.origine)
     ? `<span class="sel-projet-ok">✓ Dans « ${nom} »</span> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>${mention}`
     : `<button type="button" class="btn" data-proj-direct>Ajouter à « ${nom} »</button> <button type="button" class="lien-bouton" data-proj-ajouter>Autre projet</button>${mention}`;
@@ -540,7 +541,7 @@ export function initProjets() {
   brancherProjets({
     zone: zoneListe,
     clic: (genre, info) => { if (!info) return; if (genre === 'dans') { const d = descripteur(info); if (d) fenetreDans(contenant(empreinteDeRecherche(d, racinesDejaLues())), phraseProjet); return; } if (genre === 'direct' && courant) ajouterOuDemander(courant.id, info); else ouvrirSelecteur(info); },
-    vider: () => (courant ? bdiArabe(echapper(courant.projet.titre || 'Sans titre')) : ''), // titre du projet en cours, pour la fenêtre « Vider »
+    vider: () => (courant ? bdiArabe(echapper(titreProjet(courant.projet))) : ''), // titre du projet en cours, pour la fenêtre « Vider »
     courant: () => (courant ? { id: courant.id, titre: courant.projet.titre } : null),
     quitter: quitterProjet,
   });

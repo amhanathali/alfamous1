@@ -219,5 +219,5 @@ test('câblage (lot 2) : route, page, source « Mes recherches » = projets, dos
   // quatre états de la page : chargement, erreur avec Réessayer, vide, succès ; jamais d'alert/confirm/prompt
   assert.match(page, /Chargement du projet/); assert.match(page, /Réessayer/); assert.match(page, /Aucune recherche pour l.\\?'instant/); assert.match(page, /Aucun verset gardé/);
   assert.ok(!/\balert\(|\bconfirm\(|\bprompt\(/.test(page));
-  assert.match(page, /data-proj-defile/); // listes longues : cadre qui défile, compteur, filtre
+  assert.match(page, /proj-etales/); assert.match(page, /Afficher la suite/); // la page défile : 10 versets puis la suite, compteur, filtre
 });

@@ -12,6 +12,7 @@ import { projetCourant, lierResultat, archiverProjet, supprimerProjet } from './
 import { articleDe } from './projets-article-outils.js';
 import { ARTICLE_GARDE } from './projets-article.js';
 import { racinesDejaLues } from './recherche-refs.js';
+import { titreProjet } from './barre-projet-outils.js';
 
 const BOUTONS = {
   recherche: '[data-etape-recherche]', interpreter: '[data-proj-interpreter]', dossier: '[data-proj-dossier]',
@@ -20,7 +21,7 @@ const BOUTONS = {
 // Rejouable : les cartes « Résultat » et « Article » se remplissent après le premier dessin.
 export function mettreEnAvant(contenu, etape) { contenu.querySelector(BOUTONS[etape])?.classList.add('principal'); }
 
-const nom = (p) => bdiArabe(echapper(p.titre || 'Sans titre'));
+const nom = (p) => bdiArabe(echapper(titreProjet(p)));
 const nombre = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
 
 export function demanderArchive(id, p) {
@@ -46,7 +47,7 @@ export function demanderSuppression(id, p) {
   const f = document.getElementById('fenetre'); const b = f.querySelector('[data-suppression]');
   b.addEventListener('click', async () => {
     b.disabled = true; f.querySelector('.form-msg').textContent = 'Suppression…';
-    if (await supprimerProjet(id)) { fermerFenetre(); avis(`Projet « ${p.titre || 'Sans titre'} » supprimé.`); location.hash = '#/atelier?projets'; }
+    if (await supprimerProjet(id)) { fermerFenetre(); avis(`Projet « ${titreProjet(p)} » supprimé.`); location.hash = '#/atelier?projets'; }
     else { b.disabled = false; f.querySelector('.form-msg').textContent = 'Le projet n\'est pas supprimé.'; }
   });
 }

@@ -80,7 +80,7 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 @keyframes nav-tourne { to { transform: rotate(360deg); } }
 .pied-nav { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; }
 .pied-nav button:disabled { opacity: .45; cursor: default; }
-.pied-nav:not(:has(button:not(:disabled))) { display: none; }
+.pied-nav:not(:has(button:not(:disabled))), .pied-nav.sans-pages { display: none; }
 /* Téléphone : en-tête plus serré (logo, flèches, compte et thème sur une ligne). */
 @media (max-width: 480px) {
   .entete-haut { gap: 8px; }

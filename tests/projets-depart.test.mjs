@@ -188,9 +188,9 @@ test('point 7 : partout où un titre ou une recherche est écrit, l\'arabe est i
   assert.doesNotMatch(f, /\$\{echapper\((x\.)?(projet\.titre|titre)[^}]*\}(?!\))/, 'aucun titre échappé sans bdiArabe dans les fenêtres');
   assert.match(f, /bdiArabe\(echapper\(x\.titre\)\)/);
   assert.match(src('src/js/avis.js'), /isolerArabe\(message\)/);
-  assert.match(src('src/js/barre-projet.js'), /bdiArabe\(echapper\(projet\.titre/, 'la barre du bas isole l\'arabe d\'un titre');
-  assert.match(src('src/js/projets.js'), /bdiArabe\(echapper\(courant\.projet\.titre/);
-  assert.match(src('src/js/projet-page.js'), /<h1>\$\{bdiArabe\(echapper\(p\.titre/);
+  assert.match(src('src/js/barre-projet.js'), /bdiArabe\(echapper\(titreProjet\(projet\)/, 'la barre du bas isole l\'arabe d\'un titre');
+  assert.match(src('src/js/projets.js'), /bdiArabe\(echapper\(titreProjet\(courant\.projet\)/);
+  assert.match(src('src/js/projet-page.js'), /<h1>\$\{bdiArabe\(echapper\(titreProjet\(p\)/);
 });
 test('point 8 : l\'ampoule d\'un titre de fenêtre est collée au titre (une règle pour toutes les fenêtres)', () => {
   assert.match(src('src/css/app.css'), /\.fenetre h2 \.ampoule-titre \{ position: static; transform: none; display: inline-grid;/);

@@ -198,7 +198,7 @@ function verrouHtml(s, ico, { connecte, deplie }) {
 export const RECENTS_DEFAUT = ['#/notes', '#/biblio', '#/lexique'];
 const RECENTS_COMPLEMENT = ['#/sourates', '#/discussions', '#/temoignages'];
 export const RECENTS_MIN = 3;
-export const RECENTS_MAX = 5;
+export const RECENTS_MAX = 3;
 
 // Historique : [{ a, t }] — a = adresse d'un service, t = moment de la dernière ouverture (millisecondes), le plus
 // récent en tête. Une ancienne liste d'adresses seules (premier essai) est lue avec t = 0.
@@ -312,9 +312,9 @@ export function piedHtml({ niveau = 0, connecte = false } = {}) {
 // à un seul endroit ; les titres et les icônes viennent de SERVICES (sauf « Recherche », qui n'est pas une page du menu). Les pages d'écriture
 // (Mes notes, un livre, un article) proposent la recherche, le lexique, les versets, Mes notes et la bibliothèque ; les autres, les sourates,
 // le lexique, les versets, la carte des thèmes et la bibliothèque.
-export const LOUPE_MAX = 5;
-export const LOUPE_RECHERCHE = ['#/sourates', '#/lexique', '#/tafsir/versets', '#/themes', '#/biblio'];
-export const LOUPE_ECRITURE = ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/biblio'];
+export const LOUPE_MAX = 6;
+export const LOUPE_RECHERCHE = ['#/sourates', '#/lexique', '#/tafsir/versets', '#/themes', '#/biblio', '#/atelier?projets'];
+export const LOUPE_ECRITURE = ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/biblio', '#/atelier?projets'];
 const SERVICE_RECHERCHE = { ico: '🔎', titre: 'Recherche', adr: '#/' };
 export const pageEcriture = (hash) => /^#\/(notes?(\/|\?|$)|biblio\/livre\/|articles?(\/|\?|$))/.test(hash || '');
 export const pageRecherche = (hash) => /^#\/(q\/.*)?(\?.*)?$/.test(hash || '') || hash === '';

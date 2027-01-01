@@ -12,6 +12,7 @@ import { ecrireContexte, lireAtelier } from './articles-liens.js';
 import { articlesDuDossier } from './depot-croise.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { LIMITES, versetsGardesTries, articlesEcartes, titreRecherche } from './projets-outils.js';
+import { titreEcran } from './references.js';
 import { articleDe, titreProjetDArticle, fusionnerContexte, contexteDeChoix, entreesProposees, etatTout } from './projets-article-outils.js';
 import { projetCourant, lireProjet, placeLibre, assurerPlace, preparerProjet, renommerParId, lierResultat, entrerProjet, archiverProjet, supprimerProjet, supprimerArchive } from './projets.js';
 
@@ -57,7 +58,7 @@ export function bandeauProjet(zone, lien) {
   if (!zone) return;
   if (!lien) { zone.innerHTML = ''; return; }
   const dedans = projetCourant()?.id === lien.id;
-  zone.innerHTML = `<span>Projet : <a href="#/projet/${echapper(lien.id)}">${nom(lien.titre)}</a></span> ${lien.archive ? '<span class="discret">archivé</span>'
+  zone.innerHTML = `<span>Projet : <a href="#/projet/${echapper(lien.id)}">${nom(titreEcran(lien.titre))}</a></span> ${lien.archive ? '<span class="discret">archivé</span>'
     : dedans ? '<span class="discret">✓ en cours</span>' : '<button type="button" class="btn" data-ed-entrer>Travailler sur ce projet</button>'}`;
   zone.querySelector('[data-ed-entrer]')?.addEventListener('click', (e) => { e.target.disabled = true; entrerProjet(lien.id).then((ok) => { if (!ok) e.target.disabled = false; }); });
 }
@@ -72,7 +73,7 @@ export async function choixProjetASupprimer(fenetre, article) {
   let lien = null;
   try { const { atelier } = await lireAtelier(article); lien = atelier.projet ? await chargerLien(atelier.projet) : null; } catch { /* atelier illisible : le projet reste */ }
   if (!lien) return async () => {};
-  fenetre.querySelector('[data-suppr-projet]').innerHTML = `<label class="choix"><input type="checkbox"> Supprimer aussi son projet « ${nom(lien.titre)} »</label>`;
+  fenetre.querySelector('[data-suppr-projet]').innerHTML = `<label class="choix"><input type="checkbox"> Supprimer aussi son projet « ${nom(titreEcran(lien.titre))} »</label>`;
   const case_ = fenetre.querySelector('[data-suppr-projet] input');
   return async () => { if (case_.checked) await (lien.archive ? supprimerArchive(lien.id) : supprimerProjet(lien.id)); };
 }
