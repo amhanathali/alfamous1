@@ -22,7 +22,7 @@ export const adresseTitre = (id, type) => (type === 'mot' || type === 'verset' ?
 
 // ---------- « Interpréter » : Racine, Mot, Verset, Un texte ----------
 export const GENRES = [['racine', 'Racine'], ['mot', 'Mot'], ['verset', 'Verset'], ['texte', 'Un texte']];
-export const CHAMPS_COURTS = { racine: ['La racine', 'sans voyelles : سلم'], mot: ['Le mot ou l’expression', 'en arabe : يعبدون'], verset: ['Le verset', 'sourate.verset : 68.35'] };
+export const CHAMPS_COURTS = { racine: ['La racine', 'sans voyelles : سلم'], mot: ['Le mot ou l’expression', 'en arabe : يعبدون'], verset: ['Le verset', 'sourate.verset : 68:35'] };
 export const genreValide = (g) => GENRES.some(([k]) => k === g);
 
 // Chaque puce garde sa propre saisie et sa propre source : changer de puce n'efface jamais rien.

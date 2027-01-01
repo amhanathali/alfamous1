@@ -14,7 +14,7 @@ import { lireHypotheses, ecrireHypothese, peutPartager } from './hypotheses.js';
 import { avisDeLaPaire } from './hypotheses-outils.js';
 import {
   indexerTexte, versetsDe, candidats, chiffresMot, croiserRacine, lireSaisie, racineCourte, normaliserEtat,
-  caracteresVersets, tropLong, refPoint, MARQUES, VOISINS_MAX,
+  caracteresVersets, tropLong, MARQUES, VOISINS_MAX,
 } from './croiser-outils.js';
 
 const CONSIGNES_APPROX = 7200; // consigne commune + « étudier par croisement » (≈ caractères)
@@ -144,11 +144,11 @@ export async function initCroiser(zone, R) {
     z.innerHTML = `<h3 class="croiser-sous">Versets croisés</h3>
       <p class="aide">Racine <span class="ar" lang="ar">${echapper(R)}</span> croisée avec ${etat.mots.map((m) => `<span class="ar" lang="ar">${echapper(m)}</span>`).join(' ') || '…'}${etat.voisins ? ` · versets voisins ±${etat.voisins}` : ''}.</p>
       ${barreListe(refsDe(liste), origine, () => ({ type: 'racine', racine: R, titre: `Racine ${R}`, etat: normaliserEtat(etat, R) }))}
-      <p class="discret" data-cr-compte>${nb(liste.length)} affichés / ${nb(liste.length)} au total</p>
+      <p class="discret" data-cr-compte>${nb(liste.length)} affichés / ${nb(liste.length)}</p>
       <div class="croiser-cadre" tabindex="0" aria-label="Versets croisés">${liste.map((x) => `<div class="croiser-v" data-ref="${x.ref}">
         <div class="croiser-v-tete">${puce(x)}${x.via.length ? ` <span class="discret">via ${x.via.map((m) => `<span class="ar" lang="ar">${echapper(m)}</span>`).join(' ')}</span>` : ''}</div>
         ${carte(x)}
-        ${x.voisins.map((v) => `<div class="croiser-vois"><span class="discret">voisin, pour le contexte : <a href="#/q/${encodeURIComponent(v.ref)}">${refPoint(v.ref)}</a> (contient <span class="ar" lang="ar">${echapper(v.mot)}</span>) · non compté</span><p class="ar croiser-ar" lang="ar">${echapper(v.ar)}</p></div>`).join('')}</div>`).join('')
+        ${x.voisins.map((v) => `<div class="croiser-vois"><span class="discret">voisin, pour le contexte : <a href="#/q/${encodeURIComponent(v.ref)}">${v.ref}</a> (contient <span class="ar" lang="ar">${echapper(v.mot)}</span>) · non compté</span><p class="ar croiser-ar" lang="ar">${echapper(v.ar)}</p></div>`).join('')}</div>`).join('')
         || '<p class="message">Aucun verset : choisis au moins un mot, ou ajoute des versets voisins.</p>'}</div>`;
     const nc = z.querySelector('.croiser-cadre'); if (nc) nc.scrollTop = haut;
   }

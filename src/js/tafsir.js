@@ -39,7 +39,7 @@ const LOT_MODIFICATIONS = 5;
 // Un lot peut dépasser les 8 s habituels (réseau lent, premier envoi) : sinon l'import se dirait interrompu à tort.
 const DELAI_LOT = 30000;
 
-const PAR_PAGE = 100; // lignes de la liste affichées d'un coup (« Afficher plus »)
+const PAR_PAGE = 100; // lignes de la liste affichées d'un coup (« Afficher la suite »)
 
 let plan = null; // aperçu en cours : { nom, lu, plan }
 let ecouteInstallee = false;
@@ -145,7 +145,7 @@ function blocListe(membres, uid) {
         .map(([k, l]) => `<button type="button" data-tafsir-ordre="${k}" class="${ordre === k ? 'actif' : ''}">${l}</button>`).join('')}</span>
     </div>
     <div class="tafsir-ligne"><input id="filtre-tafsir" class="filtre-lexique" type="search" autocomplete="off" spellcheck="false"
-      data-aide="filtre-tafsir" placeholder="Filtrer : 2, 2:255, sourate, auteur, mot…" value="${echapper(saisie)}" aria-label="Filtrer les versets interprétés"></div>
+      data-aide="filtre-tafsir" placeholder="Filtrer les versets…" value="${echapper(saisie)}" aria-label="Filtrer les versets interprétés"></div>
     <p class="aide tafsir-tanzil">${tanzil.length ? 'Les traductions de Tanzil que tu as choisies (3 au plus) sont dans la liste « Auteur ».' : 'Tu n’as choisi aucune traduction de Tanzil : seules les interprétations d’Alfamous sont listées.'} <a href="${MES_TRADUCTIONS}">${tanzil.length ? 'Changer mes traductions Tanzil' : 'Choisir mes traductions Tanzil'}</a></p>
     <div class="liste-lex tafsir-liste" id="tafsir-liste"><p class="aide">Chargement…</p></div></div>`;
 }
@@ -227,7 +227,7 @@ async function installerListe(contenu) {
     zone.querySelectorAll('.lex-cle, .lex-extrait').forEach((el) => surlignerDans(el, saisie));
     zone.nextElementSibling?.matches('.plus') && zone.nextElementSibling.remove();
     if (liste.length > affiches) {
-      zone.insertAdjacentHTML('afterend', `<button type="button" class="plus">Afficher ${Math.min(PAR_PAGE, liste.length - affiches)} versets de plus (${liste.length - affiches} restants)</button>`);
+      zone.insertAdjacentHTML('afterend', `<button type="button" class="plus">Afficher la suite (${affiches} affichés / ${liste.length})</button>`);
       zone.nextElementSibling.onclick = () => { affiches += PAR_PAGE; afficher(); };
     }
   };

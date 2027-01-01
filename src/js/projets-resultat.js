@@ -157,7 +157,7 @@ async function corpsResultat(p, id) {
   if (genre === 'interpretation') {
     const i = await lireDoc(`interpretations/${cible}`);
     if (!i) return null;
-    return `<p><a class="btn" href="#/tafsir/${encodeURIComponent(i.cle)}">Voir mon interprétation de ${echapper(i.cle.replace(':', '.'))}</a></p>${i.masque ? '<p class="aide">Elle est masquée.</p>' : ''}`;
+    return `<p><a class="btn" href="#/tafsir/${encodeURIComponent(i.cle)}">Voir mon interprétation de ${echapper(i.cle)}</a></p>${i.masque ? '<p class="aide">Elle est masquée.</p>' : ''}`;
   }
   if (genre === 'lexique') {
     const c = await lireDoc(`commentaires/${cible}`);

@@ -56,7 +56,7 @@ export const AIDES = {
       </ul>`,
   },
   'filtre-sourates': {
-    titre: 'Chercher une sourate',
+    titre: 'Filtrer les sourates',
     html: `<ul><li>Par numéro (<code>18</code>), par nom en lettres latines (<code>kahf</code>, <code>kawthar</code> ou <code>kawtar</code>)
       ou en arabe (<span lang="ar">الكهف</span>, <span lang="ar">كهف</span>).</li>
       <li><b>Entrée</b> ouvre la première sourate affichée.</li><li>Une saisie faite dans la recherche principale (loupe …) arrive ici.</li>${COMPTEUR}</ul>`,
@@ -98,14 +98,14 @@ export const AIDES = {
       <li>Le texte reste dans ce navigateur jusqu'à « Effacer ».</li></ul>`,
   },
   'filtre-articles': filtre('Filtrer les articles', 'le titre, le résumé et le texte complet des articles affichés (un extrait montre le passage trouvé dans le texte)',
-    { plus: '<li>Se combine avec la famille et le libellé choisis ; « Articles plus anciens » complète la liste.</li>' }),
+    { plus: '<li>Se combine avec la famille et le libellé choisis ; « Afficher la suite » complète la liste.</li>' }),
   'filtre-notes': filtre('Filtrer mes notes', 'le titre, le texte et la cible (verset, racine, entrée du lexique) de tes notes',
     { plus: '<li>Tes notes privées ne sont visibles que par toi.</li>' }),
   'filtre-forum': filtre('Filtrer les discussions', 'le titre, le texte, les réponses, l\'auteur et la cible des discussions'),
   'filtre-biblio': filtre('Filtrer la biblio', 'le titre, les auteurs, le résumé, l\'utilité et les liens (versets, racines, lexique)',
     { plus: '<li>Se combine avec le type et la langue.</li>' }),
   'filtre-temoignages': filtre('Filtrer les témoignages', 'le titre, le texte et la signature des témoignages affichés',
-    { accents: false, plus: '<li>« Témoignages plus anciens » complète la liste.</li>' }),
+    { accents: false, plus: '<li>« Afficher la suite » complète la liste.</li>' }),
   'filtre-contact': filtre('Filtrer les messages', 'le nom, l\'objet, le texte et les réponses',
     { plus: '<li>Dans l\'onglet choisi (Non lus, Réception, Envois…).</li>' }),
   'filtre-membres': filtre('Filtrer les membres', 'le nom, les anciens noms, le courriel et le niveau',
@@ -233,7 +233,7 @@ export function ampoulesEnDouble(racine) {
 }
 
 // Compteur d'un filtre : « 12 / 357 » ; « actif » quand le filtre retire des éléments ; « + » quand la liste
-// n'est pas entièrement chargée (bouton « … plus anciens »).
+// n'est pas entièrement chargée (bouton « Afficher la suite »).
 export function texteCompte(affiches, total, { plus = false } = {}) {
   const t = `${total}${plus ? '+' : ''}`;
   return {

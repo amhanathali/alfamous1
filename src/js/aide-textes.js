@@ -353,7 +353,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
     '#/articles': [
       ['Articles', `<ul>
         <li>La page <a href="#/articles">La bibliothèque › Articles</a> présente les articles publiés : filtre par texte (titre, résumé et texte complet),
-          famille et libellé ; « Articles plus anciens » complète la liste. Les membres connectés commentent un article.</li>
+          famille et libellé ; « Afficher la suite » complète la liste. Les membres connectés commentent un article.</li>
         <li>« + Nouvel article » (membres vérifiés) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
         <li>« + Lien d'article » (membres) : un article d'un autre site, ou un PDF, privé lui aussi jusqu'à sa publication par un modérateur.</li>
       </ul>`],

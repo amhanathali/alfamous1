@@ -70,7 +70,7 @@ test('sélecteur : + Nouveau projet (un titre), les projets avec filtre, « Aucu
 });
 test('aperçu : les versets exacts, chacun retirable, puis Copier (principal), ouvrir ou choisir un projet, Vider confirmé ; ces boutons ne sont pas dans la barre', () => {
   const b = src('src/js/barre-projet.js'); const bar = b.slice(b.indexOf('export function initBarreProjet'));
-  assert.match(b, /data-bp-retirer/); assert.match(b, /Retirer le verset/); assert.match(b, /Écarter le verset \$\{refPoint\(ref\)\} du projet/);
+  assert.match(b, /data-bp-retirer/); assert.match(b, /Retirer le verset/); assert.match(b, /Écarter le verset \$\{ref\} du projet/);
   assert.match(b, /class="btn principal" data-bp-copier>Copier/); assert.match(b, /Ouvrir le projet/); assert.match(b, /Ajouter à un projet…/); assert.match(b, /data-bp-vider/); assert.match(b, /demanderVider()/);
   assert.ok(b.indexOf('data-bp-copier') < b.indexOf('data-bp-ajouter') && b.indexOf('data-bp-ajouter') < b.indexOf('data-bp-vider'), 'ordre : Copier, projet, Vider');
   assert.doesNotMatch(bar.slice(0, bar.indexOf('</nav>')), /Copier|Vider/, 'la barre elle-même ne porte pas ces boutons');

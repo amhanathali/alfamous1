@@ -9,7 +9,6 @@ import { ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper } from './commentaires-format.js';
 import { composerCopie } from './selection-outils.js';
 import { avis, fermerAvis } from './avis.js';
-import { refPoint } from './croiser-outils.js';
 import { ampouleTitre } from './aides-outils.js';
 import {
   etatVide, chargerEtat, exporterEtat, choisis as refsChoisies, estChoisi, choisir, decocher, toutChoisir, simulerToutChoisir,
@@ -275,7 +274,7 @@ export function initSelection({ traduction } = {}) {
       const ref = c.dataset.choisir; const avant = cloner(etat); const coche = c.checked;
       if (coche) choisir(etat, ref, origineCourante()); else decocher(etat, ref, origineCourante());
       garder(); majTout();
-      direAjout((nom) => `${refPoint(ref)} ${coche ? 'gardé dans' : 'écarté de'} « ${nom} »`, avant);
+      direAjout((nom) => `${ref} ${coche ? 'gardé dans' : 'écarté de'} « ${nom} »`, avant);
       return;
     }
     const o = e.target.closest('#fenetre [data-option]'); // seulement la fenêtre de copie : les cases de l'Atelier portent aussi data-option

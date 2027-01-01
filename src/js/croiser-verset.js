@@ -6,7 +6,7 @@ import * as D from './donnees.js';
 import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { caseChoisir, barreListe, statutVerset, reajusterListe } from './selection.js';
-import { indexerTexte, caracteresVersets, tropLong, refPoint } from './croiser-outils.js';
+import { indexerTexte, caracteresVersets, tropLong } from './croiser-outils.js';
 import { refsDuPassage, surRetourDeSession, MAX_PASSAGE_CONTEXTE } from './themes-lecture.js';
 import { croiserVerset, motsDecisifs, normaliserEtatVerset, phrasePaire, peutCroiser, MOTS_CONSEILLES, TRES_FREQUENT } from './croiser-verset-outils.js';
 
@@ -43,7 +43,7 @@ export async function initCroiserVerset(zone, ref) {
 
   zone.innerHTML = `<section class="croiser croiser-verset" aria-labelledby="crv-t">
     <h2 id="crv-t" class="croiser-titre">Croiser les mots du verset ${ampouleTitre('Croiser les mots du verset', AIDE)}</h2>
-    <p class="aide">Pour interpréter ${refPoint(ref)} en le comparant aux autres emplois de ses mots : coche les mots décisifs (${MOTS_CONSEILLES} au plus sont conseillés).</p>
+    <p class="aide">Pour interpréter ${ref} en le comparant aux autres emplois de ses mots : coche les mots décisifs (${MOTS_CONSEILLES} au plus sont conseillés).</p>
     <div data-crv-mots></div>
     <label class="croiser-rare"><input type="checkbox" name="rare-tous" data-crv-rare> Prendre tous les versets d'un mot rare ${ampouleTitre('Mot rare', AIDE_RARE)}</label>
     <fieldset class="croiser-contexte" data-crv-contexte hidden><legend>Contexte joint au dossier ${ampouleTitre('Le passage du verset', AIDE_PASSAGE)}</legend>
@@ -91,13 +91,13 @@ export async function initCroiserVerset(zone, ref) {
     const z = $('[data-crv-res]'); if (!etat.resultats || !etat.mots.length) { z.innerHTML = ''; return; }
     const c = calcul(); const cadre = z.querySelector('.croiser-cadre'); const haut = cadre ? cadre.scrollTop : 0;
     z.innerHTML = `<h3 class="croiser-sous">Versets croisés</h3>
-      <p class="aide">Verset ${refPoint(ref)} croisé avec ${etat.mots.map(mot).join(' + ')}.</p>
+      <p class="aide">Verset ${ref} croisé avec ${etat.mots.map(mot).join(' + ')}.</p>
       ${barreListe(refsDe(c), origine, () => ({ type: 'verset', ref, titre: `Verset ${ref.replace(':', '.')}`, etat: normaliserEtatVerset(etat) }))}
-      <p class="discret">${nb(c.versets.length)} affichés / ${nb(c.versets.length)} au total</p>
+      <p class="discret">${nb(c.versets.length)} affichés / ${nb(c.versets.length)}</p>
       <div class="croiser-cadre" tabindex="0" aria-label="Versets croisés">${c.versets.map((x, i) => `<div class="croiser-v" data-ref="${x.ref}">
         <div class="croiser-v-tete">${puce(x)}${x.via.length ? ` <span class="discret">avec ${x.via.map(mot).join(' ')}</span>` : ''}</div>
         ${carte(x)}
-        ${i === 0 ? c.contexte.map((v) => `<div class="croiser-vois"><span class="discret">contexte, non compté : <a href="#/q/${encodeURIComponent(v.ref)}">${refPoint(v.ref)}</a></span><p class="ar croiser-ar" lang="ar">${echapper(v.ar)}</p></div>`).join('') : ''}</div>`).join('')}</div>`;
+        ${i === 0 ? c.contexte.map((v) => `<div class="croiser-vois"><span class="discret">contexte, non compté : <a href="#/q/${encodeURIComponent(v.ref)}">${v.ref}</a></span><p class="ar croiser-ar" lang="ar">${echapper(v.ar)}</p></div>`).join('') : ''}</div>`).join('')}</div>`;
     const nc = z.querySelector('.croiser-cadre'); if (nc) nc.scrollTop = haut;
   }
   function maj() {

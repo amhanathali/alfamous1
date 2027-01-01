@@ -8,7 +8,6 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { htmlNom } from './themes-noms.js';
 import { barreListe } from './selection.js';
 import { remplirCompactes } from './carte-verset.js';
-import { refPoint } from './croiser-outils.js';
 import { adresseRecherche } from './themes-table-outils.js';
 import { ampoulePassage, ampouleSourate, nomSourate } from './themes-ampoules.js';
 import { AIDE_RESULTAT, pluriel } from './themes-textes.js';
@@ -22,7 +21,7 @@ function htmlLigne(c, l, i, grandsCherches) {
   const voulus = [...(grandsCherches ? l.nommes : []), ...l.autres]; // l.autres compte aussi les thèmes propres à un verset du passage
   const codes = [...p.themes.filter((k) => voulus.includes(k)), ...voulus.filter((k) => !p.themes.includes(k))];
   const total = `<span class="discret">· ${pluriel(l.refs.length, 'verset')}</span>`;
-  const tete = un ? `<a class="ref" href="${adresseRecherche(l.refs[0])}"><b>${refPoint(l.refs[0])}</b></a>`
+  const tete = un ? `<a class="ref" href="${adresseRecherche(l.refs[0])}"><b>${l.refs[0]}</b></a>`
     : `<button type="button" class="tr-bascule" data-tr-bascule="${i}" aria-expanded="false"><span class="tr-fleche" aria-hidden="true">▸</span> <b>${l.nom}</b></button>`;
   return `<li class="tr-ligne" data-tr-ligne="${i}"><div class="tr-tete">${tete}<span class="tr-detail">${total}</span>${ampoulePassage(c, p)}${session.niveau >= 3 ? ` <button type="button" class="lien-bouton" data-themes-corriger="${p.s}:${p.de}">Corriger</button>` : ''}</div>
     ${codes.length ? `<div class="tr-puces">${puces(c, codes, { principal: p.themes[0] })}</div>` : ''}
@@ -50,7 +49,7 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
       const i = n++; ul.insertAdjacentHTML('beforeend', htmlLigne(c, l, i, grandsCherches));
       if (l.refs.length === 1) { const z = ul.lastElementChild.querySelector('[data-tr-versets]'); z.pret = remplirCompactes(z, l.refs); }
     }
-    pied.hidden = n >= m.lignes.length; zone.querySelector('[data-tr-compte]').textContent = `${n} affichés / ${m.lignes.length} passages`;
+    pied.hidden = n >= m.lignes.length; zone.querySelector('[data-tr-compte]').textContent = `${n} affichés / ${m.lignes.length}`;
   }
   suite();
   zone.querySelector('[data-tr-suite]').addEventListener('click', suite);

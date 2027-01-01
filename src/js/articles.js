@@ -172,7 +172,7 @@ async function vueListe(contenu, params) {
         <div class="liste-fils">${prives.join('') || '<p class="vide">Aucun.</p>'}</div></details>` : ''}
       <div class="liste-fils">${montres.map(ligne).join('') || '<p class="vide">Aucun article.</p>'}</div>
       ${liensMontres.length ? `<h2 class="art-ailleurs">Sur d'autres sites</h2><div class="liste-fils">${liensMontres.map((r) => ligneBiblio(r, f)).join('')}</div>` : ''}
-      ${suite ? '<button class="plus" type="button" data-plus>Articles plus anciens</button>' : ''}`;
+      ${suite ? '<button class="plus" type="button" data-plus>Afficher la suite</button>' : ''}`;
     contenu.querySelectorAll('.art-ligne .art-titre, .art-ligne .art-resume').forEach((el) => surlignerDans(el, filtre()));
     contenu.querySelectorAll('[data-visible]').forEach((b) => b.addEventListener('click', () => { vueMiens.actif = !vueMiens.actif; dessiner(); }));
     const champ = contenu.querySelector('.art-recherche');

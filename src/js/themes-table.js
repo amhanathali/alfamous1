@@ -23,7 +23,7 @@ const etat = lire();
 const garder = () => { try { sessionStorage.setItem(CLE, JSON.stringify({ ouverts: [...etat.ouverts], y: etat.y })); } catch { /* stockage plein ou refusé : la table marche sans */ } };
 export const oublierTable = () => { etat.ouverts.clear(); etat.y = 0; garder(); }; // pour les essais
 
-const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie (un grand thème ou un thème ouvert referme ses voisins) ; le nom d’un passage ou la référence d’un verset ouvre la recherche principale. Sous chaque verset : <b>▶</b> l’écoute, <b>Détails</b> ouvre toute sa carte, <b>Réduire</b> la referme. Dans un thème, « Tout envoyer à la recherche » ouvre tous ses versets d’un coup.</p>
+const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie (un grand thème ou un thème ouvert referme ses voisins) ; le nom d’un passage ou la référence d’un verset ouvre la recherche principale. Sous chaque verset : <b>▶</b> l’écoute, <b>Détails</b> ouvre toute sa carte, <b>Réduire</b> la referme. Dans un thème, « Ouvrir les versets dans la recherche » les ouvre tous d’un coup.</p>
   <p>Dans un thème, d’abord les passages où il est <b>principal</b>, puis ceux où il est <b>secondaire</b> (« Aussi dans »), puis les <b>versets seuls</b> (thèmes propres à un verset). Un thème de plus de ${O.SEUIL_SOURATES} passages se range aussi par sourate.</p>
   <p>Ce qui est déplié et ta position sont gardés quand tu reviens.</p>`;
 const TITRE_TABLE = 'Rechercher par catégories de thèmes';
@@ -54,9 +54,9 @@ function rangPassage(c, code, p, principal) {
   return noeud({ cle: `p:${code}/${p.s}:${p.de}`, texte: `<b>${nomPassage(p)}</b> <span class="discret">· ${pluriel(O.nbVersets(p), 'verset')}</span>`,
     lien: O.adresseRecherche(O.requetePassage(p)), libelle: `le passage ${nomPassage(p)}`, ampoule: A.ampoulePassage(c, p), puces: puces(c, codes, { principal: principal ? null : p.themes[0] }) });
 }
-function envoi(refs, mot = 'Tout envoyer à la recherche') {
+function envoi(refs) {
   const e = O.requeteEnvoi(refs);
-  return e ? `<p><a class="btn tm-envoi" href="${O.adresseRecherche(e.q)}">${mot} · ${pluriel(e.n, 'verset')}</a></p>`
+  return e ? `<p><a class="btn tm-envoi" href="${O.adresseRecherche(e.q)}">Ouvrir les ${e.n.toLocaleString('fr-CA')} versets dans la recherche</a></p>`
     : `<p class="aide">Trop de versets (${new Set(refs).size.toLocaleString('fr-CA')}) pour les envoyer d’un coup à la recherche : ouvre un passage ou une sourate, ou choisis dans la liste.</p><p><button type="button" class="btn" data-tm-liste>Voir la liste de tous les versets</button></p><div data-tm-liste-zone></div>`;
 }
 const sectionDe = (sec, S) => ({ pr: S.principaux, au: S.aussi, se: S.seuls })[sec];

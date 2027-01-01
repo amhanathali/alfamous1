@@ -29,7 +29,7 @@ export function listeVersets(zone, refs, { origine, recherche = null, titre = 'V
       n += lot.length;
     } catch (e) { erreur.textContent = `Je n’ai pas pu lire ces versets : ${messageErreur(e)} Touche « Afficher la suite » pour réessayer.`; erreur.hidden = false; }
     plus.disabled = false;
-    compte.textContent = `${nb(n)} affichés / ${nb(refs.length)} au total`;
+    compte.textContent = `${nb(n)} affichés / ${nb(refs.length)}`;
     plus.hidden = n >= refs.length;
   }
   plus.addEventListener('click', suite);

@@ -80,7 +80,7 @@ export function fenetreRattacher(type) {
       zone.innerHTML = `<p class="message erreur" role="alert">Je n’ai pas pu les lire : ${echapper(messageErreur(e))} <button type="button" class="lien-bouton" data-rattacher-reessayer>Réessayer</button></p>`; return;
     }
     zone.innerHTML = trouvees.length
-      ? `<ul class="proj-liste">${trouvees.map((x, i) => `<li><button type="button" class="btn" data-rattacher-choix="${i}">${bdiArabe(echapper(type === 'verset' ? x.cle.replace(':', '.') : x.cle))}</button> <small class="discret">${echapper(date(x.creeLe))}</small></li>`).join('')}</ul>`
+      ? `<ul class="proj-liste">${trouvees.map((x, i) => `<li><button type="button" class="btn" data-rattacher-choix="${i}">${bdiArabe(echapper(x.cle))}</button> <small class="discret">${echapper(date(x.creeLe))}</small></li>`).join('')}</ul>`
       : `<p class="aide">Aucune interprétation publiée pour ${type === 'verset' ? 'le verset' : 'le mot'} de ce projet. Publie-en une depuis « Interpréter » : elle s’y rattachera seule.</p>`;
   };
   zone.addEventListener('click', (e) => {

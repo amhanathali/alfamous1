@@ -9,7 +9,6 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { avis } from './avis.js';
 import { premierPlan } from './superposition.js';
-import { refPoint } from './croiser-outils.js';
 import { pagesLoupe } from './services.js';
 import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, demanderVider, copierVersets, messageCopie } from './selection.js';
 import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
@@ -125,9 +124,9 @@ async function vueApercu() {
   if (ouvert !== 'apercu' || jeton !== vueApercu.jeton) return;
   // Dans un projet, « × » écarte et « Vider » retire : on le dit avant d'agir (ampoule, libellé du bouton, fenêtre de « Vider »).
   const aide = c ? ampouleTitre('Versets du projet', '<p>« × » écarte le verset du projet : il passe dans les « Versets écartés » de la page du projet, d’où tu peux le remettre. « Retirer du projet… » retire tous ses versets, après confirmation, ou te laisse seulement le quitter ; les recherches et tes commentaires restent.</p>') : '';
-  const retirer = (ref) => (c ? `Écarter le verset ${refPoint(ref)} du projet` : `Retirer le verset ${refPoint(ref)}`);
+  const retirer = (ref) => (c ? `Écarter le verset ${ref} du projet` : `Retirer le verset ${ref}`);
   volet.innerHTML = `${tete(titreApercu(liste.length, c ? bdiArabe(echapper(c.projet.titre || 'Sans titre')) : ''), aide)}
-    <div class="bp-versets" data-bp-versets>${liste.map((x) => `<div class="bp-verset"><p><b>${refPoint(x.ref)}</b> <bdi class="ar" lang="ar">${echapper(x.ar)}</bdi>${x.trad ? `<br><span class="discret">${echapper(x.trad)}</span>` : ''}</p>
+    <div class="bp-versets" data-bp-versets>${liste.map((x) => `<div class="bp-verset"><p><b>${x.ref}</b> <bdi class="ar" lang="ar">${echapper(x.ar)}</bdi>${x.trad ? `<br><span class="discret">${echapper(x.trad)}</span>` : ''}</p>
       <button type="button" class="bp-retirer" data-bp-retirer="${echapper(x.ref)}" aria-label="${retirer(x.ref)}" title="${c ? 'Écarter du projet' : 'Retirer'}">×</button></div>`).join('')}</div>
     <div class="bp-actions"><button type="button" class="btn principal" data-bp-copier>Copier</button>
       ${articleDe(c?.projet) ? '<button type="button" class="btn" data-bp-contexte>Ajouter au contexte de l’article</button>' : ''}
@@ -165,7 +164,7 @@ function brancher() {
     else if ('bpAucun' in d) { fermer(); quitterProjet(); }
     else if ('bpPage' in d) fermer(false);
     else if ('bpReessayer' in d) { if (ouvert === 'apercu') vueApercu(); else { listeProjets('chargement'); chargerProjets(); } }
-    else if (d.bpRetirer) { const c = projetCourant(); retirerVerset(d.bpRetirer); if (c) avis(`Verset ${refPoint(d.bpRetirer)} écarté du projet. Tu peux le remettre sur la page du projet.`); }
+    else if (d.bpRetirer) { const c = projetCourant(); retirerVerset(d.bpRetirer); if (c) avis(`Verset ${d.bpRetirer} écarté du projet. Tu peux le remettre sur la page du projet.`); }
     else if ('bpAjouter' in d) { fermer(false); ajouterChoisisAProjet(); }
     else if ('bpContexte' in d) { t.disabled = true; ajouterAuContexte(articleDe(projetCourant()?.projet), { versets: nbChoisis() ? versetsChoisis() : [] }).finally(() => { t.disabled = false; }); }
     else if ('bpCopier' in d) { t.disabled = true; copierVersets().then((r) => avis(messageCopie(r))).finally(() => { t.disabled = false; }); }

@@ -17,7 +17,7 @@ import {
 import { chiffres, versetsMax } from './projets-outils.js';
 import { choixTypeHtml, AIDE_TYPES } from './projets-types.js';
 
-export const AIDE_NOUVEAU = '<p>Ici, le projet part d\'une recherche : un verset (68.35), plusieurs versets, un mot, une racine ou une sourate (36). Choisis-la parmi tes recherches récentes.</p>'
+export const AIDE_NOUVEAU = '<p>Ici, le projet part d\'une recherche : un verset (68:35), plusieurs versets, un mot, une racine ou une sourate (36). Choisis-la parmi tes recherches récentes.</p>'
   + '<p>Si elle n\'y est pas, ouvre la recherche principale : au-dessus des résultats, touche « Ajouter à un projet ». Alfamous donne le titre et propose ce que ton IA fera ; tu pourras changer les deux.</p>'
   + '<p>Sans recherche, crée le projet avec un simple titre : « + Nouveau projet », dans la barre du bas.</p>';
 export const AIDE_AJOUTER = '<p>Crée un projet à partir de cette recherche, ou ajoute-la à un projet que tu as déjà. Ses versets sont choisis ; décoche ensuite ceux qui ne servent pas.</p>'

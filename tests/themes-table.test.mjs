@@ -87,7 +87,7 @@ test('table : de vrais boutons, aria-expanded, deux gestes séparés, l\'arabe l
   assert.match(t, /<button type="button" class="tm-fleche" data-tm-basculer aria-expanded="false" aria-controls=/); assert.match(t, /setAttribute\('aria-expanded'/);
   assert.match(t, /remplirCompactes\(x, x\.dataset\.tmCartes\.split\(' '\)\)/, 'les versets d\'un passage sont les cartes communes, posées à l\'ouverture');
   assert.match(t, /lien: O\.adresseRecherche\(O\.requetePassage\(p\)\)/, 'un passage ouvre la recherche de sa plage');
-  assert.match(t, /Tout envoyer à la recherche/); assert.doesNotMatch(t, /Tout replier|data-tm-compte/); assert.match(t, /sessionStorage/);
+  assert.match(t, /versets dans la recherche/); assert.doesNotMatch(t, /Tout replier|data-tm-compte/); assert.match(t, /sessionStorage/);
   assert.ok(!/\b(confirm|alert|prompt)\(/.test(t));
   assert.doesNotMatch(t, /D\.texte|donnees\.js/, 'la table ne lit pas le texte arabe elle-même : les cartes le lisent à l\'ouverture d\'un passage');
   assert.match(lire('../src/css/themes.css'), /\.tm-fleche \{[^}]*min-width: 44px; min-height: 44px/);

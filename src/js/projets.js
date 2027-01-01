@@ -5,6 +5,7 @@
 // Local d'abord : chaque changement est écrit tout de suite dans localStorage (projet:cache:<uid>:<id>), puis envoyé à Firebase
 // au plus une fois toutes les 1,5 s, par une transaction qui fusionne verset par verset. Hors ligne ou Firestore bloqué : rien
 // n'est perdu, l'envoi repart au prochain changement ou au retour de la connexion.
+import { titreAffiche } from './projets-titres.js';
 import { firebase, avecDelai, lireDelai, lireDocs } from './firebase.js';
 import { session, surChangement, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis, fermerAvis } from './avis.js';
@@ -204,7 +205,7 @@ export function retirerRechercheDuProjet(idRecherche, { avecVersets = false, dan
     changer({ ...apres, question: questionApresRetrait(courant.projet, r, suivante, connues), titre: courant.projet.type === 'article' ? courant.projet.titre : titreApresRetrait(courant.projet, r, suivante, connues), metaT: Date.now() });
   } else changer(apres);
   // Un seul avis, dit par la page (projet-page.js) : versets retirés et recherche de départ ensemble.
-  return { n, depart, suivante: suivante ? titreRecherche(suivante, racinesDejaLues()) : '' };
+  return { n, depart, suivante: suivante ? titreAffiche(suivante, racinesDejaLues()) : '' };
 }
 // « Mes commentaires » du dossier : gardés avec le projet (un appareil à l'autre). Un texte égal ne fait rien.
 export function noterCommentaires(id, texte) {

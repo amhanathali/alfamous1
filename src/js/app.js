@@ -52,7 +52,7 @@ import { etatGarde, garderTextes, garderImages, initGardeCommunaute } from './ga
 import { initFileAttente } from './file-attente.js';
 import { messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
-import { resoudreSerie, texteRef } from './references.js';
+import { resoudreSerie, texteRef, refEcran } from './references.js';
 import { analyserCroisee, garderDans } from './recherche-croisee-outils.js';
 import { versetsDesReferences, versetsDePage } from './recherche-refs.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
@@ -155,7 +155,7 @@ async function afficherVersets(items, { titre, resume, avant = '', surligner = t
     }).join(''));
     zone.querySelector('.plus')?.remove();
     if (affiches < items.length) {
-      liste.insertAdjacentHTML('afterend', `<button class="plus">Afficher ${Math.min(PAR_PAGE, items.length - affiches)} versets de plus (${items.length - affiches} restants)</button>`);
+      liste.insertAdjacentHTML('afterend', `<button class="plus">Afficher la suite (${affiches} affichés / ${items.length})</button>`);
       zone.querySelector('.plus').onclick = suite;
     }
   };
@@ -228,7 +228,7 @@ async function vueSourates() {
   // avec un champ pour les filtrer (numéro, nom en lettres latines ou en arabe).
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/sourates')}</h1></div><div class="filtre-sourates-ligne">
       <input class="filtre-sourates" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-sourates"
-        placeholder="Chercher une sourate…" aria-label="Chercher une sourate (numéro ou nom)">
+        placeholder="Filtrer les sourates…" aria-label="Filtrer les sourates (numéro ou nom)">
     </div>
     <div class="grille-sourates">${liste.map((x) => `<a href="${lienRequete(String(x.n))}" data-n="${x.n}">
       <span class="n">${x.n}</span><span>${echapper(nomSourate(x.n)[1])}</span><span class="ar" lang="ar">${echapper(nomSourate(x.n)[0])}</span></a>`).join('')}</div>
@@ -296,7 +296,7 @@ async function vueSerie(refs) {
   const liste = refs.map(texteRef).join(' ');
   if (!versets.length) return message(`Ces versets n'existent pas : ${manquants.join(', ')}.`);
   refs.forEach((r) => versetsComptes(r.s, r.de, r.a).forEach(compter));
-  const avant = manquants.length ? `<p class="bandeau-repli" role="status">Je ne trouve pas ${noms}. Les autres versets sont affichés.</p>` : '';
+  const avant = manquants.length ? `<p class="bandeau-repli" role="status">Je ne trouve pas ${refEcran(noms)}. Les autres versets sont affichés.</p>` : '';
   await afficherVersets(versets, { titre: '<h1>Série de versets</h1>', resume: `${pluriel(versets.length, 'verset')} · ${echapper(liste.length > 70 ? `${liste.slice(0, 70).replace(/ \S*$/, '')} …` : liste)}`, avant, surligner: false });
 }
 
@@ -442,7 +442,7 @@ function tableauAmis(liste, critere, limite) {
   const th = (c, l, t) => `<th><button data-tri="${c}" class="${critere === c ? 'actif' : ''}" title="${t}">${l}</button></th>`;
   return `<div class="tableau-cadre"><table class="tableau"><thead><tr>${th('racine', 'Racine', 'Ordre alphabétique')}${th('n', 'N', 'Nombre de paires')}${th('versets', 'Versets', 'Versets communs')}${th('moyenne', 'Dist. moy.', 'Distance moyenne en mots')}<th>Dist. min</th>${th('lien', 'Lien', 'N / distance moyenne')}</tr></thead>
     <tbody>${lignes.map((a) => `<tr><td><a class="ar" lang="ar" href="${lienRequete(`r:${a.racine}`)}">${echapper(a.racine)}</a></td><td>${a.n}</td><td>${a.versets}</td><td>${a.moyenne.toFixed(2)}</td><td>${a.min}</td><td>${a.lien.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
-    ${liste.length > limite ? `<button class="plus" data-tout>Afficher les ${liste.length} racines</button>` : ''}`;
+    ${liste.length > limite ? `<button class="plus" data-tout>Afficher la suite (${liste.length} racines)</button>` : ''}`;
 }
 
 async function vueRacine(R) {

@@ -79,7 +79,7 @@ async function vueListe(contenu) {
             : '<button class="lien-bouton" type="button" data-compte="connexion">Se connecter pour témoigner</button>'}
       </div>
       <div class="liste-fils">${vus.map(ligne).join('') || '<p class="vide">Aucun témoignage.</p>'}</div>
-      ${suite ? '<button class="plus" type="button" data-plus>Témoignages plus anciens</button>' : ''}`;
+      ${suite ? '<button class="plus" type="button" data-plus>Afficher la suite</button>' : ''}`;
     contenu.querySelectorAll('.art-ligne .art-centre').forEach((el) => surlignerDans(el, filtreListe));
     const champ = contenu.querySelector('.art-recherche');
     compteFiltre(champ, vus.length, liste.length, { plus: !!suite });

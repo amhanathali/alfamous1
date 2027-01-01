@@ -1,13 +1,13 @@
 // Projet de type Article (lot B, 29 déc. 2026) : le lien entre un article et son projet, l'ajout au contexte depuis le projet,
 // et « Écrire un article à partir de ce projet ». Les calculs sont dans projets-article-outils.js. Rien n'est jamais cité
 // ici : « cité » se coche dans l'éditeur, verset par verset.
+import { titreAffiche } from './projets-titres.js';
 import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis } from './avis.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { ampouleTitre } from './aides-outils.js';
-import { refPoint } from './croiser-outils.js';
 import { ecrireContexte, lireAtelier } from './articles-liens.js';
 import { articlesDuDossier } from './depot-croise.js';
 import { racinesDejaLues } from './recherche-refs.js';
@@ -192,8 +192,8 @@ export async function ecrireDepuisProjet(cour) {
 
 async function fenetreChoix(origine, projet) {
   const connues = racinesDejaLues();
-  const versets = versetsGardesTries(projet).map((r) => ({ v: r, texte: refPoint(r) }));
-  const recherches = projet.recherches.map((r) => ({ v: r.id, texte: titreRecherche(r, connues) }));
+  const versets = versetsGardesTries(projet).map((r) => ({ v: r, texte: r }));
+  const recherches = projet.recherches.map((r) => ({ v: r.id, texte: titreAffiche(r, connues) }));
   const groupe = (cle, titre, liste, coche) => (liste.length ? `<fieldset class="proj-choix" data-groupe="${cle}"><legend>${titre}</legend>
     <label class="choix"><input type="checkbox" data-tout="${cle}"${coche ? ' checked' : ''}> <b>Tout (${liste.length})</b></label>
     <div class="proj-choix-liste">${liste.map((x) => `<label class="choix"><input type="checkbox" name="${cle}" value="${echapper(x.v)}"${coche ? ' checked' : ''}> <span>${nom(x.texte)}</span></label>`).join('')}</div></fieldset>` : '');

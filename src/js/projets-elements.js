@@ -54,7 +54,7 @@ const LISTES = {
 function fenetreJoindre() {
   ouvrirFenetre(`<h2>Joindre un élément</h2>
     <div class="filtres" role="radiogroup" aria-label="Genre d’élément">${Object.entries(GENRES_ELEMENT).map(([k, n], i) => `<button type="button" role="radio" aria-checked="${i === 0}" class="${i === 0 ? 'actif' : ''}" data-genre="${k}">${n}</button>`).join('')}</div>
-    <label>Chercher<input type="search" data-element-filtre data-aide="non"></label>
+    <label>Filtrer les éléments<input type="search" data-element-filtre data-aide="non"></label>
     <div data-element-zone></div><p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>`);
   const f = document.getElementById('fenetre');

@@ -1,6 +1,7 @@
 // Atelier d'interprétation : projets de recherche, lot 2. La page d'un projet (#/projet/<id>) : sa question, ses recherches,
 // les versets gardés et écartés, les articles liés et la taille du dossier. Les calculs sont dans projets-outils.js ; l'état
 // (copie locale, envoi à Firebase) est dans projets.js. Un projet est privé : seul son titulaire l'ouvre.
+import { titreAffiche } from './projets-titres.js';
 import { carteCompacte } from './carte-verset.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -10,7 +11,7 @@ import { ampouleTitre } from './aides-outils.js';
 import * as D from './donnees.js';
 import { indexerTexte, refPoint } from './croiser-outils.js';
 import { articlesDuDossier, versetsDeLaRecherche } from './depot-croise.js';
-import { LIMITES, versetsApportesSeuls, chiffres, vuePage, titreRecherche, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
+import { LIMITES, versetsApportesSeuls, chiffres, vuePage, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax, TAILLE } from './projets-outils.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { rechercheDeDepart, tacheAffichee, phraseChoisir } from './projets-depart-outils.js';
 import { entrerProjet, projetCourant, quitterProjet, retirerRechercheDuProjet, ecarterArticleDuProjet, decider, renommerProjet, reactiverProjet, supprimerArchive, projetArchive, projetActif, changerType } from './projets.js';
@@ -82,11 +83,11 @@ const departHtml = (p) => {
   const depart = rechercheDeDepart(p);
   const ancienne = p.question.texte ? `<p class="proj-phrase">${echapper(p.question.texte)}</p>` : ''; // la phrase d'un ancien projet part encore dans le dossier
   return `<h3>Recherche de départ ${ampouleTitre('Recherche de départ', AIDE_DEPART)}</h3>
-    <p>${depart ? `<b class="proj-cible">${bdiArabe(echapper(titreRecherche(depart, racinesDejaLues())))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>${ancienne}`;
+    <p>${depart ? `<b class="proj-cible">${bdiArabe(echapper(titreAffiche(depart, racinesDejaLues())))}</b>` : '<span class="discret">Aucune recherche pour l\'instant.</span>'}</p>${ancienne}`;
 };
 const recherchesHtml = (p) => bloc('recherches', `<h2>Recherches (${p.recherches.length}) ${ampouleTitre('Recherches du projet', '<p>Les recherches de ce projet. Quand tu en retires une, Alfamous te demande si tu retires aussi les versets qu\'elle seule a apportés.</p>')}</h2>`, `${departHtml(p)}
   ${p.recherches.length
-    ? `<ul class="proj-recherches">${p.recherches.map((r) => ligneRecherche({ id: r.id, titre: titreRecherche(r, racinesDejaLues()), lien: lienRecherche(r), nb: r.nb })).join('')}</ul>`
+    ? `<ul class="proj-recherches">${p.recherches.map((r) => ligneRecherche({ id: r.id, titre: titreAffiche(r, racinesDejaLues()), lien: lienRecherche(r), nb: r.nb })).join('')}</ul>`
     : '<p class="aide">Aucune recherche pour l\'instant. Fais une recherche (ou croise des mots), puis touche « Ajouter à un projet ».</p>'}
   <p><a class="btn" href="#/">+ Ajouter une recherche</a></p>`);
 
@@ -96,10 +97,10 @@ function listeVersets(refs, genre, textes) {
   const f = filtre[genre].trim().toLowerCase();
   const vus = refs.filter((r) => !f || refPoint(r).includes(f) || r.includes(f));
   const bouton = genre === 'gardes' ? 'Écarter' : 'Remettre';
-  return `<label>Chercher une référence<input type="search" data-proj-filtre="${genre}" data-aide="non" inputmode="numeric" placeholder="ex. 68.35" value="${echapper(filtre[genre])}"></label>
-    <p class="aide" role="status">${vus.length} / ${refs.length}</p>
+  return `<label>Filtrer les versets<input type="search" data-proj-filtre="${genre}" data-aide="non" inputmode="numeric" placeholder="ex. 68:35" value="${echapper(filtre[genre])}"></label>
+    <p class="aide" role="status">${vus.length} affichés / ${refs.length}</p>
     <div class="proj-versets" data-proj-defile="${genre}" tabindex="0" role="region" aria-label="${genre === 'gardes' ? 'Versets gardés' : 'Versets écartés'}">${vus.length ? vus.map((r) => `<div class="proj-verset">${carteDe(r, textes)}
-      <div class="proj-verset-tete"><button type="button" class="lien-bouton" data-proj-${genre === 'gardes' ? 'ecarter' : 'garder'}="${r}" aria-label="${bouton} le verset ${refPoint(r)}">${bouton}</button></div></div>`).join('') : '<p class="aide">Rien ne correspond.</p>'}</div>`;
+      <div class="proj-verset-tete"><button type="button" class="lien-bouton" data-proj-${genre === 'gardes' ? 'ecarter' : 'garder'}="${r}" aria-label="${bouton} le verset ${r}">${bouton}</button></div></div>`).join('') : '<p class="aide">Rien ne correspond.</p>'}</div>`;
 }
 const versetsHtml = (p, textes) => {
   const g = versetsGardesTries(p); const e = versetsEcartes(p);
@@ -262,7 +263,7 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
       <span class="resume">${archive ? 'Archivé · ' : ''}${LIBELLES_TYPE[typeDe(p, racinesDejaLues())]} · ${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}</span></div>
     <p>${archive ? '<button type="button" class="btn principal" data-arch-actif>Remettre en actif</button>' : '<button type="button" class="btn principal" data-lect-travailler>Travailler sur ce projet</button>'} <span class="form-msg" role="alert" data-arch-msg></span></p>
     ${archive ? '' : '<p class="aide">Tu lis ce projet. Rien n’y est ajouté.</p>'}
-    ${p.recherches.length ? `<div class="carte proj-lue"><h2>Recherches</h2><ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = bdiArabe(echapper(titreRecherche(r, racinesDejaLues()))); return `<li>${h ? `<a href="${h}">${t}</a>` : t}</li>`; }).join('')}</ul></div>` : ''}
+    ${p.recherches.length ? `<div class="carte proj-lue"><h2>Recherches</h2><ul class="proj-recherches">${p.recherches.map((r) => { const h = lienRecherche(r); const t = bdiArabe(echapper(titreAffiche(r, racinesDejaLues()))); return `<li>${h ? `<a href="${h}">${t}</a>` : t}</li>`; }).join('')}</ul></div>` : ''}
     ${articleDe(p) ? `<p><a class="btn" href="#/article/${encodeURIComponent(articleDe(p))}/modifier">Ouvrir l’article</a></p>` : ''}
     ${elementsJoints(p).length ? `<div class="carte proj-lue"><h2>Éléments joints</h2><ul class="proj-recherches">${elementsJoints(p).map((x) => `<li>${bdiArabe(echapper(x.n || 'Sans titre'))}</li>`).join('')}</ul></div>` : ''}
     ${p.contenu?.script ? `<div class="carte proj-lue"><h2>Script</h2><p class="proj-phrase">${echapper(p.contenu.script)}</p></div>` : ''}
@@ -299,7 +300,7 @@ async function demanderRetrait(id) {
     for (const x of autres) { const l = await versetsDeLaRecherche(x); if (l) l.forEach((v) => dansAutres.add(v)); else incertain = true; }
   } catch { dansAutres = new Set(); incertain = true; }
   const seuls = versetsApportesSeuls(p, r.cle, dansAutres);
-  const titre = bdiArabe(echapper(titreRecherche(r, racinesDejaLues())));
+  const titre = bdiArabe(echapper(titreAffiche(r, racinesDejaLues())));
   ouvrirFenetre(`<h2>Retirer cette recherche ?</h2><p>« ${titre} » sera retirée du projet.</p>
     ${seuls.length ? `<p><b>${seuls.length}</b> verset${seuls.length > 1 ? 's ne viennent' : ' ne vient'} que de cette recherche. Retire-${seuls.length > 1 ? 'les' : 'le'} aussi ? Les versets cochés à la main et les versets écartés restent.${incertain ? ' Une recherche de texte ne se recalcule pas : si elle redonnait un de ces versets, tu peux le remettre.' : ''}</p>` : '<p>Aucun verset ne vient que d\'elle : tes versets restent.</p>'}
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>

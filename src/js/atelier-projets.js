@@ -30,7 +30,7 @@ export const listeHtml = () => {
   if (memo.erreur && !memo.liste) return `<p class="message erreur" role="alert">${echapper(memo.erreur)} <button type="button" class="lien-bouton" data-atp-reessayer>Réessayer</button></p>`;
   if (!memo.liste) return '<p class="aide" role="status">Chargement…</p>';
   return `<div class="filtres atp-filtres" role="group" aria-label="Type de projet">${filtresParType(memo.liste, racinesDejaLues()).map(([k, n, c]) => `<button type="button" class="${memo.filtre === k ? 'actif' : ''}" aria-pressed="${memo.filtre === k}" data-atp-filtre="${k}">${n} ${c}</button>`).join('')}</div>
-    <div class="atp-barre"><input type="search" data-atp-recherche data-aide="non" aria-label="Chercher un projet" placeholder="Chercher un projet" value="${echapper(memo.recherche)}"><button type="button" class="btn principal" data-atp-nouveau>+ Nouveau</button></div>
+    <div class="atp-barre"><input type="search" data-atp-recherche data-aide="non" aria-label="Filtrer les projets" placeholder="Filtrer les projets" value="${echapper(memo.recherche)}"><button type="button" class="btn principal" data-atp-nouveau>+ Nouveau</button></div>
     ${memo.horsLigne ? '<p class="aide">Pas de connexion : voici les projets gardés sur cet appareil.</p>' : ''}
     <ul class="atp-liste">${lignesHtml()}</ul>
     <button type="button" class="lien-bouton atp-archives" data-atp-archives>Projets archivés</button>`;

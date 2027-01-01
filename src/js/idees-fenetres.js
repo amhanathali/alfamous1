@@ -1,5 +1,6 @@
 // Page « Idées de projets » : fenêtre d'une idée, « Commencer ce projet », verset cité, formulaire et installation (auteur).
 // ctx : { etat, riche, chargerVersets, relire, redessiner } (idees.js).
+import { refEcran } from './references.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis, direDans } from './avis.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -12,7 +13,7 @@ import { citesAussi, requeteDe, indications, validerIdee, lireRefs, lireRacines,
 
 const fenetre = () => document.getElementById('fenetre');
 const sans = (t) => String(t || '').replace(/\*\*/g, '');
-const htmlVersets = (l) => l.map((v) => `<div class="idees-verset"><p><a class="idees-ref" href="#/q/${v.s}.${v.v}">${v.s}.${v.v}</a></p><p class="ar idees-arabe" lang="ar" dir="rtl">${echapper(v.ar)}</p></div>`).join('');
+const htmlVersets = (l) => l.map((v) => `<div class="idees-verset"><p><a class="idees-ref" href="#/q/${v.s}:${v.v}">${v.s}:${v.v}</a></p><p class="ar idees-arabe" lang="ar" dir="rtl">${echapper(v.ar)}</p></div>`).join('');
 
 export async function fenetreIdee(ctx, id) {
   const i = ctx.etat.fiche.idees[id]; if (!i) return;
@@ -53,7 +54,7 @@ export async function fenetreIdee(ctx, id) {
 // Un verset cité : dans la fenêtre ; le bouton revient à l’idée.
 export async function fenetreVerset(ctx, ref, retour = null) {
   const liste = await ctx.chargerVersets([ref]).catch(() => []);
-  ouvrirFenetre(`<h2>Verset ${echapper(ref)}</h2>${htmlVersets(liste) || '<p class="message erreur">Ce verset n’a pas pu être chargé.</p>'}
+  ouvrirFenetre(`<h2>Verset ${echapper(refEcran(ref))}</h2>${htmlVersets(liste) || '<p class="message erreur">Ce verset n’a pas pu être chargé.</p>'}
     <div class="fenetre-bas">${retour ? '<button type="button" class="btn" data-revenir>Revenir à l’idée</button>' : ''}<a class="btn principal" href="#/q/${echapper(ref)}">Ouvrir dans le Coran</a></div>`);
   fenetre().onclick = (e) => {
     if (e.target.closest('[data-revenir]')) return fenetreIdee(ctx, retour);

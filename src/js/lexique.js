@@ -140,7 +140,7 @@ async function vueListe(contenu, encoreLa = estListe) {
       <div class="tafsir-ligne"><div class="filtres">${[['toutes', 'Toutes'], ['racines', 'Racines du Coran'], ['autres', 'Expressions et autres'], ['etudier', 'À étudier']]
         .map(([k, l]) => `<button type="button" data-filtre-lex="${k}" class="${filtre === k ? 'actif' : ''}">${l}</button>`).join('')}</div></div>
       <div class="tafsir-ligne"><input id="filtre-lexique" class="filtre-lexique" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-lexique"
-        placeholder="Filtrer : racine, mot, auteur, texte…" value="${echapper(saisie)}" aria-label="Filtrer le lexique"></div>
+        placeholder="Filtrer le lexique…" value="${echapper(saisie)}" aria-label="Filtrer le lexique"></div>
       <div class="liste-lex tafsir-liste" id="liste-lex"></div>
     </div>
     ${lienDonnees()}`;
@@ -179,7 +179,7 @@ async function vueListe(contenu, encoreLa = estListe) {
     zone.querySelectorAll('.lex-cle, .lex-extrait').forEach((el) => surlignerDans(el, saisie));
     if (zone.nextElementSibling?.matches('.plus')) zone.nextElementSibling.remove();
     if (liste.length > affiches) {
-      zone.insertAdjacentHTML('afterend', `<button type="button" class="plus">Afficher ${Math.min(PAR_PAGE, liste.length - affiches)} entrées de plus (${liste.length - affiches} restantes)</button>`);
+      zone.insertAdjacentHTML('afterend', `<button type="button" class="plus">Afficher la suite (${affiches} affichées / ${liste.length})</button>`);
       zone.nextElementSibling.onclick = () => { affiches += PAR_PAGE; dessiner(); };
     }
   };

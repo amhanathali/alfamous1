@@ -78,7 +78,7 @@ function dessiner() {
     ${auteur ? '<p class="idees-auteur"><button type="button" class="btn principal" data-idees="ajouter">Ajouter une idée</button> <button type="button" class="lien-bouton" data-idees="installer">Remplacer tout par un fichier</button></p>' : ''}
     <details class="idees-rubrique" data-rub="pourquoi"${vue.ouvertes.has('pourquoi') ? ' open' : ''}><summary><span>Pourquoi c’est possible</span></summary>
       <p>${riche(f.chapeau)}</p><div class="idees-ouverture">${f.ouverture.map(blocOuverture).join('')}</div></details>
-    <div class="idees-cherche"><input type="search" name="idees-q" data-aide="non" aria-label="Chercher une idée" placeholder="Chercher une idée : mot, racine, verset" dir="auto" value="${echapper(vue.cherche)}"></div>
+    <div class="idees-cherche"><input type="search" name="idees-q" data-aide="non" aria-label="Filtrer les idées" placeholder="Filtrer les idées : mot, racine, verset" dir="auto" value="${echapper(vue.cherche)}"></div>
     <div data-idees-rubriques></div>
     <details class="idees-rubrique" data-rub="comment"${vue.ouvertes.has('comment') ? ' open' : ''}><summary><span>Comment t’y prendre</span></summary><ol>${f.comment.map((c) => `<li>${riche(c)}</li>`).join('')}</ol></details>
   </section>`;

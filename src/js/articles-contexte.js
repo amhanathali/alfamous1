@@ -180,7 +180,7 @@ export function creerPanneau(o) {
       // Biblio : les ressources choisies deviennent des sources (repérées par leur identifiant de fiche).
       const deja = new Set(liste === 'biblio' ? c().sources.filter((x) => x.biblio).map((x) => x.biblio) : c()[liste].map((x) => x.id));
       ouvrirFenetre(`<h2>${{ notes: 'Notes', biblio: 'Biblio : ressources publiées' }[liste] || 'Articles publiés'}</h2>
-        <input type="search" data-filtre-choix data-aide="non" placeholder="Filtrer…">
+        <input type="search" data-filtre-choix data-aide="non" placeholder="Filtrer la liste…" aria-label="Filtrer la liste">
         <div class="liste-choix">${items.map((it) => `<label class="choix"><input type="checkbox" value="${it.id}" ${deja.has(it.id) ? 'checked disabled' : ''}><span>${echapper(it.titre)} <small class="aide">${echapper(it.info)}</small></span></label>`).join('') || '<p class="aide">Rien à choisir.</p>'}</div>
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-choix-ok>Ajouter</button></div>`);
       const f = document.querySelector('#fenetre');

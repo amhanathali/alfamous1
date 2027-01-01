@@ -40,7 +40,7 @@ async function vueListe(contenu) {
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/sons')}</h1>${ampouleTitre('Sons', `Une syllabe = une lettre suivie de fatha (a), kasra (i), damma (ou) ou soukoun. Chaque son relie ses écritures : arabe, translittération, français, anglais, kabyle et tifinagh.`)}<span class="resume">${SONS.length} lettres (${SONS.filter((s) => s.arabe !== false).length} de l'alphabet coranique + ${SONS.filter((s) => s.arabe === false).length} d'autres langues) · ${Object.keys(index.cles).length} syllabes (sons) du Coran · ${nombre(index.syllabes)} syllabes prononcées</span></div>
     <div class="barre-outils">
       <input id="filtre-sons" class="filtre-lexique" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-sons"
-        placeholder="ح, ḥ, ħ, ⵃ, kh, ba, bou, clavier…" value="${echapper(saisie)}" aria-label="Chercher un son">
+        placeholder="Filtrer les sons…" value="${echapper(saisie)}" aria-label="Filtrer les sons">
     </div>
     <div class="barre-outils"><div class="filtres">${[['tous', 'Tous'], ['arabe', 'Sons de l\'arabe'], ['autres', 'Absents de l\'arabe']]
       .map(([k, l]) => `<button type="button" data-filtre-sons="${k}" class="${groupe === k ? 'actif' : ''}">${l}</button>`).join('')}</div></div>

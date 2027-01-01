@@ -29,14 +29,14 @@ test('les passages suivent l\'ordre du Coran et chaque sourate n\'apparaît qu\'
 
 test('sourate 2 et Ibrāhīm : les passages entiers 2.124-129, 2.130-141 et 2.258-260', () => {
   const m = R.construireResultat(c, { codes: ['ibr'], refs: toutes(2) });
-  assert.deepEqual(m.lignes.map((l) => l.nom), ['2.124-129', '2.130-141', '2.258-260']);
+  assert.deepEqual(m.lignes.map((l) => l.nom), ['2:124-129', '2:130-141', '2:258-260']);
   assert.equal(m.nbVersets, 6 + 12 + 3);
 });
 
 test('un croisement ne montre et ne compte que les versets qui conviennent', () => {
   const m = R.construireResultat(c, { codes: ['ibr'], refs: ['2:125', '2:126', '2:259', '14:35'] });
   assert.deepEqual(m.refs, ['2:125', '2:126', '2:259', '14:35']); assert.equal(m.nbVersets, 4);
-  const l = m.lignes.find((x) => x.s === 2 && x.passage.de === 124); assert.equal(l.nom, '2.125-126', 'les plages gardées, pas le passage entier');
+  const l = m.lignes.find((x) => x.s === 2 && x.passage.de === 124); assert.equal(l.nom, '2:125-126', 'les plages gardées, pas le passage entier');
   assert.equal(R.construireResultat(c, { codes: ['ibr'], refs: ['2:1'] }).nbVersets, 0);
 });
 

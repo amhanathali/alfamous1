@@ -9,12 +9,12 @@ const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').rep
 test('la mention dit que c\'est un avis, jamais une preuve', () => {
   assert.match(MENTION, /Découpage proposé, à corriger/); assert.match(MENTION, /ne prouve pas le sens d’un mot/);
   assert.match(AIDE_PAGE, /\$\{MENTION\}|Découpage proposé, à corriger/, 'la mention est dans l’ampoule du titre de la page, plus à l’écran');
-  assert.match(AIDE_PAGE, /11\.89/, 'les exemples aussi');
+  assert.match(AIDE_PAGE, /11:89/, 'les exemples aussi');
 });
 test('phrases : comparaison au hasard, pluriels, adresses', () => {
   assert.match(phraseFois(2.3), /plus souvent qu’au hasard/); assert.match(phraseFois(0.3), /moins souvent/); assert.match(phraseFois(1), /autant/);
   assert.equal(pluriel(1, 'verset'), '1 verset'); assert.match(pluriel(1234, 'verset'), /^1\s234 versets$/); assert.equal(pluriel(2, 'passage'), '2 passages');
-  assert.equal(nomPassage({ s: 11, de: 84, a: 95 }), '11.84-95'); assert.equal(nomPassage({ s: 1, de: 3, a: 3 }), '1.3'); assert.equal(adresseVerset(6, 74), '#/themes?q=6:74');
+  assert.equal(nomPassage({ s: 11, de: 84, a: 95 }), '11:84-95'); assert.equal(nomPassage({ s: 1, de: 3, a: 3 }), '1:3'); assert.equal(adresseVerset(6, 74), '#/themes?q=6:74');
   assert.match(texteRelu('debut'), /début/); assert.match(texteRelu('valide'), /validée/);
 });
 test('la page est dans la liste des services, pour tous (visiteurs compris), près de l\'Atelier', () => {
