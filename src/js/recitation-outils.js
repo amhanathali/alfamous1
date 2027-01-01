@@ -6,12 +6,12 @@
 // ---------- Messages (texte de l'auteur rédigé sur claude.ai, repris tel quel) ----------
 export const MESSAGES_RECITATION = {
   membre: "Aucune récitation n'est réglée : choisis un récitateur, ou indique ta propre récitation (fichiers de ton appareil ou lien personnel), dans Tafsir › Mes données. Ton courriel doit être vérifié.",
-  visiteur: "Cet appareil n'a pas de voix arabe pour lire les versets : ajoutez-en une dans ses réglages (langue, synthèse vocale). Avec un compte, vous pouvez aussi indiquer votre propre récitation.",
-  horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Pour écouter sans connexion, réglez une récitation sur cet appareil dans Tafsir › Mes données.',
+  visiteur: "Cet appareil n'a pas de voix arabe pour lire les versets : ajoutes-en une dans ses réglages (langue, synthèse vocale). Avec un compte, tu peux aussi indiquer ton propre récitation.",
+  horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Pour écouter sans connexion, règle une récitation sur cet appareil dans Tafsir › Mes données.',
   secours: 'Cette récitation ne répond pas : lecture depuis ta propre récitation.',
-  sansVoix: "Cet appareil n'a pas non plus de voix arabe pour lire à sa place : ajoutez-en une dans ses réglages (langue, synthèse vocale).",
-  sourate: (s) => `Votre récitation n'a qu'un fichier pour la sourate ${s} : lecture depuis son début, sans suivi verset par verset.`,
-  absent: (ref) => `Le verset ${ref} manque dans votre récitation (Tafsir › Mes données › Ma récitation).`,
+  sansVoix: "Cet appareil n'a pas non plus de voix arabe pour lire à sa place : ajoutes-en une dans ses réglages (langue, synthèse vocale).",
+  sourate: (s) => `Ta récitation n'a qu'un fichier pour la sourate ${s} : lecture depuis son début, sans suivi verset par verset.`,
+  absent: (ref) => `Le verset ${ref} manque dans ta récitation (Tafsir › Mes données › Ma récitation).`,
 };
 
 // ---------- Choix de la source ----------
@@ -108,7 +108,7 @@ export function plagesManquantes(present, nbVersets, sourates = new Set()) {
 // Modèle : https://…/{SSS}{VVV}.mp3 (3 chiffres) ou {S}/{V} (sans zéros).
 export function validerModele(modele) {
   const m = String(modele || '').trim();
-  if (!m) return { erreur: 'Indiquez un modèle d\'adresse.' };
+  if (!m) return { erreur: 'Indique un modèle d\'adresse.' };
   if (m.length > 500) return { erreur: 'Adresse trop longue (500 caractères au plus).' };
   if (!/^https:\/\/[^\s/]+\.[^\s/]+\//i.test(m)) return { erreur: 'L\'adresse doit commencer par https:// et désigner un site.' };
   if (!/\{SSS\}|\{S\}/.test(m) || !/\{VVV\}|\{V\}/.test(m)) return { erreur: 'Le modèle doit contenir la sourate ({SSS} ou {S}) et le verset ({VVV} ou {V}).' };

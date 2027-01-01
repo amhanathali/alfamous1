@@ -87,7 +87,7 @@ export async function sectionMesLivres(zone) {
 // ouvre la fenêtre (titre, texte d'un autre auteur, lié au Coran…) avec le fichier déjà choisi. Renvoie un message si c'est impossible.
 export async function ouvrirManuscrit(fichier) {
   if (!membre()) return 'Les manuscrits sont réservés aux membres au courriel vérifié.';
-  try { if ((await mesLivres()).length >= LIMITES_LIVRES.livres) return `${LIMITES_LIVRES.livres} livres au plus : supprimez-en un pour en importer un autre.`; } catch (e) { return messageErreur(e); }
+  try { if ((await mesLivres()).length >= LIMITES_LIVRES.livres) return `${LIMITES_LIVRES.livres} livres au plus : supprime-en un pour en importer un autre.`; } catch (e) { return messageErreur(e); }
   fenetreNouveau(fichier);
   return '';
 }
@@ -103,7 +103,7 @@ function fenetreNouveau(fichier = null) {
           repris. Vérifie le découpage proposé. Le fichier Word du livre est préférable quand tu l'as.</p>
           <p>Un PDF scanné (des images de pages, sans texte) ne peut pas être lu.</p>`)}</p>
       ${champsOeuvre(null)}
-      <label class="case-ligne"><input type="checkbox" name="coran"> <span>Lié au Coran <small>(le Dossier pour IA ajoute les règles coraniques : versets jamais retapés, lexique, aucun commentaire traditionnel)</small></span></label>
+      <label class="case-ligne"><input type="checkbox" name="coran"> <span>Lié au Coran <small>(« Préparer pour mon IA » ajoute les règles coraniques : versets jamais retapés, lexique, aucun commentaire traditionnel)</small></span></label>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Analyser le fichier</button></div>
     </form>`);
@@ -485,7 +485,7 @@ async function vueChapitre(zone, livre, chapitres, i, redessinerLivre) {
         <label class="aide">Statut <select name="statut">${Object.entries(STATUTS_CHAPITRE).map(([k, l]) => `<option value="${k}"${c.statut === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="aide">Type <select name="type">${Object.entries(TYPES_CHAPITRE).map(([k, l]) => `<option value="${k}"${c.type === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         ${ampouleTitre('Statut et type', '<p>Le <b>statut</b> (Brut, En révision, Validé) sert à suivre ton avancement ; il ne change pas le livre exporté.</p><p>Le <b>type</b> décide de la place de la section : seuls les chapitres sont numérotés ; une section « Hors texte » reste visible ici, mais n\'est pas dans le livre exporté.</p>')}
-        <button type="button" class="btn" data-chap="dossier" title="Claude, GPT, Gemini, etc. : chapitre, contexte et règles du livre">Dossier pour IA</button>
+        <button type="button" class="btn" data-chap="dossier" title="Claude, GPT, Gemini, etc. : chapitre, contexte et règles du livre">Préparer pour mon IA</button>
         ${prec ? `<a class="btn" href="#/biblio/livre/${livre.id}/${prec.id}" title="${echapper(prec.titre)}">← Précédent</a>` : ''}
         ${suiv ? `<a class="btn" href="#/biblio/livre/${livre.id}/${suiv.id}" title="${echapper(suiv.titre)}">Suivant →</a>` : ''}
         <button type="button" class="btn" data-chap="couper" title="Couper cette section en deux (nouvelle section avant ou après)">✂ Couper</button>
@@ -824,7 +824,7 @@ function fenetreNotes(ed, livre, { dire, programmer }) {
 // ---------- Règles du livre ----------
 function fenetreRegles(livre) {
   ouvrirFenetre(`<h2>Règles du livre</h2><form class="form-regles">
-    <p class="aide">Ajoutées au Dossier pour IA de chaque chapitre : voix, personnages, arbitrages (lexique), ce qu'il ne faut pas toucher…</p>
+    <p class="aide">Ajoutées à « Préparer pour mon IA » pour chaque chapitre : voix, personnages, arbitrages (lexique), ce qu'il ne faut pas toucher…</p>
     <label class="case-ligne"><input type="checkbox" name="coran"${livre.lieCoran ? ' checked' : ''}> <span>Lié au Coran</span></label>
     <textarea name="regles" rows="10" maxlength="${LIMITES_LIVRES.regles}">${echapper(livre.regles || '')}</textarea>
     <p class="form-msg" role="alert"></p>

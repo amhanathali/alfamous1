@@ -13,7 +13,7 @@ export function routeMoi(contenu) {
   const u = session.utilisateur;
   if (!u) {
     contenu.innerHTML = `<div class="titre"><h1>${titreService('#/moi')}</h1></div>
-      <p class="message">Vous n'êtes pas connecté. <button type="button" class="btn principal" data-compte="connexion">Se connecter</button></p>`;
+      <p class="message">Tu n'es pas connecté. <button type="button" class="btn principal" data-compte="connexion">Se connecter</button></p>`;
     return;
   }
   const n = session.niveau;
@@ -22,8 +22,8 @@ export function routeMoi(contenu) {
     <section class="moi-carte">
       <p class="moi-nom"><b>${echapper(session.nom || '(sans nom)')}</b> <span class="badge-niveau" title="Statut">${echapper(statut)}</span><button type="button" class="btn" data-compte="deconnexion">Se déconnecter</button></p>
       <p class="moi-courriel">${echapper(u.email || '')}</p>
-      ${!session.nom ? '<p class="moi-alerte">Choisissez un nom : il signe vos contenus. <button type="button" class="lien-bouton alerte" data-compte="moncompte">choisir un nom</button></p>' : ''}
-      ${!session.verifie ? '<p class="moi-alerte">Votre courriel n\'est pas encore vérifié. <button type="button" class="lien-bouton alerte" data-compte="verifier">vérifier le courriel</button></p>' : ''}
+      ${!session.nom ? '<p class="moi-alerte">Choisis un nom : il signe tes contenus. <button type="button" class="lien-bouton alerte" data-compte="moncompte">choisir un nom</button></p>' : ''}
+      ${!session.verifie ? '<p class="moi-alerte">Ton courriel n\'est pas encore vérifié. <button type="button" class="lien-bouton alerte" data-compte="verifier">vérifier le courriel</button></p>' : ''}
       <div class="moi-actions">
         <button type="button" class="btn" data-compte="moncompte">Nom, courriel, mot de passe</button>
         <button type="button" class="btn" data-compte="notifications">🔔 Notifications</button>

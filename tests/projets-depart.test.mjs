@@ -144,7 +144,7 @@ test('point 12 : « Dans N projets » au-dessus des résultats (copies locales),
 });
 test('point 8 : les deux ampoules, une par titre, avec le texte de l\'auteur', () => {
   const f = src('src/js/projets-fenetres.js');
-  assert.match(f, /Ici, le projet part d\\'une recherche : un verset \(68\.35\), plusieurs versets, un mot, une racine ou une sourate \(36\)\. Choisis-la parmi tes recherches récentes\./);
+  assert.match(f, /Ici, le projet part d\\'une recherche : un verset \(68:35\), plusieurs versets, un mot, une racine ou une sourate \(36\)\. Choisis-la parmi tes recherches récentes\./);
   assert.match(f, /au-dessus des résultats, touche « Ajouter à un projet »\. Alfamous donne le titre et propose ce que ton IA fera ; tu pourras changer les deux\./);
   assert.match(f, /Crée un projet à partir de cette recherche, ou ajoute-la à un projet que tu as déjà\. Ses versets sont choisis ; décoche ensuite ceux qui ne servent pas\./);
   assert.match(f, /ampouleTitre\('Nouveau projet', AIDE_NOUVEAU\)/); assert.match(f, /ampouleTitre\('Ajouter à un projet', AIDE_AJOUTER\)/);
@@ -199,7 +199,7 @@ test('point 9 : la page du projet écrit le titre lisible (« Racine ظلل », 
   assert.equal(titreRech27({ type: 'texte', q: 'r:ظلل', titre: 'r:ظلل', cle: '#/q/r%3A' }, R), 'Racine ظلل');
   assert.equal(titreRech27({ type: 'texte', q: 'm:مسلمين' }, R), 'Mot « مسلمين »');
   assert.doesNotMatch(titreRech27({ type: 'texte', q: 'r:ظلل' }, R), /r:/);
-  assert.match(src('src/js/projet-page.js'), /titreRecherche\(depart, racinesDejaLues\(\)\)/);
+  assert.match(src('src/js/projet-page.js'), /titreAffiche\(depart, racinesDejaLues\(\)\)/);
 });
 test('point 10 : retirer la recherche de départ ne donne qu\'un seul avis, avec les deux informations', () => {
   const s = src('src/js/projets.js'); const i = s.indexOf('export function retirerRechercheDuProjet'); const corps = s.slice(i, s.indexOf('export function noterCommentaires'));

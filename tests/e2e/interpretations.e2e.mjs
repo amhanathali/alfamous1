@@ -24,21 +24,21 @@ export default async function (n) {
   await attendre(`${zone('.rv-ligne')}`, 15000);
   verifier('section : qui a interprété, la vôtre, racines, export et import (plus de menu)', await evaluer(
     `const z = ${zone()}; const l = ['.interp-noms', '.interp-mienne', '.racines-verset', '.interp-fichiers'].map((s) => z.querySelector(':scope > ' + s)); return l.every(Boolean) && !z.querySelector('select') && l.every((e, i) => !i || !!(l[i - 1].compareDocumentPosition(e) & 4));`));
-  verifier('visiteur : invité à se connecter pour interpréter', /connectez-vous/.test(await texte('.ecrire')));
+  verifier('visiteur : invité à se connecter pour interpréter', /connecte-toi/i.test(await texte('.ecrire')));
   verifier('téléphone : pas de débordement', await evaluer('return document.documentElement.scrollWidth <= document.documentElement.clientWidth;'));
   await capture('interp1-visiteur');
 
   // Membre : « ＋ la mienne » ouvre la section ; publie, puis modifie ; la rangée ouvre alors la sienne d'office.
   await connecter('membre@essai.local');
   await attendre(`${zone('form[data-int-form]')}`, 15000);
-  verifier('membre sans interprétation : invité à interpréter', await evaluer(`return /^Interprétez le verset 112:1/.test(${zone('form[data-int-form] textarea')}.placeholder) && ${zone('form[data-int-form] .principal')}.textContent === 'Publier';`));
+  verifier('membre sans interprétation : invité à interpréter', await evaluer(`return /^Interprète le verset 112:1/.test(${zone('form[data-int-form] textarea')}.placeholder) && ${zone('form[data-int-form] .principal')}.textContent === 'Publier';`));
   await attendre(`document.querySelector('${carte} .rangee-int [data-rangee-section].ajout')`, 15000);
   verifier('rangée : « ＋ la mienne » pour un membre qui n\'en a pas', true);
   const ecrire = (t) => evaluer(`const t = ${zone('form[data-int-form] textarea')}; t.value = ${JSON.stringify(t)}; t.dispatchEvent(new Event('input', { bubbles: true })); return 1;`);
   await ecrire('[Essai] Mon interprétation : dis, il est unique.');
   await clic(`${carte} .interp form[data-int-form] .principal`);
   await attendre(`${zone('.toi')}`, 15000);
-  verifier('publiée : dans le champ, signée « vous », bouton Modifier (grisé tant que rien ne change)', await evaluer(
+  verifier('publiée : dans le champ, signée du membre, bouton Modifier (grisé tant que rien ne change)', await evaluer(
     `const z = ${zone('form[data-int-form]')}; const b = z.querySelector('.principal'); return /Mon interprétation/.test(z.texte.value) && b.textContent === 'Modifier' && b.disabled;`));
   await attendre(`/La mienne/.test(document.querySelector('${carte} .rangee-int .lecture-r')?.textContent || '')`, 15000);
   verifier('rangée : « La mienne » ouverte d\'office, puis Admin Essai', /Mon interprétation/.test(await rangee('.lecture-r'))

@@ -17,7 +17,7 @@ import {
 import { chiffres, versetsMax } from './projets-outils.js';
 import { choixTypeHtml, AIDE_TYPES } from './projets-types.js';
 
-export const AIDE_NOUVEAU = '<p>Ici, le projet part d\'une recherche : un verset (68.35), plusieurs versets, un mot, une racine ou une sourate (36). Choisis-la parmi tes recherches récentes.</p>'
+export const AIDE_NOUVEAU = '<p>Ici, le projet part d\'une recherche : un verset (68:35), plusieurs versets, un mot, une racine ou une sourate (36). Choisis-la parmi tes recherches récentes.</p>'
   + '<p>Si elle n\'y est pas, ouvre la recherche principale : au-dessus des résultats, touche « Ajouter à un projet ». Alfamous donne le titre et propose ce que ton IA fera ; tu pourras changer les deux.</p>'
   + '<p>Sans recherche, crée le projet avec un simple titre : « + Nouveau projet », dans la barre du bas.</p>';
 export const AIDE_AJOUTER = '<p>Crée un projet à partir de cette recherche, ou ajoute-la à un projet que tu as déjà. Ses versets sont choisis ; décoche ensuite ceux qui ne servent pas.</p>'
@@ -161,7 +161,7 @@ export async function fenetreAjouter(api, info, d) {
             ${projet.recherches.some((r) => empreinteDeRecherche(r, connues) === emp) ? '✓ ' : ''}${bdiArabe(echapper(projet.titre || 'Sans titre'))}</button> <small class="discret">${echapper(api.phraseProjet(projet))}${cour === id ? ' · en cours' : ''}</small></li>`).join('')}</ul>
           ${horsLigne ? '<p class="aide">Pas de connexion : voici les projets gardés sur cet appareil.</p>' : ''}`
         : '<p class="aide">Tu n\'as pas encore de projet.</p>';
-      if (cour) zone.insertAdjacentHTML('beforeend', '<p><button type="button" class="lien-bouton" data-proj-sans-projet>Travailler sans projet</button></p>');
+      if (cour) zone.insertAdjacentHTML('beforeend', '<p><button type="button" class="lien-bouton" data-proj-sans-projet>Quitter le projet</button></p>');
     } catch {
       zone.innerHTML = '<p class="message erreur" role="alert">Je n\'ai pas pu lire tes projets. <button type="button" class="lien-bouton" data-proj-reessayer>Réessayer</button></p>';
     }

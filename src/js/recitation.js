@@ -1,6 +1,7 @@
 // Tafsir › Mes données › Ma récitation, depuis le 11 déc. 2026 (maquette docs/maquettes/recitation.html, vues 2 à 6, validée le 7 déc. 2026).
 // Le bloc est dessiné dans la page Mes données (mes-donnees.js) : corpsRecitation() donne son cadre,
 // remplirRecitation() son contenu, qui change pendant la copie des fichiers.
+import { confirmer } from './confirmer.js';
 import * as D from './donnees.js';
 import { session } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -73,7 +74,7 @@ function blocAppareil() {
   const ligneAilleurs = ailleurs.length ? `<p class="mc-limite">Ailleurs : ${ailleurs.map(([, a]) => `<b>${echapper(a.nom)}</b> · ${a.versets} versets · réglé le ${dateCourte(a.le)}`).join(' ; ')} — chaque appareil garde sa propre récitation.</p>` : '';
   const aide = `${ampoule('app', 'Sur cet appareil')}`;
   const texteAide = bulle('app', `<b>Sur cet appareil</b><br>
-    <u>Ordinateur (Chrome, Edge)</u> : choisissez le dossier ou le zip ; il est lu sur place, rien n'est copié. Le navigateur
+    <u>Ordinateur (Chrome, Edge)</u> : choisis le dossier ou le zip ; il est lu sur place, rien n'est copié. Le navigateur
     redemande l'accès une fois par session (un clic).<br>
     <u>iPhone, iPad, Firefox, Safari sur Mac</u> : le navigateur ne peut pas garder l'accès à un dossier ; les fichiers sont
     donc <b>copiés dans l'espace de l'application</b> sur l'appareil (environ 1,9 Go pour une récitation complète à 128 kbps).
@@ -86,7 +87,7 @@ function blocAppareil() {
   if (copie) {
     return `<p class="rc-ligne"><b>Sur cet appareil</b></p>
       <div class="rc-etat" data-rc="progres" role="status">Préparation…<div class="rc-barre"><span style="width:0%"></span></div>
-        Gardez l'application ouverte pendant la copie (quelques minutes).</div>
+        Garde l'application ouverte pendant la copie (quelques minutes).</div>
       <div class="rc-ligne"><button type="button" class="btn" data-rc-action="annuler">Annuler la copie</button></div>`;
   }
   if (appareilRegle()) {
@@ -129,14 +130,14 @@ function boutonsChoix() {
 function blocLien() {
   const exemple = perso.lien ? urlDepuisModele(perso.lien, 3, 14) : '';
   return `<p class="rc-ligne"><b>Lien personnel</b> ${ampoule('lien', 'Lien personnel')}</p>
-    ${bulle('lien', `<b>Lien personnel</b><br>Donnez l'adresse d'un fichier en remplaçant la sourate par <code>{SSS}</code> et le
-      verset par <code>{VVV}</code> (sur 3 chiffres), ou <code>{S}</code> et <code>{V}</code> (sans zéros). L'espace doit vous
-      appartenir (votre propre Firebase Storage, votre serveur…) et accepter la lecture depuis un navigateur.<br>
+    ${bulle('lien', `<b>Lien personnel</b><br>Donne l'adresse d'un fichier en remplaçant la sourate par <code>{SSS}</code> et le
+      verset par <code>{VVV}</code> (sur 3 chiffres), ou <code>{S}</code> et <code>{V}</code> (sans zéros). L'espace doit
+      t’appartenir (ton propre Firebase Storage, ton serveur…) et accepter la lecture depuis un navigateur.<br>
       <u>Google Drive</u> ne convient pas : chaque fichier y a une adresse sans rapport avec son nom.<br>
-      Le lien est enregistré dans votre compte, en privé : personne d'autre ne le lit. Il demande le réseau.`)}
+      Le lien est enregistré dans ton compte, en privé : personne d'autre ne le lit. Il demande le réseau.`)}
     <form class="rc-form" data-rc="form-lien" novalidate>
       <label>Modèle d'adresse<input name="modele" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://…/{SSS}{VVV}.mp3" value="${echapper(perso.lien)}"></label>
-      <p class="mc-limite" data-rc="exemple">${exemple ? `Exemple pour 3:14 : ${echapper(exemple)}` : 'Vaut sur tous vos appareils ; demande le réseau.'}</p>
+      <p class="mc-limite" data-rc="exemple">${exemple ? `Exemple pour 3:14 : ${echapper(exemple)}` : 'Vaut sur tous tes appareils ; demande le réseau.'}</p>
       <div class="rc-etat" data-rc="essai-lien" hidden></div>
       <p class="form-msg" role="alert" data-rc="msg-lien"></p>
       <div class="fenetre-bas">
@@ -160,7 +161,7 @@ export const AIDE_RECITATION = `<p>C'est la récitation que tu entends avec le b
 
 // Cadre du bloc dans la page Mes données (mes-donnees.js).
 export function corpsRecitation() {
-  if (session.niveau < 1) return '<p class="mc-limite">Vérifiez votre courriel pour régler votre récitation.</p>';
+  if (session.niveau < 1) return '<p class="mc-limite">Vérifie ton courriel pour régler ta récitation.</p>';
   return `<div class="rc" data-rc="racine">
       <p class="rc-ligne">${EVERYAYAH_ACTIF ? 'Ta propre récitation sert aussi de secours, sans connexion ou si le récitateur choisi ne répond pas.' : 'Où se trouve la récitation que tu veux écouter ?'}</p>
       <div data-rc="contenu"></div>
@@ -201,7 +202,7 @@ async function regler(source, verifierMd5) {
   const barre = () => racine.querySelector('[data-rc="progres"]');
   const recu = source.fichiers?.find((f) => /\.zip$/i.test(f.name)) || source.fichiers?.[0];
   if (recu && barre()) {
-    barre().innerHTML = `Fichier reçu : <b>${echapper(recu.name)}</b>${source.fichiers.length > 1 ? ` (+ ${source.fichiers.length - 1})` : ''} · ${octetsLisibles(recu.size)}. Lecture…<div class="rc-barre"><span style="width:0%"></span></div>Gardez l'application ouverte (quelques minutes).`;
+    barre().innerHTML = `Fichier reçu : <b>${echapper(recu.name)}</b>${source.fichiers.length > 1 ? ` (+ ${source.fichiers.length - 1})` : ''} · ${octetsLisibles(recu.size)}. Lecture…<div class="rc-barre"><span style="width:0%"></span></div>Garde l'application ouverte (quelques minutes).`;
   }
   try {
     const r = await reglerAppareil(source, {
@@ -210,7 +211,7 @@ async function regler(source, verifierMd5) {
         const b = barre();
         if (!b) return;
         const pc = total ? Math.round((fait / total) * 100) : 0;
-        b.innerHTML = `${echapper(texte)}${total ? ` : ${fait} / ${total}` : ''}<div class="rc-barre"><span style="width:${pc}%"></span></div>Gardez l'application ouverte (quelques minutes).`;
+        b.innerHTML = `${echapper(texte)}${total ? ` : ${fait} / ${total}` : ''}<div class="rc-barre"><span style="width:${pc}%"></span></div>Garde l'application ouverte (quelques minutes).`;
       },
     });
     copie = null;
@@ -313,7 +314,7 @@ async function essayerLien(form) {
   zone.hidden = false;
   zone.textContent = 'Essai en cours…';
   const r = await Promise.all(VERSETS_TEMOINS.map(([s, n]) => essayerAdresse(urlDepuisModele(v.modele, s, n))));
-  zone.textContent = `Essai : ${VERSETS_TEMOINS.map(([s, n], i) => `${s}:${n} ${r[i] ? '✓' : '✗'}`).join(' · ')} — ${r.every(Boolean) ? 'le lien fonctionne.' : r.some(Boolean) ? 'certains versets manquent.' : 'aucun fichier trouvé : vérifiez l\'adresse et que l\'espace accepte la lecture depuis un navigateur.'}`;
+  zone.textContent = `Essai : ${VERSETS_TEMOINS.map(([s, n], i) => `${s}:${n} ${r[i] ? '✓' : '✗'}`).join(' · ')} — ${r.every(Boolean) ? 'le lien fonctionne.' : r.some(Boolean) ? 'certains versets manquent.' : 'aucun fichier trouvé : vérifie l\'adresse et que l\'espace accepte la lecture depuis un navigateur.'}`;
   zone.classList.toggle('manque', !r.every(Boolean));
   return v.modele;
 }
@@ -328,7 +329,7 @@ export function initRecitationCompte() {
     }
     const choix = e.target.closest('[data-rc-choisir]');
     if (choix && racine?.contains(choix)) {
-      dire("Choisissez le fichier. S'il est dans Google Drive ou iCloud, l'appareil le télécharge d'abord (1,86 Go pour une récitation complète : plusieurs minutes, sans indicateur ici). Alfamous commence dès qu'il le reçoit.");
+      dire("Choisis le fichier. S'il est dans Google Drive ou iCloud, l'appareil le télécharge d'abord (1,86 Go pour une récitation complète : plusieurs minutes, sans indicateur ici). Alfamous commence dès qu'il le reçoit.");
       return;
     }
     const a = e.target.closest('[data-rc-action]');
@@ -341,7 +342,7 @@ export function initRecitationCompte() {
     if (action === 'essai') return essaiAppareil();
     if (action === 'remplacer') { remplacement = !remplacement; dessiner(); return; }
     if (action === 'retirer') {
-      if (!confirm('Retirer la récitation de cet appareil ? Les fichiers copiés dans l\'application seront effacés (vos fichiers d\'origine ne sont pas touchés).')) return;
+      if (!(await confirmer({ titre: 'Retirer la récitation de cet appareil ?', texte: 'Les fichiers copiés dans l’application seront effacés (tes fichiers d’origine ne sont pas touchés).', action: 'Retirer' }))) return;
       await retirerAppareil();
       try {
         const { firebase } = await import('./firebase.js');
@@ -368,7 +369,7 @@ export function initRecitationCompte() {
     try {
       await enregistrerPerso({ lien: modele });
       msg.classList.add('ok');
-      msg.textContent = 'Lien enregistré dans votre compte (privé).';
+      msg.textContent = 'Lien enregistré dans ton compte (privé).';
       form.querySelector('[data-rc="exemple"]').textContent = `Exemple pour 3:14 : ${urlDepuisModele(modele, 3, 14)}`;
       const resume = racine?.closest('details')?.querySelector('summary .actuel');
       if (resume) resume.textContent = resumeRecitation();
@@ -396,6 +397,6 @@ export function initRecitationCompte() {
     if (!champ) return;
     const v = validerModele(champ.value);
     const ex = champ.closest('form').querySelector('[data-rc="exemple"]');
-    ex.textContent = v.modele ? `Exemple pour 3:14 : ${urlDepuisModele(v.modele, 3, 14)}` : 'Vaut sur tous vos appareils ; demande le réseau.';
+    ex.textContent = v.modele ? `Exemple pour 3:14 : ${urlDepuisModele(v.modele, 3, 14)}` : 'Vaut sur tous tes appareils ; demande le réseau.';
   });
 }

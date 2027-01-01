@@ -11,7 +11,7 @@ test('nom du fichier exporté : le nom de l\'auteur', () => {
 test('import : le fichier doit porter le nom exact de l\'auteur', () => {
   const r = (fichier, auteur = 'Amha Nathali', genre = 'versets', texte = '') => refusFichier({ fichier, auteur, genre, texte });
   for (const f of ['Amha Nathali.txt', 'Amha Nathali - Versets.txt', 'Amha Nathali - Versets (1).txt', 'Amha Nathali (2).TXT']) assert.equal(r(f), null, f);
-  for (const f of ['Afrukh Ifereles.txt', 'amha nathali.txt', 'Amha.txt', 'Interpretations-Amha-Nathali.txt', 'Amha Nathali x.txt']) assert.match(r(f), /ne porte pas votre nom/, f);
+  for (const f of ['Afrukh Ifereles.txt', 'amha nathali.txt', 'Amha.txt', 'Interpretations-Amha-Nathali.txt', 'Amha Nathali x.txt']) assert.match(r(f), /ne porte pas ton nom/, f);
   assert.match(r('Amha Nathali - Lexique.txt'), /fichier du lexique/);
   assert.equal(r('Élie (2).txt', 'Élie (2)'), null);
   assert.equal(r('Élie.txt', 'Élie'), null, 'accents décomposés (Mac)');

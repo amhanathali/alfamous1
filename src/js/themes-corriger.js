@@ -39,7 +39,7 @@ function apercu(d, data) {
   for (const [s, apres] of sour.slice(0, 6)) { const x = C.diffLigne(d.avant.sourates[s], apres); t.push(`<p><b>Sourate ${s}</b></p><p>Avant : ${htmlNom(x.retires.map((l) => mots(l, data)).join(' ; ') || '—')}</p><p>Après : ${htmlNom(x.ajoutes.map((l) => mots(l, data)).join(' ; ') || '—')}</p>`); }
   if (sour.length > 6) t.push(`<p class="discret">… et ${pluriel(sour.length - 6, 'autre sourate', 'autres sourates')}.</p>`);
   for (const [k, n] of Object.entries(d.apres.themes || {})) t.push(`<p><b>Thème ${echapper(k)}</b> : ${htmlNom(d.avant.themes[k]?.nom || '(nouveau)')} → ${htmlNom(n?.nom || '(retiré)')}${(d.avant.themes[k]?.desc || '') !== (n?.desc || '') ? ` <span class="discret">· description : ${echapper(d.avant.themes[k]?.desc || '—')} → ${echapper(n?.desc || '—')}</span>` : ''}</p>`);
-  for (const [r, l] of Object.entries(d.apres.versets || {}).slice(0, 12)) t.push(`<p><b>Verset ${r.replace(':', '.')}</b> : ${(d.avant.versets[r] || []).join(' ') || '—'} → ${(l || []).join(' ') || '—'}</p>`);
+  for (const [r, l] of Object.entries(d.apres.versets || {}).slice(0, 12)) t.push(`<p><b>Verset ${r}</b> : ${(d.avant.versets[r] || []).join(' ') || '—'} → ${(l || []).join(' ') || '—'}</p>`);
   const lus = Object.entries(d.apres.relu || {});
   for (const [s, n] of lus.slice(0, 12)) t.push(`<p><b>Sourate ${s}</b> : ${texteRelu(d.avant.relu[s])} → ${texteRelu(n)}</p>`);
   if (lus.length > 12) t.push(`<p class="discret">… et ${pluriel(lus.length - 12, 'autre sourate', 'autres sourates')} (état de lecture).</p>`);
@@ -103,7 +103,7 @@ function corrigerPassage(ctx, ref) {
   const gestes = [['couper', `Couper ici : le verset ${v} commence un nouveau passage`, C.couperIci(data, s, v)], ['borne', `Faire commencer le passage au verset ${v}`, v !== p.de && C.deplacerLaBorne(data, s, i, v)],
     ['reunir', `Réunir avec le passage suivant${suivant ? ` (${nomPassage({ s, ...suivant })})` : ''}`, C.reunirAvecSuivant(data, s, i)], ['themes', 'Changer les thèmes du passage', true], ['verset', `Donner un thème propre au verset ${v}`, true]];
   fenetreCorrection(ctx, { titre: `Corriger le passage ${nomPassage({ s, ...p })}`, aide: AIDE_PASSAGE,
-    corps: `<p class="aide">Verset ${s}.${v} · thèmes du passage : ${p.themes.map((t) => htmlNom(data.themes[t]?.nom || t)).join(' · ')}</p>
+    corps: `<p class="aide">Verset ${s}:${v} · thèmes du passage : ${p.themes.map((t) => htmlNom(data.themes[t]?.nom || t)).join(' · ')}</p>
       <fieldset><legend>Que veux-tu faire ?</legend>${gestes.map(([k, t, ok]) => `<label class="themes-choix"><input type="radio" name="geste" value="${k}"${dis(ok)}> ${echapper(t)}</label>`).join('')}</fieldset>
       <div data-th-sel hidden>${NOMS_T.slice(0, 3).map((n, j) => `<label>${LIBELLES_T[j]}<select name="${n}">${optionsThemes(data)}</select></label>`).join('')}<div data-th-plus hidden>${NOMS_T.slice(3).map((n, j) => `<label>${LIBELLES_T[j + 3]}<select name="${n}">${optionsThemes(data)}</select></label>`).join('')}</div></div>`,
     lier: (f) => f.addEventListener('change', (e) => {

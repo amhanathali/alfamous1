@@ -17,7 +17,7 @@ export function installerDictee(champ, apres, langue = () => 'fr') {
   bouton.addEventListener('click', () => {
     if (rec) { rec.stop(); return; }
     msg.textContent = '';
-    if (!langueDictee(langue())) { msg.textContent = 'La dictée n\'existe pas dans cette langue : choisissez français, arabe, anglais ou kabyle.'; return; }
+    if (!langueDictee(langue())) { msg.textContent = 'La dictée n\'existe pas dans cette langue : choisis français, arabe, anglais ou kabyle.'; return; }
     sessionAudio('play-and-record');
     rec = new (MOteur())();
     rec.lang = langueDictee(langue()); rec.continuous = true; rec.interimResults = true;
@@ -34,7 +34,7 @@ export function installerDictee(champ, apres, langue = () => 'fr') {
     };
     rec.onerror = (e) => {
       msg.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Micro refusé pour ce site.'
-        : e.error === 'no-speech' ? 'Rien entendu : réessayez.' : `Dictée impossible (${e.error}).`;
+        : e.error === 'no-speech' ? 'Rien entendu : réessaie.' : `Dictée impossible (${e.error}).`;
     };
     rec.onend = fin;
     try { rec.start(); bouton.textContent = '■ Arrêter la dictée'; } catch { fin(); }

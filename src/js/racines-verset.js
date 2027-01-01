@@ -40,7 +40,7 @@ export async function afficherRacinesVerset(zone) {
 
 // Bloc replié de la section Interprétations (rien n'est chargé avant la première ouverture).
 export const blocRacinesReplie = (cle, ouvert = false) => installer() || `<details class="racines-verset rv-plie" data-cle="${echapper(cle)}" data-plie${ouvert ? ' open' : ''}>
-  <summary><span class="rv-titre">Racines du verset</span> <small class="rv-resume">cliquez pour les voir, avec leurs interprétations du lexique</small></summary><div class="rv-corps"></div></details>`;
+  <summary><span class="rv-titre">Racines du verset</span> <small class="rv-resume">clique pour les voir, avec leurs interprétations du lexique</small></summary><div class="rv-corps"></div></details>`;
 
 function dessiner(zone, racines, defs) {
   const n = session.niveau;
@@ -70,7 +70,7 @@ function dessiner(zone, racines, defs) {
       if (n >= 3) acts.push(`<button type="button" class="lien-bouton danger" data-rv-act="supprimer" data-id="${d.id}">Supprimer</button>`);
       const texte = d.masque ? '<span class="placeholder">Interprétation masquée par un modérateur.</span>'
         : d.texte ? enrichir(d.texte, lienRequete) : '<span class="etiquette a-etudier" title="Interprétation vide : racine à étudier">À étudier</span>';
-      return `<li class="rv-interp${moi ? ' a-moi' : ''}"><div class="com-meta">${signatureHtml(d.auteurNom, d.auteurUid, 'auteur')}${moi ? '<span class="toi">vous</span>' : ''}
+      return `<li class="rv-interp${moi ? ' a-moi' : ''}"><div class="com-meta">${signatureHtml(d.auteurNom, d.auteurUid, 'auteur')}${moi ? '<span class="toi">toi</span>' : ''}
           <span>${dateCourte(d.modifieLe ?? d.creeLe)}</span>${acts.length ? `<span class="rv-actions">${acts.join(' ')}</span>` : ''}</div>
         <div class="com-texte">${texte}</div></li>`;
     }).join('');
@@ -90,8 +90,8 @@ function dessiner(zone, racines, defs) {
   const entete = !defs
     ? `<p class="aide erreur">Interprétations du lexique indisponibles : ${echapper(zone.dataset.erreur || '')}</p>`
     : !session.utilisateur
-      ? '<p class="aide">Connectez-vous avec un compte au courriel vérifié pour interpréter une racine. <button type="button" class="lien-bouton" data-compte="connexion">Se connecter</button></p>'
-      : n < 1 ? '<p class="aide">Vérifiez votre courriel pour pouvoir interpréter une racine.</p>' : '';
+      ? '<p class="aide">Connecte-toi avec un compte au courriel vérifié pour interpréter une racine. <button type="button" class="lien-bouton" data-compte="connexion">Se connecter</button></p>'
+      : n < 1 ? '<p class="aide">Vérifie ton courriel pour pouvoir interpréter une racine.</p>' : '';
   const resume = `${racines.length} racine${racines.length > 1 ? 's' : ''}${defs ? ` · ${total} interprétation${total > 1 ? 's' : ''} au lexique${aEtudier ? ` · ${aEtudier} à étudier` : ''}` : ''}`;
   if (plie) {
     zone.querySelector('.rv-resume').textContent = resume;
@@ -109,8 +109,8 @@ function fenetre({ titre, racine, id = '', texte = '' }) {
   ouvrirFenetre(`<h2>${titre}</h2>
     <p class="aide">Racine <a class="ar" lang="ar" href="${lienEntree(racine)}">${echapper(racine)}</a> · interprétation au lexique, signée « ${echapper(session.nom)} »${id ? ' · l\'ancienne version reste dans l\'historique' : ''}</p>
     <form data-rv-form data-racine="${echapper(racine)}" data-id="${echapper(id)}">
-      <textarea name="texte" maxlength="${TEXTE_MAX}" data-aide="interpretation" placeholder="Votre interprétation de la racine… (vide = racine à étudier)">${echapper(texte)}</textarea>
-      <p class="aide">Laissée vide, l'interprétation marque la racine « À étudier » ; vous la compléterez plus tard avec « Modifier ».</p>
+      <textarea name="texte" maxlength="${TEXTE_MAX}" data-aide="interpretation" placeholder="Ton interprétation de la racine… (vide = racine à étudier)">${echapper(texte)}</textarea>
+      <p class="aide">Laissée vide, l'interprétation marque la racine « À étudier » ; tu la compléteras plus tard avec « Modifier ».</p>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">${id ? 'Enregistrer' : 'Publier'}</button></div>
     </form>`);

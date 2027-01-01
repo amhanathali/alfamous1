@@ -22,7 +22,7 @@ export function ampouleThemes(c, codes, titre = 'Les thèmes') {
   if (!codes.some((k) => descTheme(c, k))) return '';
   return ampoule(titre, codes.map((k, i) => `<p><b>${htmlNom(c.themes[k]?.nom || k)}</b>${i === 0 && codes.length > 1 ? ' <span class="discret">(thème principal)</span>' : ''}${descTheme(c, k) ? ` : ${echapper(descTheme(c, k))}` : ''}</p>`).join(''));
 }
-export const ampoulePassage = (c, p) => ampouleThemes(c, p.themes, `Passage ${p.s}.${p.de}${p.a > p.de ? `-${p.a}` : ''}`);
+export const ampoulePassage = (c, p) => ampouleThemes(c, p.themes, `Passage ${p.s}:${p.de}${p.a > p.de ? `-${p.a}` : ''}`);
 // Une sourate : nombre de versets et de passages, trois thèmes dominants, état de lecture (tout est calculé).
 export function ampouleSourate(c, s) {
   const liste = c.parSourate.get(Number(s)); if (!liste) return '';

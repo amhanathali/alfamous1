@@ -20,7 +20,7 @@ const ici = () => estMesDonnees(location.hash);
 let jeton = 0;
 let ecoute = false;
 
-const COMMUN = `Le fichier doit porter votre nom exact. Un aperçu s'affiche d'abord : rien n'est publié avant « Importer ». Une
+const COMMUN = `Le fichier doit porter ton nom exact. Un aperçu s'affiche d'abord : rien n'est publié avant « Importer ». Une
   interprétation déjà publiée est remplacée par une nouvelle version ; l'ancienne reste dans son historique. Les lignes vides et
   celles qui commencent par <code>#</code> sont ignorées.`;
 const GENRES = [
@@ -34,11 +34,11 @@ const GENRES = [
 ];
 
 const invitation = () => (!session.utilisateur
-  ? `<div class="ecrire connexion">Pour exporter ou importer vos interprétations, ou régler votre récitation, connectez-vous avec un compte au courriel vérifié.<br>
+  ? `<div class="ecrire connexion">Pour exporter ou importer tes interprétations, ou régler ta récitation, connecte-toi avec un compte au courriel vérifié.<br>
       <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
       <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`
   : session.niveau < 1
-    ? '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir importer. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
+    ? '<div class="ecrire connexion">Vérifie ton courriel pour pouvoir importer. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
     : '');
 
 export async function vueDonnees(contenu) {
@@ -51,9 +51,9 @@ export async function vueDonnees(contenu) {
   const mien = ++jeton;
   document.title = 'Mes données — Tafsir — Alfamous';
   const peutImporter = !!session.utilisateur && session.niveau >= 1;
-  contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>${titreService('#/tafsir/donnees')}</h1>${ampouleTitre('Mes données', `Exporter vos
-      interprétations dans un fichier texte, et les importer depuis un tel fichier ; elles sont signées de votre nom. Si vous n'en avez
-      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demandez-les à l'auteur. Plus bas, <b>Interprétations Tanzil</b> : celles qu'on lit sous chaque verset, pour comparer ; <b>Ma récitation</b> : celle que vous voulez écouter.`)}<span class="resume">export, import, traductions et récitation</span></div>
+  contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>${titreService('#/tafsir/donnees')}</h1>${ampouleTitre('Mes données', `Exporter tes
+      interprétations dans un fichier texte, et les importer depuis un tel fichier ; elles sont signées de ton nom. Si tu n'en as
+      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demande-les à l'auteur. Plus bas, <b>Interprétations Tanzil</b> : celles qu'on lit sous chaque verset, pour comparer ; <b>Ma récitation</b> : celle que tu veux écouter.`)}<span class="resume">export, import, traductions et récitation</span></div>
     ${invitation()}
     ${!session.utilisateur ? '' : GENRES.map((g) => `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-${g.id}"><h2>${g.titre}${ampouleTitre(`${g.titre} : format du fichier`, g.aide)}</h2>
       <div data-genre="${g.id}"><p class="aide">Chargement…</p></div></div>`).join('')}

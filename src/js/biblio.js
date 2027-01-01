@@ -8,6 +8,7 @@
 //   #/biblio/<id>/modifier    modifier (la personne qui propose tant que non publiée ; modérateurs toujours)
 //   #/biblio/valider          file des modérateurs : propositions, liens signalés morts, fiches masquées
 // Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
+import { htmlJoindre } from './projets-joindre.js';
 import { avis, direDans } from './avis.js';
 import { firebase, avecDelai, stockage, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
@@ -129,12 +130,12 @@ const metaRessource = (r) => [r.origine === 'creee' ? '' : r.origine === 'auto' 
 // sup : complément affiché sous la ligne (file des modérateurs).
 export function ligne(r, t = '', sup = '') {
   // Fiche automatique d'un article : la ligne mène à l'article lui-même
-  return `<a class="art-ligne bib-ligne" href="${avecTerme(r.origine === 'auto' && r.cible ? r.cible : `#/biblio/${r.id}`, t)}">
+  return `<a class="art-ligne ligne bib-ligne" href="${avecTerme(r.origine === 'auto' && r.cible ? r.cible : `#/biblio/${r.id}`, t)}">
       <span class="vignette bib-vignette">${echapper(TYPES_BIBLIO[r.type] || r.type)}</span>
-      <span class="art-centre"><span class="art-titre" dir="auto">${echapper(r.titre)}</span>
-        <span class="art-resume" dir="auto">${echapper(extrait(r.resume, 200, t))}</span>
-        <span class="art-meta">${metaRessource(r)}${puceLiens(r.liens, false)}${puceStatut(r)}${r.statut === 'publiee' ? compteurHtml(`biblio:${r.id}`) : ''}</span>${sup}</span>
-      <span class="art-droite">${dateCourte(r.valideLe || r.creeLe)}</span>
+      <span class="art-centre"><span class="art-titre ligne-titre" dir="auto">${echapper(r.titre)}</span>
+        <span class="art-resume ligne-detail" dir="auto">${echapper(extrait(r.resume, 200, t))}</span>
+        <span class="art-meta ligne-etat">${metaRessource(r)}${puceLiens(r.liens, false)}${puceStatut(r)}${r.statut === 'publiee' ? compteurHtml(`biblio:${r.id}`) : ''}</span>${sup}</span>
+      <span class="art-droite ligne-etat">${dateCourte(r.valideLe || r.creeLe)}</span>
     </a>`;
 }
 
@@ -146,7 +147,7 @@ async function vueListe(contenu) {
   contenu.innerHTML = '<p class="message">Chargement…</p>';
   let liste; let miennes = []; let attente = 0;
   try {
-    [liste, miennes] = await Promise.all([publiees(), mesPropositions().catch(() => { avis('Vos propositions n’ont pas pu être lues (réseau ?) : rechargez la page pour les voir.'); return []; })]);
+    [liste, miennes] = await Promise.all([publiees(), mesPropositions().catch(() => { avis('Tes propositions n’ont pas pu être lues (réseau ?) : recharge la page pour les voir.'); return []; })]);
     if (session.niveau >= 2) {
       const { db, F } = await firebase();
       attente = (await F.getCountFromServer(F.query(F.collection(db, 'biblio'), F.where('statut', '==', 'proposee')))).data().count;
@@ -167,14 +168,14 @@ async function vueListe(contenu) {
     compteFiltre(contenu.querySelector('.filtre-biblio'), vus.length, base.length);
     const zone = contenu.querySelector('.liste-fils');
     zone.innerHTML = vus.map((r) => ligne(r, t)).join('')
-      || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien à vous pour l\'instant.' : 'Aucune ressource pour l\'instant : partagez la première !'}</p>`;
+      || `<p class="vide">${base.length ? 'Aucune ressource ne correspond.' : vue === 'prives' ? 'Rien à toi pour l\'instant.' : 'Aucune ressource pour l\'instant : partage la première !'}</p>`;
     zone.querySelectorAll('.art-titre, .art-resume, .art-meta').forEach((el) => surlignerDans(el, t));
   };
   // Tête commune (maquette v3, vue 7) : icône + titre + 💡.
   const adrType = filtreType ? `#/biblio?type=${filtreType}` : '#/biblio';
   const titre = titreService('#/biblio', noms ? `La bibliothèque › ${noms.page}` : 'La bibliothèque');
   const livresMembre = filtreType === 'livre' && membre;
-  contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; une fois publié, un modérateur peut le masquer.`)}<span class="resume"></span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titre}</h1>${ampouleTitre('Biblio', `Ressources pour la recherche coranique : articles, livres, audio, vidéos, sites. Ce que tu partages reste <b>privé</b> tant que tu ne le publies pas ; une fois publié, un modérateur peut le masquer.`)}<span class="resume"></span></div>
     ${!filtreType && membre ? '<p class="aide">Pour une note écrite ou dictée : <a href="#/notes">Mes notes</a>.</p>' : ''}
     ${barreTypes(filtreType)}
     ${attente ? `<p class="bib-attente">Modération : <b>${pluriel(attente, 'proposition')}</b> en attente — <a href="#/biblio/valider">voir la file</a></p>`
@@ -186,7 +187,7 @@ async function vueListe(contenu) {
     <div class="barre-outils">
       ${membre ? '<div class="filtres"><button type="button" data-visible="prives" aria-pressed="false">Les miens</button></div>' : ''}
       ${livresMembre ? '' : membre ? `<div class="gauche"><a class="btn principal" href="#/biblio/proposer${filtreType ? `?type=${filtreType}` : ''}">${libelleBoutonPartager(filtreType)}</a></div>`
-        : session.utilisateur ? '<span class="aide">Vérifiez votre courriel pour partager.</span>'
+        : session.utilisateur ? '<span class="aide">Vérifie ton courriel pour partager.</span>'
           : '<button class="lien-bouton" type="button" data-compte="connexion">Se connecter pour partager</button>'}
     </div>
     <div class="barre-outils">
@@ -244,10 +245,11 @@ async function vueFiche(contenu, id, q = '') {
   if (mienne(r) && n >= 1 && (['proposee', 'refusee', 'publiee'].includes(r.statut))) actions.push(`<button class="btn" type="button" data-bib="rendre-prive">${r.statut === 'publiee' ? 'Retirer de la Biblio' : 'Retirer la proposition'}</button>`);
   if (n >= 3) actions.push('<button class="btn danger" type="button" data-bib="supprimer">Supprimer définitivement</button>');
   else if (proposantLibre(r)) actions.push('<button class="btn danger" type="button" data-bib="retirer">Supprimer</button>');
+  if (r.statut === 'publiee' || mienne(r)) actions.push(htmlJoindre('ressource', id, r.titre));
   const etat = {
-    privee: 'Privé : visible de vous seul.',
-    proposee: 'Proposition en attente de validation par un modérateur : visible seulement par vous et les modérateurs.',
-    refusee: `Proposition refusée${r.valideParNom ? ` par ${echapper(r.valideParNom)}` : ''}. Motif : « ${echapper(r.motifRefus)} ». Vous pouvez la corriger : elle redeviendra une proposition.`,
+    privee: 'Privé : visible de toi seul.',
+    proposee: 'Proposition en attente de validation par un modérateur : visible seulement par toi et les modérateurs.',
+    refusee: `Proposition refusée${r.valideParNom ? ` par ${echapper(r.valideParNom)}` : ''}. Motif : « ${echapper(r.motifRefus)} ». Tu peux la corriger : elle redeviendra une proposition.`,
     masquee: `Fiche masquée${r.valideParNom ? ` par ${echapper(r.valideParNom)}` : ''}${r.motifRefus ? ` : « ${echapper(r.motifRefus)} »` : ''}.`,
   }[r.statut];
   contenu.innerHTML = `
@@ -293,7 +295,7 @@ async function montrerFichier(zone, f) {
     zone.innerHTML = `${balise ? `<${balise} controls playsinline preload="metadata" src="${url}"></${balise}>` : ''}
       ${image ? `<img class="lecteur-image" src="${url}" alt="${echapper(f.nom)}" loading="lazy">` : ''}
       ${pdf ? `<iframe class="lecteur-pdf" src="${url}" title="${echapper(f.nom)}" loading="lazy"></iframe>
-      <p class="aide">Le PDF ne s'affiche pas ? Votre navigateur le télécharge au lieu de l'ouvrir. Chrome : Paramètres → Confidentialité et sécurité → Paramètres des sites → Documents PDF, puis désactivez « Télécharger les fichiers PDF ». Edge : Paramètres → Cookies et autorisations de site → Documents PDF, puis désactivez « Télécharger les fichiers PDF ». Rechargez ensuite la page.</p>` : ''}
+      <p class="aide">Le PDF ne s'affiche pas ? Ton navigateur le télécharge au lieu de l'ouvrir. Chrome : Paramètres → Confidentialité et sécurité → Paramètres des sites → Documents PDF, puis désactive « Télécharger les fichiers PDF ». Edge : Paramètres → Cookies et autorisations de site → Documents PDF, puis désactive « Télécharger les fichiers PDF ». Recharge ensuite la page.</p>` : ''}
       <p><a class="bib-lien" href="${url}" target="_blank" rel="noopener noreferrer">${balise ? 'Ouvrir le fichier' : pdf ? 'Ouvrir dans un nouvel onglet' : 'Lire'} ↗</a>
         <span class="aide">${echapper(f.nom)} · ${(f.taille / 1048576).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} Mo</span></p>`;
   } catch (e) { zone.innerHTML = erreurHtml(e); }
@@ -363,7 +365,7 @@ async function agir(contenu, r, action) {
     const snap = await lireDelai(F.getDocsFromServer(F.collection(db, `biblio/${r.id}/signalements`)));
     ouvrirFenetre(`<h2>Liens morts signalés</h2>
       <ul>${snap.docs.map((d) => `<li>${echapper(d.data().nom)} · ${dateCourte(d.data().le)}</li>`).join('')}</ul>
-      <p class="aide">Après avoir corrigé le lien (Modifier) ou vérifié qu'il marche, effacez les signalements.</p>
+      <p class="aide">Après avoir corrigé le lien (Modifier) ou vérifié qu'il marche, efface les signalements.</p>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn principal" data-effacer>Effacer les signalements</button></div>`);
     const f = document.querySelector('#fenetre');
@@ -455,7 +457,7 @@ async function vueValider(contenu) {
   const bloc = (titre, liste, vide, sup = () => '') => `<section class="bib-file"><h2>${titre} <small>${liste.length}</small></h2>
     <div class="liste-fils">${liste.map((r) => ligne(r, '', sup(r))).join('') || `<p class="vide">${vide}</p>`}</div></section>`;
   contenu.innerHTML = `
-    <div class="titre"><h1>Biblio à valider</h1><span class="resume">ouvrez une fiche pour la publier, la modifier ou la refuser (avec motif)</span></div>
+    <div class="titre"><h1>Biblio à valider</h1><span class="resume">ouvre une fiche pour la publier, la modifier ou la refuser (avec motif)</span></div>
     ${bloc('Propositions en attente', attente, 'Aucune proposition en attente.', (r) => `<span class="art-meta"><span>proposée par ${echapper(r.proposeParNom)}</span></span>`)}
     ${bloc('Liens signalés morts', signalees, 'Aucun lien signalé.', (r) => `<span class="art-meta"><span class="etat brouillon">${pluriel(r.nbSignaux, 'signalement')}</span></span>`)}
     ${bloc('Fiches masquées', masquees, 'Aucune fiche masquée.')}`;
@@ -484,7 +486,7 @@ const attester = (fichier, creee = false) => new Promise((ok) => {
       ? 'Je suis l\'auteur de ce fichier, ou j\'ai le droit de le partager. J\'accepte qu\'il soit présenté librement dans la Biblio, jamais à des fins commerciales, et je peux le retirer à tout moment.'
       : creee ? 'J\'atteste que cette ressource est la mienne (ou que j\'ai le droit de la présenter). J\'accepte qu\'elle soit présentée librement dans la Biblio, jamais à des fins commerciales, et je peux la retirer à tout moment.'
       : 'J\'atteste que ce lien mène à une ressource accessible gratuitement et légalement (pas de copie piratée). J\'accepte qu\'elle soit présentée librement, jamais à des fins commerciales, et je peux la retirer à tout moment.'}</p>
-    <p class="aide">${fichier ? 'Le fichier part dans Storage dès que vous attestez. Il reste privé tant que vous ne publiez pas.' : 'La fiche reste privée tant que vous ne la publiez pas.'}</p>
+    <p class="aide">${fichier ? 'Le fichier part dans Storage dès que tu attestes. Il reste privé tant que tu ne publies pas.' : 'La fiche reste privée tant que tu ne la publies pas.'}</p>
     <div class="gauche"><button class="btn" type="button" data-attester="non">Annuler</button> <button class="btn principal" type="button" data-attester="oui">J'atteste et j'envoie</button></div>`);
   const clic = (e) => {
     const b = e.target.closest('[data-attester]');
@@ -506,13 +508,13 @@ async function apercuDuLien(url) {
 
 async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carrousel = false } = {}) {
   if (!session.utilisateur) {
-    contenu.innerHTML = `<p class="message">Connectez-vous pour partager une ressource.<br>
+    contenu.innerHTML = `<p class="message">Connecte-toi pour partager une ressource.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
       <button class="btn" data-compte="inscription">Créer un compte</button></p>`;
     return;
   }
   if (session.niveau < 1) {
-    contenu.innerHTML = '<p class="message">Vérifiez votre courriel pour partager une ressource. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>';
+    contenu.innerHTML = '<p class="message">Vérifie ton courriel pour partager une ressource. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>';
     return;
   }
   let r = { titre: '', type, auteurs: '', langue: 'fr', annee: '', url: '', resume: '', utilite: '', liens: [], nbVersions: 0, origine: 'proposee', fichier: null, statut: 'privee', proposeParUid: session.utilisateur.uid };
@@ -538,8 +540,8 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
 
   contenu.innerHTML = `
     <div class="titre"><h1>${id ? 'Modifier la fiche' : 'Nouvelle ressource'}</h1>${id ? '' : ampouleTitre('Nouvelle ressource', seulLien
-          ? 'Collez le <b>lien</b> du site. Il reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères.'
-          : 'Partagez un <b>fichier</b> (PDF, EPUB, audio, vidéo, image, 100 Mo au plus), un <b>lien</b>, ou enregistrez directement un <b>audio</b>, une <b>vidéo</b> ou une <b>photo</b>. Ce que vous partagez reste <b>privé</b> tant que vous ne le publiez pas ; publier demande un résumé d\'au moins 200 caractères (vous pouvez le dicter). Pour une simple note, écrite ou dictée, utilisez <a href="#/notes">Mes notes</a>.')}
+          ? 'Colle le <b>lien</b> du site. Il reste <b>privé</b> tant que tu ne le publies pas ; publier demande un résumé d\'au moins 200 caractères.'
+          : 'Partage un <b>fichier</b> (PDF, EPUB, audio, vidéo, image, 100 Mo au plus), un <b>lien</b>, ou enregistre directement un <b>audio</b>, une <b>vidéo</b> ou une <b>photo</b>. Ce que tu partages reste <b>privé</b> tant que tu ne le publies pas ; publier demande un résumé d\'au moins 200 caractères (tu peux le dicter). Pour une simple note, écrite ou dictée, utilise <a href="#/notes">Mes notes</a>.')}
       <span class="resume">${brouillon ? 'brouillon privé : enregistré automatiquement' : STATUTS_BIBLIO[r.statut]}</span></div>
     <form class="editeur bib-editeur" id="editeur-bib" novalidate>
       <a class="bib-fermer" href="${retour}" aria-label="Fermer" title="Fermer">×</a>
@@ -548,7 +550,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
         ${!id && !seulLien ? `<div class="onglets-source filtres" role="group" aria-label="Comment partager" data-onglets>
           ${[['fichier', '📎 Un fichier'], ['lien', '🔗 Un lien'], ['audio', '🎙 Audio'], ['video', '🎬 Vidéo'], ['image', '📷 Image']].map(([k, l]) => `<button type="button" data-source="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
         <div data-panneau="fichier">
-        ${!id && !seulLien ? htmlDepot({ nom: 'fichier', accept: formats, titre: 'Déposez un fichier ici', aide: carrousel ? `Un PDF, une page par image · ${L.fichier / 1048576} Mo au plus` : `PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus` }) : ''}
+        ${!id && !seulLien ? htmlDepot({ nom: 'fichier', accept: formats, titre: 'Dépose un fichier ici', aide: carrousel ? `Un PDF, une page par image · ${L.fichier / 1048576} Mo au plus` : `PDF, EPUB, audio, vidéo, image · ${L.fichier / 1048576} Mo au plus` }) : ''}
         ${r.fichier ? `<p class="fichier-ok">✓ ${echapper(r.fichier.nom)}</p>` : ''}
         </div>
         ${!id && !seulLien ? `<div data-panneau="enreg" hidden>
@@ -557,13 +559,13 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
         <input type="url" name="url" maxlength="${L.url}" value="${echapper(r.url)}" placeholder="https://…" aria-label="Lien https"${r.fichier || (id && !mienne(r)) ? ' readonly' : ''}>
         <p class="aide" data-aide-lien>${r.fichier ? `Lien du fichier : <code>${echapper(tronquer(lienFichier))}</code>` : ''}</p>
         </div>
-        ${!id && !seulLien && !projet ? `<fieldset class="choix-livre" data-choix-livre hidden><legend>Que voulez-vous en faire ?</legend>
+        ${!id && !seulLien && !projet ? `<fieldset class="choix-livre" data-choix-livre hidden><legend>Que veux-tu en faire ?</legend>
           <label class="case-ligne"><input type="radio" name="devenir" value="partager"${mode === 'manuscrit' ? '' : ' checked'}> <span>Le partager dans la Biblio</span></label>
-          <label class="case-ligne"><input type="radio" name="devenir" value="manuscrit"${mode === 'manuscrit' ? ' checked' : ''}> <span>Le travailler comme manuscrit <small>(privé : découpé en chapitres, vous seul le voyez)</small></span></label>
+          <label class="case-ligne"><input type="radio" name="devenir" value="manuscrit"${mode === 'manuscrit' ? ' checked' : ''}> <span>Le travailler comme manuscrit <small>(privé : découpé en chapitres, toi seul le vois)</small></span></label>
           <label class="case-ligne" data-devenir-article><input type="radio" name="devenir" value="article"> <span>En faire un article <small>(brouillon privé, le texte du Word ouvert dans l'éditeur)</small></span></label>
         </fieldset>` : ''}
-        ${!id && session.niveau >= 1 ? '<label class="case-coran" data-ma-creation><input type="checkbox" id="ma-creation"> C\'est ma création <small>(vous en êtes l\'auteur : le résumé est libre)</small></label>' : ''}
-        ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisissez un lien https.' : 'Déposez un fichier, saisissez un lien https ou enregistrez.'}</span></p>`}
+        ${!id && session.niveau >= 1 ? '<label class="case-coran" data-ma-creation><input type="checkbox" id="ma-creation"> C\'est ma création <small>(tu en es l\'auteur : le résumé est libre)</small></label>' : ''}
+        ${id ? '' : `<p><button class="btn principal" type="button" id="envoyer" disabled>Envoyer</button> <span class="aide" id="envoyer-indice">${seulLien ? 'Saisis un lien https.' : 'Dépose un fichier, saisis un lien https ou enregistre.'}</span></p>`}
       </div>
       <div data-suite${id ? '' : ' hidden'}>
       <label>Titre<input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(r.titre)}" dir="auto"></label>
@@ -580,7 +582,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
         <button class="btn-lien" type="button" id="aide-ia" aria-expanded="false" disabled>✨ Compléter avec une IA <small>(facultatif)</small></button>
         <p class="aide" id="aide-ia-indice" hidden></p>
         <div class="aide-ia-panneau" id="panneau-ia" hidden>
-          <p class="aide">Copiez ce texte dans l'assistant IA de votre choix (ChatGPT, Claude…). Le lien est inclus, ou le texte demande le fichier joint : dans ce cas, joignez le fichier à votre message. L'assistant propose des réponses pour remplir le formulaire, que vous corrigez.</p>
+          <p class="aide">Copie ce texte dans l'assistant IA de ton choix (ChatGPT, Claude…). Le lien est inclus, ou le texte demande le fichier joint : dans ce cas, joins le fichier à ton message. L'assistant propose des réponses pour remplir le formulaire, que tu corriges.</p>
           <textarea id="prompt-ia" readonly rows="8" data-sans-outils></textarea>
           <div class="gauche"><button class="btn principal" type="button" id="copier-ia">Copier le texte</button> <span class="aide" id="copie-ok"></span></div>
         </div>
@@ -686,7 +688,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
   form.querySelector('#copier-ia').addEventListener('click', async () => {
     const ok = form.querySelector('#copie-ok');
     try { await navigator.clipboard.writeText(prompt.value); ok.textContent = 'Copié.'; }
-    catch { prompt.select(); ok.textContent = 'Copiez le texte sélectionné (Ctrl+C).'; }
+    catch { prompt.select(); ok.textContent = 'Copie le texte sélectionné (Ctrl+C).'; }
   });
   majIa();
   majEnvoyer();
@@ -731,9 +733,9 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
       coupeur?.(); coupeur = null; zoneEnreg.innerHTML = '';
       try {
         const m = await import('./note-audio.js');
-        if (!m.prisePossible(genre)) { zoneEnreg.innerHTML = '<p class="aide">Ce navigateur ne sait pas enregistrer ici : déposez plutôt un fichier.</p>'; return; }
+        if (!m.prisePossible(genre)) { zoneEnreg.innerHTML = '<p class="aide">Ce navigateur ne sait pas enregistrer ici : dépose plutôt un fichier.</p>'; return; }
         coupeur = m.installerEnregistreur(zoneEnreg, surPrise, { genre, langue: form.langue.value, surLangue: (l) => { form.langue.value = l; } }); // la langue parlée devient celle de la fiche
-      } catch { zoneEnreg.innerHTML = '<p class="aide">L\'enregistreur n\'a pas pu se charger : déposez plutôt un fichier.</p>'; }
+      } catch { zoneEnreg.innerHTML = '<p class="aide">L\'enregistreur n\'a pas pu se charger : dépose plutôt un fichier.</p>'; }
     };
     const montrer = (k) => {
       if (k !== actif) { // on quitte un onglet : ce qu'il avait produit est retiré
@@ -780,7 +782,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
     if (carrousel && f && !/\.pdf$/i.test(f.name)) { msg.textContent = 'Un carrousel est un PDF, une page par image.'; return; }
     const typeChoisi = projet ? type : f ? devinerType(f) : typeDuLien(form.url.value.trim()) || typeDemande;
     const creation = !!form.querySelector('#ma-creation')?.checked; // modérateurs : origine « creee »
-    if (creation && (typeChoisi === 'site' || (!f && !lienValide(form.url.value)))) { msg.textContent = 'Un site n\'est pas une création : décochez « C\'est ma création ».'; return; }
+    if (creation && (typeChoisi === 'site' || (!f && !lienValide(form.url.value)))) { msg.textContent = 'Un site n\'est pas une création : décoche « C\'est ma création ».'; return; }
     if (!(f && priseEnregistree && f.name === priseEnregistree.name && f.size === priseEnregistree.size) && !(await attester(!!f, creation))) return;
     const d = lireForm();
     d.type = typeChoisi;

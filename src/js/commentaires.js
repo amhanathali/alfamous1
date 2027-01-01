@@ -89,7 +89,7 @@ function dessiner(zone, liste) {
     return `<div class="com${lexique ? ' interp' : ''}${c.masque ? ' masque' : ''}" data-id="${c.id}">
       <div class="avatar" aria-hidden="true">${echapper(initiale(c.auteurNom))}</div>
       <div class="com-corps">
-        <div class="com-meta">${signatureHtml(c.auteurNom, c.auteurUid, 'auteur')}${moi ? '<span class="toi">vous</span>' : ''}
+        <div class="com-meta">${signatureHtml(c.auteurNom, c.auteurUid, 'auteur')}${moi ? '<span class="toi">toi</span>' : ''}
           <span>${dateCourte(c.creeLe)}</span>${c.enAttente ? '<span class="en-attente" title="Envoi automatique au retour du réseau">⏳ en attente d’envoi</span>' : ''}${c.nbVersions > 1 ? `<span title="Modifié le ${dateCourte(c.modifieLe)}">· modifié</span>` : ''}${c.masque ? '' : compteurHtml(`commentaire:${c.id}`)}</div>
         ${corps}
         ${acts.length ? `<div class="com-actions">${acts.join('')}</div>` : ''}
@@ -97,18 +97,18 @@ function dessiner(zone, liste) {
   }).join('');
 
   const ecrire = !session.utilisateur
-    ? `<div class="ecrire connexion">Pour écrire ${lexique ? 'une interprétation' : 'un commentaire'}, connectez-vous avec un compte au courriel vérifié.<br>
+    ? `<div class="ecrire connexion">Pour écrire ${lexique ? 'une interprétation' : 'un commentaire'}, connecte-toi avec un compte au courriel vérifié.<br>
         <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
         <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`
     : n < 1
-      ? '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir écrire. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
+      ? '<div class="ecrire connexion">Vérifie ton courriel pour pouvoir écrire. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>'
       : vienne
-        ? `<div class="ecrire connexion">Vous avez déjà interprété ${echapper(cible)} : une interprétation par membre et par entrée.
+        ? `<div class="ecrire connexion">Tu as déjà interprété ${echapper(cible)} : une interprétation par membre et par entrée.
             <button type="button" class="btn principal" data-com-act="modifier" data-id="${vienne.id}">Modifier la vôtre</button></div>`
       : masqueeMienne
-        ? '<div class="ecrire connexion">Votre interprétation de cette entrée a été masquée par un modérateur.</div>'
+        ? '<div class="ecrire connexion">Ton interprétation de cette entrée a été masquée par un modérateur.</div>'
       : `<form class="ecrire" data-com-form>
-          <textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="${lexique ? 'interpretation' : 'commentaire'}" placeholder="${lexique ? 'Votre interprétation de' : 'Votre commentaire sur'} ${echapper(cible)}…">${echapper(brouillons.get(k) || '')}</textarea>
+          <textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="${lexique ? 'interpretation' : 'commentaire'}" placeholder="${lexique ? 'Ton interprétation de' : 'Ton commentaire sur'} ${echapper(cible)}…">${echapper(brouillons.get(k) || '')}</textarea>
           <div class="ecrire-bas"><span>${lexique ? 'Signée' : 'Signé'} « ${echapper(session.nom)} »</span>
           <span><span data-compteur>${(brouillons.get(k) || '').length}</span> / ${TEXTE_MAX.toLocaleString('fr-CA')}
           <button class="btn principal">Publier</button></span></div>
@@ -251,7 +251,7 @@ async function demasquer(zone, c) {
 function confirmerSuppression(c) {
   ouvrirFenetre(`<h2>Supprimer définitivement ?</h2>
     <p>Le commentaire de <b>${echapper(c.auteurNom)}</b>, son historique et ses signalements seront effacés. Cette action ne peut pas être annulée.</p>
-    <p class="aide">Pour le retirer de façon réversible, utilisez plutôt « Masquer ».</p>
+    <p class="aide">Pour le retirer de façon réversible, utilise plutôt « Masquer ».</p>
     <p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
       <button type="button" class="btn danger-plein" data-com-confirmer="supprimer" data-id="${c.id}">Supprimer</button></div>`);
@@ -292,7 +292,7 @@ async function signaler(form) {
     ouvrirFenetre('<h2>Merci</h2><p>Le signalement a été transmis aux modérateurs.</p><div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>');
   } catch (e) {
     // Un deuxième signalement du même membre est refusé par les règles.
-    msg.textContent = e?.code === 'permission-denied' ? 'Vous avez déjà signalé ce commentaire.' : messageErreur(e);
+    msg.textContent = e?.code === 'permission-denied' ? 'Tu as déjà signalé ce commentaire.' : messageErreur(e);
   }
 }
 

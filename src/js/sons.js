@@ -40,7 +40,7 @@ async function vueListe(contenu) {
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/sons')}</h1>${ampouleTitre('Sons', `Une syllabe = une lettre suivie de fatha (a), kasra (i), damma (ou) ou soukoun. Chaque son relie ses écritures : arabe, translittération, français, anglais, kabyle et tifinagh.`)}<span class="resume">${SONS.length} lettres (${SONS.filter((s) => s.arabe !== false).length} de l'alphabet coranique + ${SONS.filter((s) => s.arabe === false).length} d'autres langues) · ${Object.keys(index.cles).length} syllabes (sons) du Coran · ${nombre(index.syllabes)} syllabes prononcées</span></div>
     <div class="barre-outils">
       <input id="filtre-sons" class="filtre-lexique" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-sons"
-        placeholder="ح, ḥ, ħ, ⵃ, kh, ba, bou, clavier…" value="${echapper(saisie)}" aria-label="Chercher un son">
+        placeholder="Filtrer les sons…" value="${echapper(saisie)}" aria-label="Filtrer les sons">
     </div>
     <div class="barre-outils"><div class="filtres">${[['tous', 'Tous'], ['arabe', 'Sons de l\'arabe'], ['autres', 'Absents de l\'arabe']]
       .map(([k, l]) => `<button type="button" data-filtre-sons="${k}" class="${groupe === k ? 'actif' : ''}">${l}</button>`).join('')}</div></div>
@@ -177,8 +177,8 @@ let voixFiche = { son: null, liste: [], index: new Map() };
 
 function blocVoix(son) {
   const invite = session.utilisateur
-    ? (membre() ? '' : '<p class="aide">Vérifiez votre courriel pour enregistrer votre voix.</p>')
-    : '<p class="aide"><button type="button" class="lien-bouton" data-compte="connexion">Connectez-vous</button> pour enregistrer votre voix.</p>';
+    ? (membre() ? '' : '<p class="aide">Vérifie ton courriel pour enregistrer ta voix.</p>')
+    : '<p class="aide"><button type="button" class="lien-bouton" data-compte="connexion">Connecte-toi</button> pour enregistrer ta voix.</p>';
   return `<section class="bloc" id="voix-son"><h2>Voix des membres <small data-voix-total>…</small></h2>
     <ul class="voix-liste"></ul>
     ${membre() ? '<div class="app-barre"><button type="button" class="btn" data-sons="enregistrer-libre" title="Les syllabes de cette lettre et leurs mots, puis la suite">🎙 Enregistrer ma voix</button></div>' : invite}
@@ -226,7 +226,7 @@ async function actionVoix(b) {
   const li = b.closest('[data-voix-id]');
   const a = voixFiche.liste.find((x) => x.id === li?.dataset.voixId);
   if (!a) return;
-  if (b.dataset.voix === 'jouer') { arreterVoix(); jouer(a).catch((e) => avis(e?.code === 'hors-ligne' ? 'Pas de connexion : les voix des membres ont besoin du réseau.' : 'Cette voix n’a pas pu être jouée : vérifiez le réseau, puis réessayez.')); return; }
+  if (b.dataset.voix === 'jouer') { arreterVoix(); jouer(a).catch((e) => avis(e?.code === 'hors-ligne' ? 'Pas de connexion : les voix des membres ont besoin du réseau.' : 'Cette voix n’a pas pu être jouée : vérifie le réseau, puis réessaie.')); return; }
   if (b.dataset.voix === 'supprimer') {
     // Deux clics : le premier demande confirmation (3 secondes).
     if (b.dataset.confirmer !== '1') {

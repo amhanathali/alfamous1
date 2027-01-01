@@ -44,7 +44,7 @@ export default async function (n) {
   verifier('proposer la publication sans résumé : refusé', /200/.test(await texte('#editeur-bib .form-msg')), await texte('#editeur-bib .form-msg'));
   await aller('#/biblio/' + idSite); // quitter la page enregistre le brouillon
   await attendre("document.querySelector('.bib-fiche h1')?.textContent === 'Site privé e2e'", 15000);
-  verifier('brouillon privé', /Privé : visible de vous seul/.test(await texte('.bib-attente')));
+  verifier('brouillon privé', /Privé : visible de toi seul/.test(await texte('.bib-attente')));
   await aller('#/biblio?type=site');
   await attendre("document.querySelector('.filtre-biblio')", 15000);
   await clic('[data-visible="prives"]');
@@ -69,7 +69,7 @@ export default async function (n) {
   await cmd('DOM.setFileInputFiles', { nodeId, files: [pdf] });
   await evaluer("document.querySelector('#editeur-bib [name=\"fichier\"]').dispatchEvent(new Event('change')); return 1;");
   await attendre("!document.querySelector('[data-choix-livre]').hidden", 8000);
-  verifier('un PDF : « Que voulez-vous en faire ? », « partager » par défaut', await evaluer("return document.querySelector('[name=devenir]:checked').value === 'partager';"));
+  verifier('un PDF : « Que veux-tu en faire ? », « partager » par défaut', await evaluer("return document.querySelector('[name=devenir]:checked').value === 'partager';"));
   await evaluer("document.querySelector('#ma-creation').checked = true; return 1;");
   await capture('b5-partager-livre');
   await clic('#envoyer');

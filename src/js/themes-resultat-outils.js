@@ -1,5 +1,6 @@
 // Carte des thèmes : le résultat d'une recherche qui contient un thème ou un grand thème, en liste simple (lot 2 ter, 28 déc. 2026).
 // Calculs purs (testés par tests/themes-resultat.test.mjs) : un seul modèle pour un thème, un grand thème ou un croisement.
+import { refEcran } from './references.js';
 import { croiserThemes, nomGrand } from './themes-outils.js';
 import { plages, nbVersets, grouperParSourate, requeteEnvoi, themesFiltres, nomContient } from './themes-table-outils.js';
 import { nomPassage, pluriel } from './themes-textes.js';
@@ -18,7 +19,7 @@ export function construireResultat(c, { codes = [], grands = [], refs = null }) 
     const nommes = grands.length ? union.filter((t) => !cherches.has(t) && grands.includes(c.themes[t]?.grand)) : [];
     const autres = union.filter((t) => !cherches.has(t) && !nommes.includes(t));
     const entier = r.length === nbVersets(p);
-    return { passage: p, s: p.s, refs: r, nom: entier ? nomPassage(p) : plages(r).split(' ').join(' · '), nommes, autres };
+    return { passage: p, s: p.s, refs: r, nom: entier ? nomPassage(p) : refEcran(plages(r)).split(' ').join(' · '), nommes, autres };
   });
   const toutes = lignes.flatMap((l) => l.refs);
   const codesGrands = [...new Set([...codes.map((k) => c.themes[k]?.grand), ...grands])].filter(Boolean); const grandsEntete = codesGrands.map((g) => nomGrand(c, g));

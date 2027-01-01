@@ -34,6 +34,8 @@ let naviguer = (hash) => { location.hash = hash; };
 let nbVersets = null;
 let origine = 'recherche'; // 'sourate' | 'page' | 'recherche' : vue d'où la lecture a été lancée
 let attenteSuivi = null;   // minuterie du suivi après un rendu de la page
+// Lecture lancée depuis une liste (thème, passage) : l'élément qui porte la propriété listeEcoute = { refs, montrer(ref) }.
+let listeEcoute = null;
 let forcerSuivi = false;   // départ demandé dans « Reprendre à » ou « Aller au verset » : la page doit suivre
 const preferences = {
   lire(cle, defaut) { try { return localStorage.getItem(cle) ?? defaut; } catch { return defaut; } },
@@ -184,7 +186,7 @@ async function majFenetre(etat) {
     b.title = etat.enLecture ? 'Pause' : 'Lecture';
   }
   if (etat.source === 'systeme') {
-    const [action, libelle] = session.utilisateur ? ['recitation', 'Régler ma récitation'] : ['inscription', 'Créer un compte pour votre récitation'];
+    const [action, libelle] = session.utilisateur ? ['recitation', 'Régler ma récitation'] : ['inscription', 'Créer un compte pour ta récitation'];
     if (!el('source').querySelector(`[data-compte="${action}"]`)) el('source').innerHTML = `Voix de l'appareil (pas une récitation) · <button type="button" class="lien-bouton" data-compte="${action}">${libelle}</button>`;
   } else if (etat.source && etat.source !== 'bloque') {
     // Nom du récitateur choisi, sa source, et l'accès au réglage (20 déc. 2026).
@@ -194,8 +196,8 @@ async function majFenetre(etat) {
   } else el('source').textContent = '';
   el('vitesse').textContent = `${nombre(etat.vitesse)}×`;
   el('vitesse').setAttribute('aria-label', `Vitesse de lecture : ${nombre(etat.vitesse)} fois`);
-  el('prec').disabled = cle === '1:1';
-  el('suiv').disabled = cle === '114:6';
+  el('prec').disabled = !lecteur.peutAller(-1);
+  el('suiv').disabled = !lecteur.peutAller(1);
   el('etat').textContent = etat.message;
   // Échec (réseau, refus, rien ne joue) : message en évidence et « Réessayer » ; pastille réduite : on agrandit.
   el('etat').classList.toggle('echec', !!etat.echec);
@@ -227,7 +229,7 @@ let motEnCours = null; // { cle, k }
 function montrerMot(s, v, k) {
   oublierMot();
   motEnCours = { cle: `${s}:${v}`, k };
-  carteDe(s, v)?.querySelectorAll(':scope > p.ar > .mot')[k]?.classList.add('mot-dit');
+  carteCourante(s, v)?.querySelectorAll(':scope > p.ar > .mot')[k]?.classList.add('mot-dit');
   if (dernierVerset !== motEnCours.cle) return; // texte de la fenêtre pas encore à jour : majFenetre le reprendra
   const m = el('ar').children[k];
   if (!m) return;
@@ -247,12 +249,43 @@ function marquer(carte) {
   if (carte) carte.classList.add('en-lecture');
 }
 function carteDe(s, v) { return contenu.querySelector(`.verset[data-cle="${s}:${v}"]`); }
+const listeAffichee = () => (listeEcoute?.isConnected ? listeEcoute : null);
+const carteCourante = (s, v) => listeAffichee()?.querySelector(`.verset[data-cle="${s}:${v}"]`) || carteDe(s, v);
+// La liste la plus large autour du bouton touché (le résultat d'un thème contient les listes de ses passages).
+function listeDe(bouton) {
+  let trouvee = null;
+  for (let e = bouton.closest('.verset'); e; e = e.parentElement) if (e.listeEcoute) trouvee = e;
+  return trouvee;
+}
+// Après le rendu : le cadre de la liste défile jusqu'à la carte, puis la page si la carte est sous l'en-tête ou la fenêtre de lecture.
+function amener(carte) {
+  clearTimeout(attenteSuivi);
+  attenteSuivi = setTimeout(() => {
+    const entete = document.querySelector('.entete');
+    const haut = (entete && getComputedStyle(entete).position === 'sticky' ? entete.getBoundingClientRect().bottom : 0) + 12;
+    const bas = (fenetre.hidden ? window.innerHeight : fenetre.getBoundingClientRect().top) - 12;
+    const cadre = carte.closest('.croiser-cadre');
+    if (cadre) cadre.scrollTop += carte.getBoundingClientRect().top - cadre.getBoundingClientRect().top - 8;
+    const r = carte.getBoundingClientRect();
+    if (r.top < haut || r.bottom > bas) window.scrollBy({ top: r.top - haut, behavior: reduitMouvement() ? 'auto' : 'smooth' });
+  }, 80);
+}
+async function suivreListe(liste, s, v) {
+  el('hors-page').hidden = true;
+  await liste.listeEcoute.montrer(`${s}:${v}`); // déplie le passage ou charge la suite
+  if (dernierVerset !== `${s}:${v}` || !liste.isConnected) return;
+  const carte = carteCourante(s, v);
+  marquer(carte);
+  if (carte) amener(carte);
+}
 
 // Cherche le verset en cours dans la page ; s'il n'y est pas, applique la règle décidée par l'auteur :
 // lecture lancée depuis une sourate ou une page → la page suit ; depuis une recherche → « Aller au verset ».
 // La page ne suit que si elle suivait déjà (verset précédent affiché) : si l'on consulte une autre sourate
 // pendant l'écoute, elle n'est pas ramenée de force.
 async function suivre(s, v, { naviguerSiAbsent = true } = {}) {
+  const liste = listeAffichee();
+  if (liste) { await suivreListe(liste, s, v); return; }
   const vue = vueCourante();
   if (!vue) { el('hors-page').hidden = true; return; } // autre onglet : la page ne bouge pas
   const carte = carteDe(s, v);
@@ -380,7 +413,8 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
     fenetre.classList.remove('bloque');
     el('bloque').hidden = true;
     ouvrir();
-    lecteur.jouerDepuis(s, v); // dans le geste de l'utilisateur (Safari)
+    listeEcoute = listeDe(b);
+    lecteur.jouerDepuis(s, v, listeEcoute?.listeEcoute.refs); // dans le geste de l'utilisateur (Safari)
   });
 
   for (const nom of ['jouer', 'jouer2']) el(nom).addEventListener('click', () => (lecteur.etat.echec ? lecteur.reessayer() : lecteur.basculer()));
@@ -421,6 +455,7 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
     champ.value = '';
     forcerSuivi = true;
     dernierVerset = '';
+    listeEcoute = null;
     lecteur.jouerDepuis(r.s, r.v);
   });
 
@@ -428,8 +463,10 @@ export async function initLecteur({ contenu: zone, naviguer: nav }) {
   new MutationObserver(() => {
     const { s, v } = lecteur.etat;
     if (fenetre.hidden || s == null) return;
-    const carte = carteDe(s, v);
-    if (carte && !carte.classList.contains('en-lecture')) suivre(s, v, { naviguerSiAbsent: false });
-    else if (!carte) { marquer(null); el('hors-page').hidden = !vueCourante(); }
+    const carte = carteCourante(s, v);
+    if (carte) { // marquée sans redéfiler quand la liste grandit ; hors liste, le suivi habituel
+      if (carte.classList.contains('en-lecture')) return;
+      if (listeAffichee()) marquer(carte); else suivre(s, v, { naviguerSiAbsent: false });
+    } else { marquer(null); el('hors-page').hidden = !!listeAffichee() || !vueCourante(); }
   }).observe(contenu, { childList: true, subtree: true });
 }

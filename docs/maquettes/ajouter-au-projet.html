@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette : Ajouter à mon projet</title>
+<meta name="claude:search" content="Maquette cliquable d’un téléphone où l’on ajoute une note, un article, une ressource ou une entrée de lexique à un projet de recherche. On choisit l’écran, avec ou sans projet en cours, en thème clair ou sombre.">
+<style>
+:root{--fond:#f7f4ee;--surface:#fff;--texte:#1f2328;--discret:#6a655c;--bordure:#d9d2c4;--accent:#8a4b16;--sur-accent:#fff;--doux:#f3e5d6}
+:root[data-theme=dark]{--fond:#15171a;--surface:#1d2024;--texte:#e8e6e1;--discret:#a7a49d;--bordure:#3a3f46;--accent:#e0a46c;--sur-accent:#1d2024;--doux:#3a2b1d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 system-ui,sans-serif;padding:10px}
+main{max-width:390px;margin:0 auto}
+h1{font-size:21px;margin:4px 0}h2{font-size:18px;margin:0 0 6px}p{margin:6px 0}
+button{font:inherit;color:inherit;min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--bordure);border-radius:10px;background:var(--surface);cursor:pointer}
+button.principal{background:var(--accent);color:var(--sur-accent);border-color:var(--accent);font-weight:700}
+button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.discret{color:var(--discret);font-size:14px}
+.tel{border:1px solid var(--bordure);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;height:580px;position:relative}
+.ecran{flex:1;overflow:auto;padding:12px}
+.carte{border:1px solid var(--bordure);border-radius:10px;background:var(--surface);padding:10px 12px}
+.barre{display:flex;gap:8px;align-items:center;padding:8px;border-top:1px solid var(--bordure);background:var(--texte);color:var(--fond)}
+.barre button,.avis button,.volet button{background:transparent;color:inherit;border-color:currentColor}
+.barre button{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avis,.volet{position:absolute;left:8px;right:8px;bottom:68px;background:var(--texte);color:var(--fond);border-radius:12px;padding:10px 12px}
+.volet{max-height:420px;overflow:auto}
+.volet header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.volet ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.volet li button{width:100%;text-align:left}
+.dans{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ajouter à mon projet</h1>
+  <p class="discret">Maquette : rien n’est enregistré. Choisis un écran et une situation, puis touche « Ajouter à mon projet ».</p>
+  <div class="rang" id="ecrans"><button data-e="note">Note</button><button data-e="article">Article</button><button data-e="ressource">Ressource</button><button data-e="lexique">Lexique</button></div>
+  <div class="rang" id="cas"><button data-c="en-cours">Projet en cours</button><button data-c="aucun">Aucun projet</button></div>
+  <div class="rang"><button id="theme">Clair / sombre</button></div>
+  <div class="tel">
+    <div class="ecran" id="ecran"></div>
+    <div id="surface"></div>
+    <div class="barre"><span>Projet</span><button id="barre"></button></div>
+  </div>
+</main>
+<script>
+const ITEMS = {
+  note: { titre: 'La patience chez Moussa', meta: 'Note · privée · modifiée hier', corps: 'Comparer les passages de la sourate 18 avec 2.153…', actions: ['Modifier', 'Publier'] },
+  article: { titre: 'La racine س ل م', meta: 'Article · Analyses de racines', corps: 'La paix, la remise entière, la sauvegarde : ce que les versets disent de la racine…', actions: ['Partager'] },
+  ressource: { titre: 'Lisan al-Arab, extrait', meta: 'Ressource · PDF · 2 Mo', corps: 'Quatre pages sur la racine.', actions: ['Ouvrir', 'Télécharger'] },
+  lexique: { titre: 'صبر', meta: 'Entrée du lexique · 103 versets', corps: 'Se tenir fermement, sans céder.', actions: ['Voir les versets'] },
+};
+const PROJETS = ['La patience dans le Coran', 'Article : la paix', 'Verset 2.153'];
+let ecran = 'note', courant = PROJETS[0], joints = {}, surface = null;
+const $ = (s) => document.querySelector(s);
+function dessiner() {
+  const x = ITEMS[ecran], dans = joints[ecran];
+  $('#ecran').innerHTML = `<h2><bdi>${x.titre}</bdi></h2><p class="discret">${x.meta}</p><div class="carte"><bdi>${x.corps}</bdi></div>
+    <div class="rang">${x.actions.map((a) => `<button>${a}</button>`).join('')}${dans ? '' : '<button data-ajouter>+ Ajouter à mon projet</button>'}</div>
+    ${dans ? `<p class="rang"><span class="dans">✓ Dans « ${dans.projet} »</span><button data-retirer>Retirer</button></p>` : ''}`;
+  $('#barre').textContent = (courant || 'Aucun projet') + ' ▾';
+  document.querySelectorAll('[data-e]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.e === ecran));
+  document.querySelectorAll('[data-c]').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.c === 'aucun') === !courant));
+  let h = '';
+  if (surface === 'choix') h = `<div class="volet"><header><b>Ajouter à quel projet ?</b><button data-fermer aria-label="Fermer">×</button></header>
+    <ul>${PROJETS.map((p) => `<li><button data-projet="${p}">${p}</button></li>`).join('')}</ul><button data-projet="Nouveau : ${x.titre}">+ Nouveau projet</button></div>`;
+  if (surface === 'avis') h = `<div class="avis" role="status">Ajouté à « ${dans.projet} ».${ecran === 'note' ? (dans.dossier ? ' Dans le dossier de ton IA.' : ' Note privée : hors du dossier de ton IA.') : ''}
+    <div class="rang">${ecran === 'note' && !dans.dossier ? '<button data-dossier>Mettre dans le dossier</button>' : ''}<button data-retirer>Annuler</button><button data-fermer aria-label="Fermer">×</button></div></div>`;
+  $('#surface').innerHTML = h;
+}
+const joindre = (projet) => { courant = projet; joints[ecran] = { projet, dossier: ecran !== 'note' }; surface = 'avis'; };
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.e) { ecran = d.e; surface = null; }
+  else if (d.c) { courant = d.c === 'aucun' ? null : PROJETS[0]; joints = {}; surface = null; }
+  else if (b.id === 'theme') document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  else if ('ajouter' in d) { if (courant) joindre(courant); else surface = 'choix'; }
+  else if (b.id === 'barre') return;
+  else if (d.projet) joindre(d.projet);
+  else if ('dossier' in d) joints[ecran].dossier = true;
+  else if ('retirer' in d) { delete joints[ecran]; surface = null; }
+  else if ('fermer' in d) surface = null;
+  dessiner();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { surface = null; dessiner(); } });
+if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+dessiner();
+</script>
+</body>
+</html>

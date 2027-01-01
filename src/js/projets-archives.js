@@ -56,7 +56,7 @@ export function fenetreLimite(api) {
 export function fenetreArchives(api) {
   ouvrirFenetre(`<h2>Projets archivés ${ampouleTitre('Projets archivés', AIDE)}</h2>
     <ul class="proj-liste" data-archives></ul><p class="aide" role="status" data-msg></p>
-    <p><button type="button" class="btn" data-suite hidden>Voir les suivants</button></p>
+    <p><button type="button" class="btn" data-suite hidden>Afficher la suite</button></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>`);
   const f = fenetre(); const zone = f.querySelector('[data-archives]'); const msg = f.querySelector('[data-msg]'); const suite = f.querySelector('[data-suite]');
   let curseur = null;

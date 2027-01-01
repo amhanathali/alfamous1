@@ -28,7 +28,7 @@ export function indexerTexte(texteParSourate) {
   for (const s of sourates) {
     for (const x of texteParSourate.get(s).versets) {
       const i = liste.length; const ref = refVerset(s, x.v);
-      liste.push({ ref, s, v: x.v, ar: x.ar || '', racines: x.racines || [] });
+      liste.push({ ref, s, v: x.v, ar: x.ar || '', page: x.page, racines: x.racines || [] });
       pos.set(ref, i);
       for (const r of new Set(x.racines || [])) { if (!parRacine.has(r)) parRacine.set(r, []); parRacine.get(r).push(i); }
     }

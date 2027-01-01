@@ -39,7 +39,7 @@ const LOT_MODIFICATIONS = 5;
 // Un lot peut dépasser les 8 s habituels (réseau lent, premier envoi) : sinon l'import se dirait interrompu à tort.
 const DELAI_LOT = 30000;
 
-const PAR_PAGE = 100; // lignes de la liste affichées d'un coup (« Afficher plus »)
+const PAR_PAGE = 100; // lignes de la liste affichées d'un coup (« Afficher la suite »)
 
 let plan = null; // aperçu en cours : { nom, lu, plan }
 let ecouteInstallee = false;
@@ -114,7 +114,7 @@ async function dessiner(contenu) {
   try { membres = await interpretes(); } catch { /* filtre par auteur indisponible ; la liste dira l'erreur */ }
   if (!estListe()) return; // l'utilisateur a changé de page entre-temps
   trierMembres(membres, uid);
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/tafsir/versets', 'Versets : Interprétations')}</h1><a class="btn renvoi-page" href="#/lexique" title="Aller au lexique">Lexique →</a>${ampouleTitre('Versets', `Pour interpréter un verset : bouton <b>Interprétations</b> sous chaque verset. Une interprétation par membre et par verset, elle couvre tout le verset : si vous en avez déjà une, vous la modifiez (l'ancienne version reste dans l'historique). Cliquez sur un verset de la liste pour ouvrir sa fiche : ses interprétations et ses racines avec leurs interprétations du lexique.`)}<span class="resume">membres d'Alfamous et traductions de Tanzil</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/tafsir/versets', 'Versets : Interprétations')}</h1><a class="btn renvoi-page" href="#/lexique" title="Aller au lexique">Lexique →</a>${ampouleTitre('Versets', `Cette page liste les <b>interprétations</b> des versets ; pour lire le Coran, va dans <a href="#/sourates">Les sourates</a>. Pour interpréter un verset : bouton <b>Interprétations</b> sous chaque verset. Une interprétation par membre et par verset, elle couvre tout le verset : si tu en as déjà une, tu la modifies (l'ancienne version reste dans l'historique). Clique sur un verset de la liste pour ouvrir sa fiche : ses interprétations et ses racines avec leurs interprétations du lexique.`)}<span class="resume">membres d'Alfamous et traductions de Tanzil</span></div>
     ${blocListe(membres, uid)}
     ${lienDonnees()}`;
   installerListe(contenu);
@@ -145,7 +145,7 @@ function blocListe(membres, uid) {
         .map(([k, l]) => `<button type="button" data-tafsir-ordre="${k}" class="${ordre === k ? 'actif' : ''}">${l}</button>`).join('')}</span>
     </div>
     <div class="tafsir-ligne"><input id="filtre-tafsir" class="filtre-lexique" type="search" autocomplete="off" spellcheck="false"
-      data-aide="filtre-tafsir" placeholder="Filtrer : 2, 2:255, sourate, auteur, mot…" value="${echapper(saisie)}" aria-label="Filtrer les versets interprétés"></div>
+      data-aide="filtre-tafsir" placeholder="Filtrer les versets…" value="${echapper(saisie)}" aria-label="Filtrer les versets interprétés"></div>
     <p class="aide tafsir-tanzil">${tanzil.length ? 'Les traductions de Tanzil que tu as choisies (3 au plus) sont dans la liste « Auteur ».' : 'Tu n’as choisi aucune traduction de Tanzil : seules les interprétations d’Alfamous sont listées.'} <a href="${MES_TRADUCTIONS}">${tanzil.length ? 'Changer mes traductions Tanzil' : 'Choisir mes traductions Tanzil'}</a></p>
     <div class="liste-lex tafsir-liste" id="tafsir-liste"><p class="aide">Chargement…</p></div></div>`;
 }
@@ -193,18 +193,18 @@ async function installerListe(contenu) {
     const a = auteurAffiche(l, saisie, plier); // l'auteur du texte trouvé
     const texte = a.masque ? 'Interprétation masquée par un modérateur.' : extrait(a.texte, 170, saisie);
     const noms = unAuteur ? '' : `${a.nom} — `;
-    return `<a class="lex-ligne" href="${lienFiche(l.cle)}" data-cle="${l.cle}">
-      <span class="lex-cle">${l.cle} <span class="discret tafsir-sourate">${echapper(nomSourate(l.s))}</span></span>
-      <span class="lex-droite">${unAuteur ? '' : `<b>${l.auteurs.length}</b> interprétation${l.auteurs.length > 1 ? 's' : ''}<br>`}${l.le ? dateCourte(new Date(l.le)) : ''}</span>
-      <span class="lex-extrait" dir="auto">${echapper(noms)}${echapper(texte)}</span></a>`;
+    return `<a class="lex-ligne ligne" href="${lienFiche(l.cle)}" data-cle="${l.cle}">
+      <span class="lex-cle ligne-titre">${l.cle} <span class="discret tafsir-sourate">${echapper(nomSourate(l.s))}</span></span>
+      <span class="lex-droite ligne-etat">${unAuteur ? '' : `<b>${l.auteurs.length}</b> interprétation${l.auteurs.length > 1 ? 's' : ''}<br>`}${l.le ? dateCourte(new Date(l.le)) : ''}</span>
+      <span class="lex-extrait ligne-detail" dir="auto">${echapper(noms)}${echapper(texte)}</span></a>`;
   };
 
   const vide = () => {
     if (lignes.length) return '<p class="vide">Aucun verset ne correspond.</p>';
     if (choix === 'tanzil' && !mesTraductions().length) return `<p class="vide">Tu n’as choisi aucune traduction de Tanzil. <a class="btn principal" href="${MES_TRADUCTIONS}">Choisir mes traductions Tanzil</a></p>`;
     if (choix === 'moi') {
-      return `<p class="vide">Vous n'avez encore interprété aucun verset. Bouton <b>Interprétations</b> sous un verset, ou
-        importez un fichier (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-tafsir="tous">Voir tous les auteurs</button></p>`;
+      return `<p class="vide">Tu n'as encore interprété aucun verset. Bouton <b>Interprétations</b> sous un verset, ou
+        importe un fichier (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-tafsir="tous">Voir tous les auteurs</button></p>`;
     }
     return '<p class="vide">Aucun verset interprété pour l\'instant.</p>';
   };
@@ -227,7 +227,7 @@ async function installerListe(contenu) {
     zone.querySelectorAll('.lex-cle, .lex-extrait').forEach((el) => surlignerDans(el, saisie));
     zone.nextElementSibling?.matches('.plus') && zone.nextElementSibling.remove();
     if (liste.length > affiches) {
-      zone.insertAdjacentHTML('afterend', `<button type="button" class="plus">Afficher ${Math.min(PAR_PAGE, liste.length - affiches)} versets de plus (${liste.length - affiches} restants)</button>`);
+      zone.insertAdjacentHTML('afterend', `<button type="button" class="plus">Afficher la suite (${affiches} affichés / ${liste.length})</button>`);
       zone.nextElementSibling.onclick = () => { affiches += PAR_PAGE; afficher(); };
     }
   };
@@ -309,7 +309,7 @@ async function surChangementFichier(e) {
       msg.textContent = `Aucune ligne utilisable dans ${fichier.name}${lu.erreurs.length ? ` (${lu.erreurs.length} en erreur, par exemple ligne ${lu.erreurs[0].ligne} : ${lu.erreurs[0].raison})` : ''}.`;
       return;
     }
-    msg.textContent = 'Comparaison avec vos interprétations…';
+    msg.textContent = 'Comparaison avec tes interprétations…';
     const memeNom = await interpretationsSignees(session.nom);
     const ailleurs = signeesAilleurs(memeNom, session.nom, session.utilisateur.uid);
     if (ailleurs.length) { msg.textContent = messageAilleurs(ailleurs.length, session.nom); return; }
@@ -344,7 +344,7 @@ function dessinerApercu(contenu) {
         <div class="tafsir-apres"><span class="discret">Après :</span> ${echapper(abrege(x.texte))}</div></li>`, p.remplacees.length <= 20)}
       ${liste('Nouvelles', p.nouvelles, (x) => `<li>${lienVerset(x.cle)} ${echapper(abrege(x.texte))}</li>`)}
       ${liste('Identiques (ignorées)', p.identiques, (x) => `<li>${lienVerset(x.cle)}</li>`)}
-      ${liste('Masquées par un modérateur (ignorées : vous ne pouvez pas les modifier)', p.masquees, (x) => `<li>${lienVerset(x.cle)}</li>`)}
+      ${liste('Masquées par un modérateur (ignorées : tu ne peux pas les modifier)', p.masquees, (x) => `<li>${lienVerset(x.cle)}</li>`)}
       <p class="form-msg" id="tafsir-import-msg" role="alert"></p>
       <div class="fenetre-bas">
         <button type="button" class="btn" data-tafsir="annuler">Annuler</button>
@@ -398,7 +398,7 @@ async function importer(bouton) {
   } catch (e) {
     // Import partiel : ce qui est écrit le reste ; un nouvel import du même fichier ne refait que le reste.
     if (creees + remplacees) document.dispatchEvent(new CustomEvent('interpretation-publiee', { detail: { cle: null, uid } }));
-    msg.textContent = `Import interrompu après ${creees + remplacees} interprétation${creees + remplacees > 1 ? 's' : ''} (${creees} nouvelles, ${remplacees} remplacées) : ${messageErreur(e)} Réimportez le même fichier pour terminer : ce qui est déjà publié sera reconnu comme identique.`;
+    msg.textContent = `Import interrompu après ${creees + remplacees} interprétation${creees + remplacees > 1 ? 's' : ''} (${creees} nouvelles, ${remplacees} remplacées) : ${messageErreur(e)} Réimporte le même fichier pour terminer : ce qui est déjà publié sera reconnu comme identique.`;
     if (annuler) { annuler.disabled = false; annuler.textContent = 'Retour'; }
   }
 }
@@ -412,7 +412,7 @@ function resultat(creees, remplacees) {
     <div class="bloc tafsir-bloc"><h2>Import terminé : ${echapper(nom)}</h2>
       <p>${creees} nouvelle${creees > 1 ? 's' : ''} interprétation${creees > 1 ? 's' : ''} publiée${creees > 1 ? 's' : ''},
         ${remplacees} remplacée${remplacees > 1 ? 's' : ''} (ancienne version dans l'historique).</p>
-      <p class="aide">Elles apparaissent sous chaque verset (rangée « Interprétations Alfamous »), à votre nom.</p>
+      <p class="aide">Elles apparaissent sous chaque verset (rangée « Interprétations Alfamous »), à ton nom.</p>
       <div class="fenetre-bas"><button type="button" class="btn principal" data-tafsir="annuler">Retour</button></div></div>`;
   window.scrollTo(0, 0);
 }

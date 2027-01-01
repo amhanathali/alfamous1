@@ -18,6 +18,8 @@ export default async function (n) {
   verifier('verset 2:255 (adresse) : bouton dans le champ', (await etat()) === '2:255', await etat());
   verifier('nom accessible', await evaluer("return document.querySelector('#ecouter-champ').getAttribute('aria-label');") === 'Écouter à partir du verset 2:255');
 
+  // Page de résultats (31 déc. 2026) : la rangée du bas est dans le volet de recherche, qu'on ouvre.
+  await evaluer("document.querySelector('#bouton-options').click(); return 1;"); await pause(400);
   // 2. Pas de chevauchement : depuis le 15 déc. 2026, ▶ est dans la rangée du bas de la carte de recherche (à gauche), sous le champ de saisie.
   const geo = await evaluer(`const r = (s) => document.querySelector(s)?.getBoundingClientRect();
     const b = r('#ecouter-champ'), carte = r('.recherche'), c = r('.recherche .champ'), bas = r('.rangee-bas');
@@ -27,6 +29,7 @@ export default async function (n) {
   verifier('le bouton ne recouvre pas le champ de saisie', geo.sousChamp, JSON.stringify(geo));
   verifier('pas de défilement horizontal', (await evaluer('return document.scrollingElement.scrollWidth;')) <= 420);
   await capture('verset');
+  await evaluer("document.querySelector('#bouton-options').click(); return 1;"); await pause(300);
 
   // 3. Saisie au clavier : plage, sourate, page, puis mot et racine (rien lu : départ 1:1).
   await saisir('2:1-5');

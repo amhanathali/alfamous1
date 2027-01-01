@@ -20,7 +20,7 @@ export default async function (n) {
   await aller('#/tafsir/donnees');
   await attendre("document.querySelector('#mes-donnees .ecrire.connexion')", 15000);
   verifier('page ouverte en premier : flèches de l’en-tête présentes, plus de « ← Retour »', await evaluer("return !!document.querySelector('.nav-hist [data-nav=\"precedent\"]') && !document.querySelector('#contenu a.retour');"));
-  verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('#mes-donnees .ecrire.connexion')));
+  verifier('visiteur : invité à se connecter pour importer', /connecte-toi/i.test(await texteDe('#mes-donnees .ecrire.connexion')));
   verifier('visiteur : ni fichier ni export', await evaluer("return !document.querySelector('#contenu input[type=file], #contenu [data-tafsir=\"exporter\"]');"));
   await capture('tafsir1-visiteur');
 
@@ -50,7 +50,7 @@ export default async function (n) {
     `${S}|2|[Essai] Contre le mal de ce qu'Il a créé.`, `${S}|9|verset inexistant`, `${S}|3|[Essai] Premier jet.`,
     `${S}|3|[Essai] Contre le mal de l'obscurité quand elle s'étend.`, 'n\'importe quoi', ''].join('\n');
   await choisir('mes-interpretations.txt', FICHIER);
-  await attendre("/ne porte pas votre nom/.test(document.querySelector('#contenu').textContent)", 10000);
+  await attendre("/ne porte pas ton nom/.test(document.querySelector('#contenu').textContent)", 10000);
   verifier('fichier sans le nom du membre : refusé', await evaluer("return !document.querySelector('[data-tafsir=\"importer\"]');"));
   await choisir('Membre Essai - Lexique.txt', FICHIER);
   await attendre("/fichier du lexique/.test(document.querySelector('#contenu').textContent)", 10000);

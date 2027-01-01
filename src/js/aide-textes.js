@@ -59,25 +59,26 @@ export const JE_VEUX = [
     garde-la privée tant que tu cherches.`],
   ['ouvrir une discussion', `<a href="#/notes">Notes</a> › ta note › Publier dans les Discussions : elle devient une
     <a href="#/discussions">discussion</a>. Tu peux la dépublier tant que personne n'a répondu.`],
-  ['écrire un article (modérateur)', `<a href="#/articles">La bibliothèque › Articles</a> › Nouvel article, ou, depuis une note mûre,
-    « Transformer en article » › complète le Contexte › Dossier pour IA (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.
+  ['écrire un article', `<a href="#/articles">La bibliothèque › Articles</a> › Nouvel article, ou, depuis une note mûre,
+    « Transformer en article » › complète le Contexte › « Préparer pour mon IA » (Claude, GPT, Gemini, etc.) si tu veux de l'aide › Publier.
     Chaque nouvel article est aussi un <b>projet</b> du même nom : depuis lui, « Ajouter au contexte de l'article » (rien n'est cité).
     Depuis un autre projet : « Écrire un article à partir de ce projet ».`],
   ['retrouver mes projets', `<a href="#/atelier?projets">Mes projets</a> : filtre par type ou cherche un titre. Touche le titre (Mot, Verset : il s'ouvre
-    dans « Interpréter » ; les autres ouvrent leur page) ; la flèche ↗ ouvre toujours la page du projet. « + Nouveau » crée un projet.`],
+    dans « Interpréter » ; les autres ouvrent leur page) ; la flèche ↗ ouvre toujours la page du projet. « + Nouveau » crée un projet ; « Projets archivés » est sous la liste.
+    Dans la barre du bas, « Tous mes projets » y ramène, même quand un projet est en cours.`],
   ['suivre un projet jusqu\'à son résultat (mot, verset, livre, contenu)', `Le <b>type</b> du projet dit ce que tu produis. <b>Mot</b> ou <b>Verset</b> : publie ton
     interprétation pendant que tu travailles sur le projet, elle devient son résultat. <b>Livre</b> : « + Nouveau livre » crée le projet du même nom ;
     la page du projet montre les chapitres validés. <b>Contenu</b> (carrousel, image, audio, vidéo) : choisis le format, écris le script (la tâche « Préparer un contenu » de
-    ton IA part du dossier), puis « Déposer le fichier dans la Biblio ». Un carrousel est un PDF, une page par image. Sur la page d'un projet, « Joindre un élément » relie une note, une ressource, un article ou une entrée du lexique ; coche
+    ton IA part du dossier), puis « Déposer le fichier dans la Biblio ». Un carrousel est un PDF, une page par image. Sur la page d'un projet, « Joindre un élément » relie une note, une ressource, un article ou une entrée du lexique (depuis l'un de ces quatre, « + Ajouter à mon projet » fait la même chose) ; coche
     « Dans le dossier » pour l'envoyer à ton IA (une note privée n'y va que cochée).`],
-  ['proposer un article (membre)', `Écris-le dans une <a href="#/notes">note</a> avec son Contexte, puis publie-la au
-    <a href="#/discussions">Discussions</a> pour en discuter, ou envoie-la aux modérateurs par <a href="#/contact">Contact</a>. Un article
+  ['discuter d\'un article ou en signaler un', `Écris-le dans une <a href="#/notes">note</a> avec son Contexte, puis publie-la dans les
+    <a href="#/discussions">Discussions</a> pour en discuter avant de l'écrire. Un article
     déjà paru sur un autre site : <a href="#/biblio/proposer?type=article">+ Lien d'article</a>.`],
   ['partager un article, un livre, un audio, une vidéo, une image ou un site', `<a href="#/biblio/proposer">+ Nouvelle ressource</a>
-    (accueil, menu ☰, menu de la loupe, ou le bouton « Partager » de chaque page) : dépose un fichier ou colle un lien, puis
+    (accueil, menu ☰, ou le bouton « Partager » de chaque page) : dépose un fichier ou colle un lien, puis
     « Envoyer ». Résumé d'au moins 200 caractères pour la publier, accès gratuit et légal. Un modérateur publie.`],
   ['écrire un livre', `<a href="#/biblio?type=livre">La bibliothèque › Livres</a> › + Nouveau livre (courriel vérifié) : dépose
-    ton manuscrit Word (.docx) ou PDF, choisis « Le travailler comme manuscrit (privé) », vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, Dossier pour IA)
+    ton manuscrit Word (.docx) ou PDF, choisis « Le travailler comme manuscrit (privé) », vérifie le découpage en chapitres, puis travaille chapitre par chapitre (Contexte, « Préparer pour mon IA »)
     et exporte le livre en .docx. Une fois publié (accès gratuit et légal), propose-le dans la même page.`],
   ['commenter un article', `Ouvre l'<a href="#/articles">article</a> › Commentaires › écris.`],
   ['témoigner', `<a href="#/temoignages">Témoignages</a> › + Témoigner, signé ou « Masquer mon nom ». Tu peux le retirer.`],
@@ -144,7 +145,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
           Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
         <li><span aria-hidden="true">ℹ️</span> Le champ cherche d'abord dans 📖 <b>le Coran</b> (le texte arabe et sa translittération). Si rien ne s'y trouve, il cherche tout seul dans 💬 <b>les interprétations</b> (celles des membres et tes traductions Tanzil), et un bouton propose 🌳 <b>le lexique</b> (tous les auteurs). Le bouton 🔍… liste les pages qui ont leur propre champ ou filtre.</li>
-        <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>loupe …</b> ouvre les autres recherches (la Carte des thèmes avec ta saisie, Sourates, Lexique, Articles, Discussions, Témoignages, Bibliothèque, Sons, Contact) : pour le Lexique et les Sourates, ta saisie passe dans leur filtre ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données).</li>
+        <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données). La <b>loupe …</b> est dans la barre du bas : elle mène à cinq pages au plus (Les sourates, Lexique, Les versets, Carte des thèmes, Bibliothèque ; pendant que tu écris : Recherche, Lexique, Les versets, Notes, Bibliothèque), et ta saisie passe dans leur filtre.</li>
         <li>La fiche d'une racine montre ses versets, ses <b>amis</b> (les mots des mêmes versets) et ses <b>amis contigus</b>
           (collés au mot, juste avant ou juste après).</li>
         <li><b>La liste sous le champ</b> s'ouvre dès que tu y écris une lettre ou une espace : tes <b>recherches récentes</b> (50 au plus ; membre : sur tous tes appareils),
@@ -274,7 +275,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
           déplacer (↑ ↓) ou retirer (✕) une entrée. Les notes suivent leur chapitre ; les images et les styles sont gardés.</li>
         <li>Chaque chapitre a son <b>origine</b> (le texte importé, jamais modifié), son <b>travail</b> (ce que tu révises,
           enregistré toutes les 30 s) et un <b>statut</b> : Brut, En révision, Validé. Historique : 20 versions par chapitre.</li>
-        <li><b>Dossier pour IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
+        <li><b>Préparer pour mon IA</b> : le chapitre, ses voisins, les règles du livre et le Contexte, prêts à coller dans Claude, GPT,
           Gemini, etc. <b>Exporter</b> : un .docx du livre entier, avec la mise en page, la page de titre et la table des matières
           d'origine (à mettre à jour dans Word).</li>
         <li><b>Page source</b> (livre importé d'un PDF : le PDF est toujours gardé, privé, avec une copie sur ton appareil ; sur un autre appareil il est repris du stockage) : chaque paragraphe porte au bord gauche
@@ -293,7 +294,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Hors texte</b> : une section qui sert le livre sans en faire partie (Mots clés, Résumé, Quatrième de couverture,
           À propos de l'auteur ; proposé d'office à l'import). Elle reste à sa place dans le sommaire, en italique, sans numéro ;
           tu la modifies comme un chapitre, mais elle n'est ni exportée, ni comptée dans la numérotation, ni prise comme voisine
-          (Précédent, Suivant, Dossier pour IA, où une case permet de la compter). Change le type dans le chapitre.</li>
+          (Précédent, Suivant, Préparer pour mon IA, où une case permet de la compter). Change le type dans le chapitre.</li>
         <li><b>✎ Titre et auteur</b> : titre, sous-titre et, pour un <b>texte d'un autre auteur</b> (un classique à rendre en
           français d'aujourd'hui), l'auteur, l'édition source et le domaine public. Ils font la page de titre du livre exporté
           quand le fichier d'origine n'en a pas (livre importé d'un PDF).</li>
@@ -308,7 +309,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
           livre</b> ; « Toutes » règle tout le chapitre d'un clic.</li>
         <li><b>Texte d'un autre auteur</b> : l'Origine reste le texte ancien, le Travail devient la version d'aujourd'hui.
           L'onglet <b>Vis-à-vis</b> les met côte à côte, paragraphe par paragraphe ; <b>📝 Notes</b> dit aussi de qui est chaque note
-          (auteur du texte, édition source, cette édition : « (N.d.É.) » à l'écran et dans Word) ; le Dossier pour IA demande
+          (auteur du texte, édition source, cette édition : « (N.d.É.) » à l'écran et dans Word) ; « Préparer pour mon IA » demande
           une version moderne sans changer le sens et joint le texte d'origine ; l'export propose aussi le <b>vis-à-vis</b>
           (tableau de deux colonnes).</li>
         <li><b>🏷 Fiche de publication</b> : mots clés (7 cases de 50 caractères), présentation (4 000 caractères), 3 catégories et
@@ -317,12 +318,12 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Versets</b> : un verset cité est un seul bloc, l'arabe puis ta traduction. <b>+ Verset</b> : tape la référence
           (7:179), l'arabe est copié des données, écris ta traduction ; « (7.179) » est ajouté à la fin. <b>ع+ Doubler</b> : retrouve
           les citations qui finissent par une référence sans leur arabe et le place au-dessus (tu décoches ce qui n'est pas un verset).
-          Le Dossier pour IA donne l'arabe et la translittération des versets cités, et le lexique qui s'y rattache ; l'export Word
+          « Préparer pour mon IA » donne l'arabe et la translittération des versets cités, et le lexique qui s'y rattache ; l'export Word
           garde le bloc (arabe à droite, police Amiri incluse dans le fichier).</li>
         <li><b>Remarques</b> (comme les commentaires de Word) : sélectionne un passage, puis « 💬 Remarque ». Le passage est surligné et
           la bulle se range dans la colonne Remarques (sur téléphone : pastille 💬 au bout du passage). Une remarque ne fait jamais
           partie du texte. Répondre (signé de ton nom ou « Claude »), Résoudre, Rouvrir ; un passage supprimé rend la remarque
-          <b>orpheline</b>, à rattacher ou à résoudre. Le Dossier pour IA contient les remarques ouvertes ; « Coller de Claude » ajoute
+          <b>orpheline</b>, à rattacher ou à résoudre. « Préparer pour mon IA » contient les remarques ouvertes ; « Coller la réponse de mon IA » ajoute
           ses réponses au fil et crée ses <b>nouvelles remarques</b> (bloc « Remarques de Claude » : <code>[N1] [Question] « passage » : texte</code>),
           signées Claude, sur leur passage ; type facultatif Changé, Question ou À vérifier, avec un filtre Type. Exporter : <b>Livre propre</b> ou <b>Version de relecture</b> (remarques en
           commentaires Word). À l'import, les commentaires Word du manuscrit deviennent des remarques.</li>
@@ -337,23 +338,23 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Coller et joindre', `<ul>
         <li><b>Colle tout</b> dans une note : texte mis en forme (gras, listes, titres, liens), tableaux, images (réduites à 1600 px,
           rangées avec la note), et fichiers (PDF, Word, audio…) qui deviennent des <b>pièces jointes</b> (10 Mo, 10 par note).
-          Images et pièces restent privées comme la note, et deviennent lisibles par tous quand tu la publies au forum.</li>
+          Images et pièces restent privées comme la note, et deviennent lisibles par tous quand tu la publies dans les Discussions.</li>
         <li>Ne passent pas : couleurs et polices (illisibles en thème sombre) ; les images d'un document copié depuis Word sur
           ordinateur (Word ne les donne pas au navigateur : copie chaque image, ou joins le fichier) ; un fichier copié dans
           l'app Fichiers de l'iPhone (utilise 📎 Joindre) ; images et fichiers hors connexion (le texte, oui).</li>
       </ul>`],
-      ['Contexte et Dossier pour IA', `<ul>
+      ['Contexte et préparation pour mon IA', `<ul>
         <li><b>Contexte</b> (privé, même si la note est publiée) : versets, racines, entrées du lexique, sources (Biblio comprise), points
           à vérifier, recherches. « Enregistrer » le garde avec la note.</li>
-        <li><b>Dossier pour IA</b> (Claude, GPT, Gemini, etc.) réunit la note et son contexte en un texte à copier, versets copiés des
-          données ; <b>Transformer en article</b> (modérateurs) en fait un brouillon d'article, la note reste intacte.</li>
+        <li><b>Préparer pour mon IA</b> (Claude, GPT, Gemini, etc.) réunit la note et son contexte en un texte à copier, versets copiés des
+          données ; <b>Transformer en article</b> (membres vérifiés) en fait un brouillon d'article, la note reste intacte.</li>
       </ul>`],
     ],
     '#/articles': [
       ['Articles', `<ul>
         <li>La page <a href="#/articles">La bibliothèque › Articles</a> présente les articles publiés : filtre par texte (titre, résumé et texte complet),
-          famille et libellé ; « Articles plus anciens » complète la liste. Les membres connectés commentent un article.</li>
-        <li>« + Nouvel article » (modérateurs) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
+          famille et libellé ; « Afficher la suite » complète la liste. Les membres connectés commentent un article.</li>
+        <li>« + Nouvel article » (membres vérifiés) : il reste <b>privé</b>, lu de toi et de l'administrateur, tant que tu ne le rends pas public.</li>
         <li>« + Lien d'article » (membres) : un article d'un autre site, ou un PDF, privé lui aussi jusqu'à sa publication par un modérateur.</li>
       </ul>`],
     ],
@@ -548,7 +549,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
       ['Hors connexion', `<ul>
         <li>Le <b>Coran</b> (texte, mot à mot, racines, recherche) et <b>iqraʾ</b> marchent sans connexion une fois gardés
           (<a href="#/apropos">À propos</a> › Installer et lire sans réseau ; d'office dans l'application installée).</li>
-        <li>Articles, témoignages, notes, fils du forum et commentaires <b>déjà lus</b> (ou gardés) restent lisibles sans réseau.</li>
+        <li>Articles, témoignages, notes, discussions et commentaires <b>déjà lus</b> (ou gardés) restent lisibles sans réseau.</li>
         <li>Tes <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en haut) ;
           un témoignage ou un message reste gardé sur l'appareil, à envoyer une fois connecté.</li>
         <li>Les récitateurs d'EveryAyah, un lien personnel et les voix des membres demandent le réseau ; ta récitation réglée sur

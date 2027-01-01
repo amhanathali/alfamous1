@@ -201,7 +201,7 @@ export function equiperSimple(champ) {
       case 'mention': {
         const avant = champ.value.slice(0, debut);
         remplacer(`${avant && !/\s$/.test(avant) ? ' ' : ''}@`, debut, fin);
-        dire('Tapez le début du nom, puis choisissez.');
+        dire('Tape le début du nom, puis choisis.');
         break;
       }
       case 'verset':

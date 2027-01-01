@@ -41,6 +41,18 @@ export function exporterEtat(etat) {
 
 export const statutDe = (etat, ref) => etat.refs[ref]?.s || '';
 
+// « Annuler » après un geste : les seuls versets qu'il a changés reprennent leur état d'avant ; un choix fait depuis reste.
+export function defaire(etat, avant, apres) {
+  const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const champ of ['refs', 'autoActif']) {
+    for (const cle of new Set([...Object.keys(avant[champ]), ...Object.keys(apres[champ])])) {
+      if (pareil(avant[champ][cle], apres[champ][cle]) || !pareil(etat[champ][cle], apres[champ][cle])) continue;
+      if (avant[champ][cle] === undefined) delete etat[champ][cle]; else etat[champ][cle] = avant[champ][cle];
+    }
+  }
+  return etat;
+}
+
 // Le membre coche un verset.
 export function choisir(etat, ref, origine = '') {
   if (!refValide(ref)) return;
@@ -76,11 +88,13 @@ export function simulerToutChoisir(etat, refs, origine, options) {
   const copie = cloner(etat); toutChoisir(copie, refs, origine, options); return choisis(copie).length;
 }
 
-// « Tout désélectionner » : ne retire que les choix automatiques DE LA LISTE affichée (refs), jamais ceux d'une autre
-// recherche. `origine` : la liste, dont le « Tout choisir » n'est plus actif.
+// « Tout désélectionner » : retire les choix automatiques DE LA LISTE affichée (refs), jamais ceux d'une autre recherche ; ce
+// qui est coché à la main est gardé. Quand il ne reste dans la liste que des choix à la main, c'est eux qu'il décoche (1er janv.
+// 2027). `origine` : la liste, dont le « Tout choisir » n'est plus actif.
 export function toutDeselectionner(etat, refs, origine) {
   const liste = new Set(refs); let n = 0;
-  for (const [ref, e] of Object.entries(etat.refs)) if (e.s === 'auto' && liste.has(ref)) { delete etat.refs[ref]; n++; }
+  const vise = Object.entries(etat.refs).some(([ref, e]) => e.s === 'auto' && liste.has(ref)) ? 'auto' : 'manuel';
+  for (const [ref, e] of Object.entries(etat.refs)) if (e.s === vise && liste.has(ref)) { delete etat.refs[ref]; n++; }
   if (origine) delete etat.autoActif[origine];
   return n;
 }

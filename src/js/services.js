@@ -29,7 +29,7 @@ export const SERVICES = [
   { f: 'coran', tuile: false, ico: '🔎', titre: 'Rechercher un mot ou un verset', desc: 'La recherche principale', adr: '#/', actif: /^(#\/?)?$|^#\/q\// },
   { f: 'coran', ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
   { f: 'coran', ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', adr: '#/lexique', compte: 'lexique', actif: /^#\/lexique(\/|$)/ },
-  { f: 'coran', ico: '💬', titre: 'Les versets', desc: 'Interprétations des membres et Tanzil', adr: '#/tafsir/versets', compte: 'versets',
+  { f: 'coran', ico: '💬', titre: 'Les versets', desc: 'Les interprétations ; pour lire : Les sourates', adr: '#/tafsir/versets', compte: 'versets',
     actif: /^#\/tafsir(?!\/donnees)(\/|$)/ },
   { f: 'coran', ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
   { f: 'autres', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },
@@ -46,8 +46,8 @@ export const SERVICES = [
   { f: 'autres', tuile: false, ico: '📰', titre: 'Les articles', desc: 'Les articles publiés', adr: '#/articles', actif: /^#\/articles?($|\/|\?)/ },
   { f: 'apprendre', ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre', apprendre: true,
     actif: /^#\/apprendre(\/|$|\?)/ },
-  // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; ouvert à tous (le visiteur y trouve « Connecte-toi »).
-  { f: 'apprendre', ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?(?!projets)|$)/ },
+  // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; la tuile est ouverte à tous ; dans le menu, un cadenas dit qu'il faut un compte (lot F).
+  { f: 'apprendre', verrou: true, ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?(?!projets)|$)/ },
   // Carte des thèmes du Coran (27 déc. 2026) : près de l'Atelier ; ouverte à tous en lecture, visiteurs compris (28 déc. 2026).
   { f: 'apprendre', ico: '🗺️', titre: 'Carte des thèmes', desc: 'Les versets rangés par thème', adr: '#/themes', actif: /^#\/themes(\?|$)/ },
   // Idées de projets (31 déc. 2026) : près de l'Atelier ; ouverte à tous, visiteurs compris.
@@ -168,7 +168,7 @@ export function menuHtml({ niveau = 0, connecte = false, hash = '', nbContact = 
     let total = 0;
     const liens = commandesDe(r, niveau).map((s) => {
       const ico = `<span class="tiroir-ico${s.ico === '🎓' ? ' emoji-sombre' : ''}" aria-hidden="true">${s.ico}</span>`;
-      if (!permis(s, niveau)) return verrouHtml(s, ico, { connecte, deplie: indice === s.adr });
+      if (!permis(s, niveau) || (s.verrou && niveau < 1)) return verrouHtml(s, ico, { connecte, deplie: indice === s.adr });
       const actif = estActif(s, hash);
       const nb = s.contact && nbContact ? nbContact : s.compte === 'valider' && comptes.valider ? comptes.valider : 0;
       total += nb;

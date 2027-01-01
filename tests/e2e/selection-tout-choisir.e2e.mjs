@@ -23,9 +23,9 @@ export default async function (n) {
   // Une sélection gardée avant la mise à jour (liste seule) est reprise.
   await evaluer("sessionStorage.setItem('selection', JSON.stringify(['2:255', '3:18'])); sessionStorage.removeItem('selection:statuts'); location.reload(); return 1;");
   await attendre("document.querySelector('[data-bp=\"apercu\"]') && !document.querySelector('[data-bp=\"apercu\"]').hidden", 20000);
-  verifier('ancienne sélection reprise : Aperçu · 2, et le volet montre 2.255', (await apercu()) === 'Aperçu · 2');
+  verifier('ancienne sélection reprise : Aperçu · 2, et le volet montre 2:255', (await apercu()) === 'Aperçu · 2');
   await clic('[data-bp="apercu"]'); await attendre("document.querySelector('.barre-volet .bp-verset')", 10000);
-  verifier('le volet de l’aperçu liste les versets, avec Copier, Vider et un × par verset', await evaluer("const v = document.querySelector('.barre-volet'); return v.textContent.includes('2.255') && !!v.querySelector('[data-bp-copier]') && !!v.querySelector('[data-bp-vider]') && v.querySelectorAll('[data-bp-retirer]').length === 2;"));
+  verifier('le volet de l’aperçu liste les versets, avec Copier, Vider et un × par verset', await evaluer("const v = document.querySelector('.barre-volet'); return v.textContent.includes('2:255') && !!v.querySelector('[data-bp-copier]') && !!v.querySelector('[data-bp-vider]') && v.querySelectorAll('[data-bp-retirer]').length === 2;"));
   await clic('[data-bp-vider]');
   verifier('Vider demande confirmation', await evaluer("return document.querySelector('dialog[open]').textContent.includes('Vider la sélection');"));
   await clic('dialog[open] [data-fermer]');

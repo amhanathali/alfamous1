@@ -33,6 +33,18 @@
 .verset .rangees { margin: 0; }
 .verset .rangee:not([open]), .verset .sec-tr:not([open]) { display: none; }
 .verset .sec-tr > summary { display: none; }
+/* Carte compacte (listes de la Carte des thèmes) et « Détails » / « Réduire » : carte-verset.js. La case « Choisir » est visible. */
+.verset.compacte { padding-bottom: 0; }
+.verset.compacte.choisi .verset-entete .ref::before { content: none; }
+.verset.compacte .verset-entete { flex-wrap: wrap; min-height: 44px; }
+.verset.compacte .choisir { min-height: 44px; min-width: 44px; }
+.verset label.choisir { display: inline-flex; margin: 0; } /* « Choisir » reste à côté de sa case, même dans un formulaire */
+.verset.compacte .mot { cursor: auto; }
+.compacte-pied { display: flex; align-items: center; justify-content: space-between; margin: 4px -14px 0; padding: 0 6px; border-top: 1px solid var(--bordure); }
+.compacte-pied .ecouter { min-width: 32px; min-height: 32px; margin: 6px 4px; padding: 0; border: 1px solid var(--bordure); }
+.carte-bascule { min-height: 44px; min-width: 44px; padding: 0 10px; }
+.verset-entete .carte-bascule { margin-inline-start: auto; }
+.croiser-cadre .verset.serre, .tm-contenu .verset.serre { margin-inline: 0; border-inline: 1px solid var(--bordure); border-radius: 10px; }
 
 /* ---------- Onglets : une seule ligne qui défile ---------- */
 .onglets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 4px 0 10px; }
@@ -79,3 +91,5 @@
 :root:root.page-resultats .volet-recherche .reglages-zone { margin: 0; }
 .page-resultats .volet-recherche .bouton-autres > span[aria-hidden]:not(.texte-volet) { display: none; }
 .page-resultats .volet-recherche .tiroir-autres { position: absolute; top: calc(100% + 4px); bottom: auto; }
+/* Carte posée dans une liste qui a son propre cadre (croisement, page d'un projet, idées) : lot 2 des vues. */
+.croiser-v .verset.compacte, .proj-verset .verset.compacte, .proj-versets > .verset.compacte, .idees-verset .verset.compacte { margin: 4px 0; }

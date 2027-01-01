@@ -36,7 +36,7 @@ function filtrer(liste) {
 }
 
 function celluleNiveau(m) {
-  if (m.uid === session.utilisateur?.uid) return `<span title="Vous ne pouvez pas changer votre propre niveau">${NIVEAUX[m.niveau]}</span>`;
+  if (m.uid === session.utilisateur?.uid) return `<span title="Tu ne peux pas changer ton propre niveau">${NIVEAUX[m.niveau]}</span>`;
   if (!m.verifie) return '<span class="aide" title="Le niveau 1 arrive tout seul quand le courriel est vérifié">0 · en attente</span>';
   return `<select data-membre="${echapper(m.uid)}" aria-label="Niveau de ${echapper(m.nom || m.courriel)}">
     ${NIVEAUX.map((l, i) => `<option value="${i}"${i === m.niveau ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -54,7 +54,7 @@ function celluleEspace(m) {
 }
 
 const ligneMembre = (m) => `<tr class="${m.bloque ? 'bloque' : ''}">
-        <td data-l="Membre"><span class="nom">${echapper(m.nom || '(sans nom)')}</span>${m.uid === session.utilisateur?.uid ? ' <span class="toi">vous</span>' : ''}${m.anciens?.length
+        <td data-l="Membre"><span class="nom">${echapper(m.nom || '(sans nom)')}</span>${m.uid === session.utilisateur?.uid ? ' <span class="toi">toi</span>' : ''}${m.anciens?.length
           ? `<span class="anciens-noms" title="${echapper(m.anciens.map((a) => `${a.nom}${a.jusqua ? ` jusqu'au ${date(a.jusqua)}` : ''}`).join(' · '))}">anciennement : ${echapper(anciensNoms(m))}</span>` : ''}<span class="courriel">${echapper(m.courriel)}</span></td>
         <td data-l="Vérifié">${m.verifie ? '<span class="pastille ok">vérifié</span>' : '<span class="pastille non">non vérifié</span>'}</td>
         <td data-l="Inscrit le" class="date">${date(m.creeLe)}</td>

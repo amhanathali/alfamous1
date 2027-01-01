@@ -156,7 +156,7 @@ function extraireNotes(lignes, corps, interligne) {
 // Avec tiret (« specta- / teur ») ou sans (l'OCR le perd : « mouve / ment », « cha / cun »). Sans dictionnaire, le livre
 // lui-même sert de lexique : on recolle si le mot entier apparaît ailleurs au milieu d'une ligne, ou si aucun des deux
 // morceaux n'y apparaît seul (ce ne sont pas des mots). Un trait d'union gardé si le mot composé existe (« elle-même »).
-const SECONDS_COMPOSES = new Set(['même', 'mêmes', 'ci', 'là', 'il', 'elle', 'ils', 'elles', 'on', 'je', 'tu', 'nous', 'vous', 'le', 'la', 'les', 'moi', 'toi', 'lui', 'y', 'en', 't']);
+const SECONDS_COMPOSES = new Set(['même', 'mêmes', 'ci', 'là', 'il', 'elle', 'ils', 'elles', 'on', 'je', 'tu', 'nous', 'toi', 'le', 'la', 'les', 'moi', 'toi', 'lui', 'y', 'en', 't']);
 // Mots courants, toujours tenus pour des mots entiers (jamais des morceaux).
 const MOTS_COURANTS = new Set(('a à au aux avec ce ces cet cette comme dans de des du elle en entre est et être eu il ils je la le les leur lui mais me même mes moi mon ne ni nous on ou où par pas peu plus pour qu que qui sa sans se ses si son sont sur ta te tes toi ton tous tout toute toutes tu un une vos votre vous y '
   + 'ai as avait avons avez ont été fait faire bien ainsi alors aussi autre autres car cela celui chose choses dont donc encore fort jamais lors moins point quand quelque rien seul seule sous tant tel telle temps toujours très trop vers voir non oui').split(' '));

@@ -2,6 +2,8 @@
 // lexique, historique des recherches et copie de versets (phase 3) ; onglet Articles.
 import * as D from './donnees.js';
 import { initMotsDePasse } from './mot-de-passe.js';
+import { initJoindre } from './projets-joindre.js';
+import { carteVerset, surlignerMots, reglerNbVersets, initCartesVerset } from './carte-verset.js';
 import {
   analyserRequete, chercherMots, chercherLatin, chercherRacines, amisRacine, trierAmis,
   declinaisons, statistiquesRacines, repartitionParSourate,
@@ -11,7 +13,7 @@ import { initCompte, surChangement, session, fermerFenetre } from './compte.js';
 import { analyserTerme } from './banque-voix-outils.js';
 import { initNotes, routeNotes, menuNotes } from './notes.js';
 import { initCommentaires } from './commentaires.js';
-import { initInterpretations, boutonInterpretations, textesInterpretations } from './interpretations.js';
+import { initInterpretations, textesInterpretations } from './interpretations.js';
 import { sourceDe } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDocs, reglageConnexion, CLE_REGLAGE, REGLAGE_DEFAUT } from './firebase.js';
 import { avis } from './avis.js';
@@ -25,7 +27,7 @@ import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
 import { initThemesVersets } from './themes-lecture.js';
 import { initHistorique, noterRecherche } from './historique.js';
-import { initSelection, caseChoisir, barreListe } from './selection.js';
+import { initSelection, barreListe, sortirProjet } from './selection.js';
 import { initProjets } from './projets.js';
 import { initResultats } from './projets-resultat.js';
 import { initBarreProjet } from './barre-projet.js';
@@ -38,7 +40,7 @@ import { initMentions } from './mentions.js';
 import { surlignerDans, effacerSurlignage, plierDigrammes } from './surligner.js';
 import { estArabe } from './arabe.js';
 import { initArticlesLiens } from './articles-liens.js';
-import { initLecteur, boutonEcouter } from './lecteur.js';
+import { initLecteur } from './lecteur.js';
 import { initRecitation } from './recitation-source.js';
 import { initRecitationCompte } from './recitation.js';
 import { versetVoisin } from './lecteur-outils.js';
@@ -51,23 +53,21 @@ import { etatGarde, garderTextes, garderImages, initGardeCommunaute } from './ga
 import { initFileAttente } from './file-attente.js';
 import { messageErreur } from './commentaires-format.js';
 import { compteFiltre } from './aides.js';
-import { resoudreSerie, texteRef } from './references.js';
+import { resoudreSerie, texteRef, refEcran } from './references.js';
 import { analyserCroisee, garderDans } from './recherche-croisee-outils.js';
 import { versetsDesReferences, versetsDePage } from './recherche-refs.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
-import { initPageResultats, piedVerset, ongletsHtml, teteOnglet, brancherOnglets, AIDE_RESULTAT } from './resultats.js';
-import { boutonPartager } from './partage.js';
+import { initPageResultats, ongletsHtml, teteOnglet, brancherOnglets, AIDE_RESULTAT } from './resultats.js';
 import { initCroiser } from './croiser.js';
 import { initConnexionBloquee } from './connexion-bloquee.js';
 import { initPartage, boutonPartagerApp } from './partage.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
 import { titreService, adresseDiscussions, permis } from './services.js';
-import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
+import { initRangees, noterTrouvailles, oublierTrouvailles } from './rangees.js';
 import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES, boutonsAutresModes } from './recherche-textes.js';
-import { motAMotHtml } from './mot-a-mot.js';
 import { moduleDePerime, HTML_NOUVELLE_VERSION } from './module-perime-outils.js';
 import { initMotsAudio, mentionMots } from './mots-audio.js';
 import { idInterpretation, MES_TRADUCTIONS } from './interpretations-outils.js';
@@ -92,13 +92,10 @@ const preferences = {
 // (lot J, étape 2) : on lit les interprétations et les traductions sous chaque verset.
 let traductionActive = null;
 let nbVersets = []; // nombre de versets par sourate (index = numéro de sourate)
+const voisin = (s, v, sens) => versetVoisin(nbVersets, s, v, sens); // verset précédent (-1) ou suivant (1)
 
-// Verset voisin (précédent : sens = -1, suivant : sens = 1), en passant d'une sourate à l'autre.
-const voisin = (s, v, sens) => versetVoisin(nbVersets, s, v, sens);
 // Changement de page demandé par la lecture audio (la page suit la sourate) : pas noté dans l'historique.
 let sansHistorique = false;
-const ICONE_HAUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
-const ICONE_BAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const options = () => ({
   motEntier: $('#mot-entier').checked,
   contigus: $('#contigus').checked,
@@ -139,6 +136,7 @@ async function afficherVersets(items, { titre, resume, avant = '', surligner = t
     if (choisirDans) choisirDans.innerHTML = barre;
     zone.insertAdjacentHTML('beforeend', `${choisirDans ? '' : barre}<div class="liste"></div>`);
   }
+  if (enOnglets || choisirDans) sortirProjet(choisirDans || zone.querySelector('#o-choisir'), contenu.querySelector('.titre-res .resume'));
   const liste = [...zone.querySelectorAll('.liste')].pop();
   if (!items.length) { liste.innerHTML = `<p class="message">${vide}</p>`; import('./themes-rappel.js').then((m) => m.rappelCarte(liste, decodeURIComponent((location.hash.match(/^#\/q\/(.*)$/) || [])[1] || ''))).catch(() => {}); return; }
   let affiches = 0;
@@ -158,76 +156,12 @@ async function afficherVersets(items, { titre, resume, avant = '', surligner = t
     }).join(''));
     zone.querySelector('.plus')?.remove();
     if (affiches < items.length) {
-      liste.insertAdjacentHTML('afterend', `<button class="plus">Afficher ${Math.min(PAR_PAGE, items.length - affiches)} versets de plus (${items.length - affiches} restants)</button>`);
+      liste.insertAdjacentHTML('afterend', `<button class="plus">Afficher la suite (${affiches} affichés / ${items.length})</button>`);
       zone.querySelector('.plus').onclick = suite;
     }
   };
   await suite();
 }
-
-function surlignerMots(texte, positions, attributs = () => '') {
-  const set = new Set(positions || []);
-  return texte.split(/\s+/).map((w, i) => `<span class="mot${set.has(i) ? ' surligne' : ''}"${attributs(i)}>${echapper(w)}</span>`).join(' ');
-}
-
-function boutonsVoisins(s, v) {
-  const avant = voisin(s, v, -1); const apres = voisin(s, v, 1);
-  const bouton = (cible, sens, icone, libelle) => (cible
-    ? `<button type="button" class="voisin" data-voisin="${sens}" title="Afficher le verset ${libelle} (${cible.join(':')})" aria-label="Afficher le verset ${libelle} ${cible.join(':')}">${sens < 0 ? icone : ''}<span>${cible.join(':')}</span>${sens > 0 ? icone : ''}</button>`
-    : '');
-  return `<div class="voisins">${bouton(avant, -1, ICONE_HAUT, 'précédent')}${bouton(apres, 1, ICONE_BAS, 'suivant')}</div>`;
-}
-
-// resultat (recherche dans le Coran) : { positions } en arabe ou en lettres latines (les mots de la translittération
-// sont alignés sur ceux du texte arabe ; latin : { latin: true }). Sous le texte, la translittération (d'office ; « Aa »
-// la masque pour tous les versets, sauf celle qui contient le mot cherché), puis les rangées Interprétations et
-// Traductions (rangees.js). motAMot : page d'un verset, avec l'aide mot à mot (mot-a-mot.js).
-function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = false } = {}) {
-  const nbMots = x.ar.split(/\s+/).length;
-  const cliquable = motsVerset && motsVerset.length === nbMots;
-  const pos = resultat?.positions?.length ? resultat.positions : null;
-  const ar = surlignerMots(x.ar, pos, (i) => (cliquable ? ` tabindex="0" data-ref="${s}:${x.v}:${i}"` : ''));
-  const trTrouve = !!(resultat?.latin && pos);
-  const cle = `${s}:${x.v}`;
-  const mam = motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : '';
-  return `<article class="verset${contexte ? ' contexte' : ''}" data-cle="${cle}">
-    <div class="verset-entete"><a class="ref" href="${lienRequete(cle)}">${cle}</a><span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${compteurHtml(`verset:${cle}`)}</div>
-    <p class="ar" lang="ar">${ar}</p>
-    <p class="verset-theme" data-verset-theme="${cle}" hidden></p>
-    <details class="sec sec-tr" data-sec="tr"><summary class="sec-titre">Translittération</summary>
-      <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p></details>
-    ${mam}
-    ${rangeesHtml(cle)}
-    ${piedVerset({
-      cle, mots: !!mam, ecouter: boutonEcouter(s, x.v), lienMam: `#/apprendre/4?v=${cle}&lire=mots`, ecrire: boutonInterpretations(cle),
-      voisins: nbVersets.length ? boutonsVoisins(s, x.v) : '', choisir: caseChoisir(cle),
-      partager: boutonPartager({ titre: `Coran ${cle}`, cible: lienRequete(cle), classe: 'partager-verset' }),
-    })}
-  </article>`;
-}
-
-// Afficher le verset précédent ou suivant juste au-dessus ou au-dessous de la carte.
-contenu.addEventListener('click', async (e) => {
-  const bouton = e.target.closest('[data-voisin]');
-  if (!bouton) return;
-  const carte = bouton.closest('.verset');
-  const [s, v] = carte.dataset.cle.split(':').map(Number);
-  const sens = Number(bouton.dataset.voisin);
-  const cible = voisin(s, v, sens);
-  if (!cible) return;
-  const cle = cible.join(':');
-  const adjacente = sens < 0 ? carte.previousElementSibling : carte.nextElementSibling;
-  if (adjacente?.dataset?.cle === cle) { adjacente.classList.remove('eclair'); void adjacente.offsetWidth; adjacente.classList.add('eclair'); return; }
-  bouton.disabled = true;
-  try {
-    const [t, m] = await Promise.all([D.texte(cible[0]), D.motsSiPossible(cible[0])]);
-    const x = t.versets.find((y) => y.v === cible[1]);
-    carte.insertAdjacentHTML(sens < 0 ? 'beforebegin' : 'afterend', carteVerset(cible[0], x, m?.versets[cible[1]], null, true));
-    const nouvelle = sens < 0 ? carte.previousElementSibling : carte.nextElementSibling;
-    nouvelle.classList.add('eclair');
-    if (sens < 0) nouvelle.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  } finally { bouton.disabled = false; }
-});
 
 // ---------- Fiche d'un mot (au clic) ----------
 async function ouvrirFiche(ref) {
@@ -295,7 +229,7 @@ async function vueSourates() {
   // avec un champ pour les filtrer (numéro, nom en lettres latines ou en arabe).
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/sourates')}</h1></div><div class="filtre-sourates-ligne">
       <input class="filtre-sourates" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-sourates"
-        placeholder="Chercher une sourate…" aria-label="Chercher une sourate (numéro ou nom)">
+        placeholder="Filtrer les sourates…" aria-label="Filtrer les sourates (numéro ou nom)">
     </div>
     <div class="grille-sourates">${liste.map((x) => `<a href="${lienRequete(String(x.n))}" data-n="${x.n}">
       <span class="n">${x.n}</span><span>${echapper(nomSourate(x.n)[1])}</span><span class="ar" lang="ar">${echapper(nomSourate(x.n)[0])}</span></a>`).join('')}</div>
@@ -363,7 +297,7 @@ async function vueSerie(refs) {
   const liste = refs.map(texteRef).join(' ');
   if (!versets.length) return message(`Ces versets n'existent pas : ${manquants.join(', ')}.`);
   refs.forEach((r) => versetsComptes(r.s, r.de, r.a).forEach(compter));
-  const avant = manquants.length ? `<p class="bandeau-repli" role="status">Je ne trouve pas ${noms}. Les autres versets sont affichés.</p>` : '';
+  const avant = manquants.length ? `<p class="bandeau-repli" role="status">Je ne trouve pas ${refEcran(noms)}. Les autres versets sont affichés.</p>` : '';
   await afficherVersets(versets, { titre: '<h1>Série de versets</h1>', resume: `${pluriel(versets.length, 'verset')} · ${echapper(liste.length > 70 ? `${liste.slice(0, 70).replace(/ \S*$/, '')} …` : liste)}`, avant, surligner: false });
 }
 
@@ -509,7 +443,7 @@ function tableauAmis(liste, critere, limite) {
   const th = (c, l, t) => `<th><button data-tri="${c}" class="${critere === c ? 'actif' : ''}" title="${t}">${l}</button></th>`;
   return `<div class="tableau-cadre"><table class="tableau"><thead><tr>${th('racine', 'Racine', 'Ordre alphabétique')}${th('n', 'N', 'Nombre de paires')}${th('versets', 'Versets', 'Versets communs')}${th('moyenne', 'Dist. moy.', 'Distance moyenne en mots')}<th>Dist. min</th>${th('lien', 'Lien', 'N / distance moyenne')}</tr></thead>
     <tbody>${lignes.map((a) => `<tr><td><a class="ar" lang="ar" href="${lienRequete(`r:${a.racine}`)}">${echapper(a.racine)}</a></td><td>${a.n}</td><td>${a.versets}</td><td>${a.moyenne.toFixed(2)}</td><td>${a.min}</td><td>${a.lien.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
-    ${liste.length > limite ? `<button class="plus" data-tout>Afficher les ${liste.length} racines</button>` : ''}`;
+    ${liste.length > limite ? `<button class="plus" data-tout>Afficher la suite (${liste.length} racines)</button>` : ''}`;
 }
 
 async function vueRacine(R) {
@@ -611,7 +545,7 @@ async function afficherPalmares(zone) {
   ];
   const dessiner = () => {
     const r = rubriques.find(([k]) => k === rubriquePalmares);
-    zone.innerHTML = `<div class="palmares-titre"><h2>Les plus consultés</h2>${ampouleTitre('Les plus consultés', 'Une personne compte une fois par visite du site ; visiteurs compris. Touchez une rubrique pour l\'ouvrir, encore une fois pour la replier.')}</div>
+    zone.innerHTML = `<div class="palmares-titre"><h2>Les plus consultés</h2>${ampouleTitre('Les plus consultés', 'Une personne compte une fois par visite du site ; visiteurs compris. Touche une rubrique pour l\'ouvrir, encore une fois pour la replier.')}</div>
       <div class="filtres">${rubriques.map(([k, nom]) => `<button type="button" data-palmares="${k}" class="${k === rubriquePalmares ? 'actif' : ''}" aria-expanded="${k === rubriquePalmares}">${nom}</button>`).join('')}</div>
       ${!r ? '' : r[2].length ? `<ol class="${r[3] ? 'courts' : ''}">${r[2].map((x) => x.html).join('')}</ol>` : '<p class="aide palmares-vide">Rien pour l\'instant.</p>'}`;
     zone.hidden = false;
@@ -654,12 +588,12 @@ async function vueMethode(actuelle = () => true) {
 function vueVoix() {
   document.title = 'Enregistrer ma voix — iqraʾ — Alfamous';
   const membre = session.utilisateur && session.niveau >= 1;
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/voix', 'Enregistrer ma voix')}</h1>${ampouleTitre('Enregistrer ma voix', `Votre voix rejoint la banque des <a href="#/sons">sons</a> : les 196 syllabes, les mots du Coran, ou ce que vous voulez (mode Libre). Chaque enregistrement dure 10 secondes au plus, il est public et signé de votre nom.`)}</div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/voix', 'Enregistrer ma voix')}</h1>${ampouleTitre('Enregistrer ma voix', `Ta voix rejoint la banque des <a href="#/sons">sons</a> : les 196 syllabes, les mots du Coran, ou ce que tu veux (mode Libre). Chaque enregistrement dure 10 secondes au plus, il est public et signé de ton nom.`)}</div>
     ${membre
     ? '<p><button type="button" class="btn principal" data-sons="serie">🎙 Ouvrir l\'enregistreur</button></p>'
     : session.utilisateur
-      ? '<p class="aide">Vérifiez votre courriel pour enregistrer votre voix. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>'
-      : `<p class="aide">Pour enregistrer votre voix, connectez-vous avec un compte au courriel vérifié.</p>
+      ? '<p class="aide">Vérifie ton courriel pour enregistrer ta voix. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>'
+      : `<p class="aide">Pour enregistrer ta voix, connecte-toi avec un compte au courriel vérifié.</p>
         <p><button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
         <button type="button" class="btn" data-compte="inscription">Créer un compte</button></p>`}`;
   if (membre) fenetreSerie({ apres: null }).catch((e) => console.error('Enregistreur :', e));
@@ -716,7 +650,7 @@ function vueAPropos() {
       <p>Alfamous est un <b>atelier de chokr</b>. Il met le texte du Coran à la portée de chacun, pour qu'on le lise par lui-même :
         recherche par verset, par mot et par racine, mot à mot, racines voisines, sons du Coran de la lettre au texte. Le sens d'un mot
         se cherche dans ses occurrences, pas dans ce qu'on en a dit. Ce qu'on y trouve ne reste pas caché : lexique et commentaires
-        signés, articles, forum, Biblio de ressources gratuites, témoignages. Le code lui-même est ouvert (licence GPL v3) : rien n'est
+        signés, articles, Discussions, Biblio de ressources gratuites, témoignages. Le code lui-même est ouvert (licence GPL v3) : rien n'est
         voilé, pas même l'outil.</p>
       <h2>Comment y prendre part</h2>
       <h3>Chercher</h3>
@@ -726,10 +660,10 @@ function vueAPropos() {
       <ul><li>lire le mot à mot, écouter le texte, apprendre les sons de la lettre au verset ;</li>
         <li>comparer, douter, vérifier avant de conclure.</li></ul>
       <h3>Partager</h3>
-      <ul><li>proposer au <a href="#/lexique">lexique</a> votre interprétation d'un mot, en la signant ;</li>
+      <ul><li>proposer au <a href="#/lexique">lexique</a> ton interprétation d'un mot, en la signant ;</li>
         <li>commenter un verset ou un <a href="#/articles">article</a> ;</li>
-        <li>enregistrer votre voix dans la banque des <a href="#/sons">sons</a> ;</li>
-        <li>témoigner de ce que cette lecture a changé pour vous (<a href="#/temoignages">Témoignages</a>).</li></ul>
+        <li>enregistrer ta voix dans la banque des <a href="#/sons">sons</a> ;</li>
+        <li>témoigner de ce que cette lecture a changé pour toi (<a href="#/temoignages">Témoignages</a>).</li></ul>
       <p><b>Chaque recherche partagée est un acte de chokr : la vérité reçue, rendue visible.</b></p>
       <p class="apropos-partager">${boutonPartagerApp({ classe: 'btn principal' })}</p>
       <h2>Installer et lire sans réseau</h2>
@@ -740,10 +674,10 @@ function vueAPropos() {
       <div id="mesure-vitesse" class="mesure-vitesse"></div>
       <ul><li><b>iPhone, iPad</b> (Safari, Chrome) : bouton Partager, puis « Sur l'écran d'accueil ».</li>
         <li><b>Android, ordinateur</b> (Chrome, Edge) : bouton « Installer » ci-dessus, ou menu du navigateur, « Installer l'application ».</li>
-        <li>Sans réseau, les articles, témoignages, notes, fils du forum et commentaires <b>déjà lus</b> (ou gardés ci-dessus) restent
-          lisibles. Vos <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en
+        <li>Sans réseau, les articles, témoignages, notes, discussions et commentaires <b>déjà lus</b> (ou gardés ci-dessus) restent
+          lisibles. Tes <b>notes</b> et <b>commentaires</b> écrits sans réseau partent seuls au retour de la connexion (compteur ⏳ en
           haut) ; un témoignage ou un message reste gardé sur l'appareil, à envoyer une fois connecté. Les récitateurs d'EveryAyah, un lien
-          personnel et les voix des membres demandent le réseau ; votre récitation réglée sur l'appareil (Tafsir › Mes données › Ma récitation)
+          personnel et les voix des membres demandent le réseau ; ta récitation réglée sur l'appareil (Tafsir › Mes données › Ma récitation)
           marche sans réseau ; la voix de synthèse dépend de l'appareil.</li></ul>
       <h2>Sources et remerciements</h2>
       <p>Alfamous rend visible le travail d'autres que lui : le voici, avec gratitude.</p>
@@ -782,7 +716,7 @@ function formReglage() {
   const choix = (nom, options) => `<select name="${nom}">${options.map(([v, t]) => `<option value="${v}"${r[nom] === v ? ' selected' : ''}>${t}${REGLAGE_DEFAUT[nom] === v ? ' (par défaut)' : ''}</option>`).join('')}</select>`;
   const modifie = Object.keys(REGLAGE_DEFAUT).some((k) => r[k] !== REGLAGE_DEFAUT[k]);
   return `<form class="reglage-connexion" data-reglage>
-    <p><b>Réglage de connexion</b>${modifie ? ' <span class="etat brouillon">modifié</span>' : ''} ${ampouleTitre('Réglage de connexion', `Pour trouver pourquoi Firestore ne répond pas dans l'application installée sur iPhone. Changez un seul choix, touchez « Appliquer et recharger », puis relancez la mesure : la ligne « Connexion » du résultat dit si la lecture répond. Copie locale : ce qui a été lu reste lisible sans réseau (« aucune » : plus de lecture hors connexion tant que ce choix reste). Canal : connexion continue, ou interrogations successives (plus lent, mais passe partout). Session : où votre connexion au compte est gardée. Le réglage ne vaut que pour cet appareil ; « Par défaut » revient au fonctionnement habituel.`)}</p>
+    <p><b>Réglage de connexion</b>${modifie ? ' <span class="etat brouillon">modifié</span>' : ''} ${ampouleTitre('Réglage de connexion', `Pour trouver pourquoi Firestore ne répond pas dans l'application installée sur iPhone. Change un seul choix, touche « Appliquer et recharger », puis relance la mesure : la ligne « Connexion » du résultat dit si la lecture répond. Copie locale : ce qui a été lu reste lisible sans réseau (« aucune » : plus de lecture hors connexion tant que ce choix reste). Canal : connexion continue, ou interrogations successives (plus lent, mais passe partout). Session : où ta connexion au compte est gardée. Le réglage ne vaut que pour cet appareil ; « Par défaut » revient au fonctionnement habituel.`)}</p>
     <label>Copie locale ${choix('cache', [['onglets', 'partagée entre onglets'], ['un', 'un seul onglet'], ['aucune', 'aucune']])}</label>
     <label>Canal ${choix('canal', [['continu', 'continu'], ['interrogation', 'interrogations successives']])}</label>
     <label>Session ${choix('session', [['indexeddb', 'IndexedDB'], ['local', 'stockage local']])}</label>
@@ -795,7 +729,7 @@ function zoneMesure() {
   let dernier = '';
   try { dernier = sessionStorage.getItem(CLE_MESURE) || ''; } catch { /* rien */ }
   zone.innerHTML = `<p><button type="button" class="btn" data-mesurer><span aria-hidden="true">⏱</span> Mesurer la vitesse</button>
-    ${ampouleTitre('Mesurer la vitesse', `Ouvre huit pages deux fois (Coran, recherche, Lexique, Versets, Articles, iqraʾ) et chronomètre chacune (environ 30 s). Lancez la mesure dans l'application installée, puis dans le navigateur, et envoyez les deux résultats (bouton Copier).`)}</p>
+    ${ampouleTitre('Mesurer la vitesse', `Ouvre huit pages deux fois (Coran, recherche, Lexique, Versets, Articles, iqraʾ) et chronomètre chacune (environ 30 s). Lance la mesure dans l'application installée, puis dans le navigateur, et envoie les deux résultats (bouton Copier).`)}</p>
     ${dernier ? `<pre class="mesure-resultat">${echapper(dernier)}</pre><p><button type="button" class="btn" data-mesure-copier>Copier le résultat</button> <span class="discret" data-mesure-msg role="status"></span></p>` : ''}
     ${formReglage()}`;
   zone.querySelector('[data-mesurer]').addEventListener('click', async (e) => {
@@ -836,7 +770,7 @@ function zoneMesure() {
   form?.querySelector('[data-defaut]')?.addEventListener('click', () => appliquer(true));
   zone.querySelector('[data-mesure-copier]')?.addEventListener('click', async () => {
     const msg = zone.querySelector('[data-mesure-msg]');
-    try { await navigator.clipboard.writeText(dernier); msg.textContent = 'Copié.'; } catch { msg.textContent = 'Copie impossible : sélectionnez le texte ci-dessus.'; }
+    try { await navigator.clipboard.writeText(dernier); msg.textContent = 'Copié.'; } catch { msg.textContent = 'Copie impossible : sélectionne le texte ci-dessus.'; }
   });
 }
 
@@ -927,7 +861,7 @@ function zoneCommunaute(progres = '') {
   const e = etatGarde();
   if (!e) {
     return `<button type="button" class="btn" data-garder-communaute><span aria-hidden="true">📥</span> Garder les articles et témoignages</button>
-      <span class="discret">textes seulement (quelques Mo) ; les images vous seront proposées ensuite</span>`;
+      <span class="discret">textes seulement (quelques Mo) ; les images te seront proposées ensuite</span>`;
   }
   const images = e.avecImages
     ? ` ; images : ${e.imagesGardees} gardée${e.imagesGardees > 1 ? 's' : ''} (${mo(e.octets || 0)})${e.imagesRefusees ? `, ${e.imagesRefusees} visible${e.imagesRefusees > 1 ? 's' : ''} en ligne seulement (le site d'origine refuse la copie)` : ''}`
@@ -1320,6 +1254,8 @@ initSite();
 initAccueil();
 initRangees(contenu);
 initPageResultats(contenu);
+initJoindre(contenu); // « + Ajouter à mon projet » (projets-joindre.js)
+initCartesVerset(contenu); // « Détails », « Réduire », verset voisin (carte-verset.js)
 majBascule();
 initHistorique({ lexique: clesLexique, racines: async () => Object.keys(await D.racines()) });
 initSelection({ traduction: () => traductionActive });
@@ -1344,5 +1280,5 @@ surChangement(() => {
 });
 Promise.all([
   initTraductions(),
-  D.sourates().then((l) => { nbVersets = [0, ...l.map((x) => x.versets)]; }).catch(() => {}),
+  D.sourates().then((l) => { nbVersets = [0, ...l.map((x) => x.versets)]; reglerNbVersets(nbVersets); }).catch(() => {}),
 ]).finally(router);

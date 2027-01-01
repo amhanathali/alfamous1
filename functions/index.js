@@ -201,7 +201,7 @@ async function retrouver(cle, uid, nom) {
 }
 
 export const changerNom = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enveloppe(async (req) => {
-  if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
+  if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connecte-toi.');
   const uid = req.auth.uid;
   const nom = validerNom(req.data?.nom);
   const cle = cleNom(nom);
@@ -216,8 +216,8 @@ export const changerNom = onCall({ timeoutSeconds: 300, memory: '512MiB' }, enve
   const refProfil = db.doc(`profils/${uid}`);
   await db.runTransaction(async (tx) => {
     const pris = await nomPris(tx, cle, uid, compte);
-    if (pris === 'reserve') throw new ErreurMembres('already-exists', 'Ce nom est celui d\'un compte supprimé. S\'il était le vôtre : avec le même courriel, vérifié, vous pourrez le reprendre.');
-    if (pris) throw new ErreurMembres('already-exists', 'Ce nom est déjà utilisé par un autre membre : choisissez-en un autre.');
+    if (pris === 'reserve') throw new ErreurMembres('already-exists', 'Ce nom est celui d\'un compte supprimé. S\'il était le tien : avec le même courriel, vérifié, tu pourras le reprendre.');
+    if (pris) throw new ErreurMembres('already-exists', 'Ce nom est déjà utilisé par un autre membre : choisis-en un autre.');
     const h = (await tx.get(refHisto)).data() || {};
     const profilExiste = (await tx.get(refProfil)).exists;
     verifierChangement({ actuel, nouveau: nom, depuisMs: h.depuis?.toMillis?.() ?? null });
@@ -242,8 +242,8 @@ export const supprimerCompte = onCall({ timeoutSeconds: 300, memory: '512MiB' },
 // Membre vérifié : lit une page https et renvoie titre, résumé, auteur, année, langue et type pour préremplir « Partager une
 // ressource ». 20 lectures par heure et par membre ; adresses privées, redirections et taille contrôlées (apercu-lien.js).
 export const apercuLien = onCall({ timeoutSeconds: 20, memory: '256MiB', secrets: [CLE_YOUTUBE] }, enveloppe(async (req) => {
-  if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
-  if (req.auth.token?.email_verified !== true) throw new ErreurMembres('permission-denied', 'Vérifiez votre courriel.');
+  if (!req.auth) throw new ErreurMembres('unauthenticated', 'Connecte-toi.');
+  if (req.auth.token?.email_verified !== true) throw new ErreurMembres('permission-denied', 'Vérifie ton courriel.');
   const url = validerUrl(req.data?.url);
   const db = getFirestore();
   const ref = db.doc(`limitesApercu/${req.auth.uid}`);

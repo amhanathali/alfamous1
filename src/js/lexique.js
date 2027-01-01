@@ -5,6 +5,7 @@
 // (clé = mot, racine ou expression, enregistrée sans voyelles). La liste est donc construite à partir
 // de toutes les définitions, lues une fois par visite (environ 360 documents ; à revoir au-delà de
 // quelques milliers). Publier, modifier, signaler, masquer : même code que les commentaires de versets.
+import { htmlJoindre } from './projets-joindre.js';
 import * as D from './donnees.js';
 import { firebase, avecDelai, avecRelance, lireDelai } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
@@ -97,8 +98,8 @@ function auteurEffectif(uid) {
 }
 
 const AMPOULE = `Pour interpréter un mot, une racine ou une expression : <b>+ Nouvelle entrée</b>, ou le bouton du lexique dans les
-  résultats d'une recherche. Une interprétation par membre et par entrée : si vous en avez déjà une, vous la modifiez (l'ancienne
-  version reste dans l'historique). Une interprétation vide marque l'entrée « à étudier ». Cliquez sur une entrée pour ouvrir sa
+  résultats d'une recherche. Une interprétation par membre et par entrée : si tu en as déjà une, tu la modifies (l'ancienne
+  version reste dans l'historique). Une interprétation vide marque l'entrée « à étudier ». Clique sur une entrée pour ouvrir sa
   fiche : ses interprétations, ses occurrences, les articles liés et les racines proches.`;
 
 // Recherche principale « dans Le lexique » (#/q/…) : la même liste, avec le terme cherché déjà dans le filtre et tous
@@ -140,7 +141,7 @@ async function vueListe(contenu, encoreLa = estListe) {
       <div class="tafsir-ligne"><div class="filtres">${[['toutes', 'Toutes'], ['racines', 'Racines du Coran'], ['autres', 'Expressions et autres'], ['etudier', 'À étudier']]
         .map(([k, l]) => `<button type="button" data-filtre-lex="${k}" class="${filtre === k ? 'actif' : ''}">${l}</button>`).join('')}</div></div>
       <div class="tafsir-ligne"><input id="filtre-lexique" class="filtre-lexique" type="search" dir="auto" autocomplete="off" spellcheck="false" data-aide="filtre-lexique"
-        placeholder="Filtrer : racine, mot, auteur, texte…" value="${echapper(saisie)}" aria-label="Filtrer le lexique"></div>
+        placeholder="Filtrer le lexique…" value="${echapper(saisie)}" aria-label="Filtrer le lexique"></div>
       <div class="liste-lex tafsir-liste" id="liste-lex"></div>
     </div>
     ${lienDonnees()}`;
@@ -164,22 +165,22 @@ async function vueListe(contenu, encoreLa = estListe) {
     // Clé présente seulement chez d'autres auteurs (liste « Mes entrées ») : l'ouvrir pour comparer et écrire la sienne.
     const ailleurs = cleFiltre && toutes.some((e) => e.cle === cleFiltre) && !liste.some((e) => e.cle === cleFiltre);
     const proposer = session.niveau >= 1 && cleFiltre && cleFiltre.length <= CLE_MAX && (ailleurs || !toutes.some((e) => e.cle === cleFiltre))
-      ? `<a class="lex-ligne lex-proposer" href="${lienNouvelle(cleFiltre)}"><span class="lex-cle">${ailleurs ? '' : '+ Nouvelle entrée '}« <span dir="auto">${echapper(cleFiltre)}</span> »</span>
-          <span class="lex-extrait">${ailleurs ? "Entrée interprétée par d'autres auteurs : ouvrez-la pour comparer et écrire la vôtre."
-            : 'Aucune entrée ne porte exactement ce nom : créez-la (fiche avec la clé à saisir).'}</span></a>` : '';
+      ? `<a class="lex-ligne ligne lex-proposer" href="${lienNouvelle(cleFiltre)}"><span class="lex-cle ligne-titre">${ailleurs ? '' : '+ Nouvelle entrée '}« <span dir="auto">${echapper(cleFiltre)}</span> »</span>
+          <span class="lex-extrait ligne-detail">${ailleurs ? "Entrée interprétée par d'autres auteurs : ouvre-la pour comparer et écrire la tienne."
+            : 'Aucune entrée ne porte exactement ce nom : crée-la (fiche avec la clé à saisir).'}</span></a>` : '';
     zone.innerHTML = proposer + liste.slice(0, affiches).map((e) => {
       const racine = estRacine(e.cle, racines);
       const texte = e.aEtudier ? '' : e.derniere ? extraitAutour(e.derniere.texte, 160, saisie) : 'Interprétation masquée par un modérateur.';
       const noms = auteur || !e.auteurs.length ? '' : `${e.auteurs.join(', ')}${texte ? ' — ' : ''}`;
-      return `<a class="lex-ligne" href="${avecTerme(lienEntree(e.cle), saisie)}">
-        <span class="lex-cle"><span class="${estArabe(e.cle) ? 'ar' : ''}" lang="${estArabe(e.cle) ? 'ar' : 'fr'}">${echapper(e.cle)}</span>${racine ? '' : '<span class="etiquette">expression</span>'}${e.aEtudier ? '<span class="etiquette a-etudier">à étudier</span>' : ''}</span>
-        <span class="lex-droite">${auteur ? '' : `<b>${e.definitions}</b> interprétation${e.definitions > 1 ? 's' : ''}<br>`}${racine ? `${pluriel(racines[e.cle].length, 'occurrence')}<br>` : ''}${e.le ? dateCourte(new Date(e.le)) : ''} ${compteurHtml(`lexique:${e.cle}`)}</span>
-        <span class="lex-extrait" dir="auto">${echapper(noms)}${echapper(texte)}</span></a>`;
+      return `<a class="lex-ligne ligne" href="${avecTerme(lienEntree(e.cle), saisie)}">
+        <span class="lex-cle ligne-titre"><span class="${estArabe(e.cle) ? 'ar' : ''}" lang="${estArabe(e.cle) ? 'ar' : 'fr'}">${echapper(e.cle)}</span>${racine ? '' : '<span class="etiquette">expression</span>'}${e.aEtudier ? '<span class="etiquette a-etudier">à étudier</span>' : ''}</span>
+        <span class="lex-droite ligne-etat">${auteur ? '' : `<b>${e.definitions}</b> interprétation${e.definitions > 1 ? 's' : ''}<br>`}${racine ? `${pluriel(racines[e.cle].length, 'occurrence')}<br>` : ''}${e.le ? dateCourte(new Date(e.le)) : ''} ${compteurHtml(`lexique:${e.cle}`)}</span>
+        <span class="lex-extrait ligne-detail" dir="auto">${echapper(noms)}${echapper(texte)}</span></a>`;
     }).join('') || (proposer ? '' : vide(entrees.length, c));
     zone.querySelectorAll('.lex-cle, .lex-extrait').forEach((el) => surlignerDans(el, saisie));
     if (zone.nextElementSibling?.matches('.plus')) zone.nextElementSibling.remove();
     if (liste.length > affiches) {
-      zone.insertAdjacentHTML('afterend', `<button type="button" class="plus">Afficher ${Math.min(PAR_PAGE, liste.length - affiches)} entrées de plus (${liste.length - affiches} restantes)</button>`);
+      zone.insertAdjacentHTML('afterend', `<button type="button" class="plus">Afficher la suite (${affiches} affichées / ${liste.length})</button>`);
       zone.nextElementSibling.onclick = () => { affiches += PAR_PAGE; dessiner(); };
     }
   };
@@ -201,7 +202,7 @@ async function vueListe(contenu, encoreLa = estListe) {
 function vide(nbEntrees, choix) {
   if (nbEntrees) return depuisRecherche ? `<p class="vide">Aucune entrée ne correspond. Chercher dans ${boutonsAutresModes('lexique')}.</p>` : '<p class="vide">Aucune entrée ne correspond.</p>';
   if (choix === 'moi') {
-    return `<p class="vide">Vous n'avez encore interprété aucune entrée. <b>+ Nouvelle entrée</b>, ou importez un fichier
+    return `<p class="vide">Tu n'as encore interprété aucune entrée. <b>+ Nouvelle entrée</b>, ou importe un fichier
       (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-lex="tous">Voir tous les auteurs</button></p>`;
   }
   return '<p class="vide">Le lexique est vide pour l\'instant.</p>';
@@ -264,12 +265,12 @@ async function surFichier(e) {
     const refus = refusFichier({ fichier: fichier.name, texte: contenu, auteur: session.nom, genre: 'lexique' });
     if (refus) { msg.textContent = refus; return; }
     const lu = lireFichierLexique(contenu);
-    if (lu.entrees.length && lu.entrees.every((x) => /^\d+$/.test(x.cle))) { msg.textContent = 'Fichier refusé : ce sont des versets (sourate|verset|texte). Importez-le dans le bloc Versets.'; return; }
+    if (lu.entrees.length && lu.entrees.every((x) => /^\d+$/.test(x.cle))) { msg.textContent = 'Fichier refusé : ce sont des versets (sourate|verset|texte). Importe-le dans le bloc Versets.'; return; }
     if (!lu.entrees.length) {
       msg.textContent = `Aucune ligne utilisable dans ${fichier.name}${lu.erreurs.length ? ` (${lu.erreurs.length} en erreur, par exemple ligne ${lu.erreurs[0].ligne} : ${lu.erreurs[0].raison})` : ''}.`;
       return;
     }
-    msg.textContent = 'Comparaison avec vos interprétations…';
+    msg.textContent = 'Comparaison avec tes interprétations…';
     definitions = null;
     const toutes = await toutesLesDefinitions();
     const ailleurs = signeesAilleurs(toutes, session.nom, session.utilisateur.uid);
@@ -308,7 +309,7 @@ function dessinerApercu(contenu) {
         <div class="tafsir-apres"><span class="discret">Après :</span> ${texteOuEtudier(x.texte)}</div></li>`, p.remplacees.length <= 20)}
       ${liste('Nouvelles', p.nouvelles, (x) => `<li>${lienCle(x.cle)} ${texteOuEtudier(x.texte)}</li>`)}
       ${liste('Identiques (ignorées)', p.identiques, (x) => `<li>${lienCle(x.cle)}</li>`)}
-      ${liste('Masquées par un modérateur (ignorées : vous ne pouvez pas les modifier)', p.masquees, (x) => `<li>${lienCle(x.cle)}</li>`)}
+      ${liste('Masquées par un modérateur (ignorées : tu ne peux pas les modifier)', p.masquees, (x) => `<li>${lienCle(x.cle)}</li>`)}
       <p class="form-msg" id="lex-import-msg" role="alert"></p>
       <div class="fenetre-bas">
         <button type="button" class="btn" data-lex="annuler">Annuler</button>
@@ -327,7 +328,7 @@ async function importerLexique(bouton) {
   const { plan: p } = plan;
   const msg = document.querySelector('#lex-import-msg');
   const annuler = document.querySelector('[data-lex="annuler"]');
-  if (navigator.onLine === false) { msg.textContent = 'Hors connexion : l\'import demande le réseau. Réessayez une fois connecté.'; return; }
+  if (navigator.onLine === false) { msg.textContent = 'Hors connexion : l\'import demande le réseau. Réessaie une fois connecté.'; return; }
   bouton.disabled = true; if (annuler) annuler.disabled = true;
   const uid = session.utilisateur.uid;
   const total = p.nouvelles.length + p.remplacees.length;
@@ -364,7 +365,7 @@ async function importerLexique(bouton) {
     // Import partiel : ce qui est écrit le reste ; un nouvel import du même fichier ne refait que le reste.
     definitions = null; nombres.clear();
     const n = creees + remplacees;
-    msg.textContent = `Import interrompu après ${n} interprétation${n > 1 ? 's' : ''} (${creees} nouvelles, ${remplacees} remplacées) : ${messageErreur(e)} Réimportez le même fichier pour terminer : ce qui est déjà publié sera reconnu comme identique.`;
+    msg.textContent = `Import interrompu après ${n} interprétation${n > 1 ? 's' : ''} (${creees} nouvelles, ${remplacees} remplacées) : ${messageErreur(e)} Réimporte le même fichier pour terminer : ce qui est déjà publié sera reconnu comme identique.`;
     if (annuler) { annuler.disabled = false; annuler.textContent = 'Retour'; }
   }
 }
@@ -425,7 +426,7 @@ function etatCle(cle, racines, defs) {
   const sienne = deCle.some((d) => uid && d.auteurUid === uid);
   return `${estRacine(cle, racines) ? 'Racine du Coran' : 'Entrée du lexique'} · ${deCle.length
     ? `${pluriel(deCle.length, 'interprétation')}${sienne ? ', dont la vôtre (« Modifier la vôtre » ci-dessous)' : ''}`
-    : 'nouvelle entrée : écrivez la première interprétation'} ${compteurHtml(`lexique:${cle}`)}`;
+    : 'nouvelle entrée : écris la première interprétation'} ${compteurHtml(`lexique:${cle}`)}`;
 }
 
 async function vueEntree(contenu, cleBrute, q = '') {
@@ -449,7 +450,7 @@ async function vueEntree(contenu, cleBrute, q = '') {
     <section class="entree-tete">
       <div class="entree-haut">
         <div class="lex-titre">${titre}<p class="aide lex-cle-etat" data-cle-etat role="status"></p></div>
-        <span class="entree-actions"><button type="button" class="btn" data-lex="copier-lien"${cle ? '' : ' hidden'}>Copier le lien</button>${!saisir && cle ? boutonPartager({ titre: `${cle} — Lexique Alfamous`, cible: lienEntree(cle) }) : ''}</span>
+        <span class="entree-actions"><button type="button" class="btn" data-lex="copier-lien"${cle ? '' : ' hidden'}>Copier le lien</button>${!saisir && cle ? boutonPartager({ titre: `${cle} — Lexique Alfamous`, cible: lienEntree(cle) }) : ''}<span data-lex-joindre></span></span>
       </div>
       <div class="lex-tete"></div>
       <p class="rappel">Le sens d'un mot se déduit de ses occurrences dans le Coran ; les interprétations ci-dessous sont celles des membres.</p>
@@ -464,6 +465,7 @@ async function vueEntree(contenu, cleBrute, q = '') {
     if (!k) {
       tete.innerHTML = ''; fiche.innerHTML = '';
       contenu.querySelector('[data-lex="copier-lien"]').hidden = true;
+      contenu.querySelector('[data-lex-joindre]').innerHTML = '';
       etat.textContent = '';
       return;
     }
@@ -472,6 +474,9 @@ async function vueEntree(contenu, cleBrute, q = '') {
     if (mien !== tour) return; // la clé a changé entre-temps
     etat.innerHTML = etatCle(k, racines, defs);
     contenu.querySelector('[data-lex="copier-lien"]').hidden = false;
+    // Seule une entrée qui a une interprétation se joint à un projet (la même liste que « Joindre un élément »).
+    contenu.querySelector('[data-lex-joindre]').innerHTML = (await clesLexique().catch(() => [])).includes(k) ? htmlJoindre('lexique', k, k) : '';
+    if (mien !== tour) return;
     tete.innerHTML = teteEntree(k, racines);
     fiche.innerHTML = corpsEntree(k, racines);
     await remplirEntree(fiche, k, racines);

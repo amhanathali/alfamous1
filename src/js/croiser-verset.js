@@ -1,11 +1,12 @@
 // Atelier d'interprétation, lot D : « Croiser les mots » sous un VERSET (fiche Tafsir, #/tafsir/68:35). On coche les mots décisifs du verset ;
 // seuls les versets où ils se croisent sont gardés, le verset étudié toujours en tête, avec son contexte (deux versets avant et après).
 // Calculs : croiser-verset-outils.js (pur, testé) ; choix des versets : selection.js ; dépôt pour l'IA : depot-croise.js.
+import { carteCompacte } from './carte-verset.js';
 import * as D from './donnees.js';
 import { echapper } from './commentaires-format.js';
 import { ampouleTitre } from './aides-outils.js';
 import { caseChoisir, barreListe, statutVerset, reajusterListe } from './selection.js';
-import { indexerTexte, caracteresVersets, tropLong, refPoint } from './croiser-outils.js';
+import { indexerTexte, caracteresVersets, tropLong } from './croiser-outils.js';
 import { refsDuPassage, surRetourDeSession, MAX_PASSAGE_CONTEXTE } from './themes-lecture.js';
 import { croiserVerset, motsDecisifs, normaliserEtatVerset, phrasePaire, peutCroiser, MOTS_CONSEILLES, TRES_FREQUENT } from './croiser-verset-outils.js';
 
@@ -16,7 +17,7 @@ let indexe = null;
 
 const AIDE = `<p>Un verset a souvent plusieurs mots qui décident de son sens. Coche <b>deux ou trois</b> d'entre eux : seuls les versets où ils se trouvent ensemble sont gardés, pour comparer leurs emplois sans lire tout le Coran. Un mot rare (50 versets ou moins) apporte tous ses versets.</p>
   <p>Le verset que tu étudies est <b>toujours</b> dans le résultat, en premier. Les deux versets avant et les deux après sont joints au dossier, marqués « contexte », sans être comptés. Si la carte des thèmes est lisible, tu peux choisir à la place <b>le passage du verset</b>.</p>
-  <p>Ensuite : « Voir les versets croisés », choisis-les, puis « Ajouter à un projet ». Sur la page du projet, « Préparer le dossier dans l'Atelier » le rassemble.</p>`;
+  <p>Ensuite : « Voir les versets croisés », choisis-les, puis « Ajouter à un projet ». Sur la page du projet, « Préparer pour mon IA » le rassemble.</p>`;
 const AIDE_PASSAGE = `<p>Un passage est une suite de versets de la même sourate qui parlent du même sujet, selon la carte des thèmes d'Alfamous. C'est un découpage proposé, à corriger : il aide à lire le verset dans son ensemble, il ne prouve rien.</p>
   <p>Choisis-le pour joindre au dossier tout le passage du verset (${MAX_PASSAGE_CONTEXTE} versets au plus, les plus proches du verset étudié) à la place des versets d'avant et d'après. Les versets joints sont marqués « contexte » et jamais comptés.</p>`;
 const AIDE_RARE = '<p>Un mot qui n\'a que 50 versets ou moins : tous ses versets sont pris, même sans un autre mot décisif. Décoche si tu veux seulement les versets où deux mots se croisent.</p>';
@@ -42,7 +43,7 @@ export async function initCroiserVerset(zone, ref) {
 
   zone.innerHTML = `<section class="croiser croiser-verset" aria-labelledby="crv-t">
     <h2 id="crv-t" class="croiser-titre">Croiser les mots du verset ${ampouleTitre('Croiser les mots du verset', AIDE)}</h2>
-    <p class="aide">Pour interpréter ${refPoint(ref)} en le comparant aux autres emplois de ses mots : coche les mots décisifs (${MOTS_CONSEILLES} au plus sont conseillés).</p>
+    <p class="aide">Pour interpréter ${ref} en le comparant aux autres emplois de ses mots : coche les mots décisifs (${MOTS_CONSEILLES} au plus sont conseillés).</p>
     <div data-crv-mots></div>
     <label class="croiser-rare"><input type="checkbox" name="rare-tous" data-crv-rare> Prendre tous les versets d'un mot rare ${ampouleTitre('Mot rare', AIDE_RARE)}</label>
     <fieldset class="croiser-contexte" data-crv-contexte hidden><legend>Contexte joint au dossier ${ampouleTitre('Le passage du verset', AIDE_PASSAGE)}</legend>
@@ -80,6 +81,7 @@ export async function initCroiserVerset(zone, ref) {
         ${tropLong(total) ? '<br><span class="croiser-alerte">Dossier long : certaines IA coupent la fin. Retire un mot.</span>' : ''}`;
     $('[data-crv-voir]').disabled = !pret;
   }
+  const carte = (x) => { const [s, v] = x.ref.split(':').map(Number); return carteCompacte(s, v, { v, ar: x.ar, page: idx.liste[idx.pos.get(x.ref)]?.page }); };
   const puce = (x) => {
     const s = statutVerset(x.ref);
     const t = s === 'manuel' ? ['main', 'à la main'] : s === 'auto' ? ['auto', 'automatique'] : s === 'ecarte' ? ['ecarte', 'écarté à la main'] : null;
@@ -89,13 +91,13 @@ export async function initCroiserVerset(zone, ref) {
     const z = $('[data-crv-res]'); if (!etat.resultats || !etat.mots.length) { z.innerHTML = ''; return; }
     const c = calcul(); const cadre = z.querySelector('.croiser-cadre'); const haut = cadre ? cadre.scrollTop : 0;
     z.innerHTML = `<h3 class="croiser-sous">Versets croisés</h3>
-      <p class="aide">Verset ${refPoint(ref)} croisé avec ${etat.mots.map(mot).join(' + ')}.</p>
+      <p class="aide">Verset ${ref} croisé avec ${etat.mots.map(mot).join(' + ')}.</p>
       ${barreListe(refsDe(c), origine, () => ({ type: 'verset', ref, titre: `Verset ${ref.replace(':', '.')}`, etat: normaliserEtatVerset(etat) }))}
-      <p class="discret">${nb(c.versets.length)} affichés / ${nb(c.versets.length)} au total</p>
-      <div class="croiser-cadre" tabindex="0" aria-label="Versets croisés">${c.versets.map((x, i) => `<article class="croiser-v" data-ref="${x.ref}">
-        <div class="croiser-v-tete">${caseChoisir(x.ref)} <a class="ref" href="#/q/${encodeURIComponent(x.ref)}">${refPoint(x.ref)}</a> ${puce(x)}${x.via.length ? ` <span class="discret">avec ${x.via.map(mot).join(' ')}</span>` : ''}</div>
-        <p class="ar croiser-ar" lang="ar">${echapper(x.ar)}</p>
-        ${i === 0 ? c.contexte.map((v) => `<div class="croiser-vois"><span class="discret">contexte, non compté : <a href="#/q/${encodeURIComponent(v.ref)}">${refPoint(v.ref)}</a></span><p class="ar croiser-ar" lang="ar">${echapper(v.ar)}</p></div>`).join('') : ''}</article>`).join('')}</div>`;
+      <p class="discret">${nb(c.versets.length)} affichés / ${nb(c.versets.length)}</p>
+      <div class="croiser-cadre" tabindex="0" aria-label="Versets croisés">${c.versets.map((x, i) => `<div class="croiser-v" data-ref="${x.ref}">
+        <div class="croiser-v-tete">${puce(x)}${x.via.length ? ` <span class="discret">avec ${x.via.map(mot).join(' ')}</span>` : ''}</div>
+        ${carte(x)}
+        ${i === 0 ? c.contexte.map((v) => `<div class="croiser-vois"><span class="discret">contexte, non compté : <a href="#/q/${encodeURIComponent(v.ref)}">${v.ref}</a></span><p class="ar croiser-ar" lang="ar">${echapper(v.ar)}</p></div>`).join('') : ''}</div>`).join('')}</div>`;
     const nc = z.querySelector('.croiser-cadre'); if (nc) nc.scrollTop = haut;
   }
   function maj() {

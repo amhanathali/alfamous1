@@ -51,7 +51,7 @@ export function creerPanneau(o) {
   const c = () => o.ctx();
   let racinesCoran = {};
   let filsAuto = [];
-  D.racines().then((r) => { racinesCoran = r; dessiner(); }).catch(() => avis('Liste des racines du Coran indisponible (réseau ?) : rechargez la page une fois connecté.', { cle: 'racines-indisponibles' }));
+  D.racines().then((r) => { racinesCoran = r; dessiner(); }).catch(() => avis('Liste des racines du Coran indisponible (réseau ?) : recharge la page une fois connecté.', { cle: 'racines-indisponibles' }));
 
   async function chargerFilsAuto() {
     const a = o.article();
@@ -94,10 +94,10 @@ export function creerPanneau(o) {
           ${s.note ? `<div class="petit">${echapper(s.note)}</div>` : ''}${o.note ? '' : `<label class="cite"><input type="checkbox" data-pub-s="${i}" ${s.publique ? 'checked' : ''}> publiée en bas de l'article</label>`}</div>
           <div class="actions">${retirer('sources', i)}</div></div>`).join('') || vide('Aucune source.')}
         <div class="ctx-ajout ctx-source"><input type="text" data-s-titre placeholder="Titre"><input type="text" data-s-url placeholder="https://… (facultatif)"><input type="text" data-s-note placeholder="Note (facultative)"><button type="button" class="btn" data-ajout-ok="sources">Ajouter</button></div>
-        <p><button type="button" class="btn" data-choisir="biblio">+ Depuis Biblio…</button> <span class="petit">ressources publiées ; leur résumé passe dans le Dossier pour IA</span></p>`)}
+        <p><button type="button" class="btn" data-choisir="biblio">+ Depuis Biblio…</button> <span class="petit">ressources publiées ; leur résumé passe dans « Préparer pour mon IA »</span></p>`)}
       ${section('fichiers', 'Fichiers', x.fichiers.length, x.fichiers.map((f, i) => `<div class="ctx-item"><div>📄 <a href="#" data-ouvrir-f="${i}">${echapper(f.nom)}</a> <span class="petit">${Math.ceil((f.taille || 0) / 1024)} Ko · privé</span></div></div>`).join('') || vide('Les fichiers importés (Word…) sont rangés ici.'))}
       ${section('fils', 'Discussions', fils.length, `
-        ${fils.map((f) => `<div class="ctx-item"><div><a href="#/discussion/${encodeURIComponent(f.id)}" target="_blank">${echapper(f.titre)}</a> ${f.auto ? '<span class="petit">lié à l\'article</span>' : ''}</div><div class="actions">${f.auto ? '' : retirer('fils', x.fils.findIndex((g) => g.id === f.id))}</div></div>`).join('') || vide('Aucun fil. Depuis un fil, copiez son adresse ici.')}
+        ${fils.map((f) => `<div class="ctx-item"><div><a href="#/discussion/${encodeURIComponent(f.id)}" target="_blank">${echapper(f.titre)}</a> ${f.auto ? '<span class="petit">lié à l\'article</span>' : ''}</div><div class="actions">${f.auto ? '' : retirer('fils', x.fils.findIndex((g) => g.id === f.id))}</div></div>`).join('') || vide('Aucun fil. Depuis un fil, copie son adresse ici.')}
         <div class="ctx-ajout"><input type="text" data-ajout="fils" placeholder="adresse ou identifiant de la discussion"><button type="button" class="btn" data-ajout-ok="fils">Ajouter</button></div>`)}
       ${section('notes', 'Notes liées', x.notes.length, `
         ${x.notes.map((n, i) => `<div class="ctx-item"><div><a href="#/note/${encodeURIComponent(n.id)}" target="_blank">${echapper(n.titre)}</a> <span class="petit">privée</span></div><div class="actions">${retirer('notes', i)}</div></div>`).join('') || vide('Aucune note.')}
@@ -108,7 +108,7 @@ export function creerPanneau(o) {
         <div class="ctx-ajout"><select data-verif-type>${Object.entries(TYPES_VERIF).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><input type="text" data-ajout="verification" placeholder="Point à vérifier"><button type="button" class="btn" data-ajout-ok="verification">Ajouter</button></div>`)}
       ${section('definitions', 'Interprétations proposées', x.definitions.length, `
         ${x.definitions.map((d, i) => `<div class="ctx-item"><div><b dir="auto">${echapper(d.cle)}</b> <span class="etat ${d.statut === 'publiée' ? 'publie' : 'brouillon'}">${echapper(d.statut)}</span><div class="petit">${echapper(d.texte)}</div></div>
-          <div class="actions">${d.statut !== 'publiée' ? `<button type="button" data-publier-def="${i}">publier au lexique…</button>` : ''}${retirer('definitions', i)}</div></div>`).join('') || vide('Une interprétation proposée reste « à valider » ; elle n\'est publiée au lexique que sur votre décision.')}
+          <div class="actions">${d.statut !== 'publiée' ? `<button type="button" data-publier-def="${i}">publier au lexique…</button>` : ''}${retirer('definitions', i)}</div></div>`).join('') || vide('Une interprétation proposée reste « à valider » ; elle n\'est publiée au lexique que sur ta décision.')}
         <div class="ctx-ajout ctx-source"><input type="text" data-def-cle placeholder="Clé (racine, mot ou expression)" dir="auto"><input type="text" data-def-texte placeholder="Interprétation proposée"><button type="button" class="btn" data-ajout-ok="definitions">Ajouter</button></div>`)}
       ${section('recherches', 'Recherches Alfamous', x.recherches.length, `
         ${x.recherches.map((r, i) => `<div class="ctx-item"><div><a href="${lienRequete(r.q)}" target="_blank" dir="auto">${echapper(r.q)}</a></div><div class="actions">${retirer('recherches', i)}</div></div>`).join('') || vide('Requêtes à rejouer d\'un clic (ex. r:صوم, صوم 2:183).')}
@@ -180,7 +180,7 @@ export function creerPanneau(o) {
       // Biblio : les ressources choisies deviennent des sources (repérées par leur identifiant de fiche).
       const deja = new Set(liste === 'biblio' ? c().sources.filter((x) => x.biblio).map((x) => x.biblio) : c()[liste].map((x) => x.id));
       ouvrirFenetre(`<h2>${{ notes: 'Notes', biblio: 'Biblio : ressources publiées' }[liste] || 'Articles publiés'}</h2>
-        <input type="search" data-filtre-choix data-aide="non" placeholder="Filtrer…">
+        <input type="search" data-filtre-choix data-aide="non" placeholder="Filtrer la liste…" aria-label="Filtrer la liste">
         <div class="liste-choix">${items.map((it) => `<label class="choix"><input type="checkbox" value="${it.id}" ${deja.has(it.id) ? 'checked disabled' : ''}><span>${echapper(it.titre)} <small class="aide">${echapper(it.info)}</small></span></label>`).join('') || '<p class="aide">Rien à choisir.</p>'}</div>
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-choix-ok>Ajouter</button></div>`);
       const f = document.querySelector('#fenetre');
@@ -215,7 +215,7 @@ export function creerPanneau(o) {
         await publierCommentaire('lexique', d.cle, d.texte);
         d.statut = 'publiée';
         fermerFenetre(); dessiner(); o.sauver();
-        o.msg.style.color = 'var(--discret)'; o.msg.textContent = `Interprétation publiée au lexique (${d.cle}). Enregistrez le brouillon pour garder son statut.`;
+        o.msg.style.color = 'var(--discret)'; o.msg.textContent = `Interprétation publiée au lexique (${d.cle}). Enregistre le brouillon pour garder son statut.`;
       } catch (e) { msgF.textContent = messageErreur(e); b.disabled = false; }
     });
   }
@@ -435,14 +435,14 @@ export async function construireDossier(d, article) {
 }
 
 export async function fenetreDossier(d, article) {
-  ouvrirFenetre('<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="aide">Préparation (versets copiés des données, interprétations du lexique)…</p>');
+  ouvrirFenetre('<h2>Préparer pour mon IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="aide">Préparation (versets copiés des données, interprétations du lexique)…</p>');
   let texte;
-  try { texte = await construireDossier(d, article); } catch (e) { ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }
-  ouvrirFenetre(`<h2>Dossier pour IA <small>(Claude, GPT, Gemini, etc.)</small></h2>
-    <p class="aide">Texte à coller dans une conversation avec une IA (Claude, GPT, Gemini, etc.). Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.livre ? 'Reprends ensuite le chapitre révisé dans l\'éditeur du chapitre (mode HTML).' : d.note ? 'Recollez ensuite le texte obtenu dans la note.' : 'Recollez ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
+  try { texte = await construireDossier(d, article); } catch (e) { ouvrirFenetre(`<h2>Préparer pour mon IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }
+  ouvrirFenetre(`<h2>Préparer pour mon IA <small>(Claude, GPT, Gemini, etc.)</small></h2>
+    <p class="aide">Texte à coller dans une conversation avec une IA (Claude, GPT, Gemini, etc.). Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.livre ? 'Reprends ensuite le chapitre révisé dans l\'éditeur du chapitre (mode HTML).' : d.note ? 'Recolle ensuite le texte obtenu dans la note.' : 'Recolle ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
     ${d.livre?.voisinsTous ? '<label class="case-ligne"><input type="checkbox" data-dossier-voisins> <span>Chapitres voisins : compter aussi les sections hors texte</span></label>' : ''}
     ${d.livre?.remarques ? `<label class="case-ligne"><input type="checkbox" data-dossier-remarques checked> <span>Inclure les remarques ouvertes (${(d.livre.remarques.match(/^\[R\d+\] Passage/gm) || []).length}) <small>— la réponse de Claude se recolle ensuite dans la colonne Remarques</small></span></label>` : ''}
-    <textarea class="dossier" spellcheck="false" aria-label="Dossier pour IA">${echapper(texte)}</textarea>
+    <textarea class="dossier" spellcheck="false" aria-label="Préparer pour mon IA">${echapper(texte)}</textarea>
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn" data-dossier="telecharger">Télécharger (.md)</button><button type="button" class="btn principal" data-dossier="copier">Copier</button></div>`);
   const f = document.querySelector('#fenetre');

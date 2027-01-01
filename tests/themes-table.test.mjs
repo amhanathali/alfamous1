@@ -85,11 +85,11 @@ test('ampoules : la description, sans mise en garde répétée, une seule par li
 test('table : de vrais boutons, aria-expanded, deux gestes séparés, l\'arabe lu à l\'ouverture seulement', () => {
   const t = lire('../src/js/themes-table.js');
   assert.match(t, /<button type="button" class="tm-fleche" data-tm-basculer aria-expanded="false" aria-controls=/); assert.match(t, /setAttribute\('aria-expanded'/);
-  assert.match(t, /lien: `#\/q\/\$\{encodeURIComponent\(ref\)\}`/, 'un verset ouvre la recherche principale, comme avant');
+  assert.match(t, /remplirCompactes\(x, x\.dataset\.tmCartes\.split\(' '\)\)/, 'les versets d\'un passage sont les cartes communes, posées à l\'ouverture');
   assert.match(t, /lien: O\.adresseRecherche\(O\.requetePassage\(p\)\)/, 'un passage ouvre la recherche de sa plage');
-  assert.match(t, /Tout envoyer à la recherche/); assert.doesNotMatch(t, /Tout replier|data-tm-compte/); assert.match(t, /sessionStorage/);
+  assert.match(t, /libelleEnvoi/); assert.doesNotMatch(t, /Tout replier|data-tm-compte/); assert.match(t, /sessionStorage/);
   assert.ok(!/\b(confirm|alert|prompt)\(/.test(t));
-  assert.ok(!/D\.texte/.test(t.slice(0, t.indexOf('function chargerVerset'))), 'le texte arabe n\'est lu que dans chargerVerset, à l\'ouverture');
+  assert.doesNotMatch(t, /D\.texte|donnees\.js/, 'la table ne lit pas le texte arabe elle-même : les cartes le lisent à l\'ouverture d\'un passage');
   assert.match(lire('../src/css/themes.css'), /\.tm-fleche \{[^}]*min-width: 44px; min-height: 44px/);
   assert.match(lire('../src/css/themes.css'), /\.tm-texte \{[^}]*min-height: 44px/);
 });

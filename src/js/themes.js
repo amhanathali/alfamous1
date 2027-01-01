@@ -134,7 +134,7 @@ function vueVerset(ctx, ref) {
   if (!v) { zone.innerHTML = '<p class="message">Ce verset n’a pas de passage dans la carte.</p>'; return; }
   const p = v.passage; const voisin = (x, mot) => x ? `<a href="${adresseVerset(x.s, x.de)}">${mot} : ${nomPassage(x)}</a> ${x.themes[0] ? puceTheme(c, x.themes[0], { principal: true }) : ''}` : `<span class="discret">${mot} : aucun</span>`;
   zone.innerHTML = `<div class="carte themes-carte" data-themes-verset="${v.ref}">
-    <h2>Verset ${v.ref.replace(':', '.')}</h2>
+    <h2>Verset ${v.ref}</h2>
     <p class="discret">Sourate ${p.s} : ${texteRelu(c.relu?.[p.s])}.</p>
     <p><b>Thème principal</b> <span class="discret">et son grand thème</span></p>${puces(c, [v.principal], { principal: v.principal, grands: [c.themes[v.principal]?.grand].filter(Boolean) })}
     <p><b>Autres thèmes du passage</b></p>${blocThemes(c, v.autres)}

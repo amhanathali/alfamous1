@@ -6,6 +6,7 @@
 //   #/contact/message/<id>             un message et ses réponses
 //   #/contact/modifier/<id>            modifier son message (tant qu'il n'a aucune réponse)
 // Écritures depuis le navigateur, vérifiées par firestore.rules (messages, brouillonsMessages, lus).
+import { confirmer } from './confirmer.js';
 import { sansReseau, MESSAGE_GARDE, garderTexte, oublierTexte, retrouverTexte } from './texte-garde.js';
 import { direDans } from './avis.js';
 import { firebase, avecDelai, lireDelai } from './firebase.js';
@@ -106,22 +107,22 @@ async function marquerLu(id) {
 // ---------- Bienvenue et courriel direct ----------
 // Dans l'ampoule du titre (6 déc. 2026 : ampoule plutôt qu'un long descriptif ; c'était un « Bienvenue » pliable).
 function bienvenue() {
-  return ampouleTitre("Bienvenue dans la messagerie d'Alfamous", `<p>Cette page est votre <b>boîte de messages Alfamous</b> : une boîte secondaire, réservée au projet, à côté de votre
-      courriel habituel. On y écrit, on y répond, et les réponses vous attendent ici à votre prochaine visite.</p>
+  return ampouleTitre("Bienvenue dans la messagerie d'Alfamous", `<p>Cette page est ta <b>boîte de messages Alfamous</b> : une boîte secondaire, réservée au projet, à côté de ton
+      courriel habituel. On y écrit, on y répond, et les réponses t’attendent ici à ta prochaine visite.</p>
     <ul>
-      <li><b>Aucun courriel, jamais.</b> Alfamous n'envoie rien dans votre boîte personnelle : ni notification, ni
+      <li><b>Aucun courriel, jamais.</b> Alfamous n'envoie rien dans ta boîte personnelle : ni notification, ni
         infolettre, ni publicité. Les nouveautés s'affichent dans l'onglet <b>Non lus</b> et sur l'onglet <b>?</b> du menu.</li>
-      <li><b>Vous choisissez qui vous lit</b> (« À ») : tous les visiteurs, les membres connectés, les modérateurs ou les
+      <li><b>Tu choisis qui te lit</b> (« À ») : tous les visiteurs, les membres connectés, les modérateurs ou les
         administrateurs. Les réponses ont le même public que le message.</li>
-      <li><b>Signé ou anonyme.</b> Un message anonyme s'adresse à tous les visiteurs ; votre nom n'apparaît pas (seul
+      <li><b>Signé ou anonyme.</b> Un message anonyme s'adresse à tous les visiteurs ; ton nom n'apparaît pas (seul
         l'administrateur peut le voir, pour la modération).</li>
-      <li><b>Brouillon</b> : préparez votre message et envoyez-le quand il est prêt. <b>Modifier ou supprimer</b> : tant
+      <li><b>Brouillon</b> : prépare ton message et envoie-le quand il est prêt. <b>Modifier ou supprimer</b> : tant
         que personne n'a répondu (une réponse : tant qu'elle est la dernière du fil).</li>
       <li><b>Respect</b> : un message déplacé se signale en un clic ; les modérateurs veillent.</li>
     </ul>
-    <p>Vous préférez votre messagerie habituelle ? <a href="mailto:${COURRIEL_CONTACT}">${COURRIEL_CONTACT}</a>.</p>`);
+    <p>Tu préfères ta messagerie habituelle ? <a href="mailto:${COURRIEL_CONTACT}">${COURRIEL_CONTACT}</a>.</p>`);
 }
-const courrielDirect = () => `<p class="courriel-direct">Vous préférez votre messagerie habituelle ? Écrivez à
+const courrielDirect = () => `<p class="courriel-direct">Tu préfères ta messagerie habituelle ? Écris à
   <a href="mailto:${COURRIEL_CONTACT}">${COURRIEL_CONTACT}</a> <span class="aide">(réponse par courriel, hors de cette page)</span></p>`;
 
 // ---------- Liste ----------
@@ -179,10 +180,10 @@ async function vueListe(contenu) {
     ? '<a class="btn principal" href="#/contact/nouveau">+ Ajouter un message</a>'
     : '';
   const invitation = !session.utilisateur
-    ? `<p class="message">Pour écrire ici ou répondre, connectez-vous ou créez un compte (gratuit). Vous voyez les messages
+    ? `<p class="message">Pour écrire ici ou répondre, connecte-toi ou crée un compte (gratuit). Tu vois les messages
         adressés à tous les visiteurs.<br><button class="btn principal" data-compte="connexion">Se connecter</button>
         <button class="btn" data-compte="inscription">Créer un compte</button></p>`
-    : !membre() ? `<p class="message">Vérifiez d'abord le courriel de votre compte pour écrire et répondre.
+    : !membre() ? `<p class="message">Vérifie d'abord le courriel de ton compte pour écrire et répondre.
         <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>` : '';
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/contact')}</h1>${bienvenue()}<span class="resume">messagerie d'Alfamous · aucun courriel envoyé</span></div>
     ${courrielDirect()}${invitation}
@@ -236,18 +237,18 @@ async function vueListe(contenu) {
       const qui = mien(m) ? (m.anonyme ? 'Moi (anonyme)' : 'Moi') : signature(m);
       // Annonce « Alfamous » : une ligne qui mène au contenu annoncé (et le marque lu), sans réponses.
       if (m.annonce) {
-        return `<a class="fil-ligne annonce${nonLu ? ' non-lu' : ''}" href="${lienMessage(m)}" data-annonce="${echapper(m.id)}">
-          <div><div class="fil-titre" dir="auto"><span aria-hidden="true">${echapper(m.annonce.icone || '📣')}</span> ${echapper(objetAffiche(m))}</div>
-            <div class="fil-meta"><span>Alfamous</span>${etiquettePour(m.a)}${m.texte ? `<span>${echapper(m.texte)}</span>` : ''}</div></div>
-          <div class="fil-droite">${dateCourte(m.activiteLe)}</div></a>`;
+        return `<a class="fil-ligne ligne annonce${nonLu ? ' non-lu' : ''}" href="${lienMessage(m)}" data-annonce="${echapper(m.id)}">
+          <div><div class="fil-titre ligne-titre" dir="auto"><span aria-hidden="true">${echapper(m.annonce.icone || '📣')}</span> ${echapper(objetAffiche(m))}</div>
+            <div class="fil-meta ligne-etat"><span>Alfamous</span>${etiquettePour(m.a)}${m.texte ? `<span>${echapper(m.texte)}</span>` : ''}</div></div>
+          <div class="fil-droite ligne-etat">${dateCourte(m.activiteLe)}</div></a>`;
       }
-      return `<a class="fil-ligne${nonLu ? ' non-lu' : ''}${m.masque ? ' masque' : ''}" href="${lienMessage(m)}">
-        <div><div class="fil-titre" dir="auto">${echapper(objetAffiche(m))}</div>
-          <div class="fil-meta">${m.brouillon ? '<span class="etat brouillon">brouillon</span>' : ''}<span>${echapper(qui)}</span>${etiquettePour(m.a)}
+      return `<a class="fil-ligne ligne${nonLu ? ' non-lu' : ''}${m.masque ? ' masque' : ''}" href="${lienMessage(m)}">
+        <div><div class="fil-titre ligne-titre" dir="auto">${echapper(objetAffiche(m))}</div>
+          <div class="fil-meta ligne-etat">${m.brouillon ? '<span class="etat brouillon">brouillon</span>' : ''}<span>${echapper(qui)}</span>${etiquettePour(m.a)}
             ${n >= 2 && m.nbSignalements ? `<span class="signal">⚑ ${pluriel(m.nbSignalements, 'signalement')}</span>` : ''}</div>
-          ${ext ? `<div class="fil-extrait" dir="auto">${echapper(ext)}</div>` : ''}</div>
-        <div class="fil-droite">${m.brouillon ? `modifié<br>${dateCourte(m.modifieLe)}` : `<b>${m.nbReponses || 0}</b>réponse${m.nbReponses > 1 ? 's' : ''}<br>${dateCourte(m.activiteLe)}`}</div></a>`;
-    }).join('') || `<p class="vide">${t ? 'Aucun message ne correspond.' : ongletVu() === 'nonlus' ? 'Rien de nouveau depuis votre dernière visite.' : 'Aucun message.'}</p>`;
+          ${ext ? `<div class="fil-extrait ligne-detail" dir="auto">${echapper(ext)}</div>` : ''}</div>
+        <div class="fil-droite ligne-etat">${m.brouillon ? `modifié<br>${dateCourte(m.modifieLe)}` : `<b>${m.nbReponses || 0}</b>réponse${m.nbReponses > 1 ? 's' : ''}<br>${dateCourte(m.activiteLe)}`}</div></a>`;
+    }).join('') || `<p class="vide">${t ? 'Aucun message ne correspond.' : ongletVu() === 'nonlus' ? 'Rien de nouveau depuis ta dernière visite.' : 'Aucun message.'}</p>`;
     if (t) zone.querySelectorAll('.fil-titre, .fil-extrait, .fil-meta span:first-of-type').forEach((el) => surlignerDans(el, t));
   };
   contenu.querySelectorAll('[data-onglet]').forEach((b) => b.addEventListener('click', () => { onglet = b.dataset.onglet; dessiner(); }));
@@ -269,7 +270,7 @@ async function vueListe(contenu) {
 // ---------- Formulaire : nouveau message, brouillon, modification ----------
 async function vueFormulaire(contenu, { brouillon = null, modifier = null }) {
   if (!membre()) {
-    contenu.innerHTML = `<p class="message">Connectez-vous (courriel vérifié) pour écrire.
+    contenu.innerHTML = `<p class="message">Connecte-toi (courriel vérifié) pour écrire.
       <button class="btn principal" data-compte="connexion">Se connecter</button></p>`;
     return;
   }
@@ -286,7 +287,7 @@ async function vueFormulaire(contenu, { brouillon = null, modifier = null }) {
       const s = await lireDelai(F.getDocFromServer(F.doc(db, `messages/${modifier}`)));
       const m = s.exists() ? { id: s.id, ...s.data() } : null;
       if (!m || !messageModifiable(m, mien(m))) {
-        contenu.innerHTML = `<p class="message">Ce message ne peut plus être modifié (une réponse y est attachée, ou il n'est pas à vous).
+        contenu.innerHTML = `<p class="message">Ce message ne peut plus être modifié (une réponse y est attachée, ou il n'est pas à toi).
           <a href="#/contact/message/${echapper(modifier)}">Revenir au message</a></p>`;
         return;
       }
@@ -303,7 +304,7 @@ async function vueFormulaire(contenu, { brouillon = null, modifier = null }) {
       </div>
       <p class="aide aide-pour"></p>
       <label>Objet<input type="text" name="objet" maxlength="${LIMITES_MESSAGE.objet}" dir="auto" value="${echapper(d.objet)}" placeholder="En quelques mots"></label>
-      <label>Texte<textarea name="texte" maxlength="${LIMITES_MESSAGE.texte}" dir="auto" data-aide="message" placeholder="Votre message…">${echapper(d.texte)}</textarea></label>
+      <label>Texte<textarea name="texte" maxlength="${LIMITES_MESSAGE.texte}" dir="auto" data-aide="message" placeholder="Ton message…">${echapper(d.texte)}</textarea></label>
       <div class="editeur-bas">
         <div class="gauche"></div>
         <div class="droite">
@@ -356,7 +357,7 @@ async function vueFormulaire(contenu, { brouillon = null, modifier = null }) {
     occupe(false);
   });
   f.querySelector('[data-action="effacer"]')?.addEventListener('click', async () => {
-    if (!confirm('Supprimer ce brouillon ?')) return;
+    if (!(await confirmer({ titre: 'Supprimer ce brouillon ?' }))) return;
     try { await avecDelai(F.deleteDoc(F.doc(db, `brouillonsMessages/${idBrouillon}`))); location.hash = '#/contact'; } catch (e) { msg.textContent = messageErreur(e); }
   });
   f.addEventListener('submit', async (e) => {
@@ -457,7 +458,7 @@ async function vueMessage(contenu, id) {
     m = await lireFil(id);
   } catch (e) {
     contenu.innerHTML = e?.code === 'permission-denied'
-      ? '<p class="message">Ce message ne vous est pas adressé (ou il faut vous connecter). <a href="#/contact">Contact</a></p>'
+      ? '<p class="message">Ce message ne t’est pas adressé (ou il faut te connecter). <a href="#/contact">Contact</a></p>'
       : erreurHtml(e);
     return;
   }
@@ -479,12 +480,12 @@ async function vueMessage(contenu, id) {
       ${m.signalements.map((s) => `<p>⚑ ${s.cible === 'message' ? 'le message' : `la réponse ${echapper(s.cible)}`} · ${dateCourte(s.le)}${s.motif ? ` — ${echapper(s.motif)}` : ''}</p>`).join('')}
       <p><button type="button" class="btn" data-act="examines">Signalements examinés (retirer de « Signalés »)</button></p></section>` : ''}
     ${peutRepondre ? `<form class="editeur form-reponse" novalidate>
-      <label>Votre réponse <span class="aide">(lue par : ${lecteurs}${estMien ? '' : ', et l’auteur'})</span>
+      <label>Ta réponse <span class="aide">(lue par : ${lecteurs}${estMien ? '' : ', et l’auteur'})</span>
         <textarea name="texte" maxlength="${LIMITES_MESSAGE.texte}" dir="auto" data-aide="message-reponse"></textarea></label>
-      <div class="editeur-bas"><div class="gauche"><span class="aide">${m.anonyme && estMien ? 'Vous répondez sous « Anonyme (auteur du message) ».' : `Signée ${echapper(session.nom)}.`}</span></div>
+      <div class="editeur-bas"><div class="gauche"><span class="aide">${m.anonyme && estMien ? 'Tu réponds sous « Anonyme (auteur du message) ».' : `Signée ${echapper(session.nom)}.`}</span></div>
         <div class="droite"><button class="btn principal" type="submit">Répondre</button></div></div>
       <p class="form-msg" role="alert"></p></form>`
-      : !membre() ? '<p class="aide">Connectez-vous (courriel vérifié) pour répondre.</p>' : ''}
+      : !membre() ? '<p class="aide">Connecte-toi (courriel vérifié) pour répondre.</p>' : ''}
     <p class="form-msg global" role="alert"></p>`;
   const msgGlobal = contenu.querySelector('.form-msg.global');
   const { db, F } = await firebase();
@@ -515,7 +516,7 @@ async function vueMessage(contenu, id) {
       return recharger();
     } catch (err2) {
       direDans(f, err2?.code === 'permission-denied'
-        ? 'Réponse refusée : quelqu’un a peut-être répondu entre-temps. Rechargez la page.' : messageErreur(err2));
+        ? 'Réponse refusée : quelqu’un a peut-être répondu entre-temps. Recharge la page.' : messageErreur(err2));
       f.querySelector('button').disabled = false;
     }
   });
@@ -546,12 +547,12 @@ async function vueMessage(contenu, id) {
         }
         case 'supprimer': {
           if (tete) {
-            if (!confirm(m.nbReponses ? 'Supprimer définitivement ce message et toutes ses réponses ?' : 'Supprimer définitivement ce message ?')) return;
+            if (!(await confirmer({ titre: 'Supprimer définitivement ?', texte: m.nbReponses ? 'Ce message et toutes ses réponses seront supprimés. Cela ne se défait pas.' : 'Ce message sera supprimé. Cela ne se défait pas.' }))) return;
             await supprimerMessage(db, F, m, estMien);
             etat = null; location.hash = '#/contact';
             return;
           }
-          if (!confirm('Supprimer cette réponse ?')) return;
+          if (!(await confirmer({ titre: 'Supprimer cette réponse ?' }))) return;
           const lot = F.writeBatch(db);
           lot.delete(F.doc(db, chemin));
           if (r.masque) lot.delete(F.doc(db, `${chemin}/prive/texte`));
@@ -627,7 +628,7 @@ function fenetreSignalement(db, F, m, rid, apres) {
       await avecDelai(lot.commit());
       fermerFenetre(); apres();
     } catch (err) {
-      direDans(f, err?.code === 'permission-denied' ? 'Vous avez déjà signalé ce contenu.' : messageErreur(err));
+      direDans(f, err?.code === 'permission-denied' ? 'Tu as déjà signalé ce contenu.' : messageErreur(err));
     }
   });
 }

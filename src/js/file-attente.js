@@ -38,7 +38,7 @@ function suivre(e, envoi) {
     avis(`Envoyé : ${e.libelle}.`);
   }).catch((err) => {
     registre.marquer(e.id, 'refuse', messageRefus(err));
-    avis(`Non envoyé : ${e.libelle} — ${messageRefus(err)} Votre texte est gardé (⏳ en haut).`, { duree: 20000 });
+    avis(`Non envoyé : ${e.libelle} — ${messageRefus(err)} Ton texte est gardé (⏳ en haut).`, { duree: 20000 });
   }).finally(() => { suivis.delete(e.id); majCompteur(); document.dispatchEvent(new CustomEvent('file-attente')); });
 }
 
@@ -105,7 +105,7 @@ export function initFileAttente() {
     const e = registre.lire().find((x) => x.id === id);
     if (!e) return;
     if (b.dataset.faAct === 'copier') {
-      try { await navigator.clipboard.writeText(e.texte); b.textContent = 'Copié ✓'; } catch { b.textContent = 'Copie impossible : sélectionnez le texte'; }
+      try { await navigator.clipboard.writeText(e.texte); b.textContent = 'Copié ✓'; } catch { b.textContent = 'Copie impossible : sélectionne le texte'; }
     } else if (b.dataset.faAct === 'retirer') {
       registre.retirer(id); majCompteur();
       if (registre.lire().length) ouvrirFile(); else fermerFenetre();

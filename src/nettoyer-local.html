@@ -16,7 +16,7 @@
 <body>
 <h1>Nettoyage local d'Alfamous</h1>
 <p>Cette page retire le service worker (la copie de l'application gardée par le navigateur) et vide ses caches sur
-   <b>localhost</b>. Elle ne touche ni à vos données ni au site en ligne. Sans cela, l'ancien CSS peut rester affiché.</p>
+   <b>localhost</b>. Elle ne touche ni à tes données ni au site en ligne. Sans cela, l'ancien CSS peut rester affiché.</p>
 <div class="etat" id="etat">Nettoyage en cours…</div>
 <a class="bouton" href="/" id="retour" hidden>Ouvrir Alfamous</a>
 <script>
@@ -38,7 +38,7 @@
       if ('caches' in window) {
         for (const nom of await caches.keys()) { if (await caches.delete(nom)) caches_++; }
       }
-      afficher(`Terminé : ${retires} service worker retiré(s), ${caches_} cache(s) vidé(s). Ouvrez Alfamous ci-dessous ; si l'ancien affichage persiste, faites Ctrl+Maj+R.`, 'ok');
+      afficher(`Terminé : ${retires} service worker retiré(s), ${caches_} cache(s) vidé(s). Ouvre Alfamous ci-dessous ; si l'ancien affichage persiste, faites Ctrl+Maj+R.`, 'ok');
     } catch (err) {
       afficher('Échec du nettoyage : ' + err.message, 'echec');
     }

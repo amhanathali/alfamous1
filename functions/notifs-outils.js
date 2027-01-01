@@ -70,13 +70,13 @@ export function limiteAuteur(etat, combien, maintenant = Date.now()) {
 // Clé d'un chemin Firestore, utilisable comme identifiant de document.
 export const cleChemin = (chemin) => String(chemin).replace(/\//g, '~');
 
-// Phrase d'une notification (sans le nom de l'auteur, mis en gras par la page) : « vous a mentionné dans … ».
+// Phrase d'une notification (sans le nom de l'auteur, mis en gras par la page) : « t’a mentionné dans … ».
 export function phrase(type, ou, n = 1) {
-  if (type === 'mention') return `vous a mentionné ${ou}`;
+  if (type === 'mention') return `t’a mentionné ${ou}`;
   // Plusieurs réponses non lues au même fil ou message : une seule notification, sans nom (deNom vide).
   if (type === 'reponse') return n > 1 ? `${n} nouvelles réponses ${ou}` : `a répondu ${ou}`;
   if (type === 'commentaire') return `a commenté ${ou}`;
-  if (type === 'interpretation') return `a interprété un verset que vous avez aussi interprété : ${ou}`;
+  if (type === 'interpretation') return `a interprété un verset que tu as aussi interprété : ${ou}`;
   return ou;
 }
 

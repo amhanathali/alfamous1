@@ -1,5 +1,6 @@
 // Page « Idées de projets » : fenêtre d'une idée, « Commencer ce projet », verset cité, formulaire et installation (auteur).
 // ctx : { etat, riche, chargerVersets, relire, redessiner } (idees.js).
+import { refEcran } from './references.js';
 import { session, ouvrirFenetre, fermerFenetre } from './compte.js';
 import { avis, direDans } from './avis.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -12,7 +13,7 @@ import { citesAussi, requeteDe, indications, validerIdee, lireRefs, lireRacines,
 
 const fenetre = () => document.getElementById('fenetre');
 const sans = (t) => String(t || '').replace(/\*\*/g, '');
-const htmlVersets = (l) => l.map((v) => `<div class="idees-verset"><p><a class="idees-ref" href="#/q/${v.s}.${v.v}">${v.s}.${v.v}</a></p><p class="ar idees-arabe" lang="ar" dir="rtl">${echapper(v.ar)}</p></div>`).join('');
+const htmlVersets = (l) => l.map((v) => `<div class="idees-verset"><p><a class="idees-ref" href="#/q/${v.s}:${v.v}">${v.s}:${v.v}</a></p><p class="ar idees-arabe" lang="ar" dir="rtl">${echapper(v.ar)}</p></div>`).join('');
 
 export async function fenetreIdee(ctx, id) {
   const i = ctx.etat.fiche.idees[id]; if (!i) return;
@@ -28,7 +29,7 @@ export async function fenetreIdee(ctx, id) {
     <p class="form-msg" role="status"></p>
     <div class="fenetre-bas">${session.niveau >= 3 ? '<button type="button" class="btn" data-modifier>Modifier</button>' : ''}
       ${i.racines && q.startsWith('r:') ? `<a class="btn" href="#/q/${encodeURIComponent(q)}">Chercher les versets communs</a>` : ''}
-      ${projet ? `<a class="btn principal" href="#/projet/${echapper(projet)}">Reprendre mon projet</a>` : '<button type="button" class="btn principal" data-commencer>Commencer ce projet</button>'}</div>`);
+      ${projet ? `<a class="btn principal" href="#/projet/${echapper(projet)}" data-reprendre>Reprendre mon projet</a>` : '<button type="button" class="btn principal" data-commencer>Commencer ce projet</button>'}</div>`);
   const f = fenetre();
   f.addEventListener('close', () => { f.onclick = null; f.oninput = null; }, { once: true });
   // Un seul gestionnaire pour cette fenêtre : retiré quand elle se ferme ou change.
@@ -36,6 +37,8 @@ export async function fenetreIdee(ctx, id) {
     const ref = e.target.closest('[data-ref]'); if (ref) return fenetreVerset(ctx, ref.dataset.ref, id);
     if (e.target.closest('[data-modifier]')) return fenetreFormulaire(ctx, id);
     const c = e.target.closest('[data-commencer]'); if (c) return commencer(ctx, id, c);
+    // « Reprendre mon projet » : on y entre, puis sa page s'ouvre.
+    if (e.target.closest('[data-reprendre]')) import('./projets.js').then((P) => P.entrerProjet(projet));
     if (e.target.closest('a[href^="#/"]')) fermerFenetre();
     return undefined;
   };
@@ -51,7 +54,7 @@ export async function fenetreIdee(ctx, id) {
 // Un verset cité : dans la fenêtre ; le bouton revient à l’idée.
 export async function fenetreVerset(ctx, ref, retour = null) {
   const liste = await ctx.chargerVersets([ref]).catch(() => []);
-  ouvrirFenetre(`<h2>Verset ${echapper(ref)}</h2>${htmlVersets(liste) || '<p class="message erreur">Ce verset n’a pas pu être chargé.</p>'}
+  ouvrirFenetre(`<h2>Verset ${echapper(refEcran(ref))}</h2>${htmlVersets(liste) || '<p class="message erreur">Ce verset n’a pas pu être chargé.</p>'}
     <div class="fenetre-bas">${retour ? '<button type="button" class="btn" data-revenir>Revenir à l’idée</button>' : ''}<a class="btn principal" href="#/q/${echapper(ref)}">Ouvrir dans le Coran</a></div>`);
   fenetre().onclick = (e) => {
     if (e.target.closest('[data-revenir]')) return fenetreIdee(ctx, retour);

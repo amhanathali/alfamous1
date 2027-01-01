@@ -28,10 +28,10 @@ function formatPour(genre) {
 export function messageCamera(err) {
   const n = err?.name || 'inconnue';
   const aide = {
-    NotAllowedError: 'la caméra est refusée pour ce site. Chrome ou Edge : cliquez sur le cadenas (ou l\'icône caméra barrée) à gauche de l\'adresse, mettez Caméra sur « Autoriser », puis rechargez la page. Si c\'est déjà autorisé, Windows la bloque peut-être : Paramètres > Confidentialité et sécurité > Caméra, activez « Autoriser les applications de bureau à accéder à votre caméra ». Safari : Réglages > Sites web > Caméra.',
+    NotAllowedError: 'la caméra est refusée pour ce site. Chrome ou Edge : clique sur le cadenas (ou l\'icône caméra barrée) à gauche de l\'adresse, mets Caméra sur « Autoriser », puis recharge la page. Si c\'est déjà autorisé, Windows la bloque peut-être : Paramètres > Confidentialité et sécurité > Caméra, active « Autoriser les applications de bureau à accéder à ta caméra ». Safari : Réglages > Sites web > Caméra.',
     NotFoundError: 'aucune caméra détectée sur cet appareil.',
-    NotReadableError: 'la caméra est utilisée par une autre application (Zoom, Teams, un autre onglet) ou bloquée par le système ; fermez-la, puis réessayez.',
-    OverconstrainedError: 'cette caméra ne convient pas à la demande ; essayez l\'autre caméra.',
+    NotReadableError: 'la caméra est utilisée par une autre application (Zoom, Teams, un autre onglet) ou bloquée par le système ; ferme-la, puis réessaie.',
+    OverconstrainedError: 'cette caméra ne convient pas à la demande ; essaie l\'autre caméra.',
     SecurityError: 'le navigateur bloque la caméra sur cette page.',
   }[n] || 'le navigateur n\'a pas pu ouvrir la caméra.';
   return `Caméra impossible (${n}) : ${aide}`;
@@ -101,7 +101,7 @@ export function installerEnregistreur(zone, onFichier, { genre = 'audio', langue
       liberer();
       if (abandonne) return; // la personne a changé d'onglet : la prise est jetée
       const blob = new Blob(morceaux, { type: format.type });
-      if (!blob.size) { $('msg').textContent = `Rien d'enregistré : réessayez.`; $('bouton').textContent = etiquette; return; }
+      if (!blob.size) { $('msg').textContent = `Rien d'enregistré : réessaie.`; $('bouton').textContent = etiquette; return; }
       const nom = `${titreAuto(video && !sonSeul ? 'Video' : 'Audio')}.${format.ext}`;
       const fichier = new File([blob], nom, { type: format.type });
       url = URL.createObjectURL(blob);
@@ -153,7 +153,7 @@ function installerPhoto(zone, onFichier) {
   const ouvrir = async () => {
     $('msg').textContent = '';
     try { flux = await ouvrirMicro(null, { video: { facingMode: { ideal: camera }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); } catch (err) {
-      $('msg').textContent = `${messageCamera(err)} Vous pouvez aussi déposer une photo (onglet « Un fichier »).`; sessionAudio('playback'); return;
+      $('msg').textContent = `${messageCamera(err)} Tu peux aussi déposer une photo (onglet « Un fichier »).`; sessionAudio('playback'); return;
     }
     efface();
     masquerBasculeSiUneSeule($('camera'));
@@ -170,7 +170,7 @@ function installerPhoto(zone, onFichier) {
     c.toBlob((blob) => {
       if (abandonne) return;
       liberer();
-      if (!blob) { $('msg').textContent = 'La photo n\'a pas pu être prise : réessayez.'; $('bouton').textContent = '📷 Ouvrir la caméra'; delete $('bouton').dataset.etat; return; }
+      if (!blob) { $('msg').textContent = 'La photo n\'a pas pu être prise : réessaie.'; $('bouton').textContent = '📷 Ouvrir la caméra'; delete $('bouton').dataset.etat; return; }
       const nom = `${titreAuto('Image')}.jpg`;
       url = URL.createObjectURL(blob);
       $('photo').src = url; $('photo').hidden = false; $('refaire').hidden = false;

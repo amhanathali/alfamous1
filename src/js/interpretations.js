@@ -127,7 +127,7 @@ function boutonsActions(c) {
   if (n >= 2 && c.signalements) acts.push(`<span class="signal">⚑ ${c.signalements} signalement${c.signalements > 1 ? 's' : ''}</span>`);
   return acts.length ? `<div class="com-actions">${acts.join('')}</div>` : '';
 }
-const metaHtml = (c) => `<div class="com-meta">${signatureHtml(c.auteurNom, c.auteurUid, 'auteur')}${c.auteurUid === session.utilisateur?.uid ? '<span class="toi">vous</span>' : ''}
+const metaHtml = (c) => `<div class="com-meta">${signatureHtml(c.auteurNom, c.auteurUid, 'auteur')}${c.auteurUid === session.utilisateur?.uid ? '<span class="toi">toi</span>' : ''}
         <span>${dateCourte(c.creeLe)}</span>${c.nbVersions > 1 ? `<span title="Modifiée le ${dateCourte(c.modifieLe)}">· modifiée</span>` : ''}</div>`;
 
 function itemAlfamous(c) {
@@ -144,20 +144,20 @@ function itemAlfamous(c) {
 // La vôtre : le champ, avec votre texte (Modifier) ou vide (Publier).
 function blocMienne(cle, mienne) {
   if (!session.utilisateur) {
-    return `<div class="ecrire connexion">Pour interpréter ce verset, connectez-vous avec un compte au courriel vérifié.<br>
+    return `<div class="ecrire connexion">Pour interpréter ce verset, connecte-toi avec un compte au courriel vérifié.<br>
       <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
       <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`;
   }
-  if (session.niveau < 1) return '<div class="ecrire connexion">Vérifiez votre courriel pour pouvoir écrire. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>';
+  if (session.niveau < 1) return '<div class="ecrire connexion">Vérifie ton courriel pour pouvoir écrire. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></div>';
   if (mienne?.masque) return itemAlfamous(mienne);
   const texte = brouillons.get(cle) ?? mienne?.texte ?? '';
   const inchange = !!mienne && texte.trim() === mienne.texte;
   return `<form class="ecrire" data-int-form${mienne ? ` data-id="${mienne.id}"` : ''}>
       ${mienne ? metaHtml(mienne) : ''}
-      <textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="interpretation" aria-label="Votre interprétation du verset ${echapper(cle)}" placeholder="Interprétez le verset ${echapper(cle)}…">${echapper(texte)}</textarea>
+      <textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="interpretation" aria-label="Ton interprétation du verset ${echapper(cle)}" placeholder="Interprète le verset ${echapper(cle)}…">${echapper(texte)}</textarea>
       <div class="ecrire-bas"><span>${mienne ? 'L\'ancienne version reste dans l\'historique.' : `Signée « ${echapper(session.nom)} »`}</span>
       <span><span data-compteur>${texte.length}</span> / ${TEXTE_MAX.toLocaleString('fr-CA')}
-      <button class="btn principal"${inchange ? ' disabled title="Changez d\'abord le texte"' : ''}>${mienne ? 'Modifier' : 'Publier'}</button></span></div>
+      <button class="btn principal"${inchange ? ' disabled title="Change d\'abord le texte"' : ''}>${mienne ? 'Modifier' : 'Publier'}</button></span></div>
       <p class="form-msg" role="alert"></p>
     </form>${mienne ? boutonsActions(mienne) : ''}`;
 }
@@ -173,7 +173,7 @@ async function dessiner(zone, liste, erreur = null) {
   const mienne = uid ? (liste || []).find((c) => c.auteurUid === uid) : null;
   const visibles = (liste || []).filter((c) => !c.masque || session.niveau >= 2);
   const noms = visibles.map((c) => [String(c.auteurNom), c.auteurUid]).sort((a, b) => a[0].localeCompare(b[0], 'fr'))
-    .map(([nom, u]) => (u === uid ? `${echapper(nom)} (vous)` : echapper(nom)));
+    .map(([nom, u]) => (u === uid ? `${echapper(nom)} (toi)` : echapper(nom)));
   // Racines : ouvertes d'office ; refermées à la main, elles le restent au dessin suivant.
   const avant = zone.querySelector(':scope > details.racines-verset');
   const racinesOuvert = !avant || avant.open;
@@ -181,7 +181,7 @@ async function dessiner(zone, liste, erreur = null) {
   zone.innerHTML = `<div class="com-entete"><h3>Interprétations</h3>${fiche ? '' : `<a href="${lienFiche(cle)}" class="interp-fiche" title="Onglet Tafsir : fiche du verset">Fiche du verset</a>`}</div>
     ${erreur ? `<p class="aide erreur">Interprétations des membres indisponibles : ${echapper(erreur)}</p>`
       : `<p class="aide interp-noms">${noms.length ? `● ${noms.length > 1 ? 'Ont interprété' : 'A interprété'} ce verset : ${noms.join(', ')}` : 'Aucun membre n\'a encore interprété ce verset.'}</p>`}
-    <div class="interp-mienne"><h4>Votre interprétation</h4>${erreur ? '' : blocMienne(cle, mienne)}</div>
+    <div class="interp-mienne"><h4>Ton interprétation</h4>${erreur ? '' : blocMienne(cle, mienne)}</div>
     ${fiche ? '' : `${blocRacinesReplie(cle, racinesOuvert)}
     <div class="forum-verset"></div>
     <p class="aide interp-fichiers"><a href="${MES_DONNEES}">Exporter ou importer mes données</a></p>`}`;
@@ -294,7 +294,7 @@ function confirmerSuppression(c) {
   ouvrirFenetre(`<h2>Supprimer définitivement ?</h2>
     <p>L'interprétation de <b>${echapper(c.auteurNom)}</b> sur ${echapper(c.cle)}, son historique et ses signalements seront effacés.
       Cette action ne peut pas être annulée.</p>
-    <p class="aide">Pour la retirer de façon réversible, utilisez plutôt « Masquer ».</p>
+    <p class="aide">Pour la retirer de façon réversible, utilise plutôt « Masquer ».</p>
     <p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
       <button type="button" class="btn danger-plein" data-int-confirmer="supprimer" data-id="${c.id}">Supprimer</button></div>`);
@@ -331,7 +331,7 @@ async function signaler(form) {
     await avecDelai(lot.commit());
     ouvrirFenetre('<h2>Merci</h2><p>Le signalement a été transmis aux modérateurs.</p><div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>');
   } catch (e) {
-    msg.textContent = e?.code === 'permission-denied' ? 'Vous avez déjà signalé cette interprétation.' : messageErreur(e);
+    msg.textContent = e?.code === 'permission-denied' ? 'Tu as déjà signalé cette interprétation.' : messageErreur(e);
   }
 }
 
@@ -385,7 +385,7 @@ export function initInterpretations(contenu) {
     if (c) {
       const b = form.querySelector('.principal');
       b.disabled = !texte.trim() || texte.trim() === c.texte;
-      b.title = b.disabled ? 'Changez d\'abord le texte' : '';
+      b.title = b.disabled ? 'Change d\'abord le texte' : '';
     }
   });
 

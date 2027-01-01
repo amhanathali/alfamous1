@@ -3,6 +3,7 @@
 // Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/discussions[?cle=112:1], #/discussion/<id>
 // (lot J, étape 4 : « Forum » devient « Discussions » ; les anciennes adresses #/forum et #/fil/<id> y renvoient, app.js).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
+import { htmlJoindre } from './projets-joindre.js';
 import { firebase, avecDelai, lireDoc, lireDocs, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
@@ -92,13 +93,13 @@ export async function routeNotes(contenu) {
 // ---------- Mes Notes ----------
 async function vueMesNotes(contenu) {
   if (!session.utilisateur) {
-    contenu.innerHTML = `<p class="message">Connectez-vous pour utiliser Notes : vos notes privées, que vous pouvez publier dans les Discussions.<br>
+    contenu.innerHTML = `<p class="message">Connecte-toi pour utiliser Notes : tes notes privées, que tu peux publier dans les Discussions.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
       <button class="btn" data-compte="inscription">Créer un compte</button></p>`;
     return;
   }
   if (session.niveau < 1) {
-    contenu.innerHTML = `<p class="message">Vérifiez votre courriel pour utiliser Notes.
+    contenu.innerHTML = `<p class="message">Vérifie ton courriel pour utiliser Notes.
       <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>`;
     return;
   }
@@ -120,16 +121,16 @@ async function vueMesNotes(contenu) {
       zone.innerHTML = liste.map((n) => {
         // Extrait : début du texte, ou passage trouvé quand le terme n'est pas dans le titre.
         const ext = t && !plages(n.titre || '', t).length ? extrait(n.texte, 160, t) : `${n.texte.slice(0, 90)}${n.texte.length > 90 ? '…' : ''}`;
-        return `<a class="fil-ligne" href="#/note/${n.id}">
-            <div><div class="fil-titre">${echapper(n.masque ? 'Discussion masquée par un modérateur' : n.titre || 'Sans titre')}</div>
-              <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée' : 'privée'}</span>${n.enAttente ? '<span class="en-attente">⏳ en attente d’envoi</span>' : ''}${puceLien(n.lien, false)}
+        return `<a class="fil-ligne ligne" href="#/note/${n.id}">
+            <div><div class="fil-titre ligne-titre">${echapper(n.masque ? 'Discussion masquée par un modérateur' : n.titre || 'Sans titre')}</div>
+              <div class="fil-meta ligne-etat"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée' : 'privée'}</span>${n.enAttente ? '<span class="en-attente">⏳ en attente d’envoi</span>' : ''}${puceLien(n.lien, false)}
                 <span class="extrait" dir="auto">${echapper(ext)}</span></div></div>
-            <div class="fil-droite">modifiée le<b>${dateCourte(n.modifieLe)}</b>${n.publie ? pluriel(n.nbReponses, 'réponse') : ''}</div></a>`;
+            <div class="fil-droite ligne-etat">modifiée le<b>${dateCourte(n.modifieLe)}</b>${n.publie ? pluriel(n.nbReponses, 'réponse') : ''}</div></a>`;
       }).join('') || `<p class="vide">${t ? 'Aucune note ne correspond.' : 'Aucune note pour l\'instant.'}</p>`;
       zone.querySelectorAll('.fil-titre, .fil-meta').forEach((el) => surlignerDans(el, t));
     };
     const dessiner = () => {
-      contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que vous ne la publiez pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
+      contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que tu ne la publies pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
         <p class="aide">Pour ajouter un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Nouvelle ressource</a>. Toutes les ressources : <a href="#/biblio">La bibliothèque</a>.</p>
         <div class="barre-outils">
           <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
@@ -137,7 +138,7 @@ async function vueMesNotes(contenu) {
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-notes" type="search" dir="auto" autocomplete="off" spellcheck="false"
           data-aide="filtre-notes" placeholder="Filtrer mes notes…" value="${echapper(filtreTexteNotes)}" aria-label="Filtrer mes notes"></div>
-        ${snapNotes.horsLigne ? '<p class="aide hors-ligne-copie">Hors connexion : notes gardées sur cet appareil ; ce que vous écrivez sera envoyé au retour du réseau.</p>' : ''}
+        ${snapNotes.horsLigne ? '<p class="aide hors-ligne-copie">Hors connexion : notes gardées sur cet appareil ; ce que tu écris sera envoyé au retour du réseau.</p>' : ''}
         <div class="liste-fils"></div>`;
       contenu.querySelectorAll('[data-filtre-notes]').forEach((b) => b.addEventListener('click', () => { filtreNotes = b.dataset.filtreNotes; dessiner(); }));
       contenu.querySelector('.filtre-notes').addEventListener('input', (e) => { filtreTexteNotes = e.target.value; dessinerListe(); });
@@ -192,9 +193,9 @@ async function vueEditeur(contenu, id, params) {
   const idNote = n.id || F0.doc(F0.collection(db0, 'notes')).id;
   const cheminFichiers = `notes/${n.auteurUid || session.utilisateur.uid}/${idNote}`;
   contenu.innerHTML = `
-    <div class="titre"><h1>${n.id ? (n.publie ? 'Ma discussion' : 'Ma note') : 'Nouvelle note'}</h1>${ampouleTitre('Écrire une note', 'Écrivez, <b>dictez</b> (🎤, la voix devient du texte) ou collez : texte mis en forme, images, tableaux, fichiers. Une note est <b>privée</b> tant que vous ne la publiez pas ; publiée, elle devient une <b>discussion</b>, lisible par tous. Cochez « En relation avec l\'analyse coranique » pour la lier à un verset, une racine ou une entrée du lexique.')}</div>
+    <div class="titre"><h1>${n.id ? (n.publie ? 'Ma discussion' : 'Ma note') : 'Nouvelle note'}</h1>${ampouleTitre('Écrire une note', 'Écris, <b>dicte</b> (🎤, la voix devient du texte) ou colle : texte mis en forme, images, tableaux, fichiers. Une note est <b>privée</b> tant que tu ne la publies pas ; publiée, elle devient une <b>discussion</b>, lisible par tous. Coche « En relation avec l\'analyse coranique » pour la lier à un verset, une racine ou une entrée du lexique.')}</div>
     <p class="aide">Pour ajouter un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Nouvelle ressource</a>. Toutes les ressources : <a href="#/biblio">La bibliothèque</a>.</p>
-    ${proposerCopie ? `<div class="bandeau-local">Une copie plus récente (${new Date(copie.t).toLocaleString('fr-CA')}) de ${n.id ? 'cette note' : 'votre nouvelle note'} est gardée sur cet appareil. <button class="btn" type="button" data-copie="reprendre">La reprendre</button> <button class="lien-bouton" type="button" data-copie="ignorer">L'ignorer</button></div>` : ''}
+    ${proposerCopie ? `<div class="bandeau-local">Une copie plus récente (${new Date(copie.t).toLocaleString('fr-CA')}) de ${n.id ? 'cette note' : 'ta nouvelle note'} est gardée sur cet appareil. <button class="btn" type="button" data-copie="reprendre">La reprendre</button> <button class="lien-bouton" type="button" data-copie="ignorer">L'ignorer</button></div>` : ''}
     <div class="atelier">
     <form class="editeur" id="editeur">
       <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée dans les Discussions' : 'privée'}</span>
@@ -208,15 +209,15 @@ async function vueEditeur(contenu, id, params) {
           <input type="text" name="cle" value="${echapper(l.cle)}" placeholder="112:1 · أحد · expression du lexique" dir="auto"${l.type === 'article' ? ' readonly' : ''}></label>
         <input type="hidden" name="type" value="${l.type === 'article' ? 'article' : ''}">
       </div>
-      <label id="note-texte-titre">Texte <small>(collez tout : texte mis en forme, images, tableaux, fichiers)</small></label>
+      <label id="note-texte-titre">Texte <small>(colle tout : texte mis en forme, images, tableaux, fichiers)</small></label>
       <div class="dictee-note" data-dictee-note hidden>
         <button type="button" class="btn principal dictee-gros" data-dictee="bouton"><svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg> <span data-dictee="libelle">Dicter</span></button>
         ${selecteurLangue({ titre: 'Langue parlée', attrs: 'data-dictee="langue"' })}
-        <span class="dictee-etat" data-dictee="etat" aria-live="polite">Parlez : le texte s'écrit dans la note.</span>
+        <span class="dictee-etat" data-dictee="etat" aria-live="polite">Parle : le texte s'écrit dans la note.</span>
       </div>
       ${barreRiche('note')}
       <div class="zone-ed zone-note corps-art" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true"
-        aria-labelledby="note-texte-titre" data-aide="note" data-placeholder="Votre note…"></div>
+        aria-labelledby="note-texte-titre" data-aide="note" data-placeholder="Ta note…"></div>
       <div class="pieces-note"></div>
       <input type="file" name="note-image" accept="image/*" multiple hidden>
       <input type="file" name="note-joindre" multiple hidden>
@@ -226,8 +227,9 @@ async function vueEditeur(contenu, id, params) {
           ${n.publie ? `<button type="button" class="btn" data-note="depublier" ${peutDepublier ? '' : 'disabled data-desactive title="Impossible : la discussion a des réponses d\'autres membres"'}>Dépublier</button>` : ''}
         </div>
         <div class="gauche">
-          <button type="button" class="btn" data-note="dossier" title="Claude, GPT, Gemini, etc. : note et contexte en texte structuré, versets copiés des données">Dossier pour IA</button>
+          <button type="button" class="btn" data-note="dossier" title="Claude, GPT, Gemini, etc. : note et contexte en texte structuré, versets copiés des données">Préparer pour mon IA</button>
           <button type="button" class="btn" data-note="article" title="Crée un brouillon d'article avec le texte et le contexte ; la note reste">Transformer en article</button>
+          ${n.id ? htmlJoindre('note', n.id, n.titre, !n.publie) : ''}
         </div>
         <div class="droite">
           <button type="submit" class="btn" data-note="enregistrer">Enregistrer</button>
@@ -236,7 +238,7 @@ async function vueEditeur(contenu, id, params) {
       </div>
       <p class="aide-pub">${n.publie
         ? (peutDepublier ? 'Dépublier : la discussion redevient une note privée (possible tant qu\'aucun autre membre n\'y a répondu). Chaque modification est gardée dans l\'historique.'
-          : 'Cette discussion a des réponses d\'autres membres : vous pouvez la modifier (historique conservé), pas la dépublier ni la supprimer.')
+          : 'Cette discussion a des réponses d\'autres membres : tu peux la modifier (historique conservé), pas la dépublier ni la supprimer.')
         : `Publier : la note devient une discussion, lisible par tous et signé « ${echapper(session.nom)} ».`}</p>
       <p class="form-msg" role="alert"></p>
     </form>
@@ -270,11 +272,11 @@ async function vueEditeur(contenu, id, params) {
     const demarrer = () => {
       dictee = m.dicterParMorceaux(parle.lire, {
         final: (t) => { if (t) { editeur.inserer(`${echapper(t)} `); garderCopie(); } },
-        provisoire: (t) => { etat.textContent = t ? `… ${t}` : 'Je vous écoute…'; },
+        provisoire: (t) => { etat.textContent = t ? `… ${t}` : 'Je t’écoute…'; },
         fin: () => { dictee = null; libelle.textContent = 'Dicter'; bouton.classList.remove('ecoute'); etat.textContent = texteAide; },
         erreur: (txt) => { if (txt) etat.textContent = txt; },
       });
-      if (dictee) { libelle.textContent = 'Arrêter'; bouton.classList.add('ecoute'); etat.textContent = 'Je vous écoute…'; } else etat.textContent = 'La dictée n\'existe pas dans cette langue.';
+      if (dictee) { libelle.textContent = 'Arrêter'; bouton.classList.add('ecoute'); etat.textContent = 'Je t’écoute…'; } else etat.textContent = 'La dictée n\'existe pas dans cette langue.';
     };
     bouton.addEventListener('click', () => { if (dictee) arreter(); else demarrer(); });
     // Quitter la page coupe la dictée
@@ -303,7 +305,7 @@ async function vueEditeur(contenu, id, params) {
       blocVerset: async (ref) => (await import('./articles.js')).blocVerset(ref),
       sauver: () => { contexteChange = true; garderCopie(); },
     });
-  } else aside.innerHTML = '<h2>Contexte</h2><p class="aide ctx-suite">Illisible pour l\'instant (réseau ?) : rechargez la page une fois connecté.</p>';
+  } else aside.innerHTML = '<h2>Contexte</h2><p class="aide ctx-suite">Illisible pour l\'instant (réseau ?) : recharge la page une fois connecté.</p>';
   // Contexte enregistré dans le même lot que la note (jamais dans le document public).
   const ajouterContexte = (lot, db, F, id) => { if (contexteChange) lot.set(F.doc(db, `notes/${id}/atelier/contexte`), { contexte, majLe: F.serverTimestamp() }); };
   contenu.querySelector('[data-copie="reprendre"]')?.addEventListener('click', (e) => {
@@ -326,13 +328,13 @@ async function vueEditeur(contenu, id, params) {
     return { titre: form.titre.value.trim(), texte, html: riche.html, pieces: riche.pieces, lien: type === 'aucun' ? null : { type, cle } };
   };
   const verifier = (d, publier) => {
-    if (editeur.contientEnvoi()) return 'Envoi d\'une image ou d\'un fichier en cours : attendez la fin, puis enregistrez.';
+    if (editeur.contientEnvoi()) return 'Envoi d\'une image ou d\'un fichier en cours : attends la fin, puis enregistre.';
     if (!d.texte) return 'Le texte est vide.';
     if (d.texte.length > NOTE_MAX) return `Texte trop long : ${d.texte.length.toLocaleString('fr-CA')} caractères (${NOTE_MAX.toLocaleString('fr-CA')} au plus).`;
-    if (d.html.length > 300000) return 'Mise en forme trop lourde : retirez une partie du texte collé.';
+    if (d.html.length > 300000) return 'Mise en forme trop lourde : retire une partie du texte collé.';
     if (publier && !d.titre) return 'Un titre est nécessaire pour publier dans les Discussions.';
     if (d.lien?.type === 'verset' && !/^\d{1,3}:\d{1,3}$/.test(d.lien.cle)) return 'Verset attendu sous la forme 112:1.';
-    if (d.lien && !d.lien.cle) return 'Indiquez le verset, la racine ou l\'entrée du lexique, ou décochez « En relation avec l\'analyse coranique ».';
+    if (d.lien && !d.lien.cle) return 'Indique le verset, la racine ou l\'entrée du lexique, ou décoche « En relation avec l\'analyse coranique ».';
     return '';
   };
 
@@ -355,7 +357,7 @@ async function vueEditeur(contenu, id, params) {
         const err = verifier(d, publier);
         if (err) { msg.textContent = err; return; }
         // Fil d'un membre : en attente de validation (validation.js) ; la fenêtre dit qui le lira et quand.
-        if (action === 'publier' && !n.publie && !(await confirmerPublication({ quoi: 'votre discussion', titre: d.titre }))) return;
+        if (action === 'publier' && !n.publie && !(await confirmerPublication({ quoi: 'ta discussion', titre: d.titre }))) return;
         if (!n.id) {
           const ref = F.doc(db, `notes/${idNote}`);
           const lot = F.writeBatch(db);
@@ -438,12 +440,12 @@ async function vueEditeur(contenu, id, params) {
   }
   // « Transformer en article » (tout membre vérifié depuis le 13 déc. 2026) : brouillon d'article, la note reste intacte.
   function transformer(d) {
-    if (editeur.contientEnvoi()) { msg.textContent = 'Envoi d\'une image ou d\'un fichier en cours : attendez la fin.'; return; }
-    if (!n.id) { msg.textContent = 'Enregistrez d\'abord la note.'; return; }
+    if (editeur.contientEnvoi()) { msg.textContent = 'Envoi d\'une image ou d\'un fichier en cours : attends la fin.'; return; }
+    if (!n.id) { msg.textContent = 'Enregistre d\'abord la note.'; return; }
     if (!d.texte) { msg.textContent = 'Le texte est vide.'; return; }
     ouvrirFenetre(`<h2>Transformer en article</h2>
       <p>Un brouillon d'article est créé avec le texte, les images et le contexte de la note. La note ne change pas ; le brouillon la garde dans ses « Notes liées ».</p>
-      <p class="aide"><b>Attention :</b> un brouillon d'article peut être lu par les autres rédacteurs (modérateurs, admin), contexte compris. Votre note, elle, reste ${n.publie ? 'publiée dans les Discussions' : 'privée'}.</p>
+      <p class="aide"><b>Attention :</b> un brouillon d'article peut être lu par les autres rédacteurs (modérateurs, admin), contexte compris. Ta note, elle, reste ${n.publie ? 'publiée dans les Discussions' : 'privée'}.</p>
       <label>Famille <select name="famille">${Object.entries(FAMILLES).map(([k, t]) => `<option value="${k}">${echapper(t)}</option>`).join('')}</select></label>
       <p class="form-msg" role="alert"></p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-article-ok>Créer le brouillon</button></div>`);
@@ -551,11 +553,11 @@ async function vueForum(contenu, cle) {
             if (r) ext = `<span class="fil-reponse">↪ ${echapper(r.auteurNom)} :</span> ${echapper(extrait(r.texte, 140, t))}`;
           }
         }
-        return `<a class="fil-ligne${n.masque ? ' masque' : ''}" href="${avecTerme(`#/discussion/${n.id}`, t)}">
-            <div><div class="fil-titre">${echapper(titreAffiche(n))}</div>
-              ${ext ? `<div class="fil-extrait" dir="auto">${ext}</div>` : ''}
-              <div class="fil-meta"><span>${echapper(n.auteurNom)}</span>${pastilleAttente(n.attente)}${puceLien(n.lien, false)}<span>publié le ${dateCourte(n.publieLe)}</span>${n.masque ? '' : compteurHtml(`fil:${n.id}`)}</div></div>
-            <div class="fil-droite"><b>${n.nbReponses}</b>${n.nbReponses > 1 ? 'réponses' : 'réponse'}<br>activité ${dateCourte(n.activiteLe)}</div></a>`;
+        return `<a class="fil-ligne ligne${n.masque ? ' masque' : ''}" href="${avecTerme(`#/discussion/${n.id}`, t)}">
+            <div><div class="fil-titre ligne-titre">${echapper(titreAffiche(n))}</div>
+              ${ext ? `<div class="fil-extrait ligne-detail" dir="auto">${ext}</div>` : ''}
+              <div class="fil-meta ligne-etat"><span>${echapper(n.auteurNom)}</span>${pastilleAttente(n.attente)}${puceLien(n.lien, false)}<span>publié le ${dateCourte(n.publieLe)}</span>${n.masque ? '' : compteurHtml(`fil:${n.id}`)}</div></div>
+            <div class="fil-droite ligne-etat"><b>${n.nbReponses}</b>${n.nbReponses > 1 ? 'réponses' : 'réponse'}<br>activité ${dateCourte(n.activiteLe)}</div></a>`;
       }).join('') || `<p class="vide">${t ? 'Aucune discussion ne correspond.' : 'Aucune discussion pour l\'instant.'}</p>`;
       zone.querySelectorAll('.fil-titre, .fil-extrait, .fil-meta').forEach((el) => surlignerDans(el, t));
     };
@@ -616,7 +618,7 @@ function blocMessage(m, { tete, note }) {
   else corps = tete ? `${htmlNote(assainirNotes, m)}${piecesHtml(m.pieces)}` : `<p class="com-texte">${enrichir(m.texte, lienRequete)}</p>`;
   return `<div class="message-fil${m.masque ? ' masque' : ''}" data-msg="${tete ? 'note' : m.id}">
     <div class="avatar" aria-hidden="true">${echapper(initiale(m.auteurNom))}</div>
-    <div class="com-corps"><div class="com-meta">${signatureHtml(m.auteurNom, m.auteurUid, 'auteur')}${mien ? '<span class="toi">vous</span>' : ''}
+    <div class="com-corps"><div class="com-meta">${signatureHtml(m.auteurNom, m.auteurUid, 'auteur')}${mien ? '<span class="toi">toi</span>' : ''}
       <span>${dateCourte(tete ? m.publieLe : m.creeLe)}</span>${m.nbVersions > 1 ? '<span>· modifié</span>' : ''}${m.enAttente ? '<span class="en-attente" title="Envoi automatique au retour du réseau">⏳ en attente d’envoi</span>' : ''}</div>
       ${corps}${acts.length ? `<div class="com-actions">${acts.join('')}</div>` : ''}</div></div>`;
 }
@@ -657,10 +659,10 @@ async function vueFil(contenu, id, q = '') {
       ${reponses.map((r) => blocMessage(r, { tete: false, note })).join('') || '<p class="aide">Aucune réponse pour l\'instant.</p>'}
       ${!peutRepondre ? ''
         : session.niveau >= 1
-          ? `<form class="ecrire" id="repondre"><textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="reponse" placeholder="Votre réponse…"></textarea>
+          ? `<form class="ecrire" id="repondre"><textarea name="texte" maxlength="${TEXTE_MAX}" required data-aide="reponse" placeholder="Ta réponse…"></textarea>
               <div class="ecrire-bas"><span>Signée « ${echapper(session.nom)} »</span>
               <button class="btn principal">Répondre</button></div><p class="form-msg" role="alert"></p></form>`
-          : `<div class="ecrire connexion">Pour répondre, connectez-vous avec un compte au courriel vérifié.<br>
+          : `<div class="ecrire connexion">Pour répondre, connecte-toi avec un compte au courriel vérifié.<br>
               <button type="button" class="btn principal" data-compte="connexion">Se connecter</button>
               <button type="button" class="btn" data-compte="inscription">Créer un compte</button></div>`}
     </div>`;
@@ -680,7 +682,7 @@ async function repondre(contenu, form) {
   if (!texte) return;
   const bouton = form.querySelector('.principal');
   // Une réponse prend le numéro suivant, connu du serveur seulement : pas de file d'attente ici ; le texte reste dans le champ.
-  if (navigator.onLine === false) { msg.textContent = 'Pas de connexion : la réponse ne peut pas partir maintenant. Votre texte reste dans le champ ; répondez une fois connecté.'; return; }
+  if (navigator.onLine === false) { msg.textContent = 'Pas de connexion : la réponse ne peut pas partir maintenant. Ton texte reste dans le champ ; réponds une fois connecté.'; return; }
   bouton.disabled = true; msg.textContent = '';
   const { db, F } = await firebase();
   const id = filCourant.note.id;
@@ -791,7 +793,7 @@ async function actionFil(contenu, b) {
     case 'supprimer':
       ouvrirFenetre(`<h2>Supprimer définitivement ?</h2>
         <p>${tete ? 'La discussion, toutes ses réponses et leurs historiques seront effacés.' : `Le message de <b>${echapper(m.auteurNom)}</b> et son historique seront effacés.`} Cette action ne peut pas être annulée.</p>
-        <p class="aide">Pour le retirer de façon réversible, utilisez plutôt « Masquer ».</p><p class="form-msg" role="alert"></p>
+        <p class="aide">Pour le retirer de façon réversible, utilise plutôt « Masquer ».</p><p class="form-msg" role="alert"></p>
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
         <button type="button" class="btn danger-plein" data-suppr-fil="${b.dataset.cible}">Supprimer</button></div>`);
   }
@@ -867,7 +869,7 @@ export function initNotes(contenu) {
       await avecDelai(lot.commit());
       ouvrirFenetre('<h2>Merci</h2><p>Le signalement a été transmis aux modérateurs.</p><div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button></div>');
     } catch (err) {
-      direDans(f, err?.code === 'permission-denied' ? 'Vous avez déjà signalé ce message.' : messageErreur(err));
+      direDans(f, err?.code === 'permission-denied' ? 'Tu as déjà signalé ce message.' : messageErreur(err));
     }
   });
 }

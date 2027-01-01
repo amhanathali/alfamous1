@@ -9,18 +9,18 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { avis } from './avis.js';
 import { premierPlan } from './superposition.js';
-import { refPoint } from './croiser-outils.js';
 import { pagesLoupe } from './services.js';
 import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, demanderVider, copierVersets, messageCopie } from './selection.js';
-import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, creerProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
-import { choixTypeHtml, libelleType, AIDE_TYPES } from './projets-types.js';
+import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
+import { monterNouveauProjet } from './projet-nouveau.js';
+import { AIDE_TYPES } from './projets-types.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { articleDe } from './projets-article-outils.js';
 import { ajouterAuContexte } from './projets-article.js';
 import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
 import { fermerSiOrphelin } from './clavier.js';
-import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, verifierTitre, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
+import { SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
 
 const $ = (s) => document.querySelector(s);
 const SVG_LOUPE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
@@ -35,10 +35,11 @@ function majBarre() {
   if (!barre) return;
   const c = projetCourant(); const m = membre();
   barre.querySelector('[data-bp="projets"]').hidden = !m;
-  barre.querySelector('.bp-label').hidden = !m;
+  barre.querySelector('.bp-label').hidden = !m || !!c;
+  barre.classList.toggle('bp-dans', !!c);
+  barre.querySelector('[data-bp-quitter]').hidden = !c;
+  barre.querySelector('[data-bp-prefixe]').hidden = !c;
   barre.querySelector('[data-bp-nom]').textContent = libelleProjet(c?.projet);
-  barre.querySelector('[data-bp-ico]').hidden = !c;
-  const t = barre.querySelector('[data-bp-type]'); t.hidden = !c; t.textContent = c ? libelleType(c.projet, racinesDejaLues()) : '';
   const a = barre.querySelector('[data-bp="apercu"]'); a.hidden = !nbChoisis(); a.textContent = libelleApercu(nbChoisis());
   if (ouvert === 'apercu' && !nbChoisis()) fermer(false);
   else if (ouvert === 'apercu') vueApercu();
@@ -81,7 +82,8 @@ function vueProjets() {
     <input type="search" class="bp-filtre" data-bp-filtre placeholder="Filtrer les projets" aria-label="Filtrer les projets" autocomplete="off" spellcheck="false"${projets.length > SEUIL_FILTRE ? '' : ' hidden'}>
     <ul class="bp-liste" data-bp-projets></ul>
     <button type="button" class="bp-ligne bp-aucun" data-bp-aucun${c ? '' : ' aria-current="true"'}><span class="bp-ligne-nom">Aucun projet</span>${c ? '' : '<span aria-hidden="true">✓</span>'}</button>
-    ${c ? `<a class="bp-page" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir la page du projet</a>` : '<a class="bp-page" href="#/atelier?projets" data-bp-page>Tous mes projets</a>'}
+    ${c ? `<a class="bp-page" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir la page du projet</a>` : ''}
+    <a class="bp-page" href="#/atelier?projets" data-bp-page>Tous mes projets</a>
     <button type="button" class="lien-bouton bp-archives" data-bp-archives>Projets archivés</button>`;
   listeProjets(projets.length ? 'ok' : 'chargement');
   chargerProjets();
@@ -94,55 +96,42 @@ async function chargerProjets() {
   } catch { if (ouvert === 'projets') listeProjets(projets.length ? 'ok' : 'erreur'); }
 }
 
-// Depuis la page d'un projet, choisir un projet ouvre sa page (qui y entre) ; ailleurs, on y entre sans changer de page.
+// Depuis la page d'un projet, choisir un autre projet y entre et ouvre sa page ; ailleurs, on y entre sans changer de page.
 async function choisirProjet(id) {
+  if (projetCourant()?.id !== id && !(await entrerProjet(id))) return; // choisir un projet dans la barre : on y entre
   const adresse = adresseApresChoix(location.hash, id);
   if (adresse) location.hash = adresse;
-  else if (projetCourant()?.id !== id) await entrerProjet(id);
 }
 
-// ---------- Nouveau projet : un titre, jamais une recherche obligatoire ----------
+// ---------- Nouveau projet : le formulaire commun avec « Mes projets » (projet-nouveau.js) ----------
 function vueNouveau() {
-  volet.innerHTML = `${tete('Nouveau projet')}
-    <form data-bp-form>
-      <label>Titre<input name="titre" maxlength="120" autocomplete="off" dir="auto" class="bp-champ" aria-describedby="bp-msg"></label>
-      <div class="proj-types-bloc">${choixTypeHtml('exploration', { article: session.niveau >= 1 })}${ampouleTitre('Types de projet', AIDE_TYPES)}</div>
-      <p class="form-msg" id="bp-msg" role="alert" data-bp-msg></p>
-      <div class="bp-actions"><button type="submit" class="btn principal">Créer</button><button type="button" class="btn" data-bp-retour>Annuler</button></div>
-    </form>`;
-  volet.querySelector('input').focus();
-}
-async function creerNouveau(form) {
-  const r = verifierTitre(form.titre.value); const msg = form.querySelector('[data-bp-msg]');
-  if (r.erreur) { msg.textContent = r.erreur; form.titre.focus(); return; }
-  const bouton = form.querySelector('[type="submit"]'); bouton.disabled = true; msg.textContent = '';
-  try {
-    const id = await creerProjet({ titre: r.titre, type: form.querySelector('[name=type]:checked')?.value });
-    if (!id) { bouton.disabled = false; return; } // creerProjet a déjà dit pourquoi (limite atteinte)
-    fermer(false); await choisirProjet(id); avis(`Projet « ${r.titre} » créé.`);
-  } catch (e) { bouton.disabled = false; msg.textContent = `Je n’ai pas pu créer le projet : ${messageErreur(e)}`; }
+  volet.innerHTML = tete('Nouveau projet');
+  monterNouveauProjet(volet, {
+    sortie: 'data-bp-retour', classeChamp: 'bp-champ', classeBas: 'bp-actions', quitter: () => fermer(false), apresDepart: () => {},
+    cree: async (id, titre) => { fermer(false); await choisirProjet(id); avis(`Projet « ${titre} » créé : tu travailles dedans.`); },
+  });
 }
 
 // ---------- Aperçu : les versets exacts ----------
 async function vueApercu() {
   const n = nbChoisis(); const jeton = ++vueApercu.jeton; const c = projetCourant();
-  volet.innerHTML = `${tete(titreApercu(n, !!c))}<p class="aide" role="status">Je lis les versets…</p>`;
+  volet.innerHTML = `${tete(titreApercu(n, c ? bdiArabe(echapper(c.projet.titre || 'Sans titre')) : ''))}<p class="aide" role="status">Je lis les versets…</p>`;
   let liste;
   try { liste = await lireVersetsChoisis(); } catch (e) {
     if (ouvert !== 'apercu' || jeton !== vueApercu.jeton) return;
-    volet.innerHTML = `${tete(titreApercu(n, !!c))}<p class="message erreur" role="alert">Je n’ai pas pu lire les versets : ${echapper(messageErreur(e))} <button type="button" class="lien-bouton" data-bp-reessayer>Réessayer</button></p>`; return;
+    volet.innerHTML = `${tete(titreApercu(n, c ? bdiArabe(echapper(c.projet.titre || 'Sans titre')) : ''))}<p class="message erreur" role="alert">Je n’ai pas pu lire les versets : ${echapper(messageErreur(e))} <button type="button" class="lien-bouton" data-bp-reessayer>Réessayer</button></p>`; return;
   }
   if (ouvert !== 'apercu' || jeton !== vueApercu.jeton) return;
   // Dans un projet, « × » écarte et « Vider » retire : on le dit avant d'agir (ampoule, libellé du bouton, fenêtre de « Vider »).
-  const aide = c ? ampouleTitre('Versets du projet', '<p>« × » écarte le verset du projet : il passe dans les « Versets écartés » de la page du projet, d’où tu peux le remettre. « Vider » retire tous les versets du projet, après confirmation ; les recherches et tes commentaires restent.</p>') : '';
-  const retirer = (ref) => (c ? `Écarter le verset ${refPoint(ref)} du projet` : `Retirer le verset ${refPoint(ref)}`);
-  volet.innerHTML = `${tete(titreApercu(liste.length, !!c), aide)}
-    <div class="bp-versets" data-bp-versets>${liste.map((x) => `<div class="bp-verset"><p><b>${refPoint(x.ref)}</b> <bdi class="ar" lang="ar">${echapper(x.ar)}</bdi>${x.trad ? `<br><span class="discret">${echapper(x.trad)}</span>` : ''}</p>
+  const aide = c ? ampouleTitre('Versets du projet', '<p>« × » écarte le verset du projet : il passe dans les « Versets écartés » de la page du projet, d’où tu peux le remettre. « Retirer du projet… » retire tous ses versets, après confirmation, ou te laisse seulement le quitter ; les recherches et tes commentaires restent.</p>') : '';
+  const retirer = (ref) => (c ? `Écarter le verset ${ref} du projet` : `Retirer le verset ${ref}`);
+  volet.innerHTML = `${tete(titreApercu(liste.length, c ? bdiArabe(echapper(c.projet.titre || 'Sans titre')) : ''), aide)}
+    <div class="bp-versets" data-bp-versets>${liste.map((x) => `<div class="bp-verset"><p><b>${x.ref}</b> <bdi class="ar" lang="ar">${echapper(x.ar)}</bdi>${x.trad ? `<br><span class="discret">${echapper(x.trad)}</span>` : ''}</p>
       <button type="button" class="bp-retirer" data-bp-retirer="${echapper(x.ref)}" aria-label="${retirer(x.ref)}" title="${c ? 'Écarter du projet' : 'Retirer'}">×</button></div>`).join('')}</div>
     <div class="bp-actions"><button type="button" class="btn principal" data-bp-copier>Copier</button>
       ${articleDe(c?.projet) ? '<button type="button" class="btn" data-bp-contexte>Ajouter au contexte de l’article</button>' : ''}
       ${c ? `<a class="btn" href="#/projet/${echapper(c.id)}" data-bp-page>Ouvrir le projet</a>` : membre() ? '<button type="button" class="btn" data-bp-ajouter>Ajouter à un projet…</button>' : ''}
-      <button type="button" class="btn bp-vider" data-bp-vider>Vider</button></div>
+      <button type="button" class="btn bp-vider" data-bp-vider>${c ? 'Retirer du projet…' : 'Vider'}</button></div>
     <p><button type="button" class="lien-bouton" data-bp-options>Options de copie</button></p>`;
 }
 vueApercu.jeton = 0;
@@ -157,6 +146,7 @@ function vueLoupe() {
 // ---------- Mise en route ----------
 function brancher() {
   barre.addEventListener('click', (e) => {
+    if (e.target.closest('[data-bp-quitter]')) { fermer(false); quitterProjet(); return; }
     const b = e.target.closest('[data-bp]'); if (!b) return;
     if (ouvert === b.dataset.bp) fermer(); else ouvrir(b.dataset.bp, b);
   });
@@ -174,7 +164,7 @@ function brancher() {
     else if ('bpAucun' in d) { fermer(); quitterProjet(); }
     else if ('bpPage' in d) fermer(false);
     else if ('bpReessayer' in d) { if (ouvert === 'apercu') vueApercu(); else { listeProjets('chargement'); chargerProjets(); } }
-    else if (d.bpRetirer) { const c = projetCourant(); retirerVerset(d.bpRetirer); if (c) avis(`Verset ${refPoint(d.bpRetirer)} écarté du projet. Tu peux le remettre sur la page du projet.`); }
+    else if (d.bpRetirer) { const c = projetCourant(); retirerVerset(d.bpRetirer); if (c) avis(`Verset ${d.bpRetirer} écarté du projet. Tu peux le remettre sur la page du projet.`); }
     else if ('bpAjouter' in d) { fermer(false); ajouterChoisisAProjet(); }
     else if ('bpContexte' in d) { t.disabled = true; ajouterAuContexte(articleDe(projetCourant()?.projet), { versets: nbChoisis() ? versetsChoisis() : [] }).finally(() => { t.disabled = false; }); }
     else if ('bpCopier' in d) { t.disabled = true; copierVersets().then((r) => avis(messageCopie(r))).finally(() => { t.disabled = false; }); }
@@ -183,7 +173,6 @@ function brancher() {
     else if (d.bpVers) { e.preventDefault(); fermer(false); allerVers(d.bpVers); }
   });
   volet.addEventListener('input', (e) => { if (e.target.matches('[data-bp-filtre]')) { filtre = e.target.value; listeProjets(); } });
-  volet.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target.closest('[data-bp-form]'); if (f) creerNouveau(f); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ouvert && !document.querySelector('.infobulle')) { e.stopPropagation(); fermer(); } }, true);
   window.addEventListener('hashchange', () => fermer(false));
   // Le clavier de l'appareil : la barre disparaît (iPhone : la vue visible rétrécit ; ailleurs : un champ a le focus sur un écran tactile).
@@ -205,7 +194,8 @@ function brancher() {
 export function initBarreProjet() {
   document.body.insertAdjacentHTML('beforeend', `<nav id="barre-projet" class="barre-projet" aria-label="Projet en cours">
     <span class="bp-label" id="bp-label" hidden>Projet</span>
-    <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bp-label bp-nom" title="Mes projets" hidden><span aria-hidden="true" data-bp-ico hidden>🗂</span><span class="bp-noms" id="bp-nom"><span class="bp-nom" data-bp-nom>Aucun projet</span><small class="bp-type" data-bp-type hidden></small></span><span aria-hidden="true">▾</span></button>
+    <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bp-label bp-nom" title="Mes projets" hidden><span class="bp-noms" id="bp-nom"><small class="bp-prefixe" data-bp-prefixe hidden>Tu travailles dans</small><span class="bp-nom" data-bp-nom>Aucun projet</span></span><span aria-hidden="true">▾</span></button>
+    <button type="button" class="bp-btn bp-quitter" data-bp-quitter title="Garder le projet, mais ne plus y ajouter tes choix" hidden>Quitter</button>
     <button type="button" class="bp-btn bp-apercu" data-bp="apercu" aria-haspopup="dialog" aria-expanded="false" hidden></button>
     <button type="button" class="bp-btn bp-loupe" data-bp="loupe" aria-haspopup="dialog" aria-expanded="false" title="Aller vers une autre page" aria-label="Aller vers une autre page">${SVG_LOUPE}<span aria-hidden="true">…</span></button>
   </nav>

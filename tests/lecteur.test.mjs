@@ -220,7 +220,7 @@ test('rien ne joue après 10 s : message avec pistes, échec signalé, Réessaye
   assert.equal(l.etat.enLecture, false);
   assert.equal(l.etat.echec, true);
   assert.match(l.etat.message, /bouton silencieux/);
-  assert.match(l.etat.message, /redémarrez/);
+  assert.match(l.etat.message, /redémarre/);
   l.reessayer();
   assert.equal(l.etat.echec, false);
   assert.equal(l.etat.enLecture, true);
@@ -337,3 +337,29 @@ test('arrêt pendant l\'attente : l\'adresse arrivée ensuite n\'est pas jouée'
   await attendre();
   assert.notEqual(audio.src, 'blob:tard');
 });
+
+test('liste (thème, passage) : la lecture suit ses références, pas la sourate, et s’arrête à la fin', async () => {
+  const { l, audio, etats } = nouveau();
+  l.jouerDepuis(1, 4, ['1:3', '1:4', '2:254']);
+  assert.equal(l.peutAller(-1), true);
+  audio.finir(); await attendre();
+  assert.deepEqual([l.etat.s, l.etat.v], [2, 254]);
+  assert.equal(l.peutAller(1), false);
+  assert.equal(l.aller(1), false);
+  audio.finir();
+  assert.equal(etats.at(-1).message, 'Fin de la liste.');
+  l.aller(-1);
+  assert.deepEqual([l.etat.s, l.etat.v], [1, 4]);
+});
+
+test('hors liste, ou verset qui n’en fait pas partie : l’ordre de la sourate', () => {
+  const { l } = nouveau();
+  l.jouerDepuis(1, 4, ['2:254']);
+  l.aller(1);
+  assert.deepEqual([l.etat.s, l.etat.v], [1, 5]);
+  l.jouerDepuis(1, 4, ['1:4', '2:254']);
+  l.jouerDepuis(1, 4);
+  l.aller(1);
+  assert.deepEqual([l.etat.s, l.etat.v], [1, 5]);
+});
+

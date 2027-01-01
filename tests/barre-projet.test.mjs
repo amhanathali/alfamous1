@@ -64,22 +64,23 @@ test('sélecteur : + Nouveau projet (un titre), les projets avec filtre, « Aucu
   const b = src('src/js/barre-projet.js');
   assert.match(b, /\+ Nouveau projet/); assert.match(b, /data-bp-filtre/); assert.match(b, /data-bp-aucun/); assert.match(b, /Ouvrir la page du projet/);
   assert.match(b, /Je cherche tes projets/); assert.match(b, /Je n’ai pas pu lire tes projets/); assert.match(b, /Réessayer/); assert.match(b, /Aucun projet pour l’instant/);
-  assert.match(b, /creerProjet\(\{ titre: r\.titre, type: /, 'le titre seul crée le projet'); assert.doesNotMatch(b, /resoudreRequete|type="search" name="q"/, 'aucune recherche demandée');
-  assert.match(b, /bouton\.disabled = true/, 'bouton désactivé pendant l’envoi'); assert.match(b, /role="alert"/);
+  const f = src('src/js/projet-nouveau.js'); // le formulaire commun avec « Mes projets » (lot D)
+  assert.match(b, /monterNouveauProjet/); assert.match(f, /creerProjet\(\{ titre: r\.titre, type: /, 'le titre seul crée le projet'); assert.doesNotMatch(b, /resoudreRequete|type="search" name="q"/, 'aucune recherche demandée');
+  assert.match(f, /bouton\.disabled = true/, 'bouton désactivé pendant l’envoi'); assert.match(b, /role="alert"/);
 });
 test('aperçu : les versets exacts, chacun retirable, puis Copier (principal), ouvrir ou choisir un projet, Vider confirmé ; ces boutons ne sont pas dans la barre', () => {
   const b = src('src/js/barre-projet.js'); const bar = b.slice(b.indexOf('export function initBarreProjet'));
-  assert.match(b, /data-bp-retirer/); assert.match(b, /Retirer le verset/); assert.match(b, /Écarter le verset \$\{refPoint\(ref\)\} du projet/);
+  assert.match(b, /data-bp-retirer/); assert.match(b, /Retirer le verset/); assert.match(b, /Écarter le verset \$\{ref\} du projet/);
   assert.match(b, /class="btn principal" data-bp-copier>Copier/); assert.match(b, /Ouvrir le projet/); assert.match(b, /Ajouter à un projet…/); assert.match(b, /data-bp-vider/); assert.match(b, /demanderVider()/);
   assert.ok(b.indexOf('data-bp-copier') < b.indexOf('data-bp-ajouter') && b.indexOf('data-bp-ajouter') < b.indexOf('data-bp-vider'), 'ordre : Copier, projet, Vider');
   assert.doesNotMatch(bar.slice(0, bar.indexOf('</nav>')), /Copier|Vider/, 'la barre elle-même ne porte pas ces boutons');
-  assert.match(src('src/js/selection.js'), /Vider les versets du projet ?/); assert.match(src('src/js/selection.js'), /Vider la sélection ?/);
+  assert.match(src('src/js/selection.js'), /Retirer du projet/); assert.match(src('src/js/selection.js'), /Vider la sélection ?/);
   assert.match(b, /Options de copie/);
 });
 test('barre : libellé « Projet » lié au sélecteur ; « n versets du projet »', () => {
   const b = src('src/js/barre-projet.js');
   assert.match(b, /class="bp-label" id="bp-label" hidden>Projet</); assert.match(b, /aria-labelledby="bp-label bp-nom"/);
-  assert.equal(titreApercu(65, true), '65 versets du projet'); assert.equal(titreApercu(1, true), '1 verset du projet');
+  assert.equal(titreApercu(65, 'سلم'), '65 versets de « سلم »'); assert.equal(titreApercu(1, 'سلم'), '1 verset de « سلم »');
 });
 test('plus aucun accès à « contexte d’un article » ; l’écriture reste, pour le lot des types', () => {
   for (const f of ['articles-liens.js', 'lexique.js', 'articles-contexte.js']) assert.doesNotMatch(src(`src/js/${f}`), /Ajouter au contexte|data-contexte-(selection|entree)/, f);

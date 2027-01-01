@@ -54,12 +54,12 @@ test('limite par auteur : 30 par heure, fenêtre qui repart', () => {
 });
 
 test('phrases et texte de l\'écran verrouillé', () => {
-  assert.equal(phrase('mention', 'dans un commentaire sur 2:255'), 'vous a mentionné dans un commentaire sur 2:255');
+  assert.equal(phrase('mention', 'dans un commentaire sur 2:255'), 't’a mentionné dans un commentaire sur 2:255');
   assert.equal(phrase('reponse', 'à votre fil « X »'), 'a répondu à votre fil « X »');
   assert.equal(phrase('reponse', 'à votre fil « X »', 3), '3 nouvelles réponses à votre fil « X »');
   assert.equal(corpsPush({ deNom: 'Yanis', phrase: 'a répondu à votre fil « X »', extrait: 'Merci' }), 'Yanis a répondu à votre fil « X » : « Merci »');
   assert.equal(corpsPush({ deNom: '', phrase: '3 nouvelles réponses au message « X »' }), '3 nouvelles réponses au message « X »');
-  assert.equal(corpsPush({ deNom: 'Admin', phrase: 'vous a mentionné dans le message « X »', extrait: 'secret', prive: true }), 'Admin vous a mentionné dans le message « X »');
+  assert.equal(corpsPush({ deNom: 'Admin', phrase: 't’a mentionné dans le message « X »', extrait: 'secret', prive: true }), 'Admin t’a mentionné dans le message « X »');
   assert.ok(corpsPush({ deNom: 'A', phrase: 'x'.repeat(300) }).length <= 160);
 });
 

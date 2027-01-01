@@ -35,7 +35,7 @@ test('point 2 : le champ suit le projet en cours ; gardé avant tout changement 
   assert.match(d, /if \(d\.projetId\) noterCommentaires\(d\.projetId, d\.mesCommentaires\)/, 'écrit dans le projet que le champ montre, pas dans « le courant »');
   assert.match(d, /atelier:mes-commentaires:\$\{uidCourant\(\)\}/, 'hors projet : un texte par compte');
   assert.match(p, /if \(courant && courant\.id !== id\) prevenir\(\)/, 'entrer dans un autre projet');
-  assert.match(p, /export function quitterProjet\(\) \{ if \(courant\) \{ prevenir\(\); sortir\(\); \} \}/, '« Travailler sans projet », « Vider »');
+  assert.match(p, /export function quitterProjet\(\) \{ if \(courant\) \{ prevenir\(\); sortir\(\); fermerAvis\(\); \} \}/, '« Travailler sans projet », « Vider »');
   assert.match(p, /prevenir\(\); courant = null;/, 'changement de compte');
   assert.match(p, /if \(courant\?\.id === id\) sortir\(\)/, 'un projet supprimé n\'est pas réécrit par le dernier texte tapé');
 });

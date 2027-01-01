@@ -59,12 +59,12 @@ async function vueListe(contenu) {
   }
   try { await charger(); } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
 
-  const ligne = (t) => `<a class="art-ligne" href="#/temoignage/${encodeURIComponent(t.id)}${filtreListe.trim() ? `?q=${encodeURIComponent(filtreListe.trim())}` : ''}">
+  const ligne = (t) => `<a class="art-ligne ligne" href="#/temoignage/${encodeURIComponent(t.id)}${filtreListe.trim() ? `?q=${encodeURIComponent(filtreListe.trim())}` : ''}">
       <span class="vignette">${echapper((String(t.titre || '').match(/\p{L}/u) || ['·'])[0])}</span>
-      <span class="art-centre"><span class="art-titre" dir="auto">${echapper(t.masque ? 'Témoignage masqué par un modérateur' : t.titre || 'Sans titre')}</span>
-        ${t.masque ? '' : `<span class="art-resume" dir="auto">${echapper(extrait(t.texte, 180, filtreListe.trim()))}</span>`}
-        <span class="art-meta"><span>${echapper(signature(t))}</span>${t.masque ? puceMasque : compteurHtml(`temoignage:${t.id}`)}</span></span>
-      <span class="art-droite">${dateCourte(t.creeLe)}</span>
+      <span class="art-centre"><span class="art-titre ligne-titre" dir="auto">${echapper(t.masque ? 'Témoignage masqué par un modérateur' : t.titre || 'Sans titre')}</span>
+        ${t.masque ? '' : `<span class="art-resume ligne-detail" dir="auto">${echapper(extrait(t.texte, 180, filtreListe.trim()))}</span>`}
+        <span class="art-meta ligne-etat"><span>${echapper(signature(t))}</span>${t.masque ? puceMasque : compteurHtml(`temoignage:${t.id}`)}</span></span>
+      <span class="art-droite ligne-etat">${dateCourte(t.creeLe)}</span>
     </a>`;
   const dessiner = () => {
     const f = filtreListe.trim().toLocaleLowerCase('fr');
@@ -75,11 +75,11 @@ async function vueListe(contenu) {
       <div class="barre-outils">
         <input class="art-recherche" type="search" data-aide="filtre-temoignages" placeholder="Filtrer les témoignages…" value="${echapper(filtreListe)}" aria-label="Filtrer">
         ${session.niveau >= 1 ? '<a class="btn principal" href="#/temoignages/nouveau">+ Témoigner</a>'
-          : session.utilisateur ? '<span class="aide">Vérifiez votre courriel pour témoigner.</span>'
+          : session.utilisateur ? '<span class="aide">Vérifie ton courriel pour témoigner.</span>'
             : '<button class="lien-bouton" type="button" data-compte="connexion">Se connecter pour témoigner</button>'}
       </div>
       <div class="liste-fils">${vus.map(ligne).join('') || '<p class="vide">Aucun témoignage.</p>'}</div>
-      ${suite ? '<button class="plus" type="button" data-plus>Témoignages plus anciens</button>' : ''}`;
+      ${suite ? '<button class="plus" type="button" data-plus>Afficher la suite</button>' : ''}`;
     contenu.querySelectorAll('.art-ligne .art-centre').forEach((el) => surlignerDans(el, filtreListe));
     const champ = contenu.querySelector('.art-recherche');
     compteFiltre(champ, vus.length, liste.length, { plus: !!suite });
@@ -134,7 +134,7 @@ async function vueLecture(contenu, id, q = '') {
         ${t.masque ? puceMasque : `${compteurHtml(`temoignage:${t.id}`)}${boutonPartager({ titre, cible: `#/temoignage/${t.id}`, classe: 'lien-bouton' })}`}</div>
       <h1 dir="auto">${echapper(titre || 'Sans titre')}</h1>
       ${t.masque ? `<p class="aide">Masqué par ${echapper(t.masque.parNom)} le ${dateCourte(t.masque.le)}${n >= 2 ? ' — texte visible des modérateurs seulement.' : '.'}</p>` : ''}
-      ${t.estAuteur ? `<p class="aide">Votre témoignage${t.anonyme ? ' : publié en Anonyme, votre nom n\'apparaît nulle part sur la page.' : '.'}</p>` : ''}
+      ${t.estAuteur ? `<p class="aide">Ton témoignage${t.anonyme ? ' : publié en Anonyme, ton nom n\'apparaît nulle part sur la page.' : '.'}</p>` : ''}
       ${n >= 3 && t.anonyme && t.auteurReel ? `<p class="aide">Admin : auteur réel ${echapper(t.auteurReel.auteurNom || '—')}${t.auteurReel.auteurUid ? '' : ' (sans compte)'}.</p>` : ''}
       ${actions.length ? `<p class="actions-art">${actions.join(' ')}</p>` : ''}
       <div class="corps-art" dir="auto">${texteEnParagraphes(texte)}</div>
@@ -179,7 +179,7 @@ async function agir(contenu, t, action) {
     // documents privés désignés par leur nom (cheminsSuppressionTemoignage, temoignages-outils.js).
     const parAuteur = action === 'retirer';
     ouvrirFenetre(parAuteur
-      ? `<h2>Retirer votre témoignage ?</h2><p>Il disparaît du site, avec son historique. Ce retrait est <b>définitif</b> :
+      ? `<h2>Retirer ton témoignage ?</h2><p>Il disparaît du site, avec son historique. Ce retrait est <b>définitif</b> :
         pour le republier, il faudra l'écrire de nouveau.</p>`
       : '<h2>Supprimer ce témoignage ?</h2><p>Le témoignage et son historique sont effacés définitivement.</p>');
     document.querySelector('#fenetre').insertAdjacentHTML('beforeend', `<p class="form-msg" role="alert"></p>
@@ -223,13 +223,13 @@ async function fenetreHistorique(t) {
 // ---------- Éditeur ----------
 async function vueEditeur(contenu, id) {
   if (!session.utilisateur) {
-    contenu.innerHTML = `<p class="message">Connectez-vous pour témoigner.<br>
+    contenu.innerHTML = `<p class="message">Connecte-toi pour témoigner.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
       <button class="btn" data-compte="inscription">Créer un compte</button></p>`;
     return;
   }
   if (session.niveau < 1) {
-    contenu.innerHTML = '<p class="message">Vérifiez votre courriel pour témoigner. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>';
+    contenu.innerHTML = '<p class="message">Vérifie ton courriel pour témoigner. <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>';
     return;
   }
   let t = { titre: '', texte: '', anonyme: false, nbVersions: 0 };
@@ -244,7 +244,7 @@ async function vueEditeur(contenu, id) {
     <div class="titre"><h1>${id ? 'Modifier mon témoignage' : 'Témoigner'}</h1></div>
     <form class="editeur" id="editeur-tem">
       <label>Titre <input type="text" name="titre" maxlength="${L.titre}" required value="${echapper(t.titre)}" dir="auto"></label>
-      <label>Votre témoignage
+      <label>Ton témoignage
         <textarea name="texte" maxlength="${L.texteMax}" required dir="auto" data-aide="temoignage">${echapper(t.texte)}</textarea></label>
       <label class="case-anonyme"><input type="checkbox" name="anonyme"${t.anonyme ? ' checked' : ''}> Masquer mon nom (publier en Anonyme)</label>
       <p class="aide" data-signature></p>
@@ -259,8 +259,8 @@ async function vueEditeur(contenu, id) {
   const sig = form.querySelector('[data-signature]');
   const majSignature = () => {
     sig.textContent = form.anonyme.checked
-      ? 'Signé « Anonyme » : ni votre nom ni votre compte n\'apparaissent sur la page. Vous seul (et l\'administrateur) savez que ce témoignage est le vôtre ; vous pourrez le modifier.'
-      : `Signé « ${session.nom} ». ${id ? '' : 'Publié tout de suite, lisible par tous. '}Vous pourrez le modifier ou cocher « Masquer mon nom » plus tard.`;
+      ? 'Signé « Anonyme » : ni ton nom ni ton compte n\'apparaissent sur la page. Toi seul (et l\'administrateur) sais que ce témoignage est le tien ; tu pourras le modifier.'
+      : `Signé « ${session.nom} ». ${id ? '' : 'Publié tout de suite, lisible par tous. '}Tu pourras le modifier ou cocher « Masquer mon nom » plus tard.`;
   };
   // Texte écrit sans connexion lors d'une visite précédente (texte-garde.js) : il revient ici.
   const cleGarde = `temoignage:${id || 'nouveau'}`;

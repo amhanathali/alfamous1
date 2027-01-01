@@ -10,7 +10,7 @@ export const AIDE_POUR = [
   'Lisible par les modérateurs et l’administrateur.',
   'Lisible par l’administrateur seulement.',
 ];
-export const AIDE_ANONYME = 'Message anonyme : il s’adresse à tous les visiteurs ; votre nom n’apparaît pas (l’administrateur peut le voir, pour la modération).';
+export const AIDE_ANONYME = 'Message anonyme : il s’adresse à tous les visiteurs ; ton nom n’apparaît pas (l’administrateur peut le voir, pour la modération).';
 export const NOM_ANONYME = 'Anonyme';
 export const NOM_ANONYME_AUTEUR = 'Anonyme (auteur du message)';
 
@@ -24,17 +24,17 @@ export function signature(x, { reponse = false } = {}) {
 
 // Message prêt à envoyer : texte d'erreur, ou '' si tout va bien. brouillon : objet et texte peuvent être vides.
 export function verifierMessage({ objet = '', texte = '', a, anonyme }, { brouillon = false } = {}) {
-  if (!Number.isInteger(a) || a < 0 || a > 3) return 'Choisissez à qui s’adresse le message.';
+  if (!Number.isInteger(a) || a < 0 || a > 3) return 'Choisis à qui s’adresse le message.';
   if (anonyme && a !== 0) return 'Un message anonyme s’adresse à tous les visiteurs.';
   if (objet.length > LIMITES_MESSAGE.objet) return `Objet : ${LIMITES_MESSAGE.objet} caractères au plus.`;
   if (texte.length > LIMITES_MESSAGE.texte) return `Texte : ${LIMITES_MESSAGE.texte} caractères au plus.`;
   if (brouillon) return objet.trim() || texte.trim() ? '' : 'Le brouillon est vide.';
-  if (!objet.trim()) return 'Indiquez un objet.';
-  if (!texte.trim()) return 'Écrivez un message.';
+  if (!objet.trim()) return 'Indique un objet.';
+  if (!texte.trim()) return 'Écris un message.';
   return '';
 }
 export function verifierReponse(texte = '') {
-  if (!texte.trim()) return 'Écrivez une réponse.';
+  if (!texte.trim()) return 'Écris une réponse.';
   if (texte.length > LIMITES_MESSAGE.texte) return `Réponse : ${LIMITES_MESSAGE.texte} caractères au plus.`;
   return '';
 }

@@ -85,12 +85,17 @@ test('Tout désélectionner ne retire que les automatiques de la liste affichée
   assert.deepEqual(choisis(e), ['2:1', '9:1', '9:2'], 'la liste B garde ses automatiques, la liste A garde son choix à la main');
   assert.equal(statutDe(e, '2:4'), 'ecarte', 'un écarté reste écarté');
   assert.equal(e.autoActif.A, undefined); assert.equal(e.autoActif.B, true, 'le « Tout choisir » de B reste actif');
-  assert.equal(toutDeselectionner(e, listeA, 'A'), 0, 'rien à retirer : le bouton est désactivé dans l\'écran');
   assert.equal(compter(e, listeA).autoListe, 0);
   assert.equal(compter(e, ['9:1', '9:2']).autoListe, 2);
   // Et dans l'autre sens.
   assert.equal(toutDeselectionner(e, ['9:1', '9:2'], 'B'), 2);
   assert.deepEqual(choisis(e), ['2:1']);
+  // Il ne reste dans la liste A que le choix à la main : un second geste le décoche (il n'est pas « écarté »).
+  assert.equal(toutDeselectionner(e, listeA, 'A'), 1);
+  assert.deepEqual(choisis(e), []);
+  assert.equal(statutDe(e, '2:1'), '');
+  assert.equal(statutDe(e, '2:4'), 'ecarte');
+  assert.equal(toutDeselectionner(e, listeA, 'A'), 0, 'rien de coché : le bouton est désactivé dans l\'écran');
 });
 
 test('Oublier les écartés : seulement ceux de la liste, « Tout choisir » peut alors les reprendre', () => {

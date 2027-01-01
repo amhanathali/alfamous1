@@ -12,6 +12,9 @@
 /* Projets de recherche (projets.js) : sélecteur sous « Tout choisir », projet dans la barre du bas, fenêtre « Ajouter à un projet ». */
 .sel-projet { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sel-projet-ok { color: var(--discret); }
+/* Bouton de projet sur la ligne de résumé d'une recherche (pas de bandeau : il suit le texte, puis passe à la ligne). */
+.sel-projet-resume .sel-projet { margin-inline-start: 8px; vertical-align: middle; row-gap: 0; }
+.sel-projet-resume .btn, .sel-projet-resume .lien-bouton { min-height: 44px; }
 .sel-projet-nom { font-weight: 600; }
 .proj-liste { list-style: none; margin: 8px 0; padding: 0; max-height: 220px; overflow-y: auto; }
 .proj-liste li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 6px 0; }
@@ -86,3 +89,5 @@ a.btn.desactive { opacity: .5; pointer-events: none; }
 .proj-joindre { list-style: none; margin: 8px 0; padding: 0; max-height: 280px; overflow-y: auto; }
 .proj-joindre li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; overflow-wrap: anywhere; }
 .proj-articles .choix { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+/* « Interpréter » un projet sans verset (lot C) : la carte qui dit quoi faire. */
+[data-sans-verset] { border: 2px solid var(--lien); border-radius: 10px; background: var(--surface); padding: 2px 14px; margin: 8px 0; }

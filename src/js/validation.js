@@ -17,7 +17,7 @@ export const pastilleAttente = (enAttente) => (enAttente
   : '');
 
 // Encadré d'un ajout refusé, pour son auteur : motif et suite à donner.
-export function encadreRefus(refus, suite = 'Vous pouvez le corriger puis le publier de nouveau.') {
+export function encadreRefus(refus, suite = 'Tu peux le corriger puis le publier de nouveau.') {
   if (!refus?.motif) return '';
   return `<p class="encadre-refus" role="note"><b>Refusé par ${echapper(refus.parNom || 'un modérateur')}</b> : ${echapper(refus.motif)}<br>${suite}</p>`;
 }
@@ -30,8 +30,8 @@ export function confirmerPublication({ quoi, titre = '', bouton = 'Publier', fem
     let reponse = false;
     ouvrirFenetre(`<h2>${echapper(bouton)}${titre ? ` « ${echapper(titre)} »` : ''}</h2>
       <p>${echapper(quoi.charAt(0).toUpperCase() + quoi.slice(1))} sera ${feminin ? 'lue' : 'lu'} <b>tout de suite par les membres connectés</b>, avec la mention « En attente de validation ».</p>
-      <p>Les <b>visiteurs non connectés</b> ${feminin ? 'la' : 'le'} liront dès qu'un modérateur l'aura accepté. Vous serez prévenu dans vos notifications.</p>
-      <p class="aide">Tous les membres recevront un message « Alfamous » dans Contact. Vos modifications après l'acceptation sont publiées tout de suite, sans nouvelle validation.</p>
+      <p>Les <b>visiteurs non connectés</b> ${feminin ? 'la' : 'le'} liront dès qu'un modérateur l'aura accepté. Tu seras prévenu dans tes notifications.</p>
+      <p class="aide">Tous les membres recevront un message « Alfamous » dans Contact. Tes modifications après l'acceptation sont publiées tout de suite, sans nouvelle validation.</p>
       <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-publier-ok>${echapper(bouton)}</button></div>`);
     const f = document.querySelector('#fenetre');
     f.querySelector('[data-publier-ok]').addEventListener('click', () => { reponse = true; fermerFenetre(); });
@@ -103,7 +103,7 @@ export function lierDecisions(zone, { titre = () => '', apres = () => {}, apresS
     if (b.dataset.decision === 'supprimer') {
       ouvrirFenetre(`<h2>Supprimer${t ? ` « ${echapper(t)} »` : ''} ?</h2>
         <p>${QUOI_SUPPRIME[type]} sont effacés définitivement. Son auteur n'est pas prévenu. Cette action ne peut pas être annulée.</p>
-        <p class="aide">Pour lui laisser une chance de corriger, utilisez plutôt « Refuser… » avec un motif.</p><p class="form-msg" role="alert"></p>
+        <p class="aide">Pour lui laisser une chance de corriger, utilise plutôt « Refuser… » avec un motif.</p><p class="form-msg" role="alert"></p>
         <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button>
         <button type="button" class="btn danger-plein" data-suppr-ok>Supprimer</button></div>`);
       const f = document.querySelector('#fenetre');

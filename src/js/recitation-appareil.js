@@ -14,7 +14,7 @@ function ouvrirBase() {
   if (base) return base;
   // Jamais d'attente sans fin (stockage d'une application installée sur iPhone) : erreur lisible après 6 s.
   base = new Promise((ok, ko) => {
-    const echec = (e) => { base = null; ko(Object.assign(new Error(`Stockage de l'appareil indisponible (${e?.message || e?.name || 'pas de réponse'}). Fermez puis rouvrez l'application.`), { lisible: true })); };
+    const echec = (e) => { base = null; ko(Object.assign(new Error(`Stockage de l'appareil indisponible (${e?.message || e?.name || 'pas de réponse'}). Ferme puis rouvre l'application.`), { lisible: true })); };
     const minuterie = setTimeout(() => echec(null), 6000);
     const r = indexedDB.open(BASE, 1);
     r.onupgradeneeded = () => { r.result.createObjectStore('fichiers'); r.result.createObjectStore('etat'); };
@@ -63,7 +63,7 @@ function adresse(blob) {
 async function acces(poignee) {
   const o = { mode: 'read' };
   if ((await poignee.queryPermission?.(o)) === 'granted') return;
-  if ((await poignee.requestPermission?.(o)) !== 'granted') throw new Error('Accès au dossier refusé : autorisez-le pour écouter votre récitation.');
+  if ((await poignee.requestPermission?.(o)) !== 'granted') throw new Error('Accès au dossier refusé : autorise-le pour écouter ta récitation.');
 }
 async function fichierDansDossier(racine, chemin) {
   const parties = chemin.split('/');

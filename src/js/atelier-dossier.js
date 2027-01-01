@@ -57,7 +57,7 @@ export function garderCommentaires(etat) {
   else { try { localStorage.setItem(cleCommentaires(), d.mesCommentaires); } catch { /* stockage plein ou absent */ } }
 }
 
-const AIDE_REPERAGE = `<p>Alfamous lit ton texte et repère ce qu'il peut rassembler : des <b>versets</b> (<code>2.255</code>, <code>3:2-5</code>), des <b>racines</b> écrites en arabe sans voyelles, des <b>mots-clés</b> avec #.</p>
+const AIDE_REPERAGE = `<p>Alfamous lit ton texte et repère ce qu'il peut rassembler : des <b>versets</b> (<code>2:255</code>, <code>3:2-5</code>), des <b>racines</b> écrites en arabe sans voyelles, des <b>mots-clés</b> avec #.</p>
   <p><b>À quoi ça sert :</b> chaque mot arabe de ton texte est ramené à sa <b>racine</b> (يَعْبُدُونَ → عبد), car c'est la racine qui permet de rassembler ses occurrences, ses amis et son lexique. Seules les racines significatives sont retenues : un mot dont la racine n'a que 1 ou 2 lettres (« qui », « dans »…) est un mot de liaison, il est ignoré.</p>
   <p>Clique une pastille pour la retirer du dossier (re-clique pour la remettre). Une référence qui n'existe pas, ou un mot que le Coran ne contient pas, est marqué et n'est pas utilisé.</p>`;
 const AIDE_DOSSIER = `<p>Le dossier est un texte que tu copies dans ton IA. Alfamous le construit sans IA, avec ce que l'application sait déjà : versets, occurrences, amis des racines, lexique, interprétations, articles liés.</p>
@@ -77,7 +77,7 @@ export function dossierHtml(etat) {
   suivreProjet(etat);
   const d = etat.dossier;
   return `<div class="carte atelier-dossier">
-    <h2>2. Dossier pour ton IA</h2>
+    <h2>2. Préparer pour mon IA</h2>
     <h3 class="atelier-sous-titre">Ce que ton texte contient${ampouleTitre('Repérage du texte', AIDE_REPERAGE)}</h3>
     <p><button type="button" class="btn" data-reperer>Repérer</button></p>
     <div data-zone-reperes>${reperesHtml(d)}</div>
@@ -96,7 +96,7 @@ const contenuSansVersetGarde = (d) => { const c = projetCourant(); return !!c &&
 function reperesHtml(d) {
   if (!d.reperes) return '<p class="aide">Clique « Repérer » pour voir ce qu\'Alfamous trouve dans ton texte.</p>';
   if (!d.reperes.length && contenuSansVersetGarde(d)) return '<p class="aide">Aucun verset : le dossier porte le format, le script et les éléments cochés.</p>';
-  if (!d.reperes.length) return '<p class="aide">Rien de repéré : écris un verset (<code>2.255</code>), une racine en arabe (<code>عبد</code>) ou un #mot-clé, puis repère à nouveau.</p>';
+  if (!d.reperes.length) return '<p class="aide">Rien de repéré : écris un verset (<code>2:255</code>), une racine en arabe (<code>عبد</code>) ou un #mot-clé, puis repère à nouveau.</p>';
   const sens = (x) => (!x.ok ? 'introuvable' : x.type === 'mot' ? (x.inconnu ? 'racine introuvable' : x.liaison ? `mot de liaison (${x.racine})` : `→ racine ${x.racine}`) : x.liaison ? 'mot de liaison' : '');
   const titre = (x) => (!x.ok ? 'Introuvable dans le Coran' : x.liaison ? 'Mot de liaison, mis de côté : clique pour l’ajouter quand même' : x.inconnu ? 'Ce mot n’est pas dans le Coran : sa racine est inconnue' : x.retire ? 'Retiré du dossier : clique pour le remettre' : 'Dans le dossier : clique pour le retirer');
   return `<div class="atelier-reperes">${d.reperes.map((x) => `<button type="button" class="atelier-repere${x.retire ? ' retire' : ''}${x.ok && !x.inconnu ? '' : ' refuse'}" data-repere="${echapper(x.cle)}" aria-pressed="${!x.retire && x.ok}"${x.ok && !x.inconnu ? '' : ' disabled'} title="${echapper(titre(x))}"><small>${NOM_TYPE[x.type]}</small> <span dir="auto">${echapper(x.cle)}</span> <small>${echapper(sens(x))}</small></button>`).join('')}</div>${compteReperes(d.reperes)}`;
@@ -304,7 +304,7 @@ export function brancherDossier(contenu, etat) {
     const manque = croisementManquant(etat, tacheEffective(etat));
     if (manque) { avertirSansCroisement(etat, manque, b); return false; }
     d.copie = false; d.etat = 'charge'; dessinerD();
-    const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
+    const bouton = contenu.querySelector('.btn[data-rassembler]'); if (bouton) bouton.disabled = true;
     try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; d.modifie = false; marquer(etat); } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
     if (bouton) bouton.disabled = false;
     dessinerR(); dessinerD(); await rafraichirConsignes(contenu, etat);
@@ -369,7 +369,7 @@ export function brancherDossier(contenu, etat) {
     document.addEventListener('click', (e) => {
       const b = e.target.closest?.('#fenetre [data-refaire-dossier], #fenetre [data-copier-corrige]'); if (!b) return;
       const d = etat.dossier;
-      if ('refaireDossier' in b.dataset) { fermerFenetre(); d.modifie = false; document.querySelector('.atelier-dossier button.principal[data-rassembler]')?.click(); }
+      if ('refaireDossier' in b.dataset) { fermerFenetre(); d.modifie = false; document.querySelector('.atelier-dossier .btn[data-rassembler]')?.click(); }
       else { fermerFenetre(); navigator.clipboard.writeText(d.texte).then(() => { d.copie = true; avis('Ton dossier corrigé est copié : colle-le dans ton IA.', { duree: 4000 }); const z = document.querySelector('[data-zone-dossier]'); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml(etat)); }, () => avis('La copie a été refusée : ouvre « Voir le dossier » et copie le texte à la main.')); }
     });
   }

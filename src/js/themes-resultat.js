@@ -2,28 +2,17 @@
 // En tête : le grand thème, le thème, le total et « Ouvrir les n versets dans la recherche ». Puis les passages dans l'ordre du Coran,
 // sous leur sourate (une seule fois chacune) ; toucher une ligne montre ses versets en arabe, toucher la référence d'un verset ouvre la
 // recherche principale. Un seul composant pour un thème, un grand thème et un croisement. Calculs : themes-resultat-outils.js.
-import * as D from './donnees.js';
 import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { htmlNom } from './themes-noms.js';
-import { barreListe, caseChoisir } from './selection.js';
-import { refPoint } from './croiser-outils.js';
-import { adresseRecherche } from './themes-table-outils.js';
+import { barreListe } from './selection.js';
+import { remplirCompactes } from './carte-verset.js';
+import { adresseRecherche, libelleEnvoi } from './themes-table-outils.js';
 import { ampoulePassage, ampouleSourate, nomSourate } from './themes-ampoules.js';
 import { AIDE_RESULTAT, pluriel } from './themes-textes.js';
 import { puces } from './themes-puces.js';
 import { PAS_LIGNES, phraseTotal, envoiResultat, themesContenant } from './themes-resultat-outils.js';
-
-// Les versets d'une ligne, en arabe, sous elle. Un passage d'un seul verset montre son verset d'emblée.
-async function montrerVersets(zone, refs) {
-  zone.innerHTML = '<p class="aide" role="status">Je lis les versets…</p>';
-  try {
-    const textes = Object.fromEntries(await Promise.all([...new Set(refs.map((r) => r.split(':')[0]))].map(async (s) => [s, await D.texte(Number(s))])));
-    zone.innerHTML = refs.map((r) => { const [s, v] = r.split(':'); const x = textes[s].versets.find((y) => y.v === Number(v));
-      return `<article class="croiser-v" data-ref="${r}"><div class="croiser-v-tete">${caseChoisir(r)} <a class="ref" href="${adresseRecherche(r)}">${refPoint(r)}</a></div><p class="ar croiser-ar" lang="ar">${echapper(x?.ar || '')}</p></article>`; }).join('');
-  } catch (e) { zone.innerHTML = `<p class="message erreur" role="alert">Je n’ai pas pu lire ces versets : ${echapper(messageErreur(e))} <button type="button" class="btn" data-tr-reessayer>Réessayer</button></p>`; zone.querySelector('[data-tr-reessayer]').addEventListener('click', () => montrerVersets(zone, refs)); }
-}
 
 function htmlLigne(c, l, i, grandsCherches) {
   const un = l.refs.length === 1; const p = l.passage;
@@ -32,7 +21,7 @@ function htmlLigne(c, l, i, grandsCherches) {
   const voulus = [...(grandsCherches ? l.nommes : []), ...l.autres]; // l.autres compte aussi les thèmes propres à un verset du passage
   const codes = [...p.themes.filter((k) => voulus.includes(k)), ...voulus.filter((k) => !p.themes.includes(k))];
   const total = `<span class="discret">· ${pluriel(l.refs.length, 'verset')}</span>`;
-  const tete = un ? `<a class="ref" href="${adresseRecherche(l.refs[0])}"><b>${refPoint(l.refs[0])}</b></a>`
+  const tete = un ? `<a class="ref" href="${adresseRecherche(l.refs[0])}"><b>${l.refs[0]}</b></a>`
     : `<button type="button" class="tr-bascule" data-tr-bascule="${i}" aria-expanded="false"><span class="tr-fleche" aria-hidden="true">▸</span> <b>${l.nom}</b></button>`;
   return `<li class="tr-ligne" data-tr-ligne="${i}"><div class="tr-tete">${tete}<span class="tr-detail">${total}</span>${ampoulePassage(c, p)}${session.niveau >= 3 ? ` <button type="button" class="lien-bouton" data-themes-corriger="${p.s}:${p.de}">Corriger</button>` : ''}</div>
     ${codes.length ? `<div class="tr-puces">${puces(c, codes, { principal: p.themes[0] })}</div>` : ''}
@@ -48,7 +37,7 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
     ${m.nomsThemes.length && m.codesGrands.length ? `<div class="tr-grand">${puces(c, [], { grands: m.codesGrands })}</div>` : ''}
     <h2>${nom}</h2>
     <p role="status"><b>${phraseTotal(m)}</b> ${ampouleTitre('Liste des passages', AIDE_RESULTAT)}</p>
-    ${e ? `<p><a class="btn tr-envoi" href="${adresseRecherche(e.q)}">Ouvrir les ${e.n.toLocaleString('fr-CA')} versets dans la recherche</a></p>`
+    ${e ? `<p><a class="btn tr-envoi" href="${adresseRecherche(e.q)}">${libelleEnvoi(e.n)}</a></p>`
       : `<p class="aide">Trop de versets (${m.nbVersets.toLocaleString('fr-CA')}) pour les envoyer d’un coup à la recherche : ouvre un passage ou choisis dans la liste.</p>`}
     ${barreListe(m.refs, origine, rech)}
     <div class="croiser-cadre tr-cadre" tabindex="0" aria-label="Passages de la recherche" data-tr-cadre></div>
@@ -58,18 +47,29 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
     for (const l of m.lignes.slice(n, n + PAS_LIGNES)) {
       if (l.s !== derniere) { derniere = l.s; cadre.insertAdjacentHTML('beforeend', `<h3 class="croiser-sous tr-sourate">Sourate ${l.s} · ${echapper(nomSourate(l.s))} ${ampouleSourate(c, l.s)}</h3><ul class="tr-liste"></ul>`); ul = cadre.lastElementChild; }
       const i = n++; ul.insertAdjacentHTML('beforeend', htmlLigne(c, l, i, grandsCherches));
-      if (l.refs.length === 1) montrerVersets(ul.lastElementChild.querySelector('[data-tr-versets]'), l.refs);
+      if (l.refs.length === 1) { const z = ul.lastElementChild.querySelector('[data-tr-versets]'); z.pret = remplirCompactes(z, l.refs); }
     }
-    pied.hidden = n >= m.lignes.length; zone.querySelector('[data-tr-compte]').textContent = `${n} affichés / ${m.lignes.length} passages`;
+    pied.hidden = n >= m.lignes.length; zone.querySelector('[data-tr-compte]').textContent = `${n} affichés / ${m.lignes.length}`;
   }
   suite();
   zone.querySelector('[data-tr-suite]').addEventListener('click', suite);
-  cadre.addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-tr-bascule]'); if (!b) return;
+  function basculer(b) {
     const i = Number(b.dataset.trBascule); const z = cadre.querySelector(`[data-tr-versets="${i}"]`); const ouvre = z.hidden;
     z.hidden = !ouvre; b.setAttribute('aria-expanded', String(ouvre)); b.firstElementChild.textContent = ouvre ? '▾' : '▸';
-    if (ouvre && !z.dataset.fait) { z.dataset.fait = '1'; montrerVersets(z, m.lignes[i].refs); }
-  });
+    if (ouvre && !z.dataset.fait) { z.dataset.fait = '1'; z.pret = remplirCompactes(z, m.lignes[i].refs); }
+  }
+  cadre.addEventListener('click', (ev) => { const b = ev.target.closest('[data-tr-bascule]'); if (b) basculer(b); });
+  // « Écouter » suit la liste à l'écran : passage après passage, en l'ouvrant s'il est replié.
+  cadre.listeEcoute = {
+    refs: m.lignes.flatMap((l) => l.refs),
+    async montrer(ref) {
+      const i = m.lignes.findIndex((l) => l.refs.includes(ref)); if (i < 0) return;
+      while (n <= i) suite();
+      const z = cadre.querySelector(`[data-tr-versets="${i}"]`);
+      if (z.hidden) basculer(cadre.querySelector(`[data-tr-bascule="${i}"]`));
+      await z.pret; await z.listeEcoute?.montrer(ref);
+    },
+  };
 }
 
 // Au-dessus d'un résultat : les thèmes dont le nom ou la description contient ce que tu as écrit (« jour »). '' s'il n'y en a aucun.

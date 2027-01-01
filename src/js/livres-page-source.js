@@ -44,7 +44,7 @@ function documentPdf(chemin) {
       if (!octets) {
         // Étapes distinguées dans le message : téléchargement (Storage) ou dessin (pdf.js).
         octets = await avecDelai(S.getBytes(S.ref(st, chemin)), 45000).catch((e) => {
-          throw new Error(`le PDF ne se télécharge pas du stockage (${e.code || e.message}) ; réessayez, et si cela revient, signalez-le`);
+          throw new Error(`le PDF ne se télécharge pas du stockage (${e.code || e.message}) ; réessaie, et si cela revient, signale-le`);
         });
         garderCopieLocale(chemin, new Blob([octets], { type: 'application/pdf' }));
       }

@@ -49,7 +49,7 @@ export function lireCible(type, saisie) {
   const s = String(saisie ?? '').trim();
   if (type === 'verset') {
     const m = s.match(/^(\d{1,3})\s*[.:]\s*(\d{1,3})$/);
-    return m && Number(m[1]) >= 1 && Number(m[1]) <= 114 && Number(m[2]) >= 1 ? { ref: `${Number(m[1])}:${Number(m[2])}` } : { erreur: 'Écris le verset ainsi : 68.35 (sourate, point, verset).' };
+    return m && Number(m[1]) >= 1 && Number(m[1]) <= 114 && Number(m[2]) >= 1 ? { ref: `${Number(m[1])}:${Number(m[2])}` } : { erreur: 'Écris le verset ainsi : 68:35 (sourate, deux-points, verset).' };
   }
   if (type === 'racine') {
     const racine = s.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
@@ -64,8 +64,8 @@ export function questionDuFormulaire({ type, texte: phrase = '', cible = '' }) {
   return { question: normaliserQuestion({ type, texte: phrase, ...c }) };
 }
 // Ce qu'on met dans la case « cible » d'un formulaire : la valeur de la question, écrite comme on la tape.
-export const cibleEcrite = (q) => (q?.type === 'verset' && q.ref ? q.ref.replace(':', '.') : q?.type === 'racine' && q.racine ? q.racine : '');
-export const motsCible = { verset: 'Le verset (ex. 68.35)', racine: 'La racine (ex. سلم)' };
+export const cibleEcrite = (q) => (q?.type === 'verset' && q.ref ? q.ref : q?.type === 'racine' && q.racine ? q.racine : '');
+export const motsCible = { verset: 'Le verset (ex. 68:35)', racine: 'La racine (ex. سلم)' };
 
 // Reprise d'un document abîmé, d'une copie locale ancienne ou d'un champ manquant : toujours un projet valide.
 export function normaliserProjet(brut) {
@@ -330,3 +330,6 @@ export function decisionSynchro({ distant, envoye, archive = null }) {
   if (archive) return 'archive-ailleurs';
   return envoye ? 'supprime-ailleurs' : 'creer';
 }
+
+// Les projets à vérifier comme supprimés ailleurs : envoyés avant la lecture, absents d'elle, sans changement en attente.
+export const disparus = (envoyesAvant, presents, enAttente) => envoyesAvant.filter((id) => !presents.has(id) && !enAttente.has(id));

@@ -12,6 +12,8 @@ import { aDesVoyelles } from './arabe.js';
 const REF_SERIE = /(\d{1,3})\s*[:.,]\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?/y;
 const SEPARATEUR = /^(?:\s*\+\s*|\s+)/;
 
+// À l'écran, une référence ou un passage s'écrit « 2:152 », « 2:1-5 » (lot 3 des vues). Le dossier pour l'IA garde le point.
+export const refEcran = (t) => String(t).replace(/(\d{1,3})\.(\d{1,3})/g, '$1:$2');
 export const texteRef = ({ s, de, a }) => `${s}.${de}${a !== de ? `-${a}` : ''}`;
 
 // Retourne [{ s, de, a }] (au moins deux références) ou null si ce n'est pas une série.

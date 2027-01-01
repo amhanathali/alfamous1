@@ -29,14 +29,14 @@ test('les passages suivent l\'ordre du Coran et chaque sourate n\'apparaît qu\'
 
 test('sourate 2 et Ibrāhīm : les passages entiers 2.124-129, 2.130-141 et 2.258-260', () => {
   const m = R.construireResultat(c, { codes: ['ibr'], refs: toutes(2) });
-  assert.deepEqual(m.lignes.map((l) => l.nom), ['2.124-129', '2.130-141', '2.258-260']);
+  assert.deepEqual(m.lignes.map((l) => l.nom), ['2:124-129', '2:130-141', '2:258-260']);
   assert.equal(m.nbVersets, 6 + 12 + 3);
 });
 
 test('un croisement ne montre et ne compte que les versets qui conviennent', () => {
   const m = R.construireResultat(c, { codes: ['ibr'], refs: ['2:125', '2:126', '2:259', '14:35'] });
   assert.deepEqual(m.refs, ['2:125', '2:126', '2:259', '14:35']); assert.equal(m.nbVersets, 4);
-  const l = m.lignes.find((x) => x.s === 2 && x.passage.de === 124); assert.equal(l.nom, '2.125-126', 'les plages gardées, pas le passage entier');
+  const l = m.lignes.find((x) => x.s === 2 && x.passage.de === 124); assert.equal(l.nom, '2:125-126', 'les plages gardées, pas le passage entier');
   assert.equal(R.construireResultat(c, { codes: ['ibr'], refs: ['2:1'] }).nbVersets, 0);
 });
 
@@ -66,12 +66,12 @@ test('un seul composant pour tous les résultats de thème : la liste simple, av
   const cr = src('src/js/themes-croiser.js'); const res = src('src/js/themes-resultat.js');
   assert.match(cr, /afficherResultat\(ctx, m,/); assert.doesNotMatch(cr, /listeVersets|Les 40 premiers/);
   assert.match(res, /session\.niveau >= 3 \? [^;]*data-themes-corriger="\$\{p\.s\}:\$\{p\.de\}"/, 'Corriger sur chaque passage, niveau 3 seulement');
-  assert.match(res, /Ouvrir les \$\{e\.n\.toLocaleString\('fr-CA'\)\} versets dans la recherche/); assert.match(res, /href="\$\{adresseRecherche\(r\)\}"/, 'la référence d\'un verset ouvre la recherche principale');
+  assert.match(res, /\$\{libelleEnvoi\(e\.n\)\}/); assert.match(res, /remplirCompactes\(z, m\.lignes\[i\]\.refs\)/, 'les versets d\'un passage sont les cartes communes (leur référence ouvre la recherche : carte-verset.test.mjs)');
   const css = src('src/css/themes.css'); for (const k of new Set([...res.matchAll(/class="([^"$]*\btr-[^"$]*)"/g)].flatMap((x) => x[1].split(/\s+/).filter((y) => y.startsWith('tr-'))))) assert.match(css, new RegExp(`\\.${k}\\b`), `règle manquante : ${k}`);
 });
 
 test('Versets et Lexique : nouveaux noms, titres et renvoi direct ; les autres « Interprétations » ne bougent pas', () => {
-  const s = src('src/js/services.js'); assert.match(s, /titre: 'Les versets', desc: 'Interprétations des membres et Tanzil', adr: '#\/tafsir\/versets'/);
+  const s = src('src/js/services.js'); assert.match(s, /titre: 'Les versets', desc: 'Les interprétations ; pour lire : Les sourates', adr: '#\/tafsir\/versets'/);
   assert.match(s, /titre: 'Le lexique'/); assert.match(s, /titre: 'Interprétations Tanzil'/);
   const ta = src('src/js/tafsir.js'); const lx = src('src/js/lexique.js');
   assert.match(ta, /titreService\('#\/tafsir\/versets', 'Versets : Interprétations'\)/); assert.match(ta, /href="#\/lexique"[^>]*>Lexique →</);

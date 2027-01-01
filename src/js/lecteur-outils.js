@@ -27,7 +27,7 @@ export function versetVoisin(nbVersets, s, v, sens) {
 //   p3, p 3, page 3 → premier verset de la page 3 ; 3 → 3:1 ; 3.14 ou 3:14 → 3:14 ; 2:1-5 → 2:1.
 // sourates : contenu de donnees/sourates.json ; texte(s) : promesse du fichier donnees/texte/SSS.json.
 // Renvoie { s, v } ou { erreur }.
-export const AIDE_SAISIE = 'Saisissez un verset (3.14), une sourate (3) ou une page (p 3).';
+export const AIDE_SAISIE = 'Saisis un verset (3.14), une sourate (3) ou une page (p 3).';
 export async function departDepuisSaisie(saisie, { sourates, texte }) {
   const r = analyserRequete(saisie);
   if (r.type === 'vide') return { erreur: AIDE_SAISIE };
@@ -66,11 +66,11 @@ export function departParDefaut(dernier, nbVersets = []) {
 // Chaque échec dit ce qui se passe et quoi essayer ; la fenêtre propose « Réessayer » (etat.echec).
 export const DELAI_SILENCE = 10000; // ms sans aucun son après le lancement : on prévient
 export const MESSAGES_LECTURE = {
-  horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Réessayez une fois connecté.',
-  refus: "L'appareil a refusé de lancer le son. Appuyez sur Réessayer.",
-  indisponible: (ref) => `Récitation indisponible pour ${ref} : vérifiez le réseau, puis réessayez.`,
-  voix: "La voix de l'appareil n'a pas pu lire. Vérifiez le volume et qu'une voix arabe est installée (réglages de l'appareil, synthèse vocale).",
-  silence: "Aucun son après 10 secondes. Vérifiez le réseau et le volume (sur iPhone, le bouton silencieux) ; si rien n'y fait, redémarrez l'appareil.",
+  horsLigne: 'Pas de connexion : la récitation a besoin du réseau. Réessaie une fois connecté.',
+  refus: "L'appareil a refusé de lancer le son. Appuie sur Réessayer.",
+  indisponible: (ref) => `Récitation indisponible pour ${ref} : vérifie le réseau, puis réessaie.`,
+  voix: "La voix de l'appareil n'a pas pu lire. Vérifie le volume et qu'une voix arabe est installée (réglages de l'appareil, synthèse vocale).",
+  silence: "Aucun son après 10 secondes. Vérifie le réseau et le volume (sur iPhone, le bouton silencieux) ; si rien n'y fait, redémarre l'appareil.",
 };
 
 // ---------- Moteur de lecture ----------
@@ -100,6 +100,14 @@ export function creerLecteur({
   let jeton = 0;        // adresse attendue : seule la dernière demandée compte
   let attente = false;  // une adresse est en route (fichiers de l'appareil)
   let essayes = [];     // sources déjà essayées pour ce verset
+  // Lecture lancée depuis une liste (thème, passage) : on suit ses références, pas la sourate. null hors d'une liste.
+  let liste = null;
+  const voisin = (s, v, sens) => {
+    const i = liste ? liste.indexOf(`${s}:${v}`) : -1;
+    if (i < 0) return versetVoisin(nbVersets, s, v, sens);
+    const r = liste[i + sens];
+    return r ? r.split(':').map(Number) : null;
+  };
   const finGarde = () => { if (garde != null) { minuterie.annuler(garde); garde = null; } };
   const echouer = (message) => {
     finGarde();
@@ -164,7 +172,7 @@ export function creerLecteur({
     etat.source = src.type;
     essayes = [src.type];
     poser(src.adresse);
-    const apres = versetVoisin(nbVersets, s, v, 1);
+    const apres = voisin(s, v, 1);
     if (precharge && apres) {
       const a = sourceDe(...apres).adresse;
       if (typeof a === 'string') { if (!a.startsWith('systeme:')) precharge.src = a; }
@@ -193,8 +201,8 @@ export function creerLecteur({
     finGarde();
     if (!etat.enLecture) return;
     // Fichier de toute la sourate : on passe à la sourate suivante.
-    const apres = etat.sourate ? (etat.s < 114 ? [etat.s + 1, 1] : null) : versetVoisin(nbVersets, etat.s, etat.v, 1);
-    if (!apres) { etat.enLecture = false; etat.fin = true; etat.message = 'Fin du texte.'; signaler(); return; }
+    const apres = etat.sourate ? (etat.s < 114 ? [etat.s + 1, 1] : null) : voisin(etat.s, etat.v, 1);
+    if (!apres) { etat.enLecture = false; etat.fin = true; etat.message = liste ? 'Fin de la liste.' : 'Fin du texte.'; signaler(); return; }
     charger(...apres);
     lancer();
   });
@@ -206,8 +214,10 @@ export function creerLecteur({
 
   return {
     get etat() { return { ...etat }; },
-    // Lire à partir du verset s:v.
-    jouerDepuis(s, v) { charger(s, v); lancer(); },
+    // Lire à partir du verset s:v ; refs (['2:152', …]) : la liste à suivre, ignorée si le verset n'en fait pas partie.
+    jouerDepuis(s, v, refs = null) { liste = refs?.includes(`${s}:${v}`) ? [...refs] : null; charger(s, v); lancer(); },
+    // Y a-t-il un verset avant (-1) ou après (1), dans la liste suivie ou dans le texte ?
+    peutAller(sens) { return etat.s != null && !!voisin(etat.s, etat.v, sens); },
     lire() {
       if (etat.s == null) return;
       if (etat.fin) { charger(etat.s, etat.v); }
@@ -220,7 +230,7 @@ export function creerLecteur({
     // Verset précédent ou suivant ; garde l'état lecture/pause.
     aller(sens) {
       if (etat.s == null) return false;
-      const cible = versetVoisin(nbVersets, etat.s, etat.v, sens);
+      const cible = voisin(etat.s, etat.v, sens);
       if (!cible) return false;
       const enLecture = etat.enLecture;
       charger(...cible);
@@ -241,7 +251,7 @@ export function creerLecteur({
       finGarde();
       etat.enLecture = false;
       try { audio.pause(); } catch { /* rien */ }
-      jeton += 1; attente = false;
+      jeton += 1; attente = false; liste = null;
       audio.src = '';
       if (precharge) precharge.src = '';
       etat.s = null; etat.v = null; etat.message = ''; etat.fin = false; etat.echec = false; etat.source = null; etat.sourate = false;

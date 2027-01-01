@@ -8,7 +8,7 @@ export class ErreurMembres extends Error {
 
 // L'appelant doit être un admin au courriel vérifié (lu dans son jeton, jamais dans les données envoyées).
 export function verifierAdmin(auth) {
-  if (!auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
+  if (!auth) throw new ErreurMembres('unauthenticated', 'Connecte-toi.');
   if (auth.token?.email_verified !== true || auth.token?.niveau !== 3) {
     throw new ErreurMembres('permission-denied', 'Réservé aux admins.');
   }
@@ -17,7 +17,7 @@ export function verifierAdmin(auth) {
 
 // Modérateur (niveau 2) ou admin (niveau 3), courriel vérifié : peut bloquer et débloquer un membre (19 déc. 2026).
 export function verifierModerateur(auth) {
-  if (!auth) throw new ErreurMembres('unauthenticated', 'Connectez-vous.');
+  if (!auth) throw new ErreurMembres('unauthenticated', 'Connecte-toi.');
   if (auth.token?.email_verified !== true || !(auth.token?.niveau >= 2)) {
     throw new ErreurMembres('permission-denied', 'Réservé aux modérateurs.');
   }
@@ -30,7 +30,7 @@ export function validerBlocage(data, uidAppelant) {
   const action = data?.action;
   if (typeof uid !== 'string' || !uid || uid.length > 128) throw new ErreurMembres('invalid-argument', 'Compte non précisé.');
   if (!['etat', 'bloquer', 'debloquer'].includes(action)) throw new ErreurMembres('invalid-argument', 'Action inconnue.');
-  if (uid === uidAppelant && action !== 'etat') throw new ErreurMembres('failed-precondition', 'Vous ne pouvez pas vous bloquer vous-même.');
+  if (uid === uidAppelant && action !== 'etat') throw new ErreurMembres('failed-precondition', 'Tu ne peux pas te bloquer toi-même.');
   return { uid, action };
 }
 
@@ -47,7 +47,7 @@ export function validerChangement(data, uidAppelant) {
   const niveau = data?.niveau;
   if (typeof uid !== 'string' || !uid || uid.length > 128) throw new ErreurMembres('invalid-argument', 'Compte non précisé.');
   if (!Number.isInteger(niveau) || niveau < 0 || niveau > 3) throw new ErreurMembres('invalid-argument', 'Niveau invalide (0 à 3).');
-  if (uid === uidAppelant) throw new ErreurMembres('failed-precondition', 'Vous ne pouvez pas changer votre propre niveau.');
+  if (uid === uidAppelant) throw new ErreurMembres('failed-precondition', 'Tu ne peux pas changer ton propre niveau.');
   return { uid, niveau };
 }
 

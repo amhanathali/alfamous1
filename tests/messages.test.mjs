@@ -12,12 +12,12 @@ test('verifierMessage : public, anonyme, objet et texte ; brouillon plus souple'
   assert.equal(verifierMessage({ objet: 'O', texte: 'T', a: 0, anonyme: true }), '');
   assert.match(verifierMessage({ objet: 'O', texte: 'T', a: 4, anonyme: false }), /qui/);
   assert.match(verifierMessage({ objet: ' ', texte: 'T', a: 1, anonyme: false }), /objet/);
-  assert.match(verifierMessage({ objet: 'O', texte: '', a: 1, anonyme: false }), /Écrivez/);
+  assert.match(verifierMessage({ objet: 'O', texte: '', a: 1, anonyme: false }), /Écris un/);
   assert.match(verifierMessage({ objet: 'x'.repeat(141), texte: 'T', a: 1, anonyme: false }), /140/);
   assert.equal(verifierMessage({ objet: '', texte: 'début', a: 2, anonyme: false }, { brouillon: true }), '');
   assert.match(verifierMessage({ objet: '', texte: '', a: 2, anonyme: false }, { brouillon: true }), /vide/);
   assert.equal(verifierReponse('ok'), '');
-  assert.match(verifierReponse('  '), /Écrivez/);
+  assert.match(verifierReponse('  '), /Écris un/);
 });
 
 test('estNonLu : activité plus récente que la première visite et la dernière ouverture', () => {

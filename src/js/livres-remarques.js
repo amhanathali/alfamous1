@@ -32,7 +32,7 @@ const AIDE = `<p><b>Remarque</b> : sélectionne un passage du texte, puis « �
   Ctrl+Alt+M). Le passage est surligné ; la remarque ne fait <b>jamais</b> partie du texte, ni de l'export du livre propre.</p>
   <p><b>Fil</b> : Répondre (signé de ton nom ou « Claude »), Résoudre, Rouvrir. Une remarque dont le passage a disparu devient
   <b>orpheline</b> : rattache-la à une nouvelle sélection, ou résous-la.</p>
-  <p><b>Claude</b> : le Dossier pour IA du chapitre contient les remarques ouvertes. Recolle sa réponse avec « Coller de Claude » :
+  <p><b>Claude</b> : « Préparer pour mon IA », dans le chapitre, contient les remarques ouvertes. Recolle sa réponse avec « Coller la réponse de mon IA » :
   seuls les blocs « Réponses aux remarques » ([R1] …) et « Remarques de Claude » sont lus.</p>
   <p><b>Remarques de Claude</b> : une ligne par remarque, <code>[N1] [Question] « passage exact » : texte</code>. Chacune devient une
   remarque ouverte signée Claude, sur la première occurrence du passage (accents, apostrophes et espaces tolérés) ; passage
@@ -206,7 +206,7 @@ export async function equiperRemarques(o) {
           <option value="sans"${filtreType === 'sans' ? ' selected' : ''}>sans type</option></select></label>` : ''}
         ${ampouleTitre('Remarques', AIDE)}
         <span class="boutons-r"><button type="button" class="btn" data-r-action="ajouter" ${passage ? '' : 'disabled title="Sélectionne d\'abord un passage du texte"'}>+ Remarque</button>
-          <button type="button" class="btn" data-r-action="coller" title="Réponses aux remarques et Remarques de Claude">Coller de Claude</button></span>
+          <button type="button" class="btn" data-r-action="coller" title="Réponses aux remarques et Remarques de Claude">Coller la réponse de mon IA</button></span>
       </div>
       ${orphelines.length ? `<div class="orphelines-r"><p class="aide">⚠ ${orphelines.length} orpheline${orphelines.length > 1 ? 's' : ''} : passage disparu du texte.</p>${orphelines.map((r) => bulleHtml(r, { orpheline: true })).join('')}</div>` : ''}
       <div class="marge-r">${enOrdre.map((r) => bulleHtml(r)).join('')}</div>
@@ -432,7 +432,7 @@ export async function equiperRemarques(o) {
 
   // ---------- Coller de Claude : blocs « Réponses aux remarques » et « Remarques de Claude » ----------
   function fenetreColler() {
-    ouvrirFenetre(`<h2>Coller de Claude</h2>
+    ouvrirFenetre(`<h2>Coller la réponse de mon IA</h2>
       <p class="aide">Colle toute la réponse de Claude : seuls les blocs « Réponses aux remarques » ([R1] …) et « Remarques de Claude »
         ([N1] « passage » : texte) sont lus. Le texte du chapitre n'est pas touché.</p>
       <textarea class="zone-coller" rows="10" spellcheck="false" data-sans-outils aria-label="Réponse de Claude"></textarea>

@@ -9,7 +9,8 @@ export const SEUIL_CLAVIER = 150; // px de hauteur perdus par la vue : le clavie
 export const titreProjet = (projet) => String(projet?.titre || '').trim() || 'Sans titre';
 export const libelleProjet = (projet) => (projet ? titreProjet(projet) : 'Aucun projet');
 export const libelleApercu = (n) => `Aperçu · ${n}`;
-export const titreApercu = (n, dansProjet = false) => (dansProjet ? `${n} verset${n > 1 ? 's' : ''} du projet` : `${n} verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}`);
+// projet : son nom, déjà échappé (« » : hors projet).
+export const titreApercu = (n, projet = '') => (projet ? `${n} verset${n > 1 ? 's' : ''} de « ${projet} »` : `${n} verset${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}`);
 export const phraseVersets = (n) => `${n.toLocaleString('fr-CA')} verset${n > 1 ? 's' : ''}`;
 
 // Le titre d'un nouveau projet : seul champ obligatoire (jamais une recherche). Rend { titre } ou { erreur }.

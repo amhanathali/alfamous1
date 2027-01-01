@@ -41,7 +41,7 @@ export default async function (n) {
   verifier('pendant l\'attente : pas encore d\'alerte', !(await reessayerVisible()));
   await attendre("/Aucun son après 10 secondes/.test(document.querySelector('#lecteur [data-l=\"etat\"]').textContent)", 15000);
   const m3 = await etat();
-  verifier('rien après 10 s : pistes (bouton silencieux, redémarrer) et Réessayer', /bouton silencieux/.test(m3) && /redémarrez/.test(m3) && await reessayerVisible(), m3);
+  verifier('rien après 10 s : pistes (bouton silencieux, redémarrer) et Réessayer', /bouton silencieux/.test(m3) && /redémarre/.test(m3) && await reessayerVisible(), m3);
   await capture('s2-silence');
   await cmd('Fetch.disable');
   await evaluer("document.querySelector('#lecteur [data-l=\"fermer\"]').click(); return 1;");

@@ -90,7 +90,7 @@ async function configurationEnLigne() {
 // Réseau absent ou injoignable (hors connexion, délai dépassé) : la copie locale ; le résultat porte horsLigne = true
 // (la page le dit). Rien de gardé pour cette lecture : erreur « hors-ligne » au message clair (messageErreur).
 const enPanne = (e) => ['unavailable', 'deadline-exceeded', 'hors-ligne'].includes(e?.code) || navigator.onLine === false;
-const HORS_LIGNE = "Pas de connexion, et cette page n'est pas encore gardée sur cet appareil. Ouvrez-la une fois en ligne, ou utilisez « Garder les articles et témoignages » (À propos).";
+const HORS_LIGNE = "Pas de connexion, et cette page n'est pas encore gardée sur cet appareil. Ouvre-la une fois en ligne, ou utilise « Garder les articles et témoignages » (À propos).";
 // videPermis : une copie vide est une vraie réponse (ex. réponses d'un fil gardé, qui n'en a pas encore).
 export async function lireDocs(requete, ms = 8000, { videPermis = false } = {}) {
   const { F } = await firebase();

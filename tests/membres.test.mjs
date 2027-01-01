@@ -58,7 +58,7 @@ test('changer le niveau garde les autres revendications (ex. l\'ancienne « ever
 import { verifierModerateur, validerBlocage, blocageAutorise } from '../functions/membres-outils.js';
 
 test('verifierModerateur : modérateur et admin seulement, courriel vérifié', () => {
-  assert.throws(() => verifierModerateur(null), /Connectez-vous/);
+  assert.throws(() => verifierModerateur(null), /Connecte-toi/);
   assert.throws(() => verifierModerateur({ token: { email_verified: true } }), /modérateurs/);
   assert.throws(() => verifierModerateur({ token: { email_verified: false, niveau: 2 } }), /modérateurs/);
   assert.ok(verifierModerateur({ token: { email_verified: true, niveau: 2 } }));
@@ -69,7 +69,7 @@ test('validerBlocage : compte et action précisés, jamais soi-même (sauf l\'é
   assert.deepEqual(validerBlocage({ uid: 'a', action: 'bloquer' }, 'b'), { uid: 'a', action: 'bloquer' });
   assert.throws(() => validerBlocage({ uid: '', action: 'bloquer' }, 'b'), /Compte/);
   assert.throws(() => validerBlocage({ uid: 'a', action: 'supprimer' }, 'b'), /Action/);
-  assert.throws(() => validerBlocage({ uid: 'b', action: 'bloquer' }, 'b'), /vous-même/);
+  assert.throws(() => validerBlocage({ uid: 'b', action: 'bloquer' }, 'b'), /toi-même/);
   assert.ok(validerBlocage({ uid: 'b', action: 'etat' }, 'b'));
 });
 

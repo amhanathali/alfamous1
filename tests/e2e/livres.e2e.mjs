@@ -1,12 +1,12 @@
 // Essai de bout en bout (12 déc. 2026) : Biblio › Livres — livre de travail privé. Import d'un .docx de synthèse
 // (tests/livre-synthese.mjs), découpage contrôlé par la table des matières, retouche, création des chapitres, travail sur
-// un chapitre (enregistrement, origine intacte, historique), Dossier pour IA, export .docx relu, suppression.
+// un chapitre (enregistrement, origine intacte, historique), Préparer pour mon IA, export .docx relu, suppression.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { livreSynthese, TITRES_SYNTHESE } from '../livre-synthese.mjs';
 import { ouvrirNouveauLivre } from './livres-ouvrir.mjs';
 
-export const titre = 'Livres : import Word, découpage, chapitre, Dossier pour IA, export .docx';
+export const titre = 'Livres : import Word, découpage, chapitre, Préparer pour mon IA, export .docx';
 
 export default async function (n) {
   const { cmd, evaluer, attendre, capture, pause, verifier, aller, connecter } = n;
@@ -92,7 +92,7 @@ export default async function (n) {
   const bloc = await evaluer("const b = document.querySelector('.editeur-chapitre .zone-ed .verset-bloc[data-ref=\"112:1\"]'); return { ar: b.querySelector('p.ar[dir=rtl][lang=ar]')?.textContent, tr: b.children[1]?.outerHTML, n: b.children.length };");
   verifier('+ Verset : bloc arabe puis traduction « (112.1) »', bloc.ar === arDonnees && bloc.n === 2 && /^<p class="ws-[A-Za-z]+">Dis : Il est Dieu, Un\. \(112\.1\)<\/p>$/.test(bloc.tr), JSON.stringify(bloc));
   const tailles = await evaluer("const b = document.querySelector('.editeur-chapitre .zone-ed .verset-bloc'); const t = (e) => parseFloat(getComputedStyle(e).fontSize); const z = document.querySelector('.editeur-chapitre .zone-ed'); return { texte: t(z), ar: t(b.children[0]), tr: t(b.children[1]), retrait: getComputedStyle(b.children[1]).marginLeft };");
-  verifier('bloc verset : arabe ≈ 1,25 × le texte, traduction 0,95 em sans retrait', Math.abs(tailles.ar / tailles.texte - 1.25) < 0.02 && Math.abs(tailles.tr / tailles.texte - 0.95) < 0.02 && tailles.retrait === '0px', JSON.stringify(tailles));
+  verifier('bloc verset : arabe à la taille des versets, traduction à celle des listes (echelle.css), sans retrait', tailles.ar === 22 && tailles.tr === 15 && tailles.retrait === '0px', JSON.stringify(tailles));
   await evaluer(`const z = document.querySelector('.editeur-chapitre .zone-ed'); const p = document.createElement('p'); p.className = 'ws-Citation'; p.textContent = '« Il n’a jamais engendré. » (112.3)'; z.querySelector('ol.notes-chapitre').before(p); z.dispatchEvent(new Event('input', { bubbles: true })); return 1;`);
   await evaluer("document.querySelector('.editeur-chapitre [data-action=\"doubler\"]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] [data-doubler-ok]')", 8000);
@@ -105,11 +105,11 @@ export default async function (n) {
   verifier('Doubler : arabe des données au-dessus, traduction inchangée', double.ar === ar3 && double.tr === '« Il n’a jamais engendré. » (112.3)', JSON.stringify(double));
   await capture('blocs-verset');
 
-  // 6. Dossier pour IA du chapitre.
+  // 6. Préparer pour mon IA du chapitre.
   await evaluer("document.querySelector('[data-chap=\"dossier\"]').click(); return 1;");
   await attendre("document.querySelector('#fenetre[open] textarea.dossier')", 15000);
   const dossier = await evaluer("return document.querySelector('#fenetre textarea.dossier').value;");
-  verifier('Dossier pour IA : livre, chapitre, consignes', /chapitre du livre « Livre d’essai », Partie 1 : Chercher/.test(dossier) && /## Chapitre actuel \(HTML\)/.test(dossier) && /Règle d'or/.test(dossier) && /Ne retouche jamais une ligne arabe/.test(dossier), dossier.slice(0, 300));
+  verifier('Préparer pour mon IA : livre, chapitre, consignes', /chapitre du livre « Livre d’essai », Partie 1 : Chercher/.test(dossier) && /## Chapitre actuel \(HTML\)/.test(dossier) && /Règle d'or/.test(dossier) && /Ne retouche jamais une ligne arabe/.test(dossier), dossier.slice(0, 300));
   verifier('Dossier : section Versets (112:1, 112:3, arabe des données) et consigne du bloc verset', /## Versets — cités dans le chapitre/.test(dossier) && /### 112:1\n/.test(dossier) && /### 112:3\n/.test(dossier) && dossier.includes(arDonnees) && /Tout verset cité est rendu en bloc arabe puis français/.test(dossier) && /## Lexique — entrées liées aux versets cités/.test(dossier) && !/Mise en forme du blog/.test(dossier), dossier.slice(dossier.indexOf('## Versets'), dossier.indexOf('## Versets') + 400));
   await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
 

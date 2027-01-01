@@ -13,12 +13,19 @@ export default async function (n) {
   const themeClair = async (nom) => { await evaluer("document.documentElement.dataset.theme = 'clair'; return 1;"); await pause(300); await capture(nom); await evaluer("document.documentElement.dataset.theme = 'sombre'; return 1;"); await pause(200); };
   const RACINE = encodeURIComponent('r:سلم');
 
+  // Depuis le 31 déc. 2026, la ligne « Thème : » d'un verset s'ouvre par le bouton « Thèmes » de sa carte.
+  const ouvrirThemes = async () => {
+    await attendre("document.querySelector('.verset [data-ouvre=\"themes\"]:not([hidden])')", 30000);
+    await evaluer("const b = document.querySelector('.verset [data-ouvre=\"themes\"]:not([hidden])'); if (document.querySelector('.verset-theme').hidden) b.click(); return 1;");
+    await attendre("document.querySelector('.verset-theme:not([hidden])')", 30000);
+  };
+
   // ---------- Visiteur (pas de compte) : la carte se lit comme pour un membre ----------
   await aller('#/tafsir/68:35');
   await attendre("document.querySelector('.fiche-tafsir .verset')", 30000);
   await attendre("document.querySelector('[data-crv-mot]')", 30000);
   await pause(1500);
-  await attendre("document.querySelector('.verset-theme:not([hidden])')", 30000);
+  await ouvrirThemes();
   verifier('H visiteur : la ligne « Thème : » apparaît sur la fiche Tafsir', await visible('.verset-theme'));
   await attendre("!document.querySelector('[data-crv-contexte]').hidden", 30000);
   verifier('K visiteur : le choix « Le passage du verset » apparaît', await visible('[data-crv-contexte]'));
@@ -32,7 +39,7 @@ export default async function (n) {
   await aller('#/q/68:35');
   await attendre("document.querySelector('.verset')", 30000);
   await pause(1500);
-  await attendre("document.querySelector('.verset-theme:not([hidden])')", 30000);
+  await ouvrirThemes();
   verifier('H visiteur : la ligne « Thème : » apparaît dans Lecture', await visible('.verset-theme'));
 
   // ---------- Membre : il se connecte sans recharger ----------
@@ -40,7 +47,7 @@ export default async function (n) {
   await attendre("document.querySelector('[data-crv-mot]')", 30000);
   await n.connecter('membre@essai.local');
   await attendre("document.querySelector('.compte-moi')", 20000);
-  await attendre("document.querySelector('.verset-theme:not([hidden])')", 30000);
+  await ouvrirThemes();
   const ligne = await texte('.verset-theme');
   verifier('H membre : « Thème : … » apparaît sur la fiche Tafsir sans recharger la page', /Thèmes? :/.test(ligne) && /Voir dans la carte/.test(ligne), ligne);
   verifier('H : chaque thème est une puce-lien, la première à contour épais (thème principal) ; le dernier lien ouvre la carte à ce verset', (await evaluer("const a = [...document.querySelectorAll('.verset-theme a')]; return /^#\\/themes\\?theme=/.test(a[0]?.getAttribute('href')) && a[0].classList.contains('puce-principal') && a.at(-1).getAttribute('href') === '#/themes?q=68:35' && a.length >= 2;")) === true);
@@ -57,7 +64,7 @@ export default async function (n) {
 
   // H dans Lecture
   await aller('#/q/68:35');
-  await attendre("document.querySelector('.verset-theme:not([hidden])')", 30000);
+  await ouvrirThemes();
   verifier('H membre : « Thème : … » dans Lecture', /Thèmes? :/.test(await texte('.verset-theme')));
   await capture('membre-lecture-390');
 
@@ -75,7 +82,7 @@ export default async function (n) {
   await evaluer("const r = document.querySelector('[name=\"crv-contexte\"][value=\"passage\"]'); r.click(); return 1;");
   await pause(600);
   const passage = await evaluer("return [...document.querySelectorAll('.croiser-vois a')].map((a) => a.textContent);");
-  verifier('K : avec « Le passage du verset », le contexte est le passage 34-41 (7 versets, sans 35)', passage.length === 7 && passage.includes('68.34') && passage.includes('68.41') && !passage.includes('68.35'), passage.join(' '));
+  verifier('K : avec « Le passage du verset », le contexte est le passage 34-41 (7 versets, sans 35)', passage.length === 7 && passage.includes('68:34') && passage.includes('68:41') && !passage.includes('68:35'), passage.join(' '));
   verifier('K : par défaut, les versets d\'avant et d\'après (4 versets)', voisins === 4, voisins);
   await capture('membre-passage-390');
   await taille(1440); await pause(500);
@@ -110,6 +117,8 @@ export default async function (n) {
     return evaluer("return document.querySelector('textarea.dossier')?.value || '';");
   };
   await aller('#/atelier');
+  await attendre("document.querySelector('[data-genre=\"texte\"]')", 30000); // le champ long est sous le choix « Un texte »
+  await clic('[data-genre="texte"]');
   await attendre("document.querySelector('textarea[name=\"texte\"]')", 30000);
   await ecrire('Je veux comprendre le verset 68:35.');
   await attendre("document.querySelector('[data-option=\"themes\"]')", 20000);
