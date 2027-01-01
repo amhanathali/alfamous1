@@ -129,12 +129,12 @@ const metaRessource = (r) => [r.origine === 'creee' ? '' : r.origine === 'auto' 
 // sup : complément affiché sous la ligne (file des modérateurs).
 export function ligne(r, t = '', sup = '') {
   // Fiche automatique d'un article : la ligne mène à l'article lui-même
-  return `<a class="art-ligne bib-ligne" href="${avecTerme(r.origine === 'auto' && r.cible ? r.cible : `#/biblio/${r.id}`, t)}">
+  return `<a class="art-ligne ligne bib-ligne" href="${avecTerme(r.origine === 'auto' && r.cible ? r.cible : `#/biblio/${r.id}`, t)}">
       <span class="vignette bib-vignette">${echapper(TYPES_BIBLIO[r.type] || r.type)}</span>
-      <span class="art-centre"><span class="art-titre" dir="auto">${echapper(r.titre)}</span>
-        <span class="art-resume" dir="auto">${echapper(extrait(r.resume, 200, t))}</span>
-        <span class="art-meta">${metaRessource(r)}${puceLiens(r.liens, false)}${puceStatut(r)}${r.statut === 'publiee' ? compteurHtml(`biblio:${r.id}`) : ''}</span>${sup}</span>
-      <span class="art-droite">${dateCourte(r.valideLe || r.creeLe)}</span>
+      <span class="art-centre"><span class="art-titre ligne-titre" dir="auto">${echapper(r.titre)}</span>
+        <span class="art-resume ligne-detail" dir="auto">${echapper(extrait(r.resume, 200, t))}</span>
+        <span class="art-meta ligne-etat">${metaRessource(r)}${puceLiens(r.liens, false)}${puceStatut(r)}${r.statut === 'publiee' ? compteurHtml(`biblio:${r.id}`) : ''}</span>${sup}</span>
+      <span class="art-droite ligne-etat">${dateCourte(r.valideLe || r.creeLe)}</span>
     </a>`;
 }
 

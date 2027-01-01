@@ -164,17 +164,17 @@ async function vueListe(contenu, encoreLa = estListe) {
     // Clé présente seulement chez d'autres auteurs (liste « Mes entrées ») : l'ouvrir pour comparer et écrire la sienne.
     const ailleurs = cleFiltre && toutes.some((e) => e.cle === cleFiltre) && !liste.some((e) => e.cle === cleFiltre);
     const proposer = session.niveau >= 1 && cleFiltre && cleFiltre.length <= CLE_MAX && (ailleurs || !toutes.some((e) => e.cle === cleFiltre))
-      ? `<a class="lex-ligne lex-proposer" href="${lienNouvelle(cleFiltre)}"><span class="lex-cle">${ailleurs ? '' : '+ Nouvelle entrée '}« <span dir="auto">${echapper(cleFiltre)}</span> »</span>
-          <span class="lex-extrait">${ailleurs ? "Entrée interprétée par d'autres auteurs : ouvre-la pour comparer et écrire la tienne."
+      ? `<a class="lex-ligne ligne lex-proposer" href="${lienNouvelle(cleFiltre)}"><span class="lex-cle ligne-titre">${ailleurs ? '' : '+ Nouvelle entrée '}« <span dir="auto">${echapper(cleFiltre)}</span> »</span>
+          <span class="lex-extrait ligne-detail">${ailleurs ? "Entrée interprétée par d'autres auteurs : ouvre-la pour comparer et écrire la tienne."
             : 'Aucune entrée ne porte exactement ce nom : crée-la (fiche avec la clé à saisir).'}</span></a>` : '';
     zone.innerHTML = proposer + liste.slice(0, affiches).map((e) => {
       const racine = estRacine(e.cle, racines);
       const texte = e.aEtudier ? '' : e.derniere ? extraitAutour(e.derniere.texte, 160, saisie) : 'Interprétation masquée par un modérateur.';
       const noms = auteur || !e.auteurs.length ? '' : `${e.auteurs.join(', ')}${texte ? ' — ' : ''}`;
-      return `<a class="lex-ligne" href="${avecTerme(lienEntree(e.cle), saisie)}">
-        <span class="lex-cle"><span class="${estArabe(e.cle) ? 'ar' : ''}" lang="${estArabe(e.cle) ? 'ar' : 'fr'}">${echapper(e.cle)}</span>${racine ? '' : '<span class="etiquette">expression</span>'}${e.aEtudier ? '<span class="etiquette a-etudier">à étudier</span>' : ''}</span>
-        <span class="lex-droite">${auteur ? '' : `<b>${e.definitions}</b> interprétation${e.definitions > 1 ? 's' : ''}<br>`}${racine ? `${pluriel(racines[e.cle].length, 'occurrence')}<br>` : ''}${e.le ? dateCourte(new Date(e.le)) : ''} ${compteurHtml(`lexique:${e.cle}`)}</span>
-        <span class="lex-extrait" dir="auto">${echapper(noms)}${echapper(texte)}</span></a>`;
+      return `<a class="lex-ligne ligne" href="${avecTerme(lienEntree(e.cle), saisie)}">
+        <span class="lex-cle ligne-titre"><span class="${estArabe(e.cle) ? 'ar' : ''}" lang="${estArabe(e.cle) ? 'ar' : 'fr'}">${echapper(e.cle)}</span>${racine ? '' : '<span class="etiquette">expression</span>'}${e.aEtudier ? '<span class="etiquette a-etudier">à étudier</span>' : ''}</span>
+        <span class="lex-droite ligne-etat">${auteur ? '' : `<b>${e.definitions}</b> interprétation${e.definitions > 1 ? 's' : ''}<br>`}${racine ? `${pluriel(racines[e.cle].length, 'occurrence')}<br>` : ''}${e.le ? dateCourte(new Date(e.le)) : ''} ${compteurHtml(`lexique:${e.cle}`)}</span>
+        <span class="lex-extrait ligne-detail" dir="auto">${echapper(noms)}${echapper(texte)}</span></a>`;
     }).join('') || (proposer ? '' : vide(entrees.length, c));
     zone.querySelectorAll('.lex-cle, .lex-extrait').forEach((el) => surlignerDans(el, saisie));
     if (zone.nextElementSibling?.matches('.plus')) zone.nextElementSibling.remove();

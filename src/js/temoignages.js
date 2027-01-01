@@ -59,12 +59,12 @@ async function vueListe(contenu) {
   }
   try { await charger(); } catch (e) { contenu.innerHTML = erreurHtml(e); return; }
 
-  const ligne = (t) => `<a class="art-ligne" href="#/temoignage/${encodeURIComponent(t.id)}${filtreListe.trim() ? `?q=${encodeURIComponent(filtreListe.trim())}` : ''}">
+  const ligne = (t) => `<a class="art-ligne ligne" href="#/temoignage/${encodeURIComponent(t.id)}${filtreListe.trim() ? `?q=${encodeURIComponent(filtreListe.trim())}` : ''}">
       <span class="vignette">${echapper((String(t.titre || '').match(/\p{L}/u) || ['·'])[0])}</span>
-      <span class="art-centre"><span class="art-titre" dir="auto">${echapper(t.masque ? 'Témoignage masqué par un modérateur' : t.titre || 'Sans titre')}</span>
-        ${t.masque ? '' : `<span class="art-resume" dir="auto">${echapper(extrait(t.texte, 180, filtreListe.trim()))}</span>`}
-        <span class="art-meta"><span>${echapper(signature(t))}</span>${t.masque ? puceMasque : compteurHtml(`temoignage:${t.id}`)}</span></span>
-      <span class="art-droite">${dateCourte(t.creeLe)}</span>
+      <span class="art-centre"><span class="art-titre ligne-titre" dir="auto">${echapper(t.masque ? 'Témoignage masqué par un modérateur' : t.titre || 'Sans titre')}</span>
+        ${t.masque ? '' : `<span class="art-resume ligne-detail" dir="auto">${echapper(extrait(t.texte, 180, filtreListe.trim()))}</span>`}
+        <span class="art-meta ligne-etat"><span>${echapper(signature(t))}</span>${t.masque ? puceMasque : compteurHtml(`temoignage:${t.id}`)}</span></span>
+      <span class="art-droite ligne-etat">${dateCourte(t.creeLe)}</span>
     </a>`;
   const dessiner = () => {
     const f = filtreListe.trim().toLocaleLowerCase('fr');

@@ -68,8 +68,8 @@ export async function blocArticlesLexique(zone, cle) {
     for (const d of [...a.docs, ...b.docs]) vus.set(d.id, { id: d.id, ...d.data() });
     const liste = [...vus.values()];
     zone.innerHTML = `<h2>Articles <small>qui étudient ou citent cette entrée</small></h2>
-      ${liste.length ? `<div class="liste-fils">${liste.map((x) => `<a class="art-ligne art-signee" href="${adresse(x)}"><span class="vignette">${echapper((String(x.titre).match(/\p{L}/u) || ['?'])[0])}</span>
-        <span class="art-centre"><span class="art-titre">${echapper(x.titre)}</span><span class="art-meta"><span class="famille f-${echapper(x.famille)}">${echapper(FAMILLES[x.famille] || '')}</span></span>${signeListe(x)}</span></a>`).join('')}</div>` : '<p class="aide">Aucun article publié ne cite cette entrée.</p>'}`;
+      ${liste.length ? `<div class="liste-fils">${liste.map((x) => `<a class="art-ligne ligne art-signee" href="${adresse(x)}"><span class="vignette">${echapper((String(x.titre).match(/\p{L}/u) || ['?'])[0])}</span>
+        <span class="art-centre"><span class="art-titre ligne-titre">${echapper(x.titre)}</span><span class="art-meta ligne-etat"><span class="famille f-${echapper(x.famille)}">${echapper(FAMILLES[x.famille] || '')}</span></span>${signeListe(x)}</span></a>`).join('')}</div>` : '<p class="aide">Aucun article publié ne cite cette entrée.</p>'}`;
   } catch { zone.innerHTML = ''; }
 }
 

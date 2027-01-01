@@ -35,6 +35,7 @@ et on corrige cette page dans la même PR.
 | Ampoule d'un thème, d'un grand thème, d'une sourate, d'un passage ou d'une ligne (description + rappel « le découpage ne prouve pas le sens d'un mot ») | `ampouleTheme`, `ampouleGrand`, `ampouleSourate`, `ampoulePassage`, `ampouleThemes` | `themes-ampoules.js` |
 | Formulaire dont l'envoi ne remplace ni le formulaire ni ses champs : adresse sans routeur, champ avec « Effacer », résultat amené sous les yeux | `pousserAdresse`, `champEffacable`, `brancherEffacer`, `amener` | `themes-nav.js` |
 | Lire la carte des thèmes hors de sa page (ligne sous un verset, onglet d'une racine, bloc d'un dossier, passage d'un verset) ; suivre la session sans redessiner | `carteLisible()`, `surRetourDeSession(f)`, `themesDuDossier(...)`, `refsDuPassage(ref)` | `themes-lecture.js` |
+| Ligne d’une liste (titre, détail, état, action) | classes `ligne`, `ligne-titre`, `ligne-detail`, `ligne-etat` ; cadre `liste-fils`, `liste-lex` ou `ligne-boite` | `src/css/ligne.css` |
 | Liste longue | classes de « Listes longues » (`--liste-max`, `--liste-max-2`) ; position retrouvée par `initListes` | `src/css/app.css`, `listes.js` |
 | Terme trouvé surligné | `surlignerDans(racine, terme)` | `surligner.js` |
 | Barre du bas (projet en cours, « Aperçu · n », loupe), volet en thème inverse ; pages de la loupe : `pagesLoupe(hash, niveau)` (cinq au plus, jamais la page ouverte) | `initBarreProjet()`, calculs `barre-projet-outils.js` ; listes `LOUPE_RECHERCHE`, `LOUPE_ECRITURE` | `barre-projet.js`, `services.js` |

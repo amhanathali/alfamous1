@@ -193,10 +193,10 @@ async function installerListe(contenu) {
     const a = auteurAffiche(l, saisie, plier); // l'auteur du texte trouvé
     const texte = a.masque ? 'Interprétation masquée par un modérateur.' : extrait(a.texte, 170, saisie);
     const noms = unAuteur ? '' : `${a.nom} — `;
-    return `<a class="lex-ligne" href="${lienFiche(l.cle)}" data-cle="${l.cle}">
-      <span class="lex-cle">${l.cle} <span class="discret tafsir-sourate">${echapper(nomSourate(l.s))}</span></span>
-      <span class="lex-droite">${unAuteur ? '' : `<b>${l.auteurs.length}</b> interprétation${l.auteurs.length > 1 ? 's' : ''}<br>`}${l.le ? dateCourte(new Date(l.le)) : ''}</span>
-      <span class="lex-extrait" dir="auto">${echapper(noms)}${echapper(texte)}</span></a>`;
+    return `<a class="lex-ligne ligne" href="${lienFiche(l.cle)}" data-cle="${l.cle}">
+      <span class="lex-cle ligne-titre">${l.cle} <span class="discret tafsir-sourate">${echapper(nomSourate(l.s))}</span></span>
+      <span class="lex-droite ligne-etat">${unAuteur ? '' : `<b>${l.auteurs.length}</b> interprétation${l.auteurs.length > 1 ? 's' : ''}<br>`}${l.le ? dateCourte(new Date(l.le)) : ''}</span>
+      <span class="lex-extrait ligne-detail" dir="auto">${echapper(noms)}${echapper(texte)}</span></a>`;
   };
 
   const vide = () => {

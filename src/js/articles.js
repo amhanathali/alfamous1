@@ -125,17 +125,17 @@ async function vueListe(contenu, params) {
       const t = texteDe(a);
       const i = plages(t, f)[0][0];
       const coupe = i > 40 ? t.lastIndexOf(' ', i - 30) + 1 : 0;
-      return `<span class="art-resume art-extrait">${coupe ? '…' : ''}${echapper(extrait(t.slice(coupe), 140, f))}</span>`;
+      return `<span class="art-resume ligne-detail art-extrait">${coupe ? '…' : ''}${echapper(extrait(t.slice(coupe), 140, f))}</span>`;
     }
-    return a.resume ? `<span class="art-resume">${echapper(a.resume)}</span>` : '';
+    return a.resume ? `<span class="art-resume ligne-detail">${echapper(a.resume)}</span>` : '';
   };
   const ligne = (a) => {
     const image = imageOk(a.image) ? `<img src="${echapper(a.image)}" alt="" loading="lazy">` : '';
-    return `<a class="art-ligne art-signee" href="${avecTerme(adresse(a), filtre())}">
+    return `<a class="art-ligne ligne art-signee" href="${avecTerme(adresse(a), filtre())}">
       <span class="vignette">${image || echapper((String(a.titre || '').match(/\p{L}/u) || ['?'])[0])}</span>
-      <span class="art-centre"><span class="art-titre">${echapper(a.titre || 'Sans titre')}</span>
+      <span class="art-centre"><span class="art-titre ligne-titre">${echapper(a.titre || 'Sans titre')}</span>
         ${resumeLigne(a)}
-        <span class="art-meta">${puceFamille(a.famille)}${(a.libelles || []).map((l) => `<span class="libelle">${echapper(l)}</span>`).join('')}${puceEtat(a)}${enLigne(a) ? compteurHtml(`article:${a.id}`) : ''}</span>
+        <span class="art-meta ligne-etat">${puceFamille(a.famille)}${(a.libelles || []).map((l) => `<span class="libelle">${echapper(l)}</span>`).join('')}${puceEtat(a)}${enLigne(a) ? compteurHtml(`article:${a.id}`) : ''}</span>
         ${signeListe(a)}</span>
     </a>`;
   };
@@ -288,8 +288,8 @@ async function articlesLies(zone, ids) {
     const { db, F } = await firebase();
     const docs = await Promise.all(ids.map((id) => F.getDoc(F.doc(db, `articles/${id}`)).catch(() => null)));
     const liste = docs.filter((d) => d?.exists() && STATUTS_LUS().includes(d.data().statut)).map((d) => ({ id: d.id, ...d.data() }));
-    zone.innerHTML = liste.map((x) => `<a class="art-ligne art-signee" href="${adresse(x)}"><span class="vignette">${echapper((String(x.titre).match(/\p{L}/u) || ['?'])[0])}</span>
-      <span class="art-centre"><span class="art-titre">${echapper(x.titre)}</span><span class="art-meta">${puceFamille(x.famille)}</span>${signeListe(x)}</span></a>`).join('');
+    zone.innerHTML = liste.map((x) => `<a class="art-ligne ligne art-signee" href="${adresse(x)}"><span class="vignette">${echapper((String(x.titre).match(/\p{L}/u) || ['?'])[0])}</span>
+      <span class="art-centre"><span class="art-titre ligne-titre">${echapper(x.titre)}</span><span class="art-meta ligne-etat">${puceFamille(x.famille)}</span>${signeListe(x)}</span></a>`).join('');
     if (!liste.length) zone.closest('.articles-lies').remove();
   } catch { zone.closest('.articles-lies')?.remove(); }
 }

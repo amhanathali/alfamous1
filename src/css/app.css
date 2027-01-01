@@ -481,14 +481,11 @@ a.lien-profil:hover, a.lien-profil:focus-visible { color: var(--accent); text-de
 .filtres button.actif { border-color: var(--accent); color: var(--accent); background: var(--accent-doux); font-weight: 600; }
 a.btn { text-decoration: none; display: inline-block; }
 .liste-fils { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; overflow: hidden; }
-.fil-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; border-bottom: 1px solid var(--bordure); text-decoration: none; color: inherit; }
-.fil-ligne:last-child { border-bottom: 0; }
-.fil-ligne:hover { background: var(--fond); }
+.fil-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
 .fil-ligne.masque .fil-titre { font-style: italic; color: var(--discret); }
-.fil-titre { font-weight: 600; font-size: var(--x1); }
 .fil-meta { font-size: var(--x3); color: var(--discret); display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
 .fil-meta .extrait { overflow-wrap: anywhere; }
-.fil-droite { text-align: right; font-size: var(--x3); color: var(--discret); white-space: nowrap; }
+.fil-droite { text-align: right; white-space: nowrap; }
 .fil-droite b { display: block; color: var(--texte); font-size: var(--x2); }
 .lien-cible { display: inline-flex; align-items: center; gap: 4px; font-size: var(--x3); border: 1px solid var(--bordure); border-radius: 999px; padding: 0 8px; background: var(--fond); color: var(--texte); text-decoration: none; }
 .lien-cible .ar { font-size: var(--ar-phrase); }
@@ -534,13 +531,11 @@ a.btn { text-decoration: none; display: inline-block; }
 /* ---------- Lexique (phase 3) ---------- */
 .filtre-lexique { flex: 1; min-width: 220px; font-size: var(--champ); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--bordure); background: var(--surface); }
 .liste-lex { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; overflow: hidden; }
-.lex-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 14px; border-bottom: 1px solid var(--bordure); color: inherit; text-decoration: none; align-items: center; }
-.lex-ligne:last-child { border-bottom: 0; }
-.lex-ligne:hover { background: var(--fond); }
-.lex-cle { font-size: var(--x1); font-weight: 600; text-align: start; }
+.lex-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+.lex-cle { text-align: start; }
 .lex-cle .ar { font-size: var(--ar); font-weight: 400; }
-.lex-extrait { font-size: var(--x2); color: var(--discret); grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lex-droite { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-size: var(--x3); color: var(--discret); white-space: nowrap; }
+.lex-extrait { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lex-droite { grid-row: 1 / span 2; grid-column: 2; text-align: right; white-space: nowrap; }
 .lex-droite b { color: var(--texte); font-size: var(--x2); }
 .etiquette { font-size: var(--x3); font-weight: 400; border-radius: 999px; padding: 0 7px; border: 1px solid var(--bordure); color: var(--discret); background: var(--fond); margin-inline-start: 6px; vertical-align: middle; }
 .entree-tete, .bloc { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--ombre); }
@@ -874,16 +869,14 @@ a.btn { text-decoration: none; display: inline-block; }
 .libelles-filtre { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 12px; font-size: var(--x3); color: var(--discret); align-items: center; }
 .libelles-filtre a { border: 1px dashed var(--bordure); color: var(--discret); border-radius: 6px; padding: 0 8px; font-size: var(--x3); text-decoration: none; }
 .libelles-filtre a.actif { border-style: solid; border-color: var(--accent); color: var(--accent); background: var(--accent-doux); }
-.art-ligne { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 14px; padding: 12px 14px; border-bottom: 1px solid var(--bordure); align-items: start; color: inherit; text-decoration: none; }
-.art-ligne:last-child { border-bottom: 0; }
-.art-ligne:hover { background: var(--fond); }
+.art-ligne { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; }
 .vignette { width: 64px; height: 48px; border-radius: 8px; background: linear-gradient(135deg, var(--accent-doux), var(--fond)); border: 1px solid var(--bordure); display: grid; place-items: center; font-family: var(--arabe); font-size: var(--ar); color: var(--accent); overflow: hidden; }
 .vignette img { width: 100%; height: 100%; object-fit: cover; }
 .art-centre { display: flex; flex-direction: column; min-width: 0; }
 .art-titre { font-weight: 600; font-size: var(--x1); }
 .art-resume { font-size: var(--x2); color: var(--discret); margin: 2px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .art-meta { font-size: var(--x3); color: var(--discret); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-.art-droite { text-align: right; font-size: var(--x3); color: var(--discret); white-space: nowrap; }
+.art-droite { text-align: right; white-space: nowrap; }
 .art-ligne.art-signee { grid-template-columns: 64px minmax(0, 1fr); }
 .art-signe { font-size: var(--x3); color: var(--discret); margin-top: 4px; }
 .famille { font-size: var(--x3); font-weight: 600; border-radius: 999px; padding: 0 8px; }
@@ -1283,7 +1276,7 @@ body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 .editeur label.case-anonyme input { width: 20px; height: 20px; margin: 0; }
 .btn.danger { color: var(--msg-erreur); border-color: var(--msg-erreur); }
 mark.surligne-filtre { background: var(--surligne); color: inherit; border-radius: 3px; padding: 0 1px; }
-.fil-extrait { font-size: var(--x2); color: var(--discret); margin: 2px 0; overflow-wrap: anywhere; }
+.fil-extrait { margin: 2px 0; overflow-wrap: anywhere; }
 .fil-extrait .fil-reponse { font-weight: 600; }
 
 /* ---------- Biblio (maquette : docs/maquettes/biblio.html) ---------- */
@@ -2892,12 +2885,11 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 .atp-barre input { flex: 1; min-width: 0; }
 .atp-barre .btn { white-space: nowrap; }
 .atp-liste { list-style: none; margin: 0; padding: 0; }
-.atp-ligne { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--bordure); padding: 4px 0; }
+.atp-ligne { display: flex; align-items: center; gap: 8px; }
 .atp-corps { flex: 1; min-width: 0; min-height: 44px; text-decoration: none; }
 .atp-corps b, .atp-corps small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.atp-corps small { color: var(--discret); font-size: var(--x3); }
 .atp-page { flex: none; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; text-decoration: none; }
-.atp-vide { padding: 12px 0; }
+.atp-vide { padding: 12px 14px; }
 .atp-archives { display: block; min-height: 44px; }
 .atp-projet { overflow-wrap: anywhere; }
 /* Atelier d'interprétation : repérage et dossier (lot 2) */

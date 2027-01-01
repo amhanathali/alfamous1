@@ -1,0 +1,10 @@
+/* La ligne commune des listes (1er janv. 2027, lot 4 « vues ») : titre, détail, état, action.
+   Articles, discussions, lexique, versets, projets et listes voisines. Chaque liste ne garde que sa disposition. */
+.ligne-boite { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; overflow: hidden; }
+.ligne { padding: 12px 14px; border-bottom: 1px solid var(--bordure); color: inherit; text-decoration: none; }
+.ligne:last-child { border-bottom: 0; }
+a.ligne:hover { background: var(--fond); }
+.ligne > a:not(.btn) { color: inherit; }
+.ligne-titre { font-size: var(--x1); font-weight: 600; }
+.ligne-detail { font-size: var(--x2); color: var(--discret); }
+.ligne-etat { font-size: var(--x3); color: var(--discret); }

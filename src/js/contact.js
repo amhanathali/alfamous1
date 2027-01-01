@@ -237,17 +237,17 @@ async function vueListe(contenu) {
       const qui = mien(m) ? (m.anonyme ? 'Moi (anonyme)' : 'Moi') : signature(m);
       // Annonce « Alfamous » : une ligne qui mène au contenu annoncé (et le marque lu), sans réponses.
       if (m.annonce) {
-        return `<a class="fil-ligne annonce${nonLu ? ' non-lu' : ''}" href="${lienMessage(m)}" data-annonce="${echapper(m.id)}">
-          <div><div class="fil-titre" dir="auto"><span aria-hidden="true">${echapper(m.annonce.icone || '📣')}</span> ${echapper(objetAffiche(m))}</div>
-            <div class="fil-meta"><span>Alfamous</span>${etiquettePour(m.a)}${m.texte ? `<span>${echapper(m.texte)}</span>` : ''}</div></div>
-          <div class="fil-droite">${dateCourte(m.activiteLe)}</div></a>`;
+        return `<a class="fil-ligne ligne annonce${nonLu ? ' non-lu' : ''}" href="${lienMessage(m)}" data-annonce="${echapper(m.id)}">
+          <div><div class="fil-titre ligne-titre" dir="auto"><span aria-hidden="true">${echapper(m.annonce.icone || '📣')}</span> ${echapper(objetAffiche(m))}</div>
+            <div class="fil-meta ligne-etat"><span>Alfamous</span>${etiquettePour(m.a)}${m.texte ? `<span>${echapper(m.texte)}</span>` : ''}</div></div>
+          <div class="fil-droite ligne-etat">${dateCourte(m.activiteLe)}</div></a>`;
       }
-      return `<a class="fil-ligne${nonLu ? ' non-lu' : ''}${m.masque ? ' masque' : ''}" href="${lienMessage(m)}">
-        <div><div class="fil-titre" dir="auto">${echapper(objetAffiche(m))}</div>
-          <div class="fil-meta">${m.brouillon ? '<span class="etat brouillon">brouillon</span>' : ''}<span>${echapper(qui)}</span>${etiquettePour(m.a)}
+      return `<a class="fil-ligne ligne${nonLu ? ' non-lu' : ''}${m.masque ? ' masque' : ''}" href="${lienMessage(m)}">
+        <div><div class="fil-titre ligne-titre" dir="auto">${echapper(objetAffiche(m))}</div>
+          <div class="fil-meta ligne-etat">${m.brouillon ? '<span class="etat brouillon">brouillon</span>' : ''}<span>${echapper(qui)}</span>${etiquettePour(m.a)}
             ${n >= 2 && m.nbSignalements ? `<span class="signal">⚑ ${pluriel(m.nbSignalements, 'signalement')}</span>` : ''}</div>
-          ${ext ? `<div class="fil-extrait" dir="auto">${echapper(ext)}</div>` : ''}</div>
-        <div class="fil-droite">${m.brouillon ? `modifié<br>${dateCourte(m.modifieLe)}` : `<b>${m.nbReponses || 0}</b>réponse${m.nbReponses > 1 ? 's' : ''}<br>${dateCourte(m.activiteLe)}`}</div></a>`;
+          ${ext ? `<div class="fil-extrait ligne-detail" dir="auto">${echapper(ext)}</div>` : ''}</div>
+        <div class="fil-droite ligne-etat">${m.brouillon ? `modifié<br>${dateCourte(m.modifieLe)}` : `<b>${m.nbReponses || 0}</b>réponse${m.nbReponses > 1 ? 's' : ''}<br>${dateCourte(m.activiteLe)}`}</div></a>`;
     }).join('') || `<p class="vide">${t ? 'Aucun message ne correspond.' : ongletVu() === 'nonlus' ? 'Rien de nouveau depuis ta dernière visite.' : 'Aucun message.'}</p>`;
     if (t) zone.querySelectorAll('.fil-titre, .fil-extrait, .fil-meta span:first-of-type').forEach((el) => surlignerDans(el, t));
   };

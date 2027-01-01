@@ -120,11 +120,11 @@ async function vueMesNotes(contenu) {
       zone.innerHTML = liste.map((n) => {
         // Extrait : début du texte, ou passage trouvé quand le terme n'est pas dans le titre.
         const ext = t && !plages(n.titre || '', t).length ? extrait(n.texte, 160, t) : `${n.texte.slice(0, 90)}${n.texte.length > 90 ? '…' : ''}`;
-        return `<a class="fil-ligne" href="#/note/${n.id}">
-            <div><div class="fil-titre">${echapper(n.masque ? 'Discussion masquée par un modérateur' : n.titre || 'Sans titre')}</div>
-              <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée' : 'privée'}</span>${n.enAttente ? '<span class="en-attente">⏳ en attente d’envoi</span>' : ''}${puceLien(n.lien, false)}
+        return `<a class="fil-ligne ligne" href="#/note/${n.id}">
+            <div><div class="fil-titre ligne-titre">${echapper(n.masque ? 'Discussion masquée par un modérateur' : n.titre || 'Sans titre')}</div>
+              <div class="fil-meta ligne-etat"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée' : 'privée'}</span>${n.enAttente ? '<span class="en-attente">⏳ en attente d’envoi</span>' : ''}${puceLien(n.lien, false)}
                 <span class="extrait" dir="auto">${echapper(ext)}</span></div></div>
-            <div class="fil-droite">modifiée le<b>${dateCourte(n.modifieLe)}</b>${n.publie ? pluriel(n.nbReponses, 'réponse') : ''}</div></a>`;
+            <div class="fil-droite ligne-etat">modifiée le<b>${dateCourte(n.modifieLe)}</b>${n.publie ? pluriel(n.nbReponses, 'réponse') : ''}</div></a>`;
       }).join('') || `<p class="vide">${t ? 'Aucune note ne correspond.' : 'Aucune note pour l\'instant.'}</p>`;
       zone.querySelectorAll('.fil-titre, .fil-meta').forEach((el) => surlignerDans(el, t));
     };
@@ -551,11 +551,11 @@ async function vueForum(contenu, cle) {
             if (r) ext = `<span class="fil-reponse">↪ ${echapper(r.auteurNom)} :</span> ${echapper(extrait(r.texte, 140, t))}`;
           }
         }
-        return `<a class="fil-ligne${n.masque ? ' masque' : ''}" href="${avecTerme(`#/discussion/${n.id}`, t)}">
-            <div><div class="fil-titre">${echapper(titreAffiche(n))}</div>
-              ${ext ? `<div class="fil-extrait" dir="auto">${ext}</div>` : ''}
-              <div class="fil-meta"><span>${echapper(n.auteurNom)}</span>${pastilleAttente(n.attente)}${puceLien(n.lien, false)}<span>publié le ${dateCourte(n.publieLe)}</span>${n.masque ? '' : compteurHtml(`fil:${n.id}`)}</div></div>
-            <div class="fil-droite"><b>${n.nbReponses}</b>${n.nbReponses > 1 ? 'réponses' : 'réponse'}<br>activité ${dateCourte(n.activiteLe)}</div></a>`;
+        return `<a class="fil-ligne ligne${n.masque ? ' masque' : ''}" href="${avecTerme(`#/discussion/${n.id}`, t)}">
+            <div><div class="fil-titre ligne-titre">${echapper(titreAffiche(n))}</div>
+              ${ext ? `<div class="fil-extrait ligne-detail" dir="auto">${ext}</div>` : ''}
+              <div class="fil-meta ligne-etat"><span>${echapper(n.auteurNom)}</span>${pastilleAttente(n.attente)}${puceLien(n.lien, false)}<span>publié le ${dateCourte(n.publieLe)}</span>${n.masque ? '' : compteurHtml(`fil:${n.id}`)}</div></div>
+            <div class="fil-droite ligne-etat"><b>${n.nbReponses}</b>${n.nbReponses > 1 ? 'réponses' : 'réponse'}<br>activité ${dateCourte(n.activiteLe)}</div></a>`;
       }).join('') || `<p class="vide">${t ? 'Aucune discussion ne correspond.' : 'Aucune discussion pour l\'instant.'}</p>`;
       zone.querySelectorAll('.fil-titre, .fil-extrait, .fil-meta').forEach((el) => surlignerDans(el, t));
     };
