@@ -97,7 +97,7 @@ function listeVersets(refs, genre, textes) {
   const f = filtre[genre].trim().toLowerCase();
   const vus = refs.filter((r) => !f || refPoint(r).includes(f) || r.includes(f));
   const bouton = genre === 'gardes' ? 'Écarter' : 'Remettre';
-  return `<label>Filtrer les versets<input type="search" data-proj-filtre="${genre}" data-aide="non" inputmode="numeric" placeholder="ex. 68:35" value="${echapper(filtre[genre])}"></label>
+  return `<label>Filtrer les versets<input type="search" data-proj-filtre="${genre}" data-aide="non" placeholder="ex. 68:35" value="${echapper(filtre[genre])}"></label>
     <p class="aide" role="status">${vus.length} affichés / ${refs.length}</p>
     <div class="proj-versets" data-proj-defile="${genre}" tabindex="0" role="region" aria-label="${genre === 'gardes' ? 'Versets gardés' : 'Versets écartés'}">${vus.length ? vus.map((r) => `<div class="proj-verset">${carteDe(r, textes)}
       <div class="proj-verset-tete"><button type="button" class="lien-bouton" data-proj-${genre === 'gardes' ? 'ecarter' : 'garder'}="${r}" aria-label="${bouton} le verset ${r}">${bouton}</button></div></div>`).join('') : '<p class="aide">Rien ne correspond.</p>'}</div>`;

@@ -1509,6 +1509,14 @@ mark.surligne-filtre { background: var(--surligne); color: inherit; border-radiu
   background: var(--surface); color: var(--texte); border: 1px solid var(--bordure); border-left: 4px solid #c62828;
   border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); font-size: var(--x2); line-height: 1.4; }
 .avis[hidden] { display: none; }
+.avis-action { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+/* Téléphone : toute la largeur (avec left: 50 %, il restait à moitié), les actions sur leur ligne. */
+@media (max-width: 600px) {
+  .avis { width: calc(100% - 24px); flex-wrap: wrap; }
+  .avis-texte { flex: 1 1 0; }
+  .avis-action { order: 3; flex-basis: 100%; }
+  .avis-action .lien-bouton { min-height: 44px; }
+}
 .avis-action:empty { display: none; }
 .avis-action .lien-bouton { white-space: nowrap; font-weight: 600; }
 .avis-fermer { background: none; border: 0; color: var(--discret); font-size: var(--ico); line-height: 1; cursor: pointer; padding: 0 2px; }

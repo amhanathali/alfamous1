@@ -103,11 +103,14 @@ export function brancherSources(contenu, etat) {
     const repere = contenu.querySelector('.atelier-devise'); if (!repere) return; // sous le titre et les onglets
     repere.insertAdjacentHTML('beforebegin', `<div class="carte proj-carte" data-sans-verset role="status"><p><b>« ${bdiArabe(echapper(projet.titre || 'Sans titre'))} » n’a pas encore de verset.</b></p>
       <p><a class="btn principal" href="${echapper(adresseChercher(projet))}">Chercher les versets</a> <a class="lien-bouton" href="#/projet/${echapper(id)}">Ouvrir la page du projet</a></p></div>`);
+    boutonDossier()?.classList.remove('principal'); // un seul bouton principal : « Chercher les versets »
     window.scrollTo(0, 0);
   }
+  const boutonDossier = () => contenu.querySelector('.atelier-dossier .btn[data-rassembler]');
 
   async function choisirProjet(x) {
     contenu.querySelector('[data-sans-verset]')?.remove();
+    boutonDossier()?.classList.add('principal');
     if (!(await entrerProjet(x.projetId))) return;
     const { projet } = projetCourant(); const gardes = versetsGardesTries(projet);
     if (!gardes.length && !contenuSansVerset(projet)) { if (projet.type === 'contenu') msg('Il n’y a rien à mettre dans le dossier : sur la page du projet, garde un verset, joins un élément coché ou écris un script.'); else direSansVerset(x.projetId, projet); return; }

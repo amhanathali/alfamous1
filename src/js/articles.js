@@ -3,7 +3,8 @@
 //   #/article/<adresse ou id>  lecture : texte assaini, versets cités, sources, commentaires, forum
 //   #/articles/nouveau         éditeur d'un nouvel article (niveau ≥ 2)
 //   #/article/<id>/modifier    éditeur : brouillon privé, versions, publication, retrait
-// Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules, storage.rules.
+// Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules, storage.rules.
+import { htmlJoindre } from './projets-joindre.js';
 import { barreRiche, creerEditeurRiche } from './editeur-riche.js';
 import { direDans, avis } from './avis.js';
 import { ajouterLimite } from './limite.js';
@@ -232,7 +233,7 @@ async function vueLecture(contenu, cle, q = '') {
     ${a.statut === 'publie' ? '<div class="propositions-art" data-propositions></div>' : ''}
     ${(a.liens || []).length ? '<div class="bloc articles-lies"><h2>Articles liés</h2><div class="liste-fils" data-lies></div></div>' : ''}
     ${enLigne(a) ? aVoirHtml(a) : ''}
-    ${enLigne(a) ? `<p class="article-atelier"><a class="btn" href="#/atelier?article=${encodeURIComponent(a.id)}">🔎 Préparer pour mon IA</a>${ampouleTitre('Interpréter avec une IA', AIDE_INTERPRETER)}</p>` : ''}
+    ${enLigne(a) ? `<p class="article-atelier"><a class="btn" href="#/atelier?article=${encodeURIComponent(a.id)}">🔎 Préparer pour mon IA</a>${ampouleTitre('Interpréter avec une IA', AIDE_INTERPRETER)} ${htmlJoindre('article', a.id, a.titre)}</p>` : ''}
     ${enLigne(a) ? `<div class="bloc article-coms"><section class="commentaires" data-com-type="article" data-com-cle="${echapper(a.id)}"><p class="aide">Chargement…</p></section></div>` : ''}`;
   lierVersets(contenu.querySelector('.corps-art'));
   // Journal des clics : une lecture par session (l'auteur compte aussi).

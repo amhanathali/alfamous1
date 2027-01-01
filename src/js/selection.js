@@ -108,7 +108,7 @@ function majListes() {
     const html = `<b>${c.dansListe}</b> choisi${c.dansListe > 1 ? 's' : ''} sur ${info.refs.length}${c.ecartesListe ? ` · ${c.ecartesListe} écarté${c.ecartesListe > 1 ? 's' : ''} à la main` : ''}${autres}`;
     const zone = z.querySelector('.sel-liste-compte');
     if (zone.dataset.dernier !== html) { zone.dataset.dernier = html; zone.innerHTML = html; }
-    const aucun = z.querySelector('[data-sel-aucun]'); if (aucun) aucun.disabled = !c.autoListe;
+    const aucun = z.querySelector('[data-sel-aucun]'); if (aucun) aucun.disabled = !c.dansListe;
     const oublier = z.querySelector('[data-sel-oublier]'); if (oublier) oublier.hidden = !c.ecartesListe;
   });
 }
@@ -287,8 +287,13 @@ export function initSelection({ traduction } = {}) {
     if (tout) { toutChoisirListe(Number(tout.closest('[data-sel-liste]').dataset.selListe)); return; }
     if (e.target.closest('[data-sel-aucun]')) {
       const info = listes.get(Number(e.target.closest('[data-sel-liste]').dataset.selListe)); if (!info) return;
+      const c = compter(etat, info.refs); const avant = cloner(etat);
       const n = toutDeselectionner(etat, info.refs, info.origine); garder(); majTout();
-      avis(n ? `${pluriel(n, 'choix automatique')} retiré${n > 1 ? 's' : ''} de cette liste. Ce que tu as coché à la main, et ce qui vient d'une autre recherche, est gardé.` : 'Aucun choix automatique à retirer dans cette liste.');
+      if (!n) { avis('Aucun verset coché dans cette liste.'); return; }
+      const apres = cloner(etat);
+      const phrase = !c.autoListe ? `${pluriel(n, 'verset')} décoché${n > 1 ? 's' : ''} dans cette liste.`
+        : `${pluriel(n, 'choix automatique')} retiré${n > 1 ? 's' : ''} de cette liste.${c.manuelListe ? ' Ce que tu as coché à la main est gardé : touche encore « Tout désélectionner » pour le décocher aussi.' : ''}`;
+      avis(phrase, { action: { texte: 'Annuler', fn: () => { defaire(etat, avant, apres); garder(); majTout(); } } });
       return;
     }
     if (e.target.closest('[data-sel-oublier]')) {

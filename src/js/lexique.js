@@ -5,6 +5,7 @@
 // (clé = mot, racine ou expression, enregistrée sans voyelles). La liste est donc construite à partir
 // de toutes les définitions, lues une fois par visite (environ 360 documents ; à revoir au-delà de
 // quelques milliers). Publier, modifier, signaler, masquer : même code que les commentaires de versets.
+import { htmlJoindre } from './projets-joindre.js';
 import * as D from './donnees.js';
 import { firebase, avecDelai, avecRelance, lireDelai } from './firebase.js';
 import { compter, compteurHtml } from './clics.js';
@@ -449,7 +450,7 @@ async function vueEntree(contenu, cleBrute, q = '') {
     <section class="entree-tete">
       <div class="entree-haut">
         <div class="lex-titre">${titre}<p class="aide lex-cle-etat" data-cle-etat role="status"></p></div>
-        <span class="entree-actions"><button type="button" class="btn" data-lex="copier-lien"${cle ? '' : ' hidden'}>Copier le lien</button>${!saisir && cle ? boutonPartager({ titre: `${cle} — Lexique Alfamous`, cible: lienEntree(cle) }) : ''}</span>
+        <span class="entree-actions"><button type="button" class="btn" data-lex="copier-lien"${cle ? '' : ' hidden'}>Copier le lien</button>${!saisir && cle ? boutonPartager({ titre: `${cle} — Lexique Alfamous`, cible: lienEntree(cle) }) : ''}<span data-lex-joindre></span></span>
       </div>
       <div class="lex-tete"></div>
       <p class="rappel">Le sens d'un mot se déduit de ses occurrences dans le Coran ; les interprétations ci-dessous sont celles des membres.</p>
@@ -464,6 +465,7 @@ async function vueEntree(contenu, cleBrute, q = '') {
     if (!k) {
       tete.innerHTML = ''; fiche.innerHTML = '';
       contenu.querySelector('[data-lex="copier-lien"]').hidden = true;
+      contenu.querySelector('[data-lex-joindre]').innerHTML = '';
       etat.textContent = '';
       return;
     }
@@ -472,6 +474,9 @@ async function vueEntree(contenu, cleBrute, q = '') {
     if (mien !== tour) return; // la clé a changé entre-temps
     etat.innerHTML = etatCle(k, racines, defs);
     contenu.querySelector('[data-lex="copier-lien"]').hidden = false;
+    // Seule une entrée qui a une interprétation se joint à un projet (la même liste que « Joindre un élément »).
+    contenu.querySelector('[data-lex-joindre]').innerHTML = (await clesLexique().catch(() => [])).includes(k) ? htmlJoindre('lexique', k, k) : '';
+    if (mien !== tour) return;
     tete.innerHTML = teteEntree(k, racines);
     fiche.innerHTML = corpsEntree(k, racines);
     await remplirEntree(fiche, k, racines);

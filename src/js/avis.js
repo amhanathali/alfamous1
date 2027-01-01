@@ -8,7 +8,7 @@ const dejaDits = new Set();
 
 // compte : bouton facultatif { texte, action } qui ouvre une fenêtre de compte (data-compte de compte.js : « recitation »,
 // « inscription »…), puis ferme l'avis.
-// action : bouton facultatif { texte, fn } (ex. « Réessayer ») : appelle fn, puis ferme l'avis.
+// action : bouton facultatif { texte, fn } (ex. « Réessayer »), ou une liste : appelle fn, puis ferme l'avis.
 export function avis(message, { duree = 8000, cle = null, compte = null, action: act = null } = {}) {
   if (typeof document === 'undefined' || !message) return;
   // cle : avis donné une seule fois par visite (ex. « pas de voix arabe sur cet appareil »).
@@ -30,10 +30,10 @@ export function avis(message, { duree = 8000, cle = null, compte = null, action:
     b.type = 'button'; b.className = 'lien-bouton'; b.dataset.compte = compte.action; b.textContent = compte.texte;
     action.append(b);
   }
-  if (act) {
+  for (const a of [].concat(act || [])) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'lien-bouton'; b.textContent = act.texte;
-    b.addEventListener('click', () => { try { act.fn(); } catch { /* l'action dit elle-même ce qui échoue */ } });
+    b.type = 'button'; b.className = 'lien-bouton'; b.textContent = a.texte;
+    b.addEventListener('click', () => { try { a.fn(); } catch { /* l'action dit elle-même ce qui échoue */ } });
     action.append(b);
   }
   boite.hidden = false;

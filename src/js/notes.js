@@ -2,7 +2,8 @@
 // Une note est privée (Mes Notes) ; « Publier » en fait un fil du forum, lisible par tous.
 // Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/discussions[?cle=112:1], #/discussion/<id>
 // (lot J, étape 4 : « Forum » devient « Discussions » ; les anciennes adresses #/forum et #/fil/<id> y renvoient, app.js).
-// Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
+// Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
+import { htmlJoindre } from './projets-joindre.js';
 import { firebase, avecDelai, lireDoc, lireDocs, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
@@ -228,6 +229,7 @@ async function vueEditeur(contenu, id, params) {
         <div class="gauche">
           <button type="button" class="btn" data-note="dossier" title="Claude, GPT, Gemini, etc. : note et contexte en texte structuré, versets copiés des données">Préparer pour mon IA</button>
           <button type="button" class="btn" data-note="article" title="Crée un brouillon d'article avec le texte et le contexte ; la note reste">Transformer en article</button>
+          ${n.id ? htmlJoindre('note', n.id, n.titre, !n.publie) : ''}
         </div>
         <div class="droite">
           <button type="submit" class="btn" data-note="enregistrer">Enregistrer</button>

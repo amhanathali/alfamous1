@@ -304,7 +304,7 @@ export function brancherDossier(contenu, etat) {
     const manque = croisementManquant(etat, tacheEffective(etat));
     if (manque) { avertirSansCroisement(etat, manque, b); return false; }
     d.copie = false; d.etat = 'charge'; dessinerD();
-    const bouton = contenu.querySelector('button.principal[data-rassembler]'); if (bouton) bouton.disabled = true;
+    const bouton = contenu.querySelector('.btn[data-rassembler]'); if (bouton) bouton.disabled = true;
     try { const seul = await lire(etat); d.haut = texteConsignes(etat); d.texte = joindre(d.haut, seul); d.etat = 'pret'; d.modifie = false; marquer(etat); } catch (err) { d.etat = 'erreur'; d.erreur = `Le dossier n’a pas pu être rassemblé : ${messageErreur(err)}`; }
     if (bouton) bouton.disabled = false;
     dessinerR(); dessinerD(); await rafraichirConsignes(contenu, etat);
@@ -369,7 +369,7 @@ export function brancherDossier(contenu, etat) {
     document.addEventListener('click', (e) => {
       const b = e.target.closest?.('#fenetre [data-refaire-dossier], #fenetre [data-copier-corrige]'); if (!b) return;
       const d = etat.dossier;
-      if ('refaireDossier' in b.dataset) { fermerFenetre(); d.modifie = false; document.querySelector('.atelier-dossier button.principal[data-rassembler]')?.click(); }
+      if ('refaireDossier' in b.dataset) { fermerFenetre(); d.modifie = false; document.querySelector('.atelier-dossier .btn[data-rassembler]')?.click(); }
       else { fermerFenetre(); navigator.clipboard.writeText(d.texte).then(() => { d.copie = true; avis('Ton dossier corrigé est copié : colle-le dans ton IA.', { duree: 4000 }); const z = document.querySelector('[data-zone-dossier]'); if (z && !z.querySelector('[data-et-maintenant]')) z.insertAdjacentHTML('beforeend', etMaintenantHtml(etat)); }, () => avis('La copie a été refusée : ouvre « Voir le dossier » et copie le texte à la main.')); }
     });
   }

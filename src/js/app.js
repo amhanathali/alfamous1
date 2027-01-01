@@ -2,6 +2,7 @@
 // lexique, historique des recherches et copie de versets (phase 3) ; onglet Articles.
 import * as D from './donnees.js';
 import { initMotsDePasse } from './mot-de-passe.js';
+import { initJoindre } from './projets-joindre.js';
 import { carteVerset, surlignerMots, reglerNbVersets, initCartesVerset } from './carte-verset.js';
 import {
   analyserRequete, chercherMots, chercherLatin, chercherRacines, amisRacine, trierAmis,
@@ -1253,6 +1254,7 @@ initSite();
 initAccueil();
 initRangees(contenu);
 initPageResultats(contenu);
+initJoindre(contenu); // « + Ajouter à mon projet » (projets-joindre.js)
 initCartesVerset(contenu); // « Détails », « Réduire », verset voisin (carte-verset.js)
 majBascule();
 initHistorique({ lexique: clesLexique, racines: async () => Object.keys(await D.racines()) });
