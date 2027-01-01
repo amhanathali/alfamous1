@@ -33,6 +33,17 @@
 .verset .rangees { margin: 0; }
 .verset .rangee:not([open]), .verset .sec-tr:not([open]) { display: none; }
 .verset .sec-tr > summary { display: none; }
+/* Carte compacte (listes de la Carte des thèmes) et « Détails » / « Réduire » : carte-verset.js. La case « Choisir » est visible. */
+.verset.compacte { padding-bottom: 0; }
+.verset.compacte.choisi .verset-entete .ref::before { content: none; }
+.verset.compacte .verset-entete { flex-wrap: wrap; min-height: 44px; }
+.verset.compacte .choisir { min-height: 44px; min-width: 44px; }
+.verset.compacte .mot { cursor: auto; }
+.compacte-pied { display: flex; align-items: center; justify-content: space-between; margin: 4px -14px 0; padding: 0 6px; border-top: 1px solid var(--bordure); }
+.compacte-pied .ecouter { min-width: 32px; min-height: 32px; margin: 6px 4px; padding: 0; border: 1px solid var(--bordure); }
+.carte-bascule { min-height: 44px; min-width: 44px; padding: 0 10px; }
+.verset-entete .carte-bascule { margin-inline-start: auto; }
+.croiser-cadre .verset.serre, .tm-contenu .verset.serre { margin-inline: 0; border-inline: 1px solid var(--bordure); border-radius: 10px; }
 
 /* ---------- Onglets : une seule ligne qui défile ---------- */
 .onglets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 4px 0 10px; }

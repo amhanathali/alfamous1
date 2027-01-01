@@ -1,9 +1,8 @@
-// Carte des thèmes : une liste de versets avec l'arabe, la barre commune (choisir, copier, garder dans un projet : selection.js),
+// Carte des thèmes : une liste de versets (carte compacte commune, carte-verset.js), la barre commune (choisir, copier, garder dans un projet : selection.js),
 // un cadre qui défile, le compteur « affichés / total » et « Afficher la suite » (rien n'est chargé d'un coup).
-import * as D from './donnees.js';
 import { echapper, messageErreur } from './commentaires-format.js';
-import { caseChoisir, barreListe } from './selection.js';
-import { refPoint } from './croiser-outils.js';
+import { barreListe } from './selection.js';
+import { cartesCompactes } from './carte-verset.js';
 
 const PAS = 40;
 const nb = (n) => n.toLocaleString('fr-CA');
@@ -24,12 +23,7 @@ export function listeVersets(zone, refs, { origine, recherche = null, titre = 'V
     occupe = true; plus.disabled = true; erreur.hidden = true;
     const lot = refs.slice(n, n + PAS);
     try {
-      const textes = Object.fromEntries(await Promise.all([...new Set(lot.map((r) => r.split(':')[0]))].map(async (s) => [s, await D.texte(Number(s))])));
-      cadre.insertAdjacentHTML('beforeend', lot.map((r) => {
-        const [s, v] = r.split(':'); const x = textes[s].versets.find((y) => y.v === Number(v));
-        return `<article class="croiser-v" data-ref="${r}"><div class="croiser-v-tete">${caseChoisir(r)} <a class="ref" href="#/q/${encodeURIComponent(r)}">${refPoint(r)}</a></div>
-          <p class="ar croiser-ar" lang="ar">${echapper(x?.ar || '')}</p></article>`;
-      }).join(''));
+      cadre.insertAdjacentHTML('beforeend', await cartesCompactes(lot));
       n += lot.length;
     } catch (e) { erreur.textContent = `Je n’ai pas pu lire ces versets : ${messageErreur(e)} Touche « Afficher la suite » pour réessayer.`; erreur.hidden = false; }
     occupe = false; plus.disabled = false;

@@ -2,6 +2,7 @@
 // lexique, historique des recherches et copie de versets (phase 3) ; onglet Articles.
 import * as D from './donnees.js';
 import { initMotsDePasse } from './mot-de-passe.js';
+import { carteVerset, surlignerMots, reglerNbVersets, initCartesVerset } from './carte-verset.js';
 import {
   analyserRequete, chercherMots, chercherLatin, chercherRacines, amisRacine, trierAmis,
   declinaisons, statistiquesRacines, repartitionParSourate,
@@ -11,7 +12,7 @@ import { initCompte, surChangement, session, fermerFenetre } from './compte.js';
 import { analyserTerme } from './banque-voix-outils.js';
 import { initNotes, routeNotes, menuNotes } from './notes.js';
 import { initCommentaires } from './commentaires.js';
-import { initInterpretations, boutonInterpretations, textesInterpretations } from './interpretations.js';
+import { initInterpretations, textesInterpretations } from './interpretations.js';
 import { sourceDe } from './interpretations-outils.js';
 import { firebase, avecDelai, lireDocs, reglageConnexion, CLE_REGLAGE, REGLAGE_DEFAUT } from './firebase.js';
 import { avis } from './avis.js';
@@ -25,7 +26,7 @@ import { initApprendre, routeApprendre } from './apprendre.js';
 import { initSelectionVoix } from './selection-voix.js';
 import { initThemesVersets } from './themes-lecture.js';
 import { initHistorique, noterRecherche } from './historique.js';
-import { initSelection, caseChoisir, barreListe } from './selection.js';
+import { initSelection, barreListe } from './selection.js';
 import { initProjets } from './projets.js';
 import { initResultats } from './projets-resultat.js';
 import { initBarreProjet } from './barre-projet.js';
@@ -38,7 +39,7 @@ import { initMentions } from './mentions.js';
 import { surlignerDans, effacerSurlignage, plierDigrammes } from './surligner.js';
 import { estArabe } from './arabe.js';
 import { initArticlesLiens } from './articles-liens.js';
-import { initLecteur, boutonEcouter } from './lecteur.js';
+import { initLecteur } from './lecteur.js';
 import { initRecitation } from './recitation-source.js';
 import { initRecitationCompte } from './recitation.js';
 import { versetVoisin } from './lecteur-outils.js';
@@ -57,17 +58,15 @@ import { versetsDesReferences, versetsDePage } from './recherche-refs.js';
 import { initClics, compter, compteurHtml, chargerPalmares } from './clics.js';
 import { cleRecherche, cleIqra, PAGES_IQRA, versetsComptes, requeteDeCle, abreger, libelleCompteur } from './clics-outils.js';
 import { ampouleTitre } from './aides-outils.js';
-import { initPageResultats, piedVerset, ongletsHtml, teteOnglet, brancherOnglets, AIDE_RESULTAT } from './resultats.js';
-import { boutonPartager } from './partage.js';
+import { initPageResultats, ongletsHtml, teteOnglet, brancherOnglets, AIDE_RESULTAT } from './resultats.js';
 import { initCroiser } from './croiser.js';
 import { initConnexionBloquee } from './connexion-bloquee.js';
 import { initPartage, boutonPartagerApp } from './partage.js';
 import { initSite } from './site.js';
 import { initAccueil, vueAccueil as vueAccueilGuide, placerRecherche } from './accueil.js';
 import { titreService, adresseDiscussions, permis } from './services.js';
-import { initRangees, rangeesHtml, noterTrouvailles, oublierTrouvailles } from './rangees.js';
+import { initRangees, noterTrouvailles, oublierTrouvailles } from './rangees.js';
 import { chercherDansTextes, reunirTraductions, fusionnerTextes, modeValide, MODES, boutonsAutresModes } from './recherche-textes.js';
-import { motAMotHtml } from './mot-a-mot.js';
 import { moduleDePerime, HTML_NOUVELLE_VERSION } from './module-perime-outils.js';
 import { initMotsAudio, mentionMots } from './mots-audio.js';
 import { idInterpretation, MES_TRADUCTIONS } from './interpretations-outils.js';
@@ -92,13 +91,10 @@ const preferences = {
 // (lot J, étape 2) : on lit les interprétations et les traductions sous chaque verset.
 let traductionActive = null;
 let nbVersets = []; // nombre de versets par sourate (index = numéro de sourate)
+const voisin = (s, v, sens) => versetVoisin(nbVersets, s, v, sens); // verset précédent (-1) ou suivant (1)
 
-// Verset voisin (précédent : sens = -1, suivant : sens = 1), en passant d'une sourate à l'autre.
-const voisin = (s, v, sens) => versetVoisin(nbVersets, s, v, sens);
 // Changement de page demandé par la lecture audio (la page suit la sourate) : pas noté dans l'historique.
 let sansHistorique = false;
-const ICONE_HAUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
-const ICONE_BAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const options = () => ({
   motEntier: $('#mot-entier').checked,
   contigus: $('#contigus').checked,
@@ -164,70 +160,6 @@ async function afficherVersets(items, { titre, resume, avant = '', surligner = t
   };
   await suite();
 }
-
-function surlignerMots(texte, positions, attributs = () => '') {
-  const set = new Set(positions || []);
-  return texte.split(/\s+/).map((w, i) => `<span class="mot${set.has(i) ? ' surligne' : ''}"${attributs(i)}>${echapper(w)}</span>`).join(' ');
-}
-
-function boutonsVoisins(s, v) {
-  const avant = voisin(s, v, -1); const apres = voisin(s, v, 1);
-  const bouton = (cible, sens, icone, libelle) => (cible
-    ? `<button type="button" class="voisin" data-voisin="${sens}" title="Afficher le verset ${libelle} (${cible.join(':')})" aria-label="Afficher le verset ${libelle} ${cible.join(':')}">${sens < 0 ? icone : ''}<span>${cible.join(':')}</span>${sens > 0 ? icone : ''}</button>`
-    : '');
-  return `<div class="voisins">${bouton(avant, -1, ICONE_HAUT, 'précédent')}${bouton(apres, 1, ICONE_BAS, 'suivant')}</div>`;
-}
-
-// resultat (recherche dans le Coran) : { positions } en arabe ou en lettres latines (les mots de la translittération
-// sont alignés sur ceux du texte arabe ; latin : { latin: true }). Sous le texte, la translittération (d'office ; « Aa »
-// la masque pour tous les versets, sauf celle qui contient le mot cherché), puis les rangées Interprétations et
-// Traductions (rangees.js). motAMot : page d'un verset, avec l'aide mot à mot (mot-a-mot.js).
-function carteVerset(s, x, motsVerset, resultat, contexte = false, { motAMot = false } = {}) {
-  const nbMots = x.ar.split(/\s+/).length;
-  const cliquable = motsVerset && motsVerset.length === nbMots;
-  const pos = resultat?.positions?.length ? resultat.positions : null;
-  const ar = surlignerMots(x.ar, pos, (i) => (cliquable ? ` tabindex="0" data-ref="${s}:${x.v}:${i}"` : ''));
-  const trTrouve = !!(resultat?.latin && pos);
-  const cle = `${s}:${x.v}`;
-  const mam = motAMot ? motAMotHtml(s, x.v, motsVerset, nbMots) : '';
-  return `<article class="verset${contexte ? ' contexte' : ''}" data-cle="${cle}">
-    <div class="verset-entete"><a class="ref" href="${lienRequete(cle)}">${cle}</a><span>${echapper(nomSourate(s)[1])} · page ${x.page ?? '?'}</span>${compteurHtml(`verset:${cle}`)}</div>
-    <p class="ar" lang="ar">${ar}</p>
-    <p class="verset-theme" data-verset-theme="${cle}" hidden></p>
-    <details class="sec sec-tr" data-sec="tr"><summary class="sec-titre">Translittération</summary>
-      <p class="tr">${trTrouve ? surlignerMots(x.tr, pos) : echapper(x.tr)}</p></details>
-    ${mam}
-    ${rangeesHtml(cle)}
-    ${piedVerset({
-      cle, mots: !!mam, ecouter: boutonEcouter(s, x.v), lienMam: `#/apprendre/4?v=${cle}&lire=mots`, ecrire: boutonInterpretations(cle),
-      voisins: nbVersets.length ? boutonsVoisins(s, x.v) : '', choisir: caseChoisir(cle),
-      partager: boutonPartager({ titre: `Coran ${cle}`, cible: lienRequete(cle), classe: 'partager-verset' }),
-    })}
-  </article>`;
-}
-
-// Afficher le verset précédent ou suivant juste au-dessus ou au-dessous de la carte.
-contenu.addEventListener('click', async (e) => {
-  const bouton = e.target.closest('[data-voisin]');
-  if (!bouton) return;
-  const carte = bouton.closest('.verset');
-  const [s, v] = carte.dataset.cle.split(':').map(Number);
-  const sens = Number(bouton.dataset.voisin);
-  const cible = voisin(s, v, sens);
-  if (!cible) return;
-  const cle = cible.join(':');
-  const adjacente = sens < 0 ? carte.previousElementSibling : carte.nextElementSibling;
-  if (adjacente?.dataset?.cle === cle) { adjacente.classList.remove('eclair'); void adjacente.offsetWidth; adjacente.classList.add('eclair'); return; }
-  bouton.disabled = true;
-  try {
-    const [t, m] = await Promise.all([D.texte(cible[0]), D.motsSiPossible(cible[0])]);
-    const x = t.versets.find((y) => y.v === cible[1]);
-    carte.insertAdjacentHTML(sens < 0 ? 'beforebegin' : 'afterend', carteVerset(cible[0], x, m?.versets[cible[1]], null, true));
-    const nouvelle = sens < 0 ? carte.previousElementSibling : carte.nextElementSibling;
-    nouvelle.classList.add('eclair');
-    if (sens < 0) nouvelle.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  } finally { bouton.disabled = false; }
-});
 
 // ---------- Fiche d'un mot (au clic) ----------
 async function ouvrirFiche(ref) {
@@ -1320,6 +1252,7 @@ initSite();
 initAccueil();
 initRangees(contenu);
 initPageResultats(contenu);
+initCartesVerset(contenu); // « Détails », « Réduire », verset voisin (carte-verset.js)
 majBascule();
 initHistorique({ lexique: clesLexique, racines: async () => Object.keys(await D.racines()) });
 initSelection({ traduction: () => traductionActive });
@@ -1344,5 +1277,5 @@ surChangement(() => {
 });
 Promise.all([
   initTraductions(),
-  D.sourates().then((l) => { nbVersets = [0, ...l.map((x) => x.versets)]; }).catch(() => {}),
+  D.sourates().then((l) => { nbVersets = [0, ...l.map((x) => x.versets)]; reglerNbVersets(nbVersets); }).catch(() => {}),
 ]).finally(router);

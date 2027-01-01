@@ -66,7 +66,7 @@ test('un seul composant pour tous les résultats de thème : la liste simple, av
   const cr = src('src/js/themes-croiser.js'); const res = src('src/js/themes-resultat.js');
   assert.match(cr, /afficherResultat\(ctx, m,/); assert.doesNotMatch(cr, /listeVersets|Les 40 premiers/);
   assert.match(res, /session\.niveau >= 3 \? [^;]*data-themes-corriger="\$\{p\.s\}:\$\{p\.de\}"/, 'Corriger sur chaque passage, niveau 3 seulement');
-  assert.match(res, /Ouvrir les \$\{e\.n\.toLocaleString\('fr-CA'\)\} versets dans la recherche/); assert.match(res, /href="\$\{adresseRecherche\(r\)\}"/, 'la référence d\'un verset ouvre la recherche principale');
+  assert.match(res, /Ouvrir les \$\{e\.n\.toLocaleString\('fr-CA'\)\} versets dans la recherche/); assert.match(res, /remplirCompactes\(z, m\.lignes\[i\]\.refs\)/, 'les versets d\'un passage sont les cartes communes (leur référence ouvre la recherche : carte-verset.test.mjs)');
   const css = src('src/css/themes.css'); for (const k of new Set([...res.matchAll(/class="([^"$]*\btr-[^"$]*)"/g)].flatMap((x) => x[1].split(/\s+/).filter((y) => y.startsWith('tr-'))))) assert.match(css, new RegExp(`\\.${k}\\b`), `règle manquante : ${k}`);
 });
 

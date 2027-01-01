@@ -37,7 +37,7 @@ let attente = null;
 function planifier(contenu) {
   clearTimeout(attente);
   attente = setTimeout(async () => {
-    const cartes = [...contenu.querySelectorAll('.verset[data-cle]:not([data-art-vu])')];
+    const cartes = [...contenu.querySelectorAll('.verset[data-cle]:not(.compacte):not([data-art-vu])')];
     if (!cartes.length) return;
     cartes.forEach((c) => { c.dataset.artVu = '1'; });
     const sourates = [...new Set(cartes.map((c) => Number(c.dataset.cle.split(':')[0])))];

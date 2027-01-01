@@ -2,28 +2,18 @@
 // En tête : le grand thème, le thème, le total et « Ouvrir les n versets dans la recherche ». Puis les passages dans l'ordre du Coran,
 // sous leur sourate (une seule fois chacune) ; toucher une ligne montre ses versets en arabe, toucher la référence d'un verset ouvre la
 // recherche principale. Un seul composant pour un thème, un grand thème et un croisement. Calculs : themes-resultat-outils.js.
-import * as D from './donnees.js';
 import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { htmlNom } from './themes-noms.js';
-import { barreListe, caseChoisir } from './selection.js';
+import { barreListe } from './selection.js';
+import { remplirCompactes } from './carte-verset.js';
 import { refPoint } from './croiser-outils.js';
 import { adresseRecherche } from './themes-table-outils.js';
 import { ampoulePassage, ampouleSourate, nomSourate } from './themes-ampoules.js';
 import { AIDE_RESULTAT, pluriel } from './themes-textes.js';
 import { puces } from './themes-puces.js';
 import { PAS_LIGNES, phraseTotal, envoiResultat, themesContenant } from './themes-resultat-outils.js';
-
-// Les versets d'une ligne, en arabe, sous elle. Un passage d'un seul verset montre son verset d'emblée.
-async function montrerVersets(zone, refs) {
-  zone.innerHTML = '<p class="aide" role="status">Je lis les versets…</p>';
-  try {
-    const textes = Object.fromEntries(await Promise.all([...new Set(refs.map((r) => r.split(':')[0]))].map(async (s) => [s, await D.texte(Number(s))])));
-    zone.innerHTML = refs.map((r) => { const [s, v] = r.split(':'); const x = textes[s].versets.find((y) => y.v === Number(v));
-      return `<article class="croiser-v" data-ref="${r}"><div class="croiser-v-tete">${caseChoisir(r)} <a class="ref" href="${adresseRecherche(r)}">${refPoint(r)}</a></div><p class="ar croiser-ar" lang="ar">${echapper(x?.ar || '')}</p></article>`; }).join('');
-  } catch (e) { zone.innerHTML = `<p class="message erreur" role="alert">Je n’ai pas pu lire ces versets : ${echapper(messageErreur(e))} <button type="button" class="btn" data-tr-reessayer>Réessayer</button></p>`; zone.querySelector('[data-tr-reessayer]').addEventListener('click', () => montrerVersets(zone, refs)); }
-}
 
 function htmlLigne(c, l, i, grandsCherches) {
   const un = l.refs.length === 1; const p = l.passage;
@@ -58,7 +48,7 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
     for (const l of m.lignes.slice(n, n + PAS_LIGNES)) {
       if (l.s !== derniere) { derniere = l.s; cadre.insertAdjacentHTML('beforeend', `<h3 class="croiser-sous tr-sourate">Sourate ${l.s} · ${echapper(nomSourate(l.s))} ${ampouleSourate(c, l.s)}</h3><ul class="tr-liste"></ul>`); ul = cadre.lastElementChild; }
       const i = n++; ul.insertAdjacentHTML('beforeend', htmlLigne(c, l, i, grandsCherches));
-      if (l.refs.length === 1) montrerVersets(ul.lastElementChild.querySelector('[data-tr-versets]'), l.refs);
+      if (l.refs.length === 1) remplirCompactes(ul.lastElementChild.querySelector('[data-tr-versets]'), l.refs);
     }
     pied.hidden = n >= m.lignes.length; zone.querySelector('[data-tr-compte]').textContent = `${n} affichés / ${m.lignes.length} passages`;
   }
@@ -68,7 +58,7 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
     const b = ev.target.closest('[data-tr-bascule]'); if (!b) return;
     const i = Number(b.dataset.trBascule); const z = cadre.querySelector(`[data-tr-versets="${i}"]`); const ouvre = z.hidden;
     z.hidden = !ouvre; b.setAttribute('aria-expanded', String(ouvre)); b.firstElementChild.textContent = ouvre ? '▾' : '▸';
-    if (ouvre && !z.dataset.fait) { z.dataset.fait = '1'; montrerVersets(z, m.lignes[i].refs); }
+    if (ouvre && !z.dataset.fait) { z.dataset.fait = '1'; remplirCompactes(z, m.lignes[i].refs); }
   });
 }
 

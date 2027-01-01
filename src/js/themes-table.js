@@ -1,20 +1,19 @@
 // Carte des thèmes, structure de « Chercher » (champ vide ; ex-vue Parcourir) : une table des matières à déplier. Grand thème → thème → passages → versets (un niveau « sourate »
-// de plus pour un thème de plus de 20 passages). Deux gestes par ligne : la flèche déplie, le texte ouvre (un passage ou un verset ouvre
+// de plus pour un thème de plus de 20 passages). Deux gestes par ligne : la flèche déplie, le texte ouvre (un passage ouvre
 // la recherche principale ; un grand thème, un thème ou une sourate se déplient aussi par leur texte). Chaque niveau n'est dessiné qu'à
-// son ouverture ; sous chaque passage, ses thèmes en puces (themes-puces.js) ; l'arabe d'un verset n'est lu qu'à son ouverture. Ce qui est déplié et la position sont gardés (retour, rechargement).
+// son ouverture ; sous chaque passage, ses thèmes en puces (themes-puces.js) ; l'arabe n'est lu qu'à l'ouverture d'un passage, dont les versets sont des cartes compactes (carte-verset.js). Ce qui est déplié et la position sont gardés (retour, rechargement).
 // Accordéon (29 déc. 2026) : déplier un grand thème ou un thème replie ses frères, et la ligne touchée reste à la même place à l'écran.
 // Calculs : themes-table-outils.js ; ampoules : themes-ampoules.js (purs, testés).
-import * as D from './donnees.js';
 import { session } from './compte.js';
 import { ampouleTitre } from './aides-outils.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { htmlNom, texteNom } from './themes-noms.js';
-import { refPoint } from './croiser-outils.js';
 import { trierReferences } from './selection-outils.js';
 import { nomGrand } from './themes-outils.js';
 import * as O from './themes-table-outils.js';
 import * as A from './themes-ampoules.js';
 import { listeVersets } from './themes-liste.js';
+import { remplirCompactes } from './carte-verset.js';
 import { pluriel, nomPassage } from './themes-textes.js';
 import { puces } from './themes-puces.js';
 
@@ -24,7 +23,7 @@ const etat = lire();
 const garder = () => { try { sessionStorage.setItem(CLE, JSON.stringify({ ouverts: [...etat.ouverts], y: etat.y })); } catch { /* stockage plein ou refusé : la table marche sans */ } };
 export const oublierTable = () => { etat.ouverts.clear(); etat.y = 0; garder(); }; // pour les essais
 
-const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie (un grand thème ou un thème ouvert referme ses voisins) ; le nom d’un passage ou d’un verset ouvre la recherche principale. Dans un thème, « Tout envoyer à la recherche » ouvre tous ses versets d’un coup.</p>
+const AIDE = `<p>Une table des matières : un <b>grand thème</b> contient des <b>thèmes</b>, un thème des <b>passages</b>, un passage des <b>versets</b>. La flèche ▸ déplie (un grand thème ou un thème ouvert referme ses voisins) ; le nom d’un passage ou la référence d’un verset ouvre la recherche principale. Sous chaque verset : <b>▶</b> l’écoute, <b>Détails</b> ouvre toute sa carte, <b>Réduire</b> la referme. Dans un thème, « Tout envoyer à la recherche » ouvre tous ses versets d’un coup.</p>
   <p>Dans un thème, d’abord les passages où il est <b>principal</b>, puis ceux où il est <b>secondaire</b> (« Aussi dans »), puis les <b>versets seuls</b> (thèmes propres à un verset). Un thème de plus de ${O.SEUIL_SOURATES} passages se range aussi par sourate.</p>
   <p>Ce qui est déplié et ta position sont gardés quand tu reviens.</p>`;
 const TITRE_TABLE = 'Rechercher par catégories de thèmes';
@@ -46,7 +45,8 @@ function lot(items, rendre) {
   return `<ul class="tm-liste" data-lot="${id}">${html}</ul>${plus ? `<p class="tm-suite discret" data-lot-pied="${id}"><span role="status">${s.n} affichés / ${items.length}</span> <button type="button" class="btn" data-tm-suite="${id}">Afficher la suite</button></p>` : ''}`;
 }
 
-const rangVerset = (code, ref) => noeud({ cle: `v:${code}/${ref}`, texte: `<b>${refPoint(ref)}</b>`, lien: `#/q/${encodeURIComponent(ref)}`, libelle: `le verset ${refPoint(ref)}` });
+// Les versets : des cartes compactes (carte-verset.js), posées après coup dans cet emplacement, par 40.
+const cartes = (refs) => `<div data-tm-cartes="${refs.join(' ')}"></div>`;
 function rangPassage(c, code, p, principal) {
   // « 11.84-95 · 12 versets », puis les puces dessous (hors du lien : jamais de lien dans un lien). Dans la section « principal », le thème
   // du passage est celui de la section : on ne montre que les autres ; ailleurs, tous, le principal du passage en contour épais.
@@ -69,18 +69,18 @@ function contenuTheme(c, code) {
     h += `<h4 class="tm-titre">${TITRES[sec]} <span class="discret">${sec === 'se' ? pluriel(l.length, 'verset') : pluriel(l.length, 'passage')}</span></h4>`;
     if (parS) h += `<ul class="tm-liste">${O.grouperParSourate(l, (x) => (sec === 'se' ? Number(x.split(':')[0]) : x.s)).map((g) => noeud({ cle: `s:${code}/${sec}/${g.s}`,
       texte: `<b>${g.s}</b> · ${echapper(A.nomSourate(g.s))}`, libelle: `la sourate ${g.s}`, ampoule: A.ampouleSourate(c, g.s) })).join('')}</ul>`;
-    else h += lot(l, sec === 'se' ? (r) => rangVerset(code, r) : (p) => rangPassage(c, code, p, sec === 'pr'));
+    else h += sec === 'se' ? cartes(l) : lot(l, (p) => rangPassage(c, code, p, sec === 'pr'));
   }
   return h;
 }
 function contenuSourate(c, code, sec, s) {
   const S = O.sectionsTheme(c, code); const l = sectionDe(sec, S).filter((x) => (sec === 'se' ? Number(x.split(':')[0]) : x.s) === s);
-  return envoi(sec === 'se' ? l : O.refsDePassages(l)) + lot(l, sec === 'se' ? (r) => rangVerset(code, r) : (p) => rangPassage(c, code, p, sec === 'pr'));
+  return envoi(sec === 'se' ? l : O.refsDePassages(l)) + (sec === 'se' ? cartes(l) : lot(l, (p) => rangPassage(c, code, p, sec === 'pr')));
 }
-function contenuPassage(c, code, ref) {
+function contenuPassage(c, ref) {
   const [s, v] = ref.split(':').map(Number); const p = c.passageDe(s, v); if (!p) return '<p class="aide">Ce passage n’existe plus.</p>';
   const refs = O.refsDePassages([p]);
-  return `${session.niveau >= 3 ? `<p><button type="button" class="lien-bouton" data-themes-corriger="${s}:${p.de}">Corriger</button></p>` : ''}${lot(refs, (r) => rangVerset(code, r))}`;
+  return `${session.niveau >= 3 ? `<p><button type="button" class="lien-bouton" data-themes-corriger="${s}:${p.de}">Corriger</button></p>` : ''}${cartes(refs)}`;
 }
 const contenuGrand = (c, g, codes) => `<ul class="tm-liste">${codes.map((k) => noeud({ cle: `t:${k}`, texte: `<b>${htmlNom(c.themes[k].nom)}</b>`,
   libelle: `le thème ${texteNom(c.themes[k].nom)}`, ampoule: A.ampouleTheme(c, k) })).join('')}</ul>`;
@@ -92,17 +92,9 @@ function construire(ctx, cle) {
   if (genre === 't') return contenuTheme(c, reste);
   const [code, ...suite] = reste.split('/');
   if (genre === 's') return contenuSourate(c, code, suite[0], Number(suite[1]));
-  if (genre === 'p') return contenuPassage(c, code, suite[0]);
-  if (genre === 'v') return '<p class="aide" role="status">Je lis le verset…</p>';
+  if (genre === 'p') return contenuPassage(c, suite[0]);
   return '';
 }
-function chargerVerset(li) {
-  const zone = li.querySelector(':scope > .tm-contenu'); const ref = li.dataset.cle.split('/')[1]; const [s, v] = ref.split(':').map(Number);
-  zone.innerHTML = '<p class="aide" role="status">Je lis le verset…</p>';
-  D.texte(s).then((t) => { const x = t.versets.find((y) => y.v === v); zone.innerHTML = `<p class="ar croiser-ar" lang="ar">${echapper(x?.ar || '')}</p>`; })
-    .catch((e) => { zone.innerHTML = `<p class="message erreur" role="alert">Je n’ai pas pu lire ce verset : ${echapper(messageErreur(e))} <button type="button" class="btn" data-tm-reessayer>Réessayer</button></p>`; });
-}
-
 export function vueParcourir(ctx) {
   const { c, zone } = ctx; ctx.codes = Object.keys(c.themes);
   const nbGrands = Object.keys(c.grands).filter((g) => ctx.codes.some((k) => c.themes[k].grand === g)).length;
@@ -113,7 +105,7 @@ export function vueParcourir(ctx) {
 
   function regler(li, ouvert, noter = true) {
     const z = li.querySelector(':scope > .tm-contenu'); const f = li.querySelector(':scope > .tm-ligne .tm-fleche'); const cle = li.dataset.cle;
-    if (ouvert && !z.dataset.fait) { z.innerHTML = construire(ctx, cle); z.dataset.fait = '1'; if (cle[0] === 'v') chargerVerset(li); }
+    if (ouvert && !z.dataset.fait) { z.innerHTML = construire(ctx, cle); z.dataset.fait = '1'; for (const x of z.querySelectorAll('[data-tm-cartes]')) remplirCompactes(x, x.dataset.tmCartes.split(' ')); }
     z.hidden = !ouvert; f.setAttribute('aria-expanded', String(ouvert)); f.firstElementChild.textContent = ouvert ? '▾' : '▸';
     f.setAttribute('aria-label', `${ouvert ? 'Replier' : 'Déplier'} ${li.dataset.libelle}`);
     if (noter) { if (ouvert) etat.ouverts.add(cle); else etat.ouverts.delete(cle); }
@@ -145,7 +137,6 @@ export function vueParcourir(ctx) {
       const suite = x.items.slice(x.n, x.n + O.PAS_PASSAGES); ul.insertAdjacentHTML('beforeend', suite.map(x.rendre).join('')); x.n += suite.length;
       for (const n of ul.querySelectorAll(':scope > .tm-noeud')) if (etat.ouverts.has(n.dataset.cle)) regler(n, true);
       const pied = zone.querySelector(`[data-lot-pied="${s.dataset.tmSuite}"]`); pied.firstElementChild.textContent = `${x.n} affichés / ${x.items.length}`; if (x.n >= x.items.length) pied.hidden = true; return; }
-    const r = e.target.closest('[data-tm-reessayer]'); if (r) { chargerVerset(r.closest('.tm-noeud')); return; }
     const l = e.target.closest('[data-tm-liste]');
     if (l) { const li = l.closest('.tm-noeud'); const code = li.dataset.cle.slice(2); const z = li.querySelector('[data-tm-liste-zone]'); l.hidden = true;
       listeVersets(z, trierReferences([...(c.refsTheme.get(code) || [])]), { origine: `themes:theme:${code}`, titre: texteNom(c.themes[code].nom) }); return; }

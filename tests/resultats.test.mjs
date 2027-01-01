@@ -6,13 +6,14 @@ import { readFileSync } from 'node:fs';
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const module_ = lire('src/js/resultats.js');
 const app = lire('src/js/app.js');
+const carte = lire('src/js/carte-verset.js'); // la carte d'un verset (31 déc. 2026)
 const css = lire('src/css/resultats.css');
 
 test('carte d’un verset : une seule ligne, Écouter, Translit., Alfamous, Tanzil, Mots, Articles, Thèmes, « ••• »', () => {
   assert.match(module_, /\$\{ecouter\}\$\{ouvre\('tr'\)\}\$\{ouvre\('int'\)\}\$\{ouvre\('trad'\)\}\$\{mots \? ouvre\('mam'\) : ''\}\$\{ouvre\('art', ' hidden'\)\}\$\{ouvre\('themes', ' hidden'\)\}<button type="button" data-ouvre="plus"/);
   assert.match(module_, /Apprendre à le lire<\/a>\$\{ecrire\}\$\{voisins\}\$\{choisir\}\$\{partager\}/);
   assert.ok(!module_.includes('>Mot à mot<'), 'le lien du menu ne porte plus le même nom que le bouton « Mots »');
-  for (const bout of ['boutonEcouter(s, x.v)', 'boutonInterpretations(cle)', 'boutonsVoisins(s, x.v)', 'caseChoisir(cle)', "boutonPartager({ titre: `Coran ${cle}`"]) assert.ok(app.includes(bout), bout);
+  for (const bout of ['boutonEcouter(s, x.v)', 'boutonInterpretations(cle)', 'boutonsVoisins(s, x.v)', 'caseChoisir(cle)', "boutonPartager({ titre: `Coran ${cle}`"]) assert.ok(carte.includes(bout), bout);
   assert.match(css, /\.verset-pied > button \{[^}]*min-width: 44px; min-height: 44px;/);
 });
 

@@ -28,7 +28,7 @@ et on corrige cette page dans la même PR.
 | Titre, auteur, année, résumé d'un fichier | `extraireDuFichier(fichier)` (ne rend pas le texte complet) | `biblio-extraction.js` |
 | Texte complet d'un Word ou d'un PDF | `versDocx(arrayBuffer, …)` (Word) ; `lirePdf(fichier)` (PDF) | `articles-import.js`, `livres-pdf.js` |
 | Choix de la langue | `selecteurLangue(options)` | `langues-choix.js` |
-| Liste de versets avec l'arabe, la barre commune et « Afficher la suite » | `listeVersets(zone, refs, options)` | `themes-liste.js` |
+| Liste de versets en cartes compactes, la barre commune et « Afficher la suite » | `listeVersets(zone, refs, options)` | `themes-liste.js` |
 | Table des matières à déplier (flèche = déplie, texte = ouvre, 44 px chacun, niveaux chargés à l'ouverture, état gardé) | `vueParcourir(ctx, code)`, calculs `themes-table-outils.js` | `themes-table.js` |
 | Choisir un thème de la carte (filtre, × et Échap, volet en thème inverse, puces groupées sous l'intertitre de leur grand thème, liste qui défile) | `htmlSelecteur()`, `brancherSelecteur(racine, c, { surChoix })` ; calculs `groupesThemes`, `filtrerGroupes` (et `themesAlphabetiques`, `filtrerThemes`) | `themes-selecteur.js`, `themes-selecteur-outils.js` |
 | Ampoule d'un thème, d'un grand thème, d'une sourate, d'un passage ou d'une ligne (description + rappel « le découpage ne prouve pas le sens d'un mot ») | `ampouleTheme`, `ampouleGrand`, `ampouleSourate`, `ampoulePassage`, `ampouleThemes` | `themes-ampoules.js` |
@@ -85,3 +85,5 @@ Retirer la ligne quand c'est réglé.
 ## Carte d’un verset et onglets (31 déc. 2026)
 
 `src/js/resultats.js` : `piedVerset` (la ligne de boutons ; une seule ligne : ce qui ouvre un bloc sous le verset y a son bouton, avec un signe et un nom dans `ICONES` / `NOMS` ; une action va dans « ••• » ; `annoncerAuPied` montre le bouton d’un bloc arrivé après la carte), `ongletsHtml`, `brancherOnglets`, `teteOnglet`. Ne pas refaire une carte ni des onglets à côté.
+
+La carte elle-même est dans `src/js/carte-verset.js` : `carteVerset` (complète), `carteCompacte` / `cartesCompactes` / `remplirCompactes` (listes : « Détails » et « Réduire » sur place). Toute nouvelle liste de versets passe par là.
