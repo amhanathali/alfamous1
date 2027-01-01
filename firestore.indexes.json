@@ -1,6 +1,23 @@
 {
   "indexes": [
     {
+      "collectionGroup": "ideesMembres",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "publiee", "order": "ASCENDING" },
+        { "fieldPath": "masquee", "order": "ASCENDING" },
+        { "fieldPath": "cree", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ideesMembres",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "publiee", "order": "ASCENDING" },
+        { "fieldPath": "cree", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "biblio",
       "queryScope": "COLLECTION",
       "fields": [

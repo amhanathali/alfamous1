@@ -768,6 +768,51 @@ service cloud.firestore {
       }
     }
 
+    // ---------- Idées des membres (1er janv. 2027) ----------
+    // ideesMembres/{id} : une idée par fiche, PRIVÉE à la création (son auteur seul ; l'admin ne lit pas les privées).
+    // Publiée : lue par tous, visiteurs compris ; masquée par l'admin : lue par son auteur et l'admin seulement.
+    // L'auteur écrit tout sauf « masquee » ; l'admin n'écrit que « masquee », sur une idée publiée. 50 par membre : le
+    // compte ideesMembresQuota/{uid} { n, dernier } change d'une unité dans la même transaction que la création ou la suppression.
+    match /ideesMembres/{id} {
+      function ideeValide(d) {
+        return d.keys().hasOnly(['auteurUid', 'auteurNom', 'titre', 'question', 'racines', 'refs', 'publiee', 'masquee', 'cree', 'maj'])
+          && d.keys().hasAll(['auteurUid', 'auteurNom', 'titre', 'question', 'racines', 'refs', 'publiee', 'masquee', 'cree', 'maj'])
+          && d.auteurUid == moi() && d.auteurNom == monNom()
+          && d.titre is string && d.titre.size() >= 1 && d.titre.size() <= 200
+          && d.question is string && d.question.size() >= 1 && d.question.size() <= 300
+          && d.racines is list && d.racines.size() <= 10
+          && d.refs is list && d.refs.size() <= 40
+          && d.publiee is bool && (!d.publiee || d.auteurNom.size() >= 1)
+          && d.masquee is bool && d.maj == request.time;
+      }
+      function compte() { return /databases/$(database)/documents/ideesMembresQuota/$(moi()); }
+      allow get, list: if (resource.data.publiee == true && (resource.data.masquee == false || niveau() >= 3))
+        || (request.auth != null && resource.data.auteurUid == moi());
+      allow create: if niveau() >= 1 && id.matches('^M[0-9]{13}-[0-9]{4}$') && ideeValide(request.resource.data)
+        && request.resource.data.publiee == false && request.resource.data.masquee == false
+        && request.resource.data.cree == request.time
+        && getAfter(compte()).data.dernier == id
+        && getAfter(compte()).data.n == (exists(compte()) ? get(compte()).data.n + 1 : 1);
+      allow update: if (niveau() >= 1 && resource.data.auteurUid == moi() && ideeValide(request.resource.data)
+          && request.resource.data.masquee == resource.data.masquee && request.resource.data.cree == resource.data.cree)
+        || (niveau() >= 3 && resource.data.publiee == true && changes(['masquee']) && request.resource.data.masquee is bool);
+      allow delete: if niveau() >= 1 && resource.data.auteurUid == moi()
+        && getAfter(compte()).data.dernier == id && getAfter(compte()).data.n == get(compte()).data.n - 1;
+    }
+    match /ideesMembresQuota/{uid} {
+      function idee() { return /databases/$(database)/documents/ideesMembres/$(request.resource.data.dernier); }
+      function forme() {
+        return request.resource.data.keys().hasOnly(['n', 'dernier']) && request.resource.data.n is int
+          && request.resource.data.n >= 0 && request.resource.data.n <= 50 && request.resource.data.dernier is string;
+      }
+      function ajout() { return !exists(idee()) && existsAfter(idee()) && getAfter(idee()).data.auteurUid == moi(); }
+      function retrait() { return exists(idee()) && !existsAfter(idee()) && get(idee()).data.auteurUid == moi(); }
+      allow get: if request.auth != null && uid == moi();
+      allow create: if niveau() >= 1 && uid == moi() && forme() && request.resource.data.n == 1 && ajout();
+      allow update: if niveau() >= 1 && uid == moi() && forme()
+        && ((request.resource.data.n == resource.data.n + 1 && ajout()) || (request.resource.data.n == resource.data.n - 1 && retrait()));
+    }
+
     match /carteThemes/{id} {
       allow get: if true;
       allow create: if niveau() >= 3 && id == 'carte'

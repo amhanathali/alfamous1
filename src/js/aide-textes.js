@@ -244,6 +244,9 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>La recherche en haut de la page accepte un mot, une racine ou un verset.</li>
         <li><b>Commencer ce projet</b> (membres) crée ton projet avec la question de l'idée ; tu peux la reformuler sans changer l'idée.</li>
         <li>« En cours chez N membres » compte les membres qui ont un projet actif sur l'idée, sans les nommer.</li>
+        <li><b>Idées des membres</b> : « Ajouter une idée » (titre, racines, versets, question). Elle est <b>privée</b> : toi seul la lis.
+          « Publier » la montre à tous avec ton nom ; « Retirer » la remet en privé. Un administrateur peut la masquer, sans la modifier.
+          50 idées au plus par membre.</li>
       </ul>`],
     ],
     '#/stats': [

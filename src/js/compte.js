@@ -184,7 +184,7 @@ async function fenetreMonCompte(msg = null, ouverte = 'nom') {
           <label class="mc-confirme"><input type="radio" name="contenus" value="effacer"> <span><b>L'effacer aussi</b> : interprétations, commentaires, articles, témoignages, enregistrements. Tes échanges des Discussions et de Contact restent, signés de ton nom.</span></label>
         </fieldset>
         <fieldset class="mc-choix"><legend>Garder une copie chez toi</legend>
-          <div class="tafsir-ligne">${[['versets', 'Versets'], ['lexique', 'Lexique'], ['autres', 'Notes et articles']].map(([g, l]) => `<button type="button" class="btn" data-mc-export="${g}">⤓ ${l}</button>`).join('')}</div>
+          <div class="tafsir-ligne">${[['versets', 'Versets'], ['lexique', 'Lexique'], ['autres', 'Notes, articles, idées']].map(([g, l]) => `<button type="button" class="btn" data-mc-export="${g}">⤓ ${l}</button>`).join('')}</div>
           <p class="aide" data-mc-export-msg role="status"></p>
         </fieldset>
         <label class="mc-confirme"><input name="exporte" type="checkbox" required> J'ai exporté ce que je veux garder</label>

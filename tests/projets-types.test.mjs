@@ -45,7 +45,7 @@ test('10 projets actifs ; un projet absent des actifs mais archivé ailleurs n�
   assert.match(s, /where\('auteurUid', '==', uid\), F\.orderBy\('archiveLe', 'desc'\)/);
   assert.match(s, /F\.limit\(PAGE_ARCHIVES\)/); assert.match(s, /PAGE_ARCHIVES = 20/);
   assert.match(src('src/js/projets-archives.js'), /Tu as déjà \$\{LIMITES\.projets\} projets actifs\. Archive ou supprime un projet pour en commencer un autre\./);
-  assert.match(src('functions/suppression.js'), /\['projets', 'projetsArchives'\]/, 'compte supprimé : ses projets partent');
+  assert.match(src('functions/suppression.js'), /\['projets', 'projetsArchives', 'ideesMembres'\]/, 'compte supprimé : ses projets partent');
   assert.ok(JSON.parse(src('firestore.indexes.json')).indexes.some((i) => i.collectionGroup === 'projetsArchives'), 'index de la page des archives');
 });
 

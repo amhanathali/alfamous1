@@ -91,3 +91,34 @@ export function correspond(idee, terme) {
 
 // Les deux indications de projet en cours (aucun nom de membre).
 export const indications = (mienne, n) => [mienne ? 'Ton projet est en cours' : '', n > 0 ? `En cours chez ${n} membre${n > 1 ? 's' : ''}` : ''].filter(Boolean);
+
+// ---------- Idées des membres (1er janv. 2027) ----------
+export const MAX_IDEES_MEMBRE = 50;
+export const MAX_RACINES = 10;
+export const MAX_REFS = 40;
+
+// Une lettre et des chiffres (la règle des projets) ; l'heure et quatre chiffres au hasard : pas de collision entre membres.
+export const idIdeeMembre = (maintenant = Date.now(), alea = Math.random()) => `M${maintenant}-${1000 + Math.floor(alea * 9000)}`;
+
+// Une fiche lue, remise au propre : rien de ce qu'elle contient n'est supposé bien formé.
+export function ideeMembre(id, d) {
+  const liste = (l) => (Array.isArray(l) ? l.map(String) : []);
+  return {
+    id, membre: true, auteurUid: String(d?.auteurUid || ''), auteurNom: String(d?.auteurNom || ''), titre: String(d?.titre || ''),
+    question: String(d?.question || ''), racines: liste(d?.racines), refs: liste(d?.refs),
+    publiee: d?.publiee === true, masquee: d?.masquee === true, cree: d?.cree?.toMillis?.() ?? 0,
+  };
+}
+
+// Les publiées et les miennes, sans doublon, les plus récentes d'abord.
+export const rassemblerIdees = (publiees, miennes) => new Map([...new Map([...publiees, ...miennes].map((i) => [i.id, i]))]
+  .sort((a, b) => b[1].cree - a[1].cree));
+
+export const etatIdee = (i) => (!i.publiee ? 'privée' : i.masquee ? 'masquée' : '');
+
+// Les mêmes contrôles que pour une idée du fichier, sans rubrique ni classement.
+export function validerIdeeMembre(idee, { longueurs, racines }) {
+  if ((idee.racines || []).length > MAX_RACINES) return `${MAX_RACINES} racines au plus.`;
+  if ((idee.refs || []).length > MAX_REFS) return `${MAX_REFS} références au plus.`;
+  return validerIdee({ ...idee, r: 0 }, { longueurs, racines, rubriques: [{ n: 0 }] });
+}

@@ -78,8 +78,9 @@ export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer =
   if (effacer) ajouter(ecrits.delete(db.doc(`interpretes/${uid}`)));
   for (const doc of (await db.collection('brouillonsMessages').where('auteurUid', '==', uid).get()).docs) ajouter(ecrits.delete(doc.ref));
   ajouter(ecrits.delete(db.doc(`compteurs/profil-${uid}`)));
-  // Projets de recherche, actifs et archivés : privés (oubliés jusqu'au lot A, 29 déc. 2026).
-  for (const c of ['projets', 'projetsArchives']) for (const doc of (await db.collection(c).where('auteurUid', '==', uid).get()).docs) ajouter(ecrits.delete(doc.ref));
+  // Projets de recherche, actifs et archivés : privés (oubliés jusqu'au lot A, 29 déc. 2026). Idées de projets du membre,
+  // publiées comprises (1er janv. 2027) ; une copie reprise dans le fichier des idées reste.
+  for (const c of ['projets', 'projetsArchives', 'ideesMembres']) for (const doc of (await db.collection(c).where('auteurUid', '==', uid).get()).docs) ajouter(ecrits.delete(doc.ref));
 
   await ecrits.close();
   await Promise.all(taches); // un échec d'écriture arrête tout : le compte n'est pas effacé
@@ -90,7 +91,7 @@ export async function supprimerDonnees(uid, { nom = '', courriel = '', effacer =
   await compartiment().deleteFiles({ prefix: `livres/${uid}/` });
 
   // Données personnelles, sous-collections comprises.
-  for (const c of ['recitationsPerso', 'notifications', 'reglagesNotifs', 'limites', 'limitesNotifs', 'limitesApercu', 'historiques', 'avancements', 'preferences', 'lus', 'nomsHistorique', 'nomsMembres', 'profils']) {
+  for (const c of ['recitationsPerso', 'notifications', 'reglagesNotifs', 'limites', 'limitesNotifs', 'limitesApercu', 'historiques', 'avancements', 'preferences', 'lus', 'nomsHistorique', 'nomsMembres', 'profils', 'ideesMembresQuota']) {
     await db.recursiveDelete(db.doc(`${c}/${uid}`));
   }
 }
