@@ -17,7 +17,7 @@ export default async function (n) {
   await pause(2500); // envoi au compte après 1,5 s
   await aller('#/apprendre');
   await attendre("document.querySelector('.app-accueil')", 15000);
-  verifier('connecté : 2 étoiles, « suivent votre compte »', (await total()).startsWith('2 étoiles') && /suivent votre compte/.test(await evaluer("return document.querySelector('.app-accueil .legende').textContent;")), await total());
+  verifier('connecté : 2 étoiles, « suivent ton compte »', (await total()).startsWith('2 étoiles') && /suivent ton compte/.test(await evaluer("return document.querySelector('.app-accueil .legende').textContent;")), await total());
   await capture('e1-deux-etoiles');
 
   // Autre appareil : navigateur vidé, même compte.

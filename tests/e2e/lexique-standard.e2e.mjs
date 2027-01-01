@@ -42,7 +42,7 @@ export default async function (n) {
   verifier('page Lexique : un lien vers Mes données, plus d’export ni d’import', await evaluer("return !!document.querySelector('.lien-donnees a[href=\"#/tafsir/donnees\"]') && !document.querySelector('#lex-export-auteur, #lex-fichier');"));
   await aller('#/tafsir/donnees');
   await attendre("document.querySelector('#mes-donnees .ecrire.connexion')", 15000);
-  verifier('visiteur : invité à se connecter pour importer', /connectez-vous/.test(await texteDe('#mes-donnees .ecrire.connexion')));
+  verifier('visiteur : invité à se connecter pour importer', /connecte-toi/i.test(await texteDe('#mes-donnees .ecrire.connexion')));
   await capture('lexique1-visiteur');
 
   // Membre : « Mes entrées » par défaut.
@@ -63,7 +63,7 @@ export default async function (n) {
   await attendre("/Membre Essai - Lexique\\.txt : \\d+ entrées/.test(document.querySelector('#lex-export-msg')?.textContent)", 15000);
   verifier('export : fichier du membre, sans menu des auteurs', await evaluer("return !document.querySelector('#lex-export-auteur');"));
   await choisir('lexique.txt', `${K1}|x`);
-  await attendre("/ne porte pas votre nom/.test(document.querySelector('#contenu').textContent)", 10000);
+  await attendre("/ne porte pas ton nom/.test(document.querySelector('#contenu').textContent)", 10000);
   verifier('fichier sans le nom du membre : refusé', !(await evaluer("return !!document.querySelector('[data-lex=\"importer\"]');")));
   const FICHIER = ['# essai', `${K1}|[Essai] Astre qui guide.`, `${K2}|`, 'sans barre', 'بشر|[Texte d\'essai] Interprétation du membre, la plus récente.', ''].join('\n');
   await choisir('Membre Essai - Lexique.txt', FICHIER);

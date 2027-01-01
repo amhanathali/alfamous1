@@ -68,12 +68,12 @@ export default async function (n) {
   const passage = await evaluer("const a = document.querySelector('.tm-noeud[data-cle=\"s:jou/pr/11\"] .tm-noeud[data-cle^=\"p:jou/\"] a.tm-texte'); return { href: a.getAttribute('href'), cle: a.closest('.tm-noeud').dataset.cle };");
   verifier('le texte d\'un passage ouvre la recherche de sa plage (#/q/11.84-95)', /^#\/q\/11\.\d+(-\d+)?$/.test(passage.href), passage.href);
   await toucher(fleche(passage.cle));
-  verifier('un passage déplié montre ses versets, et « Corriger » pour l\'admin', (await existe(`${noeud(passage.cle)} .tm-noeud[data-cle^="v:jou/"]`)) && await existe(`${noeud(passage.cle)} [data-themes-corriger]`));
-  const v1 = await evaluer(`return document.querySelector(${JSON.stringify(noeud(passage.cle))} + ' .tm-noeud[data-cle^="v:jou/"]').dataset.cle;`);
-  verifier('l\'arabe d\'un verset n\'est pas encore chargé', !(await existe(`${noeud(v1)} .croiser-ar`)));
-  await toucher(fleche(v1)); await attendre(`document.querySelector(${JSON.stringify(noeud(v1) + ' .croiser-ar')})`, 20000);
-  verifier('un verset déplié montre sa référence et son arabe (chargé à l\'ouverture)', await evaluer(`return /[؀-ۿ]/.test(document.querySelector(${JSON.stringify(noeud(v1) + ' .croiser-ar')}).textContent);`));
-  verifier('le texte d\'un verset ouvre la recherche de ce verset', /^#\/q\/\d+%3A\d+$/.test(await evaluer(`return document.querySelector(${JSON.stringify(noeud(v1) + ' > .tm-ligne a.tm-texte')}).getAttribute('href');`)));
+  // Lot 1 (31 déc. 2026) : les versets d'un passage sont des cartes compactes, avec leur arabe.
+  const carte = `${noeud(passage.cle)} [data-compactes] .verset.compacte`;
+  await attendre(`document.querySelector(${JSON.stringify(carte)})`, 20000);
+  verifier('un passage déplié montre ses versets, et « Corriger » pour l\'admin', await existe(`${noeud(passage.cle)} [data-themes-corriger]`));
+  verifier('chaque carte montre son arabe (chargé à l\'ouverture du passage)', await evaluer(`return [...document.querySelectorAll(${JSON.stringify(carte + ' .ar')})].every((x) => /[؀-ۿ]/.test(x.textContent));`));
+  verifier('la référence d\'un verset ouvre la recherche de ce verset', /^#\/q\/\d+(%3A|:)\d+$/.test(await evaluer(`return document.querySelector(${JSON.stringify(carte + ' a.ref')}).getAttribute('href');`)));
   verifier('pas de débordement horizontal à 390 px', !(await debordement()));
   await capture('table-jour-390');
 
@@ -92,7 +92,7 @@ export default async function (n) {
   await toucher(`${noeud(`t:${petit}`)} .tm-envoi`); await pause(800);
   verifier('le lien de recherche ouvre #/q/…', /^#\/q\//.test(await evaluer('return location.hash;')));
   await evaluer('history.back(); return 1;'); await attendre("document.querySelector('.tm-racine .tm-grand')", 30000); await pause(900);
-  const etats = { theme: await ouvert('t:jou'), sourate: await ouvert('s:jou/pr/11'), passage: await ouvert(passage.cle), verset: await ouvert(v1), petit: await ouvert(`t:${petit}`) };
+  const etats = { theme: await ouvert('t:jou'), sourate: await ouvert('s:jou/pr/11'), passage: await ouvert(passage.cle), petit: await ouvert(`t:${petit}`) };
   verifier('au retour : le dernier thème ouvert est encore déplié (l’accordéon du 29 déc. a refermé le premier, « jou », et ce qu’il contenait)', etats.petit && !etats.theme, JSON.stringify(etats));
   const y = await evaluer('return window.scrollY;'); verifier('au retour : la position est retrouvée', y > 100, `scrollY = ${y}`);
 
@@ -150,7 +150,7 @@ export default async function (n) {
   await aller('#/themes'); await attendre("document.querySelector('#themes-q')", 30000);
   await frapper('#themes-q', '36'); await toucher('[data-themes-form] .bouton-chercher');
   await frapper('#themes-q', '11.89'); await toucher('[data-themes-form] .bouton-chercher'); await pause(3500);
-  verifier('deux envois d\'affilée : le résultat affiché est celui du dernier (verset 11.89)', /11\.89/.test(await texte('[data-themes-zone] h2')) && !(await existe('[data-themes-sourate]')), await texte('[data-themes-zone] h2'));
+  verifier('deux envois d\'affilée : le résultat affiché est celui du dernier (verset 11:89)', /11:89/.test(await texte('[data-themes-zone] h2')) && !(await existe('[data-themes-sourate]')), await texte('[data-themes-zone] h2'));
   // Téléphone : le champ prend toute la largeur ; la loupe « … » est dans la rangée du bas, sous le trait
   const forme = await evaluer("const i = document.querySelector('[data-themes-form] .champ').getBoundingClientRect(); const b = document.querySelector('[data-themes-form] .rangee-bas').getBoundingClientRect(); const f = document.querySelector('[data-themes-form]').getBoundingClientRect(); return { pleine: i.width >= f.width - 34, /* la carte a 14 px de marge de chaque côté */ dessous: b.top >= i.bottom - 1, i: Math.round(i.width), f: Math.round(f.width) };");
   verifier('390 px : le champ prend toute la largeur, la rangée du bas (carte, balance) est dessous, et il n’y a plus de loupe dans le champ', forme.pleine && forme.dessous && !(await existe('[data-loupe-carte]')), JSON.stringify(forme));

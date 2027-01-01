@@ -115,7 +115,7 @@ export default async function (n) {
   await cmd('Page.setInterceptFileChooserDialog', { enabled: true });
   verifier('champ de fichier touchable (pas caché)', await evaluer("const i = document.querySelector('[data-rc=\"input-fichiers\"]'); return getComputedStyle(i).display !== 'none' && i.getBoundingClientRect().width > 20;"));
   await evaluer("document.querySelector('[data-rc-choisir=\"fichiers\"]').click(); return 1;");
-  verifier('message dès le choix (téléchargement Google Drive)', /Choisissez le fichier/.test(await texte('[data-rc="msg"]')), await texte('[data-rc="msg"]'));
+  verifier('message dès le choix (téléchargement Google Drive)', /Choisis le fichier/.test(await texte('[data-rc="msg"]')), await texte('[data-rc="msg"]'));
   await cmd('Page.setInterceptFileChooserDialog', { enabled: false });
 
   // 3. Zip sur l'appareil : 1:1 à 1:7 (sourate 1 complète), un SSS000 ignoré, md5 dont un faux.

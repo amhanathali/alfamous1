@@ -95,7 +95,7 @@ export default async function (n) {
   await capture('er1-note');
 
   await clic('[data-note="article"]');
-  verifier('transformer : la note doit d’abord être enregistrée', /Enregistrez d'abord/.test(await texte('#editeur .form-msg')), await texte('#editeur .form-msg'));
+  verifier('transformer : la note doit d’abord être enregistrée', /Enregistre d.abord/.test(await texte('#editeur .form-msg')), await texte('#editeur .form-msg'));
   await clic('[data-note="publier"]');
   await attendre("/^#\\/discussion\\//.test(location.hash) && document.querySelector('.note-riche')", 20000);
   const id = await evaluer("return location.hash.split('/')[2];");

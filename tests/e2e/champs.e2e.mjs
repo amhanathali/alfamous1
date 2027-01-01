@@ -97,7 +97,7 @@ export default async function (n) {
   await evaluer(`document.querySelector('.bouton-int[data-int-cle="112:1"]').click(); return true;`);
   await attendre('form[data-int-form] textarea');
   await pause(500);
-  verifier('verset : « Interprétez le verset 112:1… »', /^Interprétez le verset 112:1…$/.test(await evaluer(`return document.querySelector('form[data-int-form] textarea').placeholder;`)), await evaluer(`return document.querySelector('form[data-int-form] textarea').placeholder;`));
+  verifier('verset : « Interprète le verset 112:1… »', /^Interprète le verset 112:1…$/.test(await evaluer(`return document.querySelector('form[data-int-form] textarea').placeholder;`)), await evaluer(`return document.querySelector('form[data-int-form] textarea').placeholder;`));
   verifier('verset : ampoule', await evaluer(`return !!document.querySelector('form[data-int-form] .bouton-aide.ampoule');`));
   // Mentions : « @ » + lettre propose toujours les noms (l'ampoule ne gêne pas).
   await taper('form[data-int-form] textarea', 'Voir @Adm');

@@ -158,9 +158,9 @@ export default async function (n) {
   await aller(`#/profil/${membre}`);
   await attendre("document.querySelector('[data-profil=blocage]:not([hidden])')", 20000);
   verifier('profil du membre : bouton « Bloquer ce membre »', /Bloquer/.test(await evaluer("return document.querySelector('[data-profil=blocage]').textContent;")));
-  await evaluer('window.confirm = () => true; return 1;');
   try {
     await clic('[data-profil=blocage]');
+    await clic('.fenetre-confirmer .principal'); // la demande de l'application (lot F)
     const bloque = await attendreQue(async () => (await auth.getUser(membre)).customClaims?.niveau === 0, 20000);
     verifier('membre bloqué : niveau 0, lecture seule', bloque);
     await attendre("/Débloquer/.test(document.querySelector('[data-profil=blocage]')?.textContent || '')", 15000);
