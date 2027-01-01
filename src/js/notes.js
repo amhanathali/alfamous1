@@ -2,7 +2,7 @@
 // Une note est privée (Mes Notes) ; « Publier » en fait un fil du forum, lisible par tous.
 // Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/discussions[?cle=112:1], #/discussion/<id>
 // (lot J, étape 4 : « Forum » devient « Discussions » ; les anciennes adresses #/forum et #/fil/<id> y renvoient, app.js).
-// Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
+// Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
 import { htmlJoindre } from './projets-joindre.js';
 import { firebase, avecDelai, lireDoc, lireDocs, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';

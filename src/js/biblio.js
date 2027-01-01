@@ -7,7 +7,7 @@
 // Tout commence en privé (11 déc. 2026) ; un modérateur rend ses fiches publiques lui-même, un membre en propose la publication.
 //   #/biblio/<id>/modifier    modifier (la personne qui propose tant que non publiée ; modérateurs toujours)
 //   #/biblio/valider          file des modérateurs : propositions, liens signalés morts, fiches masquées
-// Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
+// Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
 import { htmlJoindre } from './projets-joindre.js';
 import { avis, direDans } from './avis.js';
 import { firebase, avecDelai, stockage, lireDelai } from './firebase.js';

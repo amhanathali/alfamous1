@@ -3,7 +3,7 @@
 //   #/article/<adresse ou id>  lecture : texte assaini, versets cités, sources, commentaires, forum
 //   #/articles/nouveau         éditeur d'un nouvel article (niveau ≥ 2)
 //   #/article/<id>/modifier    éditeur : brouillon privé, versions, publication, retrait
-// Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules, storage.rules.
+// Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules, storage.rules.
 import { htmlJoindre } from './projets-joindre.js';
 import { barreRiche, creerEditeurRiche } from './editeur-riche.js';
 import { direDans, avis } from './avis.js';
