@@ -28,5 +28,12 @@ test('un seul libellé : « Afficher la suite », « Filtrer … », « Ouvrir l
     assert.doesNotMatch(s, /affichés \/ [^`<']*au total/, f);
     for (const m of s.matchAll(/<input[^>]*type="search"[^>]*placeholder="([^"$]*)"/g)) assert.match(m[1], /^(Filtrer|ex\.)/, `${f} : ${m[1]}`);
   }
-  assert.match(lire('themes-table.js'), /versets dans la recherche<\/a>/);
+  assert.match(lire('themes-table.js'), /\$\{O\.libelleEnvoi\(e\.n\)\}<\/a>/);
+});
+
+test('envoi à la recherche : le singulier pour un seul verset', async () => {
+  const { libelleEnvoi } = await import('../src/js/themes-table-outils.js');
+  assert.equal(libelleEnvoi(1), 'Ouvrir le verset dans la recherche');
+  assert.equal(libelleEnvoi(2), 'Ouvrir les 2 versets dans la recherche');
+  for (const f of ['themes-table.js', 'themes-resultat.js']) assert.match(lire(f), /libelleEnvoi\(e\.n\)/, f);
 });

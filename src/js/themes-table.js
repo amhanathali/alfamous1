@@ -56,7 +56,7 @@ function rangPassage(c, code, p, principal) {
 }
 function envoi(refs) {
   const e = O.requeteEnvoi(refs);
-  return e ? `<p><a class="btn tm-envoi" href="${O.adresseRecherche(e.q)}">Ouvrir les ${e.n.toLocaleString('fr-CA')} versets dans la recherche</a></p>`
+  return e ? `<p><a class="btn tm-envoi" href="${O.adresseRecherche(e.q)}">${O.libelleEnvoi(e.n)}</a></p>`
     : `<p class="aide">Trop de versets (${new Set(refs).size.toLocaleString('fr-CA')}) pour les envoyer d’un coup à la recherche : ouvre un passage ou une sourate, ou choisis dans la liste.</p><p><button type="button" class="btn" data-tm-liste>Voir la liste de tous les versets</button></p><div data-tm-liste-zone></div>`;
 }
 const sectionDe = (sec, S) => ({ pr: S.principaux, au: S.aussi, se: S.seuls })[sec];

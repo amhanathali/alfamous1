@@ -44,6 +44,7 @@ export function requeteEnvoi(refs) {
   const q = plages(refs); return q.length > MAX_CAR_ENVOI ? null : { q, n };
 }
 export const adresseRecherche = (q) => `#/q/${encodeURIComponent(q)}`;
+export const libelleEnvoi = (n) => (n === 1 ? 'Ouvrir le verset dans la recherche' : `Ouvrir les ${n.toLocaleString('fr-CA')} versets dans la recherche`);
 export const refsDePassages = (liste) => liste.flatMap((p) => Array.from({ length: nbVersets(p) }, (_, i) => cle(p.s, p.de + i)));
 
 // Le filtre par nom de thème : sans accent ni majuscule, sur le nom (et la description, qui aide à le retrouver).

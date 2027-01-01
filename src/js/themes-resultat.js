@@ -8,7 +8,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { htmlNom } from './themes-noms.js';
 import { barreListe } from './selection.js';
 import { remplirCompactes } from './carte-verset.js';
-import { adresseRecherche } from './themes-table-outils.js';
+import { adresseRecherche, libelleEnvoi } from './themes-table-outils.js';
 import { ampoulePassage, ampouleSourate, nomSourate } from './themes-ampoules.js';
 import { AIDE_RESULTAT, pluriel } from './themes-textes.js';
 import { puces } from './themes-puces.js';
@@ -37,7 +37,7 @@ export function afficherResultat(ctx, m, { origine, recherche = null, titre = ''
     ${m.nomsThemes.length && m.codesGrands.length ? `<div class="tr-grand">${puces(c, [], { grands: m.codesGrands })}</div>` : ''}
     <h2>${nom}</h2>
     <p role="status"><b>${phraseTotal(m)}</b> ${ampouleTitre('Liste des passages', AIDE_RESULTAT)}</p>
-    ${e ? `<p><a class="btn tr-envoi" href="${adresseRecherche(e.q)}">Ouvrir les ${e.n.toLocaleString('fr-CA')} versets dans la recherche</a></p>`
+    ${e ? `<p><a class="btn tr-envoi" href="${adresseRecherche(e.q)}">${libelleEnvoi(e.n)}</a></p>`
       : `<p class="aide">Trop de versets (${m.nbVersets.toLocaleString('fr-CA')}) pour les envoyer d’un coup à la recherche : ouvre un passage ou choisis dans la liste.</p>`}
     ${barreListe(m.refs, origine, rech)}
     <div class="croiser-cadre tr-cadre" tabindex="0" aria-label="Passages de la recherche" data-tr-cadre></div>
