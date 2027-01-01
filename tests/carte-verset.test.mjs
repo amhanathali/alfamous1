@@ -23,6 +23,10 @@ test('« Détails » ouvre la carte de la recherche, « Réduire » revient à l
   assert.match(lire('js/articles-liens.js'), /\.verset\[data-cle\]:not\(\.compacte\)/);
 });
 
+test('« Choisir » reste sur la ligne de sa case, même sous la règle des formulaires de la Carte des thèmes', () => {
+  assert.match(lire('css/resultats.css'), /\.verset label\.choisir \{ display: inline-flex; margin: 0; \}/);
+});
+
 test('un seul code de carte : la recherche et les trois listes de la Carte des thèmes', () => {
   assert.match(lire('js/app.js'), /import \{ carteVerset, [^}]*\} from '\.\/carte-verset\.js'/);
   assert.doesNotMatch(lire('js/app.js'), /function carteVerset/);

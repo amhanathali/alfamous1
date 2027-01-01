@@ -38,6 +38,7 @@
 .verset.compacte.choisi .verset-entete .ref::before { content: none; }
 .verset.compacte .verset-entete { flex-wrap: wrap; min-height: 44px; }
 .verset.compacte .choisir { min-height: 44px; min-width: 44px; }
+.verset label.choisir { display: inline-flex; margin: 0; } /* « Choisir » reste à côté de sa case, même dans un formulaire */
 .verset.compacte .mot { cursor: auto; }
 .compacte-pied { display: flex; align-items: center; justify-content: space-between; margin: 4px -14px 0; padding: 0 6px; border-top: 1px solid var(--bordure); }
 .compacte-pied .ecouter { min-width: 32px; min-height: 32px; margin: 6px 4px; padding: 0; border: 1px solid var(--bordure); }
