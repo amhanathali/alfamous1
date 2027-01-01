@@ -8,6 +8,7 @@ et on corrige cette page dans la même PR.
 | Besoin | À utiliser | Où (`src/js/` sauf mention) |
 | --- | --- | --- |
 | Fenêtre, formulaire, confirmation | `ouvrirFenetre(html)` (pose le ×), `fermerFenetre()` ; boutons dans `.fenetre-bas`, `data-fermer` | `compte.js` |
+| Confirmer avant de détruire ; demander un texte court | `confirmer({ titre, texte, action })`, `demanderTexte({ titre, libelle })` | `confirmer.js` |
 | Message dans une fenêtre | `direDans(conteneur, message)` et une zone `.form-msg` | `avis.js` |
 | Avis en bas de l'écran | `avis(message)` | `avis.js` |
 | Bulle, menu, suggestions au premier plan | `premierPlan(bulle, reference)` ; pas de `z-index` fixe | `superposition.js` |
@@ -78,7 +79,7 @@ Retirer la ligne quand c'est réglé.
   `.tiroir` (menus ☰ et loupe) et `.avis` n'y sont pas. Cible : une classe commune `.surface-inverse` et un test.
 - **Listes longues** : même défaut, liste de classes énumérées. Cible : une classe commune.
 - **`ouvrirFenetre`** vit dans `compte.js`, importée de partout. Cible : `fenetre.js`.
-- **`confirm` / `alert` / `prompt`** : 7 appels (`contact.js` 3, `profil.js`, `recitation.js`, `notifications.js`, `editeur-riche.js`).
+- **`confirm` / `alert` / `prompt`** : plus aucun appel (lot F) ; gardé par `tests/lot-f-confirmations.test.mjs`.
 - **Vouvoiement** encore présent dans beaucoup de textes (`contact.js`, `aides-outils.js`, `compte.js`, `biblio.js`…).
 - **`.atelier`** est la grille commune des éditeurs (Notes, Articles, Livres) : ne pas s'en servir pour un autre écran.
 

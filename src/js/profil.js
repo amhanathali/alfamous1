@@ -4,6 +4,7 @@
 // publiques (commentaires, interprétations, fils du forum, articles). Jamais de courriel : courriel et mot de passe
 // restent dans « Mon compte » (compte.js), pour le propriétaire seulement.
 // Données : profils/{uid} (docs/MODELE-DONNEES.md) ; le nom et la date sont posés par le serveur (changerNom).
+import { confirmer } from './confirmer.js';
 import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { direDans, avis } from './avis.js';
 import { voitLesAttentes } from './validation.js';
@@ -58,7 +59,7 @@ async function etatBlocage(bouton, uid) {
 }
 async function basculerBlocage(bouton, uid, p) {
   const bloque = !!bouton.dataset.bloque;
-  if (!bloque && !window.confirm(`Bloquer ${p.nom} ? Le compte passe en lecture seule (ses contenus restent) ; tu pourras le débloquer.`)) return;
+  if (!bloque && !(await confirmer({ titre: `Bloquer ${p.nom} ?`, texte: 'Le compte passe en lecture seule (ses contenus restent) ; tu pourras le débloquer.', action: 'Bloquer' }))) return;
   bouton.disabled = true;
   try {
     const r = await appelerModeration(uid, bloque ? 'debloquer' : 'bloquer');

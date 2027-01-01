@@ -1,6 +1,7 @@
 // Tafsir › Mes données › Ma récitation, depuis le 11 déc. 2026 (maquette docs/maquettes/recitation.html, vues 2 à 6, validée le 7 déc. 2026).
 // Le bloc est dessiné dans la page Mes données (mes-donnees.js) : corpsRecitation() donne son cadre,
 // remplirRecitation() son contenu, qui change pendant la copie des fichiers.
+import { confirmer } from './confirmer.js';
 import * as D from './donnees.js';
 import { session } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -341,7 +342,7 @@ export function initRecitationCompte() {
     if (action === 'essai') return essaiAppareil();
     if (action === 'remplacer') { remplacement = !remplacement; dessiner(); return; }
     if (action === 'retirer') {
-      if (!confirm('Retirer la récitation de cet appareil ? Les fichiers copiés dans l\'application seront effacés (tes fichiers d\'origine ne sont pas touchés).')) return;
+      if (!(await confirmer({ titre: 'Retirer la récitation de cet appareil ?', texte: 'Les fichiers copiés dans l’application seront effacés (tes fichiers d’origine ne sont pas touchés).', action: 'Retirer' }))) return;
       await retirerAppareil();
       try {
         const { firebase } = await import('./firebase.js');

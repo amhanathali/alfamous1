@@ -27,8 +27,8 @@ test('chaque service est dans une rubrique ; le menu et le pied ne citent que de
   for (const s of SERVICES) assert.ok(RUBRIQUES.some((r) => r.cmds.includes(s.adr)), `${s.titre} sans rubrique`);
   for (const etat of [visiteur, membre, modo, admin]) {
     const menu = new Set(liens(menuHtml(etat)));
-    for (const s of SERVICES.filter((x) => permis(x, etat.niveau))) assert.ok(menu.has(s.adr), `${s.titre} absent du menu (niveau ${etat.niveau})`);
-    for (const h of liens(tuilesHtml({ ...etat, comptes: { biblio: 1 } }))) assert.ok(menu.has(h), `tuile hors menu : ${h}`);
+    for (const s of SERVICES.filter((x) => permis(x, etat.niveau) && !(x.verrou && etat.niveau < 1))) assert.ok(menu.has(s.adr), `${s.titre} absent du menu (niveau ${etat.niveau})`);
+    for (const h of liens(tuilesHtml({ ...etat, comptes: { biblio: 1 } })).filter((a) => !(etat.niveau < 1 && SERVICES.some((s) => s.verrou && s.adr === a)))) assert.ok(menu.has(h), `tuile hors menu : ${h}`);
   }
 });
 

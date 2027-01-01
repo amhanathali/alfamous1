@@ -5,6 +5,7 @@
 //   (zone._historique) ; il suit la frappe, le collage, les insertions, les images et le changement de mode.
 // - 🗑 et Copier (deux feuilles) agissent sur ce qui est affiché : le texte en mode Visuel, le code en mode HTML.
 // - Collage : HTML assaini, images réduites à 1600 px et envoyées dans Storage, autres fichiers joints.
+import { demanderTexte } from './confirmer.js';
 import { chiffresLatins } from './chiffres.js';
 import { echapper, messageErreur } from './commentaires-format.js';
 import { copier, ICONE_COPIER } from './editeur.js';
@@ -409,8 +410,9 @@ export function creerEditeurRiche(o) {
       if (!ok) ok = await copier((mode === 'html' ? zoneHtml.value : texteDeHtml(html)) + piecesEnTexte(pieces));
       dire(ok ? (pieces.length ? 'Copié (texte, images et liens des pièces jointes).' : 'Copié.') : 'Copie impossible.');
     },
-    lien: () => {
-      const url = prompt('Adresse du lien (https://…)');
+    lien: async () => {
+      memoriser();
+      const url = await demanderTexte({ titre: 'Ajouter un lien', libelle: 'Adresse du lien (https://…)', type: 'url' });
       if (url && /^https?:\/\//.test(url)) { rendreCurseur(); document.execCommand('createLink', false, url); memoriser(); }
     },
     mention: () => {

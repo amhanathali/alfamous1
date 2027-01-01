@@ -6,6 +6,7 @@
 //   #/contact/message/<id>             un message et ses réponses
 //   #/contact/modifier/<id>            modifier son message (tant qu'il n'a aucune réponse)
 // Écritures depuis le navigateur, vérifiées par firestore.rules (messages, brouillonsMessages, lus).
+import { confirmer } from './confirmer.js';
 import { sansReseau, MESSAGE_GARDE, garderTexte, oublierTexte, retrouverTexte } from './texte-garde.js';
 import { direDans } from './avis.js';
 import { firebase, avecDelai, lireDelai } from './firebase.js';
@@ -356,7 +357,7 @@ async function vueFormulaire(contenu, { brouillon = null, modifier = null }) {
     occupe(false);
   });
   f.querySelector('[data-action="effacer"]')?.addEventListener('click', async () => {
-    if (!confirm('Supprimer ce brouillon ?')) return;
+    if (!(await confirmer({ titre: 'Supprimer ce brouillon ?' }))) return;
     try { await avecDelai(F.deleteDoc(F.doc(db, `brouillonsMessages/${idBrouillon}`))); location.hash = '#/contact'; } catch (e) { msg.textContent = messageErreur(e); }
   });
   f.addEventListener('submit', async (e) => {
@@ -546,12 +547,12 @@ async function vueMessage(contenu, id) {
         }
         case 'supprimer': {
           if (tete) {
-            if (!confirm(m.nbReponses ? 'Supprimer définitivement ce message et toutes ses réponses ?' : 'Supprimer définitivement ce message ?')) return;
+            if (!(await confirmer({ titre: 'Supprimer définitivement ?', texte: m.nbReponses ? 'Ce message et toutes ses réponses seront supprimés. Cela ne se défait pas.' : 'Ce message sera supprimé. Cela ne se défait pas.' }))) return;
             await supprimerMessage(db, F, m, estMien);
             etat = null; location.hash = '#/contact';
             return;
           }
-          if (!confirm('Supprimer cette réponse ?')) return;
+          if (!(await confirmer({ titre: 'Supprimer cette réponse ?' }))) return;
           const lot = F.writeBatch(db);
           lot.delete(F.doc(db, chemin));
           if (r.masque) lot.delete(F.doc(db, `${chemin}/prive/texte`));

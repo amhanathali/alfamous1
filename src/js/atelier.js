@@ -50,14 +50,15 @@ export async function routeAtelier(contenu) {
   if (!/^#\/atelier(\?|$)/.test(location.hash)) return false;
   document.title = `${vueDeLAdresse(location.hash) === 'projets' ? 'Mes projets' : 'Atelier d’interprétation'} — Alfamous`;
   if (!session.pret) { contenu.innerHTML = '<p class="message">Chargement…</p>'; return true; }
+  const projets = vueDeLAdresse(location.hash) === 'projets';
   if (!session.utilisateur) {
-    contenu.innerHTML = `<p class="message">Connecte-toi pour utiliser l’Atelier d’interprétation : tu étudies un mot, une racine ou un verset avec ton IA, puis tu publies ce que tu as trouvé pour enrichir les sens d’Alfamous.<br>
+    contenu.innerHTML = `<p class="message">${projets ? 'Connecte-toi pour retrouver tes projets : tes recherches, tes versets et ton dossier sur une même question.' : 'Connecte-toi pour utiliser l’Atelier d’interprétation : tu étudies un mot, une racine ou un verset avec ton IA, puis tu publies ce que tu as trouvé pour enrichir les sens d’Alfamous.'}<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
       <button class="btn" data-compte="inscription">Créer un compte</button></p>`;
     return true;
   }
   if (session.niveau < 1) {
-    contenu.innerHTML = `<p class="message">Vérifie ton courriel pour utiliser l’Atelier d’interprétation.
+    contenu.innerHTML = `<p class="message">Vérifie ton courriel pour ${projets ? 'retrouver tes projets' : 'utiliser l’Atelier d’interprétation'}.
       <button type="button" class="lien-bouton" data-compte="verifier">Que faire ?</button></p>`;
     return true;
   }

@@ -6,6 +6,7 @@
 //  - Mon compte › 🔔 Notifications : cases par type (reglagesNotifs/{uid}), « Tout couper », notifications de cet
 //    appareil (Web Push : abonnement dans notifications/{uid}/appareils ; iPhone : application installée seulement).
 // Les notifications sont écrites par le serveur (functions/notifs.js) ; la page ne fait que les lire et les marquer.
+import { avis } from './avis.js';
 import { firebase } from './firebase.js';
 import { session, surChangement } from './compte.js';
 import { echapper, messageErreur } from './commentaires-format.js';
@@ -127,7 +128,7 @@ document.addEventListener('click', (e) => {
   const f = e.target.closest('[data-notif-filtre]');
   if (f) { filtre = f.dataset.notifFiltre; dessinerListe(); return; }
   if (e.target.closest('[data-notif-tout-lu]')) {
-    marquer(derniere.filter((n) => !n.lu).map((n) => n.id)).then(dessinerListe).catch((err) => alert(messageErreur(err)));
+    marquer(derniere.filter((n) => !n.lu).map((n) => n.id)).then(dessinerListe).catch((err) => avis(messageErreur(err)));
     return;
   }
   const a = e.target.closest('[data-notif]');
