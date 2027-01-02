@@ -114,6 +114,14 @@
   <dialog id="fenetre" class="fenetre"></dialog>
 
   <footer class="pied">
+    <!-- ← → ⟳ au bas de chaque page (2 janv. 2027 ; src/js/navigation.js). -->
+    <nav class="pied-nav" aria-label="Navigation">
+      <span class="nav-hist">
+        <button type="button" data-nav="precedent" title="Page précédente" aria-label="Page précédente" disabled>←</button>
+        <button type="button" data-nav="suivant" title="Page suivante" aria-label="Page suivante" disabled>→</button>
+        <button type="button" data-nav="actualiser" title="Actualiser" aria-label="Actualiser">⟳</button>
+      </span>
+    </nav>
     <!-- À propos · Aide · FAQ · Contact, puis « Partager » : la liste unique des services (src/js/services.js). -->
     <nav id="pied-services" class="pied-services" aria-label="Pages"></nav>
     Alfamous1 · Projet libre sous licence GPL v3 ·

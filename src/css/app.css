@@ -98,6 +98,10 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
   .nav-hist button { width: 32px; font-size: var(--ico); }
 }
 @media print { .nav-hist { display: none !important; } }
+/* Au bas de la page : les trois boutons sur une seule ligne. */
+.pied-nav { margin-bottom: 14px; }
+.pied-nav .nav-hist { display: flex; }
+.pied-nav .nav-hist button { flex: 1; width: auto; height: 48px; font-size: var(--ico-2); }
 .bouton-icone { background: none; border: 1px solid var(--bordure); border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: var(--ico); }
 
 .recherche { display: flex; gap: 8px; margin-top: 12px; }

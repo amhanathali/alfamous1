@@ -566,7 +566,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
           règles) ; elle s'affiche devant tout, fenêtres comprises. Au bout de chaque filtre, <b>12 / 357</b> : éléments affichés / total.</li>
         <li><b>Filtres des listes</b> : le terme tapé est <mark class="surligne-filtre">surligné</mark> (sans tenir compte des majuscules,
           des accents ni des voyelles arabes) ; l'élément ouvert depuis une liste filtrée le surligne aussi, et le filtre est gardé au retour.</li>
-        <li>Les flèches <b>← →</b> (en-tête et barre du bas) reviennent à la page précédente ou suivante ; chaque fenêtre se ferme par <b>×</b> ou Annuler. <b>⟳</b> actualise la page.</li>
+        <li>Les flèches <b>← →</b> (en-tête et bas de page) reviennent à la page précédente ou suivante ; chaque fenêtre se ferme par <b>×</b> ou Annuler. <b>⟳</b> actualise la page.</li>
       </ul>`],
       ['Hors connexion', `<ul>
         <li>Le <b>Coran</b> (texte, mot à mot, racines, recherche) et <b>iqraʾ</b> marchent sans connexion une fois gardés
