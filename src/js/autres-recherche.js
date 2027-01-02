@@ -1,5 +1,5 @@
 // Passage vers une autre page depuis la loupe de la barre du bas (barre-projet.js, 30 déc. 2026), et le popup « Mes réglages » du champ principal.
-//  - La loupe est UNE seule, dans la barre du bas : sa liste (cinq pages au plus, jamais la page ouverte) est définie dans services.js.
+//  - La loupe est UNE seule, dans la barre du bas : sa liste (huit pages au plus, jamais la page ouverte) est définie dans services.js.
 //    Ici : ce qui reste du passage — la saisie du champ passe au filtre de la page ouverte (Lexique, Sourates, Versets) et à la carte des thèmes ;
 //    depuis la carte, « Recherche principale » reste proposée ;
 //  - la roue dentelée « … » : les réglages de Tafsir du menu ☰ (Interprétations Tanzil, Ma récitation, Mes données).
