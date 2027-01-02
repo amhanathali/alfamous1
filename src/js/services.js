@@ -1,75 +1,60 @@
-// Liste unique des services (lot J, accueil qui guide ; maquette v3 validée le 14 déc. 2026, docs/maquettes/accueil-guide.html).
-// Une seule liste produit les tuiles de l'accueil, le menu ☰, le pied de page et l'Aide : mêmes noms et mêmes droits
-// partout. Les tuiles suivent les familles (champ f) ; le menu et l'Aide suivent les rubriques (RUBRIQUES, 31 déc. 2026),
+// Liste unique des services (lot J, 14 déc. 2026 ; accueil « Je peux aussi… », 2 janv. 2027).
+// Une seule liste donne les droits des lignes de l'accueil, le menu ☰, le pied de page et l'Aide : mêmes adresses et
+// mêmes droits partout. Le menu et l'Aide suivent les rubriques (RUBRIQUES, 31 déc. 2026),
 // où une même page peut figurer plusieurs fois ; le pied suit PIED. Une page ajoutée ici doit entrer dans une rubrique
 // (le test l'exige). Fonctions pures (sans DOM ni Firebase) : tests/services.test.mjs.
 //
 // Champs d'un service :
-//   f       famille (FAMILLES) ;  ico, titre, desc  ce que montrent la tuile et le menu ;  adr  l'adresse ouverte ;
+//   ico, titre, desc  ce que montre le menu ;  adr  l'adresse ouverte ;
 //   role    qui le voit : visiteur (défaut) < membre < modo < admin, d'après le niveau du compte (docs/DROITS.md) ;
-//   tuile   false : dans le menu seulement (réglages, aide) ;
-//   compte  clé du compteur calculé par l'accueil (accueil.js) : jamais de nombre écrit ici (correction C3) ;
-//   vide    tuile cachée tant que son compteur est à 0 (ou pas encore connu) ; le menu la garde ;
+//   verrou  visible de tous, mais cadenas pour le visiteur ;
 //   actif   expression qui marque l'entrée du menu ouverte (sinon : l'adresse exacte).
-import { echapper } from './commentaires-format.js';
-
-export const FAMILLES = {
-  // Deux familles (21 déc. 2026) : Lire, puis Écrire et échanger ; ensuite Apprendre, Réglages et Info+. Pas de « Mon
-  // atelier » : La bibliothèque contient aussi ce qui est à soi (livres, manuscrits, audios…).
-  coran: '📖 Lire',
-  autres: '✍️ Écrire et échanger',
-  apprendre: '🎓 Apprendre',
-  modo: '🛡️ Modération',
-  reglages: '⚙️ Réglages',
-  aide: 'ℹ️ Info+', // « Info+ » : pour ne pas doubler la page Aide
-};
-
 export const SERVICES = [
-  // La recherche principale est l'accueil : une commande du menu, sans tuile (le champ est déjà là).
-  { f: 'coran', tuile: false, ico: '🔎', titre: 'Rechercher un mot ou un verset', desc: 'La recherche principale', adr: '#/', actif: /^(#\/?)?$|^#\/q\// },
-  { f: 'coran', ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
-  { f: 'coran', ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', adr: '#/lexique', compte: 'lexique', actif: /^#\/lexique(\/|$)/ },
-  { f: 'coran', ico: '💬', titre: 'Les versets', desc: 'Les interprétations ; pour lire : Les sourates', adr: '#/tafsir/versets', compte: 'versets',
+  // La recherche principale est l'accueil.
+  { ico: '🔎', titre: 'Rechercher un mot ou un verset', desc: 'La recherche principale', adr: '#/', actif: /^(#\/?)?$|^#\/q\// },
+  { ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
+  { ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', adr: '#/lexique', actif: /^#\/lexique(\/|$)/ },
+  { ico: '💬', titre: 'Les versets', desc: 'Les interprétations ; pour lire : Les sourates', adr: '#/tafsir/versets',
     actif: /^#\/tafsir(?!\/donnees)(\/|$)/ },
-  { f: 'coran', ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
-  { f: 'autres', role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', compte: 'notes', actif: /^#\/notes?(\/|$)/ },
-  // Corrections proposées aux articles des autres (lot 5b, 24 déc. 2026) : dans le menu, pas parmi les tuiles.
-  { f: 'autres', role: 'membre', tuile: false, ico: '✎', titre: 'Mes propositions', desc: 'Corrections proposées aux articles', adr: '#/propositions', actif: /^#\/propositions$/ },
+  { ico: '📊', titre: 'Les mots en chiffres', desc: 'Statistiques, ce qu\'on lit le plus', adr: '#/stats' },
+  { role: 'membre', ico: '📝', titre: 'Mes notes', desc: 'Brouillons, idées', adr: '#/notes', actif: /^#\/notes?(\/|$)/ },
+  // Corrections proposées aux articles des autres (lot 5b, 24 déc. 2026) : dans le menu.
+  { role: 'membre', ico: '✎', titre: 'Mes propositions', desc: 'Corrections proposées aux articles', adr: '#/propositions', actif: /^#\/propositions$/ },
   // « Forum » devient « Discussions » (décision 7) ; adresses #/discussions et #/discussion/<id> (étape 4), les anciennes
   // #/forum et #/fil/<id> y renvoient (adresseDiscussions, plus bas).
-  { f: 'autres', ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/discussions', actif: /^#\/discussions?(\/|$|\?)/ },
-  { f: 'autres', ico: '🗣️', titre: 'Témoignages', desc: 'Ce que la lecture a changé', adr: '#/temoignages', actif: /^#\/temoignages?(\/|$|\?)/ },
+  { ico: '🗨️', titre: 'Discussions', desc: 'Questions et échanges', adr: '#/discussions', actif: /^#\/discussions?(\/|$|\?)/ },
+  { ico: '🗣️', titre: 'Témoignages', desc: 'Ce que la lecture a changé', adr: '#/temoignages', actif: /^#\/temoignages?(\/|$|\?)/ },
   // Un seul formulaire pour partager un article, un livre, un audio, une vidéo, une image ou un site (18 déc. 2026).
-  { f: 'autres', tuile: false, role: 'membre', ico: '➕', titre: 'Nouvelle ressource', desc: 'Un fichier ou un lien', adr: '#/biblio/proposer', actif: /^#\/biblio\/(proposer|nouveau)(\?|$)/ },
+  { role: 'membre', ico: '➕', titre: 'Nouvelle ressource', desc: 'Un fichier ou un lien', adr: '#/biblio/proposer', actif: /^#\/biblio\/(proposer|nouveau)(\?|$)/ },
   // Une seule entrée pour toutes les ressources : « Les miens » est un filtre de la page (21 déc. 2026).
-  { f: 'autres', ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', compte: 'biblio', actif: /^#\/biblio($|\?|\/livre\/)/ },
-  { f: 'autres', tuile: false, ico: '📰', titre: 'Les articles', desc: 'Les articles publiés', adr: '#/articles', actif: /^#\/articles?($|\/|\?)/ },
-  { f: 'apprendre', ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre', apprendre: true,
+  { ico: '📚', titre: 'La bibliothèque', desc: 'Livres · Audios · Vidéos · Sites', adr: '#/biblio', actif: /^#\/biblio($|\?|\/livre\/)/ },
+  { ico: '📰', titre: 'Les articles', desc: 'Les articles publiés', adr: '#/articles', actif: /^#\/articles?($|\/|\?)/ },
+  { ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre',
     actif: /^#\/apprendre(\/|$|\?)/ },
-  // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; la tuile est ouverte à tous ; dans le menu, un cadenas dit qu'il faut un compte (lot F).
-  { f: 'apprendre', verrou: true, ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?(?!projets)|$)/ },
+  // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; la page est ouverte à tous ; dans le menu, un cadenas dit qu'il faut un compte (lot F).
+  { verrou: true, ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?(?!projets)|$)/ },
   // Carte des thèmes du Coran (27 déc. 2026) : près de l'Atelier ; ouverte à tous en lecture, visiteurs compris (28 déc. 2026).
-  { f: 'apprendre', ico: '🗺️', titre: 'Carte des thèmes', desc: 'Les versets rangés par thème', adr: '#/themes', actif: /^#\/themes(\?|$)/ },
+  { ico: '🗺️', titre: 'Carte des thèmes', desc: 'Les versets rangés par thème', adr: '#/themes', actif: /^#\/themes(\?|$)/ },
   // Idées de projets (31 déc. 2026) : près de l'Atelier ; ouverte à tous, visiteurs compris.
-  { f: 'apprendre', ico: '💡', titre: 'Idées de projets', desc: 'Des pistes pour commencer', adr: '#/idees', actif: /^#\/idees(\?|$)/ },
+  { ico: '💡', titre: 'Idées de projets', desc: 'Des pistes pour commencer', adr: '#/idees', actif: /^#\/idees(\?|$)/ },
   // Projets de recherche (26 déc. 2026) : la liste, et la page de chacun.
-  { f: 'apprendre', tuile: false, role: 'membre', ico: '🗂', titre: 'Mes projets', desc: 'Tes recherches, tes versets, ton dossier', adr: '#/atelier?projets', actif: /^#\/projet\/|^#\/atelier\?projets/ },
-  { f: 'apprendre', tuile: false, ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', actif: /^#\/sons(\/|$)/ },
-  { f: 'apprendre', tuile: false, ico: '⌨️', titre: 'Clavier parlant', desc: 'Chaque touche dite à voix haute', adr: '#/clavier' },
-  { f: 'apprendre', tuile: false, ico: '🎙', titre: 'Ma voix', desc: 'S\'enregistrer', adr: '#/voix' },
-  { f: 'modo', role: 'modo', ico: '✅', titre: 'À valider', desc: 'Contributions en attente', adr: '#/contact?onglet=valider', compte: 'valider',
+  { role: 'membre', ico: '🗂', titre: 'Mes projets', desc: 'Tes recherches, tes versets, ton dossier', adr: '#/atelier?projets', actif: /^#\/projet\/|^#\/atelier\?projets/ },
+  { ico: '🎵', titre: 'Les sons', desc: 'La banque des sons', adr: '#/sons', actif: /^#\/sons(\/|$)/ },
+  { ico: '⌨️', titre: 'Clavier parlant', desc: 'Chaque touche dite à voix haute', adr: '#/clavier' },
+  { ico: '🎙', titre: 'Ma voix', desc: 'S\'enregistrer', adr: '#/voix' },
+  { role: 'modo', ico: '✅', titre: 'À valider', desc: 'Contributions en attente', adr: '#/contact?onglet=valider',
     actif: /^#\/contact\?onglet=valider$/ },
-  { f: 'modo', role: 'admin', ico: '👥', titre: 'Membres', desc: 'Niveaux et comptes', adr: '#/membres' },
-  { f: 'modo', role: 'admin', tuile: false, ico: '📜', titre: 'Consignes', desc: 'Ce que reçoivent les IA', adr: '#/consignes', actif: /^#\/consignes(\?|$)/ },
-  { f: 'reglages', tuile: false, ico: '🌍', titre: 'Interprétations Tanzil', desc: 'Jusqu\'à 3, pour comparer', adr: '#/tafsir/donnees/traductions' },
-  { f: 'reglages', tuile: false, role: 'membre', ico: '🔊', titre: 'Ma récitation', desc: 'Choisir mon récitateur', adr: '#/tafsir/donnees/recitation' },
-  { f: 'reglages', tuile: false, role: 'membre', ico: '💾', titre: 'Mes données', desc: 'Exporter, importer', adr: '#/tafsir/donnees' },
-  { f: 'reglages', tuile: false, role: 'membre', ico: '👤', titre: 'Mon compte', desc: 'Nom, profil, se déconnecter', adr: '#/moi' },
-  { f: 'reglages', tuile: false, role: 'membre', ico: '🔔', titre: 'Notifications', desc: 'Aussi : la cloche en haut', adr: '#/notifications' },
-  { f: 'aide', tuile: false, ico: 'ℹ️', titre: 'À propos', desc: 'Le projet Alfamous', adr: '#/apropos' },
-  { f: 'aide', tuile: false, ico: '❔', titre: 'Aide', desc: 'Comment utiliser Alfamous', adr: '#/aide' },
-  { f: 'aide', tuile: false, ico: '📖', titre: 'FAQ', desc: 'Méthode, « Je veux… », questions', adr: '#/aide/faq' },
-  { f: 'aide', tuile: false, ico: '✉️', titre: 'Contact', desc: 'Écrire à l\'équipe', adr: '#/contact', contact: true,
+  { role: 'admin', ico: '👥', titre: 'Membres', desc: 'Niveaux et comptes', adr: '#/membres' },
+  { role: 'admin', ico: '📜', titre: 'Consignes', desc: 'Ce que reçoivent les IA', adr: '#/consignes', actif: /^#\/consignes(\?|$)/ },
+  { ico: '🌍', titre: 'Interprétations Tanzil', desc: 'Jusqu\'à 3, pour comparer', adr: '#/tafsir/donnees/traductions' },
+  { role: 'membre', ico: '🔊', titre: 'Ma récitation', desc: 'Choisir mon récitateur', adr: '#/tafsir/donnees/recitation' },
+  { role: 'membre', ico: '💾', titre: 'Mes données', desc: 'Exporter, importer', adr: '#/tafsir/donnees' },
+  { role: 'membre', ico: '👤', titre: 'Mon compte', desc: 'Nom, profil, se déconnecter', adr: '#/moi' },
+  { role: 'membre', ico: '🔔', titre: 'Notifications', desc: 'Aussi : la cloche en haut', adr: '#/notifications' },
+  { ico: 'ℹ️', titre: 'À propos', desc: 'Le projet Alfamous', adr: '#/apropos' },
+  { ico: '❔', titre: 'Aide', desc: 'Comment utiliser Alfamous', adr: '#/aide' },
+  { ico: '📖', titre: 'FAQ', desc: 'Méthode, « Je veux… », questions', adr: '#/aide/faq' },
+  { ico: '✉️', titre: 'Contact', desc: 'Écrire à l\'équipe', adr: '#/contact', contact: true,
     actif: /^#\/contact(\/|$|\?(?!onglet=valider))/ },
 ];
 
@@ -115,47 +100,58 @@ export function rubriqueCourante(hash = '', niveau = 0, origine = null) {
 }
 
 const nombre = (n) => Number(n).toLocaleString('fr-CA');
-const pluriel = (n, mot) => `${nombre(n)} ${mot}${n > 1 ? 's' : ''}`;
-// Texte du compteur d'une tuile, toujours calculé (accueil.js) ; rien tant que le nombre n'est pas connu.
-export function texteCompte(cle, c) {
-  if (c == null) return '';
-  if (cle === 'lexique' || cle === 'versets') {
-    if (c.total == null) return '';
-    const mot = cle === 'lexique' ? 'définition' : 'interprétation';
-    return [pluriel(c.total, mot), c.moi ? `dont ${nombre(c.moi)} à moi` : ''].filter(Boolean).join(' · ');
-  }
-  if (cle === 'valider') return c ? `${nombre(c)} en attente` : 'rien en attente';
-  if (cle === 'biblio') return c ? `${nombre(c)} à moi` : '';
-  return c ? nombre(c) : '';
+
+// ---------- Accueil « Je peux aussi… » (2 janv. 2027) ----------
+// Deux cartes, puis trois blocs de lignes. Chaque adresse est celle d'un service (ou d'une de ses sous-pages) : les droits
+// viennent de SERVICES. [adresse, libellé, détail]
+export const ACCUEIL_CARTES = [
+  ['#/apprendre', 'Apprendre l’arabe', 'Lettres, sons, clavier parlant, ma voix'],
+  ['#/sourates', 'Lire le Coran', 'Les sourates, verset par verset'],
+];
+export const ACCUEIL_BLOCS = [
+  ['Interpréter', [
+    ['#/atelier', 'Étudier un mot ou un verset avec mon IA'],
+    ['#/lexique', 'Explorer une racine et ses « amis »'],
+    ['#/themes', 'Parcourir le Coran par thèmes'],
+    ['#/tafsir/versets', 'Comparer les interprétations des versets'],
+    ['#/stats', 'Voir les mots en chiffres'],
+  ]],
+  ['Écrire et créer', [
+    ['#/notes', 'Prendre des notes dans mon espace privé'],
+    ['#/aide/faq?jeveux', 'Écrire un article ou un livre'],
+    ['#/atelier?projets', 'Préparer un carrousel, un audio, une vidéo'],
+    ['#/idees', 'Trouver des idées de projets, en ajouter'],
+  ]],
+  ['Partager', [
+    ['#/atelier', 'Publier mon interprétation sous mon nom'],
+    ['#/biblio', 'Consulter et publier des ressources'],
+    ['#/discussions', 'Discuter avec les autres'],
+    ['#/temoignages', 'Témoigner de ce que la lecture a changé'],
+  ]],
+];
+export const serviceDAdresse = (adr) => serviceDe(adr) || serviceDe(adr.split('?')[0]);
+
+// Commande réservée aux membres : le visiteur la voit avec un cadenas ; la toucher propose de se connecter.
+function ligneAccueil(adr, classe, corps, { niveau, connecte }) {
+  const s = serviceDAdresse(adr);
+  if (permis(s, niveau) && !(s.verrou && niveau < 1)) return `<a class="${classe}" href="${adr}" data-service="${s.adr}">${corps}<span class="acc-signe" aria-hidden="true">›</span></a>`;
+  const [action, libelle] = actionCompte(connecte);
+  return `<button type="button" class="${classe}" data-compte="${action}" title="Réservé aux membres : ${libelle.toLowerCase()}">${corps}`
+    + '<span class="acc-signe" aria-hidden="true">🔒</span><span class="sr-seul"> (réservé aux membres)</span></button>';
 }
 
-// ---------- Tuiles de l'accueil ----------
-// etat : { niveau, connecte, comptes: { clé: valeur }, apprendreFini, apprendreOuvert }
-export function tuilesHtml({ niveau = 0, connecte = false, comptes = {}, apprendreFini = false, apprendreOuvert = false } = {}) {
-  let html = '';
-  for (const [f, nom] of Object.entries(FAMILLES)) {
-    const liste = SERVICES.filter((s) => s.f === f && s.tuile !== false && permis(s, niveau) && !(s.vide && !(comptes[s.compte] > 0)));
-    if (!liste.length) continue;
-    html += `<section class="acc-famille"><h2>${nom}</h2><div class="acc-tuiles">${liste.map((s) => tuileHtml(s, { comptes, apprendreFini, apprendreOuvert })).join('')}</div></section>`;
-  }
-  if (!connecte) {
-    html += `<section class="acc-famille"><h2>✍️ Écrire moi aussi</h2><div class="acc-tuiles">
-      <button type="button" class="acc-tuile acc-large" data-compte="inscription"><span class="acc-ico" aria-hidden="true">🔑</span>
-        <span><b>Créer mon compte, c'est gratuit</b><small>Pour garder tes notes, ton lexique, tes interprétations, et les partager si tu veux.</small></span></button>
-    </div></section>`;
-  }
-  return html;
-}
-
-function tuileHtml(s, { comptes, apprendreFini, apprendreOuvert }) {
-  // « Apprendre à lire » terminé (toutes les étoiles) : la tuile se replie seule, « rouvrir » la redéploie (décision 5).
-  if (s.apprendre && apprendreFini && !apprendreOuvert) {
-    return `<div class="acc-tuile acc-replie" data-service="${s.adr}"><a href="${s.adr}"><span class="acc-ico" aria-hidden="true">${s.ico}</span><b>${s.titre}</b></a>
-      <small>· parcours terminé ✓ · <button type="button" class="lien-bouton" data-apprendre-rouvrir>rouvrir</button></small></div>`;
-  }
-  const nb = s.compte ? texteCompte(s.compte, comptes[s.compte]) : '';
-  return `<a class="acc-tuile" href="${s.adr}" data-service="${s.adr}"${s.compte ? ` data-compte-service="${s.compte}"` : ''}><span class="acc-ico" aria-hidden="true">${s.ico}</span><b>${s.titre}</b>`
-    + `<span class="acc-nb">${echapper(nb)}</span><small>${s.desc}</small></a>`;
+export function accueilHtml({ niveau = 0, connecte = false } = {}) {
+  const etat = { niveau, connecte };
+  const cartes = ACCUEIL_CARTES.map(([adr, titre, detail]) => ligneAccueil(adr, 'acc-carte', `<span class="acc-carte-texte"><b>${titre}</b><small>${detail}</small></span>`, etat)).join('');
+  const blocs = ACCUEIL_BLOCS.map(([nom, lignes]) => `<section class="acc-bloc"><h3>${nom}</h3><div class="acc-lignes">`
+    + `${lignes.map(([adr, texte]) => ligneAccueil(adr, 'acc-ligne', `<span class="acc-ligne-texte">${texte}</span>`, etat)).join('')}</div></section>`).join('');
+  const compte = connecte ? '' : `<button type="button" class="acc-compte" data-compte="inscription"><span class="acc-ico" aria-hidden="true">🔑</span>
+    <span><b>Créer mon compte, c'est gratuit</b><small>Pour garder tes notes, ton lexique, tes interprétations, et les partager si tu veux.</small></span></button>`;
+  return `<div class="acc-cartes">${cartes}</div>
+    <div class="acc-aussi"><h2 class="acc-question">Je peux aussi…</h2>
+      <p>interpréter le Coran et partager ce que je trouve.</p>
+      <p><a href="#/aide/faq?pourquoi">Pourquoi moi aussi ? Voir la FAQ</a></p></div>
+    ${blocs}${compte}`;
 }
 
 // ---------- Menu ☰ ----------

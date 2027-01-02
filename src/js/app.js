@@ -107,7 +107,7 @@ let modeForce = null; // { q, mode }
 const requeteOuverte = () => { const m = location.hash.match(/^#\/q\/([^?]*)/); return m ? decodeURIComponent(m[1]).trim() : ''; };
 const modeRecherche = () => (modeForce && modeForce.q === requeteOuverte() ? modeForce.mode : 'coran');
 function majBascule() {
-  // Le lexique se cherche comme dans sa page : « entiers » et « qui se suivent » n'y servent pas, donc grisés.
+  // Le lexique se cherche comme dans sa page : « entiers » et « contigus » n'y servent pas, donc grisés.
   for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = modeRecherche() === 'lexique';
 }
 // Translittération : une section pliable sous chaque verset (ouverte d'office, fermée ou ouverte localement) ; plus de
@@ -319,7 +319,7 @@ function aideContigus(nbSansContigus, actuel) {
   const autres = `Essaie de chercher dans ${boutonsAutresModes(actuel)}.`;
   if (!nbSansContigus) return `Aucun verset ne correspond. ${autres}`;
   return `Aucun verset où ces termes <b>se suivent</b>. ${pluriel(nbSansContigus, 'verset')} les contien${nbSansContigus > 1 ? 'nent' : 't'} tous à des places différentes :
-    <button class="lien-bouton" data-sans-contigus>décocher « qui se suivent »</button>. ${autres}`;
+    <button class="lien-bouton" data-sans-contigus>décocher « contigus »</button>. ${autres}`;
 }
 contenu.addEventListener('click', (e) => {
   if (!e.target.closest('[data-sans-contigus]')) return;

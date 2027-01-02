@@ -1,7 +1,7 @@
-// Essai de bout en bout (11 déc. 2026) : recherche principale — bouton ▶ Écouter dans le champ quand la saisie
-// désigne un verset, une plage, une sourate ou une page ; sinon (mot, racine, vide), le dernier verset lu ou 1:1
-// (20 déc. 2026 : « Réciter » n'est plus masqué) ; sans chevauchement.
-export const titre = 'Recherche principale : ▶ Écouter dans le champ (verset, plage, sourate, page)';
+// Essai de bout en bout (11 déc. 2026 ; accueil « Je peux aussi… », 2 janv. 2027) : « Écouter ma récitation » ▶, sous la carte
+// de recherche de l'accueil. Départ : le verset, la plage, la sourate ou la page écrits dans le champ ; sinon le dernier
+// verset lu ou 1:1. Sur les résultats, la puce n'est pas montrée : chaque verset a son bouton d'écoute.
+export const titre = 'Accueil : « Écouter ma récitation » (verset, plage, sourate, page)';
 
 export default async function (n) {
   const { evaluer, attendre, capture, pause, verifier, aller } = n;
@@ -11,22 +11,21 @@ export default async function (n) {
     await pause(400);
   };
 
-  // 1. Verset ouvert par l'adresse : le champ est rempli par le routeur, le bouton apparaît.
+  // 1. Résultats : la puce n'est pas montrée, le verset a son propre bouton.
   await aller('#/q/2:255');
   await attendre("document.querySelector('[data-ecouter=\"2:255\"].ecouter:not(#ecouter-champ)')", 15000);
-  await attendre("!document.querySelector('#ecouter-champ').hidden", 5000).catch(() => {});
-  verifier('verset 2:255 (adresse) : bouton dans le champ', (await etat()) === '2:255', await etat());
-  verifier('nom accessible', await evaluer("return document.querySelector('#ecouter-champ').getAttribute('aria-label');") === 'Écouter à partir du verset 2:255');
+  verifier('résultats : puce de l\'accueil non montrée', await evaluer("return document.querySelector('#accueil-ecoute').hidden;"));
 
-  // Page de résultats (2 janv. 2027) : la même carte que sur l’accueil, la rangée du bas est visible d’emblée.
-  // 2. Pas de chevauchement : depuis le 15 déc. 2026, ▶ est dans la rangée du bas de la carte de recherche (à gauche), sous le champ de saisie.
-  const geo = await evaluer(`const r = (s) => document.querySelector(s)?.getBoundingClientRect();
-    const b = r('#ecouter-champ'), carte = r('.recherche'), c = r('.recherche .champ'), bas = r('.rangee-bas');
-    return { dansCarte: b.left >= carte.left && b.right <= carte.right && b.top >= carte.top && b.bottom <= carte.bottom,
-      sousChamp: b.top >= c.bottom - 1, dansRangee: b.top >= bas.top - 1 && b.bottom <= bas.bottom + 1, visible: b.width > 0 && b.height > 0 };`);
-  verifier('bouton dans la carte de recherche, rangée du bas', geo.dansCarte && geo.dansRangee && geo.visible, JSON.stringify(geo));
-  verifier('le bouton ne recouvre pas le champ de saisie', geo.sousChamp, JSON.stringify(geo));
+  // 2. Accueil : hors de la carte de recherche, sans le mot « Réciter ».
+  await aller('#/');
+  await attendre("!document.querySelector('#accueil-ecoute').hidden && !document.querySelector('#ecouter-champ').hidden", 15000);
+  const geo = await evaluer(`const b = document.querySelector('#ecouter-champ'), r = b.getBoundingClientRect(), carte = document.querySelector('.recherche').getBoundingClientRect();
+    return { sous: r.top >= carte.bottom - 1, visible: r.width > 0 && r.height > 0, texte: b.textContent };`);
+  verifier('puce sous la carte de recherche, référence seule', geo.sous && geo.visible && !/Réciter/.test(geo.texte), JSON.stringify(geo));
   verifier('pas de défilement horizontal', (await evaluer('return document.scrollingElement.scrollWidth;')) <= 420);
+  await saisir('2:255');
+  verifier('verset 2:255 écrit : départ 2:255', (await etat()) === '2:255', await etat());
+  verifier('nom accessible', await evaluer("return document.querySelector('#ecouter-champ').getAttribute('aria-label');") === 'Écouter à partir du verset 2:255');
   await capture('verset');
 
   // 3. Saisie au clavier : plage, sourate, page, puis mot et racine (rien lu : départ 1:1).

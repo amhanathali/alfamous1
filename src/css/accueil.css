@@ -1,0 +1,53 @@
+/* Accueil « Je peux aussi… » (2 janv. 2027) : une seule ligne sous le champ, « Écouter ma récitation », deux cartes,
+   trois blocs de lignes (src/js/accueil.js, services.js). */
+
+/* Carte de recherche (accueil et résultats) : « Mots : entiers, contigus », l'ampoule et la roue sur une ligne. */
+:root:is([data-accueil], .page-resultats) .rangee-bas { gap: 4px; flex-wrap: nowrap; }
+:root:is([data-accueil], .page-resultats) .rangee-bas .barre-recherche { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; justify-content: flex-start; gap: 2px; white-space: nowrap; }
+:root:is([data-accueil], .page-resultats) .rangee-bas .barre-recherche > label { padding-left: 4px !important; padding-right: 4px !important; }
+:root:is([data-accueil], .page-resultats) .rangee-bas .barre-recherche > .filtrer-titre { margin-right: 0; }
+:root:is([data-accueil], .page-resultats) .rangee-bas .reglages-zone { margin: 0 0 0 auto; }
+
+/* « Écouter ma récitation ▶ 1:1 », hors de la carte. */
+.acc-ecoute { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 10px auto 0; max-width: 780px; font-size: var(--x2); font-weight: 600; }
+.acc-ecoute[hidden] { display: none; }
+.acc-ecoute .ampoule-titre { position: static; transform: none; margin: 0; }
+.ecouter.acc-ecoute-puce { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--accent-doux); color: var(--accent); font: inherit; cursor: pointer; }
+.ecouter.acc-ecoute-puce::after { inset: -4px; }
+.ecouter.acc-ecoute-puce[hidden] { display: none; }
+.acc-ecoute-puce small { font-size: var(--x3); }
+
+.acc-accueil { max-width: 780px; margin: 0 auto; }
+
+/* Deux cartes côte à côte. */
+.acc-cartes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.acc-carte { display: flex; align-items: center; gap: 6px; min-height: 76px; padding: 10px 12px; text-align: left; font: inherit; color: var(--texte); text-decoration: none;
+  background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; box-shadow: var(--ombre); cursor: pointer; }
+.acc-carte-texte { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.acc-carte b { font-size: var(--x1); line-height: 1.2; }
+.acc-carte small { font-size: var(--x3); line-height: 1.3; color: var(--discret); }
+
+/* « Je peux aussi… » */
+.acc-aussi { text-align: center; margin-top: 24px; }
+.acc-question { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 4px; font-size: var(--t2); }
+.acc-question .ampoule-titre { position: static; transform: none; margin: 0; }
+.acc-aussi p { margin: 2px 0; }
+.acc-aussi a { display: inline-block; padding: 10px 0; font-size: var(--x2); }
+
+/* Trois blocs de lignes à chevron. */
+.acc-bloc h3 { margin: 18px 0 8px; font-family: var(--latin); font-size: var(--x2); text-transform: uppercase; letter-spacing: .06em; color: var(--discret); }
+.acc-lignes { background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; box-shadow: var(--ombre); overflow: hidden; }
+.acc-ligne { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 48px; padding: 8px 14px; border: 0; background: none; text-align: left; font: inherit; color: var(--texte); text-decoration: none; cursor: pointer; }
+.acc-ligne + .acc-ligne { border-top: 1px solid var(--bordure); }
+.acc-ligne-texte { flex: 1; min-width: 0; }
+.acc-signe { flex: none; color: var(--discret); }
+.acc-ligne:hover, .acc-ligne:focus-visible, .acc-carte:hover, .acc-carte:focus-visible { background: var(--accent-doux); }
+.acc-ligne:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.acc-carte:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* « Créer mon compte » (visiteur). */
+.acc-compte { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 18px; padding: 13px 12px; text-align: left; font: inherit; color: var(--texte);
+  background: var(--accent-doux); border: 1px solid var(--accent); border-radius: 16px; box-shadow: var(--ombre); cursor: pointer; }
+.acc-compte b { display: block; font-size: var(--x1); line-height: 1.2; }
+.acc-compte small { display: block; margin-top: 2px; font-size: var(--x3); line-height: 1.3; color: var(--discret); }
+.acc-compte .acc-ico { font-size: var(--ico-3); line-height: 1; }

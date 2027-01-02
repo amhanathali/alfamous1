@@ -48,7 +48,7 @@ test('résultats : onglets Versets, Répartition, Choisir… ; la page d’une r
 
 test('résultats : la même carte de recherche que l’accueil, sans volet ni bouton à réglettes (2 janv. 2027)', () => {
   const html = lire('src/index.html');
-  assert.match(html, /id="requete"[\s\S]*id="mot-entier"[\s\S]*id="contigus"[\s\S]*id="ecouter-champ"[\s\S]*id="bouton-reglages"/);
+  assert.match(html, /id="requete"[\s\S]*id="mot-entier"[\s\S]*id="contigus"[\s\S]*id="bouton-reglages"[\s\S]*id="ecouter-champ"/);
   for (const vieux of ['bouton-options', 'volet-recherche', 'volet-fermer', 'volet-outils', 'texte-volet']) {
     for (const f of [html, module_, css]) assert.ok(!f.includes(vieux), vieux);
   }
@@ -69,18 +69,21 @@ test('←, → et ⟳ restent dans l’en-tête à toutes les largeurs', () => {
   for (const f of ['src/js/accueil.js', 'src/js/services.js']) assert.doesNotMatch(lire(f), /data-nav=|menu-nav/, `${f} : ces boutons ne sont pas répétés dans le menu ☰`);
 });
 
-test('« Mots : entiers, se suivent » : noms complets pour les lecteurs d’écran, une seule ampoule pour les deux', () => {
+test('« Mots : entiers, contigus » : noms complets pour les lecteurs d’écran, une seule ampoule pour les deux', () => {
   const html = lire('src/index.html');
-  assert.match(html, /class="filtrer-titre" aria-hidden="true">Mots :<\/span>\s*<label><input id="mot-entier" type="checkbox" aria-label="Mots entiers"> entiers<\/label>\s*<label><input id="contigus" type="checkbox" aria-label="Mots qui se suivent"> se suivent<\/label>/);
+  assert.match(html, /class="filtrer-titre" aria-hidden="true">Mots :<\/span>\s*<label><input id="mot-entier" type="checkbox" aria-label="Mots entiers"> entiers<\/label>\s*<label><input id="contigus" type="checkbox" aria-label="Mots contigus"> contigus<\/label>/);
+  assert.match(html, /class="rangee-bas">\s*<div class="barre-recherche"[\s\S]*?<\/div>\s*(<!--[^>]*-->\s*)?<span class="reglages-zone">/, 'les cases et la roue sur la même ligne');
+  assert.ok(html.indexOf('id="ecouter-champ"') > html.indexOf('</form>'), '« Écouter ma récitation » est hors de la carte');
+  assert.doesNotMatch(lire('src/js/lecteur.js'), /<span>Réciter<\/span>/);
   const j = lire('src/js/accueil.js');
   const corps = j.slice(j.indexOf('function equiperReglages'), j.indexOf('// ---------- Menu'));
-  assert.equal((corps.match(/ampouleTitre\(/g) || []).length, 1);
+  assert.equal((corps.match(/ampouleTitre\('Mots/g) || []).length, 1);
 });
 
 test('accueil et résultats : pas de trait sous les cases, puces de 36 px avec une zone tactile de 44 px', () => {
   const css = lire('src/css/app.css');
   const ici = ':root:is([data-accueil], .page-resultats) .rangee-bas';
   assert.ok(css.includes(`${ici} { min-height: 36px; margin-top: 4px; padding-top: 0; border-top: 0; }`));
-  assert.ok(css.includes(`${ici} :is(.ecouter-champ:not([hidden]), .bouton-autres) { position: relative !important; height: 36px; min-height: 0; }`));
-  assert.ok(css.includes(`${ici} :is(.ecouter-champ, .bouton-autres)::after { content: ''; position: absolute; inset: -4px 0; }`));
+  assert.ok(css.includes(`${ici} .bouton-autres { position: relative !important; height: 36px; min-height: 0; }`));
+  assert.ok(css.includes(`${ici} .bouton-autres::after { content: ''; position: absolute; inset: -4px 0; }`));
 });

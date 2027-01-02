@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/puces-themes.css">
   <link rel="stylesheet" href="css/idees.css">
   <link rel="stylesheet" href="css/resultats.css">
+  <link rel="stylesheet" href="css/accueil.css">
   <script>
     // Thème choisi avant l'affichage (évite un éclair blanc).
     try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -77,16 +78,14 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
         </button>
       </div>
-      <!-- Les deux cases sur une ligne, « Mots : » devant et une seule ampoule après (accueil.js). Le champ cherche dans le Coran, puis,
-           si rien n'est trouvé, dans les interprétations (21 déc. 2026) : plus de choix d'espace. -->
-      <div class="barre-recherche" role="group" aria-label="Mots">
-        <span class="filtrer-titre" aria-hidden="true">Mots :</span>
-        <label><input id="mot-entier" type="checkbox" aria-label="Mots entiers"> entiers</label>
-        <label><input id="contigus" type="checkbox" aria-label="Mots qui se suivent"> se suivent</label>
-      </div>
-      <!-- Bas de la carte : Réciter (▶, seulement quand la saisie désigne un passage ; src/js/lecteur.js) à gauche. -->
+      <!-- Une seule ligne sous le champ (2 janv. 2027) : les deux cases, « Mots : » devant et une seule ampoule après (accueil.js),
+           puis la roue. Le champ cherche dans le Coran, puis, si rien n'est trouvé, dans les interprétations (21 déc. 2026). -->
       <div class="rangee-bas">
-        <button id="ecouter-champ" type="button" class="ecouter ecouter-champ" hidden></button>
+        <div class="barre-recherche" role="group" aria-label="Mots">
+          <span class="filtrer-titre" aria-hidden="true">Mots :</span>
+          <label><input id="mot-entier" type="checkbox" aria-label="Mots entiers"> entiers</label>
+          <label><input id="contigus" type="checkbox" aria-label="Mots contigus"> contigus</label>
+        </div>
         <!-- Roue dentelée suivie de … : Mes réglages (popup, src/js/autres-recherche.js), juste avant la loupe. -->
         <span class="reglages-zone">
           <button type="button" id="bouton-reglages" class="bouton-autres" aria-haspopup="true" aria-expanded="false" aria-controls="reglages-recherche" title="Mes réglages" aria-label="Mes réglages">
@@ -98,7 +97,11 @@
       </div>
     </form>
     </div>
-    <div id="accueil-suite" class="acc-suite" hidden></div>
+    <!-- Accueil : « Écouter ma récitation » (▶ et sa référence ; src/js/lecteur.js), hors de la carte de recherche. -->
+    <div id="accueil-ecoute" class="acc-ecoute" hidden>
+      <span>Écouter ma récitation</span>
+      <button id="ecouter-champ" type="button" class="ecouter acc-ecoute-puce" hidden></button>
+    </div>
   </header>
 
   <!-- « Installer Alfamous », sur l'accueil (src/js/installation.js). -->
