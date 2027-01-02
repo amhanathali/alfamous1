@@ -25,6 +25,7 @@ test('l’orthographe coranique reste trouvée : الكتاب, الصلاة, les
     const l = mots(terme).map((m) => m.normalize('NFC'));
     assert.ok(l.includes(vu.normalize('NFC')), `${terme} → ${vu}`);
   }
+  assert.ok(!mots('الصلاة').some((m) => m.normalize('NFC') === 'ٱلصَّلَوَٰتِ'.normalize('NFC')), 'le pluriel n’est pas le mot');
   assert.ok(mots('الكتاب').every((m) => !/^كُتُب/.test(m)));
 });
 

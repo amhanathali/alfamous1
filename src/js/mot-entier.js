@@ -36,8 +36,8 @@ function couvre(terme, mot, i, j, memo = new Map()) {
     if (!ok && t && w) {
       const hamza = w.brut === '\u0654' && HAMZAS.has(t.brut);
       if ((t.l === w.l || hamza) && voyellesPortees(t, w)) ok = couvre(terme, mot, i + 1, j + 1, memo);
-      // « وٰ » et « ىٰ » se lisent « ا » ; « آ » s'écrit aussi « ءَا ».
-      if (!ok && t.l === 'ا' && (w.l === 'و' || w.l === 'ي') && suite?.brut === '\u0670') ok = couvre(terme, mot, i + 1, j + 2, memo);
+      // « وٰ » et « ىٰ » se lisent « ا » quand le و ou le ى n'a pas de voyelle ; « آ » s'écrit aussi « ءَا ».
+      if (!ok && t.l === 'ا' && (w.l === 'و' || w.l === 'ي') && !w.v.size && suite?.brut === '\u0670') ok = couvre(terme, mot, i + 1, j + 2, memo);
       if (!ok && t.brut === 'آ' && w.l === 'ء' && suite?.l === 'ا') ok = couvre(terme, mot, i + 1, j + 2, memo);
     }
   }
