@@ -39,12 +39,12 @@ export default async function (n) {
   verifier('tiroir : une seule entrée Discussions, aucune « Forum »', await evaluer("const t = document.querySelector('#menu').textContent; return (t.match(/Discussions/g) || []).length === 1 && !/Forum/.test(t);"));
   verifier('tiroir : Interprétations Tanzil, À propos, Contact ; thème', await evaluer("const m = document.querySelector('#menu'); return !!m.querySelector('a[href=\"#/tafsir/donnees/traductions\"]') && !!m.querySelector('a[href=\"#/apropos\"]') && !!m.querySelector('a[href=\"#/contact\"]') && !!m.querySelector('[data-theme-basculer]');"));
   verifier('tiroir dans l\'écran (390 px)', await evaluer("const r = document.querySelector('#menu').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth;"));
-  verifier('tiroir : sept rubriques pour le visiteur, seule « Chercher » ouverte', await evaluer("const d = [...document.querySelectorAll('#menu details.tiroir-famille')]; return d.length === 7 && d.filter((x) => x.open).map((x) => x.dataset.rubrique).join(' ') === 'chercher';"));
+  verifier('tiroir : sept rubriques pour le visiteur, seule « Chercher et lire » ouverte', await evaluer("const d = [...document.querySelectorAll('#menu details.tiroir-famille')]; return d.length === 7 && d.filter((x) => x.open).map((x) => x.dataset.rubrique).join(' ') === 'chercher';"));
   await clic('#menu details[data-rubrique="comprendre"] > summary');
   verifier('toucher une rubrique la déplie et referme l\'autre', await evaluer("return [...document.querySelectorAll('#menu details[open]')].map((d) => d.dataset.rubrique).join(' ') === 'comprendre' && !!document.querySelector('#menu details[open] a[href=\"#/apropos\"]').offsetParent;"));
   await clic('#menu details[data-rubrique="comprendre"] > summary');
   verifier('la toucher de nouveau la referme', await evaluer("return !document.querySelector('#menu details[open]');"));
-  await clic('#menu details[data-rubrique="etudier"] > summary');
+  await clic('#menu details[data-rubrique="ecrire"] > summary');
   await clic('#menu [data-verrou="#/atelier?projets"]');
   verifier('visiteur : commande de membre avec cadenas ; la toucher montre « Se connecter »', await evaluer("const v = document.querySelector('#menu [data-verrou=\"#/atelier?projets\"]'); return v.getAttribute('aria-expanded') === 'true' && !v.nextElementSibling.hidden && !!v.nextElementSibling.querySelector('[data-compte=\"connexion\"]');"));
   await capture('menu2-tiroir-visiteur');
@@ -55,7 +55,7 @@ export default async function (n) {
   await attendre("document.querySelectorAll('.grille-sourates a').length === 114", 10000);
   verifier('un lien du tiroir ouvre la page et ferme le tiroir', await evaluer("return document.querySelector('#menu').hidden && document.querySelector('#menu a.actif')?.getAttribute('href') === '#/sourates';"));
   verifier('hors de l\'accueil : salutation cachée, en-tête collé, recherche cachée sur cette page', await evaluer("return document.querySelector('#accueil-tete').hidden && getComputedStyle(document.querySelector('.entete')).position === 'sticky' && getComputedStyle(document.querySelector('#formulaire')).display === 'none';"));
-  verifier('fil d\'Ariane : Accueil › Chercher › Les sourates', (await sous()) === 'Accueil › Chercher › Les sourates', await sous());
+  verifier('fil d\'Ariane : Accueil › Chercher et lire › Les sourates', (await sous()) === 'Accueil › Chercher et lire › Les sourates', await sous());
   await clic('#ariane [data-menu-ouvrir]');
   verifier('fil d\'Ariane : la rubrique ouvre le menu ☰', await evaluer("return !document.querySelector('#menu').hidden && document.querySelector('#menu details[open]').dataset.rubrique === 'chercher';"));
   await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");

@@ -31,9 +31,12 @@ test('chaque service est dans une rubrique ; le menu et le pied ne citent que de
   }
 });
 
-test('huit rubriques, dans l\'ordre de la maquette', () => {
-  assert.deepEqual(RUBRIQUES.map((r) => r.nom), ['Chercher', 'Étudier', 'Lire', 'Écrire et échanger', 'Apprendre l’arabe',
+test('huit rubriques, calées sur l\'accueil, chaque page dans une seule', () => {
+  assert.deepEqual(RUBRIQUES.map((r) => r.nom), ['Chercher et lire', 'Interpréter', 'Écrire et créer', 'Partager', 'Apprendre l’arabe',
     'Mon compte et réglages', 'Comprendre', 'Modération']);
+  const cmds = RUBRIQUES.flatMap((r) => r.cmds);
+  assert.deepEqual([...cmds].sort(), SERVICES.map((s) => s.adr).sort(), 'aucune perdue, aucune en double');
+  for (const [nom] of ACCUEIL_BLOCS) assert.ok(RUBRIQUES.some((r) => r.nom === nom), nom);
 });
 
 test('visiteur : commandes de membre grisées avec cadenas ; modération masquée sous son niveau', () => {
@@ -120,7 +123,7 @@ test('fil d\'Ariane : page ouverte, sous-pages, droits', async () => {
   assert.equal(t('#/contact?onglet=valider'), 'À valider');
   assert.equal(t('#/contact?onglet=valider', 1), 'Contact', 'membre : À valider réservé aux modérateurs');
   const h = arianeHtml('#/notes', 1);
-  assert.match(h, /<a href="#\/">Accueil<\/a> › <button[^>]*data-menu-ouvrir>Étudier<\/button> › <span aria-current="page">Mes notes<\/span>/);
+  assert.match(h, /<a href="#\/">Accueil<\/a> › <button[^>]*data-menu-ouvrir>Écrire et créer<\/button> › <span aria-current="page">Mes notes<\/span>/);
   assert.match(arianeHtml('#/note/abc', 1), /<a href="#\/notes">Mes notes<\/a>/);
   assert.equal(arianeHtml('#/', 1), '');
 });
@@ -139,15 +142,15 @@ test('anciennes adresses #/forum et #/fil/<id> renvoyées', async () => {
 // Menu ☰ en rubriques : une seule ouverte (31 déc. 2026).
 const ouvertesDe = (m) => [...m.matchAll(/<details class="tiroir-famille" data-rubrique="(\w+)" open>/g)].map((x) => x[1]);
 
-test('menu ☰ : la rubrique d\'où la page a été ouverte, sinon la première qui la contient, sinon Chercher', () => {
+test('menu ☰ : la rubrique de la page ouverte, sinon Chercher et lire', () => {
   const lex = { ...membre, hash: '#/lexique' };
-  assert.deepEqual(ouvertesDe(menuHtml(lex)), ['chercher']);
-  assert.deepEqual(ouvertesDe(menuHtml({ ...lex, origine: { adr: '#/lexique', id: 'lire' } })), ['lire']);
-  // Origine d'une autre page : oubliée.
-  assert.deepEqual(ouvertesDe(menuHtml({ ...lex, origine: { adr: '#/notes', id: 'ecrire' } })), ['chercher']);
+  assert.deepEqual(ouvertesDe(menuHtml(lex)), ['interpreter']);
+  // Origine gardée avant le 2 janv. 2027 (rubrique disparue) ou d'une autre page : oubliée.
+  assert.deepEqual(ouvertesDe(menuHtml({ ...lex, origine: { adr: '#/lexique', id: 'lire' } })), ['interpreter']);
+  assert.deepEqual(ouvertesDe(menuHtml({ ...lex, origine: { adr: '#/notes', id: 'ecrire' } })), ['interpreter']);
   assert.deepEqual(ouvertesDe(menuHtml({ ...membre, hash: '#/moi' })), ['compte']);
   assert.deepEqual(ouvertesDe(menuHtml({ ...membre, hash: '#/' })), ['chercher']);
-  assert.equal(rubriqueCourante('#/projet/abc', 1), 'etudier');
+  assert.equal(rubriqueCourante('#/projet/abc', 1), 'ecrire');
   // Ce que la personne ouvre ou referme.
   assert.deepEqual(ouvertesDe(menuHtml({ ...lex, ouverte: 'arabe' })), ['arabe']);
   assert.deepEqual(ouvertesDe(menuHtml({ ...lex, ouverte: null })), []);
@@ -163,7 +166,7 @@ test('mêmes noms partout : « Les articles » et « Mes projets » ont leur ent
   assert.equal(serviceOuvert('#/projet/abc', 1)?.titre, 'Mes projets');
   assert.equal(serviceOuvert('#/atelier?projets', 1)?.titre, 'Mes projets');
   assert.equal(serviceOuvert('#/atelier?article=x', 1)?.titre, 'Atelier d’interprétation');
-  assert.match(arianeHtml('#/biblio/proposer', 1), /Écrire et échanger[\s\S]*Nouvelle ressource/);
+  assert.match(arianeHtml('#/biblio/proposer', 1), /Partager[\s\S]*Nouvelle ressource/);
 });
 
 // ---------- Récents du menu ☰ (19 déc. 2026) ----------

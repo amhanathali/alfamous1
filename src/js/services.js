@@ -1,7 +1,7 @@
 // Liste unique des services (lot J, 14 déc. 2026 ; accueil « Je peux aussi… », 2 janv. 2027).
 // Une seule liste donne les droits des lignes de l'accueil, le menu ☰, le pied de page et l'Aide : mêmes adresses et
 // mêmes droits partout. Le menu et l'Aide suivent les rubriques (RUBRIQUES, 31 déc. 2026),
-// où une même page peut figurer plusieurs fois ; le pied suit PIED. Une page ajoutée ici doit entrer dans une rubrique
+// où chaque page figure une seule fois ; le pied suit PIED. Une page ajoutée ici doit entrer dans une rubrique
 // (le test l'exige). Fonctions pures (sans DOM ni Firebase) : tests/services.test.mjs.
 //
 // Champs d'un service :
@@ -58,17 +58,17 @@ export const SERVICES = [
     actif: /^#\/contact(\/|$|\?(?!onglet=valider))/ },
 ];
 
-// Rubriques du menu ☰ et de la page Aide (maquette validée le 31 déc. 2026) : mêmes noms, même ordre. cmds : adresses
-// de SERVICES. La modération ne s'affiche qu'à qui y a droit.
+// Rubriques du menu ☰ et de la page Aide, calées sur les blocs de l'accueil (2 janv. 2027) : mêmes noms, même ordre. cmds :
+// adresses de SERVICES, chacune dans une seule rubrique. La modération ne s'affiche qu'à qui y a droit.
 export const RUBRIQUES = [
-  { id: 'chercher', ico: '🔍', nom: 'Chercher', aide: 'Un mot, un verset, un thème',
-    cmds: ['#/', '#/lexique', '#/tafsir/versets', '#/sourates', '#/themes', '#/idees', '#/stats', '#/biblio'] },
-  { id: 'etudier', ico: '🔬', nom: 'Étudier', aide: 'Mener sa propre recherche',
-    cmds: ['#/atelier', '#/atelier?projets', '#/idees', '#/themes', '#/lexique', '#/tafsir/versets', '#/notes'] },
-  { id: 'lire', ico: '📖', nom: 'Lire', aide: 'Le Coran, les articles, les livres',
-    cmds: ['#/sourates', '#/lexique', '#/tafsir/versets', '#/biblio', '#/articles'] },
-  { id: 'ecrire', ico: '✍️', nom: 'Écrire et échanger', aide: 'Notes, propositions, discussions',
-    cmds: ['#/notes', '#/atelier', '#/biblio/proposer', '#/propositions', '#/discussions', '#/temoignages', '#/contact'] },
+  { id: 'chercher', ico: '🔍', nom: 'Chercher et lire', aide: 'Un mot, un verset, une lecture',
+    cmds: ['#/', '#/sourates', '#/biblio', '#/articles'] },
+  { id: 'interpreter', ico: '🔬', nom: 'Interpréter', aide: 'Étudier, comparer, comprendre',
+    cmds: ['#/atelier', '#/lexique', '#/themes', '#/tafsir/versets', '#/stats'] },
+  { id: 'ecrire', ico: '✍️', nom: 'Écrire et créer', aide: 'Notes, projets, idées',
+    cmds: ['#/notes', '#/atelier?projets', '#/idees'] },
+  { id: 'partager', ico: '📣', nom: 'Partager', aide: 'Ressources, échanges, témoignages',
+    cmds: ['#/biblio/proposer', '#/propositions', '#/discussions', '#/temoignages'] },
   { id: 'arabe', ico: '🎓', nom: 'Apprendre l’arabe', aide: 'Lire, écouter, prononcer',
     cmds: ['#/apprendre', '#/sons', '#/clavier', '#/voix'] },
   { id: 'compte', ico: '⚙️', nom: 'Mon compte et réglages', aide: 'Profil, récitation, données',
