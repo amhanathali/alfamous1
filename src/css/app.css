@@ -2781,10 +2781,14 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .rangee-bas .ecouter-champ:hover { filter: brightness(1.06); }
 /* « Réciter » : même puce dans les deux thèmes (surclasse les règles du thème sombre, plus précises). */
 :root:root .rangee-bas .ecouter-champ:not([hidden]) { background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; height: 40px; padding: 0 16px; font-size: var(--x2); font-weight: 600; }
-/* Accueil et résultats (2 janv. 2027) : pas de trait sous les cases ; puces de 36 px, zone tactile de 44 px (::after). */
-:root:is([data-accueil], .page-resultats) .rangee-bas { min-height: 36px; margin-top: 4px; padding-top: 0; border-top: 0; }
-:root:is([data-accueil], .page-resultats) .rangee-bas :is(.ecouter-champ:not([hidden]), .bouton-autres) { position: relative !important; height: 36px; min-height: 0; }
-:root:is([data-accueil], .page-resultats) .rangee-bas :is(.ecouter-champ, .bouton-autres)::after { content: ''; position: absolute; inset: -4px 0; }
+/* Accueil et résultats (2 janv. 2027) : une seule ligne sous le champ, ▶, les cases et la roue. Puces de 32 px, zone tactile de 44 px (::after). */
+:root:is([data-accueil], .page-resultats) .rangee-bas { gap: 6px; min-height: 44px; margin-top: 4px; padding-top: 0; border-top: 0; }
+:root:is([data-accueil], .page-resultats) .rangee-bas > .barre-recherche { flex: 1 1 0; min-width: 0; margin: 0; gap: 4px; }
+:root:is([data-accueil], .page-resultats) .rangee-bas > .barre-recherche > label { padding: 4px 2px !important; }
+:root:is([data-accueil], .page-resultats) .rangee-bas > .barre-recherche > label:hover:not(:has(input:disabled)) { padding: 3px 0 !important; }
+:root:is([data-accueil], .page-resultats) .rangee-bas > .reglages-zone { margin: 0; }
+:root:is([data-accueil], .page-resultats) .rangee-bas :is(.ecouter-champ:not([hidden]), .bouton-autres) { position: relative !important; flex: none; justify-content: center; gap: 0; width: 32px; min-width: 32px; height: 32px; min-height: 0; padding: 0; }
+:root:is([data-accueil], .page-resultats) .rangee-bas :is(.ecouter-champ, .bouton-autres)::after { content: ''; position: absolute; inset: -6px; }
 
 /* Note audio : enregistreur de la page Partager (Mes audios) */
 .note-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); }
