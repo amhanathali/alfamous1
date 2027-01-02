@@ -27,7 +27,7 @@ export function analyserCroisee(q, racinesConnues = null, options = {}) {
   const { references, reste } = separerReferences(q);
   if (!references.length || !reste) return null;
   const analyse = analyserRequete(reste, racinesConnues, options);
-  return analyse.type === 'racines' || analyse.type === 'mots' ? { references, reste, analyse } : null;
+  return ['racines', 'mots', 'mixte'].includes(analyse.type) ? { references, reste, analyse } : null;
 }
 
 const normaliser = (ref) => { const n = String(ref).trim().toLowerCase(); const p = /^p(?:age)?\s*(\d+)$/.exec(n); return p ? `p ${p[1]}` : n.replace(/[.,]/g, ':'); };

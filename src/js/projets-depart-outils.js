@@ -28,7 +28,7 @@ export function genreDeRequete(q, racinesConnues = null) {
   if (r.type === 'sourate') return { genre: 'sourate', sourate: r.sourate };
   if (r.type === 'page') return { genre: 'page', page: r.page };
   if (r.type === 'racines') { const termes = r.termes.map(sansVoyelles); return termes.length === 1 ? { genre: 'racine', racine: termes[0], termes } : { genre: 'racines', termes }; }
-  if (r.type === 'mots') return r.termes.length === 1 ? { genre: 'mot', termes: r.termes } : { genre: 'expression', termes: r.termes };
+  if (r.type === 'mots' || r.type === 'mixte') return r.termes.length === 1 ? { genre: 'mot', termes: r.termes } : { genre: 'expression', termes: r.termes };
   return { genre: 'vide' };
 }
 

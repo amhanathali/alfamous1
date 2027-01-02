@@ -153,6 +153,8 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
       <ul>
         <li><b>Plusieurs termes</b> : sépare-les par un espace ou « + ». Les versets affichés contiennent <b>tous</b> les termes.
           Exemples : ${ex('رحم غفر', true)} (deux racines), ${ex('رحمن رحيم', true)} (deux mots).</li>
+        <li><b>Racine ou mot</b> : en arabe, chaque terme est jugé à part. Une racine du Coran tapée sans voyelle est cherchée comme racine, le reste comme mot :
+          ${ex('قول الكتاب', true)} (racine et mot). Avec des voyelles ou une shadda, ou avec « mots entiers », le terme est cherché comme mot.</li>
         <li><b>Un verset, une sourate ou une page avec un mot</b> : les versets, sourates et pages se réunissent, puis on garde ceux qui contiennent le mot ou la racine.
           ${ex('36 جرم', true)} donne les versets de la sourate 36 où se trouve la racine جرم ; l'ordre n'a pas d'importance. Si rien ne correspond, un lien propose de chercher dans tout le Coran.</li>
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.

@@ -52,6 +52,12 @@ export function cleRecherche(r) {
   const t = r.termes.join(' ');
   if (r.type === 'racines') return `recherche:r:${t}`;
   if (r.type === 'mots') return `recherche:${r.langue === 'ar' ? 'm:' : ''}${t.toLowerCase()}`;
+  // Mixte : la relancer rejuge chaque terme ; un mot forcé garde son « m: », jamais en tête (il forcerait toute la saisie).
+  if (r.type === 'mixte') {
+    const l = r.termes.map((x, i) => (r.parRacine[i] === null ? `m:${x}` : x));
+    if (r.parRacine[0] === null) l.unshift(...l.splice(r.parRacine.indexOf(true), 1));
+    return `recherche:${l.join(' ')}`;
+  }
   return null;
 }
 // Requête à relancer depuis une clé de recherche (palmarès).

@@ -24,7 +24,7 @@ test('analyse des requêtes', () => {
   assert.deepEqual(analyserRequete('رحم علم', R), { type: 'racines', termes: ['رحم', 'علم'] });
   assert.deepEqual(analyserRequete('رحم+غفر', R).termes, ['رحم', 'غفر']);
   assert.equal(analyserRequete('m:رحم', R).type, 'mots');
-  assert.equal(analyserRequete('رحم زززز', R).type, 'mots');
+  assert.equal(analyserRequete('رحم زززز', R).type, 'mixte'); // chaque terme est jugé à part (1er janv. 2027)
   assert.equal(analyserRequete('رَحْمَة', R).type, 'mots');
   assert.deepEqual(analyserRequete('sabr jamil'), { type: 'mots', termes: ['sabr', 'jamil'], langue: 'latin' });
 });
