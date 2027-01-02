@@ -8,3 +8,11 @@ a.ligne:hover { background: var(--fond); }
 .ligne-titre { font-size: var(--x1); font-weight: 600; }
 .ligne-detail { font-size: var(--x2); color: var(--discret); }
 .ligne-etat { font-size: var(--x3); color: var(--discret); }
+
+/* Une ligne avec son geste (Mes notes : Archiver) : le bouton est hors du lien ; il passe dessous sur téléphone. */
+.note-rang { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--bordure); }
+.note-rang:last-child { border-bottom: 0; }
+.note-rang > .ligne { flex: 1 1 320px; min-width: 0; border-bottom: 0; }
+.note-rang > .btn { min-height: 44px; margin: 0 14px 8px auto; }
+.note-rang:hover { background: var(--fond); }
+.note-dans-archives { display: block; width: 100%; min-height: 44px; text-align: left; border-top: 0; border-left: 0; border-right: 0; }
