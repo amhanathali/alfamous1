@@ -80,7 +80,7 @@ const etatTuiles = () => ({
 });
 
 // ---------- Accueil (#/) ----------
-const AIDE_MOT_ENTIER = '<p>Le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p><p>En arabe, toutes les lettres comptent, ainsi que les voyelles tapées (sauf le soukoun final) ; <span class="ar" lang="ar">و</span> et <span class="ar" lang="ar">ف</span> devant le mot sont acceptés.</p>';
+const AIDE_MOT_ENTIER = '<p>Le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p><p>En arabe, toutes les lettres comptent, ainsi que les voyelles tapées (sauf le soukoun final) ; la shadda double la lettre (<span class="ar" lang="ar">قلّ</span>) ; <span class="ar" lang="ar">و</span> et <span class="ar" lang="ar">ف</span> devant le mot sont acceptés.</p>';
 const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
 const AIDE_ATELIER = '<p>Le Coran s\'adresse à tous, sans exclusive : pas seulement aux érudits. Toi aussi, tu peux l\'interpréter, et l\'IA t\'aide maintenant à étudier un mot, une racine ou un verset.</p><p>Alfamous rassemble les versets, le lexique et les articles liés ; ton IA étudie avec toi ; tu publies ce que tu as trouvé, pour enrichir les sens des mots et des versets.</p>';
 const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';

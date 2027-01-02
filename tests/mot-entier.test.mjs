@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { chercherMots } from '../src/js/recherche.js';
-import { memeMot } from '../src/js/mot-entier.js';
+import { memeMot, unites, preparerPartie, partieDeMot } from '../src/js/mot-entier.js';
 import { chercherDansTextes } from '../src/js/recherche-textes.js';
 
 const dossier = new URL('../donnees/texte/', import.meta.url);
@@ -36,7 +36,9 @@ test('و et ف acceptés devant le mot, jamais ceux du mot lui-même', () => {
   assert.equal(memeMot('وَقُودُهَا', 'قودها', 'وقد'), false);
   assert.equal(memeMot('وَوَعَدَ', 'وعد', 'وعد'), true);
   assert.equal(memeMot('وَيَذَرُ', 'يذر', 'وذر'), true);
-  assert.equal(memeMot('وَٱتَّقُوا۟', 'اتقوا', 'وقي'), true);
+  assert.equal(memeMot('وَٱتَّقُوا۟', 'اتّقوا', 'وقي'), true);
+  assert.equal(memeMot('وَٱتَّقُوا۟', 'اتتقوا', 'وقي'), true);
+  assert.equal(memeMot('وَٱتَّقُوا۟', 'اتقوا', 'وقي'), false, 'la shadda double le ت');
   assert.equal(memeMot('وَقِنَا', 'قنا', 'وقي'), true);
   assert.equal(memeMot('فَسَقَ', 'سق', 'فسق'), false);
   assert.equal(memeMot('وَٱلْكِتَٰبِ', 'الكتاب', 'كتب'), true);
@@ -59,6 +61,44 @@ test('un mot copié du texte se retrouve toujours lui-même', () => {
   assert.deepEqual(rates.slice(0, 5), []);
 });
 
+const vu = (q, m, options) => (options?.partie ? partieDeMot(unites(m), preparerPartie(q)) : memeMot(m, q));
+
+test('une lettre tapée sans voyelle est libre, dans les deux modes', () => {
+  for (const partie of [false, true]) {
+    assert.ok(vu('كَتب', 'كَتَبَ', { partie }));
+    assert.ok(vu('كَتب', 'كَتِبَ', { partie }));
+    assert.ok(!vu('كَتب', 'كُتِبَ', { partie }), 'la voyelle tapée compte');
+  }
+});
+
+test('la shadda double la lettre qui la porte ; une shadda tapée vaut la lettre doublée', () => {
+  for (const partie of [false, true]) {
+    assert.ok(vu('قلل', 'قَلَّ', { partie }));
+    assert.ok(vu('قَلَّ', 'قَلَّ', { partie }));
+    assert.ok(vu('قَلَّ', 'قَلَلَ', { partie }));
+    assert.ok(vu('ربّ', 'رَبِّ', { partie }));
+    assert.ok(vu('ربب', 'رَبِّ', { partie }));
+  }
+  assert.ok(!vu('إن', 'إِنَّ'));
+  assert.ok(!vu('رب', 'رَبِّ'));
+  assert.ok(!vu('قُل', 'قُلّ'));
+});
+
+test('lettre à shadda tapée une seule fois : article, début de mot, الذي, lām doublé', () => {
+  for (const [q, m] of [['الناس', 'ٱلنَّاسِ'], ['النّاس', 'ٱلنَّاسِ'], ['للناس', 'لِلنَّاسِ'], ['من', 'مِّن'], ['مّن', 'مِّن'], ['الذين', 'ٱلَّذِينَ'], ['الّذين', 'ٱلَّذِينَ'], ['للذين', 'لِلَّذِينَ'], ['التي', 'ٱلَّتِى'], ['الله', 'ٱللَّهِ'], ['لله', 'لِلَّهِ'], ['الليل', 'ٱلَّيْلِ'], ['الّيل', 'ٱلَّيْلِ'], ['فلمّا', 'فَلَمَّا'], ['فلمما', 'فَلَمَّا']]) {
+    for (const partie of [false, true]) assert.ok(vu(q, m, { partie }), `${q} → ${m}${partie ? ' (partie)' : ''}`);
+  }
+});
+
+test('repères en « mots entiers », sans préfixes', () => {
+  // Sans préfixe : la première lettre du mot trouvé est celle du terme.
+  const sansPrefixe = (q) => mots(q).filter((m) => unites(m)[0].l === unites(q)[0].l).length;
+  assert.equal(sansPrefixe('الناس'), 182);
+  assert.equal(sansPrefixe('الله'), 2153);
+  assert.equal(sansPrefixe('الليل'), 59);
+  assert.ok(mots('الذين').length > 0);
+});
+
 test('mots qui se suivent, sans la case, et interprétations', () => {
   assert.ok(trouver('قل هو', { contigus: true }).some((r) => r.s === 112 && r.v === 1));
   assert.ok(chercherMots(texte, ['قل', 'هو'], 'ar', { contigus: true }).some((r) => r.s === 112 && r.v === 1));
@@ -66,7 +106,7 @@ test('mots qui se suivent, sans la case, et interprétations', () => {
   assert.deepEqual(chercherDansTextes(textes, ['قل'], { motEntier: true }).map((r) => r.v), [1]);
 });
 
-test('sans « mots entiers » : ce que le terme ne porte pas est retiré, ce qu’il porte compte', () => {
+test('sans « mots entiers » : les alif, wāw et yā’ non tapés sont retirés, les voyelles tapées comptent', () => {
   const sans = (q) => chercherMots(texte, [q], 'ar');
   const vus = (q) => sans(q).flatMap((r) => { const m = texte.get(r.s).versets.find((x) => x.v === r.v).ar.split(/\s+/); return r.positions.map((i) => m[i].normalize('NFC')); });
   const a = vus('قُل');
