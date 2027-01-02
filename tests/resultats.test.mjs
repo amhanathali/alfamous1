@@ -1,4 +1,4 @@
-// Page de résultats allégée (30 déc. 2026) : une seule ligne de boutons par verset, rien de perdu, onglets, volet.
+// Page de résultats allégée (30 déc. 2026) : une seule ligne de boutons par verset, rien de perdu, onglets, carte de recherche.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -46,11 +46,23 @@ test('résultats : onglets Versets, Répartition, Choisir… ; la page d’une r
   for (const id of ['amis', 'contigus', 'formes', 'repartition', 'themes', 'choisir']) assert.ok(app.includes(`id="o-${id}"`), id);
 });
 
-test('volet des options : toujours une sortie, thème inverse ; ←, → et ⟳ restent dans l’en-tête à toutes les largeurs', () => {
+test('résultats : la même carte de recherche que l’accueil, sans volet ni bouton à réglettes (2 janv. 2027)', () => {
   const html = lire('src/index.html');
-  assert.match(html, /id="volet-recherche"[\s\S]*class="volet-fermer"[\s\S]*id="mot-entier"[\s\S]*id="contigus"[\s\S]*id="ecouter-champ"[\s\S]*id="bouton-reglages"/);
-  assert.match(module_, /Escape/);
-  assert.match(lire('src/css/app.css'), /\.clavier-ar, \.volet-inverse \{/);
+  assert.match(html, /id="requete"[\s\S]*id="mot-entier"[\s\S]*id="contigus"[\s\S]*id="ecouter-champ"[\s\S]*id="bouton-reglages"/);
+  for (const vieux of ['bouton-options', 'volet-recherche', 'volet-fermer', 'volet-outils', 'texte-volet']) {
+    for (const f of [html, module_, css]) assert.ok(!f.includes(vieux), vieux);
+  }
+  // Aucune règle ne cache ni ne redessine un élément de la carte sur les résultats (seules les deux cases tiennent sur une ligne).
+  const carteRecherche = /page-resultats[^{}]*(\.recherche(?!-)|\.champ|\.recherche-ciel|\.rangee-bas|\.icone-loupe|\.bouton-aide|\.bouton-clavier|\.reglages-zone)[^{}]*\{/g;
+  assert.deepEqual((css.match(carteRecherche) || []).filter((r) => !r.includes('.barre-recherche')), []);
+  // Les styles propres à la carte de l’accueil valent aussi sur les résultats.
+  const app_ = lire('src/css/app.css');
+  assert.doesNotMatch(app_, /:root\[data-accueil\] (\.recherche|\.barre-recherche)/);
+  assert.match(app_, /:root:is\(\[data-accueil\], \.page-resultats\) \.recherche-ciel \{ max-width: 780px; \}/);
+});
+
+test('←, → et ⟳ restent dans l’en-tête à toutes les largeurs', () => {
+  const html = lire('src/index.html');
   assert.match(html, /class="nav-hist"[^>]*>\s*<button[^>]*data-nav="precedent"[\s\S]{0,200}data-nav="suivant"[\s\S]{0,200}data-nav="actualiser"[^<]*<\/button>\s*<\/span>/, 'un seul bloc');
   for (const f of ['src/css/app.css', 'src/css/resultats.css']) assert.doesNotMatch(lire(f), /\[data-nav[^{}]*\{[^}]*display: none/, `${f} ne cache aucun bouton de navigation`);
   for (const f of ['src/js/accueil.js', 'src/js/services.js']) assert.doesNotMatch(lire(f), /data-nav=|menu-nav/, `${f} : ces boutons ne sont pas répétés dans le menu ☰`);

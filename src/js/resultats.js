@@ -1,7 +1,7 @@
 // Page de résultats allégée (30 déc. 2026, maquette « page allégée et polices ») :
 //  - carte d'un verset : une seule ligne de boutons ; Translit., Alfamous, Tanzil et « ••• » ouvrent leur bloc ;
 //  - onglets sur une ligne qui défile ;
-//  - options de recherche dans un volet (thème inverse), à gauche du champ, qui reste collé en haut.
+//  - la carte de recherche est celle de l’accueil (2 janv. 2027 : plus de volet d’options), et reste collée en haut.
 import { ampouleTitre } from './aides-outils.js';
 
 const trait = (d) => `<svg class="ico-pied" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
@@ -90,7 +90,7 @@ export function brancherOnglets(zone) {
   }));
 }
 
-// ---------- Volet des options de recherche ----------
+// ---------- Page de résultats ----------
 export function initPageResultats(contenu) {
   contenu.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ouvre]');
@@ -115,44 +115,19 @@ export function initPageResultats(contenu) {
     menu.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus();
   });
   surveillerPieds(contenu);
-  initVolet();
+  initChampCollant();
 }
 
-function initVolet() {
+// « page-resultats » sur <html> : la carte de recherche y prend les styles de celle de l'accueil (app.css) ; elle reste
+// collée en haut, la ligne du menu, au-dessus, défile.
+function initChampCollant() {
   const html = document.documentElement;
   const form = document.getElementById('formulaire');
-  const bouton = document.getElementById('bouton-options');
-  const volet = document.getElementById('volet-recherche');
   const entete = form?.closest('.entete');
-  if (!form || !bouton || !volet || !entete) return;
-  const champ = form.querySelector('.champ');
-  const outils = volet.querySelector('.volet-outils');
-  const cases = volet.querySelector('.barre-recherche');
+  if (!entete) return;
   const surResultats = () => html.dataset.vue === 'lecture' && !html.hasAttribute('data-accueil') && !html.hasAttribute('data-filtre-lexique');
-
-  function ouvrir(oui) {
-    form.classList.toggle('volet-ouvert', oui);
-    bouton.setAttribute('aria-expanded', String(oui));
-    // L'ampoule du champ et le bouton du clavier (posés par aides.js et clavier.js) passent dans le volet, puis reviennent.
-    const dehors = oui ? champ : outils;
-    for (const x of dehors.querySelectorAll(':scope > .bouton-aide, :scope > .bouton-clavier')) (oui ? outils : champ).append(x);
-  }
-  // Le champ reste collé en haut ; la ligne du menu, au-dessus, défile.
   const coller = () => { entete.style.top = surResultats() ? `-${Math.max(0, form.closest('.recherche-ciel').offsetTop - 4)}px` : ''; };
-  function regler() {
-    const oui = surResultats();
-    html.classList.toggle('page-resultats', oui);
-    volet.classList.toggle('volet-inverse', oui);
-    // Les deux cases : sous le champ sur les résultats, dans le volet ailleurs.
-    if (oui) form.insertBefore(cases, volet); else volet.insertBefore(cases, volet.querySelector('.rangee-bas'));
-    ouvrir(false);
-    coller();
-  }
-  bouton.addEventListener('click', () => ouvrir(!form.classList.contains('volet-ouvert')));
-  volet.querySelector('.volet-fermer').addEventListener('click', () => { ouvrir(false); bouton.focus(); });
-  form.addEventListener('keydown', (e) => { if (e.key === 'Escape' && form.classList.contains('volet-ouvert')) { ouvrir(false); bouton.focus(); } });
-  form.addEventListener('submit', () => ouvrir(false));
-  window.addEventListener('hashchange', () => ouvrir(false));
+  const regler = () => { html.classList.toggle('page-resultats', surResultats()); coller(); };
   window.addEventListener('resize', coller);
   new MutationObserver(regler).observe(html, { attributes: true, attributeFilter: ['data-vue', 'data-accueil', 'data-filtre-lexique'] });
   regler();

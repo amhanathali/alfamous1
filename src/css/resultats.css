@@ -1,4 +1,4 @@
-/* Page de résultats allégée (30 déc. 2026) : carte d'un verset, onglets, volet de recherche. Couleurs par variables. */
+/* Page de résultats allégée (30 déc. 2026) : carte d'un verset, onglets, champ collant. Couleurs par variables. */
 /* ---------- Carte d'un verset (la même partout où un verset s'affiche) ---------- */
 .verset { padding: 8px 14px 0; margin-bottom: 8px; }
 .verset-entete { justify-content: flex-start; gap: 8px; line-height: var(--il-x3); }
@@ -57,40 +57,16 @@
 .titre-res .resume { flex: 1 1 220px; }
 .titre-res .resume .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; width: 30px; height: 28px; }
 
-/* ---------- Champ collant et volet ---------- */
-.bouton-options, .volet-outils, .volet-fermer, .texte-volet { display: none; }
-.volet-recherche { display: contents; }
-:root.page-resultats .recherche > .champ > .icone-loupe { display: none; }
-:root.page-resultats .bouton-options { display: grid; place-items: center; flex: none; order: -1; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; }
-.bouton-options svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-:root.page-resultats .recherche > .champ > :is(.bouton-aide, .bouton-clavier) { display: none; }
-:root.page-resultats .recherche > .volet-recherche { display: none; }
-:root.page-resultats .recherche.volet-ouvert > .volet-recherche { display: flex; flex-direction: column; align-items: stretch; gap: 0; position: relative; margin-top: 6px; padding: 4px 12px; border-radius: 12px; background: var(--surface); }
-:root.page-resultats .volet-recherche .volet-fermer { display: grid; place-items: center; position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--texte); font-size: var(--ico); cursor: pointer; }
+/* ---------- Champ collant : la même carte que sur l'accueil (app.css) ---------- */
 /* Sur les résultats, les deux cases restent sous le champ, sur une ligne. */
 :root.page-resultats .recherche > .barre-recherche { display: flex; flex-wrap: nowrap; justify-content: center; gap: 12px; margin: 0; }
 :root.page-resultats .recherche > .barre-recherche > label { min-height: 44px; white-space: nowrap; }
-:root.page-resultats .volet-recherche .volet-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-/* Les boutons du volet, tous pareils et lisibles sur son fond (ils viennent du champ et de la carte bois). */
-:root:root.page-resultats .volet-recherche :is(.volet-outils > .bouton-aide, .volet-outils > .bouton-clavier, .rangee-bas .ecouter-champ:not([hidden]), .rangee-bas .bouton-autres) {
-  position: static; transform: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 44px; height: 44px; margin: 0; padding: 0 14px;
-  border: 1px solid var(--bordure); border-radius: 10px; background: none; box-shadow: none; color: var(--lien); font-size: var(--x2); font-weight: 600; }
-.volet-outils > button svg { flex: none; width: 20px; height: 20px; }
-.volet-outils > .bouton-clavier::after { content: 'Clavier arabe'; }
-.volet-outils > .bouton-aide::after { content: 'Comment chercher'; }
-:root.page-resultats .volet-recherche .rangee-bas { border: 0; margin: 0; padding: 4px 0; flex-wrap: wrap; }
-:root.page-resultats .volet-recherche .texte-volet { display: inline; }
 /* ---------- Téléphone : la page de résultats, resserrée pour que le premier verset monte ---------- */
 @media (max-width: 899px) {
   :root.page-resultats .entete { padding-top: 6px; padding-bottom: 4px; }
-  :root.page-resultats .entete .recherche-ciel { margin-top: 4px; padding: 4px; }
-  :root.page-resultats .recherche-ciel > .recherche { margin: 0; padding: 4px; }
   :root.page-resultats main { padding-top: 4px; }
   :root.page-resultats .titre-res { margin: 0; }
   :root.page-resultats .encadre-lex { margin: 4px 0; padding: 4px 10px; font-size: var(--x3); }
 }
-:root:root.page-resultats .volet-recherche .reglages-zone { margin: 0; }
-.page-resultats .volet-recherche .bouton-autres > span[aria-hidden]:not(.texte-volet) { display: none; }
-.page-resultats .volet-recherche .tiroir-autres { position: absolute; top: calc(100% + 4px); bottom: auto; }
 /* Carte posée dans une liste qui a son propre cadre (croisement, page d'un projet, idées) : lot 2 des vues. */
 .croiser-v .verset.compacte, .proj-verset .verset.compacte, .proj-versets > .verset.compacte, .idees-verset .verset.compacte { margin: 4px 0; }

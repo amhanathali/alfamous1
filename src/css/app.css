@@ -2001,8 +2001,8 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 /* Accueil (accueil.js, placerRecherche) : l'en-tête défile avec la page ; la recherche, plus grande, au centre. */
 /* Accueil : l'en-tête ne reste pas collé en haut, mais reste le repère du menu ☰ (sinon le tiroir s'ouvrait tout en bas de la page, hors de vue : 14 déc. 2026). */
 :root[data-accueil] .entete { position: relative; border-bottom: 0; }
-:root[data-accueil] .recherche, :root[data-accueil] .options { max-width: 640px; }
-:root[data-accueil] .recherche input { font-size: var(--x1); padding-top: 12px; padding-bottom: 12px; border-width: 2px; border-color: var(--accent); }
+:root:is([data-accueil], .page-resultats) .recherche, :root[data-accueil] .options { max-width: 640px; }
+:root:is([data-accueil], .page-resultats) .recherche input { font-size: var(--x1); padding-top: 12px; padding-bottom: 12px; border-width: 2px; border-color: var(--accent); }
 :root[data-accueil] .options { justify-content: center; font-size: var(--x2); }
 .acc-heros[hidden], .acc-suite[hidden] { display: none; }
 .acc-heros { max-width: 920px; margin: 0 auto; padding-top: 14px; }
@@ -2327,10 +2327,10 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Barre de recherche plus grande ; exemples qui glissent horizontalement dans la barre (sans ampoule). */
 @media (min-width: 900px) {
-  :root[data-accueil] .recherche { max-width: 780px; padding: 20px 24px 16px; border-radius: 24px; }
-  :root[data-accueil] .recherche input:is(#requete, .requete-jumeau) { font-size: var(--x1); padding: 12px 110px 12px 6px; }
-  :root[data-accueil] .barre-recherche > label, :root[data-accueil] .barre-recherche .mode-bouton { font-size: var(--x2); padding: 6px 15px; }
-  :root[data-accueil] .barre-recherche .bouton-chercher { width: 52px; height: 52px; }
+  :root:is([data-accueil], .page-resultats) .recherche { max-width: 780px; padding: 20px 24px 16px; border-radius: 24px; }
+  :root:is([data-accueil], .page-resultats) .recherche input:is(#requete, .requete-jumeau) { font-size: var(--x1); padding: 12px 110px 12px 6px; }
+  :root:is([data-accueil], .page-resultats) .barre-recherche > label, :root:is([data-accueil], .page-resultats) .barre-recherche .mode-bouton { font-size: var(--x2); padding: 6px 15px; }
+  :root:is([data-accueil], .page-resultats) .barre-recherche .bouton-chercher { width: 52px; height: 52px; }
 }
 .exemples-barre { display: flex; align-items: center; gap: 12px; margin-top: 10px; min-width: 0; }
 .exemples-barre[hidden] { display: none; }
@@ -2425,7 +2425,7 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .recherche .champ > .bouton-chercher { order: 4; width: 40px; height: 40px; border-radius: 50%; }
 .recherche .champ > .bouton-chercher { background: radial-gradient(circle at 35% 30%, #fff1a8 0%, #ffd23f 55%, #f0b400 100%); color: #1b1b1b; border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 3px 10px rgba(220, 160, 0, .35); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .recherche .champ > .bouton-chercher svg { width: 20px; height: 20px; fill: none; stroke: #1b1b1b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-:root[data-accueil] .recherche .champ > .bouton-chercher { width: 40px; height: 40px; }
+:root:is([data-accueil], .page-resultats) .recherche .champ > .bouton-chercher { width: 40px; height: 40px; }
 
 /* Fond de la barre : vagues lentes qui montent de bas-droite vers haut-gauche (sous le verre givré).
    Calque derrière le contenu ; le motif fait exactement une période (400 × 240 px) : boucle sans saut. */
@@ -2494,8 +2494,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Barre de recherche en liquid glass, façon Apple : bord lumineux, reflet en biais, légère réfraction du fond.
    Le ciel reste le fond de la barre ; le reflet et le bord donnent l'effet de verre. */
 /* Carte du ciel (fond) : le ciel est dans ce bloc, pas dans le formulaire, pour pouvoir être flouté. */
-:root[data-accueil] .recherche-ciel { max-width: 640px; }
-@media (min-width: 900px) { :root[data-accueil] .recherche-ciel { max-width: 780px; } }
+:root:is([data-accueil], .page-resultats) .recherche-ciel { max-width: 640px; }
+@media (min-width: 900px) { :root:is([data-accueil], .page-resultats) .recherche-ciel { max-width: 780px; } }
 .recherche-ciel {
   position: relative; isolation: isolate; max-width: 920px; margin: 12px auto 0; border-radius: 24px;
   /* Fond bois (texture fournie par l'auteur, src/img/bois-recherche.png, 77 × 127 px, répétée à 2×). */
