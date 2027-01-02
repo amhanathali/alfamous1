@@ -18,7 +18,8 @@ import { bdiArabe } from './arabe-isole.js';
 import { adresseChercher } from './projets-etape-outils.js';
 import { reinitialiserChoix } from './atelier-dossier.js';
 import { TEXTE_CHOISIR_TACHE, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
-import { normaliserEtat, refPoint } from './croiser-outils.js';
+import { normaliserEtat } from './croiser-outils.js';
+import { refEcran, titreEcran } from './references.js';
 import { normaliserEtatVerset } from './croiser-verset-outils.js';
 import { titreProjet } from './barre-projet-outils.js';
 
@@ -125,7 +126,7 @@ export function brancherSources(contenu, etat) {
       const connues = racinesDejaLues() || await racinesConnues().catch(() => null);
       const { tache, racine, genre, nbRacines } = tacheDeProjet(projet, connues);
       etat.source.depot = null; etat.source.tacheProjet = tache; etat.source.racineProjet = racine; etat.source.phraseTache = tache === 'choisir' ? phraseChoisir(genre, nbRacines, projet.recherches.length) : '';
-      texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}\n${gardes.map(refPoint).join(' ; ')}`.trim();
+      texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${titreEcran(projet.titre)}\n${gardes.map(refEcran).join(' ; ')}`.trim();
     }
     if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; etat.source.phraseTache = ''; }
     etat.source.projet = { titre: titreProjet(projet), genre: genreDeProjet(projet.type, etat.source.depot, etat.source.racineProjet) };

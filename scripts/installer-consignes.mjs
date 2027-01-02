@@ -28,6 +28,8 @@ import { CONSIGNES_5_7 } from './lib/consignes-depart-5-7.mjs';
 import { CONSIGNES_V58 } from './lib/consignes-depart-v58.mjs';
 import { planifier } from './lib/consignes-miseajour.mjs';
 import { CONSIGNES_IA } from './lib/consignes-depart-ia.mjs';
+import { CONSIGNES_V59 } from './lib/consignes-depart-v59.mjs';
+import { CONSIGNES_IA_V1 } from './lib/consignes-depart-ia-v1.mjs';
 import { comparer, nbChangements } from '../src/js/consignes-version-outils.js';
 
 const args = process.argv.slice(2);
@@ -67,8 +69,8 @@ for (const c of CIBLES) {
   const snap = await ref.get();
   const existante = snap.exists ? snap.data() : null;
   // Textes déjà posés par ce script : la version 1 (créée à 1), la version 2 (créée à 1 ou passée de 1 à 2).
-  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1], [CONSIGNES_5_7, 20], [CONSIGNES_V58, 24]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
-  if (version) precedents.splice(0, precedents.length, ...[...CONSIGNES_DEPART, ...CONSIGNES_V58].filter((x) => x.id === c.id).map((x) => ({ texte: x.texte, versionMax: Infinity })));
+  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1], [CONSIGNES_5_7, 20], [CONSIGNES_V58, 24], [CONSIGNES_V59, 40], [CONSIGNES_IA_V1, 1]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
+  if (version) precedents.splice(0, precedents.length, ...[...CONSIGNES_DEPART, ...CONSIGNES_V58, ...CONSIGNES_V59].filter((x) => x.id === c.id).map((x) => ({ texte: x.texte, versionMax: Infinity })));
   const { action, pourquoi } = planifier({ existante, precedents, nouveau: c.texte });
   compte[action]++;
   if (action === 'garder') {
@@ -78,7 +80,7 @@ for (const c of CIBLES) {
   }
   // Titre, description, ordre et genre : mis à jour seulement s'ils sont encore ceux d'une version de départ (jamais ceux que l'admin a changés).
   const meta = (x) => `${x.genre}|${x.ordre}|${x.titre}|${x.description}`;
-  const metaAJour = existante && meta(existante) !== meta(c) && [CONSIGNES_V1, CONSIGNES_V2, CONSIGNES_V5, CONSIGNES_V51, CONSIGNES_V52, CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55, CONSIGNES_V56, CONSIGNES_5_7].some((l) => { const x = l.find((y) => y.id === c.id); return x && meta(x) === meta(existante); });
+  const metaAJour = existante && meta(existante) !== meta(c) && [CONSIGNES_IA_V1, CONSIGNES_V1, CONSIGNES_V2, CONSIGNES_V5, CONSIGNES_V51, CONSIGNES_V52, CONSIGNES_V53, CONSIGNES_V54, CONSIGNES_V55, CONSIGNES_V56, CONSIGNES_5_7].some((l) => { const x = l.find((y) => y.id === c.id); return x && meta(x) === meta(existante); });
   const champsMeta = { genre: c.genre, ordre: c.ordre, titre: c.titre, description: c.description };
   if (action === 'a-jour') {
     console.log(`${c.id} : ${pourquoi}${metaAJour ? ` ; titre, description et ordre mis à jour (« ${c.titre} », ordre ${c.ordre})` : ''}.`);

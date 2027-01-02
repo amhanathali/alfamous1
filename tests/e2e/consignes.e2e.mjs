@@ -31,7 +31,7 @@ export default async function (n) {
   await evaluer("const m = await import('./js/articles-contexte.js'); m.fenetreDossier({ note: true, titre: 'Essai', corps: '<p>x</p>', contexte: {}, libelles: [] }, null); return 1;");
   await attendre("document.querySelector('#fenetre textarea.dossier')", 20000);
   const texte = await evaluer("return document.querySelector('#fenetre textarea.dossier').value;");
-  verifier('note : consignes et demande lues dans la collection', /Ne cite aucun verset de mémoire/.test(texte) && /## Demande\nRelis cette note/.test(texte), texte.slice(0, 200));
+  verifier('note : consignes et demande lues dans la collection', /Ne cite ni ne résume aucun verset/.test(texte) && /arabe seul sur sa ligne/.test(texte) && /## Demande\nRelis cette note/.test(texte), texte.slice(0, 200));
   await evaluer("document.querySelector('#fenetre textarea.dossier').value = 'corrigé à la main'; return 1;");
   await clic('#fenetre [data-dossier="consignes"]');
   await attendre("document.querySelector('dialog.csg-lecture[open] .csg')", 20000);

@@ -60,7 +60,7 @@ test('assemblage : règles communes, tâche, ajouts cochés ; vide si aucune con
   assert.equal(assemblerConsignes({ liste, tache: AUCUNE, valeurs }), '');
   assert.equal(assemblerConsignes({ liste, tache: '', valeurs }), '');
   assert.equal(assemblerConsignes({ liste, tache: 'inconnue', valeurs }), '');
-  assert.equal(valeursConsignes({ tache: 'verset', texte: 'T', versets: ['2:178', '2:179'] }).choix, '2.178 2.179');
+  assert.equal(valeursConsignes({ tache: 'verset', texte: 'T', versets: ['2:178', '2:179'] }).choix, '2:178 2:179');
   assert.equal(valeursConsignes({ tache: 'reviser', texte: 'Mon article\nSuite' }).choix, 'Mon article');
   assert.equal(remplir('a {choix} b', {}), 'a (non précisé) b');
   const pp = pagesPublication('https://x.ca/', { verset: '2.178', racine: 'عبد' });

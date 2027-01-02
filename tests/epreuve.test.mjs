@@ -31,7 +31,7 @@ test('dépôt de l\'épreuve : sens, inventaire, versets numérotés n° 1 à n�
   assert.ok(t.includes(sens));
   assert.match(t, /79 versets annoncés, dont le texte arabe est joint/);
   assert.match(t, /48 versets ont déjà servi à trouver ce sens : ils ne sont pas joints/);
-  assert.match(t, /#### n° 79 — \d+\.\d+/);
+  assert.match(t, /#### n° 79 — \d+:\d+/);
   assert.ok(!/\[\d+\/\d+\]/.test(t));
   assert.ok(t.trimEnd().endsWith('FIN DU DOSSIER. Code : ABC-1234'));
   assert.match(t, /PREUVES DEMANDÉES : versets n° \d+, n° \d+ et n° \d+\./);
@@ -86,7 +86,7 @@ test('versets déjà étudiés : ceux du dépôt d\'étude le plus récent de la
   assert.equal(dejaEtudies('سلم', [etu]).length, 48);
   assert.equal(dejaEtudies('جرم', [etu]), null);
   assert.equal(dejaEtudies('سلم', [{ ...etu, genre: 'epreuve' }]), null, 'un dépôt d\'épreuve n\'est pas une étude');
-  assert.equal(preuvesAttendues(restants, [1])[0].ref, restants[0].ref.replace(':', '.'));
+  assert.equal(preuvesAttendues(restants, [1])[0].ref, restants[0].ref);
 });
 
 test('lecture de la réponse : le bloc [ÉPREUVE سلم] est lu entier, sans verset ni arabe publié', () => {

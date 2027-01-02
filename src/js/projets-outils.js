@@ -269,11 +269,11 @@ export { tacheDeProjet } from './projets-depart-outils.js';
 // La question d'un nouveau projet, d'après la recherche d'où l'on vient (modifiable).
 // refUnique : la recherche ne donne qu'un verset (ex. 68.35) : la question proposée est de l'interpréter.
 export function questionProposee(recherche, refUnique = '') {
-  if (recherche?.type === 'verset') return { type: 'verset', texte: `Interpréter le verset ${recherche.ref.replace(':', '.')}.`, ref: recherche.ref };
+  if (recherche?.type === 'verset') return { type: 'verset', texte: `Interpréter le verset ${recherche.ref}.`, ref: recherche.ref };
   if (recherche?.type === 'racine') return { type: 'racine', texte: `Étudier la racine ${recherche.racine}.`, racine: recherche.racine };
   const seule = racineSeule(recherche); // « r:ظلل » : une seule racine, on propose de l'étudier
   if (seule) return { type: 'racine', texte: `Étudier la racine ${seule}.`, racine: seule };
-  if (refValide(refUnique)) return { type: 'verset', texte: `Interpréter le verset ${refUnique.replace(':', '.')}.`, ref: refUnique };
+  if (refValide(refUnique)) return { type: 'verset', texte: `Interpréter le verset ${refUnique}.`, ref: refUnique };
   return { type: 'libre', texte: '' };
 }
 // La consigne de l'Atelier qui correspond à la question du projet (consignes.js : identifiants de tâches).

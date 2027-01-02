@@ -1,4 +1,5 @@
 // Atelier d'interprétation, essais réels du 26 déc. 2026 : dossier allégé (A), consignes 5.6 (B, C), corrections (D), retour (E).
+import { CONSIGNES_V59 } from '../scripts/lib/consignes-depart-v59.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -53,7 +54,7 @@ test('A : le dossier de 68.35 allégé reste sous 25 000 caractères, consignes 
 });
 
 test('B : consigne verset 5.6 (LECTURE sans arabe ni translittération, INTERPRÉTATION dans les sens de travail, relecture)', () => {
-  const v = par(CONSIGNES_DEPART, 'verset');
+  const v = par(CONSIGNES_V59, 'verset');
   assert.match(v, /5\. LECTURE : le verset en français, avec les sens de travail à la place des mots, sans translittération\./);
   assert.match(v, /LECTURE : le verset en français, une phrase\. Ni mot arabe ni translittération : écris à la place de chaque mot décisif son sens de travail\./);
   assert.match(v, /INTERPRÉTATION : trois à six phrases, avec leurs références, dans les mots de tes sens de travail, sans mot arabe et sans traduction courante \(« criminels », « croyants », « islam »\)\./);
@@ -65,8 +66,8 @@ test('C : emploi unique : la place du mot, et un sens du lexique est nommé comm
 });
 
 test('consignes 5.6 : seules « commune » et « verset » changent ; la 5.5 installée passe à la 5.6, une modifiée est laissée', () => {
-  for (const c of CONSIGNES_DEPART.filter((x) => x.id !== 'contenu')) { if (['commune', 'verset'].includes(c.id)) assert.notEqual(c.texte, par(CONSIGNES_V55, c.id)); else assert.equal(c.texte, par(CONSIGNES_V55, c.id), c.id); }
-  const precedents = [{ texte: par(CONSIGNES_V55, 'verset'), versionMax: 14 }]; const n = par(CONSIGNES_DEPART, 'verset');
+  for (const c of CONSIGNES_V59.filter((x) => x.id !== 'contenu')) { if (['commune', 'verset'].includes(c.id)) assert.notEqual(c.texte, par(CONSIGNES_V55, c.id)); else assert.equal(c.texte, par(CONSIGNES_V55, c.id), c.id); }
+  const precedents = [{ texte: par(CONSIGNES_V55, 'verset'), versionMax: 14 }]; const n = par(CONSIGNES_V59, 'verset');
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V55, 'verset'), version: 13 }, noteTexte: null, precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: 'modifiée', version: 13 }, noteTexte: null, precedents, nouveau: n }).action, 'garder');
   const s = readFileSync(new URL('../scripts/installer-consignes.mjs', import.meta.url), 'utf8');
@@ -77,7 +78,7 @@ test('consignes 5.6 : seules « commune » et « verset » changent ; la 5.5 ins
 test('D1 : « Cite toujours la référence » donne le verset étudié ; D3 : plus de ligne « choisis par ailleurs »', () => {
   const c = croiserVerset(idx, '2:185', ['رمض']);
   const t = assemblerVerset(baseV(c, '2:185', ['رمض'], { allege: true }));
-  assert.match(t, /Cite toujours la référence \(2\.185\), jamais le numéro\./); assert.ok(!/68\.35\), jamais/.test(t));
+  assert.match(t, /Cite toujours la référence \(2:185\), jamais le numéro\./); assert.ok(!/68:35\), jamais/.test(t));
   assert.ok(!/par ailleurs/.test(t));
 });
 

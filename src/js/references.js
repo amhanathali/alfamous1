@@ -12,7 +12,7 @@ import { aDesVoyelles } from './arabe.js';
 const REF_SERIE = /(\d{1,3})\s*[:.,]\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?/y;
 const SEPARATEUR = /^(?:\s*\+\s*|\s+)/;
 
-// À l'écran, une référence ou un passage s'écrit « 2:152 », « 2:1-5 » (lot 3 des vues). Le dossier pour l'IA garde le point.
+// À l'écran, une référence ou un passage s'écrit « 2:152 », « 2:1-5 » (lot 3 des vues), et de même dans le dossier pour l'IA (1er janv. 2027).
 export const refEcran = (t) => String(t).replace(/(\d{1,3})\.(\d{1,3})/g, '$1:$2');
 // Un titre enregistré (« Verset 2.87… », « Versets 2.87, 3.4 ») se montre avec « : ». Le titre gardé ne change pas.
 export const titreEcran = (t) => String(t).replace(/^(Versets?|Passages?) ([\d.:,\- …]+)/, (m, mot, refs) => `${mot} ${refEcran(refs)}`);

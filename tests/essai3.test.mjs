@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { indexerTexte, croiserRacine, versetsDe } from '../src/js/croiser-outils.js';
 import { assemblerEpreuve, decouperBlocs, assemblerVerset, choisirPreuves, depotPourControle, repartirArticles } from '../src/js/depot-croise-outils.js';
 import { croiserVerset, phrasePaire, peutCroiser, motsDecisifs, TRES_FREQUENT } from '../src/js/croiser-verset-outils.js';
-import { controler, LIMITE_BLOC, LIMITE_EPREUVE } from '../src/js/retour-ia-outils.js';
+import { controler, lireReponse, LIMITE_BLOC, LIMITE_EPREUVE } from '../src/js/retour-ia-outils.js';
 import { controlesDepot } from '../src/js/retour-controle-outils.js';
 import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
 import { CONSIGNES_V52 } from '../scripts/lib/consignes-depart-v52.mjs';
@@ -117,7 +117,7 @@ test('bloc [VERSET] : mot moitié latin moitié arabe et références hors dossi
   const notes = controlesDepot({ type: 'VERSET', cle: '68.35', corps }, dep);
   const t = notes.map((n) => n.texte).join('\n');
   assert.match(t, /Mot moitié en lettres latines, moitié en arabe \(copie ratée\) : « jرم »/);
-  assert.match(t, /Références qui ne sont pas dans le dossier : 5\.111/);
+  assert.match(t, /Références qui ne sont pas dans le dossier : 5:111/);
   assert.ok(!/Références qui ne sont pas dans le dossier : [^\n]*68\.3[4-6]/.test(t), 'les versets joints et le contexte sont connus');
   assert.ok(notes.filter((n) => n.niveau === 'avert' && n.renvoi).length >= 2);
   const propre = controlesDepot({ type: 'VERSET', cle: '68.35', corps: 'LECTURE : x\nMOTS DÉCISIFS :\n- جرم (jurm) : agit ; 68.35\nAPPUIS : 68.35\nCONTEXTE : 68.34\nAUTRE LECTURE : rien\nDONNÉES MANQUANTES : rien\nSTATUT : à valider' }, dep);
@@ -142,4 +142,16 @@ test('consignes 5.3 : seules « verset » et « éprouver » changent ; la 5.2 i
   assert.equal(planifier({ existante: { texte: 'modifiée', version: 3 }, precedents, nouveau: n }).action, 'garder');
   assert.match(planifier({ existante: { texte: par(CONSIGNES_V52, 'verset'), version: 3 }, noteTexte: 'ma note', precedents, nouveau: n }).pourquoi, /note Skill_/);
   assert.match(readFileSync(new URL('../scripts/installer-consignes.mjs', import.meta.url), 'utf8'), /\[CONSIGNES_V52, 8\]/);
+});
+
+test('retour de l\'IA : références « 2:3 » et « 2.3 » acceptées, dans les blocs comme dans le dépôt (anciennes réponses)', () => {
+  const corps = (r) => `LECTURE : x\nMOTS DÉCISIFS :\n- جرم (jurm) : agit ; ${r(35)}\nAPPUIS : ${r(35)}\nCONTEXTE : ${r(34)}\nAUTRE LECTURE : rien\nDONNÉES MANQUANTES : rien\nSTATUT : à valider`;
+  const dep = { code: 'x', verset: '68:35', refs: ['68:35'], contexte: ['68:34'], nbVersets: 1 };
+  for (const cle of ['68:35', '68.35']) {
+    for (const r of [(v) => `68:${v}`, (v) => `68.${v}`]) {
+      assert.deepEqual(controlesDepot({ type: 'VERSET', cle, corps: corps(r) }, dep).filter((n) => /ne sont pas dans le dossier/.test(n.texte)), [], cle);
+      const lu = lireReponse(`[VERSET ${cle}]\n${corps(r)}\n[FIN]`).blocs[0];
+      assert.equal(lu.type, 'VERSET'); assert.equal(lu.cle.replace('.', ':'), '68:35');
+    }
+  }
 });

@@ -1,5 +1,6 @@
 // Atelier d'interprétation, consignes version 5.5 (26 déc. 2026) : un mot étudié reçoit un sens, une donnée non exigée
 // n'arrête plus, le bloc VERSET a une rubrique INTERPRÉTATION.
+import { CONSIGNES_V59 } from '../scripts/lib/consignes-depart-v59.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ const par = (l, id) => l.find((c) => c.id === id).texte;
 const CHANGEES = ['commune', 'etudier', 'etudier-mot', 'verset', 'reviser', 'ecrire'];
 
 test('consignes 5.5 : six consignes changent, « éprouver » et « publier » restent celles de la 5.4', () => {
-  const anciennes = CONSIGNES_DEPART.filter((c) => c.id !== 'contenu'); // « contenu » : ajoutée le 30 déc. 2026
+  const anciennes = CONSIGNES_V59.filter((c) => c.id !== 'contenu'); // « contenu » : ajoutée le 30 déc. 2026
   assert.equal(anciennes.length, CONSIGNES_V54.length);
   for (const c of anciennes) {
     if (CHANGEES.includes(c.id)) assert.notEqual(c.texte, par(CONSIGNES_V54, c.id), c.id);
@@ -53,7 +54,7 @@ test('consignes 5.5 : lexique, interprétations, commentaires et versets non joi
 
 test('consignes 5.5 : la 5.4 installée passe à la 5.5, une consigne modifiée est laissée ; le script connaît la 5.4', () => {
   const precedents = [{ texte: par(CONSIGNES_V54, 'verset'), versionMax: 12 }];
-  const n = par(CONSIGNES_DEPART, 'verset');
+  const n = par(CONSIGNES_V59, 'verset');
   assert.equal(planifier({ existante: { texte: par(CONSIGNES_V54, 'verset'), version: 11 }, noteTexte: null, precedents, nouveau: n }).action, 'mettre');
   assert.equal(planifier({ existante: { texte: `${par(CONSIGNES_V54, 'verset')} modifiée`, version: 11 }, noteTexte: null, precedents, nouveau: n }).action, 'garder');
   const s = readFileSync(new URL('../scripts/installer-consignes.mjs', import.meta.url), 'utf8');

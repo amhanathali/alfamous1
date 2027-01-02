@@ -42,7 +42,7 @@ test('I : l\'onglet « Thèmes » est caché au départ ; la carte le montre apr
 
 test('J : le bloc dit que les thèmes rangent et ne prouvent pas, par groupe de versets ; vide si aucun passage', () => {
   const b = T.blocThemesDossier(c, [{ titre: 'Les versets du dossier', refs: ['11:89', '11:84'] }, { titre: 'Racine سلم', refs: ['11:90'] }]);
-  assert.match(b, /^## Thèmes des passages/); assert.match(b, /ne prouvent pas le sens d'un mot/); assert.match(b, /### Les versets du dossier/); assert.match(b, /### Racine سلم/); assert.match(b, /11\.89/);
+  assert.match(b, /^## Thèmes des passages/); assert.match(b, /ne prouvent pas le sens d'un mot/); assert.match(b, /### Les versets du dossier/); assert.match(b, /### Racine سلم/); assert.match(b, /11:89/);
   assert.equal(T.blocThemesDossier(c, [{ titre: 'x', refs: ['2:9999'] }]), '');
   assert.equal(T.blocThemesDossier(c, []), '');
 });

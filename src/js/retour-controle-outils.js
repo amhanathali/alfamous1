@@ -5,6 +5,7 @@
 //   - la couverture : les versets classés (FAMILLES, NON CLASSÉS) ou éprouvés (TIENT, RÉSISTE, NE SAIS PAS) sont comptés ici ;
 //   - « STATUT : établi » écrit par une IA devient « à valider ».
 import { normaliserRef, refPoint } from './croiser-outils.js';
+import { refEcran } from './references.js';
 import { lireCodeTemoin, codePlausible } from './temoin-outils.js';
 
 const sansAccent = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -90,10 +91,10 @@ export function verifierControle(corps, depot) {
   else if (code !== depot.code) problemes.push(`Le code de fin de ton IA (${code}) n'est pas celui du dossier (${depot.code}) : elle n'a pas reçu tout le dossier.`);
   const lues = String(r['PREUVES DE LECTURE'] || '');
   for (const p of depot.preuves || []) {
-    const ligne = lues.split('\n').find((l) => l.includes(refPoint(p.ref)) || l.includes(p.ref)) || (lues.includes(refPoint(p.ref)) ? lues : '');
+    const ligne = lues.split('\n').find((l) => l.includes(refPoint(p.ref)) || l.includes(refEcran(p.ref))) || (lues.includes(refPoint(p.ref)) || lues.includes(refEcran(p.ref)) ? lues : '');
     const norm = (t) => String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
-    if (!ligne) problemes.push(`Preuve fausse ou absente pour le verset n° ${p.n} : attendu ${refPoint(p.ref)}.`);
-    else if (!norm(ligne).includes(norm(p.dernierMot))) problemes.push(`Preuve fausse pour ${refPoint(p.ref)} (n° ${p.n}) : le dernier mot attendu est « ${p.dernierMot} ».`);
+    if (!ligne) problemes.push(`Preuve fausse ou absente pour le verset n° ${p.n} : attendu ${refEcran(p.ref)}.`);
+    else if (!norm(ligne).includes(norm(p.dernierMot))) problemes.push(`Preuve fausse pour ${refEcran(p.ref)} (n° ${p.n}) : le dernier mot attendu est « ${p.dernierMot} ».`);
   }
   const m = /(\d[\d\s\u202f\u00a0]*)\s*(?:sur|\/)\s*(\d[\d\s\u202f\u00a0]*)/.exec(String(r.VERSETS || ''));
   if (m) {
@@ -190,7 +191,7 @@ export function resumeEpreuve(corps, attendus = null) {
 
 // Texte à renvoyer à l'IA quand des versets manquent.
 // Texte à renvoyer à l'IA : les absents, mais aussi les versets inventés ou hors dossier (à retirer) et les versets classés deux fois.
-const listeRefs = (l) => { const s = l.slice(0, 40).map(refPoint).join(', '); return l.length > 40 ? `${s}, … (${l.length - 40} de plus)` : s; };
+const listeRefs = (l) => { const s = l.slice(0, 40).map(refEcran).join(', '); return l.length > 40 ? `${s}, … (${l.length - 40} de plus)` : s; };
 export function demandeRenvoi(manquants, type, { hors = [], doubles = [] } = {}) {
   const ou = type === 'ÉPREUVE' ? 'TIENT, RÉSISTE ou NE SAIS PAS' : 'FAMILLES ou NON CLASSÉS';
   const p = [];
@@ -233,11 +234,11 @@ export function controlesDepot(bloc, depot, { temoin = '' } = {}) {
     const c = couverture(bloc.corps, 'LEXIQUE', ['FAMILLES', 'NON CLASSÉS'], depot.refs, { contientRacine: depot.contientRacine });
     notes.push({ niveau: c.complet ? 'ok' : 'avert', texte: `${c.phrase} (familles et non classés).` });
     const renvoi = demandeRenvoi(c.manquants, 'LEXIQUE', c); let donne = false; const une = () => (donne ? undefined : ((donne = true), renvoi));
-    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}${c.manquants.length > 30 ? ', …' : ''}.`, renvoi: une() });
-    if (c.hors.length) notes.push({ niveau: 'avert', texte: `Versets cités qui ne sont pas dans le dépôt : ${c.hors.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: une() });
-    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois (deux familles, ou une famille et NON CLASSÉS) : ${c.doubles.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: une() });
-    for (const x of couvertureCroisements(bloc.corps, depot.communs)) notes.push({ niveau: 'avert', texte: x.trouve ? `CROISEMENTS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refPoint).join(', ')}.` : `CROISEMENTS : le mot ${x.mot} n'est pas traité (versets communs : ${x.manquants.slice(0, 15).map(refPoint).join(', ')}).`, renvoi: `Dans CROISEMENTS, ${x.mot} : cite aussi ${x.manquants.map(refPoint).join(', ')}. Redonne le bloc entier.` });
-    if (c.sansRacine.length) notes.push({ niveau: 'avert', texte: `Ces versets ne contiennent pas la racine ${depot.racine} : ${c.sansRacine.slice(0, 15).map(refPoint).join(', ')}.` });
+    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refEcran).join(', ')}${c.manquants.length > 30 ? ', …' : ''}.`, renvoi: une() });
+    if (c.hors.length) notes.push({ niveau: 'avert', texte: `Versets cités qui ne sont pas dans le dépôt : ${c.hors.slice(0, 15).map(refEcran).join(', ')}.`, renvoi: une() });
+    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois (deux familles, ou une famille et NON CLASSÉS) : ${c.doubles.slice(0, 15).map(refEcran).join(', ')}.`, renvoi: une() });
+    for (const x of couvertureCroisements(bloc.corps, depot.communs)) notes.push({ niveau: 'avert', texte: x.trouve ? `CROISEMENTS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refEcran).join(', ')}.` : `CROISEMENTS : le mot ${x.mot} n'est pas traité (versets communs : ${x.manquants.slice(0, 15).map(refEcran).join(', ')}).`, renvoi: `Dans CROISEMENTS, ${x.mot} : cite aussi ${x.manquants.map(refEcran).join(', ')}. Redonne le bloc entier.` });
+    if (c.sansRacine.length) notes.push({ niveau: 'avert', texte: `Ces versets ne contiennent pas la racine ${depot.racine} : ${c.sansRacine.slice(0, 15).map(refEcran).join(', ')}.` });
     const s = statutLu(bloc.corps);
     if (s.corrige) notes.push({ niveau: 'avert', texte: 'Ton IA a écrit « établi » : seul toi peux le décider. Alfamous le lit « à valider ».' });
   }
@@ -250,10 +251,10 @@ export function controlesDepot(bloc, depot, { temoin = '' } = {}) {
     if (arabes.length) notes.push({ niveau: 'avert', texte: `La LECTURE garde des mots arabes ou en translittération : ${arabes.slice(0, 8).map((m) => `« ${m} »`).join(', ')}. Elle doit être en français, avec le sens de travail à la place de chaque mot.`, renvoi: `Dans LECTURE, remplace ${arabes.slice(0, 8).map((m) => `« ${m} »`).join(', ')} par le sens de travail du mot, en français, sans mot arabe ni translittération. Redonne le bloc entier.` });
     for (const x of couvertureMotsDecisifs(bloc.corps, depot.refs, depot.versetsDeRacine)) notes.push(x.total > LISTE_COMPLETE
       ? { niveau: 'avert', texte: `MOTS DÉCISIFS : pour ${x.mot}, ${x.nombreDit ? '' : `le nombre total manque (${x.total} versets joints le contiennent) et `}il faut citer au moins ${MIN_PARLANTES} références parlantes.`, renvoi: `Dans MOTS DÉCISIFS, ${x.mot} : donne le nombre total de versets joints qui le contiennent (${x.total}) et les ${MIN_PARLANTES} à 6 références les plus parlantes, pas la liste entière. Redonne le bloc entier.` }
-      : { niveau: 'avert', texte: `MOTS DÉCISIFS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refPoint).join(', ')} (versets joints qui contiennent ce mot).`, renvoi: `Dans MOTS DÉCISIFS, ${x.mot} : cite aussi ${x.manquants.slice(0, 15).map(refPoint).join(', ')}, qui sont dans le dossier et contiennent ce mot. Redonne le bloc entier.` });
+      : { niveau: 'avert', texte: `MOTS DÉCISIFS : pour ${x.mot}, il manque ${x.manquants.slice(0, 15).map(refEcran).join(', ')} (versets joints qui contiennent ce mot).`, renvoi: `Dans MOTS DÉCISIFS, ${x.mot} : cite aussi ${x.manquants.slice(0, 15).map(refEcran).join(', ')}, qui sont dans le dossier et contiennent ce mot. Redonne le bloc entier.` });
     const connus = new Set([...depot.refs, ...(depot.contexte || [])]);
     const hors = [...new Set(referencesDe(bloc.corps))].filter((r) => !connus.has(r));
-    if (hors.length) notes.push({ niveau: 'avert', texte: `Références qui ne sont pas dans le dossier : ${hors.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: `Retire ${hors.slice(0, 15).map(refPoint).join(', ')} : ${hors.length > 1 ? 'ces versets ne sont' : 'ce verset n\'est'} pas dans le dossier. Redonne le bloc entier.` });
+    if (hors.length) notes.push({ niveau: 'avert', texte: `Références qui ne sont pas dans le dossier : ${hors.slice(0, 15).map(refEcran).join(', ')}.`, renvoi: `Retire ${hors.slice(0, 15).map(refEcran).join(', ')} : ${hors.length > 1 ? 'ces versets ne sont' : 'ce verset n\'est'} pas dans le dossier. Redonne le bloc entier.` });
   }
   if (bloc.type === 'ÉPREUVE' && depot.refs?.length) {
     const c = couverture(bloc.corps, 'ÉPREUVE', ['TIENT', 'RÉSISTE', 'NE SAIS PAS'], depot.refs);
@@ -261,9 +262,9 @@ export function controlesDepot(bloc, depot, { temoin = '' } = {}) {
     notes.push({ niveau: c.complet && !c.doubles.length && !c.hors.length ? 'ok' : 'avert', texte: `${c.classes.length} versets éprouvés sur ${depot.refs.length} : ${r.tient} tiennent, ${r.resiste} résistent, ${r.nesaispas} ne se décident pas${r.avis ? ` ; avis : ${r.avis}` : ''}.` });
     if (c.complet && depot.etudies > 0) notes.push({ niveau: 'ok', texte: `Avec les ${depot.etudies} versets déjà étudiés, le sens a été confronté aux ${depot.etudies + depot.refs.length} versets de la racine${r.resiste ? ` ; ${r.resiste} résistent` : ''}. Ce statut reste le tien : Alfamous ne l'enregistre pas encore.` });
     const renvoi = demandeRenvoi(c.manquants, 'ÉPREUVE', c); let donne = false; const une = () => (donne ? undefined : ((donne = true), renvoi));
-    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refPoint).join(', ')}.`, renvoi: une() });
-    if (c.hors.length) notes.push({ niveau: 'avert', texte: `Versets cités qui ne sont pas dans le dossier (non comptés) : ${c.hors.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: une() });
-    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois : ${c.doubles.slice(0, 15).map(refPoint).join(', ')}.`, renvoi: une() });
+    if (c.manquants.length) notes.push({ niveau: 'avert', texte: `Absents : ${c.manquants.slice(0, 30).map(refEcran).join(', ')}.`, renvoi: une() });
+    if (c.hors.length) notes.push({ niveau: 'avert', texte: `Versets cités qui ne sont pas dans le dossier (non comptés) : ${c.hors.slice(0, 15).map(refEcran).join(', ')}.`, renvoi: une() });
+    if (c.doubles.length) notes.push({ niveau: 'avert', texte: `Classés plus d'une fois : ${c.doubles.slice(0, 15).map(refEcran).join(', ')}.`, renvoi: une() });
   }
   return notes;
 }

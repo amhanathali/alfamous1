@@ -33,9 +33,23 @@ function lecteur(liste) {
 const ajoutees = (liste, endroits) => trier((liste || []).filter((c) => c.genre === 'texte' && c.actif !== false && endroits.includes(c.endroit) && !CONNUES.includes(c.id))).map((c) => c.texte.trim());
 const enLignes = (textes) => textes.flatMap((t) => t.split('\n')).map((l) => l.trim().replace(/^-\s+/, '')).filter(Boolean);
 
+// La règle d'or, les versets cités et la langue n'existent qu'à un endroit : « Règles communes » de l'Atelier. Les notes,
+// articles et chapitres reprennent ces parties (un titre seul sur sa ligne, jusqu'à la ligne vide suivante).
+export const PARTIES_COMMUNES = ['LA RÈGLE D\'OR', 'LANGUE', 'VERSETS CITÉS'];
+export function partie(texte, titre) {
+  const lignes = String(texte).replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim());
+  const i = lignes.indexOf(titre);
+  const fin = lignes.indexOf('', i + 1);
+  const corps = i < 0 ? [] : lignes.slice(i + 1, fin < 0 ? lignes.length : fin);
+  if (!corps.length) throw new Error(`La partie « ${titre} » manque dans les consignes « Règles communes » de l’Atelier : le texte n’a pas été préparé. Écris à l’équipe (page Contact).`);
+  return corps.join('\n');
+}
+
 // Texte d'une note, d'un article ou d'un chapitre : { regles: [lignes], demande }.
 export function composerDossier(liste, { endroit, coran = false, famille = '', oeuvre = null, remarques = false }) {
   const t = lecteur(liste);
+  const commune = t('commune');
+  const [regleOr, langue, versets] = PARTIES_COMMUNES.map((titre) => partie(commune, titre));
   const ids = [
     ...(coran ? ['ecrits-coran'] : []),
     ...(FAMILLES_A_CONSIGNE.includes(famille) ? [`article-${famille}`] : []),
@@ -43,8 +57,11 @@ export function composerDossier(liste, { endroit, coran = false, famille = '', o
   ];
   const propre = (x) => x.replace('{auteur}', () => oeuvre?.auteur || 'un autre auteur').replace('{edition}', () => (oeuvre?.edition ? ` (${oeuvre.edition})` : ''));
   const regles = enLignes([
+    ...(coran ? [`Règle d'or : ${regleOr}`] : []),
     ...ids.map(t).map(propre),
     ...ajoutees(liste, endroitsLus(endroit)),
+    versets,
+    langue,
     t('ecrits-communes'),
     ...(endroit === 'article' ? [t('article-blog')] : []),
   ]);
