@@ -1,4 +1,7 @@
-// « Mots entiers » en arabe (1er janv. 2027) : fonctions pures. Toutes les lettres comptent ; les voyelles tapées comptent
+// Comparaison d'un mot arabe tapé avec un mot du texte (1er janv. 2027) : fonctions pures.
+// Sans « mots entiers » (partieDeMot) : le terme est une partie du mot ; les alif, wāw, yā' et les voyelles que le terme
+// ne porte pas sont retirés du mot avant la comparaison ; les consonnes comptent toujours.
+// Avec « mots entiers » (memeMot) : toutes les lettres comptent ; les voyelles tapées comptent
 // (sauf le soukoun final) ; و et ف sont acceptés devant le mot, jamais quand la lettre est du mot lui-même (racine).
 // L'orthographe coranique reste trouvée : les lettres écrites en petit (alif suscrit, petits waw, yeh, noun, hamza) et les
 // lettres muettes (rond U+06DF) sont facultatives ; « وٰ » et « ىٰ » se lisent aussi « ا » (الصلاة).
@@ -78,3 +81,36 @@ export function memeMot(mot, terme, racine = '') {
   if (couvre(t, u, 0, 0)) return true;
   return prefixeDetachable(mot, racine, u) && couvre(t, u, 0, 1);
 }
+
+// ---------- Sans « mots entiers » : le terme est une partie du mot ----------
+
+const FAIBLES = new Set(['ا', 'و', 'ي']);
+
+// terme (chaîne) → ce qu'il faut pour le comparer : ses unités, ses lettres et ses voyelles ; null s'il n'a aucune lettre.
+export function preparerPartie(terme) {
+  const t = unites(terme);
+  if (!t.length) return null;
+  t[t.length - 1].v.delete(SOUKOUN);
+  return { t, length: t.length, lettres: new Set(t.map((x) => x.l)), signes: new Set(t.flatMap((x) => [...x.v])) };
+}
+
+// Le terme préparé est-il une partie du mot (unités) ?
+export function partieDeMot(mot, { t: terme, lettres, signes }) {
+  const w = mot.filter((x) => x.petit || !FAIBLES.has(x.l) || lettres.has(x.l));
+  const suit = (i, j) => {
+    const t = terme[i];
+    if (!t) return true;
+    if (t.petit && suit(i + 1, j)) return true;
+    const x = w[j]; const suite = w[j + 1];
+    if (!x) return false;
+    if (x.petit && suit(i, j + 1)) return true;
+    // Les voyelles gardées du mot sont celles que le terme porte quelque part ; après la dernière lettre, elles sont libres.
+    const gardees = [...x.v].filter((v) => signes.has(v));
+    if (![...t.v].every((v) => x.v.has(v)) || (i < terme.length - 1 && gardees.length !== t.v.size)) return false;
+    if ((t.l === x.l || (x.brut === '\u0654' && HAMZAS.has(t.brut))) && suit(i + 1, j + 1)) return true;
+    if (t.l === 'ا' && (x.l === 'و' || x.l === 'ي') && !x.v.size && suite?.brut === '\u0670' && suit(i + 1, j + 2)) return true;
+    return t.brut === 'آ' && x.l === 'ء' && suite?.l === 'ا' && suit(i + 1, j + 2);
+  };
+  return w.some((_, j) => suit(0, j));
+}
+

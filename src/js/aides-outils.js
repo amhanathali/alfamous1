@@ -49,7 +49,7 @@ export const AIDES = {
         <li>Plusieurs versets d'un coup : <code>2.87 5.46 1.2-5 3:14</code> (espace ou <code>+</code>), affichés dans cet ordre ; un verset qui n'existe pas est nommé. Avec un mot ou une racine en plus, les références se croisent avec lui (voir plus bas).</li>
         <li>Plusieurs termes (espace ou <code>+</code>) : les versets contiennent <b>tous</b> les termes.</li>
         <li>Une référence avec un mot (<code>36 جرم</code>, <code>p 50 جرم</code>) : seulement les versets de la sourate, du verset ou de la page qui contiennent le mot ou la racine.</li>
-        <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي non tapées sont ignorées, sauf avec « mots entiers ».</li>
+        <li><code>r:</code> force la racine, <code>m:</code> le mot. Les lettres ا و ي et les voyelles non tapées sont ignorées (avec « mots entiers », toutes les lettres comptent).</li>
         <li>Le champ cherche dans 📖 <b>le Coran</b> ; si rien ne s'y trouve, il cherche dans 💬 <b>les interprétations</b> (membres et tes interprétations Tanzil), et un bouton propose 🌳 <b>le lexique</b>.</li>
         <li>Entrée, ou la flèche → dans le champ, lance la recherche. <b>Réciter</b> lit un passage ; la <b>roue …</b> ouvre tes réglages. Le <b>menu …</b> de la barre du bas (les quatre carrés) mène aux autres pages.</li>
         <li>Mots <b>entiers</b> et mots <b>qui se suivent</b> : cases sous le champ (grisées pour Le lexique).</li>

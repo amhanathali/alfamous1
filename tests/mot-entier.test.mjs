@@ -1,4 +1,4 @@
-// « Mots entiers » en arabe (1er janv. 2027) : sur tout le texte du Coran (donnees/texte, lu seulement).
+// Recherche d’un mot arabe, avec et sans « mots entiers » (1er janv. 2027) : sur tout le texte du Coran (donnees/texte, lu seulement).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -61,7 +61,30 @@ test('un mot copié du texte se retrouve toujours lui-même', () => {
 
 test('mots qui se suivent, sans la case, et interprétations', () => {
   assert.ok(trouver('قل هو', { contigus: true }).some((r) => r.s === 112 && r.v === 1));
-  assert.ok(chercherMots(texte, ['قل'], 'ar').length > 1000, 'sans la case, rien ne change');
+  assert.ok(chercherMots(texte, ['قل', 'هو'], 'ar', { contigus: true }).some((r) => r.s === 112 && r.v === 1));
   const textes = new Map([['1:1', [{ id: 'a', texte: 'il est écrit قُل ici' }]], ['1:2', [{ id: 'b', texte: 'قَالَ' }]]]);
   assert.deepEqual(chercherDansTextes(textes, ['قل'], { motEntier: true }).map((r) => r.v), [1]);
+});
+
+test('sans « mots entiers » : ce que le terme ne porte pas est retiré, ce qu’il porte compte', () => {
+  const sans = (q) => chercherMots(texte, [q], 'ar');
+  const vus = (q) => sans(q).flatMap((r) => { const m = texte.get(r.s).versets.find((x) => x.v === r.v).ar.split(/\s+/); return r.positions.map((i) => m[i].normalize('NFC')); });
+  const a = vus('قُل');
+  assert.equal(a.length, 772);
+  assert.equal(sans('قُل').length, 657);
+  assert.ok(a.includes('يَقُولُ'.normalize('NFC')));
+  for (const m of ['قَالَ', 'قِيلَ']) assert.ok(!a.includes(m.normalize('NFC')), m);
+  assert.equal(vus('قُلْ').length, 772, 'le soukoun final ne compte pas');
+  assert.ok(vus('الكتاب').includes('ٱلْكِتَٰبُ'.normalize('NFC')));
+  assert.ok(vus('الصلاة').includes('ٱلصَّلَوٰةَ'.normalize('NFC')));
+  assert.ok(vus('كتب').includes('ٱلْكِتَٰبُ'.normalize('NFC')));
+});
+
+test('la case ne touche jamais au champ : seule une saisie présente sur les résultats est relancée', () => {
+  const app = readFileSync(new URL('../src/js/app.js', import.meta.url), 'utf8');
+  const debut = app.indexOf("[['mot-entier', 'motEntier'], ['contigus', 'contigus']]");
+  const bloc = app.slice(debut, app.indexOf('\n}', debut));
+  assert.match(bloc, /if \(!q \|\| !\/\^#\\\/q\\\/\/\.test\(location\.hash\)\) return;/);
+  assert.match(bloc, /lienRequete\(q\)/);
+  assert.ok(!/value\s*=[^=]/.test(bloc), 'le champ n’est pas écrit');
 });
