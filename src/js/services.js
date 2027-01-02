@@ -300,7 +300,7 @@ export function piedHtml() {
 
 // ---------- Le volet « Aller vers » de la barre du bas (30 déc. 2026 ; par rubriques le 2 janv. 2027) ----------
 // Les mêmes rubriques que le menu ☰, dans le même ordre, réduites à ce qui sert à un projet : LOUPE_RUBRIQUES, moins LOUPE_SANS.
-// La page ouverte n'est jamais proposée ; « Mes notes » et « Mes projets » restent réservés aux membres (SERVICES).
+// La page ouverte garde sa place, marquée « ouverte » : la liste est la même partout ; « Mes notes » et « Mes projets » restent réservés aux membres (SERVICES).
 export const LOUPE_RUBRIQUES = ['chercher', 'interpreter', 'ecrire'];
 export const LOUPE_SANS = ['#/stats'];
 const SERVICE_RECHERCHE = { ico: '🔎', titre: 'Recherche', adr: '#/' };
@@ -310,7 +310,8 @@ export function groupesLoupe(hash = '', niveau = 0) {
     nom: r.nom,
     pages: r.cmds.filter((adr) => !LOUPE_SANS.includes(adr))
       .map((adr) => (adr === '#/' ? SERVICE_RECHERCHE : serviceDe(adr)))
-      .filter((s) => permis(s, niveau) && !(s.adr === '#/' ? pageRecherche(hash) : estActif(s, hash))),
+      .filter((s) => permis(s, niveau))
+      .map((s) => ({ ...s, ouverte: s.adr === '#/' ? pageRecherche(hash) : estActif(s, hash) })),
   })).filter((g) => g.pages.length);
 }
 export const pagesLoupe = (hash, niveau) => groupesLoupe(hash, niveau).flatMap((g) => g.pages);

@@ -33,10 +33,12 @@ test('clavier : la barre se cache quand la vue visible perd plus de 150 px', () 
   assert.equal(clavierOuvert(800, 790), false); assert.equal(clavierOuvert(800, 480), true);
 });
 
-test('loupe : les rubriques du menu, jamais la page ouverte', () => {
+test('loupe : les rubriques du menu, la page ouverte marquée et à sa place', () => {
   for (const h of ['#/', '#/q/36', '#/lexique', '#/sourates', '#/tafsir/versets', '#/themes', '#/themes?q=36', '#/biblio', '#/notes', '#/biblio/livre/abc', '#/articles', '#/idees', '#/aide', '#/moi']) {
-    for (const s of pagesLoupe(h, 1)) { const ouverte = s.adr === '#/' ? /^#\/(q\/.*)?(\?.*)?$/.test(h) : (SERVICES.find((x) => x.adr === s.adr)?.actif?.test(h) || s.adr === h); assert.ok(!ouverte, `${h} ne propose pas sa propre page (${s.adr})`); }
+    assert.deepEqual(pagesLoupe(h, 1).map((s) => s.adr), pagesLoupe('#/aide', 1).map((s) => s.adr), `${h} : la même liste partout`);
+    assert.ok(pagesLoupe(h, 1).filter((s) => s.ouverte).length <= 1, h);
   }
+  assert.deepEqual(pagesLoupe('#/lexique', 1).filter((s) => s.ouverte).map((s) => s.adr), ['#/lexique']);
   assert.deepEqual(groupesLoupe('#/aide', 1).map((g) => g.nom), ['Chercher et lire', 'Interpréter', 'Écrire et créer']);
   assert.deepEqual(groupesLoupe('#/aide', 1).map((g) => g.pages.map((s) => s.adr)), [
     ['#/', '#/sourates', '#/biblio', '#/articles'], ['#/atelier', '#/lexique', '#/themes', '#/tafsir/versets'], ['#/notes', '#/atelier?projets', '#/idees']]);

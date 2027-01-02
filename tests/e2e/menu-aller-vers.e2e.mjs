@@ -20,7 +20,7 @@ export default async function (n) {
   await taille(667);
   await aller('#/lexique');
   await ouvrir('#/lexique');
-  verifier('visiteur : idées de projets, sans Mes notes ni Mes projets', (await lignes()) === 'Recherche | Les sourates | La bibliothèque | Les articles | Atelier d’interprétation | Carte des thèmes | Les versets | Idées de projets', await lignes());
+  verifier('visiteur : idées de projets, sans Mes notes ni Mes projets', (await lignes()) === 'Recherche | Les sourates | La bibliothèque | Les articles | Atelier d’interprétation | Le lexique | Carte des thèmes | Les versets | Idées de projets', await lignes());
   await fermer();
 
   await connecter('membre@essai.local');
@@ -34,8 +34,8 @@ export default async function (n) {
   }
   await fermer();
   await ouvrir('#/idees');
-  verifier('la page ouverte n’est pas proposée (idées)', !(await lignes()).includes('Idées de projets'), await lignes());
+  verifier('la page ouverte est marquée (idées)', await evaluer("return document.querySelector('#volet-projet a[aria-current=page]')?.getAttribute('href') === '#/idees';"));
   await fermer();
   await ouvrir('#/notes');
-  verifier('Mes notes non proposée sur Mes notes', !(await lignes()).includes('Mes notes'), await lignes());
+  verifier('Mes notes marquée sur Mes notes', await evaluer("return document.querySelector('#volet-projet a[aria-current=page]')?.getAttribute('href') === '#/notes';"));
 }

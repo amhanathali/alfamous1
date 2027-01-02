@@ -136,12 +136,12 @@ async function vueApercu() {
 }
 vueApercu.jeton = 0;
 
-// ---------- Le volet « Aller vers » : les rubriques du menu ☰ utiles à un projet, jamais la page ouverte ----------
+// ---------- Le volet « Aller vers » : les rubriques du menu ☰ utiles à un projet ; la page ouverte est marquée ----------
 function vueLoupe() {
   const carte = /^#\/themes/.test(location.hash); // depuis la carte, « Recherche » ramène à la recherche principale
   const lien = (s) => (carte && s.adr === '#/'
     ? '<a class="bp-lien" href="#/" data-bp-vers="principale"><span aria-hidden="true">🔎</span><span>Recherche principale</span></a>'
-    : `<a class="bp-lien" href="${s.adr}" data-bp-vers="${s.adr}"><span aria-hidden="true">${s.ico}</span><span>${s.titre}</span></a>`);
+    : `<a class="bp-lien" href="${s.adr}" data-bp-vers="${s.adr}"${s.ouverte ? ' aria-current="page"' : ''}><span aria-hidden="true">${s.ico}</span><span>${s.titre}</span></a>`);
   volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${groupesLoupe(location.hash, session.niveau || 0)
     .map((g) => `<h3 class="bp-rubrique">${g.nom}</h3><div class="bp-grille">${g.pages.map(lien).join('')}</div>`).join('')}</nav>`;
 }
@@ -173,7 +173,7 @@ function brancher() {
     else if ('bpCopier' in d) { t.disabled = true; copierVersets().then((r) => avis(messageCopie(r))).finally(() => { t.disabled = false; }); }
     else if ('bpOptions' in d) { fermer(false); ouvrirOptionsCopie(); }
     else if ('bpVider' in d) { fermer(false); demanderVider(); }
-    else if (d.bpVers) { e.preventDefault(); fermer(false); allerVers(d.bpVers); }
+    else if (d.bpVers) { e.preventDefault(); fermer(false); if (!t.hasAttribute('aria-current')) allerVers(d.bpVers); }
   });
   volet.addEventListener('input', (e) => { if (e.target.matches('[data-bp-filtre]')) { filtre = e.target.value; listeProjets(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ouvert && !document.querySelector('.infobulle')) { e.stopPropagation(); fermer(); } }, true);
