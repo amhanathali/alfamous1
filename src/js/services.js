@@ -12,7 +12,7 @@
 export const SERVICES = [
   // La recherche principale est l'accueil.
   { ico: '🔎', titre: 'Rechercher un mot ou un verset', desc: 'La recherche principale', adr: '#/', actif: /^(#\/?)?$|^#\/q\// },
-  { ico: '🗂️', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
+  { ico: '📗', titre: 'Les sourates', desc: 'Lire verset par verset', adr: '#/sourates' },
   { ico: '🌳', titre: 'Le lexique', desc: 'Les racines et leur sens', adr: '#/lexique', actif: /^#\/lexique(\/|$)/ },
   { ico: '💬', titre: 'Les versets', desc: 'Les interprétations ; pour lire : Les sourates', adr: '#/tafsir/versets',
     actif: /^#\/tafsir(?!\/donnees)(\/|$)/ },
@@ -32,7 +32,7 @@ export const SERVICES = [
   { ico: '🎓', titre: 'Apprendre à lire', desc: 'L\'arabe du Coran, en jouant', adr: '#/apprendre',
     actif: /^#\/apprendre(\/|$|\?)/ },
   // Atelier d'interprétation (24 déc. 2026) : près d'« Apprendre à lire » ; la page est ouverte à tous ; dans le menu, un cadenas dit qu'il faut un compte (lot F).
-  { verrou: true, ico: '🔎', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?(?!projets)|$)/ },
+  { verrou: true, ico: '🔬', titre: 'Atelier d’interprétation', desc: 'Toi aussi, tu peux interpréter le Coran', adr: '#/atelier', actif: /^#\/atelier(\?(?!projets)|$)/ },
   // Carte des thèmes du Coran (27 déc. 2026) : près de l'Atelier ; ouverte à tous en lecture, visiteurs compris (28 déc. 2026).
   { ico: '🗺️', titre: 'Carte des thèmes', desc: 'Les versets rangés par thème', adr: '#/themes', actif: /^#\/themes(\?|$)/ },
   // Idées de projets (31 déc. 2026) : près de l'Atelier ; ouverte à tous, visiteurs compris.

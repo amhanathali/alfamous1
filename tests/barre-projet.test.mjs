@@ -159,3 +159,8 @@ test('la barre du bas reste en thème inverse (30 déc. 2026) : dans les trois l
   assert.match(b, /\.bp-btn:focus-visible \{ outline: 2px solid var\(--lien\)/, 'le focus se voit sur les deux fonds');
   assert.match(b, /\.barre-projet \{[^}]*border-top: 2px solid var\(--lien\)/, 'un trait la sépare du volet ouvert au-dessus');
 });
+test('« Aller vers » : la page du projet en cours en tête ; Atelier et sourates ont leur propre icône', () => {
+  const b = src('src/js/barre-projet.js');
+  assert.match(b, /Mon projet : \$\{bdiArabe\(echapper\(titreProjet/); assert.match(b, /const monProjet = c \?/, 'sans projet : rien de plus');
+  for (const [adr, ico] of [['#/atelier', '🔬'], ['#/sourates', '📗']]) assert.deepEqual(SERVICES.filter((s) => s.ico === ico).map((s) => s.adr), [adr]);
+});

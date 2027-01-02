@@ -142,7 +142,10 @@ function vueLoupe() {
   const lien = (s) => (carte && s.adr === '#/'
     ? '<a class="bp-lien" href="#/" data-bp-vers="principale"><span aria-hidden="true">🔎</span><span>Recherche principale</span></a>'
     : `<a class="bp-lien" href="${s.adr}" data-bp-vers="${s.adr}"${s.ouverte ? ' aria-current="page"' : ''}><span aria-hidden="true">${s.ico}</span><span>${s.titre}</span></a>`);
-  volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${groupesLoupe(location.hash, session.niveau || 0)
+  // Projet en cours : sa page en tête, sur une seule ligne.
+  const c = projetCourant();
+  const monProjet = c ? `<a class="bp-page bp-mon-projet" href="#/projet/${encodeURIComponent(c.id)}" data-bp-page><span aria-hidden="true">🗂</span><span class="bp-ligne-nom">Mon projet : ${bdiArabe(echapper(titreProjet(c.projet)))}</span></a>` : '';
+  volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${monProjet}${groupesLoupe(location.hash, session.niveau || 0)
     .map((g) => `<h3 class="bp-rubrique">${g.nom}</h3><div class="bp-grille">${g.pages.map(lien).join('')}</div>`).join('')}</nav>`;
 }
 
