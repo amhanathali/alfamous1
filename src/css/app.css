@@ -2480,7 +2480,9 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .barre-recherche > .icone-filtres { flex: none; width: 22px; height: 22px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; margin-right: 2px; }
 .barre-recherche > .icone-filtres circle { fill: #111; stroke: none; }
 /* Rangée des filtres centrée en bas de la barre : « Filtrer », icône, espace, mots entiers, mots qui se suivent. */
-.barre-recherche { justify-content: center; }
+/* Une ligne à 375 px (2 janv. 2027) ; cibles de 44 px. */
+.barre-recherche { justify-content: center; gap: 6px; }
+.barre-recherche > label { min-height: 44px; }
 .barre-recherche > .filtrer-titre { flex: none; font-size: var(--x2); font-weight: 700; color: #111; margin-right: -2px; }
 /* Boutons des filtres (Le Coran, mots entiers, mots qui se suivent) en liquid glass : fond translucide, flou, bord clair, reflet. */
 .barre-recherche > label, .barre-recherche .mode-bouton {

@@ -58,9 +58,6 @@
 .titre-res .resume .ampoule-titre { position: static; transform: none; display: inline-grid; vertical-align: middle; width: 30px; height: 28px; }
 
 /* ---------- Champ collant : la même carte que sur l'accueil (app.css) ---------- */
-/* Sur les résultats, les deux cases restent sous le champ, sur une ligne. */
-:root.page-resultats .recherche > .barre-recherche { display: flex; flex-wrap: nowrap; justify-content: center; gap: 12px; margin: 0; }
-:root.page-resultats .recherche > .barre-recherche > label { min-height: 44px; white-space: nowrap; }
 /* ---------- Téléphone : la page de résultats, resserrée pour que le premier verset monte ---------- */
 @media (max-width: 899px) {
   :root.page-resultats .entete { padding-top: 6px; padding-bottom: 4px; }

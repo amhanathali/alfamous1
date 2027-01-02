@@ -52,9 +52,10 @@ test('résultats : la même carte de recherche que l’accueil, sans volet ni bo
   for (const vieux of ['bouton-options', 'volet-recherche', 'volet-fermer', 'volet-outils', 'texte-volet']) {
     for (const f of [html, module_, css]) assert.ok(!f.includes(vieux), vieux);
   }
-  // Aucune règle ne cache ni ne redessine un élément de la carte sur les résultats (seules les deux cases tiennent sur une ligne).
+  // Aucune règle ne cache ni ne redessine un élément de la carte sur les résultats les cases comprises.
   const carteRecherche = /page-resultats[^{}]*(\.recherche(?!-)|\.champ|\.recherche-ciel|\.rangee-bas|\.icone-loupe|\.bouton-aide|\.bouton-clavier|\.reglages-zone)[^{}]*\{/g;
-  assert.deepEqual((css.match(carteRecherche) || []).filter((r) => !r.includes('.barre-recherche')), []);
+  assert.deepEqual(css.match(carteRecherche) || [], []);
+  assert.doesNotMatch(css, /page-resultats[^{}]*\.barre-recherche/);
   // Les styles propres à la carte de l’accueil valent aussi sur les résultats.
   const app_ = lire('src/css/app.css');
   assert.doesNotMatch(app_, /:root\[data-accueil\] (\.recherche|\.barre-recherche)/);
@@ -66,4 +67,12 @@ test('←, → et ⟳ restent dans l’en-tête à toutes les largeurs', () => {
   assert.match(html, /class="nav-hist"[^>]*>\s*<button[^>]*data-nav="precedent"[\s\S]{0,200}data-nav="suivant"[\s\S]{0,200}data-nav="actualiser"[^<]*<\/button>\s*<\/span>/, 'un seul bloc');
   for (const f of ['src/css/app.css', 'src/css/resultats.css']) assert.doesNotMatch(lire(f), /\[data-nav[^{}]*\{[^}]*display: none/, `${f} ne cache aucun bouton de navigation`);
   for (const f of ['src/js/accueil.js', 'src/js/services.js']) assert.doesNotMatch(lire(f), /data-nav=|menu-nav/, `${f} : ces boutons ne sont pas répétés dans le menu ☰`);
+});
+
+test('« Mots : entiers, se suivent » : noms complets pour les lecteurs d’écran, une seule ampoule pour les deux', () => {
+  const html = lire('src/index.html');
+  assert.match(html, /class="filtrer-titre" aria-hidden="true">Mots :<\/span>\s*<label><input id="mot-entier" type="checkbox" aria-label="Mots entiers"> entiers<\/label>\s*<label><input id="contigus" type="checkbox" aria-label="Mots qui se suivent"> se suivent<\/label>/);
+  const j = lire('src/js/accueil.js');
+  const corps = j.slice(j.indexOf('function equiperReglages'), j.indexOf('// ---------- Menu'));
+  assert.equal((corps.match(/ampouleTitre\(/g) || []).length, 1);
 });

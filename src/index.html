@@ -77,11 +77,12 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
         </button>
       </div>
-      <!-- Barre du bas : les deux cases côte à côte (libellés et ampoules : accueil.js). Le champ cherche dans le Coran, puis,
+      <!-- Les deux cases sur une ligne, « Mots : » devant et une seule ampoule après (accueil.js). Le champ cherche dans le Coran, puis,
            si rien n'est trouvé, dans les interprétations (21 déc. 2026) : plus de choix d'espace. -->
-      <div class="barre-recherche">
-        <label><input id="mot-entier" type="checkbox"> entiers</label>
-        <label><input id="contigus" type="checkbox"> qui se suivent</label>
+      <div class="barre-recherche" role="group" aria-label="Mots">
+        <span class="filtrer-titre" aria-hidden="true">Mots :</span>
+        <label><input id="mot-entier" type="checkbox" aria-label="Mots entiers"> entiers</label>
+        <label><input id="contigus" type="checkbox" aria-label="Mots qui se suivent"> se suivent</label>
       </div>
       <!-- Bas de la carte : Réciter (▶, seulement quand la saisie désigne un passage ; src/js/lecteur.js) à gauche. -->
       <div class="rangee-bas">

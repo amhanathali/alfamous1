@@ -80,8 +80,7 @@ const etatTuiles = () => ({
 });
 
 // ---------- Accueil (#/) ----------
-const AIDE_MOT_ENTIER = '<p>Le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p><p>En arabe, toutes les lettres comptent, ainsi que les voyelles tapées (sauf le soukoun final) ; la shadda double la lettre (<span class="ar" lang="ar">قلّ</span>) ; <span class="ar" lang="ar">و</span> et <span class="ar" lang="ar">ف</span> devant le mot sont acceptés.</p>';
-const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
+const AIDE_MOTS = '<p><b>Entiers</b> : le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p><p>En arabe, toutes les lettres comptent, ainsi que les voyelles tapées (sauf le soukoun final) ; la shadda double la lettre (<span class="ar" lang="ar">قلّ</span>) ; <span class="ar" lang="ar">و</span> et <span class="ar" lang="ar">ف</span> devant le mot sont acceptés.</p><p><b>Se suivent</b> : si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
 const AIDE_ATELIER = '<p>Le Coran s\'adresse à tous, sans exclusive : pas seulement aux érudits. Toi aussi, tu peux l\'interpréter, et l\'IA t\'aide maintenant à étudier un mot, une racine ou un verset.</p><p>Alfamous rassemble les versets, le lexique et les articles liés ; ton IA étudie avec toi ; tu publies ce que tu as trouvé, pour enrichir les sens des mots et des versets.</p>';
 const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';
 
@@ -129,19 +128,12 @@ export function placerRecherche(accueil) {
   for (const id of ['accueil-tete', 'accueil-suite']) { const z = $(`#${id}`); if (z) z.hidden = !accueil; }
 }
 
-// Réglages « Mot entier » et « Mots qui se suivent » : libellés en clair, chacun avec son ampoule.
+// Les cases « entiers » et « se suivent » : une seule ampoule, après elles, explique les deux.
 function equiperReglages() {
-  const libelle = (id, texte, titre, aide) => {
-    const l = $(`#${id}`)?.closest('label');
-    if (!l || l.dataset.clair) return;
-    l.dataset.clair = '1';
-    l.removeAttribute('title');
-    l.lastChild.textContent = ` ${texte}`;
-    // Aide : une ampoule à côté du libellé (comme les autres réglages), qui explique le choix au clic.
-    l.insertAdjacentHTML('beforeend', ampouleTitre(titre, aide));
-  };
-  libelle('mot-entier', 'mots entiers', 'Mots entiers', AIDE_MOT_ENTIER);
-  libelle('contigus', 'mots qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
+  const barre = $('#mot-entier')?.closest('.barre-recherche');
+  if (!barre || barre.dataset.clair) return;
+  barre.dataset.clair = '1';
+  barre.insertAdjacentHTML('beforeend', ampouleTitre('Mots entiers, mots qui se suivent', AIDE_MOTS));
 }
 
 // ---------- Menu ☰ ----------
