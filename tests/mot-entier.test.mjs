@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { chercherMots } from '../src/js/recherche.js';
+import { chercherMots, analyserRequete } from '../src/js/recherche.js';
+import { motPourRecherche } from '../src/js/arabe.js';
+import { empreinteDeRequete } from '../src/js/projets-depart-outils.js';
 import { memeMot, unites, preparerPartie, partieDeMot } from '../src/js/mot-entier.js';
 import { chercherDansTextes } from '../src/js/recherche-textes.js';
 
@@ -127,4 +129,26 @@ test('la case ne touche jamais au champ : seule une saisie présente sur les ré
   assert.match(bloc, /if \(!q \|\| !\/\^#\\\/q\\\/\/\.test\(location\.hash\)\) return;/);
   assert.match(bloc, /lienRequete\(q\)/);
   assert.ok(!/value\s*=[^=]/.test(bloc), 'le champ n’est pas écrit');
+});
+
+test('menu d’un terme et fiche d’un son : chaque mot du texte se retrouve, avec et sans « mots entiers »', () => {
+  const rates = { entier: [], partie: [] };
+  for (const [, { versets }] of texte) for (const x of versets) {
+    x.ar.split(/\s+/).forEach((m, i) => {
+      const [q] = analyserRequete(`m:${motPourRecherche(m)}`).termes;
+      if (!memeMot(m, q, x.racines[i])) rates.entier.push(m);
+      if (!partieDeMot(unites(m), preparerPartie(q))) rates.partie.push(m);
+    });
+  }
+  assert.deepEqual([rates.entier.length, rates.partie.length], [0, 0], [...rates.entier.slice(0, 3), ...rates.partie.slice(0, 3)].join(' '));
+  for (const f of ['selection-voix.js', 'sons.js']) {
+    const code = readFileSync(new URL(`../src/js/${f}`, import.meta.url), 'utf8');
+    assert.match(code, /motPourRecherche/, f);
+    assert.ok(!code.includes('normaliserArabe'), f);
+  }
+});
+
+test('empreinte d’une recherche : les voyelles sont ignorées, pas la shadda ni la hamza', () => {
+  assert.equal(empreinteDeRequete('m:إِنَّ'), empreinteDeRequete('m:إنّ'));
+  assert.notEqual(empreinteDeRequete('m:إن'), empreinteDeRequete('m:إنّ'));
 });

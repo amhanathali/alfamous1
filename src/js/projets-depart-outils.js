@@ -7,7 +7,8 @@ import { analyserRequete } from './recherche.js';
 import { analyserCroisee, libelleReferences, empreinteReferences } from './recherche-croisee-outils.js';
 import { LIMITES, TEXTE_CHOISIR_TACHE, versetsMax, racinesDuProjet } from './projets-outils.js';
 
-const sansVoyelles = (s) => String(s ?? '').normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+// La shadda (U+0651) et la hamza suscrite (U+0654) restent : « إن » et « إنّ » sont deux recherches différentes.
+const sansVoyelles = (s) => String(s ?? '').normalize('NFC').replace(/[\u064B-\u0650\u0652\u0653\u0655-\u065F\u0670\u0640]/g, '');
 const pt = (ref) => String(ref).replace(':', '.');
 const unique = (l) => [...new Set(l)];
 
