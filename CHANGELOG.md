@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Créer depuis le projet** (2 janv. 2027 ; `src/js/projets-joindre.js`). Dans « Aller vers », « + Nouvelle note » et « + Nouvelle ressource » sous « Mon projet » : l’élément rejoint ce projet à l’enregistrement, avec « Annuler ». Abandon sans enregistrer : rien. Les créations faites ailleurs ne changent pas.
 - **« Aller vers » : mon projet et icônes** (2 janv. 2027). Dans un projet, « Mon projet : titre » en tête du volet mène à sa page. Icônes : Atelier d'interprétation 🔬 (la loupe reste à la recherche), Les sourates 📗.
 - **« Aller vers » par rubriques** (2 janv. 2027 ; `src/js/barre-projet.js`, `src/js/services.js`). Le volet de la barre du bas reprend les rubriques du menu ☰ utiles à un projet (Chercher et lire, Interpréter, Écrire et créer), sur deux colonnes, la même liste partout ; la page ouverte garde sa place, surlignée.
 - **Menu ☰ calé sur l'accueil** (2 janv. 2027 ; `src/js/services.js`). Rubriques : Chercher et lire, Interpréter, Écrire et créer, Partager, Apprendre l'arabe, puis Mon compte et réglages, Comprendre, Modération. Chaque page figure dans une seule rubrique ; aucune n'est retirée, droits, cadenas et compteurs inchangés. La page Aide et le fil d'Ariane suivent le même classement.

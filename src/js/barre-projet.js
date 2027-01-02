@@ -145,7 +145,9 @@ function vueLoupe() {
   // Projet en cours : sa page en tête, sur une seule ligne.
   const c = projetCourant();
   const monProjet = c ? `<a class="bp-page bp-mon-projet" href="#/projet/${encodeURIComponent(c.id)}" data-bp-page><span aria-hidden="true">🗂</span><span class="bp-ligne-nom">Mon projet : ${bdiArabe(echapper(titreProjet(c.projet)))}</span></a>` : '';
-  volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${monProjet}${groupesLoupe(location.hash, session.niveau || 0)
+  // Ce qui est créé par ces deux boutons rejoint ce projet à l'enregistrement (projets-joindre.js).
+  const creer = c && session.niveau >= 1 ? `<div class="bp-creer"><a class="btn" href="#/note/nouvelle?joindre=${encodeURIComponent(c.id)}" data-bp-page>+ Nouvelle note</a><a class="btn" href="#/biblio/proposer?joindre=${encodeURIComponent(c.id)}" data-bp-page>+ Nouvelle ressource</a></div>` : '';
+  volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${monProjet}${creer}${groupesLoupe(location.hash, session.niveau || 0)
     .map((g) => `<h3 class="bp-rubrique">${g.nom}</h3><div class="bp-grille">${g.pages.map(lien).join('')}</div>`).join('')}</nav>`;
 }
 

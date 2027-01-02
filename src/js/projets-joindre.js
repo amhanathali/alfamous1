@@ -42,12 +42,32 @@ async function ajouter(id, x) {
   const c = projetCourant(); const r = joindreElement(c.projet, x);
   if (r.plein) { avis(`${ELEMENTS_MAX} éléments au plus par projet : retires-en un sur la page du projet.`); return; }
   await modifierProjet(id, () => r.projet);
+  annoncer(id, x, nomDe(c.projet));
+}
+
+// L'avis d'un ajout, avec « Annuler » (et, pour une note privée, « Mettre dans le dossier »).
+function annoncer(id, x, nom) {
   const horsDossier = x.g === 'note' && x.prive;
   const actions = [{ texte: 'Annuler', fn: () => { retirer(id, x); } }];
   if (horsDossier) actions.unshift({ texte: 'Mettre dans le dossier', fn: () => {
     modifierProjet(id, (p) => cocherElement(p, cleElement(x.g, x.r), true)).then(() => avis('La note est dans le dossier de ton IA.'));
   } });
-  avis(`Ajouté à « ${nomDe(c.projet)} ».${horsDossier ? ' Note privée : hors du dossier de ton IA.' : ''}`, { duree: 12000, action: actions });
+  avis(`Ajouté à « ${nom} ».${horsDossier ? ' Note privée : hors du dossier de ton IA.' : ''}`, { duree: 12000, action: actions });
+}
+
+// Une note ou une ressource créée depuis « Aller vers » (?joindre=<projet>, 2 janv. 2027) rejoint ce projet à son
+// enregistrement. Le projet en cours, s'il a changé entre-temps, ne bouge pas.
+export async function joindreCreation(id, x) {
+  let nom = ''; let plein = false;
+  try {
+    const ok = await modifierProjet(id, (p) => {
+      const r = joindreElement(p, x); nom = nomDe(p); plein = !!r.plein;
+      return plein ? p : r.projet;
+    });
+    if (!ok) avis('Je n’ai pas retrouvé le projet : l’élément n’y est pas. Ajoute-le depuis sa page.', { duree: 12000 });
+    else if (plein) avis(`${ELEMENTS_MAX} éléments au plus par projet : retires-en un sur la page du projet.`);
+    else annoncer(id, x, nom);
+  } catch (e) { avis(messageErreur(e)); }
 }
 
 // Sans projet en cours : choisir un projet, ou en créer un avec le formulaire commun (projet-nouveau.js).

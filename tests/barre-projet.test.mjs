@@ -164,3 +164,11 @@ test('« Aller vers » : la page du projet en cours en tête ; Atelier et sourat
   assert.match(b, /Mon projet : \$\{bdiArabe\(echapper\(titreProjet/); assert.match(b, /const monProjet = c \?/, 'sans projet : rien de plus');
   for (const [adr, ico] of [['#/atelier', '🔬'], ['#/sourates', '📗']]) assert.deepEqual(SERVICES.filter((s) => s.ico === ico).map((s) => s.adr), [adr]);
 });
+test('créer depuis le projet : le projet voyage dans l’adresse ; joint à l’enregistrement, sans changer de projet en cours', () => {
+  const b = src('src/js/barre-projet.js');
+  for (const a of ['#/note/nouvelle?joindre=', '#/biblio/proposer?joindre=']) assert.ok(b.includes(a), a);
+  assert.match(src('src/js/notes.js'), /params\.get\('joindre'\)[^\n]*\n\s*if \(projet\) joindreCreation\(projet, \{ g: 'note'[^\n]*prive: !publier/);
+  assert.match(src('src/js/biblio.js'), /if \(joindre\) joindreCreation\(joindre, \{ g: 'ressource'/);
+  const j = src('src/js/projets-joindre.js'); const f = j.slice(j.indexOf('export async function joindreCreation'), j.indexOf('function choisirProjet'));
+  assert.match(f, /modifierProjet\(id,/); assert.doesNotMatch(f, /entrerProjet/); assert.match(f, /annoncer\(id, x, nom\)/);
+});
