@@ -110,7 +110,7 @@ export default async function (n) {
   await attendre("document.querySelector('#fenetre[open] textarea.dossier')", 15000);
   const dossier = await evaluer("return document.querySelector('#fenetre textarea.dossier').value;");
   verifier('Préparer pour mon IA : livre, chapitre, consignes', /chapitre du livre « Livre d’essai », Partie 1 : Chercher/.test(dossier) && /## Chapitre actuel \(HTML\)/.test(dossier) && /Règle d'or/.test(dossier) && /Ne retouche jamais une ligne arabe/.test(dossier), dossier.slice(0, 300));
-  verifier('Dossier : section Versets (112:1, 112:3, arabe des données) et consigne du bloc verset', /## Versets — cités dans le chapitre/.test(dossier) && /### 112:1\n/.test(dossier) && /### 112:3\n/.test(dossier) && dossier.includes(arDonnees) && /Tout verset cité est rendu en bloc arabe puis français/.test(dossier) && /## Lexique — entrées liées aux versets cités/.test(dossier) && !/Mise en forme du blog/.test(dossier), dossier.slice(dossier.indexOf('## Versets'), dossier.indexOf('## Versets') + 400));
+  verifier('Dossier : section Versets (112:1, 112:3, arabe des données) et consigne du bloc verset', /## Versets — cités dans le chapitre/.test(dossier) && /### 112:1\n/.test(dossier) && /### 112:3\n/.test(dossier) && dossier.includes(arDonnees) && /Tout verset cité est rendu en bloc arabe puis traduction/.test(dossier) && /## Lexique — entrées liées aux versets cités/.test(dossier) && !/Mise en forme du blog/.test(dossier), dossier.slice(dossier.indexOf('## Versets'), dossier.indexOf('## Versets') + 400));
   await evaluer("document.querySelector('#fenetre [data-fermer]').click(); return 1;");
 
   // 7. Export .docx : fichier téléchargé, relu dans la page (texte revu, page de garde, notes).

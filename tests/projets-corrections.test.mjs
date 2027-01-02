@@ -64,7 +64,7 @@ test('point 3 : « interpréter un verset » garde son verset, « étudier une r
   assert.ok(questionDuFormulaire({ type: 'verset', texte: 'x', cible: '' }).erreur, 'sans verset, pas de projet « verset »');
   assert.deepEqual(questionDuFormulaire({ type: 'libre', texte: 'x' }).question, { type: 'libre', texte: 'x' });
   // la recherche ne donne qu'un verset (68.35) : on propose de l'interpréter
-  assert.deepEqual(questionProposee({ type: 'texte', q: 'سلم جرم', cle: 'c' }, '68:35'), { type: 'verset', texte: 'Interpréter le verset 68.35.', ref: '68:35' });
+  assert.deepEqual(questionProposee({ type: 'texte', q: 'سلم جرم', cle: 'c' }, '68:35'), { type: 'verset', texte: 'Interpréter le verset 68:35.', ref: '68:35' });
   assert.equal(questionProposee({ type: 'texte', q: 'x' }, '').type, 'libre');
   // la cible survit à l'enregistrement et décide du dossier
   const p = projetReel();

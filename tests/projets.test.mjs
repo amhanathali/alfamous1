@@ -123,7 +123,7 @@ test('limites : plus de 50 versets, on demande ; place restante ; question et ti
   assert.ok(!demanderAvant(50) && demanderAvant(51));
   assert.equal(placeRestante(vide()), LIMITES.refs);
   assert.equal(titrePropose(racine), 'Racine سلم croisée avec جرم');
-  assert.deepEqual(questionProposee({ type: 'verset', ref: '68:35' }), { type: 'verset', texte: 'Interpréter le verset 68.35.', ref: '68:35' });
+  assert.deepEqual(questionProposee({ type: 'verset', ref: '68:35' }), { type: 'verset', texte: 'Interpréter le verset 68:35.', ref: '68:35' });
   assert.deepEqual(questionProposee(racine), { type: 'racine', texte: 'Étudier la racine سلم.', racine: 'سلم' });
   assert.equal(questionProposee(null).type, 'libre');
   assert.deepEqual(['verset', 'racine', 'libre'].map((type) => consigneDeQuestion({ type })), ['verset', 'etudier', 'etudier-mot']);

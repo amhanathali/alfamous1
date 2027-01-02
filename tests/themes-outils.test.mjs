@@ -41,4 +41,4 @@ test('exporter puis importer : aucun changement ; import partiel : seulement ce 
   const p = T.planImport(lu, T.lireFichierCarte('S|1|1-7 lou\nV|36:33|mor'), nb); assert.equal(p.sourates.length, 1); assert.deepEqual(p.versets, ['36:33']);
   assert.ok(T.planImport(lu, T.lireFichierCarte('S|1|1-8 lou'), nb).erreurs.length); assert.ok(T.lireFichierCarte('bonjour').erreurs.length);
 });
-test('bloc du dossier : dit que c\'est un avis', () => { const b = T.blocThemes(c, ['11:89', '7:85']); assert.match(b, /pas une preuve/); assert.match(b, /11\.89/); });
+test('bloc du dossier : dit que c\'est un avis', () => { const b = T.blocThemes(c, ['11:89', '7:85']); assert.match(b, /pas une preuve/); assert.match(b, /11:89/); });

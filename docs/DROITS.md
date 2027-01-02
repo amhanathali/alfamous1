@@ -63,7 +63,7 @@ Le niveau 1 est déduit du courriel vérifié. Les niveaux 2 et 3 (et 0 pour blo
 
 ## Consignes de l'Atelier d'interprétation (24 déc. 2026)
 Collection `consignes` : lue par tout membre connecté (niveau 1 et plus) ; créée et modifiée par l'admin seulement, avec l'ancienne
-version gardée dans `versions/{n}` (lisible de l'admin seulement) ; jamais supprimée ; le lien vers la note (`noteId`) se pose seul, sans nouvelle version. Une note dont le titre commence par `Skill_` n'a d'effet que pour l'admin. Testé dans `tests/regles/consignes.test.mjs`.
+version gardée dans `versions/{n}` (lisible de l'admin seulement) ; jamais supprimée. Tout se fait dans la page `#/consignes` (1er janv. 2027) : un membre y lit, seul l'admin y modifie.
 
 ## Carte des thèmes (27 déc. 2026)
 Collection `carteThemes` : une fiche `carte`, lue par tous, visiteurs compris (28 déc. 2026), par `get` seulement (pas de liste de la collection) ; son journal reste lu par l'admin ; créée et modifiée par l'admin seulement, chaque écriture avec la version suivante et sa ligne dans `journal/{version}` (lisible de l'admin seulement), dans le même lot ; jamais supprimée ; journal jamais modifié ni supprimé. Les outils de correction n'existent pas dans la page d'un membre. Testé dans `tests/regles/themes.test.mjs` (visiteur, courriel non vérifié, membre, modérateur, admin).

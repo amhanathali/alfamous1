@@ -9,6 +9,7 @@
 //   #/biblio/valider          file des modérateurs : propositions, liens signalés morts, fiches masquées
 // Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
 import { htmlJoindre } from './projets-joindre.js';
+import { lireConsignesListe, ouvrirConsignes } from './consignes-lecture.js';
 import { avis, direDans } from './avis.js';
 import { firebase, avecDelai, stockage, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
@@ -583,7 +584,9 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
         <p class="aide" id="aide-ia-indice" hidden></p>
         <div class="aide-ia-panneau" id="panneau-ia" hidden>
           <p class="aide">Copie ce texte dans l'assistant IA de ton choix (ChatGPT, Claude…). Le lien est inclus, ou le texte demande le fichier joint : dans ce cas, joins le fichier à ton message. L'assistant propose des réponses pour remplir le formulaire, que tu corriges.</p>
+          <p class="message erreur" role="alert" data-ia-erreur hidden><span></span> <button type="button" class="lien-bouton" data-ia-reessayer>Réessayer</button></p>
           <textarea id="prompt-ia" readonly rows="8" data-sans-outils></textarea>
+          <p><button type="button" class="lien-bouton" data-ia-consignes>Lire les consignes</button></p>
           <div class="gauche"><button class="btn principal" type="button" id="copier-ia">Copier le texte</button> <span class="aide" id="copie-ok"></span></div>
         </div>
       </div>
@@ -628,14 +631,31 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
   const prompt = form.querySelector('#prompt-ia');
   const envoyer = form.querySelector('#envoyer');
   // Le texte à copier : lien (ou fichier joint), titre et type déjà connus
-  const construirePrompt = () => promptIa(r.fichier ? '' : form.url.value, form.titre.value, { fichier: !!r.fichier, type: form.type.value });
+  // La consigne est lue à l'ouverture du panneau : sans elle, aucun texte n'est préparé, et on le dit.
+  let consignes = null;
+  const poserPrompt = () => {
+    const err = form.querySelector('[data-ia-erreur]'); err.hidden = true; prompt.value = '';
+    if (consignes) {
+      try { prompt.value = promptIa(r.fichier ? '' : form.url.value, form.titre.value, { fichier: !!r.fichier, type: form.type.value }, consignes); }
+      catch (e) { err.hidden = false; err.firstElementChild.textContent = messageErreur(e); }
+    }
+    form.querySelector('#copier-ia').disabled = !prompt.value;
+  };
+  const chargerConsignes = async () => {
+    const err = form.querySelector('[data-ia-erreur]'); err.hidden = true; prompt.placeholder = 'Chargement des consignes…';
+    try { consignes = await lireConsignesListe(); poserPrompt(); }
+    catch (e) { err.hidden = false; err.firstElementChild.textContent = `Je n’ai pas pu lire les consignes : ${messageErreur(e)}`; }
+    prompt.placeholder = '';
+  };
+  form.querySelector('[data-ia-reessayer]').addEventListener('click', chargerConsignes);
+  form.querySelector('[data-ia-consignes]').addEventListener('click', () => ouvrirConsignes('biblio'));
   const majIa = () => {
     // Lien à résumer : celui saisi, sinon le lien du fichier déjà envoyé (brouillon)
     // Brouillon à fichier envoyé : l'IA reçoit le fichier joint, pas le lien (non lisible par une IA)
     const fichierJoint = !!r.fichier;
     const valide = fichierJoint || lienValide(form.url.value);
     aideIa.disabled = !valide;
-    if (valide) prompt.value = construirePrompt(); else { panneau.hidden = true; aideIa.setAttribute('aria-expanded', 'false'); }
+    if (valide) poserPrompt(); else { panneau.hidden = true; aideIa.setAttribute('aria-expanded', 'false'); }
     majZoneIa();
   };
   // Discrète : fermée par défaut, et absente quand le titre et le résumé sont déjà remplis (préremplissage réussi)
@@ -646,7 +666,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
     if (zoneIa.hidden) { panneau.hidden = true; aideIa.setAttribute('aria-expanded', 'false'); }
   }
   form.resume.addEventListener('input', majZoneIa);
-  form.type.addEventListener('change', () => { if (!aideIa.disabled) prompt.value = construirePrompt(); });
+  form.type.addEventListener('change', () => { if (!aideIa.disabled) poserPrompt(); });
   // Envoyer : seulement avec un fichier ou un lien https
   // Un livre (Word ou PDF) : partager dans la Biblio, ou le travailler comme manuscrit privé (livres.js)
   const choixLivre = form.querySelector('[data-choix-livre]');
@@ -681,10 +701,10 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
     majIa(); majEnvoyer();
   });
   form.titre.addEventListener('input', () => {
-    if (r.fichier || lienValide(form.url.value)) prompt.value = construirePrompt();
+    if (r.fichier || lienValide(form.url.value)) poserPrompt();
     majZoneIa();
   });
-  aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; aideIa.setAttribute('aria-expanded', String(!panneau.hidden)); });
+  aideIa.addEventListener('click', () => { panneau.hidden = !panneau.hidden; aideIa.setAttribute('aria-expanded', String(!panneau.hidden)); if (!panneau.hidden && !consignes) chargerConsignes(); });
   form.querySelector('#copier-ia').addEventListener('click', async () => {
     const ok = form.querySelector('#copie-ok');
     try { await navigator.clipboard.writeText(prompt.value); ok.textContent = 'Copié.'; }

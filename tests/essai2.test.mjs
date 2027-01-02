@@ -1,4 +1,5 @@
 // Deuxième essai réel (25 déc. 2026) : les cinq corrections de l'Atelier.
+import { CONSIGNES_V59 } from '../scripts/lib/consignes-depart-v59.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,11 +19,11 @@ const pt = (r) => r.replace(':', '.');
 // ---------- 1 et 2 : versets inventés, comptes ----------
 test('renvoi : les absents, les versets inventés à retirer et les doubles, en un seul message', () => {
   const m = demandeRenvoi(['3:85', '6:127'], 'ÉPREUVE', { hors: ['64:73', '71:79'], doubles: ['2:208'] });
-  assert.match(m, /Il manque 2 versets dans TIENT, RÉSISTE ou NE SAIS PAS : 3\.85, 6\.127\./);
-  assert.match(m, /Retire 64\.73, 71\.79 : ces versets ne sont pas dans le dossier/);
-  assert.match(m, /Classe une seule fois 2\.208/);
+  assert.match(m, /Il manque 2 versets dans TIENT, RÉSISTE ou NE SAIS PAS : 3:85, 6:127\./);
+  assert.match(m, /Retire 64:73, 71:79 : ces versets ne sont pas dans le dossier/);
+  assert.match(m, /Classe une seule fois 2:208/);
   assert.match(m, /Redonne le bloc entier, corrigé\.$/);
-  assert.match(demandeRenvoi(['4:92'], 'LEXIQUE'), /Il manque 1 verset dans FAMILLES ou NON CLASSÉS : 4\.92\. Redonne le bloc entier, avec chacun/);
+  assert.match(demandeRenvoi(['4:92'], 'LEXIQUE'), /Il manque 1 verset dans FAMILLES ou NON CLASSÉS : 4:92\. Redonne le bloc entier, avec chacun/);
 });
 
 test('épreuve : un verset inventé n\'est ni compté « tient » ni oublié dans le renvoi ; le total est juste', () => {
@@ -36,10 +37,10 @@ test('épreuve : un verset inventé n\'est ni compté « tient » ni oublié dan
   const texte = notes.map((n) => n.texte).join('\n');
   const total = r.tient + r.resiste + r.nesaispas;
   assert.match(texte, new RegExp(`${total} versets éprouvés sur ${refs.length} : 8 tiennent, 1 résistent`));
-  assert.match(texte, /Versets cités qui ne sont pas dans le dossier \(non comptés\) : 64\.73, 71\.79/);
+  assert.match(texte, /Versets cités qui ne sont pas dans le dossier \(non comptés\) : 64:73, 71:79/);
   const renvois = notes.filter((n) => n.renvoi);
   assert.equal(renvois.length, 1, 'un seul message à renvoyer');
-  assert.match(renvois[0].renvoi, /Retire 64\.73, 71\.79/); assert.match(renvois[0].renvoi, /Il manque/);
+  assert.match(renvois[0].renvoi, /Retire 64:73, 71:79/); assert.match(renvois[0].renvoi, /Il manque/);
 });
 
 test('épreuve complète sans erreur : tout est « ok », aucun renvoi', () => {
@@ -52,7 +53,7 @@ test('épreuve complète sans erreur : tout est « ok », aucun renvoi', () => {
 test('étude (LEXIQUE) : un verset hors dépôt donne aussi le message à renvoyer', () => {
   const corps = `SENS : s\nBASE : x\nCROISEMENTS :\n- rien\nFAMILLES :\n- f : ${depot.refs.map(pt).join(', ')}, 64.73\nRÉSISTE : rien\nNON CLASSÉS : rien\nÉCARTS : rien\nDONNÉES MANQUANTES : rien\nSTATUT : provisoire`;
   const n = controlesDepot({ type: 'LEXIQUE', cle: 'سلم', corps }, depot).find((x) => x.renvoi && /pas dans le dépôt/.test(x.texte));
-  assert.ok(n); assert.match(n.renvoi, /Retire 64\.73/);
+  assert.ok(n); assert.match(n.renvoi, /Retire 64:73/);
 });
 
 // ---------- 3 : articles ----------
@@ -106,11 +107,11 @@ import { CONSIGNES_DEPART } from '../scripts/lib/consignes-depart.mjs';
 import { CONSIGNES_V51 } from '../scripts/lib/consignes-depart-v51.mjs';
 import { planifier } from '../scripts/lib/consignes-miseajour.mjs';
 test('consignes 5.2 : décision INCOMPLET limitée, négation 6.125 / 3.64, articles non exigés, épreuve ligne par ligne', () => {
-  const par = (id) => CONSIGNES_DEPART.find((c) => c.id === id).texte;
+  const par = (id) => CONSIGNES_V59.find((c) => c.id === id).texte;
   assert.match(par('commune'), /INCOMPLET dans deux cas seulement[^\n]*Tout autre manque \(lexique, interprétations ou articles non exigés\) va dans MANQUE et ne t'arrête pas\./);
   for (const x of ['(6.125)', '(« nous n\'associons rien, nous sommes muslimūn », 3.64)', 'Les articles sans texte joint ne sont pas exigés', 'sans étiquette comme « F1 »']) assert.ok(par('etudier').includes(x), x);
   for (const x of ['Rien d\'autre : ni lexique, ni articles, ni interprétations', 'une ligne par verset', 'le total doit être celui de l\'inventaire', 'Toute référence absente du dossier est une faute', 'jamais une liste de sens', 'donne l\'avis « abandonner »']) assert.ok(par('eprouver').includes(x), x);
-  assert.equal(CONSIGNES_DEPART.length, 9);
+  assert.equal(CONSIGNES_V59.length, 9);
 });
 test('consignes 5.2 : la version 5.1 intacte passe à la 5.2 ; une consigne modifiée, ou à note Skill_ modifiée, est gardée', () => {
   const nouveau = CONSIGNES_DEPART.find((c) => c.id === 'etudier').texte; const v51 = CONSIGNES_V51.find((c) => c.id === 'etudier').texte;

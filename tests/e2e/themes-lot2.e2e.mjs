@@ -127,8 +127,9 @@ export default async function (n) {
   await clic('[data-option="themes"]');
   await pause(500);
   verifier('J : cocher la case n\'ouvre aucune fenêtre (la copie de versets n\'écoute plus les cases de l\'Atelier)', !(await evaluer("return !!document.querySelector('#fenetre')?.open;")));
-  // Aucune consigne n'est installée dans les émulateurs : « Continuer sans consigne » (le dossier part seul)
-  if (await visible('[data-consignes-sans]')) await clic('[data-consignes-sans]');
+  // Le dossier seul est mesuré ici : « Aucune consigne » (les consignes sont installées par le peuplement).
+  await attendre("document.querySelector('[data-consigne-tache]')", 30000);
+  await evaluer("const s = document.querySelector('[data-consigne-tache]'); s.value = 'aucune'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1;");
   await pause(500);
   let dossier = await rassembler();
   const debut = dossier.indexOf('## Thèmes des passages');

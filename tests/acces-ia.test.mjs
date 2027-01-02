@@ -1,4 +1,5 @@
 // Consignes 5.8 (30 déc. 2026) : page témoin, ligne « ACCÈS WEB » de la fiche, dossier qui se suffit.
+import { CONSIGNES_V59 } from '../scripts/lib/consignes-depart-v59.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -64,15 +65,15 @@ test('le code de la page témoin n\'est pas pris pour le code de fin du dossier'
 });
 
 test('consignes 5.8 : essai d\'accès avant « PHASE 1 », fiche à jour, verset sans croisement ; moins de 2 000 caractères de plus', () => {
-  const c = par(CONSIGNES_DEPART, 'commune');
+  const c = par(CONSIGNES_V59, 'commune');
   assert.ok(c.indexOf('ACCÈS AUX PAGES') > 0 && c.indexOf('ACCÈS AUX PAGES') < c.indexOf('PHASE 1.'));
   assert.match(c, /ACCÈS WEB : \(un des quatre états\)\nPAGES OUVERTES SUR LE WEB : \(seulement celles dont tu as lu le texte/);
   assert.match(c, /N'exige aucun abonnement ni aucun autre outil : coller le texte suffit toujours\./);
   assert.ok(!/Ne me demande aucun abonnement/.test(c));
-  assert.match(par(CONSIGNES_DEPART, 'verset'), /Si le dossier n'a aucun verset croisé, la décision est INCOMPLET/);
-  const ajout = CONSIGNES_DEPART.reduce((n, x) => n + x.texte.length - par(CONSIGNES_5_7, x.id).length, 0);
+  assert.match(par(CONSIGNES_V59, 'verset'), /Si le dossier n'a aucun verset croisé, la décision est INCOMPLET/);
+  const ajout = CONSIGNES_V59.reduce((n, x) => n + x.texte.length - par(CONSIGNES_5_7, x.id).length, 0);
   assert.ok(ajout > 0 && ajout < 2000, String(ajout));
-  for (const id of ['etudier', 'etudier-mot', 'eprouver', 'reviser', 'ecrire', 'contenu', 'publier']) assert.equal(par(CONSIGNES_DEPART, id), par(CONSIGNES_5_7, id), id);
+  for (const id of ['etudier', 'etudier-mot', 'eprouver', 'reviser', 'ecrire', 'contenu', 'publier']) assert.equal(par(CONSIGNES_V59, id), par(CONSIGNES_5_7, id), id);
 });
 
 test('{temoin} : l\'adresse de la page témoin du site en cours, dans toutes les tâches ; jamais le code', () => {

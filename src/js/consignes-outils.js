@@ -45,7 +45,7 @@ export function pagesPublication(origine, { verset = '', racine = '' } = {}) {
 
 // Ce que remplissent {choix}, {titre}, {pages} et {temoin} (l'adresse de la page témoin du site en cours).
 export function valeursConsignes({ tache, texte, racines = [], versets = [], origine = '' }) {
-  const choix = ['etudier', 'etudier-mot', 'eprouver'].includes(tache) ? racines.join(' ') : tache === 'verset' ? versets.map((r) => r.replace(':', '.')).join(' ') : titreDuTexte(texte);
+  const choix = ['etudier', 'etudier-mot', 'eprouver'].includes(tache) ? racines.join(' ') : tache === 'verset' ? versets.join(' ') : titreDuTexte(texte);
   return { choix, titre: titreDuTexte(texte), temoin: `${String(origine || '').replace(/\/$/, '')}${ADRESSE_TEMOIN}`, pages: pagesPublication(origine, { verset: versets[0], racine: racines[0] }) };
 }
 

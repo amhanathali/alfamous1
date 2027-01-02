@@ -193,7 +193,7 @@ export function refsPassage(c, ref, max = 20) {
 // ---------- Dossier pour l'IA ----------
 export const AVIS_DOSSIER = 'Les thèmes rangent les versets ; ils ne prouvent pas le sens d\'un mot. C\'est un avis pour ranger, pas une preuve : ne définis jamais un mot par son thème, éprouve plutôt ton sens d\'un thème à l\'autre.';
 const lignesThemes = (c, refs, max) => {
-  const nom = (t) => c.themes[t]?.nom || t; const point = (r) => r.replace(':', '.');
+  const nom = (t) => c.themes[t]?.nom || t; const point = (r) => r.replace('.', ':'); // références 2:3 dans le dossier pour l'IA
   const tous = themesDesRefs(c, refs);
   const l = tous.slice(0, max).map((x) => `- ${nom(x.code)} : ${x.refs.length} verset${x.refs.length > 1 ? 's' : ''} (${x.refs.slice(0, 12).map(point).join(', ')}${x.refs.length > 12 ? '…' : ''})`);
   if (tous.length > max) l.push(`- … et ${tous.length - max} autre${tous.length - max > 1 ? 's' : ''} thème${tous.length - max > 1 ? 's' : ''}`);

@@ -1,4 +1,5 @@
 // Biblio : fonctions pures (testées par npm test, tests/biblio.test.mjs), mêmes bornes que les règles Firestore.
+import { composerBiblio } from './consignes-ia-outils.js';
 import { normaliserCle } from './lexique-outils.js';
 
 export const TYPES_BIBLIO = { article: 'Article', livre: 'Livre', audio: 'Audio', video: 'Vidéo', image: 'Image', site: 'Site' };
@@ -83,32 +84,17 @@ export const lienValide = (url) => /^https:\/\/\S+$/.test(String(url || '').trim
 // Lien public d'un fichier joint (Storage, lecture selon storage.rules) : écrit dans la fiche seulement à la publication.
 export const urlFichierPublic = (bucket, chemin) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(chemin)}?alt=media`;
 
-// Prompt copié par la personne dans son assistant IA : le lien (et le titre, s'il est saisi) y sont inclus.
+// Prompt copié par la personne dans son assistant IA : le lien (et le titre, s'il est saisi) y sont inclus. Le texte vient de
+// la consigne « biblio-presenter » (liste) ; ici, seulement les parties qui changent.
 // fichier : le document est joint au message (le lien Storage d'une fiche privée n'est pas lisible par l'IA).
-export function promptIa(url, titre = '', { fichier = false, type = '' } = {}) {
+export function promptIa(url, titre = '', { fichier = false, type = '' } = {}, liste = []) {
   const nom = TYPES_BIBLIO[type] || ''; // type déjà connu (fichier déposé, lien reconnu ou choix de la page) : inutile de le redemander
   const t = titre.trim() ? `« ${titre.trim()} »` : 'la ressource';
-  return [
-    'Tu m’aides à présenter une ressource sur la Biblio d’Alfamous, qui sert à la recherche coranique.',
-    '',
-    fichier ? `Lis ${t} dans le document joint à ce message.` : `Lis ${t} à cette adresse : ${url.trim()}`,
-    ...(nom ? [`Type de la ressource, déjà choisi : ${nom}.`] : []),
-    '',
-    'Rédige en français :',
-    '1. Un résumé de 2 ou 3 phrases : de quoi ça traite, ce que ça apporte.',
-    '2. Une phrase sur son intérêt pour la recherche coranique, s’il y en a un (versets, racines, lexique).',
-    '3. 3 à 5 mots-clés.',
-    '',
-    '4. Puis propose des réponses pour le formulaire, sous cette forme :',
-    '- Titre : le titre exact de la ressource',
-    ...(nom ? [] : ['- Type : Article, Livre, Audio, Vidéo, Image ou Site']),
-    '- Langue : français, anglais, arabe, tamazight ou autre langue',
-    '- Auteur(s) et année : seulement si tu les trouves',
-    '- Résumé : le résumé du point 1',
-    '- En relation avec l’analyse coranique : oui ou non',
-    '',
-    'Reste fidèle au texte : n’invente rien, et dis clairement ce que tu n’as pas pu lire.',
-  ].join('\n');
+  return composerBiblio(liste, {
+    lecture: fichier ? `Lis ${t} dans le document joint à ce message.` : `Lis ${t} à cette adresse : ${url.trim()}`,
+    type: nom ? `Type de la ressource, déjà choisi : ${nom}.` : '',
+    champType: nom ? '' : '- Type : Article, Livre, Audio, Vidéo, Image ou Site',
+  });
 }
 
 // Vérification du formulaire ; '' si tout va bien. prive : la fiche reste privée (résumé et lien facultatifs) ; une fiche

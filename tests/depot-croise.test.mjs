@@ -40,8 +40,8 @@ test('dépôt : inventaire en tête, versets numérotés, preuves, voisins marqu
   const { d } = dossier(); const t = assemblerCroise(d); const n = croise.versets.length;
   assert.ok(n > 40);
   assert.ok(t.indexOf('## INVENTAIRE') < t.indexOf('PREUVES DEMANDÉES') && t.indexOf('PREUVES DEMANDÉES') < t.indexOf('#### n° 1 '));
-  assert.match(t, /#### n° 1 — \d+\.\d+/);
-  assert.match(t, new RegExp(`#### n° ${n} — \\d+\\.\\d+`));
+  assert.match(t, /#### n° 1 — \d+:\d+/);
+  assert.match(t, new RegExp(`#### n° ${n} — \\d+:\\d+`));
   assert.ok(!/\[\d+\/\d+\]/.test(t), 'plus de [17/48] : 17/48 se lit 17.48, un vrai verset');
   assert.ok(t.trimEnd().endsWith('FIN DU DOSSIER. Code : QAF-7315'));
   assert.match(t, /Racine سلم : 127 versets dans le Coran ; \d+ versets annoncés/);
@@ -50,12 +50,12 @@ test('dépôt : inventaire en tête, versets numérotés, preuves, voisins marqu
   assert.match(t, /Lexique كفر : non lu \(hors ligne\)/, '« vide » et « non lu » sont deux choses différentes');
   assert.match(t, /جرم : opposé/);
   assert.match(t, /hypothèse de départ du membre, jamais un fait/);
-  assert.ok(t.includes('Voisin, pour le contexte, non compté : 36.59 (contient جرم)'));
+  assert.ok(t.includes('Voisin, pour le contexte, non compté : 36:59 (contient جرم)'));
   assert.ok(!/ZARB|translittération/i.test(t));
   assert.match(t, /aucun article n'étudie la racine سلم, et 1 autre cite seulement/); // cet article n'a pas la racine : compté, pas résumé
   assert.ok(!t.includes('muslim VS mujrim'));
-  // références au format 2.178 : jamais 2:178 dans les en-têtes
-  assert.ok(!/#### n° \d+ — \d+:\d+/.test(t));
+  // références au format 2:178 : jamais 2.178 dans les en-têtes
+  assert.ok(!/#### n° \d+ — \d+\.\d+/.test(t));
 });
 
 test('dépôt : choisis hors du croisement dits non joints, mots sans marque, dossier sans verset signalé', () => {
@@ -71,7 +71,7 @@ test('dépôt : choisis hors du croisement dits non joints, mots sans marque, do
 test('preuves attendues : référence au format 2.178 et dernier mot arabe copié des données', () => {
   const { d, preuves } = dossier(); const att = preuvesAttendues(d.versets, preuves);
   assert.equal(att.length, 3);
-  for (const p of att) { assert.match(p.ref, /^\d+\.\d+$/); assert.ok(p.dernierMot.length > 0); }
+  for (const p of att) { assert.match(p.ref, /^\d+:\d+$/); assert.ok(p.dernierMot.length > 0); }
   assert.equal(dernierMot('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ'), 'ٱلرَّحْمَٰنِ');
 });
 
@@ -121,7 +121,7 @@ test('références : 2.178, 2:178 et plages 2.178-180 ; la couverture compte les
   assert.deepEqual(c.manquants, ['4:92']);
   assert.equal(c.phrase, '3 versets classés sur 4');
   assert.equal(c.complet, false);
-  assert.match(demandeRenvoi(c.manquants, 'LEXIQUE'), /Il manque 1 verset dans FAMILLES ou NON CLASSÉS : 4\.92\. Redonne le bloc entier/);
+  assert.match(demandeRenvoi(c.manquants, 'LEXIQUE'), /Il manque 1 verset dans FAMILLES ou NON CLASSÉS : 4:92\. Redonne le bloc entier/);
   const e = couverture('TIENT : 2.208, 2.112\nRÉSISTE :\n- 2.208 : raison\nNE SAIS PAS : 3.19, 4.92', 'ÉPREUVE', ['TIENT', 'RÉSISTE', 'NE SAIS PAS'], refs);
   assert.deepEqual(e.doubles, ['2:208'], 'un verset classé deux fois');
   const hors = couverture(bloc(), 'LEXIQUE', ['FAMILLES', 'NON CLASSÉS'], ['2:208'], { contientRacine: () => false });
@@ -144,7 +144,7 @@ test('contrôles d\'un bloc : sans dépôt rien ; avec dépôt, couverture et st
   const dep = { code: 'AAA-0001', preuves: [], nbVersets: 4, refs: ['2:208', '2:112', '3:19', '4:92'], racine: 'سلم' };
   const notes = controlesDepot(b, dep);
   assert.ok(notes.some((n) => /3 versets classés sur 4/.test(n.texte)));
-  assert.ok(notes.some((n) => n.renvoi && /4\.92/.test(n.renvoi)));
+  assert.ok(notes.some((n) => n.renvoi && /4:92/.test(n.renvoi)));
   assert.ok(notes.some((n) => /« établi »/.test(n.texte)));
   assert.ok(notes.every((n) => ['ok', 'avert'].includes(n.niveau)));
   const sansRub = controlesDepot({ type: 'LEXIQUE', cle: 'سلم', corps: 'SENS : x' }, dep);
@@ -169,7 +169,7 @@ test('un verset classé deux fois est signalé : deux familles, ou une famille e
   assert.deepEqual(c.doubles, ['33:56']);
   assert.equal(c.complet, true);
   const n = controlesDepot({ type: 'LEXIQUE', cle: 'سلم', corps }, { code: 'A', preuves: [], nbVersets: 3, refs: ['2:208', '33:56', '3:19'], racine: 'سلم' });
-  assert.ok(n.some((x) => /plus d'une fois/.test(x.texte) && x.texte.includes('33.56')));
+  assert.ok(n.some((x) => /plus d'une fois/.test(x.texte) && x.texte.includes('33:56')));
   const ok = couverture(corps.replace('NON CLASSÉS : 33.56', 'NON CLASSÉS : rien').replace('2.208, 33.56', '2.208').replace('33.56, 3.19', '33.56, 3.19'), 'LEXIQUE', ['FAMILLES', 'NON CLASSÉS'], ['2:208', '33:56', '3:19']);
   assert.deepEqual(ok.doubles, []);
 });

@@ -70,10 +70,10 @@ const dossier = (extra = {}) => {
 };
 test('dépôt du verset : 68.35 en n° 1, contexte marqué et non compté, inventaire, preuves, code à la dernière ligne', () => {
   const { c, d } = dossier(); const t = assemblerVerset(d); const n = c.versets.length;
-  assert.match(t, /^# Dépôt — verset 68\.35 croisé avec سلم, جرم, جعل/);
-  assert.ok(t.includes('- Verset étudié : 68.35, toujours joint, en tête (n° 1).'));
-  assert.match(t, new RegExp(`#### n° 1 — 68\\.35 \\(verset étudié\\)`));
-  assert.match(t, new RegExp(`#### n° ${n} — \\d+\\.\\d+`)); assert.ok(!t.includes(`#### n° ${n + 1} `));
+  assert.match(t, /^# Dépôt — verset 68:35 croisé avec سلم, جرم, جعل/);
+  assert.ok(t.includes('- Verset étudié : 68:35, toujours joint, en tête (n° 1).'));
+  assert.match(t, new RegExp(`#### n° 1 — 68:35 \\(verset étudié\\)`));
+  assert.match(t, new RegExp(`#### n° ${n} — \\d+:\\d+`)); assert.ok(!t.includes(`#### n° ${n + 1} `));
   assert.ok(t.indexOf('#### n° 1 —') < t.indexOf('Contexte, non compté :') && t.indexOf('Contexte, non compté :') < t.indexOf('#### n° 2 —'));
   assert.equal((t.match(/Contexte, non compté : /g) || []).length, c.contexte.length);
   assert.match(t, /Contexte : \d+ versets? d'avant et d'après, dans la même sourate \(jusqu'à 2 de chaque côté\)/);
@@ -81,7 +81,7 @@ test('dépôt du verset : 68.35 en n° 1, contexte marqué et non compté, inven
   assert.match(t, /## Interprétations du verset \(avis signés, pas des preuves\)\n- Azemni, 3 déc\. 2026 : mot à mot signé/);
   assert.match(t, /PREUVES DEMANDÉES : versets? n° /);
   assert.ok(/FIN DU DOSSIER\. Code : QAF-7315$/.test(t));
-  assert.ok(!/#### n° \d+ — \d+:\d+/.test(t), 'références au format 68.35');
+  assert.ok(!/#### n° \d+ — \d+\.\d+/.test(t), 'références au format 68:35');
 });
 test('dépôt du verset : preuves attendues sur les versets joints, le dépôt gardé pour le contrôle porte le genre « verset »', () => {
   const { c, preuves } = dossier();
@@ -91,7 +91,7 @@ test('dépôt du verset : preuves attendues sur les versets joints, le dépôt g
   assert.match(lire('retour-ia.js'), /VERSET: \['verset', 'croisement', 'classique'\]/);
 });
 test('consigne « interpréter un verset » : le verset est la valeur de {choix}, au format 68.35', () => {
-  assert.equal(valeursConsignes({ tache: 'verset', texte: 'T', versets: [REF] }).choix, '68.35');
+  assert.equal(valeursConsignes({ tache: 'verset', texte: 'T', versets: [REF] }).choix, '68:35');
   assert.match(CONSIGNES_DEPART.find((c) => c.id === 'verset').texte, /versets « contexte » servent à comprendre la phrase/);
 });
 

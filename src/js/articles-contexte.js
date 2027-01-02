@@ -10,6 +10,8 @@ import { normaliserCle } from './lexique-outils.js';
 import { FAMILLES } from './articles-outils.js';
 import { texteBrut } from './articles-assainir.js';
 import * as D from './donnees.js';
+import { composerDossier } from './consignes-ia-outils.js';
+import { lireConsignesListe, ouvrirConsignes } from './consignes-lecture.js';
 import { lexiqueDe } from './dossier-briques.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
@@ -267,37 +269,6 @@ export function creerPanneau(o) {
 }
 
 // ---------- Dossier pour IA (ex-« Dossier pour Claude », renommé le 11 déc. 2026) ----------
-const CONSIGNES = {
-  commun: [
-    'Ne cite aucun verset de mémoire : utilise uniquement les versets copiés ci-dessous (texte arabe et translittération d\'Alfamous1).',
-    'Distingue toujours les faits, les déductions et les hypothèses ; signale ce qui est invérifiable.',
-    'Garde ma voix : propose les modifications importantes en « avant / après » avec une raison.',
-    'Mise en forme du blog : arabe seul sur sa ligne, translittération dans le texte ; réponds en HTML simple (h2, h3, p, ul, blockquote, table), sans <style> ni <script>.',
-  ],
-  coran: [
-    'Règle d\'or : le sens d\'un mot du Coran se déduit uniquement de ses occurrences dans le Coran (occurrences, amis, amis contigus) ; aucun hadith, tradition orale ni exégèse classique comme source du sens.',
-    'Les interprétations doivent être conformes au lexique ci-dessous ; un conflit se signale sans le trancher ; toute nouvelle interprétation porte le statut « à valider ».',
-  ],
-  critiques: ['Hadiths et récits traditionnels peuvent être cités comme objets d\'examen, jamais comme source du sens d\'un mot. Rester pédagogique, sans caricaturer les personnes.'],
-  identite: ['Vérifier dates, faits, chiffres et noms officiels ; ne pas appliquer la méthode coranique, sauf si le texte cite le Coran.'],
-  reflexions: ['Sources citées ; données scientifiques avérées seulement.'],
-  // Chapitre d'un livre de travail (Biblio › Livres, 12 déc. 2026).
-  livre: [
-    'C\'est un chapitre de mon livre : garde ma voix, mon style et la forme (dialogue, citations) ; rien d\'inventé, rien de retiré sans le dire.',
-    'Garde les balises du chapitre telles quelles : <p class="ws-…"> (styles du livre), <sup data-note="…"> (appels de notes) et la liste finale <ol class="notes-chapitre"> (les notes).',
-    'Ne retouche jamais une ligne arabe : recopie-la à l\'identique.',
-    'Tout verset cité est rendu en bloc arabe puis français : <div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">arabe recopié de la section « Versets » ci-dessous</p><p class="ws-Citation">traduction (s.v)</p></div>. Jamais d\'arabe tapé de mémoire.',
-  ],
-};
-
-// Texte d'un autre auteur (livre « oeuvre », 13 déc. 2026) : version en français d'aujourd'hui, sans changer le sens.
-const consignesOeuvre = (o) => [
-  `Ce chapitre est un texte de ${o.auteur || 'un autre auteur'}${o.edition ? ` (${o.edition})` : ''}, à rendre en français d'aujourd'hui SANS EN CHANGER LE SENS : suis l'original phrase par phrase, dans le même ordre ; rien d'ajouté, rien de retranché ; garde ses mots autant que possible.`,
-  'Une phrase trop longue peut être découpée ou ponctuée autrement, avec les mêmes mots ; une tournure qui ne se dit plus est remplacée par son équivalent actuel. Garde sa voix (première personne, ses exemples).',
-  'Un mot rare ou trop vieilli pour être compris reste dans le texte et est expliqué en note : appel <sup data-note="n">n</sup> et note <li data-note="n" data-source="edition"> dans la liste finale (note de la présente édition, jamais attribuée à l\'auteur). Garde les notes existantes et leur attribut data-source.',
-  'Un paragraphe du texte d\'origine = un paragraphe de la version d\'aujourd\'hui, dans le même ordre (l\'atelier les met en vis-à-vis).',
-];
-
 // Contexte d'une note : ce sur quoi elle porte (verset, racine, entrée du lexique) y entre aussi.
 export function contexteDeNote(contexte, lien) {
   const c = normaliserContexte(structuredClone(contexte || {}));
@@ -307,8 +278,11 @@ export function contexteDeNote(contexte, lien) {
   return c;
 }
 
+// L'endroit d'usage des consignes (page Consignes) : livre, note ou article.
+const endroitDuDossier = (d) => (d.livre ? 'livre' : d.note ? 'note' : 'article');
 // d : { titre, corps, contexte, famille, libelles, resume } ; d.note (vrai) : dossier d'une note, sans famille.
-export async function construireDossier(d, article) {
+// liste : les consignes (consignes-lecture.js) ; lues ici si on ne les donne pas.
+export async function construireDossier(d, article, liste = null) {
   const x = normaliserContexte(d.contexte);
   const L = [];
   const coran = d.famille === 'racines' || x.versets.length || x.racines.length || x.lexique.length || d.livre?.lieCoran;
@@ -319,9 +293,9 @@ export async function construireDossier(d, article) {
   } else L.push(d.note ? `Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (onglet Notes).` : `Préparé le ${new Date().toLocaleString('fr-CA')} dans l'atelier Alfamous1 (onglet Articles)${article?.id ? `, article ${article.id}${article.slug ? ` (adresse ${article.slug})` : ''}` : ''}.`);
   if (!d.note) L.push(`Famille : ${FAMILLES[d.famille] || d.famille} · Libellés : ${d.libelles.join(', ') || '—'} · Conversation à ouvrir : « [Blog] … » dans le projet Gestion des projets Amha.`);
   if (d.resume) L.push(`Résumé actuel : ${d.resume}`);
+  const cons = composerDossier(liste || await lireConsignesListe(), { endroit: endroitDuDossier(d), coran: !!coran, famille: d.famille, oeuvre: d.livre?.oeuvre || null, remarques: !!d.livre?.remarques });
   L.push('', '## Consignes');
-  const consignesLivre = d.livre ? (d.livre.oeuvre ? [...consignesOeuvre(d.livre.oeuvre), ...CONSIGNES.livre.slice(1)] : CONSIGNES.livre) : [];
-  for (const t of [...(coran ? CONSIGNES.coran : []), ...(CONSIGNES[d.famille] || []), ...consignesLivre, ...CONSIGNES.commun.slice(0, d.note ? -1 : undefined)]) L.push(`- ${t}`); // un livre est une note (d.note) : sans la mise en forme du blog
+  for (const t of cons.regles) L.push(`- ${t}`);
   if (d.livre?.regles?.trim()) L.push('', '## Règles du livre (fixées par l\'auteur)', d.livre.regles.trim());
 
   if (d.livre?.origine) L.push('', `## Texte d'origine (${d.livre.oeuvre?.edition || 'édition source'} — ne change jamais, sert de référence)`, '```html', d.livre.origine, '```');
@@ -430,16 +404,23 @@ export async function construireDossier(d, article) {
   }
   // Remarques ouvertes du chapitre (livres-remarques-outils.js) : elles ne font pas partie du texte.
   if (d.livre?.remarques) L.push('', d.livre.remarques);
-  L.push('', '## Demande', d.livre ? `${d.livre.oeuvre ? 'Établis ou poursuis la version en français d\'aujourd\'hui de ce chapitre, à partir du texte d\'origine, en respectant les consignes et les règles du livre.' : 'Révise ce chapitre en respectant les consignes et les règles du livre.'} Rends le chapitre ENTIER révisé, en HTML, avec les mêmes balises (un bloc de code), puis, à part, la liste des changements importants avec leur raison et les points à vérifier.${d.livre.remarques ? ' Termine par le bloc « Réponses aux remarques ».' : ''}\nPour expliquer un changement ou poser une question SUR LE TEXTE, ajoute tout à la fin un bloc « Remarques de Claude : », une remarque par ligne : [N1] [Changé] « passage exact du chapitre révisé » : avant → après, et pourquoi. Types facultatifs : [Changé], [Question], [À vérifier]. Le passage est cité mot pour mot (quelques mots suffisent) ; chaque ligne devient une remarque ancrée, signée Claude, hors du texte.` : d.note ? 'Relis cette note et propose une version révisée (texte mis en forme, prêt à coller), en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.' : 'Relis le brouillon et propose une version révisée au format HTML du blog, en respectant les consignes ci-dessus ; liste à part les points à vérifier et les écarts avec le lexique.');
+  if (cons.demande) L.push('', '## Demande', cons.demande);
   return L.join('\n');
 }
 
 export async function fenetreDossier(d, article) {
   ouvrirFenetre('<h2>Préparer pour mon IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="aide">Préparation (versets copiés des données, interprétations du lexique)…</p>');
   let texte;
-  try { texte = await construireDossier(d, article); } catch (e) { ouvrirFenetre(`<h2>Préparer pour mon IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="erreur">${echapper(messageErreur(e))}</p>`); return; }
+  let consignes;
+  try { consignes = await lireConsignesListe(); texte = await construireDossier(d, article, consignes); } catch (e) {
+    ouvrirFenetre(`<h2>Préparer pour mon IA <small>(Claude, GPT, Gemini, etc.)</small></h2><p class="message erreur" role="alert">Le texte n’a pas été préparé : ${echapper(messageErreur(e))}</p>
+      <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn principal" data-dossier="reessayer">Réessayer</button></div>`);
+    document.querySelector('#fenetre [data-dossier="reessayer"]')?.addEventListener('click', () => fenetreDossier(d, article));
+    return;
+  }
   ouvrirFenetre(`<h2>Préparer pour mon IA <small>(Claude, GPT, Gemini, etc.)</small></h2>
     <p class="aide">Texte à coller dans une conversation avec une IA (Claude, GPT, Gemini, etc.). Versets et chiffres copiés des fichiers de l'application au moment du clic ; rien n'est tapé de mémoire. Modifiable ici avant de copier. ${d.livre ? 'Reprends ensuite le chapitre révisé dans l\'éditeur du chapitre (mode HTML).' : d.note ? 'Recolle ensuite le texte obtenu dans la note.' : 'Recolle ensuite le HTML obtenu dans le mode HTML de l\'éditeur.'}</p>
+    <p><button type="button" class="lien-bouton" data-dossier="consignes">Lire les consignes</button></p>
     ${d.livre?.voisinsTous ? '<label class="case-ligne"><input type="checkbox" data-dossier-voisins> <span>Chapitres voisins : compter aussi les sections hors texte</span></label>' : ''}
     ${d.livre?.remarques ? `<label class="case-ligne"><input type="checkbox" data-dossier-remarques checked> <span>Inclure les remarques ouvertes (${(d.livre.remarques.match(/^\[R\d+\] Passage/gm) || []).length}) <small>— la réponse de Claude se recolle ensuite dans la colonne Remarques</small></span></label>` : ''}
     <textarea class="dossier" spellcheck="false" aria-label="Préparer pour mon IA">${echapper(texte)}</textarea>
@@ -451,9 +432,10 @@ export async function fenetreDossier(d, article) {
   // Cases du Dossier d'un chapitre : remarques ouvertes, voisins comptant les sections hors texte.
   const relire = async () => {
     const rem = f.querySelector('[data-dossier-remarques]'); const vois = f.querySelector('[data-dossier-voisins]');
-    zone.value = await construireDossier({ ...d, livre: { ...d.livre, remarques: !rem || rem.checked ? d.livre.remarques : '', voisins: vois?.checked ? d.livre.voisinsTous : d.livre.voisins } }, article);
+    zone.value = await construireDossier({ ...d, livre: { ...d.livre, remarques: !rem || rem.checked ? d.livre.remarques : '', voisins: vois?.checked ? d.livre.voisinsTous : d.livre.voisins } }, article, consignes);
   };
   f.querySelectorAll('[data-dossier-remarques], [data-dossier-voisins]').forEach((x) => x.addEventListener('change', relire));
+  f.querySelector('[data-dossier="consignes"]').addEventListener('click', () => ouvrirConsignes(endroitDuDossier(d)));
   f.querySelector('[data-dossier="copier"]').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(zone.value); direDans(f, 'Copié.'); }
     catch { zone.select(); direDans(f, 'Copie refusée par le navigateur : le texte est sélectionné, faites Ctrl+C.'); }

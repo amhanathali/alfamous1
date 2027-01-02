@@ -5,7 +5,8 @@
 //   - « PREUVES DEMANDÉES » : trois numéros tirés au hasard (début, milieu, fin) ;
 //   - une dernière ligne « FIN DU DOSSIER. Code : XXX-0000 », code tiré au hasard à chaque dossier : l'IA le recopie, et un
 //     texte coupé au collage se voit tout de suite.
-import { normaliserEtat, refPoint } from './croiser-outils.js';
+import { normaliserEtat } from './croiser-outils.js';
+import { refEcran } from './references.js';
 import { normaliserEtatVerset, phrasePaire, TRES_FREQUENT } from './croiser-verset-outils.js';
 import { blocAllege, blocCommentaires } from './atelier-dossier-outils.js';
 
@@ -66,7 +67,7 @@ export function repartirArticles(articles, racine, limite = LIMITE_ARTICLES) { /
 // Priorité : les articles qui citent le verset étudié, puis ceux qui étudient un des mots décisifs ; trois textes entiers au plus
 // et dans le budget restant (limite − le reste du dossier) ; les autres : titre et adresse, « non exigés ».
 export const MAX_ARTICLES_VERSET = 3;
-export const RESERVE_CONSIGNES = 12500; // consignes ajoutées en haut du champ (règles communes + consigne du verset, 5.8), comptées dans les 40 000
+export const RESERVE_CONSIGNES = 13000; // consignes ajoutées en haut du champ (règles communes + consigne du verset, 5.8), comptées dans les 40 000
 export function repartirArticlesVerset(articles, mots, ref, budget, max = MAX_ARTICLES_VERSET) {
   const liste = Array.isArray(articles) ? articles : [];
   const norm = (r) => String(r).replace(/[\u064B-\u065F\u0670\u0640\s]/g, '');
@@ -157,8 +158,8 @@ export function assemblerCroise(d) {
   }
   L.push('', `## Versets choisis (${nombre(nb)}), numérotés de n° 1 à n° ${nombre(nb)} dans l'ordre du Coran. Cite toujours la référence (5.111), jamais le numéro.`);
   V.forEach((v, i) => {
-    L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
-    for (const x of v.voisins || []) L.push(`Voisin, pour le contexte, non compté : ${refPoint(x.ref)} (contient ${x.mot})`, x.ar);
+    L.push('', `#### n° ${i + 1} — ${refEcran(v.ref)}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
+    for (const x of v.voisins || []) L.push(`Voisin, pour le contexte, non compté : ${refEcran(x.ref)} (contient ${x.mot})`, x.ar);
   });
 
   if ((d.lexiques || []).some((x) => x.defs?.length)) {
@@ -182,12 +183,12 @@ export function assemblerVerset(d) {
 }
 function construireVerset(d, art, passeSeche) {
   const V = d.versets || []; const nb = V.length; const C = d.contexte || []; const mots = d.mots || [];
-  const L = [`# Dépôt — verset ${refPoint(d.ref)}${mots.length ? ` croisé avec ${mots.map((m) => m.mot).join(', ')}` : ''}`,
+  const L = [`# Dépôt — verset ${refEcran(d.ref)}${mots.length ? ` croisé avec ${mots.map((m) => m.mot).join(', ')}` : ''}`,
     `Rassemblé le ${d.date} par l'Atelier d'interprétation d'Alfamous, sans IA : versets et chiffres copiés des données de l'application, jamais tapés de mémoire.`];
   if (d.incomplets?.length) L.push('', '## ⚠ Dépôt incomplet', ...d.incomplets.map((x) => `- ${x}`));
   L.push(...blocAllege(d.retires), ...blocCommentaires(d.mesCommentaires, 'du membre')); // « Mes commentaires » : tout en haut, avant les données
   L.push('', '## INVENTAIRE (compté par Alfamous, pas par toi)');
-  L.push(`- Verset étudié : ${refPoint(d.ref)}, toujours joint, en tête (n° 1).`);
+  L.push(`- Verset étudié : ${refEcran(d.ref)}, toujours joint, en tête (n° 1).`);
   const autres = d.nbAutres || 0; const croises = Math.max(0, nb - 1 - autres);
   L.push(`- Versets joints : ${mot(nb, 'verset')}, dont le verset étudié ; ${mot(croises, 'verset')} croisé${croises > 1 ? 's' : ''} par les mots décisifs${autres ? `, et ${mot(autres, 'verset')} venu${autres > 1 ? 's' : ''} des recherches du projet` : ''}.`);
   L.push(`- Contexte : ${mot(C.length, 'verset')} ${d.contextePassage ? 'du passage du verset étudié (carte des thèmes d\'Alfamous, un découpage proposé et non une preuve), dans la même sourate' : `d'avant et d'après, dans la même sourate (jusqu'à ${d.voisins || VOISINS_CONTEXTE} de chaque côté)`}, marqué${C.length > 1 ? 's' : ''} « contexte » et jamais compté${C.length > 1 ? 's' : ''} parmi les emplois.`);
@@ -201,12 +202,12 @@ function construireVerset(d, art, passeSeche) {
   for (const x of d.lexiques || []) L.push(`- Lexique ${x.racine} : ${etatLexique(x)}.`);
   L.push(`- Commentaires du membre : ${(d.mesCommentaires || '').trim() ? 'oui, section « Mes commentaires »' : 'aucun'}.`);
   L.push('', `PREUVES DEMANDÉES : ${phrasePreuves(d.preuves || [])}.`);
-  L.push('', `## Versets joints (${nombre(nb)}), ${nb > 1 ? `numérotés de n° 1 à n° ${nombre(nb)}. Le verset étudié est le n° 1.` : 'Le seul verset joint est le verset étudié, n° 1.'} Cite toujours la référence (${refPoint(d.ref)}), jamais le numéro.`);
+  L.push('', `## Versets joints (${nombre(nb)}), ${nb > 1 ? `numérotés de n° 1 à n° ${nombre(nb)}. Le verset étudié est le n° 1.` : 'Le seul verset joint est le verset étudié, n° 1.'} Cite toujours la référence (${refEcran(d.ref)}), jamais le numéro.`);
   V.forEach((v, i) => {
-    L.push('', `#### n° ${i + 1} — ${refPoint(v.ref)}${v.etude ? ' (verset étudié)' : ''}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
-    if (i === 0) for (const x of C) L.push(`Contexte, non compté : ${refPoint(x.ref)}`, x.ar);
+    L.push('', `#### n° ${i + 1} — ${refEcran(v.ref)}${v.etude ? ' (verset étudié)' : ''}${(v.via || []).length ? ` (via ${v.via.join(', ')})` : ''}`, v.ar);
+    if (i === 0) for (const x of C) L.push(`Contexte, non compté : ${refEcran(x.ref)}`, x.ar);
   });
-  if ((d.proches || []).length) { L.push('', '## Versets à proximité (non comptés : ils montrent deux mots de la paire qui se suivent, ils ne sont pas des emplois croisés)'); for (const x of d.proches) L.push(`À proximité, non compté : ${refPoint(x.ref)}`, x.ar); }
+  if ((d.proches || []).length) { L.push('', '## Versets à proximité (non comptés : ils montrent deux mots de la paire qui se suivent, ils ne sont pas des emplois croisés)'); for (const x of d.proches) L.push(`À proximité, non compté : ${refEcran(x.ref)}`, x.ar); }
   if (d.interpretations?.length) L.push('', '## Interprétations du verset (avis signés, pas des preuves)', ...d.interpretations.map(ligneDef));
   sectionArticles(L, art, 'un des mots décisifs', d.allege);
   if ((d.lexiques || []).some((x) => x.defs?.length)) {
@@ -238,7 +239,7 @@ export function trouverDepot(depots, genres = [], code = '') {
 }
 
 // Ce que le membre doit vérifier au retour : numéros → { n, ref, dernierMot } (la fiche [CONTRÔLE] est comparée à cela).
-export const preuvesAttendues = (versets, nums) => nums.map((n) => ({ n, ref: refPoint(versets[n - 1].ref), dernierMot: dernierMot(versets[n - 1].ar) }));
+export const preuvesAttendues = (versets, nums) => nums.map((n) => ({ n, ref: refEcran(versets[n - 1].ref), dernierMot: dernierMot(versets[n - 1].ar) }));
 
 // Dépôt de l'épreuve (lot F) : le sens à éprouver et les versets de la racine qui n'ont pas servi à le trouver. Même forme que le
 // dépôt d'un croisement : inventaire, versets numérotés, preuves, code de fin.
@@ -263,7 +264,7 @@ export function assemblerEpreuve(d) {
   const blocs = decouperBlocs(nb);
   blocs.forEach(([a, b], k) => {
     if (blocs.length > 1) L.push('', `### Bloc ${k + 1} sur ${blocs.length} (n° ${a + 1} à ${b})`);
-    for (let i = a; i < b; i++) L.push('', `#### n° ${i + 1} — ${refPoint(V[i].ref)}`, V[i].ar);
+    for (let i = a; i < b; i++) L.push('', `#### n° ${i + 1} — ${refEcran(V[i].ref)}`, V[i].ar);
   });
   if (d.themes) L.push('', d.themes); // bloc facultatif de la carte des thèmes (le premier retiré par l'allègement)
   L.push('', `FIN DU DOSSIER. Code : ${d.code}`);

@@ -1,6 +1,7 @@
 // Atelier d'interprétation, lot E : la source « Mes projets » et le dépôt version 4 d'une racine croisée.
 // Lecture seulement : les calculs sont dans croiser-outils.js et depot-croise-outils.js (purs, testés). Ici : ce que garde la
 // session (croisements, sélection), la liste « Mes projets » (50 au plus) et l'assemblage du dépôt avec ce qu'on lit dans Firestore.
+import { titreEcran } from './references.js';
 import * as D from './donnees.js';
 import { messageErreur } from './commentaires-format.js';
 import { indexerTexte, versetsDe, chiffresMot, croiserRacine, normaliserEtat } from './croiser-outils.js';
@@ -48,7 +49,7 @@ export function croisementsVersetEnSession() {
   return sortie;
 }
 export const titreVerset = ({ ref, etat }) => `Verset ${ref.replace(':', '.')}${etat.mots.length ? ` croisé avec ${etat.mots.join(', ')}` : ''}`;
-export const texteVerset = (c) => `${titreVerset(c)}.\nInterpréter le verset ${c.ref.replace(':', '.')}.`;
+export const texteVerset = (c) => `${titreEcran(titreVerset(c))}.\nInterpréter le verset ${c.ref}.`;
 // Le verset croisé d'aujourd'hui et ce que le membre en a choisi : { calcul, liste, choisis, hors }.
 export async function versetEtChoix(c, gardes = null) {
   const I = await index();
