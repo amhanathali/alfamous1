@@ -1,6 +1,7 @@
 // Recherche en deux espaces (15 déc. 2026, après le lot J) : 📖 Le Coran / 💬 Les interprétations. « Les
 // interprétations » réunit celles des membres d'Alfamous et les traductions Tanzil choisies (3 au plus). Ce module
 // cherche dans des textes rangés par verset. Fonctions pures : tests/recherche-textes.test.mjs.
+import { memeMot, unites } from './mot-entier.js';
 import { correspondre } from './recherche.js';
 import { calculerAwy, normaliserArabe, normaliserLatin, estArabe } from './arabe.js';
 
@@ -23,10 +24,12 @@ const ordre = (a, b) => a.s - b.s || a.v - b.v;
 export function chercherDansTextes(textes, termesBruts, { motEntier = false, contigus = false } = {}) {
   const arabe = estArabe(termesBruts.join(' '));
   const awy = arabe ? calculerAwy(termesBruts.join(' ')) : null;
-  const normaliser = arabe ? (w) => normaliserArabe(w, awy) : normaliserLatin;
-  const termes = termesBruts.map(normaliser).filter(Boolean);
+  // Mots entiers en arabe : même comparaison que dans le Coran (ici sans racine pour juger un « و » de tête).
+  const entier = arabe && motEntier;
+  const normaliser = entier ? (w) => w : arabe ? (w) => normaliserArabe(w, awy) : normaliserLatin;
+  const termes = entier ? termesBruts.filter((t) => unites(t).length) : termesBruts.map(normaliser).filter(Boolean);
   if (!termes.length || !textes) return [];
-  const egal = motEntier ? (w, t) => w === t : (w, t) => w.includes(t);
+  const egal = entier ? (w, t) => memeMot(w, t) : motEntier ? (w, t) => w === t : (w, t) => w.includes(t);
   const resultats = [];
   for (const [cle, liste] of textes) {
     const [s, v] = cle.split(':').map(Number);

@@ -2,10 +2,11 @@
 // Il reprend les règles de l'ancienne application (Zoom-Coran.js, mots-coran.js, statRacines.js) :
 //   - plusieurs termes séparés par un espace ou « + » : versets qui contiennent TOUS les termes ;
 //   - « mots contigus » : les termes se suivent (fenêtre de k mots, ordre libre) ;
-//   - « mot entier » : égalité stricte au lieu de « contient » ;
+//   - « mot entier » : le mot tel qu'on l'écrit au lieu de « contient » (en arabe : mot-entier.js) ;
 //   - racines : égalité stricte, sur les racines du verset (alignées mot à mot sur le texte).
 import { lireSerie } from './references.js';
 import { normaliserArabe, normaliserLatin, estArabe, aDesVoyelles, calculerAwy } from './arabe.js';
+import { memeMot, unites } from './mot-entier.js';
 
 // ---------- Analyse de la requête ----------
 //   2:255 · 2.255 · 2:1-5   versets
@@ -81,6 +82,7 @@ export function correspondre(mots, termes, egal, { contigus = false } = {}) {
 // texteParSourate : Map(n → { versets: [{ v, ar, tr }] })
 // options.source : 'coran' (arabe ou translittération) ou une Map « s:v » → texte de traduction
 export function chercherMots(texteParSourate, termesBruts, langue, { motEntier = false, contigus = false, source = 'coran' } = {}) {
+  if (motEntier && langue === 'ar') return chercherMotsEntiers(texteParSourate, termesBruts, { contigus });
   let normaliser;
   if (langue === 'ar') {
     const awy = calculerAwy(termesBruts.join(' '));
@@ -98,6 +100,21 @@ export function chercherMots(texteParSourate, termesBruts, langue, { motEntier =
       const mots = brut.split(/\s+/).map(normaliser);
       const positions = correspondre(mots, termes, egal, { contigus });
       if (positions) resultats.push({ s, v: x.v, positions, dansTraduction });
+    }
+  }
+  return resultats;
+}
+
+// Mots entiers en arabe : chaque mot est comparé avec ses voyelles et sa racine.
+function chercherMotsEntiers(texteParSourate, termesBruts, { contigus }) {
+  const termes = termesBruts.filter((t) => unites(t).length);
+  if (!termes.length) return [];
+  const resultats = [];
+  for (const [s, { versets }] of texteParSourate) {
+    for (const x of versets) {
+      const mots = x.ar.split(/\s+/).map((mot, i) => ({ mot, racine: x.racines?.[i] || '' }));
+      const positions = correspondre(mots, termes, (w, t) => memeMot(w.mot, t, w.racine), { contigus });
+      if (positions) resultats.push({ s, v: x.v, positions, dansTraduction: false });
     }
   }
   return resultats;

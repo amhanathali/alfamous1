@@ -127,6 +127,7 @@ function initVolet() {
   if (!form || !bouton || !volet || !entete) return;
   const champ = form.querySelector('.champ');
   const outils = volet.querySelector('.volet-outils');
+  const cases = volet.querySelector('.barre-recherche');
   const surResultats = () => html.dataset.vue === 'lecture' && !html.hasAttribute('data-accueil') && !html.hasAttribute('data-filtre-lexique');
 
   function ouvrir(oui) {
@@ -142,6 +143,8 @@ function initVolet() {
     const oui = surResultats();
     html.classList.toggle('page-resultats', oui);
     volet.classList.toggle('volet-inverse', oui);
+    // Les deux cases : sous le champ sur les résultats, dans le volet ailleurs.
+    if (oui) form.insertBefore(cases, volet); else volet.insertBefore(cases, volet.querySelector('.rangee-bas'));
     ouvrir(false);
     coller();
   }

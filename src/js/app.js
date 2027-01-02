@@ -1189,7 +1189,14 @@ $('#formulaire').addEventListener('submit', (e) => {
 });
 for (const [id, cle] of [['mot-entier', 'motEntier'], ['contigus', 'contigus']]) {
   $(`#${id}`).checked = preferences.lire(cle, '0') === '1';
-  $(`#${id}`).addEventListener('change', (e) => { preferences.ecrire(cle, e.target.checked ? '1' : '0'); router(); });
+  // La case ne touche jamais au champ : sur les résultats, la saisie présente est relancée ; ailleurs, la case est seulement cochée.
+  $(`#${id}`).addEventListener('change', (e) => {
+    preferences.ecrire(cle, e.target.checked ? '1' : '0');
+    const q = champ.value.trim();
+    if (!q || !/^#\/q\//.test(location.hash)) return;
+    const cible = lienRequete(q);
+    if (location.hash === cible) router(); else location.hash = cible;
+  });
 }
 // Thème clair ou sombre (nuit) : choisi ici, gardé dans localStorage « theme » ; lu avant l'affichage (index.html).
 $('#theme').addEventListener('click', () => {
