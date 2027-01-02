@@ -37,18 +37,18 @@ export default async function (n) {
   verifier('fenêtre fermée : infobulle et clavier fermés', await evaluer("return !document.querySelector('.infobulle') && document.querySelector('.clavier-ar').hidden && !document.querySelector('#fenetre').open;"));
 
   await evaluer("location.hash = '#/aide'; return 1;");
-  await attendre("document.querySelector('.aide-sommaire')", 8000);
-  const nb = await evaluer("return [document.querySelectorAll('.aide-rubrique').length, document.querySelectorAll('.aide-entree').length, document.querySelectorAll('.aide-sommaire [data-aide-vers]').length];");
-  verifier('Aide : 8 rubriques (celles du menu), une entrée par commande, sommaire', nb[0] === 8 && nb[1] >= 30 && nb[2] === 8, nb.join(' / '));
+  await attendre("document.querySelector('.page-volets .aide-rubrique')", 8000);
+  const nb = await evaluer("return [document.querySelectorAll('.aide-rubrique').length, document.querySelectorAll('.aide-entree').length, document.querySelectorAll('.aide-sommaire').length];");
+  verifier('Aide : 8 rubriques (celles du menu), une entrée par commande, plus de sommaire', nb[0] === 8 && nb[1] >= 30 && nb[2] === 0, nb.join(' / '));
   verifier('Aide : ordre du menu', (await evaluer("return [...document.querySelectorAll('.aide-rubrique')].map((s) => s.id.slice(5)).join(' ');")) === 'chercher interpreter ecrire partager arabe compte comprendre moderation');
   verifier('Aide : réflexion « De la lettre au texte » sous Les sons', /proton/.test(await evaluer("return document.querySelector('#aide-cmd-sons').textContent;")));
   verifier('Aide : tutoiement', !/\b(vous|votre)\b/i.test(await evaluer("return document.querySelector('.aide-page').textContent;")));
   verifier('Aide : seule la première rubrique ouverte à l\'arrivée', (await evaluer("return [...document.querySelectorAll('details.aide-rubrique[open]')].map((d) => d.id).join(' ');")) === 'aide-chercher');
-  const carte = await evaluer("const c = document.querySelector('.carte-menu'); const { liensCarte } = await import('./js/aide-textes.js'); return c ? [c.querySelectorAll('a').length === liensCarte().length, !!c.querySelector('a[href=\"#/aide/faq\"]'), !!(document.querySelector('.aide-sommaire').compareDocumentPosition(c) & 4)] : null;");
-  verifier('carte du menu repliée après le sommaire : tous ses liens, FAQ', carte && carte.every(Boolean), JSON.stringify(carte));
-  await cliquer('.aide-sommaire a[data-aide-vers="partager"]');
+  const carte = await evaluer("const c = document.querySelector('.carte-menu'); const { liensCarte } = await import('./js/aide-textes.js'); return c ? [c.querySelectorAll('a').length === liensCarte().length, !!c.querySelector('a[href=\"#/aide/faq\"]'), c.closest('.page-volets') !== null] : null;");
+  verifier('carte du menu repliée en tête : tous ses liens, FAQ', carte && carte.every(Boolean), JSON.stringify(carte));
+  await cliquer('#aide-partager > summary');
   await pause(1800);
-  verifier('sommaire : ouvre la rubrique et défile, adresse inchangée', (await evaluer("return location.hash;")) === '#/aide' && await evaluer("const t = document.querySelector('#aide-partager'); const r = t.getBoundingClientRect(); return t.open && r.top >= 0 && r.top < 400;"));
+  verifier('ouvrir une rubrique ferme les autres, adresse inchangée', (await evaluer("return location.hash;")) === '#/aide' && await evaluer("const t = document.querySelector('#aide-partager'); const r = t.getBoundingClientRect(); return t.open && document.querySelectorAll('details.aide-rubrique[open]').length === 1 && r.top >= 0;"));
   verifier('pas de défilement horizontal (Aide)', (await evaluer('return document.scrollingElement.scrollWidth;')) <= 420);
   await evaluer("window.scrollTo(0, 0); return 1;");
   await capture('14b-carte-menu');

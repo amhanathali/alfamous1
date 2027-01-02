@@ -5,6 +5,7 @@
 // Module sans dépendance (pas de DOM, pas de Firebase) : testé par tests/aide-textes.test.mjs.
 
 import { RUBRIQUES, serviceDe } from './services.js';
+import { insecables } from './volets.js';
 
 const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
@@ -125,7 +126,8 @@ export const FAQ = [
     de les effacer. L'application te propose d'abord de les télécharger.`],
 ];
 
-// Les trois rubriques sont repliées à l'ouverture ; le sommaire ou l'adresse (#/aide/faq?faq) ouvre la sienne (1er janv. 2027).
+// Les trois rubriques sont repliées à l'ouverture ; l'adresse (#/aide/faq?faq) ouvre la sienne (1er janv. 2027). Un seul volet
+// ouvert par niveau (volets.js, 2 janv. 2027).
 export const RUBRIQUES_FAQ = ['methode', 'jeveux', 'faq'];
 const rubrique = (id, titre, corps) => `<details class="aide-rubrique" id="aide-${id}"><summary><h2>${titre}</h2></summary>${corps}</details>`;
 // Une réponse qui commence par une balise de bloc (versets) est déjà mise en paragraphes.
@@ -133,11 +135,11 @@ const rubrique = (id, titre, corps) => `<details class="aide-rubrique" id="aide-
 const depliable = (classe, question, reponse, ancre) => `<details class="${classe}"${ancre ? ` id="aide-${ancre}"` : ''}><summary>${question}</summary>${reponse.startsWith('<div') ? reponse : `<p>${reponse}</p>`}</details>`;
 
 export function methodeHtml() {
-  return `<nav class="methode-sommaire" aria-label="Sommaire"><a href="#/aide/faq" data-aide-vers="methode">Méthode de Tafsir</a> ·
-      <a href="#/aide/faq" data-aide-vers="jeveux">Je veux…</a> · <a href="#/aide/faq" data-aide-vers="faq">Questions fréquentes</a></nav>
+  const html = `<div class="page-volets">
     ${rubrique('methode', 'Méthode de Tafsir', `<div class="bloc corps-art">${METHODE}</div>`)}
     ${rubrique('jeveux', 'Je veux…', JE_VEUX.map(([q, r]) => depliable('faq je-veux', q, r)).join(''))}
-    ${rubrique('faq', 'Questions fréquentes', FAQ.map(([q, r, ancre]) => depliable('faq', q, r, ancre)).join(''))}`;
+    ${rubrique('faq', 'Questions fréquentes', FAQ.map(([q, r, ancre]) => depliable('faq', q, r, ancre)).join(''))}</div>`;
+  return insecables(html);
 }
 
 // ---------- Aide ----------

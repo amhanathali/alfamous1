@@ -777,7 +777,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .carte-racine { font-weight: 700; border-color: var(--accent); }
 .carte-menu small { color: var(--discret); margin-inline-start: 4px; white-space: nowrap; }
 /* Méthode de Tafsir : « Je veux… » (lignes empilées sur téléphone) et questions fréquentes repliables. */
-.methode-sommaire { font-size: var(--x2); margin: 0 0 10px; }
 #aide-methode, #aide-jeveux, #aide-faq, .faq[id] { scroll-margin-top: 120px; } /* sous la barre de recherche collée en haut */
 .faq .verset-bloc .tr { text-align: start; }
 .faq { border-bottom: 1px solid var(--bordure); padding: 8px 0; }

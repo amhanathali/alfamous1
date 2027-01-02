@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **FAQ et Aide mieux présentées** (2 janv. 2027 ; `src/js/volets.js`, `src/css/volets.css`). Les liens de sommaire en tête sont retirés (et « ↑ Sommaire ») ; le contenu est en retrait sous sa rubrique ; un seul volet ouvert par niveau, sans saut de l’écran ; le « ? » ne passe plus seul à la ligne. Aucun texte changé.
 - **Créer depuis le projet** (2 janv. 2027 ; `src/js/projets-joindre.js`). Dans « Aller vers », « + Nouvelle note » et « + Nouvelle ressource » sous « Mon projet » : l’élément rejoint ce projet à l’enregistrement, avec « Annuler ». Abandon sans enregistrer : rien. Les créations faites ailleurs ne changent pas.
 - **« Aller vers » : mon projet et icônes** (2 janv. 2027). Dans un projet, « Mon projet : titre » en tête du volet mène à sa page. Icônes : Atelier d'interprétation 🔬 (la loupe reste à la recherche), Les sourates 📗.
 - **« Aller vers » par rubriques** (2 janv. 2027 ; `src/js/barre-projet.js`, `src/js/services.js`). Le volet de la barre du bas reprend les rubriques du menu ☰ utiles à un projet (Chercher et lire, Interpréter, Écrire et créer), sur deux colonnes, la même liste partout ; la page ouverte garde sa place, surlignée.
