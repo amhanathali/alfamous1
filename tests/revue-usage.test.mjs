@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { titreEcran } from '../src/js/references.js';
 import { titreProjet, filtrerProjets } from '../src/js/barre-projet-outils.js';
 import { pagesLoupe } from '../src/js/services.js';
-import { sansPagesEnBas } from '../src/js/navigation.js';
 
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
 
@@ -22,10 +21,6 @@ test('menu « Aller vers » : « Mes projets » pour un membre seulement', () =>
     assert.ok(pagesLoupe(h, 1).some((s) => s.adr === '#/atelier?projets'), h);
     assert.ok(!pagesLoupe(h, 0).some((s) => s.adr === '#/atelier?projets'), h);
   }
-});
-test('pas de « Page précédente / suivante » en bas du lexique et de « Mes projets »', () => {
-  for (const h of ['#/lexique', '#/lexique?q=a', '#/lexique/abc', '#/atelier?projets']) assert.ok(sansPagesEnBas(h), h);
-  for (const h of ['#/', '#/atelier', '#/atelier?projet=x', '#/biblio']) assert.ok(!sansPagesEnBas(h), h);
 });
 test('page d’un projet : aucun cadre qui défile ; « Supprimer définitivement » rangé sous sa propre interprétation', () => {
   assert.match(src('css/selection.css'), /\.proj-versets\.proj-etales \{ max-height: none; overflow: visible; \}/);

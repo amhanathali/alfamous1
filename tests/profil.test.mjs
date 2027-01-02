@@ -59,13 +59,14 @@ test('limite de la présentation : la même dans la page et dans les règles', (
 });
 
 // Règle de l'auteur (30 nov. 2026) : toute fenêtre ou page a une sortie. Depuis le 6 déc. 2026, les pages ont les
-// flèches ← → de l'en-tête et du bas de page (navigation.js) au lieu de leurs liens « ← Retour ».
+// flèches ← → de l'en-tête et de la barre du bas (navigation.js) au lieu de leurs liens « ← Retour ».
 test('sortie : flèches générales dans index.html, plus de liens « ← Retour » dans les pages', () => {
   const lire = (f) => readFileSync(new URL(`../src/js/${f}`, import.meta.url), 'utf8');
   const index = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
-  assert.equal((index.match(/data-nav="precedent"/g) || []).length, 2);
-  assert.equal((index.match(/data-nav="suivant"/g) || []).length, 2);
-  assert.equal((index.match(/data-nav="actualiser"/g) || []).length, 1);
+  // Une fois dans l'en-tête, une fois dans la barre du bas.
+  for (const source of [index, lire('barre-projet.js')]) {
+    for (const n of ['precedent', 'suivant', 'actualiser']) assert.equal(source.split(`data-nav="${n}"`).length - 1, 1, n);
+  }
   for (const f of readdirSync(new URL('../src/js/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
     assert.ok(!/class="retour"|data-retour|LIEN_RETOUR/.test(lire(f)), f);
   }

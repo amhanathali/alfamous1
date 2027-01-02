@@ -1,4 +1,4 @@
-// Barre du bas (30 déc. 2026, maquette docs/maquettes/barre-projet.html) : toujours visible, trois boutons.
+// Barre du bas (30 déc. 2026, maquette docs/maquettes/barre-projet.html) : toujours visible. ← → ⟳ (navigation.js, 2 janv. 2027), puis trois boutons.
 //   [projet ▾]  le projet en cours, ou « Aucun projet » (membres seulement) ; ouvre le sélecteur : « + Nouveau projet », les projets, « Aucun projet ».
 //   [Aperçu · n]  seulement s'il y a des versets choisis, avec ou sans projet : les versets exacts, chacun retirable, puis Copier, « Ouvrir le projet » (dans un projet) ou « Ajouter à un projet… », Vider.
 //   [loupe …]  la seule loupe de l'application : cinq pages au plus, jamais la page ouverte (liste : services.js).
@@ -19,6 +19,7 @@ import { articleDe } from './projets-article-outils.js';
 import { ajouterAuContexte } from './projets-article.js';
 import { ampouleTitre } from './aides-outils.js';
 import { allerVers } from './autres-recherche.js';
+import { majBoutons } from './navigation.js';
 import { fermerSiOrphelin } from './clavier.js';
 import { titreProjet, SEUIL_FILTRE, libelleProjet, libelleApercu, titreApercu, filtrerProjets, trierProjets, clavierOuvert, adresseApresChoix } from './barre-projet-outils.js';
 
@@ -193,6 +194,11 @@ function brancher() {
 
 export function initBarreProjet() {
   document.body.insertAdjacentHTML('beforeend', `<nav id="barre-projet" class="barre-projet" aria-label="Projet en cours">
+    <span class="nav-hist bp-nav" role="group" aria-label="Navigation">
+      <button type="button" data-nav="precedent" title="Page précédente (Alt+←)" aria-label="Page précédente" disabled>←</button>
+      <button type="button" data-nav="suivant" title="Page suivante (Alt+→)" aria-label="Page suivante" disabled>→</button>
+      <button type="button" data-nav="actualiser" title="Actualiser la page (et prendre la nouvelle version d'Alfamous s'il y en a une)" aria-label="Actualiser">⟳</button>
+    </span>
     <span class="bp-label" id="bp-label" hidden>Ajouts vers :</span>
     <button type="button" class="bp-btn bp-projet" data-bp="projets" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bp-label bp-nom" title="Mes projets" hidden><span class="bp-noms" id="bp-nom"><small class="bp-prefixe" data-bp-prefixe hidden>Tu travailles dans</small><span class="bp-nom" data-bp-nom>aucun projet</span></span><span aria-hidden="true">▾</span></button>
     <button type="button" class="bp-btn bp-quitter" data-bp-quitter title="Garder le projet, mais ne plus y ajouter tes choix" hidden>Quitter</button>
@@ -202,6 +208,7 @@ export function initBarreProjet() {
   <section id="volet-projet" class="historique barre-volet" aria-live="polite" hidden></section>`);
   barre = $('#barre-projet'); volet = $('#volet-projet');
   document.body.classList.add('avec-barre');
+  majBoutons(); // les flèches de la barre arrivent après initNavigation : leur état tout de suite
   versets = versetsChoisis(); // les références seulement : la barre ne sait que combien, les textes ne sont lus qu'à l'ouverture de l'aperçu
   brancher(); majBarre();
 }

@@ -78,9 +78,6 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .nav-hist button:disabled { color: var(--discret); opacity: .45; cursor: default; }
 .nav-hist .tourne { animation: nav-tourne .8s linear infinite; }
 @keyframes nav-tourne { to { transform: rotate(360deg); } }
-.pied-nav { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; }
-.pied-nav button:disabled { opacity: .45; cursor: default; }
-.pied-nav:not(:has(button:not(:disabled))), .pied-nav.sans-pages { display: none; }
 /* Téléphone : en-tête plus serré (logo, flèches, compte et thème sur une ligne). */
 @media (max-width: 480px) {
   .entete-haut { gap: 8px; }
@@ -100,7 +97,7 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
   .logo-sous { font-size: var(--x3); }
   .nav-hist button { width: 32px; font-size: var(--ico); }
 }
-@media print { .nav-hist, .pied-nav { display: none !important; } }
+@media print { .nav-hist { display: none !important; } }
 .bouton-icone { background: none; border: 1px solid var(--bordure); border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: var(--ico); }
 
 .recherche { display: flex; gap: 8px; margin-top: 12px; }
