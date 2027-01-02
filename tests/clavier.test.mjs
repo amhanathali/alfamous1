@@ -18,7 +18,7 @@ const dom = new JSDOM(`<!DOCTYPE html><body>
 </body>`, { pretendToBeVisual: true });
 for (const k of ['window', 'document', 'Event', 'KeyboardEvent', 'HTMLElement']) globalThis[k] = dom.window[k];
 const mod = await import('../src/js/clavier.js');
-const { accepteClavier, inserer, effacerArriere, equiperClavier, ouvrir, fermer, RANGEES, SYMBOLES } = mod;
+const { accepteClavier, inserer, effacerArriere, equiperClavier, ouvrir, fermer, RANGEES, SYMBOLES, LATIN, VARIANTES } = mod;
 const $ = (s) => document.querySelector(s);
 
 test('champs équipés : tous les champs texte, zones de texte et éditeur', () => {
@@ -65,7 +65,7 @@ test('ouvrir masque le clavier du système ; fermer remet l\'inputmode d\'avant'
   assert.equal(ar.getAttribute('inputmode'), 'none');
   assert.equal(document.activeElement, ar);
   assert.equal($('.clavier-ar').hidden, false);
-  assert.equal([...RANGEES, ...SYMBOLES].every((r) => r.length === 12), true);
+  assert.equal(SYMBOLES.every((r) => r.length === 12), true);
   for (const c of '0123456789:-(){}|[]\\=*') assert.ok(SYMBOLES.flat().includes(c), `symbole ${c}`);
 
   ouvrir(req); // passage à un autre champ
@@ -88,25 +88,117 @@ test('ouvrir masque le clavier du système ; fermer remet l\'inputmode d\'avant'
   fermer();
 });
 
-test('clavier compact : trois pages de trois rangées ; fixe (ni poignée, ni bouton d\'ancrage)', () => {
-  const { SIGNES: signes } = mod;
-  assert.equal(signes.length, 3);
-  assert.equal(signes.every((r) => r.length === 12), true);
+test('lettres arabes en ordre alphabétique, trois pages ; fixe (ni poignée, ni bouton d\'ancrage)', () => {
+  assert.deepEqual(RANGEES.map((r) => r.join('')), ['\u064Eابتثجحخ', 'دذرزسشصض', 'طظعغفقكل', 'منهوي\u0651']);
   ouvrir($('#ar'));
   const p = $('.clavier-ar');
-  const versSignes = p.querySelector('[data-vers="signes"]');
-  versSignes.click();
-  assert.equal(p.querySelector('[data-page="signes"]').hidden, false);
-  assert.equal(versSignes.textContent, 'أبج', 'le même bouton ramène aux lettres');
-  versSignes.click();
-  assert.equal(p.querySelector('[data-page="arabe"]').hidden, false);
+  assert.deepEqual([...p.querySelectorAll('[data-page]')].map((x) => x.dataset.page), ['arabe', 'latin', 'symboles']);
+  assert.equal(p.querySelectorAll('[data-page="symboles"] .clavier-rangee').length, 5);
+  assert.equal(p.querySelector('[data-vers="signes"]'), null, 'le bouton des voyelles a disparu');
+  assert.equal(p.textContent.includes('◌'), false, 'jamais de cercle pointillé');
+  assert.equal(p.querySelector('[data-page="arabe"] [data-touche="\u064E"]').textContent, 'ـ\u064E');
+  assert.equal(p.querySelector('[data-page="arabe"] [data-touche="\u0651"]').textContent, 'ـ\u0651');
   assert.equal(p.querySelector('[data-action="ancrer"], [data-poignee], .clavier-poignee'), null, 'plus de déplacement ni d\'ancrage');
+  for (const b of p.querySelectorAll('button')) assert.ok(b.getAttribute('aria-label') || b.textContent.trim(), 'chaque touche a un nom');
   fermer(false);
   assert.equal(p.hidden, true);
 });
 
+test('aucun caractère perdu : chacun est sur une touche ou dans ses variantes', () => {
+  const ici = new Set([...RANGEES, ...SYMBOLES].flat().flatMap((c) => [c, ...(VARIANTES[c] || [])]));
+  const avant = [...'ضصثقفغعهخحجدشسيبلاتنمكطذئءؤرىةوزظأإآ', ...'\u064E\u064F\u0650\u064B\u064C\u064D\u0651\u0652\u0670ٱـ', 'لا',
+    ...'،؛؟«»…·%٪&~^$`–—’“”°€§×÷', ...'1234567890-=()[]{}<>|\\/*:;.,!?"\'_+@#'];
+  assert.deepEqual(avant.filter((c) => !ici.has(c)), []);
+  for (const c of Object.keys(VARIANTES)) assert.ok([...RANGEES, ...LATIN].flat().includes(c), `touche ${c}`);
+});
+
+const pointeur = (type, cibleEv, extra = {}) => {
+  const e = new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...extra });
+  Object.defineProperty(e, 'pointerId', { value: 1 });
+  cibleEv.dispatchEvent(e);
+  return e;
+};
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const nomsVariantes = () => [...document.querySelectorAll('.clavier-variantes button')].map((b) => b.dataset.touche);
+
+test('appui long : variantes ; toucher en choisit une et ferme ; glisser puis relâcher aussi', async () => {
+  const c = $('#com'); c.value = '';
+  ouvrir(c);
+  const p = $('.clavier-ar');
+  const alif = p.querySelector('[data-page="arabe"] [data-touche="ا"]');
+  assert.ok(alif.classList.contains('a-variantes'));
+  assert.equal(p.querySelector('[data-page="arabe"] [data-touche="ب"]').classList.contains('a-variantes'), false);
+
+  // Toucher bref : la lettre, sans fenêtre.
+  pointeur('pointerdown', alif); pointeur('pointerup', alif); alif.click();
+  assert.equal(c.value, 'ا');
+  assert.equal($('.clavier-variantes'), null);
+
+  // Appui long puis relâchement sur la touche : la fenêtre reste, la lettre de départ n'est pas écrite.
+  pointeur('pointerdown', alif); await attendre(450);
+  assert.deepEqual(nomsVariantes(), VARIANTES['ا']);
+  assert.equal(alif.getAttribute('aria-expanded'), 'true');
+  pointeur('pointerup', alif); alif.click();
+  assert.equal(c.value, 'ا');
+  const hamza = $('.clavier-variantes [data-touche="أ"]');
+  pointeur('pointerdown', hamza); hamza.click();
+  assert.equal(c.value, 'اأ');
+  assert.equal($('.clavier-variantes'), null, 'fermée dès le choix');
+  assert.equal(document.activeElement, c, 'le champ garde le focus');
+
+  // Appui long, glisser, relâcher.
+  const lam = p.querySelector('[data-page="arabe"] [data-touche="ل"]');
+  const vues = [];
+  const noter = (e) => vues.push(e.detail.texte);
+  c.addEventListener('clavier-touche', noter);
+  pointeur('pointerdown', lam); await attendre(450);
+  document.elementFromPoint = () => $('.clavier-variantes [data-touche="لا"]');
+  pointeur('pointerup', lam); lam.click();
+  delete document.elementFromPoint;
+  c.removeEventListener('clavier-touche', noter);
+  assert.equal(c.value, 'األا');
+  assert.deepEqual(vues, ['لا'], 'la variante passe par « clavier-touche »');
+  assert.equal($('.clavier-variantes'), null);
+  await attendre(320);
+
+  // Toucher ailleurs ferme ; Échap aussi ; le menu contextuel (touche Menu, clic droit) ouvre.
+  assert.equal(pointeur('contextmenu', alif).defaultPrevented, true);
+  assert.ok($('.clavier-variantes'));
+  pointeur('pointerdown', c);
+  assert.equal($('.clavier-variantes'), null);
+  pointeur('contextmenu', alif);
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  assert.equal($('.clavier-variantes'), null);
+  assert.equal(p.hidden, false);
+  pointeur('contextmenu', alif);
+  fermer(false);
+  assert.equal($('.clavier-variantes'), null, 'fermée avec le clavier');
+  c.value = '';
+});
+
+test('variantes latines : formes à plusieurs lettres avec leur lettre arabe, ⇧ compris', () => {
+  const c = $('#fr'); c.value = '';
+  ouvrir(c);
+  const p = $('.clavier-ar');
+  if (p.querySelector('[data-page="latin"]').hidden) p.querySelector('[data-action="alphabet"]').click();
+  assert.equal(p.querySelector('.clavier-legende'), null);
+  const d = p.querySelector('[data-page="latin"] [data-touche="d"]');
+  pointeur('contextmenu', d);
+  assert.deepEqual([...document.querySelectorAll('.clavier-variantes button')].map((b) => [b.firstChild.data, b.querySelector('small').textContent]), [['dh', 'ذ'], ['ddh', 'ض']]);
+  $('.clavier-variantes [data-touche="ddh"]').click();
+  assert.equal(c.value, 'ddh');
+  p.querySelector('[data-action="maj"]').click();
+  pointeur('contextmenu', p.querySelector('[data-page="latin"] [data-touche="t"]'));
+  $('.clavier-variantes [data-touche="th"]').click();
+  assert.equal(c.value, 'ddhTh');
+  assert.equal(p.querySelector('[data-action="maj"]').getAttribute('aria-pressed'), 'false', '⇧ vaut pour une touche');
+  c.value = '';
+  p.querySelector('[data-action="alphabet"]').click(); // retour à l'arabe pour les essais suivants
+  fermer(false);
+});
+
 test('clavier latin et bouton de conversion (translittération dans les deux sens)', () => {
-  const { LATIN, convertir } = mod;
+  const { convertir } = mod;
   assert.equal(LATIN.every((r) => r.length === 12), true);
   const c = $('#fr');
   ouvrir(c);
@@ -121,11 +213,11 @@ test('clavier latin et bouton de conversion (translittération dans les deux sen
   assert.equal(p.querySelector('[data-page="latin"] [data-touche="q"] small').textContent, 'ق', 'rappel de la lettre arabe');
   assert.equal(alpha.textContent, 'أبج');
   assert.equal(conv.textContent, 'a→ع');
-  // La page des signes ramène aux lettres latines.
-  const versSignes = p.querySelector('[data-vers="signes"]');
-  versSignes.click();
-  assert.equal(versSignes.textContent, 'abc');
-  versSignes.click();
+  // La page des symboles ramène aux lettres latines.
+  const versSymboles = p.querySelector('[data-vers="symboles"]');
+  versSymboles.click();
+  assert.equal(versSymboles.textContent, 'abc');
+  versSymboles.click();
   assert.equal(p.querySelector('[data-page="latin"]').hidden, false);
 
   c.value = '';

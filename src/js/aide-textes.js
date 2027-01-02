@@ -550,15 +550,19 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
           alors masqué. Dans une fenêtre, le clavier se place devant elle.</li>
         <li>Le clavier est fixe, en bas de l'écran. Barre du haut : <b>↶</b> annule,
           <b>↷</b> rétablit, <b>🗑</b> efface tout le champ (↶ le remet) ; <b>×</b> ferme le clavier arabe et rend le clavier habituel.</li>
-        <li>Rangée du bas : <b>123</b> chiffres et symboles ; <b>◌َ</b> voyelles et ponctuation arabe
-          (le même bouton, devenu <b>أبج</b>, revient aux lettres) ; <b>:</b> et <b>@</b> sont toujours là (verset, mention d'un
-          membre) ; <b>+</b> sépare des termes de recherche ; <b>⌫</b> efface ; <b>↵</b> lance la recherche (ou passe à la ligne dans un texte).</li>
+        <li>Les lettres arabes sont en <b>ordre alphabétique</b>, de droite à gauche. Un toucher écrit la touche ; un
+          <b>appui long</b> sur une touche au <b>coin coloré</b> ouvre ses autres formes : glisse puis relâche, ou touche celle
+          voulue (à la souris, le clic droit les ouvre aussi). ا : أ إ آ ء ئ ؤ ٱ ; ه : ة ; ي : ى ئ ; و : ؤ ; ل : لا لأ لإ لآ ;
+          la fatha (ـَ) : les autres voyelles et signes, et le trait ـ. La shadda a sa touche.</li>
+        <li>Rangée du bas : <b>123</b> chiffres, ponctuation et symboles (le même bouton, devenu <b>أبج</b>, revient aux
+          lettres) ; <b>:</b> et <b>@</b> sont toujours là (verset, mention d'un membre) ; <b>+</b> sépare des termes de recherche ; <b>⌫</b> efface ; <b>↵</b> lance la recherche (ou passe à la ligne dans un texte).</li>
         <li><b>Déplacer le curseur</b> : glisse le doigt sur la <b>barre d'espace</b> (gauche, droite, haut, bas), ou touche les
           flèches <b>← ↑ ↓ →</b> (maintenir pour répéter).</li>
         <li>Les <b>chiffres arabes</b> (٠١٢…) tapés ou collés deviennent 0-9 : les renvois et la recherche les reconnaissent.</li>
         <li><b>abc</b> passe au <b>clavier latin</b> (translittération ; <b>أبج</b> revient à l'arabe). <b>⇧</b> : majuscule pour la
           lettre suivante ; deux appuis rapprochés (<b>⇪</b>) : majuscules verrouillées. Chaque touche rappelle en petit la lettre
-          arabe qu'elle donne ; sous les touches : th ث, dh ذ, kh خ, ch ش, gh غ, hh ه, ss ص, ddh ض, tt ط, zz ظ. Autres formes :
+          arabe qu'elle donne ; par appui long : t → th ث, tt ط ; d → dh ذ, ddh ض ; k → kh خ ; c → ch ش ; g → gh غ ; h → hh ه ;
+          s → ss ص ; z → zz ظ. Autres formes :
           e ع, ç ص, à أ, â آ, ã ٱ, i إ, ô ؤ, î ئ, ā ى, ẗ ة, ʾ ء, # shadda.</li>
         <li>Le clavier <b>suit la langue du mot où se trouve le curseur</b>. <b>Conversion</b> (<b>ع→a</b> ou <b>a→ع</b>) : sur la
           sélection, sinon sur le seul mot où se trouve le curseur, jamais sur tout le champ.</li>
