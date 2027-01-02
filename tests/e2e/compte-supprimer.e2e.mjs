@@ -68,7 +68,7 @@ export default async function (n) {
   await clic('[data-mc-export="lexique"]');
   await attendre("/Lexique : rien à exporter/.test(document.querySelector('[data-mc-export-msg]').textContent)", 15000);
   await clic('[data-mc-export="autres"]');
-  await attendre("/Notes et articles : fichier téléchargé/.test(document.querySelector('[data-mc-export-msg]').textContent)", 15000);
+  await attendre("/Notes, articles, idées : fichier téléchargé/.test(document.querySelector('[data-mc-export-msg]').textContent)", 15000);
   verifier('export : versets, lexique, notes et articles', true);
   await envoyer('essai123', true, false);
   await pause(800);

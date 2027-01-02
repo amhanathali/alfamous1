@@ -69,6 +69,8 @@ version gardée dans `versions/{n}` (lisible de l'admin seulement) ; jamais supp
 Collection `carteThemes` : une fiche `carte`, lue par tous, visiteurs compris (28 déc. 2026), par `get` seulement (pas de liste de la collection) ; son journal reste lu par l'admin ; créée et modifiée par l'admin seulement, chaque écriture avec la version suivante et sa ligne dans `journal/{version}` (lisible de l'admin seulement), dans le même lot ; jamais supprimée ; journal jamais modifié ni supprimé. Les outils de correction n'existent pas dans la page d'un membre. Testé dans `tests/regles/themes.test.mjs` (visiteur, courriel non vérifié, membre, modérateur, admin).
 
 ## Idées de projets (31 déc. 2026)
+`ideesMembres` : privée à la création, lue par son auteur seul (l’admin ne lit pas les privées) ; publiée, lue par tous, visiteurs compris ; masquée par l’admin, lue par l’auteur et l’admin. L’auteur (courriel vérifié) crée, modifie, publie, retire, supprime, sans toucher au masquage ; l’admin ne change que le masquage d’une idée publiée. 50 par membre.
+
 `ideesProjets/page` : lue par tous, visiteurs compris (`get` seulement) ; créée et modifiée par l’admin seulement, version suivante et ligne dans `journal/{version}` dans le même lot ; jamais supprimée ; journal lu par l’admin, jamais modifié. `ideesProjets/compte` : lue par tous, écrite par la fonction `compteIdees` seulement. Testé dans `tests/regles/idees.test.mjs`.
 
 ## Modèle simple (19 déc. 2026, décision de l'auteur)

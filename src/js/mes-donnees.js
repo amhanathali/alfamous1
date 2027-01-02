@@ -8,7 +8,7 @@ import { estMesDonnees, MA_RECITATION, MES_TRADUCTIONS } from './interpretations
 import { donneesVersets, telecharger, telechargerVersets } from './tafsir.js';
 import { donneesLexique, telechargerLexique } from './lexique.js';
 import { firebase, avecRelance } from './firebase.js';
-import { echapper } from './commentaires-format.js';
+import { echapper, messageErreur } from './commentaires-format.js';
 import { AIDE_RECITATION, corpsRecitation, remplirRecitation } from './recitation.js';
 import { AIDE_TRADUCTIONS, corpsTraductions } from './traductions.js';
 import { titreService } from './services.js';
@@ -58,9 +58,19 @@ export async function vueDonnees(contenu) {
     ${!session.utilisateur ? '' : GENRES.map((g) => `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-${g.id}"><h2>${g.titre}${ampouleTitre(`${g.titre} : format du fichier`, g.aide)}</h2>
       <div data-genre="${g.id}"><p class="aide">Chargement…</p></div></div>`).join('')}
     <div class="bloc tafsir-bloc donnees-bloc" id="donnees-traductions"><h2><span>Interprétations Tanzil</span>${ampouleTitre('Interprétations Tanzil', AIDE_TRADUCTIONS)}</h2><div data-traductions>${corpsTraductions()}</div></div>
+    ${!session.utilisateur ? '' : `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-autres"><h2><span>Notes, articles et idées</span>${ampouleTitre('Notes, articles et idées', 'Un seul fichier, lisible hors d’Alfamous : tes notes, tes articles, tes témoignages et tes idées de projets, privés compris.')}</h2>
+      <p><button type="button" class="btn" data-exporter-autres>⤓ Exporter</button> <span class="aide" role="status"></span></p></div>`}
     ${!session.utilisateur ? '' : `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-recitation"><h2><span>${ICONE_LECTEUR}Ma récitation</span>${ampouleTitre('Ma récitation', AIDE_RECITATION)}</h2>${corpsRecitation()}</div>`}</div>`;
   const allerAuBloc = () => { if (mien === jeton && ANCRES[location.hash]) contenu.querySelector(ANCRES[location.hash])?.scrollIntoView({ block: 'start' }); };
   if (!session.utilisateur) { allerAuBloc(); return; }
+  const bouton = contenu.querySelector('[data-exporter-autres]');
+  bouton.addEventListener('click', async () => {
+    const dire = bouton.nextElementSibling;
+    bouton.disabled = true; dire.textContent = 'Préparation…';
+    try { dire.textContent = (await telechargerAutres(session.utilisateur.uid, session.nom)) ? 'Fichier téléchargé.' : 'Rien à exporter pour le moment.'; }
+    catch (e) { dire.textContent = `Export impossible : ${messageErreur(e)}. Réessaie.`; }
+    finally { bouton.disabled = false; }
+  });
   remplirRecitation(contenu).then(allerAuBloc).catch(() => {});
   await Promise.all(GENRES.map(async (g) => {
     const { exporter, importer } = await g.charger();
@@ -88,14 +98,14 @@ export async function telechargerAutres(uid, nom) {
     }));
     return miens.filter(Boolean);
   };
-  const [notes, articles, signes, anonymes] = await Promise.all([lire('notes'),
+  const [idees, notes, articles, signes, anonymes] = await Promise.all([lire('ideesMembres'), lire('notes'),
     lire('articles', ...(session.niveau >= 1 ? [] : [F.where('statut', '==', 'publie')])), lire('temoignages'), anonymesDeMoi()]);
   const temoignages = [...signes, ...anonymes];
-  const n = notes.length + articles.length + temoignages.length;
+  const n = notes.length + articles.length + temoignages.length + idees.length;
   if (!n) return 0;
   const bloc = (titre, liste, corps) => (liste.length ? `<h1>${titre}</h1>${liste.map((d) => `<article><h2>${echapper(d.titre || 'Sans titre')}</h2>${corps(d) || `<p style="white-space:pre-wrap" dir="auto">${echapper(d.texte || '')}</p>`}</article><hr>`).join('')}` : '');
-  telecharger(`${nom} - Notes et articles.html`, `<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>${echapper(nom)} - Alfamous</title><body>
-${bloc('Notes', notes, (d) => d.html)}${bloc('Articles', articles, (d) => d.corps)}${bloc('Témoignages', temoignages, () => '')}</body></html>`, 'text/html');
+  telecharger(`${nom} - Notes, articles et idées.html`, `<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>${echapper(nom)} - Alfamous</title><body>
+${bloc('Idées de projets', idees, (d) => `<p dir="auto">${echapper(d.question)}</p><p dir="auto">${echapper([...(d.racines || []), ...(d.refs || [])].join(' · '))}</p>`)}${bloc('Notes', notes, (d) => d.html)}${bloc('Articles', articles, (d) => d.corps)}${bloc('Témoignages', temoignages, () => '')}</body></html>`, 'text/html');
   return n;
 }
 

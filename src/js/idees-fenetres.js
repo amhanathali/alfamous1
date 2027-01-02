@@ -16,18 +16,19 @@ const sans = (t) => String(t || '').replace(/\*\*/g, '');
 const htmlVersets = (l) => l.map((v) => `<div class="idees-verset"><p><a class="idees-ref" href="#/q/${v.s}:${v.v}">${v.s}:${v.v}</a></p><p class="ar idees-arabe" lang="ar" dir="rtl">${echapper(v.ar)}</p></div>`).join('');
 
 export async function fenetreIdee(ctx, id) {
-  const i = ctx.etat.fiche.idees[id]; if (!i) return;
+  const i = ctx.idee(id); if (!i) return;
+  const plus = i.membre ? ctx.complement(ctx, i) : { entete: '', actions: '' };
   const cites = citesAussi(i, ctx.etat.longueurs);
   const projet = ctx.etat.miennes.get(id);
   const ind = indications(!!projet, ctx.etat.comptes[id]);
   const q = requeteDe(i, ctx.etat.longueurs);
   ouvrirFenetre(`<h2>${bdiArabe(echapper(i.titre))}</h2>
-    ${i.douteux ? '<p><em class="idees-badge">à examiner</em></p>' : ''}
+    ${plus.entete}${i.douteux ? '<p><em class="idees-badge">à examiner</em></p>' : ''}
     <p>${ctx.riche(i.question)}</p>${i.texte ? `<p>${ctx.riche(i.texte)}</p>` : ''}${i.note ? `<p class="discret">${ctx.riche(i.note)}</p>` : ''}
     ${ind.length ? `<div class="idees-encours">${ind.map((t) => `<p>${t}</p>`).join('')}</div>` : ''}
     <div data-versets><p class="message">Chargement des versets…</p></div>
     <p class="form-msg" role="status"></p>
-    <div class="fenetre-bas">${session.niveau >= 3 ? '<button type="button" class="btn" data-modifier>Modifier</button>' : ''}
+    <div class="fenetre-bas">${!i.membre && session.niveau >= 3 ? '<button type="button" class="btn" data-modifier>Modifier</button>' : ''}${plus.actions}
       ${i.racines && q.startsWith('r:') ? `<a class="btn" href="#/q/${encodeURIComponent(q)}">Chercher les versets communs</a>` : ''}
       ${projet ? `<a class="btn principal" href="#/projet/${echapper(projet)}" data-reprendre>Reprendre mon projet</a>` : '<button type="button" class="btn principal" data-commencer>Commencer ce projet</button>'}</div>`);
   const f = fenetre();
@@ -36,6 +37,7 @@ export async function fenetreIdee(ctx, id) {
   f.onclick = (e) => {
     const ref = e.target.closest('[data-ref]'); if (ref) return fenetreVerset(ctx, ref.dataset.ref, id);
     if (e.target.closest('[data-modifier]')) return fenetreFormulaire(ctx, id);
+    const g = e.target.closest('[data-membre]'); if (g) return ctx.geste(ctx, id, g);
     const c = e.target.closest('[data-commencer]'); if (c) return commencer(ctx, id, c);
     // « Reprendre mon projet » : on y entre, puis sa page s'ouvre.
     if (e.target.closest('[data-reprendre]')) import('./projets.js').then((P) => P.entrerProjet(projet));
@@ -69,7 +71,7 @@ async function commencer(ctx, id, bouton) {
     fenetre().onclick = null;
     return;
   }
-  const i = ctx.etat.fiche.idees[id];
+  const i = ctx.idee(id);
   bouton.disabled = true; direDans(fenetre(), 'Création du projet…');
   try {
     const r = await resoudreRequete(requeteDe(i, ctx.etat.longueurs));
@@ -104,10 +106,12 @@ function projetCree(ctx, P, projet, i) {
 // ---------- L'auteur ----------
 let brouillon = null; // { id, saisie } : un formulaire fermé sans enregistrer revient tel quel
 
-export async function fenetreFormulaire(ctx, id) {
-  const fiche = ctx.etat.fiche; const i = id ? fiche.idees[id] : null;
-  const v = brouillon && brouillon.id === id ? brouillon.saisie : {
-    r: String(i?.r || fiche.rubriques[0].n), titre: i?.titre || '', racines: (i?.racines || []).join(' '), refs: (i?.refs || []).join(', '), question: i?.question || '', douteux: i?.douteux ? 'oui' : '',
+// reprise : l'idée d'un membre que l'admin copie dans le fichier (formulaire prérempli, son auteur est cité en note).
+export async function fenetreFormulaire(ctx, id, reprise = null) {
+  const fiche = ctx.etat.fiche; const i = id ? fiche.idees[id] : null; const base = i || reprise;
+  const cle = id || reprise?.source || null;
+  const v = brouillon && brouillon.id === cle ? brouillon.saisie : {
+    r: String(i?.r || fiche.rubriques[0].n), titre: base?.titre || '', racines: (base?.racines || []).join(' '), refs: (base?.refs || []).join(', '), question: base?.question || '', douteux: i?.douteux ? 'oui' : '',
   };
   ouvrirFenetre(`<h2>${id ? 'Modifier l’idée' : 'Ajouter une idée'} ${ampouleTitre('Idée', '<p>Écris chaque translittération suivie du mot arabe entre parenthèses. Versets : 2.16, 92.1-2.</p>')}</h2>
     <form class="idees-form" data-idees-form novalidate>
@@ -122,14 +126,14 @@ export async function fenetreFormulaire(ctx, id) {
     </form>`);
   const f = fenetre(); f.onclick = null; f.oninput = null;
   const form = f.querySelector('[data-idees-form]');
-  form.addEventListener('input', () => { brouillon = { id, saisie: Object.fromEntries(new FormData(form)) }; });
+  form.addEventListener('input', () => { brouillon = { id: cle, saisie: Object.fromEntries(new FormData(form)) }; });
   form.querySelector('[data-supprimer]')?.addEventListener('click', () => confirmerSuppression(ctx, id));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const x = Object.fromEntries(new FormData(form));
     const racines = lireRacines(x.racines);
     const ordre = i?.o ?? Math.max(0, ...Object.values(fiche.idees).map((a) => a.o)) + 1;
-    const nouvelle = { ...(i || {}), r: Number(x.r), o: ordre, titre: x.titre.trim(), question: x.question.trim(), refs: lireRefs(x.refs) };
+    const nouvelle = { ...(i || {}), ...(reprise ? { note: reprise.note } : {}), r: Number(x.r), o: ordre, titre: x.titre.trim(), question: x.question.trim(), refs: lireRefs(x.refs) };
     if (racines.length) nouvelle.racines = racines; else delete nouvelle.racines;
     if (x.douteux) nouvelle.douteux = true; else delete nouvelle.douteux;
     const envoyer = form.querySelector('[type="submit"]');

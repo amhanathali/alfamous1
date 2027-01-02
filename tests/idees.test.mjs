@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { versetsDe, lireRefs, lireRacines, citesAussi, requeteDe, validerIdee, lireFiche, correspond, indications } from '../src/js/idees-outils.js';
-import { ideesAReconter, nbMembres } from '../functions/idees-outils.js';
+import { versetsDe, lireRefs, lireRacines, citesAussi, requeteDe, validerIdee, lireFiche, correspond, indications, idIdeeMembre, ideeMembre, rassemblerIdees, etatIdee, validerIdeeMembre, ID_IDEE } from '../src/js/idees-outils.js';
+import { ideesAReconter, nbMembres, visibleDeTous } from '../functions/idees-outils.js';
 import { normaliserProjet, fusionnerProjets } from '../src/js/projets-outils.js';
 
 const json = (c) => JSON.parse(readFileSync(new URL(`../donnees/${c}`, import.meta.url), 'utf8'));
@@ -92,4 +92,30 @@ test('le projet garde son idée, y compris après une fusion entre appareils', (
 test('fenêtres : le champ de fichier caché (.sr-seul) n’est pas élargi', () => {
   const css = readFileSync(new URL('../src/css/app.css', import.meta.url), 'utf8');
   assert.match(css, /\.fenetre input:where\(:not\(\.sr-seul\)\), \.fenetre textarea \{/);
+});
+
+test('idées des membres : identifiant, mêmes contrôles sans rubrique, fiche remise au propre', () => {
+  const id = idIdeeMembre(1800000000000, 0.5);
+  assert.equal(id, 'M1800000000000-5500');
+  assert.ok(ID_IDEE.test(id));
+  const ctx = { longueurs: { 2: 286 }, racines: new Set(['سلم']) };
+  const bonne = { titre: 't', question: 'q ?', racines: ['سلم'], refs: ['2.16'] };
+  assert.equal(validerIdeeMembre(bonne, ctx), '');
+  assert.match(validerIdeeMembre({ ...bonne, titre: '' }, ctx), /titre/);
+  assert.match(validerIdeeMembre({ ...bonne, refs: ['2.999'] }, ctx), /n’existe pas/);
+  assert.match(validerIdeeMembre({ ...bonne, racines: Array(11).fill('سلم') }, ctx), /10 racines/);
+  const i = ideeMembre(id, { titre: 't', refs: 'pas une liste', publiee: 'oui' });
+  assert.deepEqual([i.refs, i.publiee, etatIdee(i)], [[], false, 'privée']);
+  assert.equal(etatIdee({ publiee: true, masquee: true }), 'masquée');
+  // Fiche forgée : ni exception ni objet dans la page ; seules les chaînes courtes restent.
+  const forgee = ideeMembre(id, { titre: { toString: 1 }, question: 5, auteurNom: 'n'.repeat(500), racines: ['سلم', { toString: 1 }, null, 'x'.repeat(5000)], refs: [['2.1'], 2.16, '2.16', '9'.repeat(99)] });
+  assert.deepEqual([forgee.titre, forgee.question, forgee.auteurNom.length, forgee.racines, forgee.refs], ['', '', 60, ['سلم'], ['2.16']]);
+  assert.deepEqual([...rassemblerIdees([{ id: 'a', cree: 1 }, { id: 'b', cree: 2 }], [{ id: 'a', cree: 1 }]).keys()], ['b', 'a']);
+});
+
+test('« En cours chez N membres » : une idée de membre ne compte que visible de tous', () => {
+  assert.equal(visibleDeTous(undefined), false);
+  assert.equal(visibleDeTous({ publiee: false }), false);
+  assert.equal(visibleDeTous({ publiee: true, masquee: true }), false);
+  assert.equal(visibleDeTous({ publiee: true, masquee: false }), true);
 });

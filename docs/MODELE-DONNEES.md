@@ -586,3 +586,8 @@ gif, webp). Propriétaire seul.
 
 ### `ideesProjets/compte`
 `n` { id : nombre de membres qui ont un projet actif sur cette idée }, tenu par la fonction `compteIdees` à chaque écriture de `projets/{id}`.
+
+### `ideesMembres/{id}` — idées des membres (1er janv. 2027)
+`id` = `M<heure>-<4 chiffres>`. `auteurUid`, `auteurNom` (du jeton), `titre` (≤ 200), `question` (≤ 300), `racines` (≤ 10), `refs` (≤ 40),
+`publiee`, `masquee` (admin seul), `cree`, `maj`. Lecture : les 300 publiées les plus récentes (index `publiee`, `masquee`, `cree`) et les
+miennes (≤ 50). Signature : le nom au moment de la publication, gardé ensuite (comme un commentaire). Compte : `ideesMembresQuota/{uid}` { `n`, `dernier` }, écrit dans la même transaction que la création ou la suppression.

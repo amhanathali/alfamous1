@@ -356,7 +356,7 @@ export { annonceNote, annonceArticle, annonceBiblio, menageAnnonces } from './an
 export { ficheArticle } from './biblio-articles.js';
 
 // Page « Idées de projets » : nombre de membres qui ont un projet en cours par idée (idees.js).
-export { compteIdees } from './idees.js';
+export { compteIdees, compteIdeesMembres } from './idees.js';
 
 // Annuaire résumé des noms (annuaire.js).
 export { annuaireProfils } from './annuaire.js';

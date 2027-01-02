@@ -581,8 +581,10 @@ async function vueMethode(actuelle = () => true, visee = '') {
   document.title = 'FAQ — Aide — Alfamous';
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide/faq')}</h1><span class="resume">foire aux questions</span></div>${methodeHtml()}`;
   lierSommaire();
-  const rubrique = visee && contenu.querySelector(`#aide-${visee}`);
-  if (rubrique) { rubrique.open = true; rubrique.scrollIntoView({ block: 'start' }); }
+  const cible = visee ? contenu.querySelector(`#aide-${visee}`) : null;
+  // La rubrique visée, et celle qui la contient quand c'est une question.
+  for (let d = cible; d; d = d.parentElement?.closest('details')) d.open = true;
+  cible?.scrollIntoView({ block: 'start' });
 }
 
 // « Enregistrer ma voix » (#/voix), page du bandeau d'iqraʾ : la fenêtre d'enregistrement s'ouvre d'elle-même pour un
@@ -1068,7 +1070,7 @@ async function router() {
   }
   // Ancienne adresse de la Méthode (liens partagés, favoris) : la FAQ de l'Aide.
   if (location.hash === '#/tafsir/methode') { location.replace('#/aide/faq?methode'); return; }
-  const faq = /^#\/aide\/faq(?:\?(methode|jeveux|faq))?$/.exec(location.hash);
+  const faq = /^#\/aide\/faq(?:\?(methode|jeveux|faq|pourquoi))?$/.exec(location.hash);
   if (faq) {
     $('#requete').value = ''; majChamp(); window.scrollTo(0, 0); vueMethode(actuelle, faq[1]).catch((e) => { if (actuelle()) erreur(e); });
     return;

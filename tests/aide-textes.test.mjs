@@ -51,7 +51,7 @@ test('Méthode : six étapes, Je veux…, FAQ repliable', () => {
   const h = methodeHtml();
   assert.equal((h.match(/<li><b>/g) || []).length, 6);
   assert.equal((h.match(/<details class="faq je-veux">/g) || []).length, JE_VEUX.length);
-  assert.equal((h.match(/<details class="faq">/g) || []).length, FAQ.length);
+  assert.equal((h.match(/<details class="faq"( id="aide-pourquoi")?>/g) || []).length, FAQ.length);
   assert.equal((h.match(/<details class="aide-rubrique" id="aide-(methode|jeveux|faq)">/g) || []).length, 3);
   assert.ok(!/<details[^>]*\sopen/.test(h), 'tout est replié à l\'ouverture');
   assert.ok(!/\[[^\]]*Claude Code[^\]]*\]/.test(h), 'plus de crochets « à confirmer par Claude Code »');
@@ -69,7 +69,10 @@ test('Carte du menu : les rubriques et services de services.js, liens internes',
 test('FAQ : les versets cités sont copiés de donnees/texte, caractère par caractère', () => {
   const blocs = [...methodeHtml().matchAll(/<div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">([^<]+)<\/p>/g)].map((m) => m[1]);
   const verset = (s, v) => JSON.parse(readFileSync(new URL(`../donnees/texte/${String(s).padStart(3, '0')}.json`, import.meta.url), 'utf8')).versets[v - 1].ar;
-  assert.equal(blocs.length, 2);
-  assert.ok(verset(12, 100).includes(blocs[0]) && blocs[0].split(' ').length > 5);
-  assert.ok(verset(3, 7).includes(blocs[1]) && blocs[1].split(' ').length > 10);
+  assert.equal(blocs.length, 6);
+  // « Pourquoi tout le monde peut-il interpréter ? » : quatre versets entiers.
+  assert.deepEqual(blocs.slice(0, 4), [verset(39, 28), verset(11, 1), verset(41, 3), verset(54, 17)]);
+  assert.ok(verset(12, 100).includes(blocs[4]) && blocs[4].split(' ').length > 5);
+  assert.ok(verset(3, 7).includes(blocs[5]) && blocs[5].split(' ').length > 10);
+  assert.match(methodeHtml(), /<details class="faq" id="aide-pourquoi"><summary>Pourquoi tout le monde peut-il interpréter \?/);
 });

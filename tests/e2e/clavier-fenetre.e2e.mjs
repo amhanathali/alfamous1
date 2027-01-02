@@ -33,6 +33,8 @@ export default async function (n) {
   await toucher('#fenetre input[name="syllabe"] + .bouton-clavier');
   await pause(300);
   verifier('clavier ouvert et installé dans la fenêtre', await evaluer("const p = document.querySelector('.clavier-ar'); return !p.hidden && p.parentElement === document.querySelector('#fenetre');"));
+  // Safari iOS coupe au bord de la fenêtre une bulle « fixed » placée dedans (1er janv. 2027) : elle monte dans la couche supérieure.
+  verifier('clavier dans la couche supérieure : aucune boîte ne peut le couper', await evaluer("return document.querySelector('.clavier-ar').matches(':popover-open');"));
   verifier('champ relié : clavier du système masqué (inputmode none), focus rendu', await evaluer("const c = document.querySelector('#fenetre input[name=\"syllabe\"]'); return c.getAttribute('inputmode') === 'none' && document.activeElement === c;"));
   const devant = await evaluer("const t = document.querySelector('.clavier-ar [data-touche=\"ب\"]'); const r = t.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === t;");
   verifier('clavier devant la fenêtre (rien ne le couvre)', devant);
