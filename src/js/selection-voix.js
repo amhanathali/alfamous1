@@ -17,7 +17,7 @@ import { dire } from './clavier-parlant.js';
 import { direMot } from './mots-audio.js';
 import { premierPlan } from './superposition.js';
 import { commandesTerme, versArabeRecherche } from './termes-outils.js';
-import { normaliserArabe } from './arabe.js';
+import { motPourRecherche } from './arabe.js';
 import { echapper } from './commentaires-format.js';
 import { ICONE_COPIER } from './editeur.js';
 import { langueDuTexte } from './langue-texte.js';
@@ -168,9 +168,9 @@ async function agir(act) {
   else if (act === 'copier') { try { await navigator.clipboard.writeText(brut); } catch { /* presse-papiers refusé */ } }
   else if (act === 'son') location.hash = `#/sons/${encodeURIComponent(analyse.son)}`;
   else if (act === 'chercher') {
-    // Arabe : chaque mot sans ses voyelles (la recherche les ignore), précédé de « m: » (des mots, jamais des racines) ;
+    // Arabe : chaque mot sans ses voyelles (shadda et hamza gardées), précédé de « m: » (des mots, jamais des racines) ;
     // plusieurs mots = versets qui les contiennent tous.
-    const q = analyse.langue === 'ar' ? `m:${texte.split(' ').map((w) => normaliserArabe(w)).join(' ')}` : texte;
+    const q = analyse.langue === 'ar' ? `m:${texte.split(' ').map(motPourRecherche).filter(Boolean).join(' ')}` : texte;
     location.hash = lienRequete(q, verset);
   } else if (act === 'chercher-ar') location.hash = lienRequete(versArabeRecherche(texte));
   else if (act === 'fiche') document.dispatchEvent(new CustomEvent('fiche-mot', { detail: { ref } }));

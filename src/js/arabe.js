@@ -35,6 +35,16 @@ export function normaliserArabe(texte, awy = null) {
   return b.replace(/[اوي]/g, (l) => (awy.has(l) ? l : ''));
 }
 
+// Mot pris dans un texte (menu d'un terme, fiche d'un son) pour en faire une recherche (1er janv. 2027) : les voyelles et
+// les signes partent ; les lettres (ٱ compris), la shadda et la hamza suscrite restent, car elles comptent dans la
+// comparaison (mot-entier.js). Ne pas employer normaliserArabe ici : le mot ne se retrouverait plus.
+export const motPourRecherche = (mot) => String(mot || '')
+  .normalize('NFC')
+  .replace(/[ﻵ-ﻼ]/g, 'لا')
+  .replace(/ی/g, 'ي')
+  .replace(/ک/g, 'ك')
+  .replace(/[^ء-غف-يٱ\u0651\u0654]/g, '');
+
 // Latin : minuscules, sans diacritiques ni ponctuation, sans ʿ ni ʾ.
 export function normaliserLatin(texte) {
   return String(texte || '')

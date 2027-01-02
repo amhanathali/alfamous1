@@ -16,7 +16,7 @@ import { dire } from './clavier-parlant.js';
 import { session } from './compte.js';
 import { chargerVoix, jouer, arreterVoix, fenetreEnregistrer, supprimerVoix, ligneVoix, cleVoix } from './banque-voix.js';
 import { indexerVoix } from './banque-voix-outils.js';
-import { normaliserArabe } from './arabe.js';
+import { motPourRecherche } from './arabe.js';
 import { fenetreSerie } from './serie-voix.js';
 import { ampouleTitre } from './aides-outils.js';
 import { avis } from './avis.js';
@@ -82,7 +82,7 @@ function exempleHtml(ref, mot, cle) {
   const arabe = d.map((x) => (x.cible && x.ar ? `<mark>${echapper(x.ar)}</mark>` : echapper(x.ar))).join('');
   const lecture = d.filter((x) => x.din).map((x) => (x.cible ? `<b>${echapper(x.din)}</b>` : echapper(x.din))).join('·');
   const [s, v] = ref.split(':');
-  const recherche = `#/q/${encodeURIComponent(`m:${normaliserArabe(mot)}`)}?v=${s}:${v}`;
+  const recherche = `#/q/${encodeURIComponent(`m:${motPourRecherche(mot)}`)}?v=${s}:${v}`;
   return `<a class="son-ex" href="${recherche}" title="Chercher ce mot ; la liste s'ouvre sur ${s}:${v}"><span class="ar" lang="ar">${arabe}</span><small>${lecture}</small><small class="discret">${s}:${v}</small></a>`;
 }
 
