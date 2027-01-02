@@ -48,6 +48,7 @@ export const AIDES = {
         <li>Verset : <code>3:1</code> ou <code>3.1</code> ; plusieurs versets : <code>3:1-2</code> ou <code>3.1-2</code>.</li>
         <li>Plusieurs versets d'un coup : <code>2.87 5.46 1.2-5 3:14</code> (espace ou <code>+</code>), affichés dans cet ordre ; un verset qui n'existe pas est nommé. Avec un mot ou une racine en plus, les références se croisent avec lui (voir plus bas).</li>
         <li>Plusieurs termes (espace ou <code>+</code>) : les versets contiennent <b>tous</b> les termes.</li>
+        <li>En arabe, chaque terme est jugé à part : racine connue sans voyelle, sinon mot (<code>قول الكتاب</code> : racine et mot). Avec « mots entiers », tout est cherché comme mots.</li>
         <li>Une référence avec un mot (<code>36 جرم</code>, <code>p 50 جرم</code>) : seulement les versets de la sourate, du verset ou de la page qui contiennent le mot ou la racine.</li>
         <li><code>r:</code> force la racine, <code>m:</code> le mot. En arabe, les lettres ا و ي non tapées sont ignorées (avec « mots entiers », toutes les lettres comptent) ; une lettre sans voyelle accepte toutes les voyelles ; la shadda double la lettre.</li>
         <li>Le champ cherche dans 📖 <b>le Coran</b> ; si rien ne s'y trouve, il cherche dans 💬 <b>les interprétations</b> (membres et tes interprétations Tanzil), et un bouton propose 🌳 <b>le lexique</b>.</li>

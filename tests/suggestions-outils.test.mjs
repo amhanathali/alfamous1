@@ -98,7 +98,7 @@ const apres = (saisie) => recentesPour(RECENTES, saisie, null, { racinesConnues:
 test('récentes ajoutées après un terme : seules celles qui gardent leur type (racines réelles)', () => {
   const a = apres('صبر ');
   assert.ok(a.includes('r:شكر') && a.includes('r:سلم + r:جرم'));
-  assert.ok(!a.includes('m:شكر'), 'm:شكر masquée après صبر (le préfixe changerait le type)');
+  assert.ok(a.includes('m:شكر'), 'm:شكر après صبر : le « m: » garde son terme comme mot (recherche mixte)');
   for (const q of ['2:255', '36', 'p 50']) assert.ok(a.includes(q), `${q} se croise avec صبر (lot 2 bis)`);
   assert.ok(a.includes('سلم جرم') && a.includes('جرم'), 'sans préfixe : toujours proposées');
   assert.ok(apres('مسلمين ').includes('m:شكر'), 'm:شكر après مسلمين');
@@ -118,7 +118,7 @@ test('récentes pendant la frappe : filtrées par le terme en cours, 3 au plus, 
   const R = ['سلم 1', 'سلم 2', 'سلم 3', 'سلم 4', 'قول'];
   assert.equal(recentesPour(R, 'صبر سل', 6, { racinesConnues: CONNUES }).length, 3);
   const t = recentesPour(['m:سلم', '2:255', 'r:سلم', 'سلمى', 'سلمين', 'سلم'], 'صبر سل', 6, { racinesConnues: CONNUES });
-  assert.deepEqual(t.map((x) => x.q), ['r:سلم', 'سلمى', 'سلمين'], 'm:سلم masquée avant la limite');
+  assert.deepEqual(t.map((x) => x.q), ['m:سلم', 'r:سلم', 'سلمى'], 'les trois se combinent');
 });
 
 test('récente à la place d\'un terme commencé : le reste est gardé', () => {
@@ -138,7 +138,7 @@ test('secombine : même type, versets et série comptant pour le même', () => {
   assert.equal(secombine('2:255', 'صبر 2:255', CONNUES), true, 'une référence se croise avec un mot (lot 2 bis)');
   assert.equal(secombine('r:شكر', '36 r:شكر', CONNUES), true, 'après une référence, le reste garde son type');
   assert.equal(secombine('r:شكر', 'صبر r:شكر', CONNUES), true);
-  assert.equal(secombine('m:شكر', 'صبر m:شكر', CONNUES), false);
+  assert.equal(secombine('m:شكر', 'صبر m:شكر', CONNUES), true, 'le « m: » garde son terme comme mot');
 });
 
 // ---- Retouches du lot 2 (28 déc. 2026) ----

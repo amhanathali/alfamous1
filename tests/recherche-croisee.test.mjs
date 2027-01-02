@@ -92,11 +92,11 @@ test('libellés, empreintes de références, filtre', () => {
   assert.equal(garderDans([{ s: 1, v: 1 }], null).length, 1);
 });
 
-test('la liste de suggestions : une récente de références se croise avec un mot, un préfixe qui change le type est écarté', () => {
+test('la liste de suggestions : une récente de références se croise avec un mot, un « m: » garde son mot', () => {
   assert.equal(secombine('36', 'جرم 36', R), true);
   assert.equal(secombine('p 50', 'جرم p 50', R), true);
   assert.equal(secombine('m:شكر', '36 m:شكر', R), true, 'après une référence : m: reste des mots');
-  assert.equal(secombine('m:شكر', 'جرم m:شكر', R), false);
+  assert.equal(secombine('m:شكر', 'جرم m:شكر', R), true, 'mixte : le « m: » garde son terme comme mot');
 });
 
 test('le champ principal : un seul point de vérité, résultats filtrés, messages dits, titre « dans … »', () => {

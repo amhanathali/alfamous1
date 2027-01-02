@@ -14,10 +14,15 @@ import { memeMot, unites, preparerPartie, partieDeMot } from './mot-entier.js';
 //   p 50 · page 50           page Warsh
 //   r:رحم علم               racine(s) forcée(s)
 //   m:رحم                    mot(s) forcé(s)
-//   رحم علم                  racines si tous les termes sont des racines connues, sinon mots
+//   رحم علم                  chaque terme est jugé à part : racine connue sans voyelles → racine, sinon mot.
+//                            Tous racines : « racines » ; aucun : « mots » ; les deux : « mixte » (1er janv. 2027)
+//   قول m:رحم                un « m: » devant un terme le garde comme mot (parRacine = null : forcé)
 //   sabr                     mots en lettres latines (translittération ou traduction)
 // motsSeulement : la requête arabe sans « r: » est toujours cherchée comme mot(s), comme « m: » (case « Mots entiers »
 // cochée, ou espace « Les interprétations » ; 15 déc. 2026 : أحد en mots entiers trouvait toute la racine).
+// Un terme tapé tel quel est-il cherché comme racine ? Avec des voyelles ou une shadda, jamais.
+export const estRacineTapee = (terme, racinesConnues) => !!racinesConnues && !aDesVoyelles(terme) && racinesConnues.has(terme);
+
 export function analyserRequete(brute, racinesConnues = null, { motsSeulement = false } = {}) {
   const q = (brute || '').trim();
   if (!q) return { type: 'vide' };
@@ -40,7 +45,11 @@ export function analyserRequete(brute, racinesConnues = null, { motsSeulement = 
 
   const t = termes(q);
   if (estArabe(q)) {
-    if (racinesConnues && !motsSeulement && !aDesVoyelles(q) && t.every((x) => racinesConnues.has(x))) return { type: 'racines', termes: t };
+    const forces = q.split(/[\s+]+/).filter((x) => x.replace(/^(?:r|racines?|m|mots?)\s*:/i, '').trim()).map((x) => /^(?:m|mots?):/i.test(x));
+    const parRacine = t.map((x, i) => (forces[i] ? null : !motsSeulement && estRacineTapee(x, racinesConnues)));
+    if (t.length && parRacine.every(Boolean)) return { type: 'racines', termes: t };
+    // Avec un terme en lettres latines, rien ne change (recherche de mots) : le mixte ne vaut que pour l'arabe.
+    if (parRacine.some(Boolean) && t.every(estArabe)) return { type: 'mixte', termes: t, parRacine, langue: 'ar' };
     return { type: 'mots', termes: t, langue: 'ar' };
   }
   return { type: 'mots', termes: t, langue: 'latin' };
@@ -49,7 +58,7 @@ export function analyserRequete(brute, racinesConnues = null, { motsSeulement = 
 // ---------- Correspondance d'une liste de mots avec des termes ----------
 // mots : mots (normalisés) d'un verset ; termes : termes (normalisés) ; egal(mot, terme) → booléen
 // Renvoie les positions à surligner, ou null si le verset ne convient pas.
-export function correspondre(mots, termes, egal, { contigus = false } = {}) {
+export function correspondre(mots, termes, egal, { contigus = false, exact = false } = {}) {
   if (!termes.length || !mots.length) return null;
   if (!contigus) {
     // Chaque terme doit apparaître au moins une fois ; on surligne toutes les occurrences.
@@ -65,6 +74,10 @@ export function correspondre(mots, termes, egal, { contigus = false } = {}) {
   const k = termes.length;
   const positions = new Set();
   for (let debut = 0; debut + k <= mots.length; debut++) {
+    if (exact) {
+      if (unMotParTerme(mots.slice(debut, debut + k), termes, egal)) for (let i = debut; i < debut + k; i++) positions.add(i);
+      continue;
+    }
     const besoin = new Map();
     for (const t of termes) besoin.set(t, (besoin.get(t) || 0) + 1);
     for (let i = debut; i < debut + k; i++) {
@@ -76,6 +89,37 @@ export function correspondre(mots, termes, egal, { contigus = false } = {}) {
     if ([...besoin.values()].every((n) => n <= 0)) for (let i = debut; i < debut + k; i++) positions.add(i);
   }
   return positions.size ? [...positions].sort((a, b) => a - b) : null;
+}
+
+// Peut-on donner à chaque terme son propre mot de la fenêtre ? (couplage par chemins augmentants). Sert à la recherche
+// mixte : un même mot peut convenir à une racine et à un mot tapé, le choix glouton en perdrait.
+function unMotParTerme(mots, termes, egal) {
+  const prisPar = new Array(mots.length).fill(-1);
+  const placer = (t, vus) => mots.some((w, i) => {
+    if (vus.has(i) || !egal(w, termes[t])) return false;
+    vus.add(i);
+    if (prisPar[i] >= 0 && !placer(prisPar[i], vus)) return false;
+    prisPar[i] = t;
+    return true;
+  });
+  return termes.every((_, t) => placer(t, new Set()));
+}
+
+// ---------- Recherche mixte (racines et mots) ----------
+// parRacine[i] : le terme i est cherché par racine (égalité stricte), sinon comme mot (partie de mot, voyelles comprises).
+export function chercherMixte(texteParSourate, termesBruts, parRacine, { contigus = false } = {}) {
+  const termes = termesBruts.map((t, i) => (parRacine[i] ? { racine: t } : { u: preparerPartie(t) })).filter((t) => t.racine || t.u);
+  if (!termes.length) return [];
+  const egal = (w, t) => (t.racine ? w.racine === t.racine : partieDeMot(w.u, t.u));
+  const resultats = [];
+  for (const [s, { versets }] of texteParSourate) {
+    for (const x of versets) {
+      const mots = x.ar.split(/\s+/).map((mot, i) => ({ u: unites(mot), racine: x.racines?.[i] || '' }));
+      const positions = correspondre(mots, termes, egal, { contigus, exact: true });
+      if (positions) resultats.push({ s, v: x.v, positions, dansTraduction: false });
+    }
+  }
+  return resultats;
 }
 
 // ---------- Recherche de mots ----------

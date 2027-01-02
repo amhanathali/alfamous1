@@ -2,7 +2,7 @@
 // sans ouvrir la page des résultats. Sert à créer un projet depuis l'Atelier (projets-fenetres.js). Les règles de la recherche sont celles
 // du champ principal (recherche.js) : mêmes versets que la page des résultats, dans le Coran (pas dans les interprétations).
 import * as D from './donnees.js';
-import { analyserRequete, chercherMots, chercherLatin, chercherRacines } from './recherche.js';
+import { analyserRequete, chercherMots, chercherLatin, chercherRacines, chercherMixte } from './recherche.js';
 import { lireSerie, resoudreSerie } from './references.js';
 import { analyserCroisee } from './recherche-croisee-outils.js';
 import { resoudreCroisee, versetsPermis } from './recherche-croisee.js';
@@ -52,7 +52,7 @@ async function resoudreSimple(q, options = {}) {
     const inconnues = analyse.termes.filter((r) => !R.has(r.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '')));
     if (inconnues.length) return fin(cle, { erreur: `${inconnues.join(', ')} : racine inconnue.` });
     items = chercherRacines(await D.toutLeTexte(), analyse.termes.map((t) => t.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '')), { contigus });
-  } else if (analyse.type === 'mots') {
+  } else if (analyse.type === 'mixte') {    items = chercherMixte(await D.toutLeTexte(), analyse.termes, analyse.parRacine, { contigus });  } else if (analyse.type === 'mots') {
     const texte = await D.toutLeTexte();
     items = analyse.langue === 'ar' ? chercherMots(texte, analyse.termes, 'ar', { motEntier, contigus }) : chercherLatin(texte, analyse.termes, { motEntier, contigus });
   } else {

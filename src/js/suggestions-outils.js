@@ -5,7 +5,7 @@
 // d'abord tout ce qui suit le dernier « + », puis des fins de plus en plus courtes (28 déc. 2026).
 // Toucher une ligne remplit le champ (jamais de recherche lancée) : la ligne remplace le terme commencé, ou s'ajoute à la fin.
 import { suggestionsCles, normaliserCle } from './lexique-outils.js';
-import { analyserRequete } from './recherche.js';
+import { analyserRequete, estRacineTapee } from './recherche.js';
 import { analyserCroisee } from './recherche-croisee-outils.js';
 import { plier } from './surligner.js';
 import { formesNom } from './themes-noms.js';
@@ -87,8 +87,12 @@ const typeDe = (texte, racinesConnues) => type((analyserCroisee(texte, racinesCo
 export function secombine(recente, obtenue, racinesConnues = null) {
   const t = analyserRequete(recente, racinesConnues);
   // Une référence se croise avec tout ; des mots ou des racines sans préfixe s'ajoutent toujours.
-  if (REFS.has(t.type) || (!PREFIXE.test(recente) && (t.type === 'mots' || t.type === 'racines'))) return true;
-  return type(t.type) === typeDe(obtenue, racinesConnues);
+  if (REFS.has(t.type) || (!PREFIXE.test(recente) && ['mots', 'racines', 'mixte'].includes(t.type))) return true;
+  const o = typeDe(obtenue, racinesConnues);
+  if (o !== 'mixte') return type(t.type) === o;
+  // Saisie mixte : le préfixe de la récente est ôté et chaque terme rejugé ; il doit garder sa nature.
+  if (t.type === 'racines') return t.termes.every((x) => estRacineTapee(x, racinesConnues));
+  return t.type === 'mots'; // un « m: » garde son terme comme mot, où qu'il soit
 }
 
 // La récente est déjà ce qu'on lit dans le champ (en entier, ou à la fin) : l'ajouter la doublerait.
