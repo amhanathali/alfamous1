@@ -8,7 +8,7 @@
 //   #/biblio/<id>/modifier    modifier (la personne qui propose tant que non publiée ; modérateurs toujours)
 //   #/biblio/valider          file des modérateurs : propositions, liens signalés morts, fiches masquées
 // Règles : firestore.rules (collection biblio) ; modèle : docs/MODELE-DONNEES.md.
-import { htmlJoindre } from './projets-joindre.js';
+import { htmlJoindre, joindreCreation } from './projets-joindre.js';
 import { lireConsignesListe, ouvrirConsignes } from './consignes-lecture.js';
 import { avis, direDans } from './avis.js';
 import { firebase, avecDelai, stockage, lireDelai } from './firebase.js';
@@ -69,7 +69,8 @@ export async function routeBiblio(contenu) {
     const mode = ['manuscrit', 'lien'].includes(demande) ? demande : ''; // « + Lien de livre » : mode=lien
     const projet = new URLSearchParams(qs || '').get('projet') || ''; // « Déposer le fichier » depuis un projet Contenu
     const carrousel = !!projet && new URLSearchParams(qs || '').get('format') === 'carrousel'; // un PDF, de type Image
-    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', mode, projet, carrousel });
+    const joindre = new URLSearchParams(qs || '').get('joindre') || ''; // créée depuis « Aller vers » dans un projet
+    await vueEditeur(contenu, null, { type: TYPES_BIBLIO[type] ? type : '', mode, projet, carrousel, joindre });
     return true;
   }
   // Livres de travail privés (livres.js, 12 déc. 2026) : #/biblio/livre/nouveau, #/biblio/livre/<id>[/<chapitre>].
@@ -507,7 +508,7 @@ async function apercuDuLien(url) {
   } catch { return null; }
 }
 
-async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carrousel = false } = {}) {
+async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carrousel = false, joindre = '' } = {}) {
   if (!session.utilisateur) {
     contenu.innerHTML = `<p class="message">Connecte-toi pour partager une ressource.<br>
       <button class="btn principal" data-compte="connexion">Se connecter</button>
@@ -850,6 +851,7 @@ async function vueEditeur(contenu, id, { type = '', mode = '', projet = '', carr
       await ajouterLimite(lot, db, F, session);
       await avecDelai(lot.commit());
       if (projet) import('./projets-resultat.js').then((m) => m.ressourceDeProjet(projet, ref.id));
+      if (joindre) joindreCreation(joindre, { g: 'ressource', r: ref.id, n: d.titre || 'Sans titre' });
       location.hash = `#/biblio/${ref.id}/modifier`;
     } catch (err) {
       if (envoye) effacerFichier(envoye);

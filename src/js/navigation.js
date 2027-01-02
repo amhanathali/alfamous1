@@ -2,7 +2,7 @@
 // du navigateur. Elle a donc les siens, pour toutes les pages :
 //  - ← et → (en-tête et bas de page) : page précédente et page suivante d'un historique général, celui du
 //    navigateur (souris, Alt+flèche et bouton retour du téléphone marchent aussi) ; ← ne sort jamais de l'application ;
-//  - ⟳ (en-tête) : actualiser la page, en prenant au passage une nouvelle version d'Alfamous s'il y en a une.
+//  - ⟳ (en-tête et bas de page) : actualiser la page, en prenant au passage une nouvelle version d'Alfamous s'il y en a une.
 // Ces flèches remplacent les anciens liens « ← Retour » des pages. Les fenêtres gardent leur × ou « Annuler ».
 import { apresChangement, auChargement, peutReculer, peutAvancer } from './navigation-outils.js';
 
@@ -12,12 +12,7 @@ let pos = { i: 0, max: 0 };
 function garderMax() { try { sessionStorage.setItem(CLE_MAX, String(pos.max)); } catch { /* stockage indisponible */ } }
 function numeroter() { history.replaceState({ ...(history.state ?? {}), navI: pos.i }, ''); }
 
-// Sur le lexique et « Mes projets », « Page précédente / suivante » sous le contenu se lisait comme une pagination :
-// elles y sont retirées (les flèches du haut restent).
-export const sansPagesEnBas = (hash) => /^#\/lexique([/?]|$)/.test(hash || '') || /^#\/atelier\?projets([&=]|$)/.test(hash || '');
-
 function majBoutons() {
-  document.querySelector('.pied-nav')?.classList.toggle('sans-pages', sansPagesEnBas(location.hash));
   const recul = peutReculer(pos), avance = peutAvancer(pos);
   for (const b of document.querySelectorAll('[data-nav="precedent"]')) b.disabled = !recul;
   for (const b of document.querySelectorAll('[data-nav="suivant"]')) b.disabled = !avance;

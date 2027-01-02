@@ -20,22 +20,22 @@ export default async function (n) {
   await taille(667);
   await aller('#/lexique');
   await ouvrir('#/lexique');
-  verifier('visiteur : idées de projets, sans Mes notes ni Mes projets', (await lignes()) === 'Les sourates | Les versets | Carte des thèmes | Idées de projets | La bibliothèque', await lignes());
+  verifier('visiteur : idées de projets, sans Mes notes ni Mes projets', (await lignes()) === 'Recherche | Les sourates | La bibliothèque | Les articles | Atelier d’interprétation | Le lexique | Carte des thèmes | Les versets | Idées de projets', await lignes());
   await fermer();
 
   await connecter('membre@essai.local');
   await ouvrir('#/aide');
-  verifier('membre, consultation : huit pages dans l’ordre', (await lignes()) === 'Les sourates | Le lexique | Les versets | Carte des thèmes | Idées de projets | La bibliothèque | Mes projets | Mes notes', await lignes());
+  verifier('membre : trois rubriques, dans l’ordre du menu', (await lignes()) === 'Recherche | Les sourates | La bibliothèque | Les articles | Atelier d’interprétation | Le lexique | Carte des thèmes | Les versets | Mes notes | Mes projets | Idées de projets', await lignes());
   for (const h of [667, 568]) {
     await taille(h); await pause(300);
-    verifier(`375 × ${h} : les huit lignes sont lisibles et accessibles`, await accessibles());
+    verifier(`375 × ${h} : les lignes sont lisibles et accessibles`, await accessibles());
     await evaluer("document.querySelector('#volet-projet').scrollTop = 0; return 1;");
     await capture(`menu-375x${h}`);
   }
   await fermer();
   await ouvrir('#/idees');
-  verifier('la page ouverte n’est pas proposée (idées)', !(await lignes()).includes('Idées de projets'), await lignes());
+  verifier('la page ouverte est marquée (idées)', await evaluer("return document.querySelector('#volet-projet a[aria-current=page]')?.getAttribute('href') === '#/idees';"));
   await fermer();
   await ouvrir('#/notes');
-  verifier('écriture : idées avant la bibliothèque, Mes notes non proposée sur Mes notes', (await lignes()) === 'Recherche | Le lexique | Les versets | Idées de projets | La bibliothèque | Mes projets', await lignes());
+  verifier('Mes notes marquée sur Mes notes', await evaluer("return document.querySelector('#volet-projet a[aria-current=page]')?.getAttribute('href') === '#/notes';"));
 }

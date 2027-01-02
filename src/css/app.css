@@ -78,9 +78,6 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .nav-hist button:disabled { color: var(--discret); opacity: .45; cursor: default; }
 .nav-hist .tourne { animation: nav-tourne .8s linear infinite; }
 @keyframes nav-tourne { to { transform: rotate(360deg); } }
-.pied-nav { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; }
-.pied-nav button:disabled { opacity: .45; cursor: default; }
-.pied-nav:not(:has(button:not(:disabled))), .pied-nav.sans-pages { display: none; }
 /* Téléphone : en-tête plus serré (logo, flèches, compte et thème sur une ligne). */
 @media (max-width: 480px) {
   .entete-haut { gap: 8px; }
@@ -100,7 +97,11 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
   .logo-sous { font-size: var(--x3); }
   .nav-hist button { width: 32px; font-size: var(--ico); }
 }
-@media print { .nav-hist, .pied-nav { display: none !important; } }
+@media print { .nav-hist { display: none !important; } }
+/* Au bas de la page : les trois boutons sur une seule ligne. */
+.pied-nav { margin-bottom: 14px; }
+.pied-nav .nav-hist { display: flex; }
+.pied-nav .nav-hist button { flex: 1; width: auto; height: 48px; font-size: var(--ico-2); }
 .bouton-icone { background: none; border: 1px solid var(--bordure); border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: var(--ico); }
 
 .recherche { display: flex; gap: 8px; margin-top: 12px; }
@@ -776,7 +777,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .carte-racine { font-weight: 700; border-color: var(--accent); }
 .carte-menu small { color: var(--discret); margin-inline-start: 4px; white-space: nowrap; }
 /* Méthode de Tafsir : « Je veux… » (lignes empilées sur téléphone) et questions fréquentes repliables. */
-.methode-sommaire { font-size: var(--x2); margin: 0 0 10px; }
 #aide-methode, #aide-jeveux, #aide-faq, .faq[id] { scroll-margin-top: 120px; } /* sous la barre de recherche collée en haut */
 .faq .verset-bloc .tr { text-align: start; }
 .faq { border-bottom: 1px solid var(--bordure); padding: 8px 0; }
@@ -1181,9 +1181,6 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 5px; }
 /* Recherche principale : × (effacer) à 38 px, clavier à 6 px, ampoule à leur gauche. */
 .recherche .bouton-aide.ampoule { right: 70px; }
 .recherche input:is(#requete, .requete-jumeau) { padding-right: 104px; }
-/* ▶ Écouter (référence saisie : verset, plage, sourate, page) : à gauche de l'ampoule ; le texte lui laisse la place. */
-.recherche .ecouter-champ { position: absolute; right: 104px; top: 50%; transform: translateY(-50%); }
-.recherche .champ:has(> .ecouter-champ:not([hidden])) > input:is(#requete, .requete-jumeau) { padding-right: 138px; }
 /* Compteur « affichés / total » au bout du filtre, avant l'ampoule et le clavier. */
 .compteur-filtre {
   position: absolute; right: 72px; top: 50%; transform: translateY(-50%); font-size: var(--x3); color: var(--discret);
@@ -2001,40 +1998,15 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 /* Accueil (accueil.js, placerRecherche) : l'en-tête défile avec la page ; la recherche, plus grande, au centre. */
 /* Accueil : l'en-tête ne reste pas collé en haut, mais reste le repère du menu ☰ (sinon le tiroir s'ouvrait tout en bas de la page, hors de vue : 14 déc. 2026). */
 :root[data-accueil] .entete { position: relative; border-bottom: 0; }
-:root[data-accueil] .recherche, :root[data-accueil] .options { max-width: 640px; }
-:root[data-accueil] .recherche input { font-size: var(--x1); padding-top: 12px; padding-bottom: 12px; border-width: 2px; border-color: var(--accent); }
+:root:is([data-accueil], .page-resultats) .recherche, :root[data-accueil] .options { max-width: 640px; }
+:root:is([data-accueil], .page-resultats) .recherche input { font-size: var(--x1); padding-top: 12px; padding-bottom: 12px; border-width: 2px; border-color: var(--accent); }
 :root[data-accueil] .options { justify-content: center; font-size: var(--x2); }
-.acc-heros[hidden], .acc-suite[hidden] { display: none; }
+.acc-heros[hidden] { display: none; }
 .acc-heros { max-width: 920px; margin: 0 auto; padding-top: 14px; }
-.acc-suite { max-width: 920px; margin: 0 auto; text-align: center; }
 .options { flex-wrap: wrap; row-gap: 6px; }
 .options .ampoule-titre { position: static; transform: none; width: 26px; height: 26px; margin-left: -10px; }
 .options .ampoule-titre svg { width: 18px; height: 18px; }
-.acc-exemples { margin: 12px 0 0; font-size: var(--x2); color: var(--discret); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
-.acc-exemples a { padding: 2px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); text-decoration: none; }
-.acc-exemples .ampoule-titre { position: static; transform: none; }
-.acc-apprendre { display: inline-block; margin: 12px auto 0; background: var(--accent-doux); border-radius: 999px; padding: 6px 14px; font-size: var(--x2); }
-.acc-atelier { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; }
-.acc-atelier .ampoule-titre { position: static; transform: none; margin: 0; }
-.acc-question { text-align: center; margin: 6px 0 4px; font-size: var(--t2); }
-.acc-famille h2 { font-family: var(--latin); font-size: var(--x2); text-transform: uppercase; letter-spacing: .06em; color: var(--discret); margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
-.acc-famille h2::after { content: ''; flex: 1; height: 1px; background: var(--bordure); }
-.acc-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
-.acc-tuile { display: flex; flex-direction: column; gap: 3px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; padding: 13px 12px;
-  text-decoration: none; color: var(--texte); box-shadow: var(--ombre); transition: transform .12s, border-color .12s; min-height: 108px; text-align: left; font: inherit; cursor: pointer; }
-.acc-tuile:hover, .acc-tuile:focus-visible { transform: translateY(-2px); border-color: var(--accent); }
-.acc-ico { font-size: var(--ico-3); line-height: 1; }
-.acc-tuile b { font-size: var(--x1); line-height: 1.2; }
-.acc-tuile small { color: var(--discret); font-size: var(--x3); line-height: 1.3; }
-.acc-nb { font-size: var(--x3); color: var(--accent); font-weight: 700; }
-.acc-nb:empty { display: none; }
-.acc-large { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; min-height: 0; background: var(--accent-doux); border-color: var(--accent); }
-.acc-large small { display: block; margin-top: 2px; }
-.acc-replie { grid-column: 1 / -1; min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; opacity: .85; cursor: default; }
-.acc-replie a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--texte); }
-.acc-replie .acc-ico { font-size: var(--ico-2); }
 @media (max-width: 480px) {
-  .acc-tuiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .acc-heros h1 { font-size: var(--t1); }
   /* Thème clair/sombre à droite de « Se connecter » : place gagnée en réduisant un peu les flèches et le bouton de connexion. */
   #theme { display: inline-grid; place-items: center; width: 30px; height: 30px; font-size: var(--ico); flex: none; }
@@ -2070,15 +2042,11 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 @media (max-width: 354px) { .entete-haut .logo > span:not(.badge-essai) { display: none; } }
 
 /* Pied de page : colonnes Comprendre · Apprendre · Parler (liste unique des services). */
-.pied-services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: left; margin: 0 0 14px; padding-bottom: 12px;
-  border-bottom: 1px solid var(--bordure); }
-.pied-services h3 { font-family: var(--latin); margin: 0 0 6px; font-size: var(--x3); color: var(--discret); text-transform: uppercase; letter-spacing: .05em; }
-.pied-services { font-size: var(--x2); }
-.pied-services a, .pied-services .pied-verrou { display: block; width: 100%; min-height: 44px; padding: 10px 0; text-decoration: none; font-size: inherit; text-align: left; }
-.pied-services .pied-verrou { border: 0; background: none; font-family: inherit; color: var(--discret); cursor: pointer; }
-.pied-services .pied-partage { grid-column: 1 / -1; margin: 0; text-align: center; }
+.pied-services { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--bordure); font-size: var(--x2); }
+.pied-liens { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 18px; }
+.pied-liens a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-decoration: none; white-space: nowrap; }
+.pied-services .pied-partage { margin: 0; text-align: center; }
 .pied-services .pied-partager { min-height: 44px; }
-@media (min-width: 700px) { .pied-services { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media print { .bouton-menu, .tiroir, .pied-services { display: none !important; } }
 
 /* ---------- Lot J, étape 2 : où chercher, rangées sous chaque verset, aide mot à mot (14 déc. 2026) ---------- */
@@ -2284,11 +2252,6 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .bouton-connexion:hover { background: rgba(255, 255, 255, .8); }
 .bouton-connexion:focus-visible { outline-color: #3a3a3a; }
 
-/* Espace entre la recherche et « Que veux-tu faire ? » (ordinateur). */
-@media (min-width: 900px) {
-  .acc-question { margin-top: 44px; margin-bottom: 14px; }
-}
-
 /* Cases « entiers » et « qui se suivent » : bouton seul (sans case visible), contour gras quand il est choisi ;
    l'aide apparaît après 2,5 s de survol. */
 .barre-recherche > label { position: relative; }
@@ -2327,10 +2290,10 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Barre de recherche plus grande ; exemples qui glissent horizontalement dans la barre (sans ampoule). */
 @media (min-width: 900px) {
-  :root[data-accueil] .recherche { max-width: 780px; padding: 20px 24px 16px; border-radius: 24px; }
-  :root[data-accueil] .recherche input:is(#requete, .requete-jumeau) { font-size: var(--x1); padding: 12px 110px 12px 6px; }
-  :root[data-accueil] .barre-recherche > label, :root[data-accueil] .barre-recherche .mode-bouton { font-size: var(--x2); padding: 6px 15px; }
-  :root[data-accueil] .barre-recherche .bouton-chercher { width: 52px; height: 52px; }
+  :root:is([data-accueil], .page-resultats) .recherche { max-width: 780px; padding: 20px 24px 16px; border-radius: 24px; }
+  :root:is([data-accueil], .page-resultats) .recherche input:is(#requete, .requete-jumeau) { font-size: var(--x1); padding: 12px 110px 12px 6px; }
+  :root:is([data-accueil], .page-resultats) .barre-recherche > label, :root:is([data-accueil], .page-resultats) .barre-recherche .mode-bouton { font-size: var(--x2); padding: 6px 15px; }
+  :root:is([data-accueil], .page-resultats) .barre-recherche .bouton-chercher { width: 52px; height: 52px; }
 }
 .exemples-barre { display: flex; align-items: center; gap: 12px; margin-top: 10px; min-width: 0; }
 .exemples-barre[hidden] { display: none; }
@@ -2410,22 +2373,19 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Rangée dans la vitre, de gauche à droite : saisie, écouter, effacer, ampoule, clavier, Chercher (tout à droite). */
 .recherche .champ { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 0; min-height: 52px; }
 :root .recherche .champ > input:is(#requete, .requete-jumeau) { flex: 1 1 auto; min-width: 0; padding: 10px 8px 10px 14px !important; }
-.recherche .champ > .ecouter-champ, .recherche .champ > .effacer,
+.recherche .champ > .effacer,
 .recherche .champ > .bouton-aide.ampoule, .recherche .champ > .bouton-clavier,
 .recherche .champ > .bouton-chercher {
   position: static !important; top: auto !important; right: auto !important; left: auto !important;
   transform: none !important; margin: 0 !important; flex: none;
 }
-.recherche .champ > .ecouter-champ { order: 1; }
-/* Relatif (pas statique) : sa zone de clic (.ecouter::after) reste autour du bouton, pas sur tout le champ. */
-.recherche .champ > .ecouter-champ { position: relative !important; }
 .recherche .champ > .effacer { order: 1; }
 .recherche .champ > .bouton-aide.ampoule { order: 2; }
 .recherche .champ > .bouton-clavier { order: 3; }
 .recherche .champ > .bouton-chercher { order: 4; width: 40px; height: 40px; border-radius: 50%; }
 .recherche .champ > .bouton-chercher { background: radial-gradient(circle at 35% 30%, #fff1a8 0%, #ffd23f 55%, #f0b400 100%); color: #1b1b1b; border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 3px 10px rgba(220, 160, 0, .35); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .recherche .champ > .bouton-chercher svg { width: 20px; height: 20px; fill: none; stroke: #1b1b1b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-:root[data-accueil] .recherche .champ > .bouton-chercher { width: 40px; height: 40px; }
+:root:is([data-accueil], .page-resultats) .recherche .champ > .bouton-chercher { width: 40px; height: 40px; }
 
 /* Fond de la barre : vagues lentes qui montent de bas-droite vers haut-gauche (sous le verre givré).
    Calque derrière le contenu ; le motif fait exactement une période (400 × 240 px) : boucle sans saut. */
@@ -2480,7 +2440,9 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .barre-recherche > .icone-filtres { flex: none; width: 22px; height: 22px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; margin-right: 2px; }
 .barre-recherche > .icone-filtres circle { fill: #111; stroke: none; }
 /* Rangée des filtres centrée en bas de la barre : « Filtrer », icône, espace, mots entiers, mots qui se suivent. */
-.barre-recherche { justify-content: center; }
+/* Une ligne à 375 px (2 janv. 2027) ; cibles de 44 px. */
+.barre-recherche { justify-content: center; gap: 6px; }
+.barre-recherche > label { min-height: 44px; }
 .barre-recherche > .filtrer-titre { flex: none; font-size: var(--x2); font-weight: 700; color: #111; margin-right: -2px; }
 /* Boutons des filtres (Le Coran, mots entiers, mots qui se suivent) en liquid glass : fond translucide, flou, bord clair, reflet. */
 .barre-recherche > label, .barre-recherche .mode-bouton {
@@ -2494,8 +2456,8 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 /* Barre de recherche en liquid glass, façon Apple : bord lumineux, reflet en biais, légère réfraction du fond.
    Le ciel reste le fond de la barre ; le reflet et le bord donnent l'effet de verre. */
 /* Carte du ciel (fond) : le ciel est dans ce bloc, pas dans le formulaire, pour pouvoir être flouté. */
-:root[data-accueil] .recherche-ciel { max-width: 640px; }
-@media (min-width: 900px) { :root[data-accueil] .recherche-ciel { max-width: 780px; } }
+:root:is([data-accueil], .page-resultats) .recherche-ciel { max-width: 640px; }
+@media (min-width: 900px) { :root:is([data-accueil], .page-resultats) .recherche-ciel { max-width: 780px; } }
 .recherche-ciel {
   position: relative; isolation: isolate; max-width: 920px; margin: 12px auto 0; border-radius: 24px;
   /* Fond bois (texture fournie par l'auteur, src/img/bois-recherche.png, 77 × 127 px, répétée à 2×). */
@@ -2579,23 +2541,14 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 
 /* Bas de la carte : « Réciter » (conditionnel) à gauche, « Lancer la recherche » (flèche jaune) à droite. */
 .rangee-bas { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .7); }
-.rangee-bas .ecouter-champ {
-  position: relative !important; top: auto !important; right: auto !important; left: auto !important; transform: none !important;
-  width: auto; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
-  font-weight: 600; font-size: var(--x2); line-height: 1; color: #1b1b1b; background: rgba(255, 255, 255, .7); border: 1px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 2px 8px rgba(120, 90, 50, .15); cursor: pointer;
-}
-.rangee-bas .ecouter-champ[hidden], .rangee-bas .bouton-chercher[hidden] { display: none !important; }
-.rangee-bas .ecouter-champ svg { width: 14px; height: 14px; }
+.rangee-bas .bouton-chercher[hidden] { display: none !important; }
 .rangee-bas .bouton-chercher {
   margin-left: auto; width: auto !important; min-width: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px 0 18px; border-radius: 999px; border: 0;
   background: radial-gradient(circle at 35% 30%, #fff1a8 0%, #ffd23f 55%, #f0b400 100%); color: #1b1b1b;
   font-weight: 700; font-size: var(--x2); line-height: 1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 3px 10px rgba(220, 160, 0, .35); cursor: pointer;
 }
 .rangee-bas .bouton-chercher svg { width: 20px; height: 20px; fill: none; stroke: #1b1b1b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.rangee-bas .ecouter-champ:focus-visible, .rangee-bas .bouton-chercher:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
-:root[data-theme='sombre'] .rangee-bas .ecouter-champ { color: #f2f2f2; background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='clair']) .rangee-bas .ecouter-champ { color: #f2f2f2; background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); } }
+.rangee-bas .bouton-chercher:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
 
 /* Menu : partout comme sur iPhone (☰ seul, à gauche, qui ouvre le tiroir). Plus d'onglets de familles au centre de l'en-tête. */
 .menu-centre { display: none !important; }
@@ -2774,11 +2727,10 @@ body::before { background: linear-gradient(180deg, #fffdf8 0%, #fbf7ef 100%); }
 .autres-page:hover, .autres-page:focus-visible { background: var(--accent-doux); }
 .autres-vide { margin: 8px; color: var(--discret); font-size: var(--x2); }
 .autres-sep { border: 0; border-top: 1px solid var(--bordure, rgba(128,128,128,.35)); margin: 6px 4px; }
-/* « Réciter » : même puce que la flèche et la loupe. */
-.rangee-bas .ecouter-champ { background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; height: 40px; padding: 0 16px; font: inherit; font-weight: 600; cursor: pointer; }
-.rangee-bas .ecouter-champ:hover { filter: brightness(1.06); }
-/* « Réciter » : même puce dans les deux thèmes (surclasse les règles du thème sombre, plus précises). */
-:root:root .rangee-bas .ecouter-champ:not([hidden]) { background: var(--accent-doux); color: var(--accent); border: 0; border-radius: 999px; height: 40px; padding: 0 16px; font-size: var(--x2); font-weight: 600; }
+/* Accueil et résultats (2 janv. 2027) : pas de trait sous les cases ; puces de 36 px, zone tactile de 44 px (::after). */
+:root:is([data-accueil], .page-resultats) .rangee-bas { min-height: 36px; margin-top: 4px; padding-top: 0; border-top: 0; }
+:root:is([data-accueil], .page-resultats) .rangee-bas .bouton-autres { position: relative !important; height: 36px; min-height: 0; }
+:root:is([data-accueil], .page-resultats) .rangee-bas .bouton-autres::after { content: ''; position: absolute; inset: -4px 0; }
 
 /* Note audio : enregistreur de la page Partager (Mes audios) */
 .note-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); }
@@ -2860,7 +2812,6 @@ select:not(#_):not(#_) option, select:not(#_):not(#_) optgroup { background-colo
 }
 
 /* Structure des pages (21 déc. 2026) : Réciter toujours visible, avec son point de départ ; bandeau « rien dans le Coran ». */
-.rangee-bas .ecouter-champ small { font-size: var(--x3); font-weight: 500; opacity: .75; }
 .bandeau-repli { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-doux); font-size: var(--x2); }
 /* Aide : rubriques fermées jusqu'à ce qu'on les choisisse. */
 .aide-rubrique > summary { cursor: pointer; }

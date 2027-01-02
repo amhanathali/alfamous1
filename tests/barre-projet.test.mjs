@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { verifierTitre, filtrerProjets, trierProjets, libelleProjet, libelleApercu, titreApercu, clavierOuvert, SEUIL_FILTRE } from '../src/js/barre-projet-outils.js';
-import { pagesLoupe, pageEcriture, LOUPE_RECHERCHE, LOUPE_ECRITURE, LOUPE_MAX, SERVICES } from '../src/js/services.js';
+import { pagesLoupe, groupesLoupe, LOUPE_RUBRIQUES, LOUPE_SANS, RUBRIQUES, SERVICES } from '../src/js/services.js';
 import { projetVide, normaliserProjet, chiffres, LIMITES } from '../src/js/projets-outils.js';
 import { tacheAffichee } from '../src/js/projets-depart-outils.js';
 
@@ -33,18 +33,18 @@ test('clavier : la barre se cache quand la vue visible perd plus de 150 px', () 
   assert.equal(clavierOuvert(800, 790), false); assert.equal(clavierOuvert(800, 480), true);
 });
 
-test('loupe : huit pages au plus, jamais la page ouverte, deux listes définies dans services.js', () => {
+test('loupe : les rubriques du menu, la page ouverte marquée et à sa place', () => {
   for (const h of ['#/', '#/q/36', '#/lexique', '#/sourates', '#/tafsir/versets', '#/themes', '#/themes?q=36', '#/biblio', '#/notes', '#/biblio/livre/abc', '#/articles', '#/idees', '#/aide', '#/moi']) {
-    const l = pagesLoupe(h, 1); assert.ok(l.length <= LOUPE_MAX, h); assert.ok(l.length >= 3, `${h} : au moins trois pages`);
-    for (const s of l) { const ouverte = s.adr === '#/' ? /^#\/(q\/.*)?(\?.*)?$/.test(h) : (SERVICES.find((x) => x.adr === s.adr)?.actif?.test(h) || s.adr === h); assert.ok(!ouverte, `${h} ne propose pas sa propre page (${s.adr})`); }
+    assert.deepEqual(pagesLoupe(h, 1).map((s) => s.adr), pagesLoupe('#/aide', 1).map((s) => s.adr), `${h} : la même liste partout`);
+    assert.ok(pagesLoupe(h, 1).filter((s) => s.ouverte).length <= 1, h);
   }
-  assert.deepEqual(pagesLoupe('#/aide', 1).map((s) => s.titre), ['Les sourates', 'Le lexique', 'Les versets', 'Carte des thèmes', 'Idées de projets', 'La bibliothèque', 'Mes projets', 'Mes notes']);
-  assert.deepEqual(pagesLoupe('#/notes', 1).map((s) => s.adr), ['#/', '#/lexique', '#/tafsir/versets', '#/idees', '#/biblio', '#/atelier?projets'], 'écriture : Mes notes retirée quand elle est ouverte');
-  assert.deepEqual(pagesLoupe('#/biblio/livre/x', 1).map((s) => s.adr), ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/idees', '#/atelier?projets'], 'un livre : la bibliothèque retirée, Mes notes proposée');
-  assert.deepEqual(pagesLoupe('#/themes', 1).map((s) => s.adr), ['#/sourates', '#/lexique', '#/tafsir/versets', '#/idees', '#/biblio', '#/atelier?projets', '#/notes'], 'la carte ne se propose pas elle-même');
-  assert.ok(pageEcriture('#/notes') && pageEcriture('#/biblio/livre/x') && pageEcriture('#/article/y') && !pageEcriture('#/lexique') && !pageEcriture('#/themes'));
-  assert.equal(LOUPE_RECHERCHE.length, 8); assert.equal(LOUPE_ECRITURE.length, 7);
-  assert.ok(!pagesLoupe('#/idees', 1).some((s) => s.adr === '#/idees'), 'les idées ne se proposent pas elles-mêmes');
+  assert.deepEqual(pagesLoupe('#/lexique', 1).filter((s) => s.ouverte).map((s) => s.adr), ['#/lexique']);
+  assert.deepEqual(groupesLoupe('#/aide', 1).map((g) => g.nom), ['Chercher et lire', 'Interpréter', 'Écrire et créer']);
+  assert.deepEqual(groupesLoupe('#/aide', 1).map((g) => g.pages.map((s) => s.adr)), [
+    ['#/', '#/sourates', '#/biblio', '#/articles'], ['#/atelier', '#/lexique', '#/themes', '#/tafsir/versets'], ['#/notes', '#/atelier?projets', '#/idees']]);
+  // La liste vient des rubriques du menu : une commande qui y entre est proposée ici, sauf exception nommée.
+  const attendues = RUBRIQUES.filter((r) => LOUPE_RUBRIQUES.includes(r.id)).flatMap((r) => r.cmds).filter((a) => !LOUPE_SANS.includes(a));
+  assert.deepEqual(pagesLoupe('#/aide', 1).map((s) => s.adr), attendues);
 });
 test('loupe : un visiteur ne voit pas « Mes notes » (page de membre) ; la liste n’est écrite qu’à un seul endroit', () => {
   for (const h of ['#/biblio/livre/x', '#/lexique']) {
@@ -52,7 +52,7 @@ test('loupe : un visiteur ne voit pas « Mes notes » (page de membre) ; la list
     assert.ok(!l.includes('#/notes') && l.includes('#/idees'), `${h} : un visiteur a les idées de projets, pas Mes notes`);
   }
   for (const f of ['src/js/barre-projet.js', 'src/js/autres-recherche.js']) assert.doesNotMatch(src(f), /'#\/sourates'.*'#\/lexique'|PAGES_AVEC_FILTRE/s, `${f} ne redéfinit pas la liste des pages`);
-  assert.match(src('src/js/barre-projet.js'), /pagesLoupe\(location\.hash/);
+  assert.match(src('src/js/barre-projet.js'), /groupesLoupe\(location\.hash/);
 });
 
 test('barre : trois boutons, Aperçu seulement s’il y a des versets, projet réservé aux membres, loupe pour tous', () => {
@@ -158,4 +158,17 @@ test('la barre du bas reste en thème inverse (30 déc. 2026) : dans les trois l
   }
   assert.match(b, /\.bp-btn:focus-visible \{ outline: 2px solid var\(--lien\)/, 'le focus se voit sur les deux fonds');
   assert.match(b, /\.barre-projet \{[^}]*border-top: 2px solid var\(--lien\)/, 'un trait la sépare du volet ouvert au-dessus');
+});
+test('« Aller vers » : la page du projet en cours en tête ; Atelier et sourates ont leur propre icône', () => {
+  const b = src('src/js/barre-projet.js');
+  assert.match(b, /Mon projet : \$\{bdiArabe\(echapper\(titreProjet/); assert.match(b, /const monProjet = c \?/, 'sans projet : rien de plus');
+  for (const [adr, ico] of [['#/atelier', '🔬'], ['#/sourates', '📗']]) assert.deepEqual(SERVICES.filter((s) => s.ico === ico).map((s) => s.adr), [adr]);
+});
+test('créer depuis le projet : le projet voyage dans l’adresse ; joint à l’enregistrement, sans changer de projet en cours', () => {
+  const b = src('src/js/barre-projet.js');
+  for (const a of ['#/note/nouvelle?joindre=', '#/biblio/proposer?joindre=']) assert.ok(b.includes(a), a);
+  assert.match(src('src/js/notes.js'), /params\.get\('joindre'\)[^\n]*\n\s*if \(projet\) joindreCreation\(projet, \{ g: 'note'[^\n]*prive: !publier/);
+  assert.match(src('src/js/biblio.js'), /if \(joindre\) joindreCreation\(joindre, \{ g: 'ressource'/);
+  const j = src('src/js/projets-joindre.js'); const f = j.slice(j.indexOf('export async function joindreCreation'), j.indexOf('function choisirProjet'));
+  assert.match(f, /modifierProjet\(id,/); assert.doesNotMatch(f, /entrerProjet/); assert.match(f, /annoncer\(id, x, nom\)/);
 });

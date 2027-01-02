@@ -63,9 +63,8 @@ test('limite de la présentation : la même dans la page et dans les règles', (
 test('sortie : flèches générales dans index.html, plus de liens « ← Retour » dans les pages', () => {
   const lire = (f) => readFileSync(new URL(`../src/js/${f}`, import.meta.url), 'utf8');
   const index = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
-  assert.equal((index.match(/data-nav="precedent"/g) || []).length, 2);
-  assert.equal((index.match(/data-nav="suivant"/g) || []).length, 2);
-  assert.equal((index.match(/data-nav="actualiser"/g) || []).length, 1);
+  // Une fois dans l'en-tête, une fois au bas de la page.
+  for (const n of ['precedent', 'suivant', 'actualiser']) assert.equal(index.split(`data-nav="${n}"`).length - 1, 2, n);
   for (const f of readdirSync(new URL('../src/js/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
     assert.ok(!/class="retour"|data-retour|LIEN_RETOUR/.test(lire(f)), f);
   }

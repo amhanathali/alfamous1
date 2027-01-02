@@ -69,6 +69,11 @@ body.clavier-ouvert .barre-volet { top: auto; bottom: calc(var(--hauteur-clavier
 .barre-volet a.bp-lien { color: var(--texte); font-size: var(--x2); }
 .barre-volet a.bp-page { text-decoration: underline; margin-top: 4px; }
 .barre-volet a.bp-lien:hover, .barre-volet a.bp-lien:focus-visible, .barre-volet a.bp-page:hover, .barre-volet a.bp-page:focus-visible { background: var(--accent-doux); }
+.bp-creer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.bp-creer a.btn { flex: 1; justify-content: center; }
+.bp-rubrique { margin: 10px 0 2px; padding: 0 10px; font-family: inherit; font-size: var(--x3); font-weight: 700; color: var(--discret); text-transform: uppercase; letter-spacing: .04em; }
+.bp-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 4px; }
+.barre-volet a.bp-lien[aria-current='page'] { background: var(--accent-doux); color: var(--lien); font-weight: 700; }
 .bp-versets { max-height: min(40vh, 320px); overflow-y: auto; overscroll-behavior: contain; }
 .bp-verset { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--bordure); }
 .bp-verset p { flex: 1; min-width: 0; margin: 0; }

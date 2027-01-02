@@ -53,5 +53,5 @@ test('fiche d’un projet : titre avec crayon, choix du résultat, lignes replia
   for (const g of ['data-proj-ecrire', 'data-proj-quitter', 'data-proj-archiver', 'data-proj-supprimer', 'boutonContenu(p)', 'carteResultat(p', 'carteArticle(p)']) assert.ok(f.includes(g), g);
   assert.match(f, /rouvrir\(contenu, ouverts\)/);
   const { arianeHtml } = await import('../src/js/services.js');
-  assert.match(arianeHtml('#/projet/abc', 1, null, 'Mon titre'), /Étudier<\/button> › <a href="#\/atelier\?projets">Mes projets<\/a> › <span aria-current="page">Mon titre/);
+  assert.match(arianeHtml('#/projet/abc', 1, null, 'Mon titre'), /Écrire et créer<\/button> › <a href="#\/atelier\?projets">Mes projets<\/a> › <span aria-current="page">Mon titre/);
 });

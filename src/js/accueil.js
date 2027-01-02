@@ -1,90 +1,48 @@
-// Accueil qui guide (lot J, étape 1 ; maquette v3 validée le 14 déc. 2026) : salutation, recherche, exemples, « Que veux-tu
-// faire ? » en tuiles par famille ; menu ☰ en tiroir ; pied de page en colonnes. Tuiles, menu et pied viennent de la même
-// liste (services.js). Les nombres des tuiles sont toujours calculés à partir des données (correction C3) : requêtes de
-// comptage Firestore, sans rien afficher tant qu'ils ne sont pas connus ou si le réseau manque.
+// Accueil (#/) : salutation, recherche, « Écouter ma récitation », deux cartes, « Je peux aussi… » (2 janv. 2027) ;
+// menu ☰ en tiroir ; pied de page sur une ligne. Lignes, menu et pied viennent de la même liste (services.js).
 import { session, surChangement } from './compte.js';
 import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { echapper } from './commentaires-format.js';
-import { tuilesHtml, menuHtml, piedHtml, arianeHtml, rubriqueCourante, recentsServices, recentsHtml } from './services.js';
+import { accueilHtml, menuHtml, piedHtml, arianeHtml, rubriqueCourante, recentsServices, recentsHtml } from './services.js';
 import { noterPage, surMajRecents } from './recents.js';
 import { ampouleTitre } from './aides-outils.js';
-import { parcoursTermine } from './apprendre.js';
 import { recherchesRecentes, ouvrirRecentes, libelleRecherche } from './historique.js';
 import { bdiArabe } from './arabe-isole.js';
 import { sensDuTexte } from './arabe.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-const pref = {
-  lire(cle, defaut) { try { const v = localStorage.getItem(cle); return v == null ? defaut : v; } catch { return defaut; } },
-  ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch { /* navigation privée */ } },
-};
-const CLE_APPRENDRE_OUVERT = 'accueilApprendreOuvert'; // « rouvrir » la tuile repliée (cet appareil)
 const membre = () => !!session.utilisateur && session.niveau >= 1;
 
-// ---------- Compteurs des tuiles ----------
-// Gardés une minute pour le même compte (retour à l'accueil sans nouvelles requêtes).
+// ---------- « À valider » (pastille du menu ☰) ----------
+// La même file que Contact › À valider (fils en attente, articles, propositions Biblio), comptée par Firestore à l'accueil.
+// Gardée une minute pour le même compte ; rien n'est affiché tant que le nombre n'est pas connu ou si le réseau manque.
 let comptes = {};
 let comptesDe = { cle: '', quand: 0 };
 const cleCompte = () => `${session.utilisateur?.uid || ''}|${session.niveau}`;
 
-async function calculerComptes() {
-  const { db, F } = await firebase();
-  const col = (c) => F.collection(db, c);
-  const nb = (q) => lireDelai(F.getCountFromServer(q)).then((r) => r.data().count, () => null);
-  const uid = membre() ? session.utilisateur.uid : null;
-  const taches = {
-    lexiqueTotal: nb(F.query(col('commentaires'), F.where('type', '==', 'lexique'), F.where('masque', '==', null))),
-    versetsTotal: nb(F.query(col('interpretations'), F.where('masque', '==', null))),
-  };
-  if (uid) {
-    taches.lexiqueMoi = nb(F.query(col('commentaires'), F.where('type', '==', 'lexique'), F.where('auteurUid', '==', uid)));
-    taches.versetsMoi = nb(F.query(col('interpretations'), F.where('auteurUid', '==', uid)));
-    taches.notes = nb(F.query(col('notes'), F.where('auteurUid', '==', uid)));
-    // Mes propositions Biblio par type (une seule requête, comme la liste Biblio).
-    taches.biblio = lireDelai(F.getDocs(F.query(col('biblio'), F.where('proposeParUid', '==', uid))))
-      .then((s) => s.docs.map((d) => d.data().type), () => null);
-  }
-  if (session.niveau >= 2) {
-    // À valider : la même file que Contact › À valider (fils en attente, articles, propositions Biblio).
-    taches.valider = Promise.all([
-      nb(F.query(col('notes'), F.where('publie', '==', true), F.where('attente', '==', true))),
-      nb(F.query(col('articles'), F.where('statut', '==', 'attente'))),
-      nb(F.query(col('biblio'), F.where('statut', '==', 'proposee'))),
-    ]).then((l) => (l.some((x) => x == null) ? null : l.reduce((t, x) => t + x, 0)));
-  }
-  const cles = Object.keys(taches);
-  const r = Object.fromEntries((await Promise.all(Object.values(taches))).map((v, i) => [cles[i], v]));
-  const types = r.biblio || null;
-  return {
-    lexique: { total: r.lexiqueTotal, moi: r.lexiqueMoi },
-    versets: { total: r.versetsTotal, moi: r.versetsMoi },
-    notes: r.notes,
-    biblio: types ? types.length : null, // mes ressources proposées (tuile La bibliothèque)
-    valider: r.valider,
-  };
-}
-
-async function majComptes(zone) {
+async function majComptes() {
   const cle = cleCompte();
+  if (session.niveau < 2) return;
   if (comptesDe.cle !== cle || Date.now() - comptesDe.quand > 60000) {
-    try { comptes = await calculerComptes(); comptesDe = { cle, quand: Date.now() }; } catch { return; }
+    try {
+      const { db, F } = await firebase();
+      const nb = (c, ...ou) => lireDelai(F.getCountFromServer(F.query(F.collection(db, c), ...ou))).then((r) => r.data().count, () => null);
+      const l = await Promise.all([
+        nb('notes', F.where('publie', '==', true), F.where('attente', '==', true)),
+        nb('articles', F.where('statut', '==', 'attente')),
+        nb('biblio', F.where('statut', '==', 'proposee')),
+      ]);
+      comptes = { valider: l.some((x) => x == null) ? null : l.reduce((t, x) => t + x, 0) };
+      comptesDe = { cle, quand: Date.now() };
+    } catch { return; }
   }
-  if (!zone.isConnected || cle !== cleCompte()) return;
-  zone.innerHTML = tuilesHtml(etatTuiles());
-  majMenu();
+  if (cle === cleCompte()) majMenu();
 }
-
-const etatTuiles = () => ({
-  niveau: session.niveau, connecte: !!session.utilisateur, comptes: comptesDe.cle === cleCompte() ? comptes : {},
-  apprendreFini: parcoursTermine(), apprendreOuvert: pref.lire(CLE_APPRENDRE_OUVERT, '') === '1',
-});
 
 // ---------- Accueil (#/) ----------
-const AIDE_MOT_ENTIER = '<p>Le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p><p>En arabe, toutes les lettres comptent, ainsi que les voyelles tapées (sauf le soukoun final) ; la shadda double la lettre (<span class="ar" lang="ar">قلّ</span>) ; <span class="ar" lang="ar">و</span> et <span class="ar" lang="ar">ف</span> devant le mot sont acceptés.</p>';
-const AIDE_CONTIGUS = '<p>Si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
+const AIDE_MOTS = '<p><b>Entiers</b> : le mot doit être exactement celui que tu écris : <span class="ar" lang="ar">أحد</span> ne trouve pas <span class="ar" lang="ar">أحدكم</span>.</p><p>En arabe, toutes les lettres comptent, ainsi que les voyelles tapées (sauf le soukoun final) ; la shadda double la lettre (<span class="ar" lang="ar">قلّ</span>) ; <span class="ar" lang="ar">و</span> et <span class="ar" lang="ar">ف</span> devant le mot sont acceptés.</p><p><b>Contigus</b> : si tu écris plusieurs mots, ils doivent être côte à côte dans le verset, dans n\'importe quel ordre.</p>';
 const AIDE_ATELIER = '<p>Le Coran s\'adresse à tous, sans exclusive : pas seulement aux érudits. Toi aussi, tu peux l\'interpréter, et l\'IA t\'aide maintenant à étudier un mot, une racine ou un verset.</p><p>Alfamous rassemble les versets, le lexique et les articles liés ; ton IA étudie avec toi ; tu publies ce que tu as trouvé, pour enrichir les sens des mots et des versets.</p>';
-const AIDE_EXEMPLES = '<p><b>Une racine</b> : écris <code>r:</code> devant ses lettres (<code>r:<span lang="ar">كتب</span></code>) pour trouver tous les mots qui en viennent.</p><p><b>Un verset</b> : sourate:verset, par exemple <code>112:1</code>. Tout le détail : <a href="#/aide">Aide</a>.</p>';
-
+const AIDE_ECOUTE = '<p>Touche ▶ : la lecture commence au verset écrit à côté. Si tu as écrit un passage dans le champ (2:255, 2:1-5, une sourate, une page), c\'est lui qui est lu ; sinon, le dernier verset écouté, ou 1:1.</p>';
 // « Reprendre » (29 déc. 2026) : la dernière recherche sur une seule ligne ; la toucher ouvre les recherches récentes sous le
 // champ. Redessinée seule quand l'historique change : la recherche venue d'un autre appareil arrive après l'accueil.
 function dessinerReprendre() {
@@ -102,46 +60,29 @@ function dessinerReprendre() {
 
 export function vueAccueil(contenu) {
   const nom = membre() ? session.nom : '';
-  const apprendre = !parcoursTermine()
-    ? '<p class="acc-apprendre">Tu ne lis pas encore l\'arabe ? <a href="#/apprendre"><b>🎓 Apprendre à lire</b></a></p>' : '';
-  // Salutation, exemples et « Apprendre à lire » : dans l'en-tête, autour de la recherche (rien n'est déplacé :
-  // une page qui réécrirait #contenu ne peut pas emporter le champ de recherche).
+  // Salutation et « Écouter ma récitation » : dans l'en-tête, autour de la recherche (rien n'est déplacé : une page qui
+  // réécrirait #contenu ne peut pas emporter le champ de recherche).
   $('#accueil-tete').innerHTML = `<h1>${nom ? `Bonjour ${echapper(nom)}` : 'Bienvenue'} 👋</h1><p class="acc-sous"></p>`;
   dessinerReprendre();
-  // « Partager une ressource » n'est plus ici (21 déc. 2026) : le bouton est dans La bibliothèque.
-  const atelier = `<p class="acc-apprendre acc-atelier"><a href="#/atelier"><b>🔎 Toi aussi, tu peux interpréter le Coran</b></a>${ampouleTitre('Interpréter le Coran', AIDE_ATELIER)}</p>`;
-  $('#accueil-suite').innerHTML = apprendre + atelier;
-  contenu.innerHTML = `<h2 class="acc-question">Que veux-tu faire ?</h2>
-    <div id="accueil-tuiles">${tuilesHtml(etatTuiles())}</div>`;
+  contenu.innerHTML = `<div class="acc-accueil">${accueilHtml({ niveau: session.niveau, connecte: !!session.utilisateur })}</div>`;
+  $('.acc-question', contenu).insertAdjacentHTML('beforeend', ampouleTitre('Interpréter le Coran', AIDE_ATELIER));
   placerRecherche(true);
-  const zone = $('#accueil-tuiles', contenu);
-  zone.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-apprendre-rouvrir]')) return;
-    pref.ecrire(CLE_APPRENDRE_OUVERT, '1');
-    zone.innerHTML = tuilesHtml(etatTuiles());
-  });
-  majComptes(zone);
+  majComptes();
 }
 
-// Accueil : salutation et exemples montrés autour de la recherche, en-tête non collé (il défile avec la page).
+// Accueil : salutation et écoute montrées autour de la recherche, en-tête non collé (il défile avec la page).
 export function placerRecherche(accueil) {
   document.documentElement.toggleAttribute('data-accueil', !!accueil);
-  for (const id of ['accueil-tete', 'accueil-suite']) { const z = $(`#${id}`); if (z) z.hidden = !accueil; }
+  for (const id of ['accueil-tete', 'accueil-ecoute']) { const z = $(`#${id}`); if (z) z.hidden = !accueil; }
 }
 
-// Réglages « Mot entier » et « Mots qui se suivent » : libellés en clair, chacun avec son ampoule.
+// Les cases « entiers » et « contigus » : une seule ampoule, après elles, explique les deux.
 function equiperReglages() {
-  const libelle = (id, texte, titre, aide) => {
-    const l = $(`#${id}`)?.closest('label');
-    if (!l || l.dataset.clair) return;
-    l.dataset.clair = '1';
-    l.removeAttribute('title');
-    l.lastChild.textContent = ` ${texte}`;
-    // Aide : une ampoule à côté du libellé (comme les autres réglages), qui explique le choix au clic.
-    l.insertAdjacentHTML('beforeend', ampouleTitre(titre, aide));
-  };
-  libelle('mot-entier', 'mots entiers', 'Mots entiers', AIDE_MOT_ENTIER);
-  libelle('contigus', 'mots qui se suivent', 'Mots qui se suivent', AIDE_CONTIGUS);
+  const barre = $('#mot-entier')?.closest('.barre-recherche');
+  if (!barre || barre.dataset.clair) return;
+  barre.dataset.clair = '1';
+  barre.insertAdjacentHTML('beforeend', ampouleTitre('Mots entiers, mots contigus', AIDE_MOTS));
+  $('#accueil-ecoute')?.insertAdjacentHTML('beforeend', ampouleTitre('Écouter ma récitation', AIDE_ECOUTE));
 }
 
 // ---------- Menu ☰ ----------
@@ -189,11 +130,11 @@ export function majMenu(nb = nbContact) {
 
 let titreAriane = { hash: '', titre: '' };
 
-// Pied de page : les cadenas suivent le compte ; rien n'est réécrit si rien n'a changé (le focus reste).
+// Pied de page : rien n'est réécrit si rien n'a changé (le focus reste).
 let piedDessine = '';
 function dessinerPied() {
   const pied = $('#pied-services');
-  const html = piedHtml({ niveau: session.niveau, connecte: !!session.utilisateur });
+  const html = piedHtml();
   if (pied && html !== piedDessine) { pied.innerHTML = html; piedDessine = html; }
 }
 

@@ -1,0 +1,15 @@
+/* FAQ et Aide (2 janv. 2027) : la rubrique est un bloc plein ; ce qu'elle contient est en retrait, le long d'un filet.
+   Tout est borné à .page-volets : la page À propos ne change pas. Volets exclusifs : volets.js. */
+.page-volets .aide-rubrique, .page-volets .carte-cadre { border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); padding: 0; margin: 0 0 10px; }
+.page-volets .aide-rubrique > summary, .page-volets .carte-cadre > summary { padding: 12px 14px; border-radius: 12px; cursor: pointer; }
+.page-volets .aide-rubrique > summary h2, .page-volets .carte-cadre > summary h2 { display: inline; margin: 0; font-size: var(--t2); }
+.page-volets details[open].aide-rubrique > summary h2 { color: var(--lien); }
+.page-volets .aide-rubrique > :not(summary) { margin: 0 10px 0 14px; padding-inline-start: 12px; border-inline-start: 3px solid var(--accent); }
+.page-volets .aide-rubrique > :last-child { margin-bottom: 12px; }
+.page-volets .carte-cadre > .carte-menu { margin: 0 10px 10px 14px; }
+.page-volets .aide-rubrique .aide-entree h3 { font-size: var(--x1); }
+.page-volets .faq { border-bottom: 1px solid var(--bordure); padding-block: 0; }
+.page-volets .faq:last-child { border-bottom: 0; }
+.page-volets .faq > summary { padding: 11px 0; line-height: 1.5; }
+.page-volets .faq > summary ~ * { margin-bottom: 10px; }
+.page-volets summary:focus-visible { outline: 2px solid var(--lien); outline-offset: -2px; }

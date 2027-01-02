@@ -74,5 +74,19 @@ test('FAQ : les versets cités sont copiés de donnees/texte, caractère par car
   assert.deepEqual(blocs.slice(0, 4), [verset(39, 28), verset(11, 1), verset(41, 3), verset(54, 17)]);
   assert.ok(verset(12, 100).includes(blocs[4]) && blocs[4].split(' ').length > 5);
   assert.ok(verset(3, 7).includes(blocs[5]) && blocs[5].split(' ').length > 10);
-  assert.match(methodeHtml(), /<details class="faq" id="aide-pourquoi"><summary>Pourquoi tout le monde peut-il interpréter \?/);
+  assert.match(methodeHtml(), /<details class="faq" id="aide-pourquoi"><summary>Pourquoi tout le monde peut-il interpréter\s\?/);
+});
+
+test('FAQ : plus de sommaire en tête, un volet par niveau, « ? » jamais seul ; l\'Aide de même', () => {
+  const h = methodeHtml();
+  assert.doesNotMatch(h, /methode-sommaire|data-aide-vers="(methode|jeveux|faq)"/);
+  assert.ok(h.startsWith('<div class="page-volets">'));
+  assert.doesNotMatch(h, / [?!](<|\s)/);
+  const v = readFileSync(new URL('../src/js/volets.js', import.meta.url), 'utf8');
+  assert.match(v, /parent\(v\) === parent\(volet\)/); assert.match(v, /scrollBy/);
+  const app = readFileSync(new URL('../src/js/app.js', import.meta.url), 'utf8');
+  assert.equal(app.split("lierVolets(contenu.querySelector('.page-volets'))").length - 1, 2, 'FAQ et Aide');
+  assert.doesNotMatch(app, /Sommaire de l'aide/);
+  const css = readFileSync(new URL('../src/css/volets.css', import.meta.url), 'utf8');
+  for (const ligne of css.split('\n').filter((l) => l.includes('{'))) assert.ok(ligne.startsWith('.page-volets'), ligne);
 });

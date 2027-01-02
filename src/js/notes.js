@@ -3,7 +3,7 @@
 // Routes : #/notes, #/note/nouvelle[?type=verset&cle=112:1], #/note/<id>, #/discussions[?cle=112:1], #/discussion/<id>
 // (lot J, étape 4 : « Forum » devient « Discussions » ; les anciennes adresses #/forum et #/fil/<id> y renvoient, app.js).
 // Modèle et règles : docs/MODELE-DONNEES.md, firestore.rules (collection notes).
-import { htmlJoindre } from './projets-joindre.js';
+import { htmlJoindre, joindreCreation } from './projets-joindre.js';
 import { firebase, avecDelai, lireDoc, lireDocs, lireDelai } from './firebase.js';
 import { supprimerEnLots } from './suppression-lots.js';
 import { envoyer, MESSAGE_EN_ATTENTE } from './file-attente.js';
@@ -389,6 +389,8 @@ async function vueEditeur(contenu, id, params) {
           if (!r.enAttente) await editeur.apresEnregistrement(d);
           location.hash = publier ? `#/discussion/${ref.id}` : `#/note/${ref.id}`;
           if (r.enAttente) avis(MESSAGE_EN_ATTENTE);
+          const projet = params.get('joindre'); // créée depuis « Aller vers » dans un projet
+          if (projet) joindreCreation(projet, { g: 'note', r: ref.id, n: d.titre || 'Sans titre', prive: !publier });
           return;
         }
         if (!n.publie && action === 'publier') {

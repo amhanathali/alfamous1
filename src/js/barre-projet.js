@@ -9,7 +9,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { avis } from './avis.js';
 import { premierPlan } from './superposition.js';
-import { pagesLoupe } from './services.js';
+import { groupesLoupe } from './services.js';
 import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, demanderVider, copierVersets, messageCopie } from './selection.js';
 import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
 import { monterNouveauProjet } from './projet-nouveau.js';
@@ -136,11 +136,19 @@ async function vueApercu() {
 }
 vueApercu.jeton = 0;
 
-// ---------- Le menu « Aller vers » : huit pages au plus, jamais la page ouverte ----------
+// ---------- Le volet « Aller vers » : les rubriques du menu ☰ utiles à un projet ; la page ouverte est marquée ----------
 function vueLoupe() {
-  const pages = pagesLoupe(location.hash, session.niveau || 0);
-  const principale = /^#\/themes/.test(location.hash) ? '<a class="bp-lien" href="#/" data-bp-vers="principale"><span aria-hidden="true">🔎</span><span>Recherche principale</span></a>' : '';
-  volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${principale}${pages.map((s) => `<a class="bp-lien" href="${s.adr}" data-bp-vers="${s.adr}"><span aria-hidden="true">${s.ico}</span><span>${s.titre}</span></a>`).join('')}</nav>`;
+  const carte = /^#\/themes/.test(location.hash); // depuis la carte, « Recherche » ramène à la recherche principale
+  const lien = (s) => (carte && s.adr === '#/'
+    ? '<a class="bp-lien" href="#/" data-bp-vers="principale"><span aria-hidden="true">🔎</span><span>Recherche principale</span></a>'
+    : `<a class="bp-lien" href="${s.adr}" data-bp-vers="${s.adr}"${s.ouverte ? ' aria-current="page"' : ''}><span aria-hidden="true">${s.ico}</span><span>${s.titre}</span></a>`);
+  // Projet en cours : sa page en tête, sur une seule ligne.
+  const c = projetCourant();
+  const monProjet = c ? `<a class="bp-page bp-mon-projet" href="#/projet/${encodeURIComponent(c.id)}" data-bp-page><span aria-hidden="true">🗂</span><span class="bp-ligne-nom">Mon projet : ${bdiArabe(echapper(titreProjet(c.projet)))}</span></a>` : '';
+  // Ce qui est créé par ces deux boutons rejoint ce projet à l'enregistrement (projets-joindre.js).
+  const creer = c && session.niveau >= 1 ? `<div class="bp-creer"><a class="btn" href="#/note/nouvelle?joindre=${encodeURIComponent(c.id)}" data-bp-page>+ Nouvelle note</a><a class="btn" href="#/biblio/proposer?joindre=${encodeURIComponent(c.id)}" data-bp-page>+ Nouvelle ressource</a></div>` : '';
+  volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${monProjet}${creer}${groupesLoupe(location.hash, session.niveau || 0)
+    .map((g) => `<h3 class="bp-rubrique">${g.nom}</h3><div class="bp-grille">${g.pages.map(lien).join('')}</div>`).join('')}</nav>`;
 }
 
 // ---------- Mise en route ----------
@@ -170,7 +178,7 @@ function brancher() {
     else if ('bpCopier' in d) { t.disabled = true; copierVersets().then((r) => avis(messageCopie(r))).finally(() => { t.disabled = false; }); }
     else if ('bpOptions' in d) { fermer(false); ouvrirOptionsCopie(); }
     else if ('bpVider' in d) { fermer(false); demanderVider(); }
-    else if (d.bpVers) { e.preventDefault(); fermer(false); allerVers(d.bpVers); }
+    else if (d.bpVers) { e.preventDefault(); fermer(false); if (!t.hasAttribute('aria-current')) allerVers(d.bpVers); }
   });
   volet.addEventListener('input', (e) => { if (e.target.matches('[data-bp-filtre]')) { filtre = e.target.value; listeProjets(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ouvert && !document.querySelector('.infobulle')) { e.stopPropagation(); fermer(); } }, true);

@@ -107,7 +107,7 @@ let modeForce = null; // { q, mode }
 const requeteOuverte = () => { const m = location.hash.match(/^#\/q\/([^?]*)/); return m ? decodeURIComponent(m[1]).trim() : ''; };
 const modeRecherche = () => (modeForce && modeForce.q === requeteOuverte() ? modeForce.mode : 'coran');
 function majBascule() {
-  // Le lexique se cherche comme dans sa page : « entiers » et « qui se suivent » n'y servent pas, donc grisés.
+  // Le lexique se cherche comme dans sa page : « entiers » et « contigus » n'y servent pas, donc grisés.
   for (const id of ['mot-entier', 'contigus']) $(`#${id}`).disabled = modeRecherche() === 'lexique';
 }
 // Translittération : une section pliable sous chaque verset (ouverte d'office, fermée ou ouverte localement) ; plus de
@@ -319,7 +319,7 @@ function aideContigus(nbSansContigus, actuel) {
   const autres = `Essaie de chercher dans ${boutonsAutresModes(actuel)}.`;
   if (!nbSansContigus) return `Aucun verset ne correspond. ${autres}`;
   return `Aucun verset où ces termes <b>se suivent</b>. ${pluriel(nbSansContigus, 'verset')} les contien${nbSansContigus > 1 ? 'nent' : 't'} tous à des places différentes :
-    <button class="lien-bouton" data-sans-contigus>décocher « qui se suivent »</button>. ${autres}`;
+    <button class="lien-bouton" data-sans-contigus>décocher « contigus »</button>. ${autres}`;
 }
 contenu.addEventListener('click', (e) => {
   if (!e.target.closest('[data-sans-contigus]')) return;
@@ -575,11 +575,11 @@ async function afficherPalmares(zone) {
 // ---------- Aide (#/aide) ----------
 // Aide (#/aide) : textes dans aide-textes.js (une rubrique par entrée du menu, dans son ordre ; tutoiement, 11 déc. 2026).
 // Méthode de Tafsir (#/tafsir/methode) : méthode, « Je veux… » et FAQ, textes validés par l'auteur le 11 déc. 2026.
-// Les liens de sommaire (data-aide-vers) font défiler sans changer d'adresse.
+// Les liens de sommaire de l'Aide (data-aide-vers) font défiler sans changer d'adresse.
 function lierSommaire() {
   contenu.querySelectorAll('[data-aide-vers]').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
-    const cible = a.dataset.aideVers === 'haut' ? contenu.querySelector('.aide-sommaire') : contenu.querySelector(`#aide-${a.dataset.aideVers}`);
+    const cible = contenu.querySelector(`#aide-${a.dataset.aideVers}`);
     const rubrique = cible?.closest('details');
     if (rubrique) rubrique.open = true; // une rubrique fermée s'ouvre quand on la choisit
     cible?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -587,11 +587,11 @@ function lierSommaire() {
 }
 // FAQ (#/aide/faq, 13 déc. 2026) : l'ancienne page Méthode de Tafsir (#/tafsir/methode, qui y mène toujours).
 async function vueMethode(actuelle = () => true, visee = '') {
-  const { methodeHtml } = await import('./aide-textes.js');
+  const [{ methodeHtml }, { lierVolets }] = await Promise.all([import('./aide-textes.js'), import('./volets.js')]);
   if (!actuelle()) return;
   document.title = 'FAQ — Aide — Alfamous';
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide/faq')}</h1><span class="resume">foire aux questions</span></div>${methodeHtml()}`;
-  lierSommaire();
+  lierVolets(contenu.querySelector('.page-volets'));
   const cible = visee ? contenu.querySelector(`#aide-${visee}`) : null;
   // La rubrique visée, et celle qui la contient quand c'est une question.
   for (let d = cible; d; d = d.parentElement?.closest('details')) d.open = true;
@@ -615,7 +615,7 @@ function vueVoix() {
 }
 
 async function vueAide(actuelle = () => true) {
-  const [{ rubriquesAide, carteMenuHtml }, { COURRIEL_CONTACT }] = await Promise.all([import('./aide-textes.js'), import('./contact.js')]);
+  const [{ rubriquesAide, carteMenuHtml }, { COURRIEL_CONTACT }, { lierVolets, insecables }] = await Promise.all([import('./aide-textes.js'), import('./contact.js'), import('./volets.js')]);
   if (!actuelle()) return;
   const rubriques = rubriquesAide({ courriel: COURRIEL_CONTACT });
   // Une commande : son nom, ce qu'elle fait, le détail replié, puis la page (ou le cadenas et « Se connecter »).
@@ -628,14 +628,14 @@ async function vueAide(actuelle = () => true) {
       <p>${c.desc}.</p>${c.details.length ? `<details class="aide-detail"><summary>En détail</summary>${c.details.map(([t, html]) => `${c.details.length > 1 ? `<h4>${t}</h4>` : ''}${html}`).join('')}</details>` : ''}
       ${lien ? `<p class="aide-ouvrir" data-rubrique="${r.id}">${lien}</p>` : ''}</article>`;
   };
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide')}</h1><span class="resume">les rubriques du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
-    <nav class="filtres aide-sommaire" aria-label="Sommaire de l'aide">${rubriques.map((r) => `<a class="filtre" href="#/aide" data-aide-vers="${r.id}"><span aria-hidden="true">${r.icone}</span> ${r.titre}</a>`).join('')}</nav>
-    <details class="carte-cadre"><summary><h2 class="carte-titre">Carte du menu</h2></summary>${carteMenuHtml()}</details>
-    <div class="aide-page">${rubriques.map((r, i) => `<details class="aide-rubrique" id="aide-${r.id}"${i ? '' : ' open'}>
+  contenu.innerHTML = insecables(`<div class="titre"><h1>${titreService('#/aide')}</h1><span class="resume">les rubriques du menu · <a href="#/aide/faq">FAQ (méthode et questions fréquentes)</a> · <a href="#/apropos">À propos d'Alfamous</a></span></div>
+    <div class="aide-page page-volets"><details class="carte-cadre"><summary><h2 class="carte-titre">Carte du menu</h2></summary>${carteMenuHtml()}</details>
+    ${rubriques.map((r, i) => `<details class="aide-rubrique" id="aide-${r.id}"${i ? '' : ' open'}>
       <summary><h2><span aria-hidden="true">${r.icone}</span> ${r.titre}</h2></summary>
       ${r.commandes.map((c) => commande(r, c)).join('')}
       ${r.renvois.length ? `<p class="aide-renvois">Expliqué plus haut : ${r.renvois.map((c) => `<a href="#/aide" data-aide-vers="${c.ancre}">${c.titre}</a>`).join(' · ')}</p>` : ''}
-      <p class="aide-haut"><a href="#/aide" data-aide-vers="haut">↑ Sommaire</a></p></details>`).join('')}</div>`;
+      </details>`).join('')}</div>`);
+  lierVolets(contenu.querySelector('.page-volets'));
   lierSommaire();
 }
 
