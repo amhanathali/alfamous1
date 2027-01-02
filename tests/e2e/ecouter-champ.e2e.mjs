@@ -16,7 +16,7 @@ export default async function (n) {
   await attendre("document.querySelector('[data-ecouter=\"2:255\"].ecouter:not(#ecouter-champ)')", 15000);
   await attendre("!document.querySelector('#ecouter-champ').hidden", 5000).catch(() => {});
   verifier('verset 2:255 (adresse) : bouton dans le champ', (await etat()) === '2:255', await etat());
-  verifier('nom accessible', await evaluer("return document.querySelector('#ecouter-champ').getAttribute('aria-label');") === 'Réciter 2:255');
+  verifier('nom accessible', await evaluer("return document.querySelector('#ecouter-champ').getAttribute('aria-label');") === 'Écouter à partir du verset 2:255');
 
   // Page de résultats (2 janv. 2027) : la même carte que sur l’accueil, la rangée du bas est visible d’emblée.
   // 2. Pas de chevauchement : depuis le 15 déc. 2026, ▶ est dans la rangée du bas de la carte de recherche (à gauche), sous le champ de saisie.
@@ -42,7 +42,7 @@ export default async function (n) {
   verifier('sourate 36 : départ 36:1', (await etat()) === '36:1', await etat());
   await saisir('p 3');
   verifier('page 3 : départ 2:6', (await etat()) === '2:6', await etat());
-  verifier('page : nom accessible', /la page 3/.test(await evaluer("return document.querySelector('#ecouter-champ').title;")));
+  verifier('page : nom accessible', /la page 3/.test(await evaluer("return document.querySelector('#ecouter-champ').getAttribute('aria-label');")));
   await capture('page');
   await saisir('r:ktb');
   verifier('racine : départ 1:1', (await etat()) === '1:1', await etat());

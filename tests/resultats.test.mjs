@@ -48,7 +48,7 @@ test('résultats : onglets Versets, Répartition, Choisir… ; la page d’une r
 
 test('résultats : la même carte de recherche que l’accueil, sans volet ni bouton à réglettes (2 janv. 2027)', () => {
   const html = lire('src/index.html');
-  assert.match(html, /id="requete"[\s\S]*id="ecouter-champ"[\s\S]*id="mot-entier"[\s\S]*id="contigus"[\s\S]*id="bouton-reglages"/);
+  assert.match(html, /id="requete"[\s\S]*id="mot-entier"[\s\S]*id="contigus"[\s\S]*id="ecouter-champ"[\s\S]*id="bouton-reglages"/);
   for (const vieux of ['bouton-options', 'volet-recherche', 'volet-fermer', 'volet-outils', 'texte-volet']) {
     for (const f of [html, module_, css]) assert.ok(!f.includes(vieux), vieux);
   }
@@ -77,17 +77,10 @@ test('« Mots : entiers, se suivent » : noms complets pour les lecteurs d’éc
   assert.equal((corps.match(/ampouleTitre\(/g) || []).length, 1);
 });
 
-test('accueil et résultats : une seule ligne sous le champ, ▶ seul, les cases, la roue ; puces de 32 px à zone tactile de 44 px', () => {
-  const html = lire('src/index.html');
-  const ligne = html.slice(html.indexOf('<div class="rangee-bas">'), html.indexOf('</form>', html.indexOf('<div class="rangee-bas">')));
-  assert.match(ligne, /id="ecouter-champ"[\s\S]*class="barre-recherche"[\s\S]*id="bouton-reglages"/);
-  assert.doesNotMatch(ligne, /…<\/span>/);
-  const js = lire('src/js/lecteur.js');
-  assert.ok(js.includes('bouton.innerHTML = ICONE_LIRE;'));
-  assert.ok(js.includes("bouton.setAttribute('aria-label', `Réciter ${cle}`);"));
+test('accueil et résultats : pas de trait sous les cases, puces de 36 px avec une zone tactile de 44 px', () => {
   const css = lire('src/css/app.css');
   const ici = ':root:is([data-accueil], .page-resultats) .rangee-bas';
-  assert.ok(css.includes(`${ici} { gap: 6px; min-height: 44px; margin-top: 4px; padding-top: 0; border-top: 0; }`));
-  assert.ok(css.includes('width: 32px; min-width: 32px; height: 32px;'));
-  assert.ok(css.includes(`${ici} :is(.ecouter-champ, .bouton-autres)::after { content: ''; position: absolute; inset: -6px; }`));
+  assert.ok(css.includes(`${ici} { min-height: 36px; margin-top: 4px; padding-top: 0; border-top: 0; }`));
+  assert.ok(css.includes(`${ici} :is(.ecouter-champ:not([hidden]), .bouton-autres) { position: relative !important; height: 36px; min-height: 0; }`));
+  assert.ok(css.includes(`${ici} :is(.ecouter-champ, .bouton-autres)::after { content: ''; position: absolute; inset: -4px 0; }`));
 });

@@ -326,7 +326,7 @@ const versDepuis = (s, v) => `#/q/${v === 1 ? s : `${s}:${v}-${nbVersets[s]}`}`;
 
 // ---------- Recherche principale : ▶ Réciter dans le champ ----------
 // Toujours visible (21 déc. 2026). Départ : le verset, la plage, la sourate ou la page que désigne la saisie (2:255, 2:1-5,
-// 36, p 3) ; sinon le dernier verset lu ; sinon 1:1. Le départ est dit par le nom et l’infobulle du bouton. Le clic passe par le bouton
+// 36, p 3) ; sinon le dernier verset lu ; sinon 1:1. Le départ est écrit sur le bouton. Le clic passe par le bouton
 // data-ecouter habituel (même fenêtre, même source, même message si l'écoute est fermée).
 export const REFERENCES_ECOUTABLES = ['versets', 'sourate', 'page'];
 function initEcouteChamp(sourates) {
@@ -351,9 +351,9 @@ function initEcouteChamp(sourates) {
     }
     const cle = `${depart.s}:${depart.v}`;
     bouton.dataset.ecouter = cle;
-    bouton.innerHTML = ICONE_LIRE; // icône seule (2 janv. 2027) : le départ est dans le nom et l’infobulle
-    bouton.title = `Réciter à partir de ${quoi}`.replace('de le ', 'du ');
-    bouton.setAttribute('aria-label', `Réciter ${cle}`);
+    bouton.innerHTML = `${ICONE_LIRE}<span>Réciter</span><small>${cle}</small>`;
+    bouton.title = `Écouter à partir de ${quoi}`.replace('de le ', 'du ');
+    bouton.setAttribute('aria-label', bouton.title);
   };
   champ.addEventListener('input', maj);
   champ.addEventListener('requete-changee', maj);
