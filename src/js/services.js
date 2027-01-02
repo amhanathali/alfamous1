@@ -309,13 +309,14 @@ export function piedHtml({ niveau = 0, connecte = false } = {}) {
 }
 
 // ---------- La loupe de la barre du bas (30 déc. 2026) ----------
-// Une seule loupe, dans la barre du bas (barre-projet.js) : elle propose cinq pages au plus, jamais la page ouverte. Les deux listes sont définies ICI,
-// à un seul endroit ; les titres et les icônes viennent de SERVICES (sauf « Recherche », qui n'est pas une page du menu). Les pages d'écriture
-// (Mes notes, un livre, un article) proposent la recherche, le lexique, les versets, Mes notes et la bibliothèque ; les autres, les sourates,
-// le lexique, les versets, la carte des thèmes et la bibliothèque.
-export const LOUPE_MAX = 6;
-export const LOUPE_RECHERCHE = ['#/sourates', '#/lexique', '#/tafsir/versets', '#/themes', '#/biblio', '#/atelier?projets'];
-export const LOUPE_ECRITURE = ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/biblio', '#/atelier?projets'];
+// Une seule loupe, dans la barre du bas (barre-projet.js) : elle propose huit pages au plus, jamais la page ouverte. Les deux listes sont définies ICI,
+// à un seul endroit ; les titres et les icônes viennent de SERVICES (sauf « Recherche », qui n'est pas une page du menu), qui réserve aussi « Mes notes »
+// et « Mes projets » aux membres. Les pages d'écriture (Mes notes, un livre, un article) proposent la recherche, le lexique, les versets, Mes notes, les idées
+// de projets, la bibliothèque et Mes projets ; les autres, les sourates, le lexique, les versets, la carte des thèmes, les idées de projets, la bibliothèque,
+// Mes projets et Mes notes (1er janv. 2027).
+export const LOUPE_MAX = 8;
+export const LOUPE_RECHERCHE = ['#/sourates', '#/lexique', '#/tafsir/versets', '#/themes', '#/idees', '#/biblio', '#/atelier?projets', '#/notes'];
+export const LOUPE_ECRITURE = ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/idees', '#/biblio', '#/atelier?projets'];
 const SERVICE_RECHERCHE = { ico: '🔎', titre: 'Recherche', adr: '#/' };
 export const pageEcriture = (hash) => /^#\/(notes?(\/|\?|$)|biblio\/livre\/|articles?(\/|\?|$))/.test(hash || '');
 export const pageRecherche = (hash) => /^#\/(q\/.*)?(\?.*)?$/.test(hash || '') || hash === '';

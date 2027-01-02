@@ -136,7 +136,7 @@ async function vueApercu() {
 }
 vueApercu.jeton = 0;
 
-// ---------- Le menu « Aller vers » : six pages au plus, jamais la page ouverte ----------
+// ---------- Le menu « Aller vers » : huit pages au plus, jamais la page ouverte ----------
 function vueLoupe() {
   const pages = pagesLoupe(location.hash, session.niveau || 0);
   const principale = /^#\/themes/.test(location.hash) ? '<a class="bp-lien" href="#/" data-bp-vers="principale"><span aria-hidden="true">🔎</span><span>Recherche principale</span></a>' : '';

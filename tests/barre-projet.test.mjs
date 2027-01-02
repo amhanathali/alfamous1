@@ -33,20 +33,24 @@ test('clavier : la barre se cache quand la vue visible perd plus de 150 px', () 
   assert.equal(clavierOuvert(800, 790), false); assert.equal(clavierOuvert(800, 480), true);
 });
 
-test('loupe : six pages au plus, jamais la page ouverte, deux listes définies dans services.js', () => {
-  for (const h of ['#/', '#/q/36', '#/lexique', '#/sourates', '#/tafsir/versets', '#/themes', '#/themes?q=36', '#/biblio', '#/notes', '#/biblio/livre/abc', '#/articles', '#/aide', '#/moi']) {
+test('loupe : huit pages au plus, jamais la page ouverte, deux listes définies dans services.js', () => {
+  for (const h of ['#/', '#/q/36', '#/lexique', '#/sourates', '#/tafsir/versets', '#/themes', '#/themes?q=36', '#/biblio', '#/notes', '#/biblio/livre/abc', '#/articles', '#/idees', '#/aide', '#/moi']) {
     const l = pagesLoupe(h, 1); assert.ok(l.length <= LOUPE_MAX, h); assert.ok(l.length >= 3, `${h} : au moins trois pages`);
     for (const s of l) { const ouverte = s.adr === '#/' ? /^#\/(q\/.*)?(\?.*)?$/.test(h) : (SERVICES.find((x) => x.adr === s.adr)?.actif?.test(h) || s.adr === h); assert.ok(!ouverte, `${h} ne propose pas sa propre page (${s.adr})`); }
   }
-  assert.deepEqual(pagesLoupe('#/aide', 1).map((s) => s.titre), ['Les sourates', 'Le lexique', 'Les versets', 'Carte des thèmes', 'La bibliothèque', 'Mes projets']);
-  assert.deepEqual(pagesLoupe('#/notes', 1).map((s) => s.adr), ['#/', '#/lexique', '#/tafsir/versets', '#/biblio', '#/atelier?projets'], 'écriture : Mes notes retirée quand elle est ouverte');
-  assert.deepEqual(pagesLoupe('#/biblio/livre/x', 1).map((s) => s.adr), ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/atelier?projets'], 'un livre : la bibliothèque retirée, Mes notes proposée');
-  assert.deepEqual(pagesLoupe('#/themes', 1).map((s) => s.adr), ['#/sourates', '#/lexique', '#/tafsir/versets', '#/biblio', '#/atelier?projets'], 'la carte ne se propose pas elle-même');
+  assert.deepEqual(pagesLoupe('#/aide', 1).map((s) => s.titre), ['Les sourates', 'Le lexique', 'Les versets', 'Carte des thèmes', 'Idées de projets', 'La bibliothèque', 'Mes projets', 'Mes notes']);
+  assert.deepEqual(pagesLoupe('#/notes', 1).map((s) => s.adr), ['#/', '#/lexique', '#/tafsir/versets', '#/idees', '#/biblio', '#/atelier?projets'], 'écriture : Mes notes retirée quand elle est ouverte');
+  assert.deepEqual(pagesLoupe('#/biblio/livre/x', 1).map((s) => s.adr), ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/idees', '#/atelier?projets'], 'un livre : la bibliothèque retirée, Mes notes proposée');
+  assert.deepEqual(pagesLoupe('#/themes', 1).map((s) => s.adr), ['#/sourates', '#/lexique', '#/tafsir/versets', '#/idees', '#/biblio', '#/atelier?projets', '#/notes'], 'la carte ne se propose pas elle-même');
   assert.ok(pageEcriture('#/notes') && pageEcriture('#/biblio/livre/x') && pageEcriture('#/article/y') && !pageEcriture('#/lexique') && !pageEcriture('#/themes'));
-  assert.equal(LOUPE_RECHERCHE.length, 6); assert.equal(LOUPE_ECRITURE.length, 6);
+  assert.equal(LOUPE_RECHERCHE.length, 8); assert.equal(LOUPE_ECRITURE.length, 7);
+  assert.ok(!pagesLoupe('#/idees', 1).some((s) => s.adr === '#/idees'), 'les idées ne se proposent pas elles-mêmes');
 });
 test('loupe : un visiteur ne voit pas « Mes notes » (page de membre) ; la liste n’est écrite qu’à un seul endroit', () => {
-  assert.ok(!pagesLoupe('#/biblio/livre/x', 0).some((s) => s.adr === '#/notes'));
+  for (const h of ['#/biblio/livre/x', '#/lexique']) {
+    const l = pagesLoupe(h, 0).map((s) => s.adr);
+    assert.ok(!l.includes('#/notes') && l.includes('#/idees'), `${h} : un visiteur a les idées de projets, pas Mes notes`);
+  }
   for (const f of ['src/js/barre-projet.js', 'src/js/autres-recherche.js']) assert.doesNotMatch(src(f), /'#\/sourates'.*'#\/lexique'|PAGES_AVEC_FILTRE/s, `${f} ne redéfinit pas la liste des pages`);
   assert.match(src('src/js/barre-projet.js'), /pagesLoupe\(location\.hash/);
 });

@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## [Non publié]
+- **Menu « Aller vers »** (1er janv. 2027) : « Idées de projets » sur toutes les pages et « Mes notes » (membres) ; huit pages au plus, aucune retirée.
 - **Archiver les notes** (1er janv. 2027 ; tests `tests/notes-archives.test.mjs`, `tests/e2e/notes-archives.e2e.mjs`). « Archiver » / « Désarchiver » dans « Mes notes » et dans la note, sans confirmation, avec « Annuler ». Filtre « Archivées », ligne « N dans les archives ». La date et l’ordre ne changent pas ; une note publiée reste visible des autres. Règles Firestore : champ `archivee`.
 - **Consignes aux IA harmonisées** (1er janv. 2027). Verset cité : l'arabe seul sur sa ligne, puis le sens dans la langue du membre ; références « 2:3 » dans les consignes et les dossiers (les réponses en « 2.3 » sont toujours lues) ; une seule règle d'or, celle des « Règles communes », reprise par les notes, articles et chapitres ; chaque règle écrite une fois. Textes à installer avec `npm run installer:consignes`. La consigne « verset » dit aussi « à la place de 2:178 ».
 - **Page « Consignes » pour tous les boutons « pour mon IA »** (1er janv. 2027 ; `#/consignes`). Atelier, note, article, chapitre de livre et Biblio prennent leur texte dans la collection `consignes` (textes recopiés mot pour mot du code ; à installer avec `npm run installer:consignes`). L'admin modifie dans la page (avant/après, raison, version) ; les notes `Skill_` n'existent plus.
