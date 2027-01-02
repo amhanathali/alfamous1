@@ -2042,15 +2042,11 @@ a.livre-ligne:hover { background: var(--accent-doux); }
 @media (max-width: 354px) { .entete-haut .logo > span:not(.badge-essai) { display: none; } }
 
 /* Pied de page : colonnes Comprendre · Apprendre · Parler (liste unique des services). */
-.pied-services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: left; margin: 0 0 14px; padding-bottom: 12px;
-  border-bottom: 1px solid var(--bordure); }
-.pied-services h3 { font-family: var(--latin); margin: 0 0 6px; font-size: var(--x3); color: var(--discret); text-transform: uppercase; letter-spacing: .05em; }
-.pied-services { font-size: var(--x2); }
-.pied-services a, .pied-services .pied-verrou { display: block; width: 100%; min-height: 44px; padding: 10px 0; text-decoration: none; font-size: inherit; text-align: left; }
-.pied-services .pied-verrou { border: 0; background: none; font-family: inherit; color: var(--discret); cursor: pointer; }
-.pied-services .pied-partage { grid-column: 1 / -1; margin: 0; text-align: center; }
+.pied-services { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--bordure); font-size: var(--x2); }
+.pied-liens { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 18px; }
+.pied-liens a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-decoration: none; white-space: nowrap; }
+.pied-services .pied-partage { margin: 0; text-align: center; }
 .pied-services .pied-partager { min-height: 44px; }
-@media (min-width: 700px) { .pied-services { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media print { .bouton-menu, .tiroir, .pied-services { display: none !important; } }
 
 /* ---------- Lot J, étape 2 : où chercher, rangées sous chaque verset, aide mot à mot (14 déc. 2026) ---------- */

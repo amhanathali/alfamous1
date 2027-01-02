@@ -41,6 +41,8 @@
 .acc-ligne + .acc-ligne { border-top: 1px solid var(--bordure); }
 .acc-ligne-texte { flex: 1; min-width: 0; }
 .acc-signe { flex: none; color: var(--discret); }
+.acc-picto { flex: none; width: 1.6em; text-align: center; font-size: var(--ico); line-height: 1; }
+.acc-carte .acc-picto { width: auto; align-self: flex-start; }
 .acc-ligne:hover, .acc-ligne:focus-visible, .acc-carte:hover, .acc-carte:focus-visible { background: var(--accent-doux); }
 .acc-ligne:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .acc-carte:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

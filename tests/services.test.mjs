@@ -22,7 +22,7 @@ test('chaque service a une icône, un titre et une adresse unique', () => {
 
 test('chaque service est dans une rubrique ; le menu et le pied ne citent que des services', () => {
   const connues = new Set(SERVICES.map((s) => s.adr));
-  for (const a of [...RUBRIQUES.flatMap((r) => r.cmds), ...PIED.flatMap(([, l]) => l)]) assert.ok(connues.has(a), a);
+  for (const a of [...RUBRIQUES.flatMap((r) => r.cmds), ...PIED]) assert.ok(connues.has(a), a);
   for (const s of SERVICES) assert.ok(RUBRIQUES.some((r) => r.cmds.includes(s.adr)), `${s.titre} sans rubrique`);
   for (const etat of [visiteur, membre, modo, admin]) {
     const menu = new Set(liens(menuHtml(etat)));
@@ -91,13 +91,18 @@ test('menu : l\'entrée ouverte est marquée ; pastille Contact', () => {
   assert.ok(estActif(SERVICES.find((s) => s.adr === '#/discussions'), '#/discussion/abc'));
 });
 
-test('pied de page : quatre colonnes de commandes du pied de page, puis « Partager »', () => {
-  const p = piedHtml(membre);
-  assert.deepEqual([...p.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ['Comprendre', 'Apprendre l’arabe', 'Mes travaux', 'Mon compte']);
-  assert.deepEqual(liens(p), PIED.flatMap(([, l]) => l));
+test('pied de page : une ligne « À propos, Aide, FAQ, Contact », puis « Partager »', () => {
+  const p = piedHtml();
+  assert.deepEqual(liens(p), ['#/apropos', '#/aide', '#/aide/faq', '#/contact']);
+  assert.deepEqual(liens(p), PIED);
+  assert.doesNotMatch(p, /<h3>|pied-verrou/);
   assert.match(p, /<p class="pied-partage"><button[^>]*data-partager="@page"/);
-  const v = piedHtml(visiteur);
-  assert.ok(!liens(v).includes('#/moi') && /class="pied-verrou" data-compte="connexion"/.test(v));
+});
+
+test('accueil : une icône par carte et par ligne, celle du menu quand la ligne mène à cette page', () => {
+  const h = accueilHtml(membre);
+  assert.equal((h.match(/class="acc-picto/g) || []).length, 15);
+  assert.ok(h.includes(`aria-hidden="true">${SERVICES.find((s) => s.adr === '#/lexique').ico}</span><span class="acc-ligne-texte">Explorer`));
 });
 
 // Lot J, étape 3 : le fil d'Ariane remplace les bandeaux de sous-pages.

@@ -103,7 +103,8 @@ const nombre = (n) => Number(n).toLocaleString('fr-CA');
 
 // ---------- Accueil « Je peux aussi… » (2 janv. 2027) ----------
 // Deux cartes, puis trois blocs de lignes. Chaque adresse est celle d'un service (ou d'une de ses sous-pages) : les droits
-// viennent de SERVICES. [adresse, libellé, détail]
+// viennent de SERVICES, l'icône aussi (la même que dans le menu ☰),
+// sauf quand la ligne dit une autre action que la page. Cartes : [adresse, libellé, détail] ; lignes : [adresse, libellé, icône].
 export const ACCUEIL_CARTES = [
   ['#/apprendre', 'Apprendre l’arabe', 'Lettres, sons, clavier parlant, ma voix'],
   ['#/sourates', 'Lire le Coran', 'Les sourates, verset par verset'],
@@ -118,18 +119,19 @@ export const ACCUEIL_BLOCS = [
   ]],
   ['Écrire et créer', [
     ['#/notes', 'Prendre des notes dans mon espace privé'],
-    ['#/aide/faq?jeveux', 'Écrire un article ou un livre'],
-    ['#/atelier?projets', 'Préparer un carrousel, un audio, une vidéo'],
+    ['#/aide/faq?jeveux', 'Écrire un article ou un livre', '✍️'],
+    ['#/atelier?projets', 'Préparer un carrousel, un audio, une vidéo', '🎬'],
     ['#/idees', 'Trouver des idées de projets, en ajouter'],
   ]],
   ['Partager', [
-    ['#/atelier', 'Publier mon interprétation sous mon nom'],
+    ['#/atelier', 'Publier mon interprétation sous mon nom', '📣'],
     ['#/biblio', 'Consulter et publier des ressources'],
     ['#/discussions', 'Discuter avec les autres'],
     ['#/temoignages', 'Témoigner de ce que la lecture a changé'],
   ]],
 ];
 export const serviceDAdresse = (adr) => serviceDe(adr) || serviceDe(adr.split('?')[0]);
+const icone = (ico) => `<span class="acc-picto${ico === '🎓' ? ' emoji-sombre' : ''}" aria-hidden="true">${ico}</span>`;
 
 // Commande réservée aux membres : le visiteur la voit avec un cadenas ; la toucher propose de se connecter.
 function ligneAccueil(adr, classe, corps, { niveau, connecte }) {
@@ -142,9 +144,9 @@ function ligneAccueil(adr, classe, corps, { niveau, connecte }) {
 
 export function accueilHtml({ niveau = 0, connecte = false } = {}) {
   const etat = { niveau, connecte };
-  const cartes = ACCUEIL_CARTES.map(([adr, titre, detail]) => ligneAccueil(adr, 'acc-carte', `<span class="acc-carte-texte"><b>${titre}</b><small>${detail}</small></span>`, etat)).join('');
+  const cartes = ACCUEIL_CARTES.map(([adr, titre, detail]) => ligneAccueil(adr, 'acc-carte', `${icone(serviceDAdresse(adr).ico)}<span class="acc-carte-texte"><b>${titre}</b><small>${detail}</small></span>`, etat)).join('');
   const blocs = ACCUEIL_BLOCS.map(([nom, lignes]) => `<section class="acc-bloc"><h3>${nom}</h3><div class="acc-lignes">`
-    + `${lignes.map(([adr, texte]) => ligneAccueil(adr, 'acc-ligne', `<span class="acc-ligne-texte">${texte}</span>`, etat)).join('')}</div></section>`).join('');
+    + `${lignes.map(([adr, texte, ico]) => ligneAccueil(adr, 'acc-ligne', `${icone(ico || serviceDAdresse(adr).ico)}<span class="acc-ligne-texte">${texte}</span>`, etat)).join('')}</div></section>`).join('');
   const compte = connecte ? '' : `<button type="button" class="acc-compte" data-compte="inscription"><span class="acc-ico" aria-hidden="true">🔑</span>
     <span><b>Créer mon compte, c'est gratuit</b><small>Pour garder tes notes, ton lexique, tes interprétations, et les partager si tu veux.</small></span></button>`;
   return `<div class="acc-cartes">${cartes}</div>
@@ -287,20 +289,12 @@ export const titreService = (adr, titre) => {
 };
 
 // ---------- Pied de page ----------
-// Seulement des commandes sans tuile à l'accueil (31 déc. 2026) ; mêmes cadenas que le menu.
-export const PIED = [
-  ['Comprendre', ['#/apropos', '#/aide', '#/aide/faq', '#/contact']],
-  ['Apprendre l’arabe', ['#/sons', '#/clavier', '#/voix']],
-  ['Mes travaux', ['#/atelier?projets', '#/propositions', '#/biblio/proposer']],
-  ['Mon compte', ['#/moi', '#/tafsir/donnees/recitation', '#/tafsir/donnees/traductions', '#/tafsir/donnees']],
-];
-export function piedHtml({ niveau = 0, connecte = false } = {}) {
-  const [action, libelle] = actionCompte(connecte);
-  const entree = (s) => (permis(s, niveau)
-    ? `<a href="${s.adr}" data-service="${s.adr}"><span aria-hidden="true">${s.ico}</span> ${s.titre}</a>`
-    : `<button type="button" class="pied-verrou" data-compte="${action}" title="Réservé aux membres : ${libelle.toLowerCase()}"><span aria-hidden="true">${s.ico}</span> ${s.titre} <span aria-hidden="true">🔒</span><span class="sr-seul"> (réservé aux membres)</span></button>`);
-  // « Partager cette page » (la page ouverte ; l'accueil : l'application, partage.js) : sa ligne, sous les colonnes.
-  return PIED.map(([nom, adrs]) => `<div><h3>${nom}</h3>${adrs.map((a) => entree(serviceDe(a))).join('')}</div>`).join('')
+// Une seule ligne (2 janv. 2027) : ce qui aide à comprendre ; tout le reste est dans le menu ☰. Pages ouvertes à tous.
+export const PIED = ['#/apropos', '#/aide', '#/aide/faq', '#/contact'];
+export function piedHtml() {
+  const liens = PIED.map(serviceDe).map((s) => `<a href="${s.adr}" data-service="${s.adr}"><span aria-hidden="true">${s.ico}</span> ${s.titre}</a>`).join('');
+  // « Partager cette page » (la page ouverte ; l'accueil : l'application, partage.js) : sous la ligne.
+  return `<div class="pied-liens">${liens}</div>`
     + '<p class="pied-partage"><button type="button" class="lien-bouton btn-partager pied-partager" data-partager="@page" title="Partager cette page"><span aria-hidden="true">🔗</span> Partager cette page</button></p>';
 }
 

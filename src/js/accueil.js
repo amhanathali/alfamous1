@@ -1,5 +1,5 @@
 // Accueil (#/) : salutation, recherche, « Écouter ma récitation », deux cartes, « Je peux aussi… » (2 janv. 2027) ;
-// menu ☰ en tiroir ; pied de page en colonnes. Lignes, menu et pied viennent de la même liste (services.js).
+// menu ☰ en tiroir ; pied de page sur une ligne. Lignes, menu et pied viennent de la même liste (services.js).
 import { session, surChangement } from './compte.js';
 import { firebase, avecDelai, lireDelai } from './firebase.js';
 import { echapper } from './commentaires-format.js';
@@ -130,11 +130,11 @@ export function majMenu(nb = nbContact) {
 
 let titreAriane = { hash: '', titre: '' };
 
-// Pied de page : les cadenas suivent le compte ; rien n'est réécrit si rien n'a changé (le focus reste).
+// Pied de page : rien n'est réécrit si rien n'a changé (le focus reste).
 let piedDessine = '';
 function dessinerPied() {
   const pied = $('#pied-services');
-  const html = piedHtml({ niveau: session.niveau, connecte: !!session.utilisateur });
+  const html = piedHtml();
   if (pied && html !== piedDessine) { pied.innerHTML = html; piedDessine = html; }
 }
 

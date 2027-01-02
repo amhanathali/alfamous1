@@ -73,8 +73,8 @@ export default async function (n) {
   await clic('#menu [data-theme-basculer]');
   await evaluer("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return 1;");
 
-  // Pied de page : quatre colonnes, cadenas pour le visiteur.
-  verifier('pied de page : quatre colonnes', (await evaluer("return [...document.querySelectorAll('#pied-services h3')].map((h) => h.textContent).join(' | ');")) === 'Comprendre | Apprendre l’arabe | Mes travaux | Mon compte');
+  // Pied de page : une ligne.
+  verifier('pied de page : À propos, Aide, FAQ, Contact', (await evaluer("return [...document.querySelectorAll('#pied-services .pied-liens a')].map((a) => a.getAttribute('href')).join(' ');")) === '#/apropos #/aide #/aide/faq #/contact');
 
   // ---------- Membre ----------
   await connecter('membre@essai.local');
