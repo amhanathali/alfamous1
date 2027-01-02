@@ -76,3 +76,11 @@ test('« Mots : entiers, se suivent » : noms complets pour les lecteurs d’éc
   const corps = j.slice(j.indexOf('function equiperReglages'), j.indexOf('// ---------- Menu'));
   assert.equal((corps.match(/ampouleTitre\(/g) || []).length, 1);
 });
+
+test('accueil et résultats : pas de trait sous les cases, puces de 36 px avec une zone tactile de 44 px', () => {
+  const css = lire('src/css/app.css');
+  const ici = ':root:is([data-accueil], .page-resultats) .rangee-bas';
+  assert.ok(css.includes(`${ici} { min-height: 36px; margin-top: 4px; padding-top: 0; border-top: 0; }`));
+  assert.ok(css.includes(`${ici} :is(.ecouter-champ:not([hidden]), .bouton-autres) { position: relative !important; height: 36px; min-height: 0; }`));
+  assert.ok(css.includes(`${ici} :is(.ecouter-champ, .bouton-autres)::after { content: ''; position: absolute; inset: -4px 0; }`));
+});
