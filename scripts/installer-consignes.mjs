@@ -30,6 +30,7 @@ import { planifier } from './lib/consignes-miseajour.mjs';
 import { CONSIGNES_IA } from './lib/consignes-depart-ia.mjs';
 import { CONSIGNES_V59 } from './lib/consignes-depart-v59.mjs';
 import { CONSIGNES_IA_V1 } from './lib/consignes-depart-ia-v1.mjs';
+import { CONSIGNES_V60 } from './lib/consignes-depart-v60.mjs';
 import { comparer, nbChangements } from '../src/js/consignes-version-outils.js';
 
 const args = process.argv.slice(2);
@@ -69,8 +70,8 @@ for (const c of CIBLES) {
   const snap = await ref.get();
   const existante = snap.exists ? snap.data() : null;
   // Textes déjà posés par ce script : la version 1 (créée à 1), la version 2 (créée à 1 ou passée de 1 à 2).
-  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1], [CONSIGNES_5_7, 20], [CONSIGNES_V58, 24], [CONSIGNES_V59, 40], [CONSIGNES_IA_V1, 1]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
-  if (version) precedents.splice(0, precedents.length, ...[...CONSIGNES_DEPART, ...CONSIGNES_V58, ...CONSIGNES_V59].filter((x) => x.id === c.id).map((x) => ({ texte: x.texte, versionMax: Infinity })));
+  const precedents = [[CONSIGNES_V1, 1], [CONSIGNES_V2, 2], [CONSIGNES_V5, 4], [CONSIGNES_V51, 6], [CONSIGNES_V52, 8], [CONSIGNES_V53, 10], [CONSIGNES_V54, 12], [CONSIGNES_V55, 14], [CONSIGNES_V56, 16], [CONSIGNES_V57, 1], [CONSIGNES_5_7, 20], [CONSIGNES_V58, 24], [CONSIGNES_V59, 40], [CONSIGNES_V60, 44], [CONSIGNES_IA_V1, 1]].map(([l, v]) => ({ texte: l.find((x) => x.id === c.id)?.texte, versionMax: v })).filter((x) => x.texte !== undefined);
+  if (version) precedents.splice(0, precedents.length, ...[...CONSIGNES_DEPART, ...CONSIGNES_V58, ...CONSIGNES_V59, ...CONSIGNES_V60].filter((x) => x.id === c.id).map((x) => ({ texte: x.texte, versionMax: Infinity })));
   const { action, pourquoi } = planifier({ existante, precedents, nouveau: c.texte });
   compte[action]++;
   if (action === 'garder') {

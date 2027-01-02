@@ -204,3 +204,13 @@ test('mise à jour des consignes : jamais d\'écrasement d\'une consigne ou d\'u
   assert.equal(p({ texte: v1, version: 3 }), 'garder', 'une version publiée depuis par l\'admin');
   assert.equal(p({ texte: v1 + '\n', version: 1 }), 'mettre', 'espaces de fin sans importance');
 });
+
+test('« à la place de 2:178 » : la consigne « verset » installée avant est mise à jour, pas prise pour une retouche', async () => {
+  const { CONSIGNES_V60 } = await import('../scripts/lib/consignes-depart-v60.mjs');
+  const { CONSIGNES_DEPART } = await import('../scripts/lib/consignes-depart.mjs');
+  const { planifier } = await import('../scripts/lib/consignes-miseajour.mjs');
+  const nouveau = CONSIGNES_DEPART.find((c) => c.id === 'verset').texte;
+  assert.ok(nouveau.includes('à la place de 2:178.') && !nouveau.includes('2.178'));
+  const avant = CONSIGNES_V60[0].texte;
+  assert.equal(planifier({ existante: { texte: avant, version: 42 }, precedents: [{ texte: avant, versionMax: 44 }], nouveau }).action, 'mettre');
+});
