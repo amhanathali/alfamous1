@@ -40,7 +40,7 @@ test('changer de puce n’efface jamais une saisie ni sa source', () => {
 test('câblage : deux sous-onglets, liste compacte, bouton ↗ libellé, titre isolé, « Mes recherches » disparu', () => {
   const a = src('atelier.js'); const l = src('atelier-projets.js'); const s = src('atelier-sources.js');
   assert.match(a, /<h1>Mes projets<\/h1>/); assert.match(a, /1\. Que veux-tu étudier \?/);
-  assert.match(l, /aria-label="Ouvrir la page du projet"/); assert.match(l, /bdiArabe\(echapper\(projet\.titre/);
+  assert.match(l, /aria-label="Ouvrir la page du projet"/); assert.match(l, /bdiArabe\(echapper\(titreProjet\(projet\)/);
   assert.match(l, /Réessayer/); assert.match(l, /Chargement…/); assert.match(l, /\+ Nouveau/); assert.match(l, /monterNouveauProjet/);
   for (const f of [a, l, s, src('croiser-verset.js')]) assert.ok(!/['>]Mes recherches|› Mes recherches/.test(f));
 });

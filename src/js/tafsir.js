@@ -114,7 +114,7 @@ async function dessiner(contenu) {
   try { membres = await interpretes(); } catch { /* filtre par auteur indisponible ; la liste dira l'erreur */ }
   if (!estListe()) return; // l'utilisateur a changé de page entre-temps
   trierMembres(membres, uid);
-  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/tafsir/versets', 'Versets : Interprétations')}</h1><a class="btn renvoi-page" href="#/lexique" title="Aller au lexique">Lexique →</a>${ampouleTitre('Versets', `Cette page liste les <b>interprétations</b> des versets ; pour lire le Coran, va dans <a href="#/sourates">Les sourates</a>. Pour interpréter un verset : bouton <b>Interprétations</b> sous chaque verset. Une interprétation par membre et par verset, elle couvre tout le verset : si tu en as déjà une, tu la modifies (l'ancienne version reste dans l'historique). Clique sur un verset de la liste pour ouvrir sa fiche : ses interprétations et ses racines avec leurs interprétations du lexique.`)}<span class="resume">membres d'Alfamous et traductions de Tanzil</span></div>
+  contenu.innerHTML = `<div class="titre"><h1>${titreService('#/tafsir/versets', 'Versets : Interprétations')}</h1><a class="btn renvoi-page" href="#/lexique" title="Aller au lexique">Lexique →</a>${ampouleTitre('Versets', `Cette page liste les <b>interprétations</b> des versets ; pour lire le Coran, va dans <a href="#/sourates">Les sourates</a>. Pour interpréter un verset : bouton <b>Interprétations</b> sous chaque verset. Une interprétation par membre et par verset, elle couvre tout le verset : si tu en as déjà une, tu la modifies (l'ancienne version reste dans l'historique). Clique sur un verset de la liste pour ouvrir sa fiche : ses interprétations et ses racines avec leurs interprétations du lexique.`)}<span class="resume">membres d'Alfamous et textes de Tanzil</span></div>
     ${blocListe(membres, uid)}
     ${lienDonnees()}`;
   installerListe(contenu);
@@ -122,7 +122,7 @@ async function dessiner(contenu) {
 
 // ---------- Liste des versets interprétés ----------
 // Auteur par défaut : « Mes versets » pour un membre connecté, « Alfamous (tous les membres) » pour un visiteur ; un choix
-// « Mes versets » sans connexion (déconnexion) revient au défaut du visiteur. « t:<id> » : une traduction Tanzil parmi les trois choisies (21 déc. 2026) ; si elle n'est
+// « Mes versets » sans connexion (déconnexion) revient au défaut du visiteur. « t:<id> » : une interprétation Tanzil parmi les trois choisies (21 déc. 2026) ; si elle n'est
 // plus choisie, retour à tous.
 const EST_TANZIL = /^t:/;
 function auteurEffectif(uid) {
@@ -140,13 +140,13 @@ function blocListe(membres, uid) {
     <div class="tafsir-ligne">
       <label>Auteur <select id="tafsir-filtre-auteur">${opt('tous', 'Tous (Alfamous et mes Tanzil)')}${opt('alfamous', 'Alfamous (tous les membres)')}${opt('tanzil', 'Tanzil (mes choix)')}${uid ? opt('moi', 'Mes versets') : ''}
         ${autres.length ? `<optgroup label="Alfamous">${autres.map((m) => opt(m.uid, m.nom)).join('')}</optgroup>` : ''}
-        ${tanzil.length ? `<optgroup label="Tanzil — une traduction">${tanzil.map((t) => opt(`t:${t.id}`, t.nom)).join('')}</optgroup>` : ''}</select></label>
+        ${tanzil.length ? `<optgroup label="Tanzil — une interprétation">${tanzil.map((t) => opt(`t:${t.id}`, t.nom)).join('')}</optgroup>` : ''}</select></label>
       <span class="filtres tafsir-ordre">${[['coran', 'Ordre du Coran'], ['recent', 'Plus récentes']]
         .map(([k, l]) => `<button type="button" data-tafsir-ordre="${k}" class="${ordre === k ? 'actif' : ''}">${l}</button>`).join('')}</span>
     </div>
     <div class="tafsir-ligne"><input id="filtre-tafsir" class="filtre-lexique" type="search" autocomplete="off" spellcheck="false"
       data-aide="filtre-tafsir" placeholder="Filtrer les versets…" value="${echapper(saisie)}" aria-label="Filtrer les versets interprétés"></div>
-    <p class="aide tafsir-tanzil">${tanzil.length ? 'Les traductions de Tanzil que tu as choisies (3 au plus) sont dans la liste « Auteur ».' : 'Tu n’as choisi aucune traduction de Tanzil : seules les interprétations d’Alfamous sont listées.'} <a href="${MES_TRADUCTIONS}">${tanzil.length ? 'Changer mes traductions Tanzil' : 'Choisir mes traductions Tanzil'}</a></p>
+    <p class="aide tafsir-tanzil">${tanzil.length ? 'Les interprétations Tanzil que tu as choisies (3 au plus) sont dans la liste « Auteur ».' : 'Tu n’as choisi aucune interprétation Tanzil : seules les interprétations d’Alfamous sont listées.'} <a href="${MES_TRADUCTIONS}">${tanzil.length ? 'Changer mes interprétations Tanzil' : 'Choisir mes interprétations Tanzil'}</a></p>
     <div class="liste-lex tafsir-liste" id="tafsir-liste"><p class="aide">Chargement…</p></div></div>`;
 }
 
@@ -201,7 +201,7 @@ async function installerListe(contenu) {
 
   const vide = () => {
     if (lignes.length) return '<p class="vide">Aucun verset ne correspond.</p>';
-    if (choix === 'tanzil' && !mesTraductions().length) return `<p class="vide">Tu n’as choisi aucune traduction de Tanzil. <a class="btn principal" href="${MES_TRADUCTIONS}">Choisir mes traductions Tanzil</a></p>`;
+    if (choix === 'tanzil' && !mesTraductions().length) return `<p class="vide">Tu n’as choisi aucune interprétation Tanzil. <a class="btn principal" href="${MES_TRADUCTIONS}">Choisir mes interprétations Tanzil</a></p>`;
     if (choix === 'moi') {
       return `<p class="vide">Tu n'as encore interprété aucun verset. Bouton <b>Interprétations</b> sous un verset, ou
         importe un fichier (<a href="${MES_DONNEES}">Mes données</a>). <button type="button" class="lien-bouton" data-tafsir="tous">Voir tous les auteurs</button></p>`;

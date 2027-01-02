@@ -85,7 +85,7 @@ export const JE_VEUX = [
   ['enregistrer ma voix', `<a href="#/voix">Apprendre › Ma voix</a> : 10 secondes, public, signé.`],
   ['écouter la récitation', `<a href="#/tafsir/donnees/recitation">Mes réglages › Ma récitation</a> : choisis ton récitateur, ou
     indique tes fichiers ou ton lien.`],
-  ['choisir mes traductions', `<a href="#/tafsir/donnees/traductions">Mes réglages › Interprétations Tanzil</a> : trois au plus,
+  ['choisir mes interprétations Tanzil', `<a href="#/tafsir/donnees/traductions">Mes réglages › Interprétations Tanzil</a> : trois au plus,
     proposées dans le menu des interprétations.`],
   ['garder une copie de mon travail', `<a href="#/tafsir/donnees">Mes réglages › Mes données</a> › Exporter (Lexique, Versets).
     L'import reprend le même fichier.`],
@@ -97,9 +97,13 @@ export const FAQ = [
   ['Qu\'est-ce que le Tafsir dans Alfamous ?', `L'interprétation des mots (<a href="#/lexique">Lexique</a>) et des versets
     (<a href="#/tafsir/versets">Versets</a>), écrite et signée par les membres, à partir du seul texte du Coran.`],
   ['Pourquoi ne pas partir des exégèses traditionnelles ?', `Parce qu'elles disent ce que d'autres ont compris. Ici, on veut voir
-    ce que le texte dit quand on le lit dans son ensemble. Les traductions restent sous les versets, pour comparer.`],
-  ['La traduction sous un verset est-elle celle d\'Alfamous ?', `Non. Sous chaque verset, les <b>interprétations Alfamous</b> (celles des membres,
-    signées) viennent en premier ; les <b>traductions</b>, en gris, sont des traductions existantes, seulement pour comparer.`],
+    ce que le texte dit quand on le lit dans son ensemble. Les interprétations, celles des membres puis celles de Tanzil, sont sous les versets, pour comparer.`],
+  ['Traduction, interprétation, ta’wil : quelle différence ?', `<div class="corps-art"><p>Dans Alfamous, il n’y a pas de traduction du Coran, seulement des interprétations, ou tafsir (<bdi lang="ar">تفسير</bdi>). Rendre le texte dans une autre langue, c’est choisir un sens : cela reste la compréhension de son auteur.</p>
+    <p>Une traduction au sens plein serait un ta’wil (<bdi lang="ar">تأويل</bdi>) : une explication claire et sans ambiguïté, le dénouement, comme pour le rêve de Joseph (12:100) :</p>
+    <div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">هَٰذَا تَأْوِيلُ رُءْيَٰىَ مِن قَبْلُ قَدْ جَعَلَهَا رَبِّى حَقًّا</p><p class="tr">« Voici le ta’wil de ma vision d’autrefois : mon Seigneur l’a réalisée. »</p></div>
+    <p>Allah seul connaît l’explication de tout le Coran ; nous, nous ne pouvons qu’approcher les vérités qu’il dit (3:7) :</p>
+    <div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">وَمَا يَعْلَمُ تَأْوِيلَهُۥٓ إِلَّا ٱللَّهُ وَٱلرَّٰسِخُونَ فِى ٱلْعِلْمِ يَقُولُونَ ءَامَنَّا بِهِۦ كُلٌّ مِّنْ عِندِ رَبِّنَا</p><p class="tr">« Nul n’en connaît le ta’wil sauf Allah. Et ceux qui sont enracinés dans la science disent : “Nous y croyons, tout vient de notre Seigneur.” »</p></div></div>`],
+  ['Et les textes de Tanzil ?', `Tanzil les publie comme des traductions. Pour Alfamous, ce sont des interprétations dans une autre langue : chacune dit ce que son auteur a compris. Elles s’affichent en gris, après celles des membres, pour comparer.`],
   ['Que sont les amis et les amis contigus ?', `Les amis d'un mot sont les autres mots de ses versets. Les amis contigus le
     touchent, juste avant ou juste après. Ensemble, ils montrent l'environnement habituel du mot.`],
   ['Les racines proches ont-elles le même sens ?', `Pas forcément : elles sont rapprochées par leurs lettres, pas par leur sens.
@@ -110,21 +114,24 @@ export const FAQ = [
   ['Que veut dire « à étudier » ?', `L'entrée existe, mais aucun avis n'est encore arrêté. C'est une invitation à chercher.`],
   ['Puis-je modifier ou retirer mon interprétation ?', `La modifier, oui, quand tu veux : l'historique garde chaque version. La
     retirer, non : une fois publiée, elle reste, car d'autres ont pu s'y appuyer.`],
-  ['Que contient « Mes données » ?', `L'export et l'import de tes interprétations (Lexique et Versets), le choix de tes traductions
-    (trois au plus) et le réglage de ta récitation.`],
+  ['Que contient « Mes données » ?', `L'export et l'import de tes interprétations (Lexique et Versets), le choix de tes interprétations
+    Tanzil (trois au plus) et le réglage de ta récitation.`],
   ['Si je supprime mon compte, que deviennent mes interprétations ?', `Elles restent, signées de ton nom, à moins que tu choisisses
     de les effacer. L'application te propose d'abord de les télécharger.`],
 ];
 
+// Les trois rubriques sont repliées à l'ouverture ; le sommaire ou l'adresse (#/aide/faq?faq) ouvre la sienne (1er janv. 2027).
+export const RUBRIQUES_FAQ = ['methode', 'jeveux', 'faq'];
+const rubrique = (id, titre, corps) => `<details class="aide-rubrique" id="aide-${id}"><summary><h2>${titre}</h2></summary>${corps}</details>`;
+// Une réponse qui commence par une balise de bloc (versets) est déjà mise en paragraphes.
+const depliable = (classe, question, reponse) => `<details class="${classe}"><summary>${question}</summary>${reponse.startsWith('<div') ? reponse : `<p>${reponse}</p>`}</details>`;
+
 export function methodeHtml() {
   return `<nav class="methode-sommaire" aria-label="Sommaire"><a href="#/aide/faq" data-aide-vers="methode">Méthode de Tafsir</a> ·
       <a href="#/aide/faq" data-aide-vers="jeveux">Je veux…</a> · <a href="#/aide/faq" data-aide-vers="faq">Questions fréquentes</a></nav>
-    <section class="bloc corps-art" id="aide-methode">${METHODE}</section>
-    <section id="aide-jeveux"><h2>Je veux…</h2>
-      <table class="je-veux"><thead><tr><th>Je veux…</th><th>Marche à suivre</th></tr></thead>
-        <tbody>${JE_VEUX.map(([q, r]) => `<tr><td>${q}</td><td>${r}</td></tr>`).join('')}</tbody></table></section>
-    <section id="aide-faq"><h2>Questions fréquentes</h2>
-      ${FAQ.map(([q, r]) => `<details class="faq"><summary>${q}</summary><p>${r}</p></details>`).join('')}</section>`;
+    ${rubrique('methode', 'Méthode de Tafsir', `<div class="bloc corps-art">${METHODE}</div>`)}
+    ${rubrique('jeveux', 'Je veux…', JE_VEUX.map(([q, r]) => depliable('faq je-veux', q, r)).join(''))}
+    ${rubrique('faq', 'Questions fréquentes', FAQ.map(([q, r]) => depliable('faq', q, r)).join(''))}`;
 }
 
 // ---------- Aide ----------
@@ -144,7 +151,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
           ${ex('36 جرم', true)} donne les versets de la sourate 36 où se trouve la racine جرم ; l'ordre n'a pas d'importance. Si rien ne correspond, un lien propose de chercher dans tout le Coran.</li>
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
           Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
-        <li><span aria-hidden="true">ℹ️</span> Le champ cherche d'abord dans 📖 <b>le Coran</b> (le texte arabe et sa translittération). Si rien ne s'y trouve, il cherche tout seul dans 💬 <b>les interprétations</b> (celles des membres et tes traductions Tanzil), et un bouton propose 🌳 <b>le lexique</b> (tous les auteurs). Le bouton 🔍… liste les pages qui ont leur propre champ ou filtre.</li>
+        <li><span aria-hidden="true">ℹ️</span> Le champ cherche d'abord dans 📖 <b>le Coran</b> (le texte arabe et sa translittération). Si rien ne s'y trouve, il cherche tout seul dans 💬 <b>les interprétations</b> (celles des membres et tes interprétations Tanzil), et un bouton propose 🌳 <b>le lexique</b> (tous les auteurs). Le bouton 🔍… liste les pages qui ont leur propre champ ou filtre.</li>
         <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données). La <b>loupe …</b> est dans la barre du bas : elle mène à cinq pages au plus (Les sourates, Lexique, Les versets, Carte des thèmes, Bibliothèque ; pendant que tu écris : Recherche, Lexique, Les versets, Notes, Bibliothèque), et ta saisie passe dans leur filtre.</li>
         <li>La fiche d'une racine montre ses versets, ses <b>amis</b> (les mots des mêmes versets) et ses <b>amis contigus</b>
           (collés au mot, juste avant ou juste après).</li>
@@ -160,8 +167,8 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Mots entiers</b> : le mot doit être exactement le terme, et pas seulement le contenir. Grisé pour Le lexique, comme sur sa page.</li>
         <li><b>Mots qui se suivent</b> : les termes doivent se suivre (dans n'importe quel ordre). Grisé pour Le lexique.</li>
         <li>Sous chaque verset : la <b>translittération</b> (une section pliable sous chaque verset, ouverte d'office), puis les
-          <b>interprétations Alfamous</b> (la tienne s'ouvre d'office, sinon la plus récente) et les <b>traductions</b> pour comparer
-          (tes traductions de tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Interprétations Tanzil</a>).</li>
+          <b>interprétations Alfamous</b> (la tienne s'ouvre d'office, sinon la plus récente) et les <b>interprétations Tanzil</b> pour comparer
+          (celles de tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Interprétations Tanzil</a>).</li>
       </ul>`],
       ['Les mots d\'un verset', `<ul>
         <li><b>Un clic</b> sur un mot d'un verset ouvre sa fiche (racine, lecture, sens, syllabes, 🔊 🎙, « Chercher ce mot »).</li>
@@ -217,7 +224,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li>Courriel vérifié : écris la tienne, puis modifie-la quand tu veux (les versions précédentes restent dans l'historique).
           Ton interprétation apparaît dans la rangée « Interprétations Alfamous » sous le verset, à ton nom.</li>
         <li>La page <a href="#/tafsir/versets">Les versets</a> : la liste des versets interprétés, <b>tes versets</b> d'abord
-          (menu <b>Auteur</b> pour voir ceux d'un autre membre, de tous, ou une de tes 3 traductions Tanzil), à filtrer par sourate (<code>2</code>), verset
+          (menu <b>Auteur</b> pour voir ceux d'un autre membre, de tous, ou une de tes 3 interprétations Tanzil), à filtrer par sourate (<code>2</code>), verset
           (<code>2:255</code>), nom ou mot. Un clic ouvre la <b>fiche du verset</b> (aussi par le lien « Fiche du verset » sous
           chaque verset) : ses interprétations, les <b>racines du verset</b> avec leurs interprétations du lexique (ajoute la tienne
           pour une racine, ou modifie-la). Laissée vide, elle marque la racine <b>À étudier</b>.</li>
@@ -315,8 +322,8 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>🏷 Fiche de publication</b> : mots clés (7 cases de 50 caractères), présentation (4 000 caractères), 3 catégories et
           l'ISBN de chaque format, remplis d'abord avec tes sections hors texte « Mots clés » et « Résumé ». Les limites sont
           celles de KDP et se règlent ; un dépassement est en rouge, rien n'est coupé. Copier la fiche (deux feuilles) la donne en texte.</li>
-        <li><b>Versets</b> : un verset cité est un seul bloc, l'arabe puis ta traduction. <b>+ Verset</b> : tape la référence
-          (7:179), l'arabe est copié des données, écris ta traduction ; « (7.179) » est ajouté à la fin. <b>ع+ Doubler</b> : retrouve
+        <li><b>Versets</b> : un verset cité est un seul bloc, l'arabe puis ton interprétation. <b>+ Verset</b> : tape la référence
+          (7:179), l'arabe est copié des données, écris ton interprétation ; « (7.179) » est ajouté à la fin. <b>ع+ Doubler</b> : retrouve
           les citations qui finissent par une référence sans leur arabe et le place au-dessus (tu décoches ce qui n'est pas un verset).
           « Préparer pour mon IA » donne l'arabe et la translittération des versets cités, et le lexique qui s'y rattache ; l'export Word
           garde le bloc (arabe à droite, police Amiri incluse dans le fichier).</li>
@@ -490,8 +497,8 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
     ],
     '#/tafsir/donnees': [
       ['Mes données', `<ul>
-        <li>La page <a href="#/tafsir/donnees">Mes données</a> réunit tes traductions, ta récitation, l'export et l'import.</li>
-        <li><b>Interprétations Tanzil</b> : trois traductions de tanzil.net au plus, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>
+        <li>La page <a href="#/tafsir/donnees">Mes données</a> réunit tes interprétations Tanzil, ta récitation, l'export et l'import.</li>
+        <li><b>Interprétations Tanzil</b> : trois au plus, venues de tanzil.net, proposées dans le menu des interprétations (aussi pour les visiteurs).</li>
         <li><b>Ma récitation</b> : tes fichiers ou ton lien (voir « Écouter le Coran » sous Rechercher un mot ou un verset).</li>
         <li><b>Exporter</b> (connecté) : tes interprétations dans un fichier texte qui porte ton nom (« Amha Nathali - Versets.txt »,
           « Amha Nathali - Lexique.txt ») : une ligne <code>sourate|verset|texte</code> par verset (format tanzil),
@@ -508,7 +515,7 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
           <a href="#/aide/faq">FAQ</a> : méthode de Tafsir et questions fréquentes.</li>
       </ul>`],
       ['Méthode', `<ul>
-        <li>La page <a href="#/aide/faq">FAQ › Méthode de Tafsir</a> : comment chercher le sens d'un mot dans ses occurrences, en six étapes ;
+        <li>La page <a href="#/aide/faq?methode">FAQ › Méthode de Tafsir</a> : comment chercher le sens d'un mot dans ses occurrences, en six étapes ;
           « Je veux… », la marche à suivre pour chaque besoin (interpréter, proposer, témoigner…) ; et les questions fréquentes.</li>
       </ul>`],
       ['Éditeur', `<ul>

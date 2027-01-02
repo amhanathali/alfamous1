@@ -76,7 +76,11 @@ function dessiner(zone, liste) {
     if (moi && !c.masque && n >= 1) acts.push(`<button data-com-act="modifier" data-id="${c.id}">Modifier</button>`);
     if (n === 1 && !moi && !c.masque) acts.push(`<button data-com-act="signaler" data-id="${c.id}">Signaler</button>`);
     if (n >= 2) acts.push(c.masque ? `<button data-com-act="demasquer" data-id="${c.id}">Démasquer</button>` : `<button data-com-act="masquer" data-id="${c.id}">Masquer</button>`);
-    if (n >= 3) acts.push(`<button class="danger" data-com-act="supprimer" data-id="${c.id}">Supprimer définitivement</button>`);
+    if (n >= 3) {
+      const suppr = `<button class="danger" data-com-act="supprimer" data-id="${c.id}">Supprimer définitivement</button>`;
+      // Sous sa propre interprétation (lexique), la suppression est rangée : elle ne se touche pas par mégarde.
+      acts.push(lexique && moi ? `<details class="plus-r com-plus"><summary title="Plus d'actions" aria-label="Plus d'actions">•••</summary><div class="volet-inverse">${suppr}</div></details>` : suppr);
+    }
     if (n >= 2 && c.signalements) acts.push(`<span class="signal">⚑ ${c.signalements} signalement${c.signalements > 1 ? 's' : ''}</span>`);
 
     let corps;
@@ -346,4 +350,11 @@ export function initCommentaires() {
 
   // Connexion, déconnexion, vérification : les sections ouvertes sont redessinées.
   surChangement(() => document.querySelectorAll('.commentaires[data-com-cle]').forEach(charger));
+}
+
+// Le menu « ••• » se referme au toucher ailleurs et avec Échap.
+const fermerMenus = (sauf) => document.querySelectorAll('details.com-plus[open]').forEach((d) => { if (d !== sauf) d.open = false; });
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => fermerMenus(e.target.closest?.('details.com-plus')));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerMenus(); });
 }

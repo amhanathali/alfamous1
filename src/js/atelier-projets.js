@@ -10,6 +10,7 @@ import { monterNouveauProjet } from './projet-nouveau.js';
 import { typeDe, LIBELLES_TYPE } from './projets-types.js';
 import { racinesDejaLues } from './recherche-refs.js';
 import { filtresParType, projetsVus, adresseTitre, adressePage } from './atelier-projets-outils.js';
+import { titreProjet } from './barre-projet-outils.js';
 
 export const AIDE_PROJETS = '<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul.</p>'
   + '<p>Touche un titre : un projet <b>Mot</b> ou <b>Verset</b> s’ouvre dans « Interpréter » ; les autres ouvrent leur page. La recherche de départ du projet propose aussi la tâche de ton IA. La flèche ↗ ouvre toujours la page du projet, pour revoir ses recherches et écarter des versets.</p>'
@@ -22,14 +23,14 @@ const lignesHtml = () => {
   if (!memo.liste.length) return '<li class="atp-vide">Tu n’as pas encore de projet : touche « + Nouveau », ou <a href="#/idees">pars d’une idée</a>.</li>';
   if (!vus.length) return '<li class="atp-vide">Aucun projet ici. Change de filtre, ou touche « + Nouveau ».</li>';
   return vus.map(({ id, projet }) => `<li class="atp-ligne ligne">
-    <a class="atp-corps" href="${echapper(adresseTitre(id, typeDe(projet, racinesDejaLues())))}"><b class="ligne-titre" dir="auto">${bdiArabe(echapper(projet.titre || 'Sans titre'))}</b><small class="ligne-etat">${echapper(phraseProjet(projet))}</small></a>
+    <a class="atp-corps" href="${echapper(adresseTitre(id, typeDe(projet, racinesDejaLues())))}"><b class="ligne-titre" dir="auto">${bdiArabe(echapper(titreProjet(projet)))}</b><small class="ligne-etat">${echapper(phraseProjet(projet))}</small></a>
     <a class="btn atp-page" href="${echapper(adressePage(id))}" aria-label="Ouvrir la page du projet" title="Ouvrir la page du projet">↗</a></li>`).join('');
 };
 
 export const listeHtml = () => {
   if (memo.erreur && !memo.liste) return `<p class="message erreur" role="alert">${echapper(memo.erreur)} <button type="button" class="lien-bouton" data-atp-reessayer>Réessayer</button></p>`;
   if (!memo.liste) return '<p class="aide" role="status">Chargement…</p>';
-  return `<div class="filtres atp-filtres" role="group" aria-label="Type de projet">${filtresParType(memo.liste, racinesDejaLues()).map(([k, n, c]) => `<button type="button" class="${memo.filtre === k ? 'actif' : ''}" aria-pressed="${memo.filtre === k}" data-atp-filtre="${k}">${n} ${c}</button>`).join('')}</div>
+  return `<div class="filtres atp-filtres" role="group" aria-label="Type de projet">${filtresParType(memo.liste, racinesDejaLues()).filter(([k, , c]) => k === 'tous' || c > 0 || memo.filtre === k).map(([k, n, c]) => `<button type="button" class="${memo.filtre === k ? 'actif' : ''}" aria-pressed="${memo.filtre === k}" data-atp-filtre="${k}">${n} ${c}</button>`).join('')}</div>
     <div class="atp-barre"><input type="search" data-atp-recherche data-aide="non" aria-label="Filtrer les projets" placeholder="Filtrer les projets" value="${echapper(memo.recherche)}"><button type="button" class="btn principal" data-atp-nouveau>+ Nouveau</button></div>
     ${memo.horsLigne ? '<p class="aide">Pas de connexion : voici les projets gardés sur cet appareil.</p>' : ''}
     <ul class="atp-liste ligne-boite">${lignesHtml()}</ul>

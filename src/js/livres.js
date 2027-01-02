@@ -713,7 +713,7 @@ function fenetreVerset(classe, inserer) {
   ouvrirFenetre(`<h2>Insérer un verset</h2><form class="form-verset">
     <label>Référence<input name="ref" placeholder="7:179" required inputmode="decimal"></label>
     <p class="ar apercu-verset" dir="rtl" lang="ar" hidden></p>
-    <label>Traduction <small>(la tienne ; la référence est ajoutée à la fin)</small><textarea name="traduction" rows="4" maxlength="2000"></textarea></label>
+    <label>Interprétation <small>(la tienne ; la référence est ajoutée à la fin)</small><textarea name="traduction" rows="4" maxlength="2000"></textarea></label>
     <p class="form-msg" role="alert"></p>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button class="btn principal">Insérer</button></div></form>`);
   const form = document.querySelector('#fenetre .form-verset');
@@ -725,7 +725,7 @@ function fenetreVerset(classe, inserer) {
     if (!/^\d{1,3}:\d{1,3}$/.test(ref)) throw new Error('Référence attendue sous la forme 7:179.');
     return { ref, ar: (await (await import('./articles-contexte.js')).verset(ref)).ar };
   };
-  // Aperçu de l'arabe dès que la référence est complète : on voit le verset avant de traduire.
+  // Aperçu de l'arabe dès que la référence est complète : on voit le verset avant d'interpréter.
   form.ref.addEventListener('change', async () => {
     try { const { ar } = await lire(); apercu.textContent = ar; apercu.hidden = false; msg.textContent = ''; } catch (err) { apercu.hidden = true; msg.textContent = messageErreur(err); }
   });
@@ -748,7 +748,7 @@ async function fenetreDoubler(ed, { dire, programmer }) {
   } catch (e) { dire(`Versets indisponibles : ${messageErreur(e)}`, true); return; }
   if (!trouvees.length) { dire('Aucune citation « … (s.v) » sans son arabe dans ce chapitre.'); return; }
   ouvrirFenetre(`<h2>Doubler les versets</h2>
-    <p class="aide">${pluriel(trouvees.length, 'citation terminée', 'citations terminées')} par une référence, sans l'arabe. L'arabe est copié des données et placé au-dessus de la traduction, dans un seul bloc. Décoche ce qui n'est pas un verset.</p>
+    <p class="aide">${pluriel(trouvees.length, 'citation terminée', 'citations terminées')} par une référence, sans l'arabe. L'arabe est copié des données et placé au-dessus de ton texte, dans un seul bloc. Décoche ce qui n'est pas un verset.</p>
     <div class="liste-doubler">${trouvees.map((t, i) => `<label class="case-ligne doubler"><input type="checkbox" data-doubler="${i}" checked>
       <span><b>${t.ref}</b><span class="ar" dir="rtl" lang="ar">${echapper(t.ar)}</span><span class="petit">${echapper(t.p.textContent.trim().slice(0, 160))}</span></span></label>`).join('')}</div>
     <div class="fenetre-bas"><button type="button" class="btn" data-fermer>Annuler</button><button type="button" class="btn principal" data-doubler-ok>Doubler</button></div>`);

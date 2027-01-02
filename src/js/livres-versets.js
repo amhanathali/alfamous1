@@ -26,7 +26,7 @@ export function blocVersetLivre(ref, ar, traduction, classe = 'ws-Citation') {
   const [s, v] = String(ref).split(':');
   const t = String(traduction ?? '').replace(/\s+/g, ' ').trim();
   return `<div class="verset-bloc" data-ref="${echapper(ref)}"><p class="ar" dir="rtl" lang="ar">${echapper(ar)}</p>`
-    + `<p class="${echapper(classe)}">${echapper(t || 'Traduction…')} (${s}.${v})</p></div><p></p>`;
+    + `<p class="${echapper(classe)}">${echapper(t || 'Interprétation…')} (${s}.${v})</p></div><p></p>`;
 }
 
 // Le paragraphe est-il une ligne arabe ?

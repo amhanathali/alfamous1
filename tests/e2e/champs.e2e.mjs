@@ -27,7 +27,7 @@ export default async function (n) {
 
   await aller('#/stats', '.accueil-exemples');
   // 2. Recherche principale : « ? », exemples.
-  verifier('recherche : texte court', (await evaluer(`return document.querySelector('#requete').placeholder;`)) === 'Verset, page, mot ou racine…');
+  verifier('recherche : texte court', (await evaluer(`return document.querySelector('#requete').placeholder;`)) === 'Mot, verset…');
   await evaluer(`document.querySelector('.recherche .bouton-aide.ampoule').click(); return true;`);
   await pause(200);
   verifier('recherche : infobulle « Comment chercher » avec exemples, dont 3.1-2', (await texte('.infobulle h4')) === 'Comment chercher' && await evaluer(`return document.querySelectorAll('.infobulle [data-exemple]').length === 13 && !!document.querySelector('.infobulle [data-exemple="3.1-2"]');`));

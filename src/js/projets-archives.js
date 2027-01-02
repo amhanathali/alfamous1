@@ -7,10 +7,11 @@ import { ampouleTitre } from './aides-outils.js';
 import { avis } from './avis.js';
 import { LIMITES } from './projets-outils.js';
 import { articleDe } from './projets-article-outils.js';
+import { titreProjet } from './barre-projet-outils.js';
 
 export const PHRASE_LIMITE = `Tu as déjà ${LIMITES.projets} projets actifs. Archive ou supprime un projet pour en commencer un autre.`;
 const AIDE = '<p>Un projet archivé garde tout : recherches, versets, commentaires. Tu peux le lire, et le remettre en actif s\'il reste une place.</p>';
-const nom = (p) => bdiArabe(echapper(p.titre || 'Sans titre'));
+const nom = (p) => bdiArabe(echapper(titreProjet(p)));
 const fenetre = () => document.getElementById('fenetre');
 
 // Une ligne : le titre, puis ses deux boutons. « Supprimer » demande un second toucher : cela ne se défait pas.

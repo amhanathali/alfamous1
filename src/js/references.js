@@ -14,6 +14,8 @@ const SEPARATEUR = /^(?:\s*\+\s*|\s+)/;
 
 // À l'écran, une référence ou un passage s'écrit « 2:152 », « 2:1-5 » (lot 3 des vues). Le dossier pour l'IA garde le point.
 export const refEcran = (t) => String(t).replace(/(\d{1,3})\.(\d{1,3})/g, '$1:$2');
+// Un titre enregistré (« Verset 2.87… », « Versets 2.87, 3.4 ») se montre avec « : ». Le titre gardé ne change pas.
+export const titreEcran = (t) => String(t).replace(/^(Versets?|Passages?) ([\d.:,\- …]+)/, (m, mot, refs) => `${mot} ${refEcran(refs)}`);
 export const texteRef = ({ s, de, a }) => `${s}.${de}${a !== de ? `-${a}` : ''}`;
 
 // Retourne [{ s, de, a }] (au moins deux références) ou null si ce n'est pas une série.

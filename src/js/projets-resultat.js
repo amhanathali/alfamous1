@@ -13,6 +13,7 @@ import { typeDe } from './projets-types.js';
 import { devientResultat, phraseAvancement } from './projets-resultat-outils.js';
 import { FORMATS_CONTENU, SCRIPT_MAX, normaliserContenu, elementsJoints, typeBiblioDuFormat, compteScript, phraseDepassement } from './projets-elements-outils.js';
 import { projetCourant, lierResultat, modifierProjet, renommerParId, lireProjet, placeLibre, assurerPlace, preparerProjet, entrerProjet, archiverProjet } from './projets.js';
+import { titreProjet } from './barre-projet-outils.js';
 
 const redacteur = () => !!session.utilisateur && session.niveau >= 1;
 const nom = (t) => bdiArabe(echapper(t || 'Sans titre'));
@@ -100,7 +101,7 @@ export async function choixProjetDuLivre(fenetre, livre) {
   const zone = fenetre.querySelector('[data-suppr-projet]');
   let t = null; try { t = livre.projet ? await lireProjet(livre.projet) : null; } catch { /* illisible : le projet reste */ }
   if (!t || !zone?.isConnected) return async () => {};
-  zone.innerHTML = `<label class="choix"><input type="checkbox"> Supprimer aussi son projet « ${nom(t.projet.titre)} »</label>`;
+  zone.innerHTML = `<label class="choix"><input type="checkbox"> Supprimer aussi son projet « ${nom(titreProjet(t.projet))} »</label>`;
   const c = zone.querySelector('input');
   return async () => {
     if (!c.checked) return;

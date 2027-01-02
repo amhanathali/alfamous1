@@ -53,7 +53,7 @@ export async function vueDonnees(contenu) {
   const peutImporter = !!session.utilisateur && session.niveau >= 1;
   contenu.innerHTML = `<div id="mes-donnees"><div class="titre"><h1>${titreService('#/tafsir/donnees')}</h1>${ampouleTitre('Mes données', `Exporter tes
       interprétations dans un fichier texte, et les importer depuis un tel fichier ; elles sont signées de ton nom. Si tu n'en as
-      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demande-les à l'auteur. Plus bas, <b>Interprétations Tanzil</b> : celles qu'on lit sous chaque verset, pour comparer ; <b>Ma récitation</b> : celle que tu veux écouter.`)}<span class="resume">export, import, traductions et récitation</span></div>
+      pas encore, le fichier exporté est vide : un modèle à remplir. Pour celles d'un autre membre, demande-les à l'auteur. Plus bas, <b>Interprétations Tanzil</b> : celles qu'on lit sous chaque verset, pour comparer ; <b>Ma récitation</b> : celle que tu veux écouter.`)}<span class="resume">export, import, Tanzil et récitation</span></div>
     ${invitation()}
     ${!session.utilisateur ? '' : GENRES.map((g) => `<div class="bloc tafsir-bloc donnees-bloc" id="donnees-${g.id}"><h2>${g.titre}${ampouleTitre(`${g.titre} : format du fichier`, g.aide)}</h2>
       <div data-genre="${g.id}"><p class="aide">Chargement…</p></div></div>`).join('')}

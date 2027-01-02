@@ -10,7 +10,7 @@ import { lexiqueDe, articlesLies, interpretationsDe } from './dossier-briques.js
 import { versetsChoisis } from './selection.js';
 import { OBJECTIF_TAILLE } from './atelier-dossier-outils.js';
 import { themesDuDossier, refsDuPassage } from './themes-lecture.js';
-import { recherchesRecentes } from './historique.js';
+import { recherchesRecentes, libelleRecherche } from './historique.js';
 import { recherchePrincipale, versetsGardesTries } from './projets-outils.js';
 
 export const MAX_RECHERCHES = 50;
@@ -88,7 +88,7 @@ export async function entreesRecherches() {
   for (const q of recherchesRecentes(MAX_RECHERCHES)) {
     if (sortie.length >= MAX_RECHERCHES) break;
     if (vus.has(q)) continue; vus.add(q);
-    sortie.push({ id: `q:${q}`, titre: q, info: 'recherche récente', texte: q.replace(/^r:/, '') });
+    sortie.push({ id: `q:${q}`, titre: libelleRecherche(q), info: 'recherche récente', texte: q.replace(/^r:/, '') });
   }
   return sortie;
 }

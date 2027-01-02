@@ -381,7 +381,7 @@ const aideAutresModes = (actuel) => `Aucun verset ne correspond. Essaie de cherc
 
 // « Les interprétations » : celles des membres d'Alfamous + mes traductions Tanzil choisies (3 au plus), réunies.
 async function vueMotsTextes(termes, repli = false, rs = null) {
-  message('Recherche dans les interprétations et mes traductions…');
+  message('Recherche dans les interprétations des membres et de Tanzil…');
   const o = options();
   const mes = mesTraductions();
   const [tous, cartes] = await Promise.all([
@@ -575,12 +575,14 @@ function lierSommaire() {
   }));
 }
 // FAQ (#/aide/faq, 13 déc. 2026) : l'ancienne page Méthode de Tafsir (#/tafsir/methode, qui y mène toujours).
-async function vueMethode(actuelle = () => true) {
+async function vueMethode(actuelle = () => true, visee = '') {
   const { methodeHtml } = await import('./aide-textes.js');
   if (!actuelle()) return;
   document.title = 'FAQ — Aide — Alfamous';
   contenu.innerHTML = `<div class="titre"><h1>${titreService('#/aide/faq')}</h1><span class="resume">foire aux questions</span></div>${methodeHtml()}`;
   lierSommaire();
+  const rubrique = visee && contenu.querySelector(`#aide-${visee}`);
+  if (rubrique) { rubrique.open = true; rubrique.scrollIntoView({ block: 'start' }); }
 }
 
 // « Enregistrer ma voix » (#/voix), page du bandeau d'iqraʾ : la fenêtre d'enregistrement s'ouvre d'elle-même pour un
@@ -1065,9 +1067,10 @@ async function router() {
     return;
   }
   // Ancienne adresse de la Méthode (liens partagés, favoris) : la FAQ de l'Aide.
-  if (location.hash === '#/tafsir/methode') { location.replace('#/aide/faq'); return; }
-  if (location.hash === '#/aide/faq') {
-    $('#requete').value = ''; majChamp(); vueMethode(actuelle).catch((e) => { if (actuelle()) erreur(e); }); window.scrollTo(0, 0);
+  if (location.hash === '#/tafsir/methode') { location.replace('#/aide/faq?methode'); return; }
+  const faq = /^#\/aide\/faq(?:\?(methode|jeveux|faq))?$/.exec(location.hash);
+  if (faq) {
+    $('#requete').value = ''; majChamp(); window.scrollTo(0, 0); vueMethode(actuelle, faq[1]).catch((e) => { if (actuelle()) erreur(e); });
     return;
   }
   // Mes données (#/tafsir/donnees) : export et import des interprétations (versets et lexique).

@@ -27,6 +27,7 @@ import { carteResultat, boutonContenu, chargerResultat, clicResultat, saisieResu
 import { carteElements, clicElement, saisieElement } from './projets-elements.js';
 import { elementsJoints, contenuSansVerset } from './projets-elements-outils.js';
 import { carteArticle, verifierArticle, ecrireDepuisProjet, renommerArticle, titreDeLArticle } from './projets-article.js';
+import { titreProjet } from './barre-projet-outils.js';
 
 const AIDE = `<p>Un <b>projet</b> réunit tes recherches sur une même question. Il est gardé pour toi seul, sur tous tes appareils.</p>
   <p>Tu as 10 projets actifs au plus : « Archiver » range un projet sans rien perdre ; « Projets archivés », dans la barre du bas, les retrouve.</p>
@@ -38,6 +39,8 @@ const AIDE_TAILLE = `<p>L'IA lit un dossier de 40 000 caractères au plus, consi
 let idx = null;
 const index = async () => (idx ??= indexerTexte(await D.toutLeTexte()));
 let filtre = { gardes: '', ecartes: '' };
+const PAS_VERSETS = 10; // la page défile (aucun cadre) : dix versets, puis « Afficher la suite »
+let montres = { gardes: PAS_VERSETS, ecartes: PAS_VERSETS };
 let articles = { cle: '', liste: null, erreur: '', autres: 0 }; // articles liés : relus seulement si les racines ou les versets changent
 let monte = null;
 
@@ -97,10 +100,11 @@ function listeVersets(refs, genre, textes) {
   const f = filtre[genre].trim().toLowerCase();
   const vus = refs.filter((r) => !f || refPoint(r).includes(f) || r.includes(f));
   const bouton = genre === 'gardes' ? 'Écarter' : 'Remettre';
+  const montrer = vus.slice(0, montres[genre]);
   return `<label>Filtrer les versets<input type="search" data-proj-filtre="${genre}" data-aide="non" placeholder="ex. 68:35" value="${echapper(filtre[genre])}"></label>
-    <p class="aide" role="status">${vus.length} affichés / ${refs.length}</p>
-    <div class="proj-versets" data-proj-defile="${genre}" tabindex="0" role="region" aria-label="${genre === 'gardes' ? 'Versets gardés' : 'Versets écartés'}">${vus.length ? vus.map((r) => `<div class="proj-verset">${carteDe(r, textes)}
-      <div class="proj-verset-tete"><button type="button" class="lien-bouton" data-proj-${genre === 'gardes' ? 'ecarter' : 'garder'}="${r}" aria-label="${bouton} le verset ${r}">${bouton}</button></div></div>`).join('') : '<p class="aide">Rien ne correspond.</p>'}</div>`;
+    <p class="aide" role="status">${montrer.length} affichés / ${refs.length}</p>
+    <div class="proj-versets proj-etales" data-proj-defile-genre="${genre}" role="region" aria-label="${genre === 'gardes' ? 'Versets gardés' : 'Versets écartés'}">${vus.length ? montrer.map((r) => `<div class="proj-verset">${carteDe(r, textes)}
+      <div class="proj-verset-tete"><button type="button" class="lien-bouton" data-proj-${genre === 'gardes' ? 'ecarter' : 'garder'}="${r}" aria-label="${bouton} le verset ${r}">${bouton}</button></div></div>`).join('') : '<p class="aide">Rien ne correspond.</p>'}</div>${vus.length > montrer.length ? `<p><button type="button" class="btn" data-proj-suite="${genre}">Afficher la suite</button></p>` : ''}`;
 }
 const versetsHtml = (p, textes) => {
   const g = versetsGardesTries(p); const e = versetsEcartes(p);
@@ -166,7 +170,7 @@ async function dessiner(contenu) {
     return;
   }
   const p = cour.projet; const c = chiffres(p);
-  const defile = {}; let saisie = null; contenu.querySelectorAll('[data-proj-defile]').forEach((z) => { defile[z.dataset.projDefile] = z.scrollTop; });
+  let saisie = null;
   const ouverts = blocsOuverts(contenu);
   const textes = new Map();
   try { const I = await index(); for (const r of [...versetsGardesTries(p), ...versetsEcartes(p)]) { const i = I.pos.get(r); if (i !== undefined) textes.set(r, I.liste[i]); } } catch { /* le texte manque : la référence reste */ }
@@ -177,14 +181,13 @@ async function dessiner(contenu) {
   const type = typeDe(p, racinesDejaLues());
   const articleVisible = type === 'article' || !!articleDe(p) || !!p.origine;
   contenu.innerHTML = `<section class="proj-page">
-    <div class="titre"><h1>${bdiArabe(echapper(p.titre || 'Sans titre'))}</h1><button type="button" class="lien-bouton proj-crayon" data-proj-modifier aria-label="Renommer" title="Renommer">✎</button>${ampouleTitre('Projet de recherche', AIDE)}
+    <div class="titre"><h1>${bdiArabe(echapper(titreProjet(p)))}</h1><button type="button" class="lien-bouton proj-crayon" data-proj-modifier aria-label="Renommer" title="Renommer">✎</button>${ampouleTitre('Projet de recherche', AIDE)}
       <span class="resume">${LIBELLES_TYPE[type]} · ${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}${c.ecartes ? ` · ${nombre(c.ecartes, 'écarté', 'écartés')}` : ''}</span></div>
     ${produireHtml(p, cour.id)}${carteResultat(p, cour.id)}${articleVisible ? carteArticle(p) : ''}${p.resultat && !resultatPerdu(p) ? '<p><button type="button" class="btn" data-proj-archiver>Archiver ce projet</button></p>' : ''}
     ${recherchesHtml(p)}${versetsHtml(p, textes)}<div data-proj-zone-articles>${articlesHtml(p)}</div>${carteElements(p)}${tailleHtml(p)}${plusHtml(p, articleVisible)}
   </section>`;
   rouvrir(contenu, ouverts);
-  document.dispatchEvent(new CustomEvent('ariane-titre', { detail: bdiArabe(echapper(p.titre || 'Sans titre')) }));
-  contenu.querySelectorAll('[data-proj-defile]').forEach((z) => { z.scrollTop = defile[z.dataset.projDefile] || 0; });
+  document.dispatchEvent(new CustomEvent('ariane-titre', { detail: bdiArabe(echapper(titreProjet(p))) }));
   const champ = saisie && contenu.querySelector(saisie.sel);
   if (champ) { champ.focus({ preventScroll: true }); if (saisie.de !== undefined) { champ.setSelectionRange(saisie.de, saisie.a); champ.scrollTop = saisie.haut; } }
   chargerArticles(contenu, p);
@@ -257,9 +260,9 @@ async function dessinerLecture(contenu, id, p, archive, perime) {
   try { const I = await index(); for (const r of [...gardes, ...ecartes]) { const i = I.pos.get(r); if (i !== undefined) textes.set(r, I.liste[i]); } } catch { /* la référence reste */ }
   if (perime()) return;
   const aideTitre = archive ? ['Projet archivé', '<p>Ce projet est archivé : tu peux le lire. Remets-le en actif pour le modifier.</p>'] : ['Projet de recherche', AIDE];
-  const versets = (refs) => `<div class="proj-versets" tabindex="0" role="region" aria-label="Versets">${refs.map((r) => carteDe(r, textes)).join('')}</div>`;
+  const versets = (refs) => `<div class="proj-versets proj-etales" role="region" aria-label="Versets">${refs.map((r, i) => `<div${i < PAS_VERSETS ? '' : ' hidden'} data-lect-verset>${carteDe(r, textes)}</div>`).join('')}</div>${refs.length > PAS_VERSETS ? '<p><button type="button" class="btn" data-lect-suite>Afficher la suite</button></p>' : ''}`;
   contenu.innerHTML = `<section class="proj-page proj-lecture">
-    <div class="titre"><h1>${bdiArabe(echapper(p.titre || 'Sans titre'))}</h1>${ampouleTitre(...aideTitre)}
+    <div class="titre"><h1>${bdiArabe(echapper(titreProjet(p)))}</h1>${ampouleTitre(...aideTitre)}
       <span class="resume">${archive ? 'Archivé · ' : ''}${LIBELLES_TYPE[typeDe(p, racinesDejaLues())]} · ${nombre(c.recherches, 'recherche', 'recherches')} · ${nombre(c.gardes, 'verset gardé', 'versets gardés')}</span></div>
     <p>${archive ? '<button type="button" class="btn principal" data-arch-actif>Remettre en actif</button>' : '<button type="button" class="btn principal" data-lect-travailler>Travailler sur ce projet</button>'} <span class="form-msg" role="alert" data-arch-msg></span></p>
     ${archive ? '' : '<p class="aide">Tu lis ce projet. Rien n’y est ajouté.</p>'}
@@ -321,6 +324,19 @@ function brancher(contenu) {
   if (monte === contenu) return;
   monte = contenu;
   contenu.addEventListener('click', (e) => {
+    const suite = e.target.closest?.('[data-proj-suite]');
+    if (suite) { // « Afficher la suite » : le premier verset ajouté reçoit le focus, la page ne saute pas
+      const g = suite.dataset.projSuite; const debut = montres[g]; montres[g] += PAS_VERSETS;
+      const y = window.scrollY;
+      dessiner(contenu).then(() => { window.scrollTo(0, y); contenu.querySelector(`[data-proj-defile-genre="${g}"] .proj-verset:nth-child(${debut + 1}) :is(a, button)`)?.focus({ preventScroll: true }); });
+      return;
+    }
+    if (e.target.closest?.('[data-lect-suite]')) { // en lecture : dix de plus dans la même liste
+      const b = e.target.closest('[data-lect-suite]'); const liste = b.closest('p').previousElementSibling;
+      [...liste.querySelectorAll('[data-lect-verset][hidden]')].slice(0, PAS_VERSETS).forEach((x) => { x.hidden = false; });
+      if (!liste.querySelector('[data-lect-verset][hidden]')) b.closest('p').remove();
+      return;
+    }
     if (e.target.closest('[data-proj-dossier]')) { garderScript(); return; } // le script tapé part avec le dossier
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
@@ -357,7 +373,7 @@ function brancher(contenu) {
       return;
     }
     const g = e.target.dataset?.projFiltre; if (!g) return;
-    filtre[g] = e.target.value;
+    filtre[g] = e.target.value; montres[g] = PAS_VERSETS;
     dessiner(contenu).then(() => { const z = contenu.querySelector(`[data-proj-filtre="${g}"]`); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } });
   });
   // Le projet change (une décision ici, un autre projet choisi dans la barre, un autre appareil) : la page de l'adresse est redessinée.
@@ -377,6 +393,7 @@ export async function routeProjet(contenu) {
   contenu.innerHTML = '<p class="message" role="status">Chargement du projet…</p>';
   brancher(contenu);
   filtre = { gardes: '', ecartes: '' };
+  montres = { gardes: PAS_VERSETS, ecartes: PAS_VERSETS };
   montre = { id: '', vue: '' };
   remonter = false;
   await dessiner(contenu); // ouvrir sa page, c'est la lire : on y entre par « Travailler sur ce projet »

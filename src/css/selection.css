@@ -29,6 +29,7 @@
 .proj-recherches, .proj-articles { list-style: none; margin: 8px 0; padding: 0; max-height: 280px; overflow-y: auto; }
 .proj-recherches li, .proj-articles li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 8px 0; }
 .proj-recherches .lien-bouton, .proj-articles .lien-bouton, .proj-verset-tete .lien-bouton { min-height: 44px; min-width: 44px; }
+.proj-versets.proj-etales { max-height: none; overflow: visible; }
 .proj-versets { max-height: 60vh; overflow-y: auto; border: 1px solid var(--bordure); border-radius: 8px; padding: 4px 10px; }
 .proj-verset { margin: 10px 0; padding-bottom: 8px; border-bottom: 1px solid var(--bordure); }
 .proj-verset-tete { display: flex; gap: 12px; align-items: center; }

@@ -80,7 +80,7 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 @keyframes nav-tourne { to { transform: rotate(360deg); } }
 .pied-nav { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; }
 .pied-nav button:disabled { opacity: .45; cursor: default; }
-.pied-nav:not(:has(button:not(:disabled))) { display: none; }
+.pied-nav:not(:has(button:not(:disabled))), .pied-nav.sans-pages { display: none; }
 /* Téléphone : en-tête plus serré (logo, flèches, compte et thème sur une ligne). */
 @media (max-width: 480px) {
   .entete-haut { gap: 8px; }
@@ -778,15 +778,7 @@ a.btn { text-decoration: none; display: inline-block; }
 /* Méthode de Tafsir : « Je veux… » (lignes empilées sur téléphone) et questions fréquentes repliables. */
 .methode-sommaire { font-size: var(--x2); margin: 0 0 10px; }
 #aide-methode, #aide-jeveux, #aide-faq { scroll-margin-top: 120px; }
-.je-veux { width: 100%; border-collapse: collapse; font-size: var(--x2); }
-.je-veux th, .je-veux td { text-align: start; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--bordure); }
-.je-veux td:first-child { font-weight: 600; width: 30%; }
-@media (max-width: 600px) {
-  .je-veux thead { display: none; }
-  .je-veux tr, .je-veux td { display: block; width: auto; }
-  .je-veux td { border: 0; padding: 2px 0; }
-  .je-veux tr { padding: 8px 0; border-bottom: 1px solid var(--bordure); }
-}
+.faq .verset-bloc .tr { text-align: start; }
 .faq { border-bottom: 1px solid var(--bordure); padding: 8px 0; }
 .faq summary { cursor: pointer; font-weight: 600; }
 .faq p { margin: 6px 0 2px; }

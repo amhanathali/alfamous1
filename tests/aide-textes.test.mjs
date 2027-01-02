@@ -1,6 +1,7 @@
 // Aide, Méthode de Tafsir (Je veux…, FAQ) et carte du menu (src/js/aide-textes.js, 11 déc. 2026). npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { rubriquesAide, detailsAide, methodeHtml, carteMenuHtml, liensCarte, CARTE_MENU, JE_VEUX, FAQ } from '../src/js/aide-textes.js';
 import { RUBRIQUES, SERVICES } from '../src/js/services.js';
 
@@ -49,8 +50,10 @@ test('Dossier pour IA : plus de « Dossier pour Claude »', () => {
 test('Méthode : six étapes, Je veux…, FAQ repliable', () => {
   const h = methodeHtml();
   assert.equal((h.match(/<li><b>/g) || []).length, 6);
-  assert.equal((h.match(/<tr><td>/g) || []).length, JE_VEUX.length);
+  assert.equal((h.match(/<details class="faq je-veux">/g) || []).length, JE_VEUX.length);
   assert.equal((h.match(/<details class="faq">/g) || []).length, FAQ.length);
+  assert.equal((h.match(/<details class="aide-rubrique" id="aide-(methode|jeveux|faq)">/g) || []).length, 3);
+  assert.ok(!/<details[^>]*\sopen/.test(h), 'tout est replié à l\'ouverture');
   assert.ok(!/\[[^\]]*Claude Code[^\]]*\]/.test(h), 'plus de crochets « à confirmer par Claude Code »');
 });
 
@@ -61,4 +64,12 @@ test('Carte du menu : les rubriques et services de services.js, liens internes',
   for (const l of ['#/aide/faq', '#/tafsir/donnees', '#/voix', '#/contact', '#/membres', '#/notifications']) assert.ok(liens.includes(l), l);
   const h = carteMenuHtml();
   assert.equal((h.match(/<a /g) || []).length, liens.length);
+});
+
+test('FAQ : les versets cités sont copiés de donnees/texte, caractère par caractère', () => {
+  const blocs = [...methodeHtml().matchAll(/<div class="verset-bloc"><p class="ar" dir="rtl" lang="ar">([^<]+)<\/p>/g)].map((m) => m[1]);
+  const verset = (s, v) => JSON.parse(readFileSync(new URL(`../donnees/texte/${String(s).padStart(3, '0')}.json`, import.meta.url), 'utf8')).versets[v - 1].ar;
+  assert.equal(blocs.length, 2);
+  assert.ok(verset(12, 100).includes(blocs[0]) && blocs[0].split(' ').length > 5);
+  assert.ok(verset(3, 7).includes(blocs[1]) && blocs[1].split(' ').length > 10);
 });

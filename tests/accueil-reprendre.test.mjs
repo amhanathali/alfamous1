@@ -47,7 +47,7 @@ test('accueil : un seul bouton, la dernière recherche seulement ; visiteur et s
   const lu = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const a = lu('js/accueil.js'); const css = lu('css/app.css');
   assert.match(a, /membre\(\) \? recherchesRecentes\(1\) : \[\]/); assert.match(a, /aria-label="Reprendre une recherche récente"/);
-  assert.match(a, /dir="\$\{sensDuTexte\(derniere\)\}"/); assert.match(a, /: 'Libère le texte/);
+  assert.match(a, /dir="\$\{sensDuTexte\(libelleRecherche\(derniere\)\)\}"/); assert.match(a, /: 'Libère le texte/);
   assert.match(a, /addEventListener\('click', ouvrirRecentes\)/);
   assert.match(css, /\.acc-reprendre \{[^}]*min-height: 44px/); assert.match(css, /\.acc-reprendre-q \{[^}]*text-overflow: ellipsis/);
   assert.match(css, /data-genre='recente'\] > span \{[^}]*text-overflow: ellipsis/);

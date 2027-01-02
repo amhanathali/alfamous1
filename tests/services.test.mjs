@@ -206,10 +206,10 @@ test('récents : la page ouverte passe en tête, sans doublon ; accueil et résu
   assert.deepEqual(noterRecent(h, '#/lexique', 1, 999), h);
 });
 
-test('récents : l\'historique prime, les défauts complètent jusqu\'à trois, cinq au plus', () => {
+test('récents : l\'historique prime, les défauts complètent jusqu\'à trois, trois au plus', () => {
   assert.deepEqual(adrs(recentsServices([{ a: '#/lexique', t: 5 }], 1)), ['#/lexique', '#/notes', '#/biblio']);
   const six = ['#/sourates', '#/lexique', '#/discussions', '#/discussions', '#/temoignages', '#/stats'].map((a, i) => ({ a, t: 100 - i }));
-  assert.equal(recentsServices(six, 0).length, 5);
+  assert.equal(recentsServices(six, 0).length, 3);
 });
 
 test('récents : fusion de deux appareils — la dernière ouverture de chaque page l\'emporte', () => {

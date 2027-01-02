@@ -20,6 +20,7 @@ import { reinitialiserChoix } from './atelier-dossier.js';
 import { TEXTE_CHOISIR_TACHE, recherchePrincipale, tacheDeProjet, racineSeule, versetsGardesTries, versetsEcartes, articlesEcartes, etatTaille, versetsMax } from './projets-outils.js';
 import { normaliserEtat, refPoint } from './croiser-outils.js';
 import { normaliserEtatVerset } from './croiser-verset-outils.js';
+import { titreProjet } from './barre-projet-outils.js';
 
 // « Une page web » : lue par la fonction lirePage, réservée aux admins pour l'instant (dépôt privé) ; les membres ont les autres sources.
 export const SOURCES = [['texte', 'Coller un texte'], ['article', 'Un article'], ['note', 'Une note'], ['lien', 'Une page web']];
@@ -44,7 +45,7 @@ const lireListe = {
   // Les projets du membre (choisis depuis « Mes projets » ou la page d'un projet).
   async recherches() {
     const { liste } = await listerProjets();
-    return liste.map(({ id, projet }) => ({ id: `projet:${id}`, titre: projet.titre || 'Sans titre', info: phraseProjet(projet), projetId: id }));
+    return liste.map(({ id, projet }) => ({ id: `projet:${id}`, titre: titreProjet(projet), info: phraseProjet(projet), projetId: id }));
   },
   async note() {
     const { db, F } = await firebase();
@@ -101,7 +102,7 @@ export function brancherSources(contenu, etat) {
   // Un projet Mot ou Verset sans verset : pas un message en bas de page, une carte en haut, avec quoi faire (lot C).
   function direSansVerset(id, projet) {
     const repere = contenu.querySelector('.atelier-devise'); if (!repere) return; // sous le titre et les onglets
-    repere.insertAdjacentHTML('beforebegin', `<div class="carte proj-carte" data-sans-verset role="status"><p><b>« ${bdiArabe(echapper(projet.titre || 'Sans titre'))} » n’a pas encore de verset.</b></p>
+    repere.insertAdjacentHTML('beforebegin', `<div class="carte proj-carte" data-sans-verset role="status"><p><b>« ${bdiArabe(echapper(titreProjet(projet)))} » n’a pas encore de verset.</b></p>
       <p><a class="btn principal" href="${echapper(adresseChercher(projet))}">Chercher les versets</a> <a class="lien-bouton" href="#/projet/${echapper(id)}">Ouvrir la page du projet</a></p></div>`);
     boutonDossier()?.classList.remove('principal'); // un seul bouton principal : « Chercher les versets »
     window.scrollTo(0, 0);
@@ -127,7 +128,7 @@ export function brancherSources(contenu, etat) {
       texte = `${racine ? `Étudier la racine ${racine}.\n` : ''}${projet.titre}\n${gardes.map(refPoint).join(' ; ')}`.trim();
     }
     if (p) { etat.source.tacheProjet = ''; etat.source.racineProjet = ''; etat.source.phraseTache = ''; }
-    etat.source.projet = { titre: projet.titre || 'Sans titre', genre: genreDeProjet(projet.type, etat.source.depot, etat.source.racineProjet) };
+    etat.source.projet = { titre: titreProjet(projet), genre: genreDeProjet(projet.type, etat.source.depot, etat.source.racineProjet) };
     contenu.dispatchEvent(new CustomEvent('atelier:projet-repris'));
     etat.source.conseil = tacheAffichee(projet, racinesDejaLues()); // « Que doit faire ton IA ? » le rappelle si le choix en diffère
     await reprendre(texte, projet.titre, x.id, { remplacerD: true });
