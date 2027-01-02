@@ -2,10 +2,11 @@
 // Il reprend les règles de l'ancienne application (Zoom-Coran.js, mots-coran.js, statRacines.js) :
 //   - plusieurs termes séparés par un espace ou « + » : versets qui contiennent TOUS les termes ;
 //   - « mots contigus » : les termes se suivent (fenêtre de k mots, ordre libre) ;
-//   - « mot entier » : égalité stricte au lieu de « contient » ;
+//   - « mot entier » : le mot tel qu'on l'écrit au lieu de « contient » (en arabe : mot-entier.js) ;
 //   - racines : égalité stricte, sur les racines du verset (alignées mot à mot sur le texte).
 import { lireSerie } from './references.js';
-import { normaliserArabe, normaliserLatin, estArabe, aDesVoyelles, calculerAwy } from './arabe.js';
+import { normaliserLatin, estArabe, aDesVoyelles } from './arabe.js';
+import { memeMot, unites, preparerPartie, partieDeMot } from './mot-entier.js';
 
 // ---------- Analyse de la requête ----------
 //   2:255 · 2.255 · 2:1-5   versets
@@ -81,11 +82,8 @@ export function correspondre(mots, termes, egal, { contigus = false } = {}) {
 // texteParSourate : Map(n → { versets: [{ v, ar, tr }] })
 // options.source : 'coran' (arabe ou translittération) ou une Map « s:v » → texte de traduction
 export function chercherMots(texteParSourate, termesBruts, langue, { motEntier = false, contigus = false, source = 'coran' } = {}) {
-  let normaliser;
-  if (langue === 'ar') {
-    const awy = calculerAwy(termesBruts.join(' '));
-    normaliser = (w) => normaliserArabe(w, awy);
-  } else normaliser = normaliserLatin;
+  if (langue === 'ar') return chercherArabe(texteParSourate, termesBruts, { motEntier, contigus });
+  const normaliser = normaliserLatin;
   const termes = termesBruts.map(normaliser).filter(Boolean);
   if (!termes.length) return [];
   const egal = motEntier ? (w, t) => w === t : (w, t) => w.includes(t);
@@ -93,11 +91,27 @@ export function chercherMots(texteParSourate, termesBruts, langue, { motEntier =
   const resultats = [];
   for (const [s, { versets }] of texteParSourate) {
     for (const x of versets) {
-      const brut = langue === 'ar' ? x.ar : dansTraduction ? source.get(`${s}:${x.v}`) : x.tr;
+      const brut = dansTraduction ? source.get(`${s}:${x.v}`) : x.tr;
       if (!brut) continue;
       const mots = brut.split(/\s+/).map(normaliser);
       const positions = correspondre(mots, termes, egal, { contigus });
       if (positions) resultats.push({ s, v: x.v, positions, dansTraduction });
+    }
+  }
+  return resultats;
+}
+
+// En arabe, chaque mot est comparé avec ses voyelles (mot-entier.js) ; en mots entiers, avec sa racine aussi.
+function chercherArabe(texteParSourate, termesBruts, { motEntier, contigus }) {
+  const termes = motEntier ? termesBruts.filter((t) => unites(t).length) : termesBruts.map(preparerPartie).filter(Boolean);
+  if (!termes.length) return [];
+  const egal = motEntier ? (w, t) => memeMot(w.mot, t, w.racine) : (w, t) => partieDeMot(w.u, t);
+  const resultats = [];
+  for (const [s, { versets }] of texteParSourate) {
+    for (const x of versets) {
+      const mots = x.ar.split(/\s+/).map((mot, i) => (motEntier ? { mot, racine: x.racines?.[i] || '' } : { u: unites(mot) }));
+      const positions = correspondre(mots, termes, egal, { contigus });
+      if (positions) resultats.push({ s, v: x.v, positions, dansTraduction: false });
     }
   }
   return resultats;

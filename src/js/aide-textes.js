@@ -156,9 +156,11 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
         <li><b>Un verset, une sourate ou une page avec un mot</b> : les versets, sourates et pages se réunissent, puis on garde ceux qui contiennent le mot ou la racine.
           ${ex('36 جرم', true)} donne les versets de la sourate 36 où se trouve la racine جرم ; l'ordre n'a pas d'importance. Si rien ne correspond, un lien propose de chercher dans tout le Coran.</li>
         <li>Préfixes : <code>r:</code> force la recherche par racine, <code>m:</code> par mot.
-          Les lettres ا و ي non tapées sont ignorées, comme dans l'ancienne application (« كتب » trouve ٱلْكِتَـٰبُ).</li>
+          En arabe, le terme peut n'être qu'une partie du mot : les lettres ا و ي que tu ne tapes pas sont ignorées (« كتب » trouve ٱلْكِتَـٰبُ). Avec « mots entiers », toutes les lettres comptent.</li>
+        <li><b>Voyelles</b> : une lettre tapée sans voyelle accepte n'importe laquelle (« كَتب » trouve كَتَبَ) ; une voyelle tapée compte, sauf le soukoun final (« قُل » trouve يَقُولُ, ni قَالَ ni قِيلَ).</li>
+        <li><b>Shadda</b> : elle double la lettre. Tape la shadda, ou la lettre deux fois (« قلل » trouve قَلَّ ; « إن » ne trouve pas, en mot entier, إِنَّ). La lettre se tape une seule fois au début d'un mot, après le lām de l'article (« الناس ») et dans الذي, الذين, التي.</li>
         <li><span aria-hidden="true">ℹ️</span> Le champ cherche d'abord dans 📖 <b>le Coran</b> (le texte arabe et sa translittération). Si rien ne s'y trouve, il cherche tout seul dans 💬 <b>les interprétations</b> (celles des membres et tes interprétations Tanzil), et un bouton propose 🌳 <b>le lexique</b> (tous les auteurs). Le bouton 🔍… liste les pages qui ont leur propre champ ou filtre.</li>
-        <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données). La <b>loupe …</b> est dans la barre du bas : elle mène à cinq pages au plus (Les sourates, Lexique, Les versets, Carte des thèmes, Bibliothèque ; pendant que tu écris : Recherche, Lexique, Les versets, Notes, Bibliothèque), et ta saisie passe dans leur filtre.</li>
+        <li><b>Lancer</b> : Entrée, ou la flèche → dans le champ (elle apparaît dès qu'il y a une saisie). Au bas de la carte : <b>Réciter</b> (▶) lit le passage désigné par la saisie ; la <b>roue …</b> ouvre tes réglages (Interprétations Tanzil, Ma récitation, Mes données). La <b>loupe …</b> est dans la barre du bas : elle mène à huit pages au plus (Les sourates, Lexique, Les versets, Carte des thèmes, Idées de projets, Bibliothèque, et pour les membres Mes projets et Mes notes ; pendant que tu écris, la Recherche remplace Les sourates et la Carte des thèmes), jamais la page ouverte, et ta saisie passe dans leur filtre.</li>
         <li>La fiche d'une racine montre ses versets, ses <b>amis</b> (les mots des mêmes versets) et ses <b>amis contigus</b>
           (collés au mot, juste avant ou juste après).</li>
         <li><b>La liste sous le champ</b> s'ouvre dès que tu y écris une lettre ou une espace : tes <b>recherches récentes</b> (50 au plus ; membre : sur tous tes appareils),
@@ -170,8 +172,10 @@ export function detailsAide({ courriel = 'contact@alfamous.ca' } = {}) {
       </ul>
       <p class="exemples-aide">Exemples de saisie : ${ex('2:255')} ${ex('2:255-257')} ${ex('p 50')} ${ex('رحم', true)} ${ex('رحم غفر', true)} ${ex('رحمن رحيم', true)} ${ex('r:كتب')} ${ex('sabr')}</p>`],
       ['Réglages sous le champ', `<ul>
-        <li><b>Mots entiers</b> : le mot doit être exactement le terme, et pas seulement le contenir. Grisé pour Le lexique, comme sur sa page.</li>
+        <li><b>Mots entiers</b> : le mot doit être exactement le terme, et pas seulement le contenir. En arabe, toutes les lettres comptent, ainsi que la shadda (la lettre est double) et les voyelles que tu tapes (sauf le soukoun final) ;
+          و et ف devant le mot sont acceptés (« قُل » trouve وَقُلْ et فَقُلْ, mais ni قَالَ ni قِيلَ). Dans les interprétations, un « و » du mot lui-même peut être pris pour « et ». Grisé pour Le lexique, comme sur sa page.</li>
         <li><b>Mots qui se suivent</b> : les termes doivent se suivre (dans n'importe quel ordre). Grisé pour Le lexique.</li>
+        <li>Cocher ou décocher une case ne change jamais ta saisie. Sur les résultats, les deux cases sont sous le champ et la recherche est relancée ; ailleurs, elles sont dans les réglages du champ.</li>
         <li>Sous chaque verset : la <b>translittération</b> (une section pliable sous chaque verset, ouverte d'office), puis les
           <b>interprétations Alfamous</b> (la tienne s'ouvre d'office, sinon la plus récente) et les <b>interprétations Tanzil</b> pour comparer
           (celles de tanzil.net, trois au plus, choisies dans <a href="#/tafsir/donnees/traductions">Interprétations Tanzil</a>).</li>

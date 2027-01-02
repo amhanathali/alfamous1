@@ -1,8 +1,9 @@
 // Recherche en deux espaces (15 déc. 2026, après le lot J) : 📖 Le Coran / 💬 Les interprétations. « Les
 // interprétations » réunit celles des membres d'Alfamous et les traductions Tanzil choisies (3 au plus). Ce module
 // cherche dans des textes rangés par verset. Fonctions pures : tests/recherche-textes.test.mjs.
+import { memeMot, unites, preparerPartie, partieDeMot } from './mot-entier.js';
 import { correspondre } from './recherche.js';
-import { calculerAwy, normaliserArabe, normaliserLatin, estArabe } from './arabe.js';
+import { normaliserLatin, estArabe } from './arabe.js';
 
 export const MODES = {
   coran: { ico: '📖', nom: 'Le Coran' },
@@ -22,11 +23,12 @@ const ordre = (a, b) => a.s - b.s || a.v - b.v;
 // Résultat : [{ s, v, trouves: [{ id, positions }] }] dans l'ordre du texte ; positions = rangs des mots surlignés.
 export function chercherDansTextes(textes, termesBruts, { motEntier = false, contigus = false } = {}) {
   const arabe = estArabe(termesBruts.join(' '));
-  const awy = arabe ? calculerAwy(termesBruts.join(' ')) : null;
-  const normaliser = arabe ? (w) => normaliserArabe(w, awy) : normaliserLatin;
-  const termes = termesBruts.map(normaliser).filter(Boolean);
+  // En arabe, même comparaison que dans le Coran (mot-entier.js) ; ici sans racine pour juger un « و » de tête.
+  const normaliser = arabe ? (motEntier ? (w) => w : unites) : normaliserLatin;
+  const preparer = arabe ? (motEntier ? (t) => (unites(t).length ? t : null) : preparerPartie) : normaliserLatin;
+  const termes = termesBruts.map(preparer).filter(Boolean);
   if (!termes.length || !textes) return [];
-  const egal = motEntier ? (w, t) => w === t : (w, t) => w.includes(t);
+  const egal = arabe ? (motEntier ? (w, t) => memeMot(w, t) : partieDeMot) : motEntier ? (w, t) => w === t : (w, t) => w.includes(t);
   const resultats = [];
   for (const [cle, liste] of textes) {
     const [s, v] = cle.split(':').map(Number);

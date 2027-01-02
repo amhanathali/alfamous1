@@ -67,8 +67,9 @@
 :root.page-resultats .recherche > .volet-recherche { display: none; }
 :root.page-resultats .recherche.volet-ouvert > .volet-recherche { display: flex; flex-direction: column; align-items: stretch; gap: 0; position: relative; margin-top: 6px; padding: 4px 12px; border-radius: 12px; background: var(--surface); }
 :root.page-resultats .volet-recherche .volet-fermer { display: grid; place-items: center; position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--texte); font-size: var(--ico); cursor: pointer; }
-:root.page-resultats .volet-recherche .barre-recherche { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 0; padding-inline-end: 44px; }
-:root.page-resultats .volet-recherche .barre-recherche > label { min-height: 44px; color: var(--texte); }
+/* Sur les résultats, les deux cases restent sous le champ, sur une ligne. */
+:root.page-resultats .recherche > .barre-recherche { display: flex; flex-wrap: nowrap; justify-content: center; gap: 12px; margin: 0; }
+:root.page-resultats .recherche > .barre-recherche > label { min-height: 44px; white-space: nowrap; }
 :root.page-resultats .volet-recherche .volet-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* Les boutons du volet, tous pareils et lisibles sur son fond (ils viennent du champ et de la carte bois). */
 :root:root.page-resultats .volet-recherche :is(.volet-outils > .bouton-aide, .volet-outils > .bouton-clavier, .rangee-bas .ecouter-champ:not([hidden]), .rangee-bas .bouton-autres) {
