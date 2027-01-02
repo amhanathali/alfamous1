@@ -9,7 +9,7 @@ import { echapper, messageErreur } from './commentaires-format.js';
 import { bdiArabe } from './arabe-isole.js';
 import { avis } from './avis.js';
 import { premierPlan } from './superposition.js';
-import { pagesLoupe } from './services.js';
+import { groupesLoupe } from './services.js';
 import { versetsChoisis, lireVersetsChoisis, retirerVerset, ouvrirOptionsCopie, demanderVider, copierVersets, messageCopie } from './selection.js';
 import { projetCourant, listerProjets, projetsDeCetAppareil, entrerProjet, quitterProjet, phraseProjet, ajouterChoisisAProjet, voirArchives } from './projets.js';
 import { monterNouveauProjet } from './projet-nouveau.js';
@@ -136,11 +136,14 @@ async function vueApercu() {
 }
 vueApercu.jeton = 0;
 
-// ---------- Le menu « Aller vers » : huit pages au plus, jamais la page ouverte ----------
+// ---------- Le volet « Aller vers » : les rubriques du menu ☰ utiles à un projet, jamais la page ouverte ----------
 function vueLoupe() {
-  const pages = pagesLoupe(location.hash, session.niveau || 0);
-  const principale = /^#\/themes/.test(location.hash) ? '<a class="bp-lien" href="#/" data-bp-vers="principale"><span aria-hidden="true">🔎</span><span>Recherche principale</span></a>' : '';
-  volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${principale}${pages.map((s) => `<a class="bp-lien" href="${s.adr}" data-bp-vers="${s.adr}"><span aria-hidden="true">${s.ico}</span><span>${s.titre}</span></a>`).join('')}</nav>`;
+  const carte = /^#\/themes/.test(location.hash); // depuis la carte, « Recherche » ramène à la recherche principale
+  const lien = (s) => (carte && s.adr === '#/'
+    ? '<a class="bp-lien" href="#/" data-bp-vers="principale"><span aria-hidden="true">🔎</span><span>Recherche principale</span></a>'
+    : `<a class="bp-lien" href="${s.adr}" data-bp-vers="${s.adr}"><span aria-hidden="true">${s.ico}</span><span>${s.titre}</span></a>`);
+  volet.innerHTML = `${tete('Aller vers')}<nav class="bp-liens" aria-label="Aller vers">${groupesLoupe(location.hash, session.niveau || 0)
+    .map((g) => `<h3 class="bp-rubrique">${g.nom}</h3><div class="bp-grille">${g.pages.map(lien).join('')}</div>`).join('')}</nav>`;
 }
 
 // ---------- Mise en route ----------

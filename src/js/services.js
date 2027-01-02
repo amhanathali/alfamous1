@@ -298,22 +298,19 @@ export function piedHtml() {
     + '<p class="pied-partage"><button type="button" class="lien-bouton btn-partager pied-partager" data-partager="@page" title="Partager cette page"><span aria-hidden="true">🔗</span> Partager cette page</button></p>';
 }
 
-// ---------- La loupe de la barre du bas (30 déc. 2026) ----------
-// Une seule loupe, dans la barre du bas (barre-projet.js) : elle propose huit pages au plus, jamais la page ouverte. Les deux listes sont définies ICI,
-// à un seul endroit ; les titres et les icônes viennent de SERVICES (sauf « Recherche », qui n'est pas une page du menu), qui réserve aussi « Mes notes »
-// et « Mes projets » aux membres. Les pages d'écriture (Mes notes, un livre, un article) proposent la recherche, le lexique, les versets, Mes notes, les idées
-// de projets, la bibliothèque et Mes projets ; les autres, les sourates, le lexique, les versets, la carte des thèmes, les idées de projets, la bibliothèque,
-// Mes projets et Mes notes (1er janv. 2027).
-export const LOUPE_MAX = 8;
-export const LOUPE_RECHERCHE = ['#/sourates', '#/lexique', '#/tafsir/versets', '#/themes', '#/idees', '#/biblio', '#/atelier?projets', '#/notes'];
-export const LOUPE_ECRITURE = ['#/', '#/lexique', '#/tafsir/versets', '#/notes', '#/idees', '#/biblio', '#/atelier?projets'];
+// ---------- Le volet « Aller vers » de la barre du bas (30 déc. 2026 ; par rubriques le 2 janv. 2027) ----------
+// Les mêmes rubriques que le menu ☰, dans le même ordre, réduites à ce qui sert à un projet : LOUPE_RUBRIQUES, moins LOUPE_SANS.
+// La page ouverte n'est jamais proposée ; « Mes notes » et « Mes projets » restent réservés aux membres (SERVICES).
+export const LOUPE_RUBRIQUES = ['chercher', 'interpreter', 'ecrire'];
+export const LOUPE_SANS = ['#/stats'];
 const SERVICE_RECHERCHE = { ico: '🔎', titre: 'Recherche', adr: '#/' };
-export const pageEcriture = (hash) => /^#\/(notes?(\/|\?|$)|biblio\/livre\/|articles?(\/|\?|$))/.test(hash || '');
 export const pageRecherche = (hash) => /^#\/(q\/.*)?(\?.*)?$/.test(hash || '') || hash === '';
-export function pagesLoupe(hash = '', niveau = 0) {
-  const liste = pageEcriture(hash) ? LOUPE_ECRITURE : LOUPE_RECHERCHE;
-  return liste
-    .map((adr) => (adr === '#/' ? SERVICE_RECHERCHE : SERVICES.find((s) => s.adr === adr && permis(s, niveau))))
-    .filter((s) => s && !(s.adr === '#/' ? pageRecherche(hash) : estActif(s, hash)))
-    .slice(0, LOUPE_MAX);
+export function groupesLoupe(hash = '', niveau = 0) {
+  return RUBRIQUES.filter((r) => LOUPE_RUBRIQUES.includes(r.id)).map((r) => ({
+    nom: r.nom,
+    pages: r.cmds.filter((adr) => !LOUPE_SANS.includes(adr))
+      .map((adr) => (adr === '#/' ? SERVICE_RECHERCHE : serviceDe(adr)))
+      .filter((s) => permis(s, niveau) && !(s.adr === '#/' ? pageRecherche(hash) : estActif(s, hash))),
+  })).filter((g) => g.pages.length);
 }
+export const pagesLoupe = (hash, niveau) => groupesLoupe(hash, niveau).flatMap((g) => g.pages);

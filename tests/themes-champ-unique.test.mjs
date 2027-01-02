@@ -33,7 +33,7 @@ test('visiteur : aucun mur à la lecture ; les outils de l\'admin ne sont jamais
 
 test('loupe de la barre du bas : « Carte des thèmes » depuis la recherche, « Recherche principale » en première ligne dans la carte', () => {
   const a = src('src/js/autres-recherche.js'); const b = src('src/js/barre-projet.js');
-  assert.match(src('src/js/services.js'), /LOUPE_RECHERCHE = \[[^\]]*'#\/themes'/);
+  assert.match(src('src/js/services.js'), /LOUPE_RUBRIQUES = \[[^\]]*'interpreter'/);
   assert.match(b, /data-bp-vers="principale"/); assert.match(b, /\^#\\\/themes\/\.test\(location\.hash\)/, '« Recherche principale » seulement depuis la carte');
   assert.match(a, /export function allerVers/); assert.match(a, /adresse === '#\/themes'/);
   assert.match(a, /ils ne sont pas gardés/, 'les thèmes laissés sont dits en une ligne');
