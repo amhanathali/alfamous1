@@ -237,3 +237,19 @@ test('suppression d\'un fil publié : admin seulement', async () => {
   await assertFails(deleteDoc(doc(db('modo'), 'notes/f')));
   await assertSucceeds(deleteDoc(doc(db('admin'), 'notes/f')));
 });
+
+test('archiver : l\'auteur seul, un booléen, sans rien d\'autre ; la note reste modifiable et publiable', async () => {
+  await semer('notes/p', existante());
+  await semer('notes/f', publiee());
+  await semer('notes/m', publiee({ masque: { par: 'modo', parNom: 'Modo Essai', le: T0, raison: 'x' } }));
+  const ranger = (p, id, data) => updateDoc(doc(db(p), `notes/${id}`), data);
+  for (const p of [null, 'autre', 'modo', 'admin', 'nonVerifie']) await assertFails(ranger(p, 'f', { archivee: true }));
+  await assertFails(ranger('membre', 'p', { archivee: 'oui' }));
+  await assertFails(ranger('membre', 'p', { archivee: true, modifieLe: serverTimestamp() }));
+  await assertFails(ranger('membre', 'f', { archivee: true, publie: false, publieLe: null, titre: 'x' }));
+  for (const id of ['p', 'f', 'm']) await assertSucceeds(ranger('membre', id, { archivee: true }));
+  await assertSucceeds(ranger('membre', 'p', { texte: 'Retouchée', modifieLe: serverTimestamp() }));
+  await assertSucceeds(ranger('membre', 'p', { archivee: false }));
+  // La note publiée archivée reste lisible par un visiteur.
+  await assertSucceeds(getDoc(doc(db(null), 'notes/f')));
+});

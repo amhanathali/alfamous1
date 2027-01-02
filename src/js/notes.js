@@ -27,6 +27,8 @@ import { ajoutEnAttente, voitLesAttentes, pastilleAttente, encadreRefus, confirm
 import { majMenu } from './accueil.js';
 import { selecteurLangue, lierLangueParlee } from './langues-choix.js';
 import { titreAuto } from './biblio-outils.js';
+import { filtrerNotes, estArchivee } from './notes-archives-outils.js';
+import { archiverNote } from './notes-archives.js';
 
 const lienRequete = (q) => `#/q/${encodeURIComponent(q)}`;
 const NOTE_MAX = 20000;
@@ -113,26 +115,29 @@ async function vueMesNotes(contenu) {
     // Seule la liste est redessinée pendant la frappe : le champ garde le focus (et le clavier arabe reste ouvert).
     const dessinerListe = () => {
       const t = filtreTexteNotes.trim();
-      const liste = notes.filter((n) => (filtreNotes === 'toutes' || (filtreNotes === 'publiees') === n.publie) && trouve(n, t));
-      contenu.querySelector('.titre .resume').textContent = `${pluriel(notes.length, 'note')} · privées tant qu'elles ne sont pas publiées`;
-      compteFiltre(contenu.querySelector('.filtre-notes'), liste.length, notes.length);
+      const { liste, total, dansArchives } = filtrerNotes(notes, filtreNotes, (n) => trouve(n, t), !!t);
+      contenu.querySelector('.titre .resume').textContent = `${pluriel(notes.filter((n) => !estArchivee(n)).length, 'note')} · privées tant qu'elles ne sont pas publiées`;
+      compteFiltre(contenu.querySelector('.filtre-notes'), liste.length, total);
+      const vide = t ? 'Aucune note ne correspond.' : filtreNotes === 'archivees' ? 'Aucune note archivée.' : total ? 'Aucune note ici.' : notes.length ? 'Aucune note en cours : tes notes sont sous « Archivées ».' : 'Aucune note pour l\'instant.';
       const zone = contenu.querySelector('.liste-fils');
       zone.innerHTML = liste.map((n) => {
         // Extrait : début du texte, ou passage trouvé quand le terme n'est pas dans le titre.
         const ext = t && !plages(n.titre || '', t).length ? extrait(n.texte, 160, t) : `${n.texte.slice(0, 90)}${n.texte.length > 90 ? '…' : ''}`;
-        return `<a class="fil-ligne ligne" href="#/note/${n.id}">
+        return `<div class="note-rang"><a class="fil-ligne ligne" href="#/note/${n.id}">
             <div><div class="fil-titre ligne-titre">${echapper(n.masque ? 'Discussion masquée par un modérateur' : n.titre || 'Sans titre')}</div>
               <div class="fil-meta ligne-etat"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée' : 'privée'}</span>${n.enAttente ? '<span class="en-attente">⏳ en attente d’envoi</span>' : ''}${puceLien(n.lien, false)}
                 <span class="extrait" dir="auto">${echapper(ext)}</span></div></div>
-            <div class="fil-droite ligne-etat">modifiée le<b>${dateCourte(n.modifieLe)}</b>${n.publie ? pluriel(n.nbReponses, 'réponse') : ''}</div></a>`;
-      }).join('') || `<p class="vide">${t ? 'Aucune note ne correspond.' : 'Aucune note pour l\'instant.'}</p>`;
+            <div class="fil-droite ligne-etat">modifiée le<b>${dateCourte(n.modifieLe)}</b>${n.publie ? pluriel(n.nbReponses, 'réponse') : ''}</div></a>
+            <button type="button" class="btn" data-archiver="${n.id}">${estArchivee(n) ? 'Désarchiver' : 'Archiver'}</button></div>`;
+      }).join('') || `<p class="vide">${vide}</p>`;
+      if (dansArchives) zone.insertAdjacentHTML('beforeend', `<button type="button" class="ligne lien-bouton note-dans-archives">${dansArchives} dans les archives</button>`);
       zone.querySelectorAll('.fil-titre, .fil-meta').forEach((el) => surlignerDans(el, t));
     };
     const dessiner = () => {
-      contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que tu ne la publies pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions).')}<span class="resume"></span></div>
+      contenu.innerHTML = `<div class="titre"><h1>${titreService('#/notes')}</h1>${ampouleTitre('Mes notes', 'Une note est <b>privée</b> tant que tu ne la publies pas. Publiée, elle devient une <b>discussion</b>, lisible par tous (Discussions). « Archiver » range une note finie sous « Archivées » : rien n\'est effacé.')}<span class="resume"></span></div>
         <p class="aide">Pour ajouter un fichier, un lien, un audio, une vidéo ou une photo : <a href="#/biblio/proposer">Nouvelle ressource</a>. Toutes les ressources : <a href="#/biblio">La bibliothèque</a>.</p>
         <div class="barre-outils">
-          <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
+          <div class="filtres">${[['toutes', 'Les miennes'], ['privees', 'Privées'], ['publiees', 'Publiées'], ['archivees', 'Archivées']].map(([k, l]) => `<button data-filtre-notes="${k}" class="${filtreNotes === k ? 'actif' : ''}">${l}</button>`).join('')}<a class="lien-filtre" href="#/discussions">Toutes les discussions</a></div>
           <span class="gauche"><a class="btn principal" href="#/note/nouvelle">+ Nouvelle note</a>${window.SpeechRecognition || window.webkitSpeechRecognition ? ` <a class="btn" href="#/note/nouvelle?dicter=1">${ICONE_MICRO} Dicter</a>` : ''}</span>
         </div>
         <div class="barre-outils"><input class="art-recherche filtre-notes" type="search" dir="auto" autocomplete="off" spellcheck="false"
@@ -141,6 +146,14 @@ async function vueMesNotes(contenu) {
         <div class="liste-fils"></div>`;
       contenu.querySelectorAll('[data-filtre-notes]').forEach((b) => b.addEventListener('click', () => { filtreNotes = b.dataset.filtreNotes; dessiner(); }));
       contenu.querySelector('.filtre-notes').addEventListener('input', (e) => { filtreTexteNotes = e.target.value; dessinerListe(); });
+      contenu.querySelector('.liste-fils').addEventListener('click', (e) => {
+        if (e.target.closest('.note-dans-archives')) { filtreNotes = 'archivees'; dessiner(); return; }
+        const b = e.target.closest('[data-archiver]');
+        if (!b) return;
+        const note = notes.find((n) => n.id === b.dataset.archiver);
+        // La page a pu changer avant « Annuler » : on ne redessine que la liste encore affichée.
+        archiverNote(note, !estArchivee(note), () => { if (contenu.querySelector('.filtre-notes')) dessinerListe(); });
+      });
       dessinerListe();
     };
     dessiner();
@@ -198,7 +211,7 @@ async function vueEditeur(contenu, id, params) {
     <div class="atelier">
     <form class="editeur" id="editeur">
       <div class="fil-meta"><span class="etat ${n.publie ? 'publie' : 'prive'}">${n.publie ? 'publiée dans les Discussions' : 'privée'}</span>
-        ${n.id ? `<span>créée le ${dateCourte(n.creeLe)}</span>` : ''}${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
+        <span data-archivee></span>${n.id ? `<span>créée le ${dateCourte(n.creeLe)}</span>` : ''}${n.publie ? `<a href="#/discussion/${n.id}">voir la discussion</a>` : ''}${pastilleAttente(n.publie && n.attente)}</div>
       ${!n.publie ? encadreRefus(n.refus) : ''}
       <label>Titre ${n.publie ? '(obligatoire pour une discussion)' : ''}
         <input type="text" name="titre" maxlength="${TITRE_MAX}" value="${echapper(n.titre)}" placeholder="Ex. : Le mot « aḥad » dans 112:1"></label>
@@ -222,6 +235,7 @@ async function vueEditeur(contenu, id, params) {
       <input type="file" name="note-joindre" multiple hidden>
       <div class="editeur-bas">
         <div class="gauche">
+          ${n.id ? '<button type="button" class="btn" data-note="archiver"></button>' : ''}
           ${!n.publie && n.id ? '<button type="button" class="btn" data-note="supprimer">Supprimer</button>' : ''}
           ${n.publie ? `<button type="button" class="btn" data-note="depublier" ${peutDepublier ? '' : 'disabled data-desactive title="Impossible : la discussion a des réponses d\'autres membres"'}>Dépublier</button>` : ''}
         </div>
@@ -236,8 +250,8 @@ async function vueEditeur(contenu, id, params) {
         </div>
       </div>
       <p class="aide-pub">${n.publie
-        ? (peutDepublier ? 'Dépublier : la discussion redevient une note privée (possible tant qu\'aucun autre membre n\'y a répondu). Chaque modification est gardée dans l\'historique.'
-          : 'Cette discussion a des réponses d\'autres membres : tu peux la modifier (historique conservé), pas la dépublier ni la supprimer.')
+        ? (peutDepublier ? 'Dépublier : la discussion redevient une note privée (possible tant qu\'aucun autre membre n\'y a répondu). Chaque modification est gardée dans l\'historique. Archiver ne la range que chez toi : les autres la voient toujours.'
+          : 'Cette discussion a des réponses d\'autres membres : tu peux la modifier (historique conservé), pas la dépublier ni la supprimer. Archiver ne la range que chez toi.')
         : `Publier : la note devient une discussion, lisible par tous et signé « ${echapper(session.nom)} ».`}</p>
       <p class="form-msg" role="alert"></p>
     </form>
@@ -247,6 +261,13 @@ async function vueEditeur(contenu, id, params) {
   const form = contenu.querySelector('#editeur');
   const msg = form.querySelector('.form-msg');
   const dire = (texte, erreur = false) => { msg.style.color = erreur ? '' : 'var(--discret)'; msg.textContent = texte; };
+  // Archivée ou non : seuls la puce et le bouton changent, la saisie en cours reste.
+  const montrerArchive = () => {
+    const b = form.querySelector('[data-note="archiver"]');
+    if (b) b.textContent = estArchivee(n) ? 'Désarchiver' : 'Archiver';
+    form.querySelector('[data-archivee]').innerHTML = estArchivee(n) ? `<span class="etat prive">archivée${n.publie ? ' chez toi, visible des autres' : ''}</span>` : '';
+  };
+  montrerArchive();
   // Boutons inactifs tant que l'éditeur riche n'est pas prêt (sinon un clic rapide enregistrerait une note vide).
   const boutons = [...form.querySelectorAll('[data-note]')];
   boutons.forEach((b) => { b.disabled = true; });
@@ -343,6 +364,7 @@ async function vueEditeur(contenu, id, params) {
       return;
     }
     if (action === 'article') { transformer(d); return; }
+    if (action === 'archiver') { archiverNote(n, !estArchivee(n), () => { if (form.isConnected) montrerArchive(); }); return; }
     const { db, F } = await firebase();
     const ts = F.serverTimestamp();
     try {

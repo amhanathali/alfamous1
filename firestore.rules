@@ -1938,6 +1938,12 @@ service cloud.firestore {
           && !existsAfter(/databases/$(database)/documents/notes/$(id)/prive/texte);
       }
 
+      // Archiver / désarchiver : rangement propre à l'auteur (privée, publiée ou masquée) ; ni date ni contenu ne changent.
+      function rangement() {
+        return niveau() >= 1 && resource.data.auteurUid == moi()
+          && changes(['archivee']) && request.resource.data.archivee is bool;
+      }
+
       // Modérateurs : accepter un fil en attente (visible des visiteurs), ou le refuser (motif ; il redevient privé).
       function acceptationNote() {
         return niveau() >= 2 && resource.data.publie == true && resource.data.get('attente', false) == true
@@ -1954,7 +1960,7 @@ service cloud.firestore {
       }
 
       allow update: if editionPrivee() || publication() || editionPubliee() || depublication()
-        || compteurReponse() || masquageNote() || demasquageNote() || acceptationNote() || refusNote();
+        || compteurReponse() || masquageNote() || demasquageNote() || acceptationNote() || refusNote() || rangement();
 
       // Supprimer : l'auteur, tant que la note est privée ; l'admin, toujours.
       allow delete: if (niveau() >= 1 && resource.data.auteurUid == moi() && resource.data.publie == false)

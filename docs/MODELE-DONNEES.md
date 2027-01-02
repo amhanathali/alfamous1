@@ -152,6 +152,7 @@ Une note est **privée** (`publie: false`, lue par son auteur seulement) ; « Pu
 | `validation` | `{ par, parNom, le }` | Acceptation par un modérateur |
 | `refus` | `{ motif, par, parNom, le }` \| null | Refus motivé : le fil est redevenu privé ; effacé quand l'auteur le republie |
 | `nbVersions` | entier | Historique du fil publié |
+| `archivee` | booléen, facultatif | Rangée par son auteur (1er janv. 2027) : cachée de « Mes notes » seulement, lue partout ailleurs. Seul champ que ce geste change (`modifieLe` reste) |
 | `masque` | `{ par, parNom, le }` \| null | Masquage par un modérateur |
 
 Sous-collections : `versions/{n}` (fil publié : `{ titre, texte, lien, le }`, plus `html` et `pieces` d'une note riche),
