@@ -42,6 +42,15 @@ export default async function (n) {
   await toucher('.clavier-ar [data-touche="ا"]');
   await toucher('.clavier-ar [data-touche="ب"]');
   verifier('touches du clavier : le texte s\'écrit dans le champ de la fenêtre', (await evaluer("return document.querySelector('#fenetre input[name=\"syllabe\"]').value;")) === 'باب');
+  const ha = await evaluer("const r = document.querySelector('.clavier-ar [data-page=\"arabe\"] [data-touche=\"ا\"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };");
+  await cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ha] });
+  await pause(600);
+  await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await pause(300);
+  verifier('appui long dans la fenêtre : variantes devant, rien ne les couvre', await evaluer("const b = document.querySelector('.clavier-variantes [data-touche=\"أ\"]'); if (!b) return false; const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b;"));
+  await capture('12-fenetre-variantes');
+  await toucher('.clavier-variantes [data-touche="أ"]');
+  verifier('variante choisie dans la fenêtre : écrite, variantes fermées, fenêtre ouverte', await evaluer("return document.querySelector('#fenetre input[name=\"syllabe\"]').value === 'بابأ' && !document.querySelector('.clavier-variantes') && document.querySelector('#fenetre').open;"));
   verifier('clavier ancré : la fenêtre se raccourcit au-dessus du clavier', await evaluer("const f = document.querySelector('#fenetre').getBoundingClientRect(), k = document.querySelector('.clavier-ar').getBoundingClientRect(); return f.bottom <= k.top + 1;"));
   verifier('boutons Annuler et Envoyer accessibles', await evaluer("const b = document.querySelector('#fenetre [data-serie-act=\"envoyer\"]'); b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return el === b || b.contains(el);"));
   await capture('11-fenetre-clavier');

@@ -46,7 +46,7 @@ export default async function (n) {
   await pause(500);
   await clic('.avec-clavier:has(.art-recherche) .bouton-clavier');
   await pause(400);
-  for (const p of ['arabe', 'latin', 'symboles', 'signes']) {
+  for (const p of ['arabe', 'latin', 'symboles']) {
     if (p === 'latin') {
       await action('alphabet');
       const lettre = (c) => clic(`.clavier-ar [data-page="latin"] [data-touche="${c}"]`);
@@ -59,13 +59,59 @@ export default async function (n) {
       await action('maj'); await lettre('e'); await ecrit('AbCDe', '⇧ : déverrouillées');
       await action('vider'); await pause(150);
     }
-    if (p === 'symboles' || p === 'signes') await clic(`.clavier-ar [data-vers="${p}"]`);
+    if (p === 'symboles') await clic(`.clavier-ar [data-vers="${p}"]`);
     await pause(150);
     verifier(`clavier, page ${p} : « : » et « @ » visibles, touches de 24 px au moins`, await evaluer(`return !document.querySelector('.clavier-ar [data-page="${p}"]').hidden && [':', '@'].every((c) => { const r = document.querySelector('.clavier-ar .clavier-bas [data-touche="' + c + '"]').getBoundingClientRect(); return r.width >= 24 && r.right <= innerWidth; });`));
     await capture(`clavier-${p}`);
   }
   verifier('plus de chiffres arabes sur le clavier', await evaluer("return !/[٠-٩]/.test(document.querySelector('.clavier-ar').textContent);"));
   verifier('barre du haut : tout tient dans le clavier', await evaluer("const k = document.querySelector('.clavier-ar').getBoundingClientRect(); return [...document.querySelectorAll('.clavier-titre button')].every((b) => { const r = b.getBoundingClientRect(); return r.width >= 30 && r.left >= k.left && r.right <= k.right; });"));
+  // Appui long (2 janv. 2027) : au doigt et à la souris, à 375 px.
+  await action('vider'); await pause(150);
+  await clic('.clavier-ar [data-vers="symboles"]'); await action('alphabet'); await pause(200);
+  if (await evaluer("return document.querySelector('.clavier-ar [data-page=\"arabe\"]').hidden;")) await action('alphabet');
+  await cmd('Emulation.setDeviceMetricsOverride', { width: 375, height: 700, deviceScaleFactor: 1, mobile: false });
+  await cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await pause(300);
+  const centre = (sel) => evaluer(`const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
+  const doigt = (type, p) => cmd('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+  const alif = '.clavier-ar [data-page="arabe"] [data-touche="ا"]';
+  const dansEcran = () => evaluer("const f = document.querySelector('.clavier-variantes'); if (!f) return false; const r = f.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0;");
+  await doigt('touchStart', await centre(alif)); await pause(600);
+  verifier('appui long : la fenêtre des variantes s’ouvre, dans l’écran', await dansEcran());
+  verifier('les sept variantes de l’alif tiennent sur une ligne à 375 px', await evaluer("return new Set([...document.querySelectorAll('.clavier-variantes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size === 1;"));
+  await capture('clavier-variantes-alif');
+  await doigt('touchEnd'); await pause(300);
+  verifier('relâché sur la touche : rien d’écrit, la fenêtre reste', (await val('.art-recherche')) === '' && await evaluer("return !!document.querySelector('.clavier-variantes') && String(getSelection()) === '';"), await val('.art-recherche'));
+  const hamza = await centre('.clavier-variantes [data-touche="أ"]');
+  await doigt('touchStart', hamza); await doigt('touchEnd'); await pause(300);
+  verifier('toucher une variante : écrite, fenêtre fermée', (await val('.art-recherche')) === 'أ' && await evaluer("return !document.querySelector('.clavier-variantes');"), await val('.art-recherche'));
+  const lam = await centre('.clavier-ar [data-page="arabe"] [data-touche="ل"]');
+  await doigt('touchStart', lam); await pause(600);
+  const lamAlif = await centre('.clavier-variantes [data-touche="لا"]');
+  await doigt('touchMove', lamAlif); await pause(100); await doigt('touchEnd'); await pause(300);
+  verifier('glisser puis relâcher : « لا » écrit', (await val('.art-recherche')) === 'ألا', await val('.art-recherche'));
+  await doigt('touchStart', await centre(alif)); await doigt('touchEnd'); await pause(300);
+  verifier('toucher bref : la lettre, sans fenêtre', (await val('.art-recherche')) === 'ألاا' && await evaluer("return !document.querySelector('.clavier-variantes');"), await val('.art-recherche'));
+  await capture('clavier-arabe-375');
+  await cmd('Emulation.setTouchEmulationEnabled', { enabled: false });
+  const souris = (type, p, b) => cmd('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: b, clickCount: 1 });
+  const ya = await centre('.clavier-ar [data-page="arabe"] [data-touche="ي"]');
+  await souris('mousePressed', ya, 1); await pause(600);
+  const alifMaqsura = await centre('.clavier-variantes [data-touche="ى"]');
+  await souris('mouseMoved', alifMaqsura, 1); await souris('mouseReleased', alifMaqsura, 0); await pause(300);
+  verifier('à la souris, glisser puis relâcher : « ى »', (await val('.art-recherche')) === 'ألااى', await val('.art-recherche'));
+  await action('alphabet'); await pause(200);
+  const dd = await centre('.clavier-ar [data-page="latin"] [data-touche="d"]');
+  await souris('mousePressed', dd, 1); await pause(600); await souris('mouseReleased', dd, 0); await pause(200);
+  await capture('clavier-variantes-latin');
+  verifier('latin : variantes de d dans l’écran', await dansEcran());
+  await action('alphabet'); await clic('.clavier-ar [data-vers="symboles"]'); await pause(200);
+  await capture('clavier-symboles-375');
+  verifier('page 123 : cinq rangées, rien ne dépasse', await evaluer("const r = [...document.querySelectorAll('.clavier-ar [data-page=\"symboles\"] button')]; return r.length === 60 && r.every((b) => b.getBoundingClientRect().right <= innerWidth);"));
+  await clic('.clavier-ar [data-vers="symboles"]');
+  await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+  await action('vider'); await pause(150);
   await touche('@'); await pause(150); await touche(':'); await pause(150);
   verifier('« @ » puis « : » écrits', (await val('.art-recherche')) === '@:', await val('.art-recherche'));
   await action('annuler'); await pause(150);

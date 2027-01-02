@@ -1219,7 +1219,7 @@ body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 .clavier-ar {
   position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; width: auto; background: var(--surface);
   border: 2px solid var(--accent); border-width: 2px 0 0; border-radius: 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, .12);
-  padding: 0 5px calc(6px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none;
+  padding: 0 5px calc(6px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 /* Clavier dans une fenêtre : la fenêtre se raccourcit au-dessus du clavier (et défile si besoin). */
 .fenetre:has(> .clavier-ar:not([hidden])) { margin-top: 8px; margin-bottom: calc(var(--hauteur-clavier, 220px) + 8px); max-height: calc(100dvh - var(--hauteur-clavier, 220px) - 24px); }
@@ -1240,12 +1240,33 @@ body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 .clavier-rangees { max-width: 640px; margin: 0 auto; display: grid; gap: 4px; }
 .clavier-page { display: grid; gap: 4px; }
 .clavier-rangee { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; direction: rtl; }
+/* Lettres arabes : huit par rangée, de même largeur ; la dernière rangée (six) est centrée. */
+.clavier-page.arabe .clavier-rangee { display: flex; justify-content: center; }
+.clavier-page.arabe .clavier-rangee button { flex: 0 0 calc((100% - 21px) / 8); }
 .clavier-ar .clavier-rangee button {
   min-width: 0; height: 36px; padding: 0; border: 1px solid var(--bordure); border-radius: 6px; background: var(--fond);
   color: var(--texte); font: var(--ar)/1 var(--arabe); cursor: pointer; touch-action: manipulation;
 }
 .clavier-ar .clavier-rangee button:active { background: var(--accent-doux); border-color: var(--accent); }
 .clavier-ar button.marque { font-size: var(--ar); }
+/* Touche à variantes : petit coin coloré en haut à gauche (pas un point, qui se confond avec ceux des lettres). */
+.clavier-ar .clavier-rangee button.a-variantes { position: relative; touch-action: none; }
+.clavier-ar button.a-variantes::after {
+  content: ''; position: absolute; top: 0; left: 0; border-top: 8px solid var(--lien); border-right: 8px solid transparent; border-top-left-radius: 5px;
+}
+/* Fenêtre des variantes (appui long), au-dessus de la touche. */
+.clavier-variantes {
+  position: fixed; left: 0; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px; width: max-content; max-width: calc(100vw - 24px); padding: 5px;
+  background: var(--surface); border: 1px solid var(--lien); border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); direction: rtl;
+}
+.clavier-variantes.latin { direction: ltr; }
+.clavier-ar .clavier-variantes button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 52px; padding: 0 8px;
+  border: 1px solid var(--bordure); border-radius: 6px; background: var(--fond); color: var(--texte); font: var(--ar)/1 var(--arabe); cursor: pointer;
+}
+.clavier-ar .clavier-variantes.latin button { font: var(--x1)/1 var(--latin); }
+.clavier-ar .clavier-variantes button small { font: var(--x2)/1 var(--arabe); color: var(--discret); }
+.clavier-ar .clavier-variantes button:is(:active, :focus-visible, .vise) { background: var(--accent-doux); border-color: var(--lien); }
 .clavier-page.symboles .clavier-rangee { direction: ltr; }
 .clavier-page.symboles button { font: var(--x1)/1 var(--latin) !important; }
 /* Page latine (translittération) : lettre arabe obtenue rappelée en petit dans le coin de la touche. */
@@ -1254,18 +1275,20 @@ body.clavier-ouvert { padding-bottom: var(--hauteur-clavier, 220px); }
 .clavier-page.latin .clavier-rangee:nth-child(3) { grid-template-columns: 1.4fr repeat(12, minmax(0, 1fr)); }
 .clavier-ar .clavier-maj[aria-pressed='true'] { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
 .clavier-page.latin button small { position: absolute; top: 2px; right: 3px; font: var(--x3)/1 var(--arabe); color: var(--discret); }
-.clavier-legende { margin: 0; text-align: center; font: var(--x3)/var(--il-x3) var(--latin); color: var(--discret); direction: ltr; }
-.clavier-legende span { font-family: var(--arabe); font-size: var(--x2); color: var(--texte); }
-.clavier-bas { grid-template-columns: 1.1fr 1.1fr 1.1fr 1.3fr 1fr 1fr 1fr 1.3fr 1.3fr; direction: ltr; }
+.clavier-bas { grid-template-columns: 1.1fr 1.1fr 1.3fr 1fr 1fr 1fr 1.7fr 1.7fr; direction: ltr; }
 /* Dernière rangée : flèches et longue barre d'espace (glisser dessus déplace le curseur). */
 .clavier-espace { grid-template-columns: 1fr 1fr 4fr 1fr 1fr; }
 .clavier-ar .clavier-bas button { font: 600 var(--x2)/1 var(--latin); }
 .clavier-ar .clavier-bas .clavier-page-bouton { font: 600 var(--x2)/1 var(--latin); color: var(--accent); }
 .clavier-ar .clavier-bas .clavier-convertir { font: 600 var(--x2)/1 var(--latin); color: var(--accent); background: var(--accent-doux); white-space: nowrap; }
+/* Effacer (rouge pâle) et Entrée (couleur d'accent pleine) : larges et bien distincts. */
+.clavier-ar .clavier-bas [data-action='arriere'] { background: color-mix(in srgb, var(--msg-erreur) 22%, var(--fond)); border-color: var(--msg-erreur); color: var(--msg-erreur); font-size: var(--ico); }
+.clavier-ar .clavier-bas [data-action='entree'] { background: var(--accent); border-color: var(--accent); color: #fff; font-size: var(--ico); }
+.clavier-ar .clavier-bas :is([data-action='arriere'], [data-action='entree']):active { filter: brightness(1.2); }
 .clavier-ar .clavier-bas [data-touche=' '] { font-weight: 400; color: var(--discret); touch-action: none; }
 .clavier-ar .clavier-espace .glisse { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
 .clavier-ar .clavier-espace [data-fleche] { -webkit-touch-callout: none; }
-@media (max-width: 400px) { .clavier-ar .clavier-rangee button { height: 34px; font-size: var(--x1); } .clavier-rangee { gap: 2px; } }
+@media (max-width: 400px) { .clavier-ar .clavier-rangee button { height: 34px; font-size: var(--x1); } .clavier-rangee { gap: 2px; } .clavier-page.arabe .clavier-rangee button { flex-basis: calc((100% - 14px) / 8); } }
 @media print { .clavier-ar, .bouton-clavier { display: none !important; } }
 
 /* ---------- Témoignages ---------- */

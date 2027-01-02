@@ -1,8 +1,9 @@
 // Clavier arabe (et latin) à l'écran.
 // Une icône collée à chaque champ de saisie de texte (champs texte, zones de texte, éditeur d'article)
 // ouvre un clavier arabe compact, fixe, ancré en bas de l'écran (il ne se déplace plus : 22 déc. 2026).
-// Pages : lettres (arabes ou latines) ; chiffres et symboles ; voyelles et signes. Le bouton « abc / أبج » change
-// d'alphabet ; le bouton de conversion translittère le champ (ou la sélection) depuis l'alphabet du clavier vers
+// Pages : lettres (arabes en ordre alphabétique, ou latines) ; chiffres, ponctuation et symboles. Comme sur iPhone, un
+// toucher écrit la touche et un appui long ouvre ses variantes (hamzas, voyelles, formes latines à plusieurs lettres ;
+// 2 janv. 2027). Le bouton « abc / أبج » change d'alphabet ; le bouton de conversion translittère le champ (ou la sélection) depuis l'alphabet du clavier vers
 // l'autre, puis le clavier passe à cet autre alphabet (translitteration.js). Ancrage, position et alphabet sont gardés
 // dans le navigateur. Tant qu'il est ouvert, le clavier du système est masqué (inputmode="none" sur le champ) ;
 // à la fermeture, l'attribut d'avant est remis et le champ reprend le focus, ce qui ramène le clavier du système.
@@ -15,11 +16,13 @@ import { premierPlan, redescendre } from './superposition.js';
 import { creerHistorique } from './historique-saisie.js';
 
 
-// Page des lettres : disposition arabe usuelle (PC) et hamzas portées.
+// Page des lettres arabes : ordre alphabétique (hijāʾī), de droite à gauche, lettres de même forme côte à côte ;
+// la fatha (et les autres voyelles en appui long) en tête, la shadda à la fin.
 export const RANGEES = [
-  ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج', 'د'],
-  ['ش', 'س', 'ي', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ك', 'ط', 'ذ'],
-  ['ئ', 'ء', 'ؤ', 'ر', 'ى', 'ة', 'و', 'ز', 'ظ', 'أ', 'إ', 'آ'],
+  ['\u064E', 'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ'],
+  ['د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض'],
+  ['ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل'],
+  ['م', 'ن', 'ه', 'و', 'ي', '\u0651'],
 ];
 // Page des lettres latines (translittération) : QWERTY en minuscules, lettres accentuées et signes de la table.
 export const LATIN = [
@@ -27,25 +30,36 @@ export const LATIN = [
   ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ç', 'î', 'ô'],
   ['z', 'x', 'c', 'v', 'b', 'n', 'm', 'ā', 'ẗ', 'ʾ', 'ã', '#'],
 ];
-// Formes de deux ou trois lettres, rappelées sous la page latine.
-const DIGRAMMES = ['th', 'dh', 'kh', 'ch', 'gh', 'hh', 'ss', 'ddh', 'tt', 'zz'];
-// Page « chiffres et symboles » (de gauche à droite).
+// Page « chiffres et symboles » (de gauche à droite) : chiffres, signes, ponctuation arabe. Pas de chiffres arabes
+// (9 déc. 2026) : ceux d'un autre clavier ou d'un texte collé deviennent 0-9 (chiffres.js).
 export const SYMBOLES = [
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='],
   ['(', ')', '[', ']', '{', '}', '<', '>', '|', '\\', '/', '*'],
   [':', ';', '.', ',', '!', '?', '"', "'", '_', '+', '@', '#'],
-];
-// Page « voyelles et signes » : voyelles brèves et signes, ponctuation arabe, derniers symboles. Pas de
-// chiffres arabes (9 déc. 2026) : ceux d'un autre clavier ou d'un texte collé deviennent 0-9 (chiffres.js).
-export const SIGNES = [
-  ['َ', 'ُ', 'ِ', 'ً', 'ٌ', 'ٍ', 'ّ', 'ْ', 'ٰ', 'ٱ', 'ـ', 'لا'],
   ['،', '؛', '؟', '«', '»', '…', '·', '%', '٪', '&', '~', '^'],
   ['$', '`', '–', '—', '’', '“', '”', '°', '€', '§', '×', '÷'],
 ];
-const PAGES = { arabe: RANGEES, latin: LATIN, symboles: SYMBOLES, signes: SIGNES };
-const LIBELLES = { arabe: ['أبج', 'Lettres arabes'], latin: ['abc', 'Lettres latines (translittération)'], symboles: ['123', 'Chiffres et symboles'], signes: ['◌َ', 'Voyelles et signes'] };
+// Variantes ouvertes par un appui long sur la touche.
+export const VARIANTES = {
+  '\u064E': ['\u064F', '\u0650', '\u064B', '\u064C', '\u064D', '\u0652', '\u0651', '\u0670', 'ـ'],
+  'ا': ['أ', 'إ', 'آ', 'ء', 'ئ', 'ؤ', 'ٱ'],
+  'ه': ['ة'],
+  'ي': ['ى', 'ئ'],
+  'و': ['ؤ'],
+  'ل': ['لا', 'لأ', 'لإ', 'لآ'],
+  t: ['th', 'tt'], d: ['dh', 'ddh'], k: ['kh'], c: ['ch'], g: ['gh'], h: ['hh'], s: ['ss'], z: ['zz'],
+};
+// Noms lus par les lecteurs d'écran pour les signes seuls.
+const NOMS = {
+  '\u064E': 'fatha', '\u064F': 'damma', '\u0650': 'kasra', '\u064B': 'fathatan', '\u064C': 'dammatan', '\u064D': 'kasratan',
+  '\u0651': 'shadda', '\u0652': 'soukoun', '\u0670': 'alif suscrit', 'ـ': 'trait d’allongement',
+};
+const PAGES = { arabe: RANGEES, latin: LATIN, symboles: SYMBOLES };
+const LIBELLES = { arabe: ['أبج', 'Lettres arabes'], latin: ['abc', 'Lettres latines (translittération)'], symboles: ['123', 'Chiffres et symboles'] };
 const ALPHABETS = ['arabe', 'latin'];
-const MARQUE = /^[ً-ْٰ]$/; // voyelles et signes : montrés sur un cercle pointillé
+const MARQUE = /^[ً-ْٰ]$/; // voyelles et signes : montrés portés par un trait (le cercle ◌ les masque sur iPhone)
+const montrer = (c) => (MARQUE.test(c) ? `ـ${c}` : c);
+const APPUI_LONG = 400; // ms
 
 const TYPES_TEXTE = ['text', 'search'];
 const editable = (el) => el.isContentEditable || el.getAttribute?.('contenteditable') === 'true';
@@ -188,7 +202,7 @@ let alphabet = 'arabe'; // page des lettres : 'arabe' ou 'latin'
 const TOUCHE_MAJ = '<button type="button" tabindex="-1" data-action="maj" class="clavier-maj"></button>';
 let majuscules = 0; // 0 : minuscules, 1 : lettre suivante, 2 : verrouillées
 let dernierMaj = 0;
-export const enMajuscule = (c) => c.toLocaleUpperCase('fr');
+export const enMajuscule = (c) => c.charAt(0).toLocaleUpperCase('fr') + c.slice(1); // « th » → « Th »
 function reglerMaj(n) {
   majuscules = n;
   const b = panneau.querySelector('[data-action="maj"]');
@@ -204,13 +218,111 @@ function appuyerMaj() {
 
 const boutonDe = (champ) => champ?._boutonClavier || null;
 
+const echapper = (c) => c.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+// Page latine : la lettre arabe obtenue à la conversion est rappelée en petit sur la touche.
+const rappel = (c) => { const ar = lettrePour(c); return ar ? `<small lang="ar">${montrer(ar)}</small>` : ''; };
+
 function touche(c, latin = false) {
-  const marque = MARQUE.test(c);
-  const attr = c.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-  // Page latine : la lettre arabe obtenue à la conversion est rappelée en petit sur la touche.
-  const ar = latin ? lettrePour(c) : '';
-  const rappel = ar ? `<small lang="ar">${ar === 'ّ' ? '◌ّ' : ar}</small>` : '';
-  return `<button type="button" tabindex="-1" data-touche="${attr}" aria-label="${attr}"${marque ? ' class="marque"' : ''}>${marque ? `◌${c}` : c.replace(/&/g, '&amp;').replace(/</g, '&lt;')}${rappel}</button>`;
+  const plus = !!VARIANTES[c];
+  const classes = [MARQUE.test(c) && 'marque', plus && 'a-variantes'].filter(Boolean).join(' ');
+  const nom = `${echapper(NOMS[c] || c)}${plus ? ' (autres formes : appui long)' : ''}`;
+  return `<button type="button" tabindex="-1" data-touche="${echapper(c)}" aria-label="${nom}"${plus ? ' aria-haspopup="true" aria-expanded="false"' : ''}${classes ? ` class="${classes}"` : ''}>${echapper(montrer(c))}${latin ? rappel(c) : ''}</button>`;
+}
+
+// ---------- Variantes (appui long) ----------
+let variantes = null; // { fenetre, touche } : la fenêtre ouverte et la touche qui l'a ouverte
+function fermerVariantes() {
+  if (!variantes) return;
+  variantes.fenetre.remove();
+  variantes.touche.setAttribute('aria-expanded', 'false');
+  variantes = null;
+}
+// La fenêtre est placée au-dessus de la touche, sans sortir de l'écran (elle passe à la ligne). Elle reste dans le
+// panneau : même thème, même couche supérieure quand le clavier est dans une fenêtre modale.
+function ouvrirVariantes(bouton) {
+  if (variantes?.touche === bouton) return;
+  fermerVariantes();
+  const latin = !!bouton.closest('[data-page="latin"]');
+  const fenetre = document.createElement('div');
+  fenetre.className = `clavier-variantes${latin ? ' latin' : ''}`;
+  fenetre.setAttribute('role', 'group');
+  fenetre.setAttribute('aria-label', `Autres formes de ${NOMS[bouton.dataset.touche] || bouton.dataset.touche}`);
+  fenetre.innerHTML = VARIANTES[bouton.dataset.touche].map((v) => {
+    const vu = latin && majuscules ? enMajuscule(v) : v;
+    return `<button type="button" tabindex="-1" data-touche="${v}" aria-label="${NOMS[v] || vu}">${montrer(vu)}${latin ? rappel(v) : ''}</button>`;
+  }).join('');
+  panneau.append(fenetre);
+  const r = bouton.getBoundingClientRect();
+  const l = fenetre.offsetWidth;
+  fenetre.style.left = `${Math.max(4, Math.min(r.left + r.width / 2 - l / 2, (document.documentElement.clientWidth || window.innerWidth) - l - 4))}px`;
+  fenetre.style.top = `${Math.max(4, r.top - fenetre.offsetHeight - 6)}px`;
+  bouton.setAttribute('aria-expanded', 'true');
+  variantes = { fenetre, touche: bouton };
+}
+
+// Écrit la touche (ou la variante) dans le champ.
+function ecrire(b) {
+  if (document.activeElement !== cible) cible.focus({ preventScroll: true });
+  const latin = !!b.closest('[data-page="latin"], .clavier-variantes.latin');
+  const texte = majuscules && latin ? enMajuscule(b.dataset.touche) : b.dataset.touche;
+  fermerVariantes();
+  // Un écran peut prendre la touche à sa charge en annulant l'événement (clavier parlant : la fiche de la lettre).
+  const Ev = cible.ownerDocument.defaultView.CustomEvent; // celui de la page du champ (jsdom compris)
+  const ev = new Ev('clavier-touche', { detail: { texte }, cancelable: true });
+  if (cible.dispatchEvent(ev)) inserer(cible, texte);
+  if (majuscules === 1 && texte !== b.dataset.touche) reglerMaj(0);
+}
+
+// Toucher bref : la touche (événement « click »). Appui long : les variantes ; on glisse puis on relâche sur l'une
+// d'elles, ou on la touche ensuite. Le menu contextuel (clic droit, touche Menu, Maj+F10) les ouvre aussi.
+function brancherVariantes() {
+  let appui = null; // { id, bouton, minuterie, long }
+  const sous = (e) => {
+    const b = document.elementFromPoint?.(e.clientX, e.clientY)?.closest('.clavier-variantes button') ?? null;
+    for (const x of variantes?.fenetre.children ?? []) x.classList.toggle('vise', x === b);
+    return b;
+  };
+  const oublier = () => { if (appui) clearTimeout(appui.minuterie); appui = null; };
+  panneau.addEventListener('pointerdown', (e) => {
+    oublier();
+    const bouton = e.target.closest('.a-variantes');
+    if (!bouton || e.button > 0) return;
+    const a = { id: e.pointerId, bouton, long: false };
+    a.minuterie = setTimeout(() => {
+      if (!cible || panneau.hidden) return;
+      a.long = true;
+      try { bouton.setPointerCapture?.(a.id); } catch { /* pointeur déjà relâché */ }
+      ouvrirVariantes(bouton);
+    }, APPUI_LONG);
+    appui = a;
+  });
+  window.addEventListener('pointermove', (e) => { if (appui?.long && appui.id === e.pointerId) sous(e); }, true);
+  const finir = (e) => {
+    if (appui?.id !== e.pointerId) return;
+    const { long } = appui;
+    oublier();
+    if (!long) return;
+    avalerClic = true; // le clic qui suit un appui long n'écrit pas la touche de départ
+    setTimeout(() => { avalerClic = false; }, 300);
+    const choisi = e.type === 'pointerup' && sous(e);
+    if (choisi && cible) ecrire(choisi);
+  };
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, finir, true);
+  // Toucher ailleurs ferme la fenêtre.
+  document.addEventListener('pointerdown', (e) => { if (variantes && !variantes.fenetre.contains(e.target)) fermerVariantes(); }, true);
+  document.addEventListener('keydown', (e) => {
+    if (!variantes || e.key !== 'Escape') return;
+    e.preventDefault(); e.stopPropagation(); // Échap ferme d'abord les variantes, pas la fenêtre qui porte le champ
+    fermerVariantes();
+  }, true);
+  // Appui long sur iPhone et Android : ni sélection de texte ni menu du système.
+  panneau.addEventListener('selectstart', (e) => e.preventDefault());
+  panneau.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const bouton = e.target.closest('.a-variantes');
+    if (bouton && cible) ouvrirVariantes(bouton);
+  });
+  window.addEventListener('resize', fermerVariantes);
 }
 
 // Mot qui touche la position pos (curseur dedans, au début ou à la fin) : suite de caractères sans espace.
@@ -307,10 +419,9 @@ function creerPanneau() {
       <button type="button" tabindex="-1" data-action="fermer" class="clavier-outil clavier-fermer" title="Fermer le clavier arabe (retour au clavier du système)" aria-label="Fermer le clavier arabe">×</button>
     </div>
     <div class="clavier-rangees">
-      ${Object.entries(PAGES).map(([nom, rangees]) => `<div class="clavier-page ${nom}" data-page="${nom}"${nom === 'arabe' ? ' lang="ar"' : ''}>${rangees.map((r, i) => `<div class="clavier-rangee">${nom === 'latin' && i === 2 ? TOUCHE_MAJ : ''}${r.map((c) => touche(c, nom === 'latin')).join('')}</div>`).join('')}${nom === 'latin' ? `<p class="clavier-legende">${DIGRAMMES.map((d) => `<bdi>${d}&nbsp;<span lang="ar">${lettrePour(d)}</span></bdi>`).join(' · ')}</p>` : ''}</div>`).join('')}
+      ${Object.entries(PAGES).map(([nom, rangees]) => `<div class="clavier-page ${nom}" data-page="${nom}"${nom === 'arabe' ? ' lang="ar"' : ''}>${rangees.map((r, i) => `<div class="clavier-rangee">${nom === 'latin' && i === 2 ? TOUCHE_MAJ : ''}${r.map((c) => touche(c, nom === 'latin')).join('')}</div>`).join('')}</div>`).join('')}
       <div class="clavier-rangee clavier-bas">
         <button type="button" tabindex="-1" data-action="page" data-vers="symboles" class="clavier-page-bouton"></button>
-        <button type="button" tabindex="-1" data-action="page" data-vers="signes" class="clavier-page-bouton"></button>
         <button type="button" tabindex="-1" data-action="alphabet" class="clavier-page-bouton"></button>
         <button type="button" tabindex="-1" data-action="convertir" class="clavier-convertir"></button>
         <button type="button" tabindex="-1" data-touche=":" title="Deux-points (verset 2:255)">:</button>
@@ -332,6 +443,7 @@ function creerPanneau() {
     const b = e.target.closest('button');
     if (!b || !cible) return;
     if (avalerClic) { avalerClic = false; return; } // fin d'un glissement ou d'un appui long : pas une frappe
+    if (!b.closest('.clavier-variantes')) fermerVariantes();
     if (!cible.isConnected) {
       // Champ redessiné sans que le focus ait été vu passer : on reprend le champ actif qui l'a remplacé.
       const actif = document.activeElement;
@@ -347,17 +459,12 @@ function creerPanneau() {
     if (HISTORIQUE[b.dataset.action]) { if (b.getAttribute('aria-disabled') !== 'true') HISTORIQUE[b.dataset.action](cible); majOutils(); return; }
     // Après conversion, le clavier passe à la langue du mot converti.
     if (b.dataset.action === 'convertir') { const l = convertir(cible); if (l) changerAlphabet(l, false); return; }
-    if (b.dataset.touche != null) {
-      const texte = majuscules && b.closest('[data-page="latin"]') ? enMajuscule(b.dataset.touche) : b.dataset.touche;
-      // Un écran peut prendre la touche à sa charge en annulant l'événement (clavier parlant : la fiche de la lettre).
-      const Ev = cible.ownerDocument.defaultView.CustomEvent; // celui de la page du champ (jsdom compris)
-      const ev = new Ev('clavier-touche', { detail: { texte }, cancelable: true });
-      if (cible.dispatchEvent(ev)) inserer(cible, texte);
-      if (majuscules === 1 && texte !== b.dataset.touche) reglerMaj(0);
+    if (b.dataset.touche != null) { ecrire(b);
     } else if (b.dataset.action === 'arriere') effacerArriere(cible);
     else if (b.dataset.action === 'entree') entree(cible);
   });
   brancherCurseur();
+  brancherVariantes();
   window.addEventListener('resize', majMarge);
   // Le clavier suit la langue du mot visé par le curseur (déplacement, clic, frappe).
   for (const type of ['selectionchange', 'input', 'keyup', 'pointerup']) document.addEventListener(type, planifierSuivi, true);
@@ -376,7 +483,7 @@ function planifierSuivi() {
   setTimeout(() => { suiviPrevu = false; suivreLangue(); majOutils(); }, 0);
 }
 export function suivreLangue() {
-  if (!panneau || panneau.hidden || !cible || glisse || document.activeElement !== cible) return;
+  if (!panneau || panneau.hidden || !cible || glisse || variantes || document.activeElement !== cible) return;
   const vise = texteVise(cible);
   const langue = vise && langueTexte(vise.texte);
   if (langue && langue !== alphabet) changerAlphabet(langue, false);
@@ -385,6 +492,7 @@ const etiqueter = (b, texte, titre) => { b.textContent = texte; b.title = titre;
 
 // Pages : chacun des deux boutons du bas mène à sa page, ou ramène aux lettres (de l'alphabet choisi) si l'on y est déjà.
 function changerPage(nom) {
+  fermerVariantes();
   page = nom;
   reglerMaj(nom === 'latin' ? majuscules : 0);
   for (const p of panneau.querySelectorAll('[data-page]')) p.hidden = p.dataset.page !== nom;
@@ -392,10 +500,11 @@ function changerPage(nom) {
     const vers = page === b.dataset.vers ? alphabet : b.dataset.vers;
     etiqueter(b, ...LIBELLES[vers]);
   }
+  if (!panneau.hidden) majMarge(); // les pages n'ont pas toutes le même nombre de rangées
 }
 
 // Alphabet du clavier : nom de la barre du haut, bouton « abc / أبج » et sens du bouton de conversion.
-// Sur la page des symboles ou des signes, on y reste (sauf choix explicite : versLettres).
+// Sur la page des symboles, on y reste (sauf choix explicite : versLettres).
 function changerAlphabet(nom, enregistrer = true, versLettres = false) {
   alphabet = nom;
   if (enregistrer) pref.ecrire('clavierAlphabet', nom);
@@ -407,7 +516,6 @@ function changerAlphabet(nom, enregistrer = true, versLettres = false) {
   if (nom === 'arabe') etiqueter(conv, 'ع→a', "Convertir en latin la sélection, sinon le mot au curseur (sa langue est détectée)");
   else etiqueter(conv, 'a→ع', 'Convertir en arabe la sélection, sinon le mot au curseur (sa langue est détectée)');
   changerPage(versLettres || ALPHABETS.includes(page) ? nom : page);
-  if (!panneau.hidden) majMarge();
 }
 
 // Pleine largeur en bas ; la page garde de la place dessous.
@@ -535,6 +643,7 @@ export function ouvrir(champ) {
 export function fermerSiOrphelin() { if (cible && !cible.isConnected) fermer(false); }
 export function fermer(refocus = true) {
   if (!panneau || panneau.hidden) return;
+  fermerVariantes();
   panneau.hidden = true;
   redescendre(panneau);
   reglerMaj(0);
