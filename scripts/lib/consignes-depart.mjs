@@ -251,7 +251,7 @@ AUTRE LECTURE : une phrase, ou « rien ».
 DONNÉES MANQUANTES : la liste, ou « rien ».
 STATUT : à valider
 [FIN]
-Mets la référence étudiée à la place de 2.178. Le mot VERSET est obligatoire. La ligne STATUT ne change jamais : seul le membre valide. N'écris jamais un mot moitié en lettres latines, moitié en arabe. Ne recopie pas de passages arabes dans le bloc : la référence suffit. Avant de rendre le bloc, relis chaque verset cité : dit-il vraiment ce que tu lui fais dire ?`,
+Mets la référence étudiée à la place de 2:178. Le mot VERSET est obligatoire. La ligne STATUT ne change jamais : seul le membre valide. N'écris jamais un mot moitié en lettres latines, moitié en arabe. Ne recopie pas de passages arabes dans le bloc : la référence suffit. Avant de rendre le bloc, relis chaque verset cité : dit-il vraiment ce que tu lui fais dire ?`,
   },
   {
     id: 'reviser', genre: 'tache', ordre: 5, titre: 'Réviser un article', description: 'Chercher la faille avant un lecteur, puis proposer un commentaire ou une réécriture.',
